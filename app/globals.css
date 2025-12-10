@@ -1,27 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  /* Bundesregierung Colors */
+  --bund-blue: #0077B6;
+  --bund-black: #000000;
+  --bund-red: #FF0000;
+  --bund-gold: #FFCC00;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+  /* Extended Palette */
+  --bund-dark-blue: #0e2b4c;
+  --bund-light-gray: #f5f5f5;
+  --bund-text: #1a1a1a;
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
+  /* Media Brand Colors (kept for context) */
+  --bild-color: #d4001a;
+  --taz-color: #b91c1c;
+  --faz-color: #004e8c;
+  --analyst-color: var(--bund-blue);
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Layout */
+  --max-width: 1200px;
+  --radius: 4px;
+  /* More formal, squared look */
 }
 
 * {
@@ -30,13 +30,108 @@ body {
   margin: 0;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+body {
+  font-family: 'Roboto', sans-serif;
+  background-color: var(--bund-light-gray);
+  color: var(--bund-text);
+  line-height: 1.5;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+/* Header */
+header {
+  border-bottom: 4px solid var(--bund-gold);
+  padding-bottom: 2rem;
+  margin-bottom: 3rem;
+}
+
+h1 {
+  font-family: 'Roboto', sans-serif;
+  font-weight: 700;
+  color: var(--bund-black);
+}
+
+/* Cards */
+.card {
+  background: white;
+  padding: 2rem;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  margin-bottom: 1.5rem;
+  border: 1px solid #e5e5e5;
+}
+
+/* Inputs */
+.input-area {
+  width: 100%;
+  min-height: 150px;
+  padding: 1rem;
+  border: 2px solid #ddd;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  transition: border-color 0.2s;
+}
+
+.input-area:focus {
+  outline: none;
+  border-color: var(--bund-blue);
+}
+
+/* Buttons */
+.btn {
+  background-color: var(--bund-blue);
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 1rem;
+}
+
+.btn:hover {
+  background-color: var(--bund-dark-blue);
+}
+
+.btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Select Dropdown */
+.select-input {
+  padding: 0.75rem;
+  border: 2px solid #ddd;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 1rem;
+  background-color: white;
+  margin-right: 1rem;
+  min-width: 200px;
+}
+
+/* Grid */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
 }
