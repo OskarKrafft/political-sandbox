@@ -38,14 +38,25 @@ This file provides guidance to Google Antigravity/Gemini when working on this pr
 
 ## Documentation (Required Reading)
 
-**Before implementing, review**:
-1. `docs/sessions/session_log.md` - Current project state
-2. `docs/ai_context/architecture.md` - System architecture and structure
-3. `docs/ai_context/tech_decisions.md` - Tech stack and design decisions
-4. `docs/ai_context/principles.md` - Development principles
+### Before Every Implementation
 
-**After implementing, update**:
-5. `docs/sessions/session_log.md` - Document what you built
+**Read These** (in order):
+1. **`docs/sessions/session_log.md`** - ⚠️ **START HERE** - What's the current state?
+2. **`docs/reviews/`** - Latest code review (what needs fixing?)
+3. **`docs/ai_context/testing_strategy.md`** - How to write tests
+4. **`docs/ai_context/architecture.md`** - System structure
+5. **`docs/ai_context/tech_decisions.md`** - Stack choices and rationale
+
+### After Implementation
+
+**Update These**:
+6. **`docs/sessions/session_log.md`** - What you built (quick summary)
+
+### For Reference
+
+7. **`docs/ai_context/principles.md`** - Development principles
+8. **`docs/ai_context/roadmap.md`** - Feature roadmap
+9. **`prompt-context/product_vision.md`** - Overall game vision
 
 ---
 
