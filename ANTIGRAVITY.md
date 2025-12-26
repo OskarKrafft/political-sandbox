@@ -139,7 +139,9 @@ app/                      # Next.js pages and API routes
 - Note any issues or questions for Claude review
 
 ### 5. Submit for Review
-Claude will review for:
+- **NEVER merge to main**. Only Claude can approve and merge PRs.
+- Create a Pull Request (or leave on feature branch)
+- Claude will review for:
 - Architecture alignment
 - Code quality and patterns
 - Documentation completeness
