@@ -1,169 +1,89 @@
 'use client';
 
-import { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-
-type AnalystAnalysis = {
-  summary: string;
-  strengths: string;
-  weaknesses: string;
-  recommendation: string;
-};
-
-type GameState = {
-  publicSentiment: number;
-  partyCohesion: number;
-  budgetImpact: number;
-};
-
-type SimulationResult = {
-  bild: string;
-  taz: string;
-  faz: string;
-  analyst: AnalystAnalysis;
-  gameState: GameState;
-};
+import { useGameStore } from '@/lib/store/gameStore';
+import { useEffect, useState } from 'react';
 
 export default function Home() {
-  const [input, setInput] = useState('');
-  const [model, setModel] = useState('gpt-5-nano');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<SimulationResult | null>(null);
+  const { state, advanceRound, resetGame } = useGameStore();
+  const [isClient, setIsClient] = useState(false);
 
-  const handleSimulate = async () => {
-    if (!input.trim()) return;
-    setLoading(true);
-    setResult(null);
+  // Prevent hydration mismatch for localStorage
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
-    try {
-      const response = await fetch('/api/simulate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pressRelease: input, model }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Simulation failed');
-      }
-
-      const data = await response.json();
-      setResult(data);
-    } catch (error: any) {
-      console.error(error);
-      alert(error.message || 'An error occurred during simulation.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (!isClient) return <div className="p-8">Loading Game Engine...</div>;
 
   return (
-    <main className="container">
-      <header style={{ textAlign: 'center' }}>
-        <h1 style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>
-          Progressive Politics Sandbox
-        </h1>
-        <p style={{ color: '#666' }}>
-          Micro Test Module: Press Release Simulator
-        </p>
+    <div className="min-h-screen p-8 font-mono bg-gray-50 text-gray-900">
+      <header className="mb-8 border-b-2 border-gray-900 pb-4">
+        <h1 className="text-3xl font-bold">Political Sandbox v1.0 (Engine Debug)</h1>
+        <p className="text-sm text-gray-600">Core Loop & State Verification</p>
       </header>
 
-      <section className="card">
-        <h2 style={{ marginBottom: '1rem' }}>Input Press Release</h2>
-        <textarea
-          className="input-area"
-          placeholder="Paste your press release here..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-        />
-        <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
-          <select
-            className="select-input"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            disabled={loading}
-          >
-            <option value="gpt-5-nano">GPT-5 Nano (Fastest)</option>
-            <option value="gpt-5-mini">GPT-5 Mini (Balanced)</option>
-            <option value="gpt-5">GPT-5 (Best Quality)</option>
-            <option value="gpt-4o">GPT-4o (Legacy)</option>
-          </select>
-          <button className="btn" onClick={handleSimulate} disabled={loading || !input.trim()}>
-            {loading ? 'Simulating Media Echo...' : 'Run Simulation'}
-          </button>
-        </div>
-      </section>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Controls */}
+        <section className="space-y-4 bg-white p-6 border border-gray-200 rounded-lg shadow-sm">
+          <h2 className="text-xl font-bold border-b pb-2">Controls</h2>
+          <div className="flex gap-4">
+            <button
+              onClick={advanceRound}
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-bold"
+            >
+              Advance Round (+1 Month)
+            </button>
+            <button
+              onClick={resetGame}
+              className="px-4 py-2 bg-red-100 text-red-700 rounded hover:bg-red-200 border border-red-300"
+            >
+              Reset Game
+            </button>
+          </div>
+          <div className="mt-4 p-4 bg-yellow-50 text-yellow-800 text-sm rounded border border-yellow-200">
+            <strong>Test Instructions:</strong>
+            <ul className="list-disc pl-5 mt-2 space-y-1">
+              <li>Click <b>Advance Round</b> to see Date increment.</li>
+              <li>Observe <b>Dec &rarr; Jan</b> year rollover.</li>
+              <li>Reload page to test <b>Persistence</b>.</li>
+            </ul>
+          </div>
+        </section>
 
-      {result && (
-        <>
-          <div className="grid-3">
-            {/* BILD */}
-            <article className="card" style={{ borderTop: '4px solid var(--bild-color)' }}>
-              <div className="badge" style={{ background: 'var(--bild-color)', color: 'white' }}>BILD</div>
-              <div className="markdown-content">
-                <ReactMarkdown>{result.bild}</ReactMarkdown>
-              </div>
-            </article>
+        {/* State Display */}
+        <section className="bg-white p-6 border border-gray-200 rounded-lg shadow-sm">
+          <h2 className="text-xl font-bold border-b pb-2 mb-4">Current State</h2>
 
-            {/* TAZ */}
-            <article className="card" style={{ borderTop: '4px solid var(--taz-color)' }}>
-              <div className="badge" style={{ background: 'var(--taz-color)', color: 'white' }}>TAZ</div>
-              <div className="markdown-content">
-                <ReactMarkdown>{result.taz}</ReactMarkdown>
-              </div>
-            </article>
-
-            {/* FAZ */}
-            <article className="card" style={{ borderTop: '4px solid var(--faz-color)' }}>
-              <div className="badge" style={{ background: 'var(--faz-color)', color: 'white' }}>FAZ</div>
-              <div className="markdown-content">
-                <ReactMarkdown>{result.faz}</ReactMarkdown>
-              </div>
-            </article>
+          <div className="grid grid-cols-2 gap-4 mb-6">
+            <div className="bg-gray-100 p-3 rounded">
+              <span className="block text-xs uppercase text-gray-500">Date</span>
+              <span className="text-xl font-bold">
+                {state.round.month}/{state.round.year}
+              </span>
+            </div>
+            <div className="bg-gray-100 p-3 rounded">
+              <span className="block text-xs uppercase text-gray-500">Round</span>
+              <span className="text-xl font-bold">#{state.round.number}</span>
+            </div>
+            <div className="bg-gray-100 p-3 rounded">
+              <span className="block text-xs uppercase text-gray-500">Actions</span>
+              <span className="text-xl font-bold text-green-600">{state.resources.actions}</span>
+            </div>
+            <div className="bg-gray-100 p-3 rounded">
+              <span className="block text-xs uppercase text-gray-500">Budget</span>
+              <span className="text-xl font-bold">{state.resources.budget}B</span>
+            </div>
           </div>
 
-          {/* Game State Dashboard */}
-          <section className="card" style={{ marginTop: '2rem', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', textAlign: 'center' }}>
-            <div>
-              <h3>Public Sentiment</h3>
-              <div style={{ fontSize: '2rem', fontWeight: 'bold', color: result.gameState.publicSentiment >= 0 ? '#10b981' : '#ef4444' }}>
-                {result.gameState.publicSentiment > 0 ? '+' : ''}{result.gameState.publicSentiment}
-              </div>
-            </div>
-            <div>
-              <h3>Party Cohesion</h3>
-              <div style={{ fontSize: '2rem', fontWeight: 'bold', color: result.gameState.partyCohesion >= 0 ? '#10b981' : '#ef4444' }}>
-                {result.gameState.partyCohesion > 0 ? '+' : ''}{result.gameState.partyCohesion}
-              </div>
-            </div>
-            <div>
-              <h3>Budget Impact</h3>
-              <div style={{ fontSize: '2rem', fontWeight: 'bold', color: result.gameState.budgetImpact >= 0 ? '#10b981' : '#ef4444' }}>
-                {result.gameState.budgetImpact > 0 ? '+' : ''}{result.gameState.budgetImpact}M €
-              </div>
-            </div>
-          </section>
-
-          <section className="card" style={{ marginTop: '2rem', border: '1px solid var(--analyst-color)' }}>
-            <h3 style={{ color: 'var(--analyst-color)', marginBottom: '1rem' }}>
-              🤖 Political Analyst Debrief
-            </h3>
-            <div style={{ lineHeight: '1.6' }}>
-              <h4>Summary</h4>
-              <p>{result.analyst.summary}</p>
-              <br />
-              <h4>Strengths</h4>
-              <p>{result.analyst.strengths}</p>
-              <br />
-              <h4>Weaknesses</h4>
-              <p>{result.analyst.weaknesses}</p>
-              <br />
-              <h4>Recommendation</h4>
-              <p>{result.analyst.recommendation}</p>
-            </div>
-          </section>
-        </>
-      )}
-    </main>
+          <details className="mt-4">
+            <summary className="cursor-pointer text-sm font-bold text-gray-600 hover:text-gray-900">
+              View Raw JSON State
+            </summary>
+            <pre className="mt-2 p-2 bg-gray-900 text-green-400 text-xs overflow-auto rounded max-h-64">
+              {JSON.stringify(state, null, 2)}
+            </pre>
+          </details>
+        </section>
+      </div>
+    </div>
   );
 }

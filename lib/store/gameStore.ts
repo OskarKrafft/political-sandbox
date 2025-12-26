@@ -1,0 +1,49 @@
+
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { GameState, createInitialState } from '../game-engine/GameState';
+import { GameLoop } from '../game-engine/GameLoop';
+
+interface GameStore {
+    state: GameState;
+    advanceRound: () => void;
+    resetGame: () => void;
+    // Temporary debug actions
+    debugSetResource: (resource: keyof GameState['resources'], value: number) => void;
+}
+
+const gameLoop = new GameLoop();
+
+export const useGameStore = create<GameStore>()(
+    persist(
+        (set) => ({
+            state: createInitialState(),
+
+            advanceRound: () => set((store) => {
+                // Stop at round 55 if needed, but for now just loop
+                if (store.state.round.number >= 55) {
+                    // Optional: Handle game end
+                    return {};
+                }
+                return {
+                    state: gameLoop.advanceRound(store.state)
+                };
+            }),
+
+            resetGame: () => set({ state: createInitialState() }),
+
+            debugSetResource: (resource, value) => set((store) => ({
+                state: {
+                    ...store.state,
+                    resources: {
+                        ...store.state.resources,
+                        [resource]: value
+                    }
+                }
+            }))
+        }),
+        {
+            name: 'political-sandbox-v1', // unique name for localStorage key
+        }
+    )
+);

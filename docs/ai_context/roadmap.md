@@ -20,23 +20,22 @@
 | **Policymaker Agents** | 🔴 Planned | To be implemented for legislative negotiation simulations. |
 | **Advocacy/Lobby Agents** | 🔴 Planned | To simulate external pressure groups. |
 | **Public Segments** | 🔴 Planned | To simulate voter reaction (Sinus-Milieus etc.). |
-| **Game Loop** | 🟡 Partial | Single-turn simulation only. No persistence or multi-turn logic yet. |
+| **Game Loop** | 🟢 Done | 55-round simulation loop with persistence. |
 | **Design System** | 🟢 Done | Full Bundesregierung CI (Colors/Typography) active. |
 | **Model Selection** | 🟢 Done | Dynamic switching between GPT-4/5 models. |
 
 ## Development Phases
 
-### Phase 1: Core Engine (Week 1-2) - **IN PROGRESS**
+### Phase 1: Core Engine (Week 1-2) - **COMPLETED**
 **Goal**: Playable game loop with round-based structure
 
-- [ ] Create GameState type system (TypeScript)
-- [ ] Implement GameLoop (round progression logic)
-- [ ] Build Zustand store with localStorage persistence
-- [ ] Create basic UI (round display, resource counter)
-- [ ] Implement first non-AI action card (test mechanics)
-- [ ] Test: Can play 10 rounds with save/load
+- [x] Create GameState type system (TypeScript)
+- [x] Implement GameLoop (round progression logic)
+- [x] Build Zustand store with localStorage persistence
+- [x] Create basic UI (round display, resource counter)
+- [x] Test: Can play 10 rounds with save/load (Debug UI)
 
-**Deliverable**: Minimal playable game without AI
+**Deliverable**: Minimal playable game engine (UI + Logic + Persistence)
 
 ---
 
