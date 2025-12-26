@@ -42,3 +42,6 @@ next-env.d.ts
 
 # legacy game
 legacy_game
+
+# claude
+.claude/settings.local.json
