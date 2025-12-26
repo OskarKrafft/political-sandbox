@@ -43,20 +43,21 @@ This file provides guidance to Google Antigravity/Gemini when working on this pr
 **Read These** (in order):
 1. **`docs/sessions/session_log.md`** - ⚠️ **START HERE** - What's the current state?
 2. **`docs/reviews/`** - Latest code review (what needs fixing?)
-3. **`docs/ai_context/testing_strategy.md`** - How to write tests
-4. **`docs/ai_context/architecture.md`** - System structure
-5. **`docs/ai_context/tech_decisions.md`** - Stack choices and rationale
+3. **`docs/technical_debt.md`** - Known issues to be aware of
+4. **`docs/ai_context/testing_strategy.md`** - How to write tests
+5. **`docs/ai_context/architecture.md`** - System structure
+6. **`docs/ai_context/tech_decisions.md`** - Stack choices and rationale
 
 ### After Implementation
 
 **Update These**:
-6. **`docs/sessions/session_log.md`** - What you built (quick summary)
+7. **`docs/sessions/session_log.md`** - What you built (quick summary)
 
 ### For Reference
 
-7. **`docs/ai_context/principles.md`** - Development principles
-8. **`docs/ai_context/roadmap.md`** - Feature roadmap
-9. **`prompt-context/product_vision.md`** - Overall game vision
+8. **`docs/ai_context/principles.md`** - Development principles
+9. **`docs/ai_context/roadmap.md`** - Feature roadmap
+10. **`prompt-context/product_vision.md`** - Overall game vision
 
 ---
 

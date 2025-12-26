@@ -42,7 +42,3 @@ next-env.d.ts
 
 # legacy game
 legacy_game
-
-# agent setup
-CLAUDE.md
-ANTIGRAVITY.md
