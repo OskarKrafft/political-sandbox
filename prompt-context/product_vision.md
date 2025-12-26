@@ -1,5 +1,35 @@
 # Product Vision Script
 **Project Title:** Progressive Politics Sandbox
+**Last Updated:** December 26, 2025
+
+---
+
+## 0. MVP Game Timeline & Scope
+
+**Implementation Focus**: Round-based political strategy game set in contemporary Germany
+
+**Game Timeline**:
+- **Start**: February 2025 (post-Bundestagswahl, post-Ampel collapse)
+- **End**: September 2029 (next Bundestagswahl)
+- **Duration**: 55 rounds (1 month per round, 4 years 7 months)
+
+**Starting Scenario**:
+- Ampel coalition collapsed (November 7, 2024)
+- New Bundestagswahl held (February 23, 2025)
+- Player begins Round 1 (Feb 2025): Coalition formation phase
+- Goal: Navigate 4+ years of governance, prevent AfD takeover, achieve stable progressive government
+
+**Key Milestones**:
+- **Round 1** (Feb 2025): Coalition negotiation (immediate test of core mechanics)
+- **Round 12** (Jan 2026): First year in government assessment
+- **Round 24** (Jan 2027): Mid-term challenges
+- **Round 36** (Jan 2028): Pre-election year begins
+- **Round 48** (Dec 2028): Election campaign phase
+- **Round 55** (Sep 2029): Bundestagswahl 2029 - Final judgment
+
+**MVP Scope**: Single-player game with iterative action card development. Workshop mode (multiplayer) architecture kept in mind but implemented later.
+
+---
 
 ## 1. Summary
 The "Progressive Politics Sandbox" is a AI-driven simulation platform designed for a trusted inner circle of political decision-makers. Its core purpose is to move beyond professional human "gut-feel" and historical expert knowledge to reveal the non-obvious, second-order effects of political decisions.
