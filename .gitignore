@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# legacy game
+legacy_game
+
+# claude code setup
+CLAUDE.md
