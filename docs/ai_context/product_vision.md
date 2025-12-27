@@ -28,7 +28,7 @@
 - **Round 48** (Dec 2028): Election campaign phase
 - **Round 55** (Sep 2029): Bundestagswahl 2029 - Final judgment
 
-**MVP Scope**: Single-player game with iterative action card development. Workshop mode (multiplayer) architecture kept in mind but implemented later.
+**MVP Scope**: Single-player game focused on the SPD (playing as Junior Partner/Vice Chancellor). Other parties (Greens, Linke) to be unlocked in later phases. Workshop mode (multiplayer) architecture kept in mind but implemented later.
 
 ---
 
@@ -142,11 +142,13 @@ Just as in sports simulations (e.g., FIFA Ultimate Team), a political party is o
 *   **Stats & Chemistry:** Each politician has specific stats (e.g., *Technocrat*, *Orator*, *Dealmaker*, *Attack Dog*). Success depends on placing them in the right roles.
 *   **Synergy:** A cabinet full of "Attack Dogs" will have great media reach but terrible legislative stability. A cabinet of "Technocrats" will pass laws but lose the narrative.
 *   **Visuals:** Politicians are represented by high-quality, "collectible" style cards with visible stats, creating an immediate visual connection to their strengths and weaknesses.
+    *   **Reference:** `docs/assets/images/politician_card_example.png`
 
 ### 5.2. Visual Fidelity & "The Fun Factor"
 The "Political Sandbox" must not look like a spreadsheet. It must be engaging, tactile, and visually satisfying ("Vibe Coding").
 *   **Premium Aesthetics:** Use of high-quality typography, glassmorphism, and dynamic lighting to make the interface feel "state of the art."
 *   **Data Visualization:** Public opinion isn't a number; it's a living, breathing graph (ala *Wahlrecht.de* or *Dawum*) that reacts dynamically to player actions.
+    *   **Reference:** `docs/assets/images/polling_trends_example.png`
 *   **Satisfaction:** Interacting with the game should feel "juicy"—satisfying animations for signing laws, deploying resources, or winning a news cycle.
 
 ### 5.3. Strategic depth

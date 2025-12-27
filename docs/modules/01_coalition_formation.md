@@ -1,9 +1,9 @@
 # Coalition Formation Module
 
-**Status:** Draft - Ready for implementation after research data received
+**Status:** ✅ Ready for Implementation (Research data integrated)
 **Priority:** Phase 2 - Week 1-2
 **Estimated Effort:** 1-2 weeks
-**Player Perspective:** You play as the SPD
+**Player Perspective:** You play as the SPD (Junior Partner in Grand Coalition)
 
 ---
 
@@ -12,13 +12,13 @@
 **Purpose:** Form a post-election coalition government as the SPD and establish the political foundation for gameplay.
 
 **Key Context:**
-- **Player Party:** SPD (always)
-- **Player Role:** Depends on coalition - Could be Chancellor (if SPD leads) or Junior Partner/Vice Chancellor
-- **Post-2025 Election:** SPD must negotiate with other parties to form viable coalition
+- **Player Party:** SPD (Fixed for MVP)
+- **Player Role:** Vice-Chancellor & Finance Minister (Junior Partner)
+- **Scenario:** Post-2025 Election ("Grand Coalition of Necessity")
 
 **Trigger:**
 - Round 1 (February 2025) - Start of game after Bundestagswahl 2025
-- Round 48+ (if re-election event occurs)
+- Election Result: CDU/CSU (208) + SPD (120) = 328 Seats (Majority > 316)
 
 **Duration:** Single interaction session (~3-5 minutes player time for MVP)
 
@@ -30,19 +30,19 @@
 
 ### Flow Diagram
 ```
-Election Results Screen
+Election Results Screen (Feb 23, 2025 Results)
   ↓
-Coalition Options (SPD's possible partners)
+Coalition Options (Restricted to Viable: GroKo)
   ↓
-Player Selects Coalition
+Player Confirms Grand Coalition (Only viable option)
   ↓
 AI Negotiation (Mocked 2-3 seconds for MVP)
   ↓
-Coalition Agreement Display
+Coalition Agreement Display ("Responsibility for Germany")
   ↓
-Ministry Assignments
+Ministry Assignments (Pre-determined Logic)
   ↓
-→ Government Dashboard (with unlocked actions based on SPD's ministries)
+→ Government Dashboard (Role: Vice Chancellor, Finance Minister)
 ```
 
 ---
@@ -52,22 +52,27 @@ Ministry Assignments
 **Display:**
 - **Title:** "Bundestagswahl 2025 - Ergebnisse"
 - **Context:** "Die Ampel-Koalition ist gescheitert. Als SPD müssen Sie eine neue Regierung bilden."
-- **Bar Chart:** Party seats (horizontal bars with party colors)
-  - Sorted by seat count (descending)
-  - **SPD highlighted** (player's party)
-  - Majority line at 50%
+- **Visual Style:** Classic "Sitzverteilung" (Hemicycle/Parliament Arch)
+  - **Reference:** See `docs/assets/images/bundestag_hemicycle_example.png` (Bundestags-Halbkreis)
+  - **Details:**
+    - Dots representing individual seats
+    - Colored by party (Left to Right: Linke, SPD, Greens, SSW, FDP/BSW, CDU, AfD)
+    - **SPD highlighted** (pulsing or brighter opacity)
+  - **Majority Indicator:** Text overlay "Mehrheit ab 316 von 630 Sitzen"
 
-**Data (Will be provided by Gemini research):**
+**Data (Official Final Result 2025):**
 ```typescript
 {
-  "CDU/CSU": { seats: ???, percentage: ??? },  // TBD
-  "SPD": { seats: ???, percentage: ??? },      // Player party
-  "GRÜNE": { seats: ???, percentage: ??? },
-  "AfD": { seats: ???, percentage: ??? },
-  "FDP": { seats: ???, percentage: ??? },
-  "LINKE": { seats: ???, percentage: ??? },
-  "BSW": { seats: ???, percentage: ??? }
+  "CDU/CSU": { seats: 208, percentage: 28.5 },
+  "AfD": { seats: 152, percentage: 20.8 },
+  "SPD": { seats: 120, percentage: 16.4 }, // Player Party (Junior Partner)
+  "GRÜNE": { seats: 85, percentage: 11.6 },
+  "LINKE": { seats: 64, percentage: 8.8 },
+  "SSW": { seats: 1, percentage: 0.2 },
+  "BSW": { seats: 0, percentage: 4.98 },
+  "FDP": { seats: 0, percentage: 4.3 }
 }
+// Majority needed: 316 (Total 630)
 ```
 
 **User Action:** View results → Auto-advance after 3 seconds or click "Weiter"
@@ -77,45 +82,38 @@ Ministry Assignments
 ### Step 2: Coalition Options Screen
 
 **Display:**
-- **Title:** "Mögliche Koalitionen für die SPD"
-- **Player Framing:** "Sie verhandeln als SPD..."
-- **Coalition Cards:** 3-6 viable SPD-led or SPD-partner coalitions
-
-**Example Coalition Cards:**
+- **Title:** "Regierungsbildung: Die Qual der Wahl?"
+- **Context:** "Aufgrund der Brandmauer zur AfD (152 Sitze) und dem Scheitern von FDP/BSW ist nur **eine** stabile Regierung mathematisch möglich."
+- **Coalition Cards:**
 
 ```
 ┌──────────────────────────────────────────┐
 │ SPD + CDU/CSU (Große Koalition)          │
 │ ──────────────────────────────────────   │
-│ Sitze: ??? (??%) ✅ Mehrheit             │
+│ Sitze: 328 (52%) ✅ Mehrheit (>316)      │
 │ SPD-Rolle: Vizekanzler (Juniorpartner)  │
-│ Politische Nähe: Mittel (65/100)         │
-│ Historisch: Häufig (zuletzt 2018-2021)   │
+│ Kanzler: Friedrich Merz (CDU)            │
+│ Politische Nähe: Mittel (45/100)         │
+│ Status: "Ehe der Vernunft"               │
 │                                          │
-│ [Diese Koalition bilden]                 │
+│ [Verhandlungen beginnen]                 │
+(Only viable option enabled for MVP)       │
 └──────────────────────────────────────────┘
 
 ┌──────────────────────────────────────────┐
-│ SPD + Grüne + FDP (Ampel-Neuauflage)     │
+│ SPD + Grüne + SSW (Minderheit)           │
 │ ──────────────────────────────────────   │
-│ Sitze: ??? (??%) ❌ Keine Mehrheit       │
-│ SPD-Rolle: Kanzler                       │
-│ Politische Nähe: Hoch (82/100)           │
-│ Historisch: Gescheitert 2024             │
-│                                          │
-│ [Nicht tragfähig]                        │
+│ Sitze: 206 (33%) ❌ Keine Mehrheit       │
+│ Status: Instabil / Nicht regierungsfähig │
+│ [Gesperrt]                               │
 └──────────────────────────────────────────┘
 ```
 
-**Calculation Rules:**
-- **Viability:** Total seats > 50% Bundestag
-- **SPD Role:**
-  - If SPD has most seats in coalition → Kanzler
-  - Otherwise → Vizekanzler (Juniorpartner)
-- **AfD Exclusion:** No coalitions with AfD shown (cordon sanitaire)
-- **Policy Alignment:** Distance calculation between party positions
+**MVP Logic:**
+- Player is forced into the "Grand Coalition" path as it matches the historical scenario.
+- Alternative options (Black-Green, etc.) are shown but disabled or marked "Impossible".
 
-**User Action:** Click viable coalition → Proceed to negotiation
+**User Action:** Click "Große Koalition" → Proceed
 
 ---
 
@@ -191,10 +189,10 @@ Generate a realistic coalition agreement following German political conventions:
    - Sicherheit (Security)
    - Europa (Foreign/EU Policy)
 
-2. Ministry Assignments (13 ministries total):
+2. Ministry Assignments (17 ministries total):
    - Kanzleramt: CDU/CSU (leading party)
    - Finanzen: Typically CDU/CSU or junior partner as trust signal
-   - Distribute remaining ~11 ministries roughly 55% CDU, 45% SPD (by seat share)
+   - Distribute remaining ~15 ministries roughly 55% CDU, 45% SPD (by seat share)
 
    Consider party preferences:
    - SPD traditionally prefers: Arbeit, Soziales, Gesundheit, Außen
@@ -237,17 +235,20 @@ Output as valid JSON:
 │  • Klima: Mittel                                 │
 │  • Europa: Hoch                                  │
 │                                                  │
-│ Ministerien der SPD (6 von 13):                  │
-│  ✓ Auswärtiges (Foreign Affairs)                │
-│  ✓ Arbeit (Labor)                                │
-│  ✓ Gesundheit (Health)                           │
-│  ✓ Umwelt (Environment)                          │
-│  ✓ Familie (Family)                              │
+│ Ministerien der SPD (7 von 17):                  │
+│  ✓ Finanzen (Finance)                            │
+│  ✓ Verteidigung (Defense)                        │
+│  ✓ Arbeit & Soziales (Labor)                     │
 │  ✓ Justiz (Justice)                              │
+│  ✓ Umwelt & Klimaschutz (Environment)            │
+│  ✓ Entwicklung (Development)                     │
+│  ✓ Wohnen (Housing)                              │
 │                                                  │
-│ Ministerien der CDU/CSU (7 von 13):              │
-│  • Kanzleramt, Finanzen, Inneres,                │
-│    Verteidigung, Wirtschaft, Verkehr, Bildung    │
+│ Ministerien der CDU/CSU (10 von 17):             │
+│  • Kanzleramt, Inneres, Auswärtiges,             │
+│    Wirtschaft & Energie, Verkehr,                │
+│    Bildung & Familie, Landwirtschaft,            │
+│    Gesundheit, Forschung, Digitales              │
 │                                                  │
 │ [Regierung bilden]                                │
 └──────────────────────────────────────────────────┘
@@ -257,14 +258,22 @@ Output as valid JSON:
 
 ---
 
-### Step 6: Transition to Government Dashboard
+### Step 6: Transition to Government Dashboard (Role Check)
 
 **Display:** Brief animation (1 second): "Regierung gebildet. Runde 2 beginnt..."
 
 **State Updates:**
 - GameState.coalition populated
 - GameState.round.number = 2
-- Action cards filtered by SPD ministries (only actions available for ministries SPD controls)
+- **Player Role set to: 'vice-chancellor'**
+- **Ministries Unlocked:**
+  - Finanzministerium (Lars Klingbeil - Key leverage!)
+  - Verteidigungsministerium (Boris Pistorius)
+  - Arbeitsministerium
+  - Gesundheitsministerium
+  - Justizministerium
+  - Umweltministerium
+- **Locked:** Kanzleramt (CDU), Wirtschaft (CDU), Inneres (CSU)
 
 ---
 
@@ -283,16 +292,20 @@ election: {
 }
 ```
 
-**Example (will be replaced with real data):**
+**Example (Real 2025 Data):**
 ```typescript
 election: {
   date: { month: 2, year: 2025 },
-  totalSeats: 736,
+  totalSeats: 630,
   results: {
-    'CDU': { seats: 220, percentage: 32.5 },
-    'SPD': { seats: 180, percentage: 26.0 },
-    'GRÜNE': { seats: 95, percentage: 14.0 },
-    // ... etc (from Gemini research)
+    'CDU/CSU': { seats: 208, percentage: 28.5 },
+    'AfD': { seats: 152, percentage: 20.8 },
+    'SPD': { seats: 120, percentage: 16.4 },
+    'GRÜNE': { seats: 85, percentage: 11.6 },
+    'LINKE': { seats: 64, percentage: 8.8 },
+    'SSW': { seats: 1, percentage: 0.2 },
+    'FDP': { seats: 0, percentage: 4.3 }, // Scheitert an 5%
+    'BSW': { seats: 0, percentage: 4.98 } // Scheitert an 5%
   }
 }
 ```
@@ -335,19 +348,23 @@ coalition: {
 **Ministry List (13 Federal Ministries):**
 ```typescript
 const MINISTRIES = [
-  'Kanzleramt',       // Chancellery (always leading party)
-  'Finanzen',         // Finance
-  'Inneres',          // Interior
-  'Auswärtiges',      // Foreign Affairs
-  'Wirtschaft',       // Economy & Climate
-  'Verteidigung',     // Defense
-  'Justiz',           // Justice
-  'Arbeit',           // Labor & Social Affairs
-  'Gesundheit',       // Health
-  'Verkehr',          // Transport & Digital
-  'Umwelt',           // Environment & Nuclear Safety
-  'Bildung',          // Education & Research
-  'Familie',          // Family, Seniors, Women, Youth
+  'Kanzleramt',                   // Chancellery
+  'Finanzen',                     // Finance
+  'Inneres',                      // Interior
+  'Auswärtiges',                  // Foreign Affairs
+  'Wirtschaft & Energie',         // Economy & Energy (CDU)
+  'Verteidigung',                 // Defense
+  'Justiz',                       // Justice
+  'Arbeit & Soziales',            // Labor & Social Affairs
+  'Gesundheit',                   // Health
+  'Verkehr',                      // Transport
+  'Umwelt & Klimaschutz',         // Environment & Climate (SPD)
+  'Bildung & Familie',            // Education & Family (Merged)
+  'Landwirtschaft',               // Agriculture
+  'Entwicklung',                  // Development
+  'Wohnen',                       // Housing
+  'Forschung & Raumfahrt',        // Research & Space
+  'Digitales',                    // Digital Transformation
 ];
 ```
 
@@ -363,12 +380,13 @@ function calculateSPDCoalitionOptions(
   electionResults: Record<string, number>,
   spdSeats: number
 ): CoalitionOption[] {
-  const totalSeats = 736;  // From election.totalSeats
-  const majorityNeeded = Math.ceil(totalSeats / 2);  // 369
+  const totalSeats = 630;  // From election.totalSeats
+  const majorityNeeded = 316;  // Strict Majority (Article 63)
   const options: CoalitionOption[] = [];
 
-  // Generate all possible coalition combinations with SPD
-  const partners = ['CDU', 'GRÜNE', 'FDP', 'LINKE', 'BSW'];  // Exclude AfD
+  // Generate possible coalition using real 2025 logic
+  const partners = ['CDU/CSU'];  // For MVP, hardcode valid options or logic
+  // Real logic: Filter out AfD
 
   // Two-party coalitions
   for (const partner of partners) {
@@ -429,18 +447,26 @@ function assignMinistries(
     electionResults[party] > electionResults[lead] ? party : lead
   );
   ministries['Kanzleramt'] = leadingParty;
+  
+  // Step 1b: Specific logic for 2025 Grand Coalition (Finance to Junior Partner)
+  if (coalition.parties.includes('CDU/CSU') && coalition.parties.includes('SPD')) {
+      ministries['Finanzen'] = 'SPD'; // Lars Klingbeil
+      ministries['Inneres'] = 'CDU/CSU'; // CSU (Dobrindt)
+  }
 
   // Step 2: Calculate seat-based quotas
   const quotas = coalition.parties.map(party => ({
     party,
-    quota: Math.round((electionResults[party] / coalition.seatsTotal) * 12),  // 12 remaining
+    quota: Math.round((electionResults[party] / coalition.seatsTotal) * 16),  // 16 remaining
     assigned: 0
   }));
 
   // Step 3: Assign ministries based on preferences + quotas
   const remainingMinistries = [
-    'Finanzen', 'Inneres', 'Auswärtiges', 'Wirtschaft', 'Verteidigung',
-    'Justiz', 'Arbeit', 'Gesundheit', 'Verkehr', 'Umwelt', 'Bildung', 'Familie'
+    'Finanzen', 'Inneres', 'Auswärtiges', 'Wirtschaft & Energie', 'Verteidigung',
+    'Justiz', 'Arbeit & Soziales', 'Gesundheit', 'Verkehr', 'Umwelt & Klimaschutz',
+    'Bildung & Familie', 'Landwirtschaft', 'Entwicklung', 'Wohnen', 
+    'Forschung & Raumfahrt', 'Digitales'
   ];
 
   // Priority 1: Give parties their top preferences (if quota allows)
@@ -473,11 +499,11 @@ function assignMinistries(
 **Party Preferences (Will be provided by Gemini research):**
 ```typescript
 const PARTY_PREFERENCES = {
-  'SPD': ['Arbeit', 'Soziales', 'Gesundheit', 'Auswärtiges'],
-  'CDU': ['Finanzen', 'Inneres', 'Verteidigung', 'Wirtschaft'],
-  'GRÜNE': ['Umwelt', 'Auswärtiges', 'Wirtschaft', 'Familie'],
-  'FDP': ['Finanzen', 'Justiz', 'Verkehr', 'Bildung'],
-  // ... etc from research
+  'SPD': ['Arbeit & Soziales', 'Wohnen', 'Entwicklung', 'Umwelt & Klimaschutz'],
+  'CDU': ['Finanzen', 'Inneres', 'Wirtschaft & Energie', 'Verteidigung'],
+  'GRÜNE': ['Umwelt & Klimaschutz', 'Auswärtiges', 'Wirtschaft & Energie', 'Bildung & Familie'],
+  'FDP': ['Finanzen', 'Justiz', 'Verkehr', 'Digitales'],
+   // ... etc from research
 };
 ```
 
@@ -521,16 +547,22 @@ function calculateCoalitionStability(
 ### Required Components
 
 **1. ElectionResultsChart**
-- Horizontal bar chart
-- Party colors from GameState
-- SPD highlighted (player party)
-- Majority line at 50%
+- **Type:** Hemicycle (Parliament Arch) + List
+- **Visuals:** 
+  - 630 dots arranged in semi-circle
+  - Party colors: Linke (Purple), SPD (Red), Green (Green), FDP (Yellow), CDU (Black/Turquoise), AfD (Blue)
+  - Hover effects: Show seat count and percentage
+- **Reference:** `docs/assets/images/bundestag_hemicycle_example.png`
 
-**2. CoalitionOptionCard**
-- Display coalition parties
-- Show SPD's role (Kanzler or Vizekanzler)
-- Viability indicator
-- Click to select
+**2. CoalitionOptionCard (Koalitionsrechner Style)**
+- **Type:** Stacked Horizontal Bar
+- **Visuals:**
+  - Grey background bar = Total Seats
+  - Colored segments = Coalition Partners
+  - **Vertical Line:** Majority Threshold (316)
+  - **Checkmark/Cross:** Viability indicator on the left
+- **Reference:** `docs/assets/images/coalition_options_example.png`
+- **Click Interaction:** Selects this option for negotiation
 
 **3. CoalitionAgreementView**
 - Government structure (Kanzler/Vizekanzler)
@@ -627,4 +659,4 @@ function calculateCoalitionStability(
 
 ---
 
-**Ready for Gemini research! Once data arrives, Antigravity can begin implementation.**
+**Ready for Implementation. Research data integrated.**
