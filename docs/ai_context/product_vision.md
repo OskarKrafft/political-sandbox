@@ -9,9 +9,10 @@
 **Implementation Focus**: Round-based political strategy game set in contemporary Germany
 
 **Game Timeline**:
-- **Start**: February 2025 (post-Bundestagswahl, post-Ampel collapse)
-- **End**: September 2029 (next Bundestagswahl)
-- **Duration**: 55 rounds (1 month per round, 4 years 7 months)
+*   **Start**: Late 2024 / Early 2025 (Collapse of Traffic Light Coalition)
+*   **End**: September 2029 (Next Major Federal Election)
+*   **Duration**: 55-60 rounds (approx. 1 month per round)
+
 
 **Starting Scenario**:
 - Ampel coalition collapsed (November 7, 2024)
@@ -43,6 +44,8 @@ The long-term vision is a modular platform offering everything from election sim
 ## 2. Core Problem & Market Need
 Political decision-making is often blind to 'second-order effects' that cause well-intentioned decisions to fail. A room of experts, relying on experience-based intuition, cannot computationally scale to model the "messy real world."
 
+Specifically, there is a **lack of strategic cooperation** between progressive groups and parties, and a failure to strategically engage with other relevant societal groups. Instead of building coherent cross-party visions, progressive actors often cannibalize each other's voter bases (e.g., Greens vs. Left), missing the broader opportunity to build a stable majority.
+
 This is not a failure of intelligence, but of capacity. The political environment is defined by:
 
 *   **Short-term Thinking:** Busy schedules, tight deadlines, and constant "fire-fighting" leave no room for deep, creative, long-term strategic analysis.
@@ -57,7 +60,15 @@ As a result, the key "problems from practice" are missed:
 *   **Internal Faction Misalignment:** A decision made to win public support (or pass a bill) accidentally alienates a critical internal party faction, threatening the leader's authority or a key future vote.
 *   **Resource Misallocation:** During an election, spending heavily on a demographic that seems persuadable (based on gut-feel) is proven by the simulation to have zero return, whereas a less obvious group was the true "swing" demographic.
 
-### 2.1. Target Audience
+### 2.1. Learning Objectives
+The simulation is designed to teach and reinforce specific strategic competencies:
+
+*   **Strategic Thinking & Vision:** Move from *reactive* fire-fighting to *proactive* long-term agenda setting. Develop coherent, over-arching progressive visions that transcend single-party gains.
+*   **Coalition Competence:** Understand politics as a non-zero-sum game for progressives. Learning that weakening potential coalition partners (e.g., Greens poaching Left votes) can undermine the ultimate goal of a stable government.
+*   **Media Ecosystem Fluency:** Mastering the dynamics of modern discourse power, understanding how meaningful narratives are built and maintained across social and traditional media.
+*   **Resource Discipline:** Learning to strategically deploy limited resources—not just money, but **Time**, **Political Capital**, **Credibility**, **Media Attention**, and **Personnel Competence**.
+
+### 2.2. Target Audience
 *   **Primary Audience:** Progressive political parties, their leadership, and their staffers. This tool is designed for their core strategic and policy-drafting workflows.
 *   **Testing & Beta Audience:** Political youth groups, allied advocacy groups, and low-level staffers. These groups are ideal for testing, feedback, and building early adoption.
 *   **Long-Term Audience:** The platform has the potential to expand to include public servants (for non-partisan policy simulation) and private companies (for political and regulatory risk analysis).
@@ -122,3 +133,22 @@ This is not an "agent" but the data-driven system that provides the context for 
 *   **Description:** A non-agent model that simulates global and national variables. Agents are triggered by this system.
 *   **Examples:** Economic Forecast (Inflation, GDP), Global Events (Supply Chain Crisis, Pandemic), Environmental Data (Climate Event), Base-level Public Mood.
 *   **Function:** It creates the realistic "headwinds" and "tailwinds" that ground the simulation, and can introduce Stochastic "Wildcard" Events (see Sec 5).
+
+## 5. Gameplay Mechanics & Visual Vision
+
+### 5.1. The "Team Chemistry" Mechanic (Ultimate Team)
+Just as in sports simulations (e.g., FIFA Ultimate Team), a political party is only as good as its team composition.
+*   **Party as a Team:** You aren't playing as a nebulous entity, but managing a roster of politicians (Ministers, Spokespeople, Whips).
+*   **Stats & Chemistry:** Each politician has specific stats (e.g., *Technocrat*, *Orator*, *Dealmaker*, *Attack Dog*). Success depends on placing them in the right roles.
+*   **Synergy:** A cabinet full of "Attack Dogs" will have great media reach but terrible legislative stability. A cabinet of "Technocrats" will pass laws but lose the narrative.
+*   **Visuals:** Politicians are represented by high-quality, "collectible" style cards with visible stats, creating an immediate visual connection to their strengths and weaknesses.
+
+### 5.2. Visual Fidelity & "The Fun Factor"
+The "Political Sandbox" must not look like a spreadsheet. It must be engaging, tactile, and visually satisfying ("Vibe Coding").
+*   **Premium Aesthetics:** Use of high-quality typography, glassmorphism, and dynamic lighting to make the interface feel "state of the art."
+*   **Data Visualization:** Public opinion isn't a number; it's a living, breathing graph (ala *Wahlrecht.de* or *Dawum*) that reacts dynamically to player actions.
+*   **Satisfaction:** Interacting with the game should feel "juicy"—satisfying animations for signing laws, deploying resources, or winning a news cycle.
+
+### 5.3. Strategic depth
+*   **Reclaiming Trust:** A core mechanic is not just winning votes, but restoring *Vertrauen* (Trust). This is a slow-building resource that acts as a shield against crises.
+*   **No "AfD-Lite":** A specific constraint/goal is to win back voters *without* adopting far-right positions. The game validates that "progressive populism" or "competence-based trust" are viable alternatives to right-wing mimicry.
