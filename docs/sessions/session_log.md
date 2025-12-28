@@ -355,3 +355,131 @@
 *   **Action**: **DO NOT MERGE**. Awaiting Claude Code QA review.
 *   **Next Step**: Push branch, Claude reviews architecture and patterns
 
+---
+
+## Session 9: Loveable UI Port & Color System Issues (Dec 28, 2024)
+**Status**: PARTIALLY COMPLETE ⚠️
+**Agent**: Claude Code (CTO)
+**Goal**: Port Loveable premium UI to Next.js, fix color palette
+**Branch**: `feature/coalition-loveable-port`
+
+### Work Log
+
+**Phase 1: Strategic Review & Safety Branch**
+*   Analyzed user dissatisfaction with Antigravity coalition UI
+*   Compared Antigravity vs Loveable implementations
+*   Recommended Option B: Port Loveable UI to Next.js (Hybrid Approach)
+*   Created safety branch `feature/coalition-loveable-port` from `feature/coalition-module`
+
+**Phase 2: Foundation Setup**
+*   ✅ Ported complete Loveable design system to Next.js
+*   ✅ Updated `tailwind.config.ts` with Loveable colors, animations, fonts
+*   ✅ Updated `app/globals.css` with premium styling (party colors, German gold, custom shadows)
+*   ✅ Fixed CSS compatibility (removed @apply directives for Tailwind v4)
+*   ✅ Installed `tailwindcss-animate` plugin
+
+**Phase 3: Component Library Migration**
+*   ✅ Copied 60+ Shadcn/ui components from Loveable
+*   ✅ Copied 17 game-specific components
+*   ✅ Created `types/game.ts` for TypeScript interfaces
+*   ✅ Installed 150+ dependencies (Radix UI, supporting libraries)
+*   ✅ Fixed calendar, chart, resizable component type errors
+
+**Phase 4: Coalition Module Port**
+*   ✅ Created `CoalitionFormationLoveable.tsx` (520 lines)
+*   ✅ Removed React Router dependencies (→ callbacks)
+*   ✅ Integrated with gameStore (Zustand)
+*   ✅ Connected AI negotiation (CoalitionNegotiator)
+*   ✅ Updated `app/page.tsx` to use new component
+
+**Phase 5: Complete UI Port**
+*   ✅ Created `LandingPage.tsx` (200+ lines) - Premium landing with German theming
+*   ✅ Created `GameDashboard.tsx` (170+ lines) - Action deck system, metrics, events
+*   ✅ Created `mockData.ts` (238 lines) - Complete mock game data
+*   ✅ Updated routing: Landing → Coalition → Dashboard
+*   ✅ Added reset functionality throughout app
+
+**Phase 6: Design System Completion**
+*   ✅ Updated `app/layout.tsx` - Proper fonts (Sora, DM Sans, JetBrains Mono)
+*   ✅ Added Documentation page (design system showcase)
+*   ✅ Wired Documentation to Landing Page ("About & Docs" button)
+*   ✅ Added animations: float, slide-in, fade-in, ticker
+*   ✅ Updated button variants (power, gold, glass, action)
+
+**Phase 7: Color System Debugging** ❌ FAILED
+*   ❌ Attempted safelist with regex patterns - Not working
+*   ❌ Attempted explicit safelist array - Not working
+*   ❌ Attempted Tailwind v4 `@theme` directive - Not working
+*   ❌ Attempted traditional `@tailwind` directives - Broke everything
+*   ✅ Reverted to Tailwind v4 syntax (`@import "tailwindcss"`)
+*   ✅ Documented issue in `docs/TECHNICAL_DEBT.md`
+
+### Critical Issue: Color Utility Classes Not Generating
+
+**Problem**: Tailwind v4 is NOT generating utility classes for custom colors despite proper configuration.
+
+**Evidence**:
+- ✅ CSS variables work (charts display colors via inline styles)
+- ❌ `bg-party-cdu`, `bg-german-gold`, etc. DO NOT work
+- ❌ Documentation page shows black/white instead of colors
+
+**Root Cause**: Unknown - Likely Next.js 16 + Tailwind v4 + Turbopack compatibility issue
+
+**Impact**: HIGH - Visual design severely degraded
+
+### Files Created/Modified
+
+**Created**:
+- `components/pages/LandingPage.tsx`
+- `components/pages/GameDashboard.tsx`
+- `components/pages/Documentation.tsx`
+- `lib/data/mockData.ts`
+- `docs/TECHNICAL_DEBT.md`
+- 60+ UI components (Shadcn/ui)
+- 17 game components
+
+**Modified**:
+- `app/page.tsx` - Added Documentation routing, 3-state flow
+- `app/layout.tsx` - Updated fonts
+- `app/globals.css` - Complete design system CSS
+- `tailwind.config.ts` - Safelist, colors, animations
+- `lib/store/gameStore.ts` - Added startGame action
+- `lib/game-engine/GameState.ts` - Added gameStarted flag
+
+### What Works ✅
+- Component structure and routing
+- State management (Zustand)
+- AI integration (Coalition negotiation)
+- CSS variables (for inline styles only)
+- Fonts and animations
+- TypeScript compilation
+- Next.js 16 + Turbopack build
+
+### What Doesn't Work ❌
+- Tailwind utility classes for custom colors
+- Color palette display in Documentation
+- Party color swatches (all black/white)
+
+### Commits
+1. `a349fd5` - fix: Update color palette, add Documentation page, fix spacing
+2. `d347f5d` - docs: Add technical debt documentation and revert to Tailwind v4
+
+### Recommendations for Next Session
+
+1. **Try arbitrary values**: `bg-[hsl(var(--party-cdu))]` as workaround
+2. **Investigate Tailwind v3 downgrade** - If v4 issues persist
+3. **Check PostCSS config** - May need explicit configuration
+4. **Test without Turbopack** - Use webpack to isolate issue
+5. **Review Tailwind v4 beta docs** - Configuration syntax may differ
+
+### Context Handoff
+
+*   **Status**: UI ported successfully, color system broken
+*   **Branch**: `feature/coalition-loveable-port`
+*   **Quality**: Structural integrity excellent, visual presentation degraded
+*   **Action**: **DO NOT MERGE** - Color issue must be resolved first
+*   **Next Step**: Fix Tailwind color generation or implement workaround
+*   **Priority**: HIGH - Affects entire visual design
+
+**Technical Debt**: See `docs/TECHNICAL_DEBT.md` for full analysis
+
