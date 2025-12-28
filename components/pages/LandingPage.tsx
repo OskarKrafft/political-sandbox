@@ -40,7 +40,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
       {/* Content */}
       <div className="relative z-10 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="container py-6">
+        <header className="container px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-german-dark flex items-center justify-center">
@@ -66,7 +66,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
         </header>
 
         {/* Main content */}
-        <main className="flex-1 container flex items-center">
+        <main className="flex-1 container px-6 flex items-center">
           <div className="grid lg:grid-cols-2 gap-12 items-center w-full">
             {/* Left side - Title and CTA */}
             <div className={`space-y-8 ${isLoaded ? 'animate-slide-in-up' : 'opacity-0'}`}>
@@ -205,7 +205,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
         </main>
 
         {/* Footer */}
-        <footer className="container py-6">
+        <footer className="container px-6 py-6">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Progressive Politics Sandbox • Hackathon MVP • Germany 2025</span>
             <span>Powered by Agent-Based Simulation</span>

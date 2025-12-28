@@ -48,8 +48,8 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     {
       id: 'groko',
       parties: [
-        { name: 'Union', seats: election.results['CDU/CSU']?.seats || 208, color: 'hsl(0, 0%, 20%)' },
-        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: 'hsl(0, 72%, 51%)' },
+        { name: 'Union', seats: election.results['CDU/CSU']?.seats || 208, color: '#333333' },
+        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: '#E3000F' },
       ],
       isViable: true,
       playerRole: 'vice-chancellor' as const,
@@ -59,9 +59,9 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     {
       id: 'r2g',
       parties: [
-        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: 'hsl(0, 72%, 51%)' },
-        { name: 'Grüne', seats: election.results['GRUNE']?.seats || 85, color: 'hsl(142, 55%, 40%)' },
-        { name: 'Linke', seats: election.results['LINKE']?.seats || 64, color: 'hsl(330, 70%, 45%)' },
+        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: '#E3000F' },
+        { name: 'Grüne', seats: election.results['GRUNE']?.seats || 85, color: '#46962b' },
+        { name: 'Linke', seats: election.results['LINKE']?.seats || 64, color: '#BE3075' },
       ],
       isViable: false,
       label: 'Rot-Rot-Grün',
@@ -70,8 +70,8 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     {
       id: 'spd-greens',
       parties: [
-        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: 'hsl(0, 72%, 51%)' },
-        { name: 'Grüne', seats: election.results['GRUNE']?.seats || 85, color: 'hsl(142, 55%, 40%)' },
+        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: '#E3000F' },
+        { name: 'Grüne', seats: election.results['GRUNE']?.seats || 85, color: '#46962b' },
       ],
       isViable: false,
       label: 'Rot-Grün',
@@ -85,14 +85,17 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     seats: data.seats,
     percentage: data.percentage,
     color:
-      party === 'SPD' ? 'hsl(0, 72%, 51%)' :
-      party === 'CDU/CSU' ? 'hsl(0, 0%, 20%)' :
-      party === 'GRUNE' ? 'hsl(142, 55%, 40%)' :
-      party === 'LINKE' ? 'hsl(330, 70%, 45%)' :
-      party === 'AFD' ? 'hsl(210, 80%, 50%)' :
-      party === 'BSW' ? 'hsl(280, 50%, 40%)' :
-      party === 'SSW' ? 'hsl(210, 60%, 50%)' :
-      'hsl(48, 95%, 50%)'
+      party === 'SPD' ? '#E3000F' :
+      party === 'CDU/CSU' ? '#333333' :
+      party === 'CDU' ? '#333333' :
+      party === 'CSU' ? '#333333' :
+      party === 'GRUNE' ? '#46962b' :
+      party === 'LINKE' ? '#BE3075' :
+      party === 'AFD' ? '#009EE0' :
+      party === 'BSW' ? '#FF8000' :
+      party === 'SSW' ? '#003F87' :
+      party === 'FDP' ? '#FFED00' :
+      '#94a3b8'
   }));
 
   // Negotiation animation
@@ -196,7 +199,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
       <div className="relative z-10 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="container py-6 flex items-center justify-between">
+        <header className="container px-6 py-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-party-spd flex items-center justify-center">
               <span className="font-display text-lg font-bold text-white">S</span>

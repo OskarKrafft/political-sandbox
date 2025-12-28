@@ -64,7 +64,7 @@ export const GameDashboard = () => {
       {/* Top bar with party accent */}
       <header className="border-b border-border bg-card/80 backdrop-blur-lg sticky top-0 z-50">
         <div className="absolute top-0 left-0 right-0 h-1 bg-party-spd" />
-        <div className="container py-3 flex items-center justify-between">
+        <div className="container px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-party-spd flex items-center justify-center shadow-md">
               <span className="font-display text-lg font-bold text-white">S</span>
@@ -96,7 +96,7 @@ export const GameDashboard = () => {
       <NewsTicker />
 
       {/* Main content */}
-      <main className="flex-1 container py-6">
+      <main className="flex-1 container px-6 py-6">
         <div className="flex gap-6">
           {/* Left sidebar - Metrics */}
           <MetricsSidebar

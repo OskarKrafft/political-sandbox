@@ -12,7 +12,7 @@ export const Documentation: React.FC<DocumentationProps> = ({ onBack }) => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container py-4">
+        <div className="container px-6 py-4">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" onClick={onBack}>
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -24,7 +24,7 @@ export const Documentation: React.FC<DocumentationProps> = ({ onBack }) => {
       </header>
 
       {/* Content */}
-      <main className="container py-12 max-w-4xl">
+      <main className="container px-6 py-12 max-w-4xl">
         <div className="space-y-12">
           {/* Hero */}
           <section className="space-y-4">

@@ -10,9 +10,11 @@ interface AgreementViewProps {
 }
 
 const PARTY_COLORS: Record<string, string> = {
-    CDU: "#151518",
+    CDU: "#333333",
+    "CDU/CSU": "#333333",
     SPD: "#E3000F",
     GRUNE: "#46962b",
+    "Die Grünen": "#46962b",
 };
 
 // English ministry names mapping
@@ -283,7 +285,7 @@ export const AgreementView: React.FC<AgreementViewProps> = ({
                     </Card>
 
                     {/* CDU */}
-                    <Card style={{ borderLeft: "4px solid #151518" }}>
+                    <Card style={{ borderLeft: "4px solid #333333" }}>
                         <CardContent style={{ padding: "32px" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
                                 <div
@@ -318,7 +320,7 @@ export const AgreementView: React.FC<AgreementViewProps> = ({
                                             style={{
                                                 width: "6px",
                                                 height: "6px",
-                                                backgroundColor: "#151518",
+                                                backgroundColor: "#333333",
                                                 borderRadius: "50%",
                                             }}
                                         />

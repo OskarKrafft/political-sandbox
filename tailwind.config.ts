@@ -1,29 +1,10 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-    darkMode: ["class"],
+    darkMode: "class",
     content: [
         "./app/**/*.{js,ts,jsx,tsx,mdx}",
         "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    ],
-    safelist: [
-        // Explicitly list all party color classes
-        'bg-party-spd', 'bg-party-cdu', 'bg-party-greens', 'bg-party-linke',
-        'bg-party-afd', 'bg-party-bsw', 'bg-party-ssw', 'bg-party-fdp',
-        'text-party-spd', 'text-party-cdu', 'text-party-greens', 'text-party-linke',
-        'text-party-afd', 'text-party-bsw', 'text-party-ssw', 'text-party-fdp',
-        'border-party-spd', 'border-party-cdu', 'border-party-greens', 'border-party-linke',
-        'border-party-afd', 'border-party-bsw', 'border-party-ssw', 'border-party-fdp',
-        'from-party-spd', 'from-party-cdu', 'from-party-greens', 'from-party-linke',
-        'to-party-spd', 'to-party-cdu', 'to-party-greens', 'to-party-linke',
-        // German colors
-        'bg-german-gold', 'bg-german-dark', 'bg-german-red', 'bg-german-gold-muted',
-        'text-german-gold', 'text-german-dark', 'text-german-red',
-        'bg-german-gold/10', 'bg-german-gold/5', 'bg-german-dark/10', 'bg-german-dark/5',
-        // Status colors
-        'bg-primary', 'bg-success', 'bg-warning', 'bg-info', 'bg-destructive',
-        'text-primary', 'text-success', 'text-warning', 'text-info',
-        'bg-primary/10', 'bg-success/10', 'bg-warning/10', 'bg-info/10',
     ],
     prefix: "",
     theme: {
@@ -35,6 +16,8 @@ const config: Config = {
             },
         },
         extend: {
+            // Colors are now defined via @theme in globals.css
+            // Keeping legacy variable-based colors for components that use hsl(var(--color))
             colors: {
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",

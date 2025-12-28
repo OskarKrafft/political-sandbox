@@ -21,15 +21,16 @@ interface ElectionResultsViewProps {
 }
 
 const PARTY_COLORS: Record<string, string> = {
-    "CDU/CSU": "#151518",
-    CDU: "#151518",
+    "CDU/CSU": "#333333",
+    CDU: "#333333",
     SPD: "#E3000F",
     GRUNE: "#46962b",
+    "Die Grünen": "#46962b",
     FDP: "#FFED00",
     AFD: "#009EE0",
     LINKE: "#BE3075",
     BSW: "#FF8000",
-    SSW: "#002F5D",
+    SSW: "#003F87",
 };
 
 export const ElectionResultsView: React.FC<ElectionResultsViewProps> = ({
@@ -56,7 +57,7 @@ export const ElectionResultsView: React.FC<ElectionResultsViewProps> = ({
             name: "CDU/CSU",
             seats: rawData[cduIndex].seats + rawData[csuIndex].seats,
             percentage: rawData[cduIndex].percentage + rawData[csuIndex].percentage,
-            color: "#151518",
+            color: "#333333",
         };
         chartData = [
             combined,

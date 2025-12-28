@@ -8,39 +8,114 @@
    Ported from Loveable implementation for premium UI/UX
 */
 
+/* Tailwind v4 Theme Configuration */
+@theme {
+  /* Core backgrounds - Clean, light institutional */
+  --color-background: hsl(40 20% 98%);
+  --color-foreground: hsl(220 25% 12%);
+
+  /* Card surfaces - Subtle warmth */
+  --color-card: hsl(40 15% 96%);
+  --color-card-foreground: hsl(220 25% 12%);
+  --color-card-elevated: hsl(0 0% 100%);
+
+  /* Popover/overlay */
+  --color-popover: hsl(0 0% 100%);
+  --color-popover-foreground: hsl(220 25% 12%);
+
+  /* Primary - Neutral government blue for general use */
+  --color-primary: hsl(220 55% 45%);
+  --color-primary-foreground: hsl(0 0% 100%);
+  --color-primary-glow: hsl(220 55% 55%);
+
+  /* Secondary - Warm neutral */
+  --color-secondary: hsl(40 15% 92%);
+  --color-secondary-foreground: hsl(220 20% 25%);
+
+  /* Muted elements */
+  --color-muted: hsl(40 10% 93%);
+  --color-muted-foreground: hsl(220 10% 45%);
+
+  /* Accent - For highlights and emphasis */
+  --color-accent: hsl(40 15% 88%);
+  --color-accent-foreground: hsl(220 25% 12%);
+
+  /* Status colors */
+  --color-destructive: hsl(0 65% 50%);
+  --color-destructive-foreground: hsl(0 0% 100%);
+  --color-success: hsl(142 60% 40%);
+  --color-success-foreground: hsl(0 0% 100%);
+  --color-warning: hsl(38 92% 50%);
+  --color-warning-foreground: hsl(220 20% 12%);
+  --color-info: hsl(210 75% 50%);
+  --color-info-foreground: hsl(0 0% 100%);
+
+  /* Borders and inputs */
+  --color-border: hsl(40 15% 88%);
+  --color-input: hsl(40 15% 88%);
+  --color-ring: hsl(220 55% 45%);
+
+  /* Party colors - authentic German party colors */
+  --color-party-spd: hsl(0 72% 51%);
+  --color-party-cdu: hsl(0 0% 20%);
+  --color-party-greens: hsl(142 55% 40%);
+  --color-party-linke: hsl(330 70% 45%);
+  --color-party-afd: hsl(210 80% 50%);
+  --color-party-bsw: hsl(280 50% 40%);
+  --color-party-ssw: hsl(220 70% 40%);
+  --color-party-fdp: hsl(48 95% 50%);
+
+  /* Chart colors - for clear data visualization */
+  --color-chart-1: hsl(0 0% 20%);
+  --color-chart-2: hsl(210 80% 50%);
+  --color-chart-3: hsl(0 72% 51%);
+  --color-chart-4: hsl(142 55% 40%);
+  --color-chart-5: hsl(330 70% 45%);
+  --color-chart-6: hsl(280 50% 40%);
+  --color-chart-7: hsl(48 95% 50%);
+
+  /* German colors - subtle, elegant */
+  --color-german-gold: hsl(45 85% 55%);
+  --color-german-gold-muted: hsl(45 50% 70%);
+  --color-german-red: hsl(0 72% 50%);
+  --color-german-dark: hsl(0 0% 12%);
+
+  /* Sidebar */
+  --color-sidebar: hsl(40 15% 96%);
+  --color-sidebar-foreground: hsl(220 20% 25%);
+  --color-sidebar-primary: hsl(220 55% 45%);
+  --color-sidebar-primary-foreground: hsl(0 0% 100%);
+  --color-sidebar-accent: hsl(40 15% 92%);
+  --color-sidebar-accent-foreground: hsl(220 20% 25%);
+  --color-sidebar-border: hsl(40 15% 88%);
+  --color-sidebar-ring: hsl(220 55% 45%);
+
+  /* Radius */
+  --radius: 0.625rem;
+
+  /* Container padding */
+  --container-padding: 2rem;
+}
+
 @layer base {
   :root {
-    /* Core backgrounds - Clean, light institutional */
+    /* Legacy CSS variables for inline styles and components */
     --background: 40 20% 98%;
     --foreground: 220 25% 12%;
-
-    /* Card surfaces - Subtle warmth */
     --card: 40 15% 96%;
     --card-foreground: 220 25% 12%;
     --card-elevated: 0 0% 100%;
-
-    /* Popover/overlay */
     --popover: 0 0% 100%;
     --popover-foreground: 220 25% 12%;
-
-    /* Primary - Neutral government blue for general use */
     --primary: 220 55% 45%;
     --primary-foreground: 0 0% 100%;
     --primary-glow: 220 55% 55%;
-
-    /* Secondary - Warm neutral */
     --secondary: 40 15% 92%;
     --secondary-foreground: 220 20% 25%;
-
-    /* Muted elements */
     --muted: 40 10% 93%;
     --muted-foreground: 220 10% 45%;
-
-    /* Accent - For highlights and emphasis */
     --accent: 40 15% 88%;
     --accent-foreground: 220 25% 12%;
-
-    /* Status colors */
     --destructive: 0 65% 50%;
     --destructive-foreground: 0 0% 100%;
     --success: 142 60% 40%;
@@ -49,16 +124,9 @@
     --warning-foreground: 220 20% 12%;
     --info: 210 75% 50%;
     --info-foreground: 0 0% 100%;
-
-    /* Borders and inputs */
     --border: 40 15% 88%;
     --input: 40 15% 88%;
     --ring: 220 55% 45%;
-
-    /* Radius - Clean, slightly rounded */
-    --radius: 0.625rem;
-
-    /* Party colors - authentic German party colors */
     --party-spd: 0 72% 51%;
     --party-cdu: 0 0% 20%;
     --party-greens: 142 55% 40%;
@@ -67,8 +135,6 @@
     --party-bsw: 280 50% 40%;
     --party-ssw: 220 70% 40%;
     --party-fdp: 48 95% 50%;
-
-    /* Chart line colors - for clear data visualization */
     --chart-1: 0 0% 20%;
     --chart-2: 210 80% 50%;
     --chart-3: 0 72% 51%;
@@ -76,8 +142,6 @@
     --chart-5: 330 70% 45%;
     --chart-6: 280 50% 40%;
     --chart-7: 48 95% 50%;
-
-    /* German colors - subtle, elegant */
     --german-gold: 45 85% 55%;
     --german-gold-muted: 45 50% 70%;
     --german-red: 0 72% 50%;
@@ -144,6 +208,12 @@
 }
 
 @layer components {
+  /* Container with default horizontal padding */
+  .container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
   /* Clean card */
   .glass-card {
     background-color: hsl(var(--card));

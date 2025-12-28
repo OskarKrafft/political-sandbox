@@ -10,14 +10,16 @@ interface CoalitionOptionsViewProps {
 }
 
 const PARTY_COLORS: Record<string, string> = {
-    CDU: "#151518",
+    CDU: "#333333",
+    "CDU/CSU": "#333333",
     SPD: "#E3000F",
     GRUNE: "#46962b",
+    "Die Grünen": "#46962b",
     FDP: "#FFED00",
     AFD: "#009EE0",
     LINKE: "#BE3075",
     BSW: "#FF8000",
-    SSW: "#002F5D",
+    SSW: "#003F87",
 };
 
 export const CoalitionOptionsView: React.FC<CoalitionOptionsViewProps> = ({
