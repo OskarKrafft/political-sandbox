@@ -8,19 +8,25 @@ import { HandPanel } from '@/components/game/HandPanel';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
-import { mockDeckActions, mockActions, mockPolls, mockPollHistory, mockEvents } from '@/lib/data/mockData';
+import { mockDeckActions, mockActions, mockPolls } from '@/lib/data/mockData';
 import { Button } from '@/components/ui/button';
 import { Settings, HelpCircle, Volume2, RotateCcw } from 'lucide-react';
-import { GameAction } from '@/types/game';
+import { GameAction, PartyPoll } from '@/types/game';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export const GameDashboard = () => {
-  const { state, resetGame } = useGameStore();
-  const [handCards, setHandCards] = useState<GameAction[]>(mockActions.slice(0, 2));
+  const { state, resetGame, setHand } = useGameStore();
+  const handCards = state.hand || [];
   const [showPolls, setShowPolls] = useState(false);
 
-  // Create display state from real game state + mock data
-  // TODO: Replace mock events/polls with real game engine data
+  function getMonthName(month: number): string {
+    const months = ['January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'];
+    return months[month - 1] || 'Unknown';
+  }
+
+  // Convert game state to UI model
+  // We prioritize real state, fallback to empty/mock only if absolutely necessary for layout
   const gameState = {
     currentRound: state.round.number,
     maxRounds: 55,
@@ -29,32 +35,37 @@ export const GameDashboard = () => {
     resources: {
       politicalCapital: state.resources.politicalCapital,
       publicTrust: state.resources.publicApproval,
-      mediaAttention: 80, // TODO: Add to game state
-      partyUnity: 75, // TODO: Add to game state
+      mediaAttention: state.resources.mediaAttention,
+      partyUnity: state.resources.partyUnity,
     },
-    polls: mockPolls, // TODO: Convert from state.politics.parties
-    pollHistory: mockPollHistory, // TODO: Add to game state
-    cabinet: [], // TODO: Add cabinet to game state
-    events: mockEvents, // TODO: Get from game engine
+    // Convert Record<string, Party> to PartyPoll[]
+    polls: Object.values(state.politics.parties).map(p => ({
+      party: p.name.toLowerCase().includes('cdu') ? 'cdu' :
+        p.name.toLowerCase().includes('spd') ? 'spd' :
+          p.name.toLowerCase().includes('grünen') ? 'greens' :
+            p.name.toLowerCase().includes('afd') ? 'afd' :
+              p.name.toLowerCase().includes('linke') ? 'linke' :
+                p.name.toLowerCase().includes('fdp') ? 'fdp' :
+                  p.name.toLowerCase().includes('bsw') ? 'bsw' : 'cdu', // Fallback
+      percentage: (p.seats / 630) * 100, // Roughly calculate percentage from seats if not stored directly
+      change: 0 // TODO: Calculate change from previous month
+    })) as PartyPoll[],
+    pollHistory: state.pollHistory || [],
+    cabinet: state.cabinet || [],
+    events: state.events || [],
   };
-
-  function getMonthName(month: number): string {
-    const months = ['January', 'February', 'March', 'April', 'May', 'June',
-                    'July', 'August', 'September', 'October', 'November', 'December'];
-    return months[month - 1] || 'Unknown';
-  }
 
   const handleDrawCard = (deckType: keyof typeof mockDeckActions) => {
     const deckCards = mockDeckActions[deckType];
     const randomCard = deckCards[Math.floor(Math.random() * deckCards.length)];
     // Add card if not already in hand
     if (!handCards.find(c => c.id === randomCard.id)) {
-      setHandCards([...handCards, randomCard]);
+      setHand([...handCards, randomCard]);
     }
   };
 
   const handlePlayCard = (action: GameAction) => {
-    setHandCards(handCards.filter(c => c.id !== action.id));
+    setHand(handCards.filter(c => c.id !== action.id));
     // TODO: Execute action effects
     console.log('Played card:', action.name);
   };

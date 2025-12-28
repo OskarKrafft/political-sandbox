@@ -9,31 +9,41 @@ vi.mock('@/lib/store/gameStore', () => ({
     useGameStore: vi.fn(),
 }));
 
-describe('Debug UI', () => {
-    const mockAdvanceRound = vi.fn();
+describe('Landing Page UI', () => {
+    const mockStartGame = vi.fn();
     const mockResetGame = vi.fn();
     const mockState = {
+        gameStarted: false,
         round: { number: 1, month: 2, year: 2025 },
-        resources: { actions: 3, budget: 50 }
+        resources: { actions: 3, budget: 50 },
+        coalition: null
     };
 
     beforeEach(() => {
         (useGameStore as any).mockReturnValue({
             state: mockState,
-            advanceRound: mockAdvanceRound,
+            startGame: mockStartGame,
             resetGame: mockResetGame
         });
     });
 
-    it('renders debug controls', () => {
+    it('renders landing page title', () => {
         render(<Home />);
-        expect(screen.getByText('Political Sandbox v1.0 (Engine Debug)')).toBeDefined();
-        expect(screen.getByText('Advance Round (+1 Month)')).toBeDefined();
+        // Title is split into multiple spans
+        expect(screen.getByText('PROGRESSIVE')).toBeDefined();
+        expect(screen.getByText('POLITICS')).toBeDefined();
+        expect(screen.getByText('SANDBOX')).toBeDefined();
     });
 
-    it('calls advanceRound when button clicked', () => {
+    it('renders start game button', () => {
         render(<Home />);
-        fireEvent.click(screen.getByText('Advance Round (+1 Month)'));
-        expect(mockAdvanceRound).toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: /START SIMULATION/i })).toBeDefined();
+    });
+
+    it('calls startGame when start button clicked', () => {
+        render(<Home />);
+        const startButton = screen.getByRole('button', { name: /START SIMULATION/i });
+        fireEvent.click(startButton);
+        expect(mockStartGame).toHaveBeenCalled();
     });
 });

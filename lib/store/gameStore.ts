@@ -12,6 +12,7 @@ interface GameStore {
     setCoalition: (coalition: Coalition) => void;
     // Temporary debug actions
     debugSetResource: (resource: keyof GameState['resources'], value: number) => void;
+    setHand: (hand: import('@/types/game').GameAction[]) => void;
 }
 
 const gameLoop = new GameLoop();
@@ -62,10 +63,17 @@ export const useGameStore = create<GameStore>()(
                         [resource]: value
                     }
                 }
+            })),
+
+            setHand: (hand) => set((store) => ({
+                state: {
+                    ...store.state,
+                    hand
+                }
             }))
         }),
         {
-            name: 'political-sandbox-v1', // unique name for localStorage key
+            name: 'political-sandbox-v4', // unique name for localStorage key
         }
     )
 );

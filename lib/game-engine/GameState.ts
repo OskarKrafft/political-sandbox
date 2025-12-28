@@ -1,4 +1,7 @@
 
+import { Politician, PollDataPoint, GameEvent, GameAction } from '@/types/game';
+import { mockEvents, mockPollHistory, mockPoliticians } from '@/lib/data/mockData';
+
 export type Ministry =
     | 'Kanzleramt' | 'Finanzen' | 'Inneres' | 'Auswärtiges' | 'Wirtschaft & Energie'
     | 'Verteidigung' | 'Justiz' | 'Arbeit & Soziales' | 'Gesundheit' | 'Verkehr'
@@ -38,6 +41,8 @@ export interface GameState {
         budget: number;           // In billions
         politicalCapital: number; // 0-100
         publicApproval: number;   // 0-100 (aggregated)
+        mediaAttention: number; // 0-100 [NEW]
+        partyUnity: number;    // 0-100 [NEW]
     };
     politics: {
         parties: Record<string, {
@@ -48,10 +53,15 @@ export interface GameState {
         }>;
     };
     simulation: {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         worldState: Record<string, any>;
     };
     election: ElectionResult;
     coalition: Coalition | null;
+    pollHistory: PollDataPoint[]; // [NEW]
+    cabinet: Politician[];        // [NEW]
+    events: GameEvent[];          // [NEW]
+    hand: GameAction[];           // [NEW]
 }
 
 export function createInitialState(): GameState {
@@ -66,7 +76,9 @@ export function createInitialState(): GameState {
             actions: 3,
             budget: 50,
             politicalCapital: 50,
-            publicApproval: 40
+            publicApproval: 40,
+            mediaAttention: 50,
+            partyUnity: 100
         },
         politics: {
             parties: {
@@ -97,6 +109,10 @@ export function createInitialState(): GameState {
                 'BSW': { seats: 0, percentage: 3.7 }
             }
         },
-        coalition: null
+        coalition: null,
+        pollHistory: mockPollHistory,
+        cabinet: mockPoliticians,
+        events: mockEvents,
+        hand: []
     };
 }

@@ -43,7 +43,7 @@ export const EventFeed = ({ events, className }: EventFeedProps) => {
                 <div className={cn("p-2 rounded-lg shrink-0", config.bgColor)}>
                   <Icon className={cn("w-4 h-4", config.color)} />
                 </div>
-                <div className="space-y-1 min-w-0">
+                <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="font-semibold text-sm truncate">{event.title}</h4>
                     <span className="text-xs text-muted-foreground shrink-0">{event.date}</span>
