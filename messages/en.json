@@ -1,0 +1,81 @@
+{
+    "GameDashboard": {
+        "title": "Progressive Politics Sandbox",
+        "sub": "SPD • Germany 2025–2029",
+        "reset": "Reset Game",
+        "settings": "Settings",
+        "help": "Help & Documentation",
+        "sound": "Toggle Sound",
+        "decks": "DECKS — CLICK TO DRAW A CARD",
+        "narrative_title": "February 2025",
+        "narrative_text": "The Bundestag has convened following the general election. Coalition negotiations are underway, and as leader of the SPD, you must navigate complex political waters.",
+        "polling_trends": "Polling Trends",
+        "event_feed": "EVENT FEED"
+    },
+    "HandPanel": {
+        "title": "Your Hand",
+        "hint": "Click a card to play",
+        "cards": "{count, plural, =0 {No cards} one {# card} other {# cards}}"
+    },
+    "Metrics": {
+        "period": "CURRENT PERIOD",
+        "round": "Round",
+        "of": "of",
+        "status": "STATUS",
+        "government": "GOVERNMENT",
+        "polls": "POLLS",
+        "details": "Details",
+        "politicalCapital": "Political Capital",
+        "publicTrust": "Public Trust",
+        "mediaAttention": "Media Attention",
+        "partyUnity": "Party Unity",
+        "coalitionStatus": "Coalition Status",
+        "position": "Your Position",
+        "nextElection": "Next Election"
+    },
+    "LanguageSwitcher": {
+        "label": "Switch Language"
+    },
+    "LandingPage": {
+        "tagline": "AI-Powered Political Strategy",
+        "titleLine1": "PROGRESSIVE",
+        "titleLine2": "POLITICS",
+        "titleLine3": "SANDBOX",
+        "subtitle": "The Digital Decision Room. Simulate policy rollouts, navigate coalition dynamics, and master the art of progressive governance.",
+        "startSimulation": "START SIMULATION",
+        "learnMore": "Learn More",
+        "rounds": "Rounds",
+        "timeline": "Timeline",
+        "agentTypes": "Agent Types",
+        "footer": "Progressive Politics Sandbox • Hackathon MVP • Germany 2025",
+        "poweredBy": "Powered by Agent-Based Simulation"
+    },
+    "NewsTicker": {
+        "items": {
+            "0": "BREAKING: Coalition talks enter third day • CDU demands Finance Ministry",
+            "1": "ECONOMY: Bundesbank warns of inflation risks • Q1 outlook revised",
+            "2": "POLITICS: AfD polling at 21% nationally • Eastern states show higher support",
+            "3": "INTERNATIONAL: EU summit on migration scheduled for March",
+            "4": "MEDIA: BILD exclusive on cabinet negotiations sparks controversy"
+        }
+    },
+    "ActionDecks": {
+        "draw": "Draw a card",
+        "government": {
+            "label": "Government Affairs",
+            "description": "Legislative actions, policy proposals, and Bundestag votes"
+        },
+        "party": {
+            "label": "Party Affairs",
+            "description": "Internal politics, coalition building, and party management"
+        },
+        "media": {
+            "label": "Media & Public",
+            "description": "Press conferences, interviews, and public relations"
+        },
+        "economy": {
+            "label": "Economic Policy",
+            "description": "Budget decisions, trade negotiations, and reforms"
+        }
+    }
+}

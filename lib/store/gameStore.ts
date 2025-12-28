@@ -13,6 +13,7 @@ interface GameStore {
     // Temporary debug actions
     debugSetResource: (resource: keyof GameState['resources'], value: number) => void;
     setHand: (hand: import('@/types/game').GameAction[]) => void;
+    devSkipToDashboard: () => void;
 }
 
 const gameLoop = new GameLoop();
@@ -70,7 +71,30 @@ export const useGameStore = create<GameStore>()(
                     ...store.state,
                     hand
                 }
-            }))
+            })),
+
+            devSkipToDashboard: () => set((store) => {
+                const initialState = createInitialState();
+                return {
+                    state: {
+                        ...initialState,
+                        gameStarted: true,
+                        election: initialState.election,
+                        // Create a default coalition so we skip the coalition formation phase
+                        coalition: {
+                            isActive: true,
+                            partners: ['SPD', 'GRUNE'],
+                            leadingParty: 'SPD',
+                            playerRole: 'chancellor',
+                            ministries: {},
+                            agreement: {
+                                priorities: ['Climate', 'Social Justice'],
+                                stability: 80
+                            }
+                        }
+                    }
+                };
+            })
         }),
         {
             name: 'political-sandbox-v4', // unique name for localStorage key

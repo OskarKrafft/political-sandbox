@@ -13,24 +13,24 @@ import { Button } from '@/components/ui/button';
 import { Settings, HelpCircle, Volume2, RotateCcw } from 'lucide-react';
 import { GameAction, PartyPoll } from '@/types/game';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useTranslations, useFormatter } from 'next-intl';
 
 export const GameDashboard = () => {
+  const t = useTranslations('GameDashboard');
+  const tDecks = useTranslations('ActionDecks');
+  const format = useFormatter();
   const { state, resetGame, setHand } = useGameStore();
   const handCards = state.hand || [];
   const [showPolls, setShowPolls] = useState(false);
 
-  function getMonthName(month: number): string {
-    const months = ['January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'];
-    return months[month - 1] || 'Unknown';
-  }
-
   // Convert game state to UI model
   // We prioritize real state, fallback to empty/mock only if absolutely necessary for layout
+  const currentDate = new Date(state.round.year, state.round.month - 1); // JS months are 0-indexed
+
   const gameState = {
     currentRound: state.round.number,
     maxRounds: 55,
-    date: `${getMonthName(state.round.month)} ${state.round.year}`,
+    date: format.dateTime(currentDate, { month: 'long', year: 'numeric' }),
     phase: state.coalition ? 'governance' as const : 'coalition' as const,
     resources: {
       politicalCapital: state.resources.politicalCapital,
@@ -81,22 +81,22 @@ export const GameDashboard = () => {
               <span className="font-display text-lg font-bold text-white">S</span>
             </div>
             <div>
-              <h1 className="font-display text-lg font-semibold">Progressive Politics Sandbox</h1>
-              <p className="text-xs text-muted-foreground">SPD • Germany 2025–2029</p>
+              <h1 className="font-display text-lg font-semibold">{t('title')}</h1>
+              <p className="text-xs text-muted-foreground">{t('sub')}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title="Reset Game">
+            <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')}>
               <RotateCcw className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-lg">
+            <Button variant="ghost" size="icon" className="rounded-lg" title={t('sound')}>
               <Volume2 className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-lg">
+            <Button variant="ghost" size="icon" className="rounded-lg" title={t('help')}>
               <HelpCircle className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-lg">
+            <Button variant="ghost" size="icon" className="rounded-lg" title={t('settings')}>
               <Settings className="w-4 h-4" />
             </Button>
           </div>
@@ -122,9 +122,7 @@ export const GameDashboard = () => {
             <section className="glass-card rounded-xl p-6 border-l-4 border-l-party-spd">
               <h2 className="font-display text-2xl font-semibold mb-3">{gameState.date}</h2>
               <p className="text-muted-foreground leading-relaxed">
-                The Bundestag has convened following the general election. Coalition negotiations are underway,
-                and as leader of the SPD, you must navigate complex political waters. The CDU/CSU leads in
-                the polls, but opportunities remain for those who play their cards right.
+                {t('narrative_text')}
               </p>
             </section>
 
@@ -132,7 +130,7 @@ export const GameDashboard = () => {
             <section>
               <div className="flex items-center gap-2 mb-4">
                 <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Decks — Click to draw a card
+                  {t('decks')}
                 </h3>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -140,8 +138,8 @@ export const GameDashboard = () => {
                   <ActionDeck
                     key={key}
                     category={key}
-                    label={config.label}
-                    description={config.description}
+                    label={tDecks(`${key}.label`)}
+                    description={tDecks(`${key}.description`)}
                     icon={config.icon}
                     color={config.color}
                     cardsCount={mockDeckActions[key as keyof typeof mockDeckActions]?.length || 0}
@@ -171,7 +169,7 @@ export const GameDashboard = () => {
       <Dialog open={showPolls} onOpenChange={setShowPolls}>
         <DialogContent className="max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="font-display text-xl">Polling Trends</DialogTitle>
+            <DialogTitle className="font-display text-xl">{t('polling_trends')}</DialogTitle>
           </DialogHeader>
           <div className="py-4">
             <PollTrendChart

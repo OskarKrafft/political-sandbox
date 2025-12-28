@@ -40,10 +40,13 @@ export interface PollDataPoint {
   fdpPolls?: number[];
 }
 
+// i18n Types
+export type LocalizedString = string | { en: string; de: string };
+
 export interface GameEvent {
   id: string;
-  title: string;
-  description: string;
+  title: LocalizedString;
+  description: LocalizedString;
   type: 'crisis' | 'opportunity' | 'neutral' | 'wildcard';
   date: string;
 }
@@ -69,9 +72,9 @@ export type ActionCategory = 'legislative' | 'media' | 'coalition' | 'resource';
 
 export interface GameAction {
   id: string;
-  name: string;
+  name: LocalizedString;
   category: ActionCategory;
-  description: string;
+  description: LocalizedString;
   cost: {
     politicalCapital?: number;
     mediaAttention?: number;

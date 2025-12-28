@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Play, Info, Settings, ChevronRight, RotateCcw } from 'lucide-react';
 import { useGameStore } from '@/lib/store/gameStore';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { useTranslations } from 'next-intl';
 
 interface LandingPageProps {
   onStartGame: () => void;
@@ -11,6 +13,8 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDocs }) => {
+  const t = useTranslations('LandingPage');
+  const tDash = useTranslations('GameDashboard'); // Access shared keys if needed
   const [isLoaded, setIsLoaded] = useState(false);
   const { resetGame } = useGameStore();
 
@@ -51,12 +55,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
             <nav className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={resetGame}>
                 <RotateCcw className="w-4 h-4 mr-2" />
-                Reset
+                {tDash('reset')}
               </Button>
               <Button variant="ghost" size="sm" onClick={onShowDocs}>
                 <Info className="w-4 h-4 mr-2" />
                 About & Docs
               </Button>
+              {process.env.NODE_ENV === 'development' && (
+                <Button variant="ghost" size="sm" onClick={() => useGameStore.getState().devSkipToDashboard()}>
+                  Dev: Skip
+                </Button>
+              )}
+              <LanguageSwitcher />
               <Button variant="outline" size="sm">
                 <Settings className="w-4 h-4 mr-2" />
                 Settings
@@ -73,21 +83,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
               {/* Tagline */}
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-german-dark/5 border border-german-dark/10">
                 <span className="w-2 h-2 rounded-full bg-german-gold animate-pulse" />
-                <span className="text-sm text-german-dark font-medium">AI-Powered Political Strategy</span>
+                <span className="text-sm text-german-dark font-medium">{t('tagline')}</span>
               </div>
 
               {/* Title */}
               <div className="space-y-4">
                 <h1 className="font-display text-6xl lg:text-8xl tracking-tight leading-none">
-                  <span className="text-foreground">PROGRESSIVE</span>
+                  <span className="text-foreground">{t('titleLine1')}</span>
                   <br />
-                  <span className="text-german-gold">POLITICS</span>
+                  <span className="text-german-gold">{t('titleLine2')}</span>
                   <br />
-                  <span className="text-foreground">SANDBOX</span>
+                  <span className="text-foreground">{t('titleLine3')}</span>
                 </h1>
                 <p className="text-xl text-muted-foreground max-w-lg">
-                  The Digital Decision Room. Simulate policy rollouts, navigate coalition dynamics,
-                  and master the art of progressive governance.
+                  {t('subtitle')}
                 </p>
               </div>
 
@@ -100,12 +109,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
                   className="group"
                 >
                   <Play className="w-5 h-5 mr-2" />
-                  START SIMULATION
+                  {t('startSimulation')}
                   <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
                 <Button variant="outline" size="xl" onClick={onShowDocs}>
                   <Info className="w-5 h-5 mr-2" />
-                  Learn More
+                  {t('learnMore')}
                 </Button>
               </div>
 
@@ -117,11 +126,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
                 </div>
                 <div>
                   <p className="font-display text-3xl text-foreground">2025-2029</p>
-                  <p className="text-sm text-muted-foreground">Timeline</p>
+                  <p className="text-sm text-muted-foreground">{t('timeline')}</p>
                 </div>
                 <div>
                   <p className="font-display text-3xl text-german-gold">6</p>
-                  <p className="text-sm text-muted-foreground">Agent Types</p>
+                  <p className="text-sm text-muted-foreground">{t('agentTypes')}</p>
                 </div>
               </div>
             </div>
@@ -207,8 +216,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
         {/* Footer */}
         <footer className="container px-6 py-6">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Progressive Politics Sandbox • Hackathon MVP • Germany 2025</span>
-            <span>Powered by Agent-Based Simulation</span>
+            <span>{t('footer')}</span>
+            <span>{t('poweredBy')}</span>
           </div>
         </footer>
       </div>

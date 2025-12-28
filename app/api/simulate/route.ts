@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
-import { PERSONAS } from '@/lib/personas';
+import { getPersona } from '@/lib/personas';
 
 export async function POST(request: Request) {
     try {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
             apiKey: apiKey,
         });
 
-        const { pressRelease, model } = await request.json();
+        const { pressRelease, model, locale = 'en' } = await request.json(); // Default to 'en'
 
         if (!pressRelease) {
             return NextResponse.json({ error: 'Press release is required' }, { status: 400 });
@@ -25,9 +25,9 @@ export async function POST(request: Request) {
 
         // Define the simulation tasks
         const tasks = [
-            { key: 'bild', system: PERSONAS.bild },
-            { key: 'taz', system: PERSONAS.taz },
-            { key: 'faz', system: PERSONAS.faz },
+            { key: 'bild', system: getPersona('bild', locale) },
+            { key: 'taz', system: getPersona('taz', locale) },
+            { key: 'faz', system: getPersona('faz', locale) },
         ];
 
         // Run media simulations in parallel
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
                     model: selectedModel,
                     messages: [
                         { role: 'system', content: task.system },
-                        { role: 'user', content: `Hier ist die Pressemitteilung:\n\n${pressRelease}` },
+                        { role: 'user', content: `Here is the press release:\n\n${pressRelease}` },
                     ],
                 });
                 return { key: task.key, content: completion.choices[0].message.content || '' };
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
         const analystCompletion = await openai.chat.completions.create({
             model: selectedModel,
             messages: [
-                { role: 'system', content: PERSONAS.analyst },
+                { role: 'system', content: getPersona('analyst', locale) },
                 { role: 'user', content: `Hier ist die ursprüngliche Pressemitteilung:\n\n${pressRelease}\n\nUnd hier sind die simulierten Medienreaktionen:\n\n${mediaContext}` },
             ],
 

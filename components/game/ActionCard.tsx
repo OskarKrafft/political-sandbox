@@ -1,6 +1,9 @@
+"use client";
+
 import { cn } from '@/lib/utils';
-import { GameAction } from '@/types/game';
+import { GameAction, LocalizedString } from '@/types/game';
 import { FileText, Radio, Users, Coins, Zap } from 'lucide-react';
+import { useLocale } from 'next-intl';
 
 interface ActionCardProps {
   action: GameAction;
@@ -18,6 +21,12 @@ const categoryConfig: Record<string, { icon: React.ElementType; color: string; b
 export const ActionCard = ({ action, onClick, className }: ActionCardProps) => {
   const config = categoryConfig[action.category] || categoryConfig.legislative;
   const Icon = config.icon;
+  const locale = useLocale();
+
+  const getLocalizedText = (text: LocalizedString) => {
+    if (typeof text === 'string') return text;
+    return text[locale as 'en' | 'de'] || text.en;
+  };
 
   return (
     <button
@@ -37,12 +46,12 @@ export const ActionCard = ({ action, onClick, className }: ActionCardProps) => {
 
       {/* Title */}
       <h4 className="font-display font-semibold text-sm group-hover:text-primary transition-colors line-clamp-2">
-        {action.name}
+        {getLocalizedText(action.name)}
       </h4>
 
       {/* Description */}
       <p className="text-xs text-muted-foreground mt-2 line-clamp-3 flex-1">
-        {action.description}
+        {getLocalizedText(action.description)}
       </p>
 
       {/* Costs */}

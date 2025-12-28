@@ -8,6 +8,7 @@ import ElectionBarChart from '@/components/game/ElectionBarChart';
 import CoalitionOption from '@/components/game/CoalitionOption';
 import { ElectionResult, Coalition } from '@/lib/game-engine/GameState';
 import { CoalitionNegotiator } from '@/lib/modules/CoalitionNegotiator';
+import { useLocale } from 'next-intl';
 
 interface CoalitionFormationProps {
   election: ElectionResult;
@@ -38,6 +39,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const [currentTopic, setCurrentTopic] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
   const [negotiationResult, setNegotiationResult] = useState<any | null>(null);
+  const locale = useLocale();
 
   useEffect(() => {
     setTimeout(() => setIsLoaded(true), 100);
@@ -86,16 +88,16 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     percentage: data.percentage,
     color:
       party === 'SPD' ? '#E3000F' :
-      party === 'CDU/CSU' ? '#333333' :
-      party === 'CDU' ? '#333333' :
-      party === 'CSU' ? '#333333' :
-      party === 'GRUNE' ? '#46962b' :
-      party === 'LINKE' ? '#BE3075' :
-      party === 'AFD' ? '#009EE0' :
-      party === 'BSW' ? '#FF8000' :
-      party === 'SSW' ? '#003F87' :
-      party === 'FDP' ? '#FFED00' :
-      '#94a3b8'
+        party === 'CDU/CSU' ? '#333333' :
+          party === 'CDU' ? '#333333' :
+            party === 'CSU' ? '#333333' :
+              party === 'GRUNE' ? '#46962b' :
+                party === 'LINKE' ? '#BE3075' :
+                  party === 'AFD' ? '#009EE0' :
+                    party === 'BSW' ? '#FF8000' :
+                      party === 'SSW' ? '#003F87' :
+                        party === 'FDP' ? '#FFED00' :
+                          '#94a3b8'
   }));
 
   // Negotiation animation
@@ -107,7 +109,8 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
       try {
         const result = await CoalitionNegotiator.generateAgreement(
           election,
-          ['CDU', 'SPD']
+          ['CDU', 'SPD'],
+          locale
         );
         setNegotiationResult(result);
       } catch (error) {
@@ -215,11 +218,10 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
             {['results', 'options', 'confirm', 'negotiating', 'agreement'].map((s, i) => (
               <div
                 key={s}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                  step === s ? 'w-6 bg-primary' :
+                className={`w-2 h-2 rounded-full transition-all duration-300 ${step === s ? 'w-6 bg-primary' :
                   ['results', 'options', 'confirm', 'negotiating', 'agreement'].indexOf(step) > i
                     ? 'bg-primary' : 'bg-muted'
-                }`}
+                  }`}
               />
             ))}
           </div>
@@ -444,11 +446,10 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                         {Object.entries(negotiationResult.priorities).map(([area, priority]) => (
                           <div key={area} className="flex justify-between">
                             <span>{area}</span>
-                            <span className={`font-medium ${
-                              priority === 'high' ? 'text-success' :
+                            <span className={`font-medium ${priority === 'high' ? 'text-success' :
                               priority === 'medium' ? 'text-warning' :
-                              'text-muted-foreground'
-                            }`}>
+                                'text-muted-foreground'
+                              }`}>
                               {priority === 'high' ? 'Hoch' : priority === 'medium' ? 'Mittel' : 'Niedrig'}
                             </span>
                           </div>

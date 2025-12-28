@@ -1,18 +1,21 @@
+"use client";
+
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 interface NewsTickerProps {
   className?: string;
 }
 
-const newsItems = [
-  "BREAKING: Coalition talks enter third day • CDU demands Finance Ministry",
-  "WIRTSCHAFT: Bundesbank warns of inflation risks • Q1 outlook revised",
-  "POLITIK: AfD polling at 21% nationally • Eastern states show higher support",
-  "INTERNATIONAL: EU summit on migration scheduled for March",
-  "MEDIEN: BILD exclusive on cabinet negotiations sparks controversy",
-];
-
 export const NewsTicker = ({ className }: NewsTickerProps) => {
+  const t = useTranslations('NewsTicker');
+  const newsItems = [
+    t('items.0'),
+    t('items.1'),
+    t('items.2'),
+    t('items.3'),
+    t('items.4'),
+  ];
   const duplicatedItems = [...newsItems, ...newsItems];
 
   return (

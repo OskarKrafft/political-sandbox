@@ -1,6 +1,9 @@
+"use client";
+
 import { cn } from '@/lib/utils';
 import { GameAction } from '@/types/game';
 import { FileText, Radio, Users, Coins, ChevronRight, Layers } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 interface ActionDeckProps {
   category: string;
@@ -13,16 +16,18 @@ interface ActionDeckProps {
   className?: string;
 }
 
-export const ActionDeck = ({ 
-  category, 
-  label, 
-  description, 
-  cardsCount, 
+export const ActionDeck = ({
+  category,
+  label,
+  description,
+  cardsCount,
   icon: Icon,
   color,
-  onClick, 
-  className 
+  onClick,
+  className
 }: ActionDeckProps) => {
+  const t = useTranslations('ActionDecks');
+
   return (
     <button
       onClick={onClick}
@@ -45,7 +50,7 @@ export const ActionDeck = ({
         )}>
           <Icon className={cn("w-8 h-8", color)} />
         </div>
-        
+
         {/* Card count badge */}
         <div className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shadow-md">
           {cardsCount}
@@ -58,9 +63,9 @@ export const ActionDeck = ({
       <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
         {description}
       </p>
-      
+
       <div className="mt-3 flex items-center gap-1 text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-        <span>Draw a card</span>
+        <span>{t('draw')}</span>
         <ChevronRight className="w-3 h-3" />
       </div>
     </button>

@@ -88,22 +88,40 @@ export const mockPollHistory: PollDataPoint[] = [
 export const mockEvents: GameEvent[] = [
   {
     id: '1',
-    title: 'Coalition Negotiations Begin',
-    description: 'The Bundestag has convened. Coalition talks between CDU/CSU, SPD, and Greens are scheduled.',
+    title: {
+      en: 'Coalition Negotiations Begin',
+      de: 'Koalitionsverhandlungen beginnen'
+    },
+    description: {
+      en: 'The Bundestag has convened. Coalition talks between CDU/CSU, SPD, and Greens are scheduled.',
+      de: 'Der Bundestag ist zusammengetreten. Koalitionsgespräche zwischen Union, SPD und Grünen sind angesetzt.'
+    },
     type: 'neutral',
     date: 'Feb 2025',
   },
   {
     id: '2',
-    title: 'Economic Forecast Released',
-    description: 'The Bundesbank projects 0.8% GDP growth. Pressure mounts for stimulus measures.',
+    title: {
+      en: 'Economic Forecast Released',
+      de: 'Wirtschaftsprognose veröffentlicht'
+    },
+    description: {
+      en: 'The Bundesbank projects 0.8% GDP growth. Pressure mounts for stimulus measures.',
+      de: 'Die Bundesbank prognostiziert 0,8% BIP-Wachstum. Ruf nach Konjunkturpaket wird laut.'
+    },
     type: 'opportunity',
     date: 'Feb 2025',
   },
   {
     id: '3',
-    title: 'AfD Rally in Dresden',
-    description: 'Large far-right demonstration scheduled. Media attention diverted.',
+    title: {
+      en: 'AfD Rally in Dresden',
+      de: 'AfD-Großkundgebung in Dresden'
+    },
+    description: {
+      en: 'Large far-right demonstration scheduled. Media attention diverted.',
+      de: 'Große rechtspopulistische Demo angekündigt. Medienaufmerksamkeit verschiebt sich.'
+    },
     type: 'crisis',
     date: 'Feb 2025',
   },
@@ -112,33 +130,57 @@ export const mockEvents: GameEvent[] = [
 export const mockActions: GameAction[] = [
   {
     id: '1',
-    name: 'Propose Coalition Agreement',
+    name: {
+      en: 'Propose Coalition Agreement',
+      de: 'Koalitionsvertrag vorschlagen'
+    },
     category: 'coalition',
-    description: 'Draft initial terms for government formation with potential partners.',
+    description: {
+      en: 'Draft initial terms for government formation with potential partners.',
+      de: 'Entwurf erster Bedingungen für eine Regierungsbildung mit potenziellen Partnern.'
+    },
     cost: { politicalCapital: 15 },
     effects: ['Opens negotiation phase', 'May gain or lose party support'],
   },
   {
     id: '2',
-    name: 'Hold Press Conference',
+    name: {
+      en: 'Hold Press Conference',
+      de: 'Pressekonferenz abhalten'
+    },
     category: 'media',
-    description: 'Address the public and set the narrative on current events.',
+    description: {
+      en: 'Address the public and set the narrative on current events.',
+      de: 'An die Öffentlichkeit treten und die Erzählung zu aktuellen Ereignissen setzen.'
+    },
     cost: { mediaAttention: 20 },
     effects: ['Shapes public perception', 'Uses media attention'],
   },
   {
     id: '3',
-    name: 'Whip Party Vote',
+    name: {
+      en: 'Whip Party Vote',
+      de: 'Fraktionsdisziplin einfordern'
+    },
     category: 'legislative',
-    description: 'Enforce party discipline on an upcoming parliamentary vote.',
+    description: {
+      en: 'Enforce party discipline on an upcoming parliamentary vote.',
+      de: 'Parteidisziplin bei einer anstehenden Parlamentsabstimmung durchsetzen.'
+    },
     cost: { politicalCapital: 25 },
     effects: ['Ensures vote outcome', 'May reduce party unity'],
   },
   {
     id: '4',
-    name: 'Negotiate Backchannel',
+    name: {
+      en: 'Negotiate Backchannel',
+      de: 'Geheimverhandlungen führen'
+    },
     category: 'coalition',
-    description: 'Secret negotiations with opposition or coalition partners.',
+    description: {
+      en: 'Secret negotiations with opposition or coalition partners.',
+      de: 'Geheime Verhandlungen mit der Opposition oder Koalitionspartnern.'
+    },
     cost: { politicalCapital: 10 },
     effects: ['May unlock compromises', 'Risk of leak'],
   },
@@ -149,17 +191,29 @@ export const mockDeckActions: Record<string, GameAction[]> = {
   government: [
     {
       id: 'gov-1',
-      name: 'Submit Budget Proposal',
+      name: {
+        en: 'Submit Budget Proposal',
+        de: 'Haushaltsplan einbringen'
+      },
       category: 'legislative',
-      description: 'Present your fiscal policy vision to the Bundestag.',
+      description: {
+        en: 'Present your fiscal policy vision to the Bundestag.',
+        de: 'Präsentation Ihrer finanzpolitischen Vision im Bundestag.'
+      },
       cost: { politicalCapital: 30 },
       effects: ['Major policy initiative', 'Requires coalition support'],
     },
     {
       id: 'gov-2',
-      name: 'Call for Parliamentary Inquiry',
+      name: {
+        en: 'Call for Parliamentary Inquiry',
+        de: 'Untersuchungsausschuss fordern'
+      },
       category: 'legislative',
-      description: 'Investigate government misconduct or policy failures.',
+      description: {
+        en: 'Investigate government misconduct or policy failures.',
+        de: 'Untersuchung von Fehlverhalten der Regierung oder politischem Versagen.'
+      },
       cost: { politicalCapital: 20 },
       effects: ['May damage opponent credibility', 'Consumes political focus'],
     },
@@ -167,17 +221,29 @@ export const mockDeckActions: Record<string, GameAction[]> = {
   party: [
     {
       id: 'party-1',
-      name: 'Party Conference Speech',
+      name: {
+        en: 'Party Conference Speech',
+        de: 'Rede auf dem Parteitag'
+      },
       category: 'coalition',
-      description: 'Rally the base and define party direction for the coming year.',
+      description: {
+        en: 'Rally the base and define party direction for the coming year.',
+        de: 'Basis mobilisieren und Parteirichtung für das kommende Jahr festlegen.'
+      },
       cost: { politicalCapital: 15 },
       effects: ['Boost party unity', 'Set policy priorities'],
     },
     {
       id: 'party-2',
-      name: 'Coalition Negotiation',
+      name: {
+        en: 'Coalition Negotiation',
+        de: 'Koalitionsverhandlungen'
+      },
       category: 'coalition',
-      description: 'Meet with potential coalition partners to discuss terms.',
+      description: {
+        en: 'Meet with potential coalition partners to discuss terms.',
+        de: 'Treffen mit potenziellen Koalitionspartnern, um Bedingungen zu besprechen.'
+      },
       cost: { politicalCapital: 25 },
       effects: ['Progress coalition talks', 'May require compromises'],
     },
@@ -185,17 +251,29 @@ export const mockDeckActions: Record<string, GameAction[]> = {
   media: [
     {
       id: 'media-1',
-      name: 'Television Interview',
+      name: {
+        en: 'Television Interview',
+        de: 'Fernsehinterview geben'
+      },
       category: 'media',
-      description: 'Prime-time appearance on ARD or ZDF to reach voters.',
+      description: {
+        en: 'Prime-time appearance on ARD or ZDF to reach voters.',
+        de: 'Auftritt zur besten Sendezeit in ARD oder ZDF.'
+      },
       cost: { mediaAttention: 25 },
       effects: ['High visibility', 'Risk of gaffes'],
     },
     {
       id: 'media-2',
-      name: 'Social Media Campaign',
+      name: {
+        en: 'Social Media Campaign',
+        de: 'Social Media Kampagne'
+      },
       category: 'media',
-      description: 'Launch a coordinated online messaging push.',
+      description: {
+        en: 'Launch a coordinated online messaging push.',
+        de: 'Start einer koordinierten Online-Botschaftsoffensive.'
+      },
       cost: { mediaAttention: 15 },
       effects: ['Reach younger voters', 'Shape narrative'],
     },
@@ -203,17 +281,29 @@ export const mockDeckActions: Record<string, GameAction[]> = {
   economy: [
     {
       id: 'econ-1',
-      name: 'Economic Summit',
+      name: {
+        en: 'Economic Summit',
+        de: 'Wirtschaftsgipfel'
+      },
       category: 'resource',
-      description: 'Convene business leaders and unions to discuss policy.',
+      description: {
+        en: 'Convene business leaders and unions to discuss policy.',
+        de: 'Treffen mit Wirtschaftsführern und Gewerkschaften.'
+      },
       cost: { politicalCapital: 20 },
       effects: ['Build consensus', 'Generate policy ideas'],
     },
     {
       id: 'econ-2',
-      name: 'Trade Delegation',
+      name: {
+        en: 'Trade Delegation',
+        de: 'Handelsdelegation leiten'
+      },
       category: 'resource',
-      description: 'Lead a trade mission to strengthen economic ties.',
+      description: {
+        en: 'Lead a trade mission to strengthen economic ties.',
+        de: 'Leitung einer Handelsmission zur Stärkung der wirtschaftlichen Beziehungen.'
+      },
       cost: { politicalCapital: 15, mediaAttention: 10 },
       effects: ['Boost economic standing', 'International visibility'],
     },
