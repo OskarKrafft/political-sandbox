@@ -77,6 +77,7 @@
 **Next.js 16 + Tailwind v4**:
 - PostCSS plugin: `@tailwindcss/postcss` (not `tailwindcss/postcss`)
 - Import syntax: `@import "tailwindcss"` in CSS
+- [ ] **Data Persistence**: `localStorage` implementation is basic; specific handling for versions/migrations needed.
+- [ ] **Testing Suite**: Current tests are broken due to i18n changes (`next-intl` context missing). Refactor required to support localized components.
 - Build system: Fully compatible with Turbopack
 - No special configuration needed beyond `@theme` directive
-

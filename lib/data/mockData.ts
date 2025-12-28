@@ -277,6 +277,20 @@ export const mockDeckActions: Record<string, GameAction[]> = {
       cost: { mediaAttention: 15 },
       effects: ['Reach younger voters', 'Shape narrative'],
     },
+    {
+      id: 'press_conference',
+      name: {
+        en: 'Press Conference',
+        de: 'Pressekonferenz'
+      },
+      category: 'media',
+      description: {
+        en: 'Address the public regarding current events.',
+        de: 'Stellungnahme zu aktuellen Ereignissen.'
+      },
+      cost: { mediaAttention: 10 },
+      effects: ['Trigger Media Simulation', 'Shape narrative'],
+    },
   ],
   economy: [
     {

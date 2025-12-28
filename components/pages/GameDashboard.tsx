@@ -14,14 +14,17 @@ import { Settings, HelpCircle, Volume2, RotateCcw } from 'lucide-react';
 import { GameAction, PartyPoll } from '@/types/game';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
+import { PressReleaseModule } from '@/components/game/PressReleaseModule';
+import { ArrowRight } from 'lucide-react';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const tDecks = useTranslations('ActionDecks');
   const format = useFormatter();
-  const { state, resetGame, setHand } = useGameStore();
+  const { state, resetGame, setHand, advanceRound } = useGameStore();
   const handCards = state.hand || [];
   const [showPolls, setShowPolls] = useState(false);
+  const [showPressRelease, setShowPressRelease] = useState(false);
 
   // Convert game state to UI model
   // We prioritize real state, fallback to empty/mock only if absolutely necessary for layout
@@ -67,9 +70,26 @@ export const GameDashboard = () => {
   };
 
   const handlePlayCard = (action: GameAction) => {
+    // Special handling for Press Conference
+    if (action.id === 'press_conference') {
+      setShowPressRelease(true);
+      return;
+    }
+
     setHand(handCards.filter(c => c.id !== action.id));
     // TODO: Execute action effects
     console.log('Played card:', action.name);
+    // Auto-advance round on play? Or just let user decide?
+    // User requested "End Turn when action card played OR button pressed".
+    // Let's advance round here for standard cards to meet requirement.
+    advanceRound();
+  };
+
+  const handlePressReleaseClose = () => {
+    setShowPressRelease(false);
+    // Remove the card after using it
+    setHand(handCards.filter(c => c.id !== 'press_conference'));
+    advanceRound();
   };
 
   return (
@@ -88,19 +108,25 @@ export const GameDashboard = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')}>
-              <RotateCcw className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-lg" title={t('sound')}>
-              <Volume2 className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-lg" title={t('help')}>
-              <HelpCircle className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-lg" title={t('settings')}>
-              <Settings className="w-4 h-4" />
-            </Button>
+          <div className="flex items-center gap-4">
+
+
+
+
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')}>
+                <RotateCcw className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-lg" title={t('sound')}>
+                <Volume2 className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-lg" title={t('help')}>
+                <HelpCircle className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-lg" title={t('settings')}>
+                <Settings className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -122,7 +148,20 @@ export const GameDashboard = () => {
           <div className="flex-1 space-y-6">
             {/* Story / Narrative section */}
             <section className="glass-card rounded-xl p-6 border-l-4 border-l-party-spd">
-              <h2 className="font-display text-2xl font-semibold mb-3">{gameState.date}</h2>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-display text-2xl font-semibold">
+                  {/* Dynamic Phase Title - could be from state or i18n */}
+                  {gameState.phase === 'coalition' ? 'Koalitionsbildung' : 'Die ersten 100 Tage'}
+                </h2>
+                <Button
+                  onClick={advanceRound}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 hover:bg-primary hover:text-primary-foreground transition-all"
+                >
+                  {t('next_round')} <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
               <p className="text-muted-foreground leading-relaxed">
                 {t('narrative_text')}
               </p>
@@ -178,6 +217,21 @@ export const GameDashboard = () => {
               pollHistory={gameState.pollHistory}
               currentPolls={gameState.polls}
             />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Press Release Modal */}
+      <Dialog open={showPressRelease} onOpenChange={setShowPressRelease}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">
+              {/* Hardcoded title or add to i18n later */}
+              Press Office / Pressestelle
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto py-2">
+            <PressReleaseModule onClose={handlePressReleaseClose} />
           </div>
         </DialogContent>
       </Dialog>
