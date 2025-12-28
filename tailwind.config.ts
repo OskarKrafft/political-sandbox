@@ -6,6 +6,15 @@ const config: Config = {
         "./app/**/*.{js,ts,jsx,tsx,mdx}",
         "./components/**/*.{js,ts,jsx,tsx,mdx}",
     ],
+    safelist: [
+        // Ensure all party colors are generated
+        {
+            pattern: /^(bg|text|border|from|to|ring)-(party)-(spd|cdu|greens|linke|afd|bsw|ssw|fdp)(\/\d+)?$/,
+        },
+        {
+            pattern: /^(bg|text|border|from|to)-(german)-(gold|gold-muted|red|dark)(\/\d+)?$/,
+        },
+    ],
     prefix: "",
     theme: {
         container: {
@@ -82,6 +91,7 @@ const config: Config = {
                     afd: "hsl(var(--party-afd))",
                     bsw: "hsl(var(--party-bsw))",
                     ssw: "hsl(var(--party-ssw))",
+                    fdp: "hsl(var(--party-fdp))",
                 },
                 german: {
                     gold: "hsl(var(--german-gold))",
@@ -148,6 +158,10 @@ const config: Config = {
                     "0%": { transform: "translateX(0)" },
                     "100%": { transform: "translateX(-50%)" },
                 },
+                float: {
+                    "0%, 100%": { transform: "translateY(0px)" },
+                    "50%": { transform: "translateY(-10px)" },
+                },
             },
             animation: {
                 "accordion-down": "accordion-down 0.2s ease-out",
@@ -157,6 +171,7 @@ const config: Config = {
                 "fade-in": "fade-in 0.4s ease-out forwards",
                 "scale-in": "scale-in 0.3s ease-out forwards",
                 ticker: "ticker 30s linear infinite",
+                float: "float 3s ease-in-out infinite",
             },
         },
     },

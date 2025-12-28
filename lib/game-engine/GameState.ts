@@ -27,6 +27,7 @@ export interface Coalition {
 }
 
 export interface GameState {
+    gameStarted: boolean; // Track if game has been initiated from landing page
     round: {
         number: number;  // 1-55
         month: number;   // 1-12
@@ -55,6 +56,7 @@ export interface GameState {
 
 export function createInitialState(): GameState {
     return {
+        gameStarted: false,
         round: {
             number: 1,
             month: 2, // Starts Feb 2025

@@ -6,6 +6,7 @@ import { GameLoop } from '../game-engine/GameLoop';
 
 interface GameStore {
     state: GameState;
+    startGame: () => void;
     advanceRound: () => void;
     resetGame: () => void;
     setCoalition: (coalition: Coalition) => void;
@@ -20,6 +21,13 @@ export const useGameStore = create<GameStore>()(
         (set) => ({
             state: createInitialState(),
 
+            startGame: () => set((store) => ({
+                state: {
+                    ...store.state,
+                    gameStarted: true
+                }
+            })),
+
             advanceRound: () => set((store) => {
                 // Stop at round 55 if needed, but for now just loop
                 if (store.state.round.number >= 55) {
@@ -31,7 +39,13 @@ export const useGameStore = create<GameStore>()(
                 };
             }),
 
-            resetGame: () => set({ state: createInitialState() }),
+            resetGame: () => {
+                // Clear localStorage to ensure clean reset
+                if (typeof window !== 'undefined') {
+                    localStorage.removeItem('political-sandbox-v1');
+                }
+                return set({ state: createInitialState() });
+            },
 
             setCoalition: (coalition) => set((store) => ({
                 state: {
