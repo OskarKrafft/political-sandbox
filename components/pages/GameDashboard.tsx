@@ -27,6 +27,19 @@ export const GameDashboard = () => {
   // We prioritize real state, fallback to empty/mock only if absolutely necessary for layout
   const currentDate = new Date(state.round.year, state.round.month - 1); // JS months are 0-indexed
 
+  // Get latest poll data from history
+  const latestPoll = state.pollHistory?.[state.pollHistory.length - 1];
+
+  const currentPolls: PartyPoll[] = latestPoll ? [
+    { party: 'cdu', percentage: latestPoll.cdu, change: 0 },
+    { party: 'afd', percentage: latestPoll.afd, change: 0 },
+    { party: 'spd', percentage: latestPoll.spd, change: 0 },
+    { party: 'greens', percentage: latestPoll.greens, change: 0 },
+    { party: 'linke', percentage: latestPoll.linke, change: 0 },
+    { party: 'bsw', percentage: latestPoll.bsw, change: 0 },
+    { party: 'fdp', percentage: latestPoll.fdp, change: 0 },
+  ] : [];
+
   const gameState = {
     currentRound: state.round.number,
     maxRounds: 55,
@@ -38,18 +51,7 @@ export const GameDashboard = () => {
       mediaAttention: state.resources.mediaAttention,
       partyUnity: state.resources.partyUnity,
     },
-    // Convert Record<string, Party> to PartyPoll[]
-    polls: Object.values(state.politics.parties).map(p => ({
-      party: p.name.toLowerCase().includes('cdu') ? 'cdu' :
-        p.name.toLowerCase().includes('spd') ? 'spd' :
-          p.name.toLowerCase().includes('grünen') ? 'greens' :
-            p.name.toLowerCase().includes('afd') ? 'afd' :
-              p.name.toLowerCase().includes('linke') ? 'linke' :
-                p.name.toLowerCase().includes('fdp') ? 'fdp' :
-                  p.name.toLowerCase().includes('bsw') ? 'bsw' : 'cdu', // Fallback
-      percentage: (p.seats / 630) * 100, // Roughly calculate percentage from seats if not stored directly
-      change: 0 // TODO: Calculate change from previous month
-    })) as PartyPoll[],
+    polls: currentPolls,
     pollHistory: state.pollHistory || [],
     cabinet: state.cabinet || [],
     events: state.events || [],
