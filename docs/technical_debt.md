@@ -1,132 +1,64 @@
-# Technical Debt Backlog
+# Technical Debt
 
-## Active Debt Items
+## High Priority
 
-### TD-001: Route.ts Branch Coverage Gap
-**Priority:** Low
-**Area:** Testing
-**File:** `app/api/simulate/route.test.ts`
-**Created:** Dec 26, 2025
-**Status:** Open
+### Color Utility Classes Not Generating (Tailwind v4)
 
-**Description:**
-Branch coverage for `app/api/simulate/route.ts` is at 66.66%, below the 75% target threshold.
+**Issue**: Tailwind CSS v4 utility classes for custom colors (e.g., `bg-party-cdu`, `bg-german-gold`) are not being generated, despite colors being defined in both CSS variables and tailwind.config.ts.
 
-**Impact:**
-Some error handling edge cases are not tested, but all critical paths have coverage.
+**Symptoms**:
+- Colors work in inline styles (e.g., `style={{ color: 'hsl(var(--party-cdu))' }}`)
+- Bar charts display colors correctly (using inline styles)
+- Tailwind utility classes like `bg-party-cdu` do NOT work (no color applied)
+- Documentation page shows only black/white instead of colored swatches
 
-**Recommendation:**
-Add tests for:
-- Invalid model parameter handling
-- Timeout scenarios (when implemented)
-- Additional analyst JSON parsing edge cases
+**What We Tried**:
+1. ✅ CSS variables defined in `:root` - Working
+2. ❌ Safelist patterns in tailwind.config.ts - Not working
+3. ❌ Explicit safelist array of class names - Not working
+4. ❌ Tailwind v4 `@theme` directive - Not working
+5. ❌ Traditional `@tailwind` directives - Broke everything
 
-**Acceptance Criteria:**
-- Branch coverage ≥ 75% for route.ts
-- All error paths tested
+**Current State**:
+- Using Tailwind v4 syntax (`@import "tailwindcss"`)
+- Colors defined in CSS variables (working for inline styles)
+- Utility classes not generating
 
----
+**Potential Solutions to Investigate**:
+1. Check if Next.js 16 + Tailwind v4 compatibility issue
+2. Verify PostCSS configuration
+3. Try downgrading to Tailwind v3
+4. Check if Turbopack (Next.js) is causing issues with Tailwind processing
+5. Use arbitrary values as workaround: `bg-[hsl(var(--party-cdu))]`
+6. Investigate Tailwind v4 alpha/beta documentation for proper color configuration
 
-### TD-002: API Key Management
-**Priority:** Medium
-**Area:** Security
-**File:** `app/api/simulate/route.ts`
-**Created:** Dec 26, 2025 (Code Review v0.2)
-**Status:** Open
+**Impact**: High - Affects entire visual design system and brand colors
 
-**Description:**
-API key stored in environment variable instead of user-provided per-session.
+**Workaround**: Use inline styles or arbitrary values for now
 
-**Impact:**
-Users must configure environment variables. Not suitable for multi-tenant deployment.
-
-**Recommendation:**
-- Move API key to client-side input field
-- Store in session/local storage (encrypted)
-- Update API route to accept key in request body
-
-**Acceptance Criteria:**
-- Users can provide OpenAI API key in UI
-- No server-side API key storage required
-- Keys encrypted in browser storage
+**Date Added**: 2024-12-28
+**Reported By**: User testing session
 
 ---
 
-### TD-003: Inline Styles in Components
-**Priority:** Low
-**Area:** Code Quality
-**File:** `app/page.tsx`
-**Created:** Dec 26, 2025 (Code Review v0.2)
-**Status:** Open
+## Session Notes
 
-**Description:**
-Component uses inline styles instead of CSS modules or Tailwind.
+### What Works
+- ✅ Next.js 16 + Turbopack build system
+- ✅ TypeScript compilation
+- ✅ Component structure and routing
+- ✅ State management (Zustand)
+- ✅ AI integration (Coalition negotiation)
+- ✅ CSS variables (for inline styles)
+- ✅ Fonts (Sora, DM Sans, JetBrains Mono)
+- ✅ Animations (float, slide-in, fade-in)
 
-**Impact:**
-Harder to maintain consistent styling as app grows.
+### What Doesn't Work
+- ❌ Tailwind utility classes for custom colors
+- ❌ Color palette display in Documentation
 
-**Recommendation:**
-- Extract to CSS modules or Tailwind classes
-- Create reusable style constants
-- Apply during refactoring (not urgent)
-
-**Acceptance Criteria:**
-- All styles in external files or utility classes
-- No inline style objects in JSX
-
----
-
-### TD-004: Hemicycle Faction Line Straightness
-**Priority:** Low
-**Area:** UI/Visualization
-**File:** `components/visualizations/Hemicycle.tsx`
-**Created:** Dec 28, 2025
-**Status:** Open
-
-**Description:**
-The hemicycle visualization uses fraction-based party assignment to determine dot colors. Due to the discrete nature of dots and varying dot counts per row, faction boundaries (where colors change) are not perfectly straight radial lines—some boundaries show minor "stepping" or jaggedness.
-
-**Impact:**
-Visual polish issue. The visualization is functional and dynamically adjusts to seat count changes, but doesn't match the perfectly clean look of professional parliamentary diagrams.
-
-**Recommendation:**
-Options to improve:
-- Use smaller dots (more dots per row reduces visible stepping)
-- Add thin radial divider lines between parties to mask boundary irregularities
-- Use SVG path-based wedges instead of discrete circles for a filled appearance
-- Implement a more sophisticated algorithm that ensures boundary alignment across rows
-
-**Acceptance Criteria:**
-- Faction boundaries appear as straight radial lines from center to outer edge
-- No visible "stepping" at color transitions
-- Maintains dynamic behavior (adjusts to any seat distribution)
-
----
-
-## Resolved Items
-
-None yet.
-
----
-
-## Backlog Prioritization
-
-**High Priority** (Address in next sprint):
-- None currently
-
-**Medium Priority** (Address within 2-3 sprints):
-- TD-002: API Key Management
-
-**Low Priority** (Address when convenient):
-- TD-001: Route.ts Branch Coverage Gap
-- TD-003: Inline Styles in Components
-- TD-004: Hemicycle Faction Line Straightness
-
----
-
-## Notes
-
-- Technical debt items are tracked separately from feature requests
-- Each item should have clear acceptance criteria
-- Items are reviewed quarterly for relevance
-- Priority can be adjusted based on project needs
+### Files to Review
+- `tailwind.config.ts` - Color configuration
+- `app/globals.css` - CSS variables and Tailwind imports
+- `components/pages/Documentation.tsx` - Color swatches (currently broken)
+- All components using `bg-party-*` or `bg-german-*` classes
