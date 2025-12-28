@@ -76,6 +76,33 @@ Harder to maintain consistent styling as app grows.
 
 ---
 
+### TD-004: Hemicycle Faction Line Straightness
+**Priority:** Low
+**Area:** UI/Visualization
+**File:** `components/visualizations/Hemicycle.tsx`
+**Created:** Dec 28, 2025
+**Status:** Open
+
+**Description:**
+The hemicycle visualization uses fraction-based party assignment to determine dot colors. Due to the discrete nature of dots and varying dot counts per row, faction boundaries (where colors change) are not perfectly straight radial lines—some boundaries show minor "stepping" or jaggedness.
+
+**Impact:**
+Visual polish issue. The visualization is functional and dynamically adjusts to seat count changes, but doesn't match the perfectly clean look of professional parliamentary diagrams.
+
+**Recommendation:**
+Options to improve:
+- Use smaller dots (more dots per row reduces visible stepping)
+- Add thin radial divider lines between parties to mask boundary irregularities
+- Use SVG path-based wedges instead of discrete circles for a filled appearance
+- Implement a more sophisticated algorithm that ensures boundary alignment across rows
+
+**Acceptance Criteria:**
+- Faction boundaries appear as straight radial lines from center to outer edge
+- No visible "stepping" at color transitions
+- Maintains dynamic behavior (adjusts to any seat distribution)
+
+---
+
 ## Resolved Items
 
 None yet.
@@ -93,6 +120,7 @@ None yet.
 **Low Priority** (Address when convenient):
 - TD-001: Route.ts Branch Coverage Gap
 - TD-003: Inline Styles in Components
+- TD-004: Hemicycle Faction Line Straightness
 
 ---
 

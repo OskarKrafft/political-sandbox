@@ -1,4 +1,31 @@
 
+export type Ministry =
+    | 'Kanzleramt' | 'Finanzen' | 'Inneres' | 'Auswärtiges' | 'Wirtschaft & Energie'
+    | 'Verteidigung' | 'Justiz' | 'Arbeit & Soziales' | 'Gesundheit' | 'Verkehr'
+    | 'Umwelt & Klimaschutz' | 'Landwirtschaft' | 'Bildung & Familie' | 'Entwicklung'
+    | 'Wohnen & Bau' | 'Forschung & Raumfahrt' | 'Digitales';
+
+export interface ElectionResult {
+    totalSeats: number;
+    majorityThreshold: number;
+    results: Record<string, {
+        seats: number;
+        percentage: number;
+    }>;
+}
+
+export interface Coalition {
+    isActive: boolean;
+    partners: string[];
+    leadingParty: string; // e.g. 'CDU'
+    playerRole: 'chancellor' | 'vice-chancellor';
+    ministries: Partial<Record<Ministry, string>>; // Ministry -> Party Name
+    agreement: {
+        priorities: string[];
+        stability: number; // 0-100
+    };
+}
+
 export interface GameState {
     round: {
         number: number;  // 1-55
@@ -22,6 +49,8 @@ export interface GameState {
     simulation: {
         worldState: Record<string, any>;
     };
+    election: ElectionResult;
+    coalition: Coalition | null;
 }
 
 export function createInitialState(): GameState {
@@ -39,17 +68,33 @@ export function createInitialState(): GameState {
         },
         politics: {
             parties: {
-                'SPD': { name: 'SPD', color: '#E3000F', seats: 20, alignment: 40 },
-                'CDU': { name: 'CDU/CSU', color: '#151518', seats: 30, alignment: 60 },
-                'GRUNE': { name: 'Bündnis 90/Die Grünen', color: '#46962b', seats: 15, alignment: 30 },
-                'FDP': { name: 'FDP', color: '#FFED00', seats: 5, alignment: 50 },
-                'AFD': { name: 'AfD', color: '#009EE0', seats: 20, alignment: 90 },
-                'LINKE': { name: 'Die Linke', color: '#BE3075', seats: 5, alignment: 10 },
-                'BSW': { name: 'BSW', color: '#FF8000', seats: 5, alignment: 20 }
+                'SPD': { name: 'SPD', color: '#E3000F', seats: 120, alignment: 40 },
+                'CDU': { name: 'CDU/CSU', color: '#151518', seats: 208, alignment: 60 },
+                'GRUNE': { name: 'Bündnis 90/Die Grünen', color: '#46962b', seats: 85, alignment: 30 },
+                'AFD': { name: 'AfD', color: '#009EE0', seats: 152, alignment: 90 },
+                'LINKE': { name: 'Die Linke', color: '#BE3075', seats: 64, alignment: 10 },
+                'SSW': { name: 'SSW', color: '#002F5D', seats: 1, alignment: 45 },
+                'FDP': { name: 'FDP', color: '#FFED00', seats: 0, alignment: 50 },
+                'BSW': { name: 'BSW', color: '#FF8000', seats: 0, alignment: 20 }
             }
         },
         simulation: {
             worldState: {}
-        }
+        },
+        election: {
+            totalSeats: 630,
+            majorityThreshold: 316,
+            results: {
+                'CDU': { seats: 208, percentage: 33.0 },
+                'AFD': { seats: 152, percentage: 24.1 },
+                'SPD': { seats: 120, percentage: 19.0 },
+                'GRUNE': { seats: 85, percentage: 13.5 },
+                'LINKE': { seats: 64, percentage: 10.2 },
+                'SSW': { seats: 1, percentage: 0.2 },
+                'FDP': { seats: 0, percentage: 3.5 },
+                'BSW': { seats: 0, percentage: 3.7 }
+            }
+        },
+        coalition: null
     };
 }

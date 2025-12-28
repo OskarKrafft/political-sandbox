@@ -2,9 +2,10 @@
 
 import { useGameStore } from '@/lib/store/gameStore';
 import { useEffect, useState } from 'react';
+import { CoalitionScreen } from '@/components/modules/coalition/CoalitionScreen';
 
 export default function Home() {
-  const { state, advanceRound, resetGame } = useGameStore();
+  const { state, advanceRound, resetGame, setCoalition } = useGameStore();
   const [isClient, setIsClient] = useState(false);
 
   // Prevent hydration mismatch for localStorage
@@ -12,7 +13,22 @@ export default function Home() {
     setIsClient(true);
   }, []);
 
-  if (!isClient) return <div className="p-8">Loading Game Engine...</div>;
+  if (!isClient) return <div className="p-8 text-white bg-slate-900 min-h-screen">Loading Game Engine...</div>;
+
+  // Coalition Phase Logic (Round 1)
+  if (state.round.number === 1 && !state.coalition && state.election) {
+    return (
+      <CoalitionScreen
+        election={state.election}
+        onCoalitionFormed={(coalition) => {
+          setCoalition(coalition);
+          // Optional: Advance immediately or let user linger? 
+          // For loop smoothness, we advance to Round 2 which is the Dashboard.
+          advanceRound();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen p-8 font-mono bg-gray-50 text-gray-900">
@@ -42,9 +58,8 @@ export default function Home() {
           <div className="mt-4 p-4 bg-yellow-50 text-yellow-800 text-sm rounded border border-yellow-200">
             <strong>Test Instructions:</strong>
             <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li>Click <b>Advance Round</b> to see Date increment.</li>
-              <li>Observe <b>Dec &rarr; Jan</b> year rollover.</li>
-              <li>Reload page to test <b>Persistence</b>.</li>
+              <li>You are in Round #{state.round.number} (Month {state.round.month})</li>
+              <li>Coalition Established: <b>{state.coalition ? 'True' : 'False'}</b></li>
             </ul>
           </div>
         </section>
@@ -64,14 +79,12 @@ export default function Home() {
               <span className="block text-xs uppercase text-gray-500">Round</span>
               <span className="text-xl font-bold">#{state.round.number}</span>
             </div>
-            <div className="bg-gray-100 p-3 rounded">
-              <span className="block text-xs uppercase text-gray-500">Actions</span>
-              <span className="text-xl font-bold text-green-600">{state.resources.actions}</span>
-            </div>
-            <div className="bg-gray-100 p-3 rounded">
-              <span className="block text-xs uppercase text-gray-500">Budget</span>
-              <span className="text-xl font-bold">{state.resources.budget}B</span>
-            </div>
+            {state.coalition && (
+              <div className="col-span-2 bg-blue-50 p-3 rounded border border-blue-100">
+                <span className="block text-xs uppercase text-blue-500">Coalition</span>
+                <span className="font-bold">{state.coalition.partners.join(' + ')} (Role: {state.coalition.playerRole})</span>
+              </div>
+            )}
           </div>
 
           <details className="mt-4">

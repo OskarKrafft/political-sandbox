@@ -1,13 +1,14 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { GameState, createInitialState } from '../game-engine/GameState';
+import { GameState, createInitialState, Coalition } from '../game-engine/GameState';
 import { GameLoop } from '../game-engine/GameLoop';
 
 interface GameStore {
     state: GameState;
     advanceRound: () => void;
     resetGame: () => void;
+    setCoalition: (coalition: Coalition) => void;
     // Temporary debug actions
     debugSetResource: (resource: keyof GameState['resources'], value: number) => void;
 }
@@ -31,6 +32,13 @@ export const useGameStore = create<GameStore>()(
             }),
 
             resetGame: () => set({ state: createInitialState() }),
+
+            setCoalition: (coalition) => set((store) => ({
+                state: {
+                    ...store.state,
+                    coalition
+                }
+            })),
 
             debugSetResource: (resource, value) => set((store) => ({
                 state: {

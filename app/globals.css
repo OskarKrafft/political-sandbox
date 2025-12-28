@@ -1,137 +1,135 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
 
+/* === Design Tokens === */
 :root {
-  /* Bundesregierung Colors */
-  --bund-blue: #0077B6;
-  --bund-black: #000000;
-  --bund-red: #FF0000;
-  --bund-gold: #FFCC00;
-
-  /* Extended Palette */
-  --bund-dark-blue: #0e2b4c;
-  --bund-light-gray: #f5f5f5;
-  --bund-text: #1a1a1a;
-
-  /* Media Brand Colors (kept for context) */
-  --bild-color: #d4001a;
-  --taz-color: #b91c1c;
-  --faz-color: #004e8c;
-  --analyst-color: var(--bund-blue);
-
   /* Layout */
-  --max-width: 1200px;
-  --radius: 4px;
-  /* More formal, squared look */
+  --radius: 0.75rem;
+
+  /* Colors - Light theme (shadcn/ui compatible) */
+  --background: 248 250 252;
+  /* slate-50 */
+  --foreground: 15 23 42;
+  /* slate-900 */
+  --card: 255 255 255;
+  --card-foreground: 15 23 42;
+  --popover: 255 255 255;
+  --popover-foreground: 15 23 42;
+  --primary: 15 23 42;
+  /* slate-900 */
+  --primary-foreground: 248 250 252;
+  --secondary: 241 245 249;
+  /* slate-100 */
+  --secondary-foreground: 15 23 42;
+  --muted: 241 245 249;
+  --muted-foreground: 100 116 139;
+  /* slate-500 */
+  --accent: 241 245 249;
+  --accent-foreground: 15 23 42;
+  --destructive: 239 68 68;
+  /* red-500 */
+  --destructive-foreground: 248 250 252;
+  --border: 226 232 240;
+  /* slate-200 */
+  --input: 226 232 240;
+  --ring: 15 23 42;
+
+  /* Party colors (data visualization) */
+  --party-spd: 227 0 15;
+  --party-cdu: 21 21 24;
+  --party-grune: 70 150 43;
+  --party-afd: 0 158 224;
+  --party-linke: 190 48 117;
+  --party-fdp: 255 237 0;
+  --party-bsw: 255 128 0;
+  --party-ssw: 0 47 93;
 }
 
+/* === Base Styles === */
 * {
   box-sizing: border-box;
-  padding: 0;
   margin: 0;
+  padding: 0;
+  border-color: rgb(var(--border));
 }
 
 body {
-  font-family: 'Roboto', sans-serif;
-  background-color: var(--bund-light-gray);
-  color: var(--bund-text);
-  line-height: 1.5;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: rgb(var(--background));
+  color: rgb(var(--foreground));
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* === Component Styles === */
 .container {
-  max-width: var(--max-width);
+  max-width: 1280px;
   margin: 0 auto;
   padding: 2rem;
 }
 
-/* Header */
-header {
-  border-bottom: 4px solid var(--bund-gold);
-  padding-bottom: 2rem;
-  margin-bottom: 3rem;
+/* Header accent bar */
+.header-accent {
+  border-bottom: 3px solid rgb(255 204 0);
+  /* German gold */
 }
 
-h1 {
-  font-family: 'Roboto', sans-serif;
-  font-weight: 700;
-  color: var(--bund-black);
-}
-
-/* Cards */
+/* Card base */
 .card {
-  background: white;
-  padding: 2rem;
+  background: rgb(var(--card));
   border-radius: var(--radius);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  margin-bottom: 1.5rem;
-  border: 1px solid #e5e5e5;
+  border: 1px solid rgb(var(--border));
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
 
-/* Inputs */
-.input-area {
-  width: 100%;
-  min-height: 150px;
-  padding: 1rem;
-  border: 2px solid #ddd;
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 1rem;
-  margin-bottom: 1rem;
-  transition: border-color 0.2s;
-}
-
-.input-area:focus {
-  outline: none;
-  border-color: var(--bund-blue);
-}
-
-/* Buttons */
-.btn {
-  background-color: var(--bund-blue);
-  color: white;
-  border: none;
+/* Button base */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.75rem 1.5rem;
-  border-radius: var(--radius);
   font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  font-size: 1rem;
-}
-
-.btn:hover {
-  background-color: var(--bund-dark-blue);
-}
-
-.btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-/* Select Dropdown */
-.select-input {
-  padding: 0.75rem;
-  border: 2px solid #ddd;
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 1rem;
-  background-color: white;
-  margin-right: 1rem;
-  min-width: 200px;
-}
-
-/* Grid */
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
-  margin-top: 2rem;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
   font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  margin-bottom: 1rem;
+  background-color: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* Badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  background-color: rgb(var(--secondary));
+  color: rgb(var(--secondary-foreground));
+}
+
+.badge-success {
+  background-color: rgb(34 197 94 / 0.15);
+  color: rgb(22 163 74);
+}
+
+.badge-danger {
+  background-color: rgb(239 68 68 / 0.15);
+  color: rgb(220 38 38);
+}
+
+.badge-warning {
+  background-color: rgb(249 115 22 / 0.15);
+  color: rgb(234 88 12);
 }
