@@ -23,18 +23,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Core Context (Start Here)
 1. **`docs/ai_context/user_persona.md`** - User's background and "Vibe Coding" style
 2. **`docs/ai_context/principles.md`** - Sacred operational rules
-3. **`docs/ai_context/architecture.md`** - Current tech stack and structure
-4. **`docs/ai_context/tech_decisions.md`** - Stack choices with rationale
+3. **`docs/ai_context/architecture.md`** - Current tech stack, rationale, and structure
+4. **`docs/ai_context/design_system.md`** - UI/UX design system (Loveable integration)
 5. **`docs/ai_context/roadmap.md`** - Feature matrix and development phases
 
 ### Session Management
 6. **`docs/sessions/session_log.md`** - ⚠️ **READ FIRST** - Active session context
 7. **`docs/sessions/changelog.md`** - Version history
+8. **`docs/sessions/technical_debt.md`** - Known issues and improvement backlog
 
 ### Quality Assurance
-8. **`docs/reviews/`** - Code review reports (your QA output)
-9. **`docs/ai_context/testing_strategy.md`** - Testing approach and patterns
-10. **`docs/technical_debt.md`** - Known issues and improvement backlog
+9. **`docs/reviews/`** - Code review reports (your QA output)
+10. **`docs/ai_context/testing_strategy.md`** - Testing approach and patterns
 
 **CRITICAL**:
 - **Before every session**: Read `session_log.md` for current state
@@ -63,8 +63,8 @@ npm run lint
 
 **📄 For full details, see**:
 - **Product Vision**: `prompt-context/product_vision.md`
-- **Current Architecture**: `docs/ai_context/architecture.md`
-- **Tech Stack Decisions**: `docs/ai_context/tech_decisions.md`
+- **Current Architecture & Tech Rationale**: `docs/ai_context/architecture.md`
+- **Design System**: `docs/ai_context/design_system.md`
 - **Development Roadmap**: `docs/ai_context/roadmap.md`
 
 **⚠️ IMPORTANT**: Details (timeline, tech stack, features) are in the above docs. This file just tells you WHERE to look.

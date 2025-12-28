@@ -1,28 +1,31 @@
 # Roadmap: Vision vs. Reality
 
 **Goal**: A "Digital Decision Room" for political wargaming.
-**Current Status**: Micro Test Module (Proof of Concept).
-**Last Updated**: December 26, 2025
+**Current Status**: v0.3 - Core Engine + Coalition UI (Phase 1-2 Partial)
+**Last Updated**: December 28, 2025
 
 ## Game Scope
 
 **Timeline**: February 2025 → September 2029 (55 rounds)
 **Format**: Round-based political strategy game
 **Perspective**: Single-player MVP → Workshop mode (multiplayer) later
-**Tech Stack**: Next.js + TypeScript + Zustand + localStorage → Supabase
+**Tech Stack**: Next.js 16 + TypeScript + Zustand + Tailwind v4 + shadcn/ui → Supabase
 
 ## Feature Matrix
 
 | Feature | Status | Notes |
 | :--- | :--- | :--- |
-| **Digital Decision Room** | 🟡 Partial | Basic Web App implemented. Needs multi-user/collaborative features. |
-| **Agent-Based Model** | 🟢 Done (Basic) | Media & Analyst agents working. |
-| **Policymaker Agents** | 🔴 Planned | To be implemented for legislative negotiation simulations. |
+| **Core Game Loop** | 🟡 Partial | Round progression works. Needs action card execution integration. |
+| **Coalition System** | 🟡 Partial | Round 1 coalition formation UI complete. GameDashboard not integrated with state. |
+| **Press Release Module** | 🟡 Partial | Backend API complete (BILD, TAZ, FAZ, Analyst). No UI integration yet. |
+| **Agent-Based Model** | 🟡 Partial | Media agents (3) + Analyst working. Coalition negotiator added. Needs expansion. |
+| **Game Dashboard** | 🟡 Partial | UI complete with action deck, metrics, events. Uses mock data (needs state integration). |
+| **Policymaker Agents** | 🔴 Planned | For legislative negotiation simulations. |
 | **Advocacy/Lobby Agents** | 🔴 Planned | To simulate external pressure groups. |
-| **Public Segments** | 🔴 Planned | To simulate voter reaction (Sinus-Milieus etc.). |
-| **Game Loop** | 🟢 Done | 55-round simulation loop with persistence. |
-| **Design System** | 🟢 Done | Full Bundesregierung CI (Colors/Typography) active. |
-| **Model Selection** | 🟢 Done | Dynamic switching between GPT-4/5 models. |
+| **Public Segments** | 🔴 Planned | Voter reaction simulation (Sinus-Milieus). |
+| **Design System** | 🟢 Complete | Premium Loveable UI (German gold, party colors, professional typography). |
+| **State Management** | 🟢 Complete | Zustand + localStorage persistence working. |
+| **Model Selection** | 🟢 Complete | Dynamic switching between GPT-4/5 models in API. |
 
 ## Development Phases
 
@@ -39,17 +42,19 @@
 
 ---
 
-### Phase 2: Coalition System (Week 3-4)
+### Phase 2: Coalition System (Week 3-4) - **PARTIALLY COMPLETED**
 **Goal**: Test coalition mechanics early (user priority)
 
-- [ ] Design coalition contract data structure
-- [ ] Create CoalitionNegotiationModule (AI)
-- [ ] Build coalition UI (party selection, ministry allocation)
-- [ ] Implement post-election coalition event
-- [ ] Add party negotiator AI personas
-- [ ] Playtest: Form a coalition after mock election
+- [x] Design coalition contract data structure
+- [x] Create CoalitionNegotiationModule (AI)
+- [x] Build coalition UI (party selection, ministry allocation, hemicycle viz)
+- [x] Implement Round 1 coalition formation
+- [x] Add coalition negotiator AI persona
+- [x] Loveable UI integration (premium design system)
+- [ ] **PENDING**: Integrate GameDashboard with real game state (uses mockData currently)
+- [ ] Playtest: Full coalition → dashboard → round progression flow
 
-**Deliverable**: AI-driven coalition negotiation working
+**Deliverable**: AI-driven coalition negotiation working ✅ (UI not fully integrated with game state)
 
 ---
 
@@ -117,13 +122,46 @@
 
 ---
 
-## Immediate Next Steps (This Week)
+## Current Priority: Technical Debt Cleanup
 
-1. ✅ Update documentation (product vision, roadmap, tech stack)
-2. [ ] Create `lib/game-engine/GameState.ts` - Full type definitions
-3. [ ] Create `lib/game-engine/GameLoop.ts` - Round logic
-4. [ ] Create `lib/game-engine/CardRegistry.ts` - Action card system
-5. [ ] Create `lib/store/gameStore.ts` - Zustand + localStorage
-6. [ ] Create `app/game/page.tsx` - Basic game UI
-7. [ ] Implement first simple card (e.g., "Rally" - increases party support)
-8. [ ] Test full round loop
+**Branch**: `feature/coalition-loveable-port`
+**Status**: Ready for technical debt cleanup before proceeding
+
+### Immediate Next Steps (Assigned to Antigravity)
+
+**Phase 2.5: Technical Debt Cleanup** (1-2 sessions)
+1. [ ] **GameDashboard State Integration** (HIGH PRIORITY)
+   - Connect GameDashboard to `useGameStore` (remove mockData dependency)
+   - Add missing game state fields: mediaAttention, partyUnity, pollHistory, cabinet, activeEvents
+   - Verify data flows from coalition formation → dashboard
+   - Test full game loop: Landing → Coalition → Dashboard → Round progression
+
+2. [ ] **Component Cleanup** (MEDIUM PRIORITY)
+   - Audit which shadcn/ui components are actually used (~8 of 48)
+   - Remove unused UI components (~40 files)
+   - Delete deprecated Antigravity components (CoalitionScreen.tsx, NegotiationView.tsx)
+   - Document remaining components
+
+3. [ ] **Dependency Cleanup** (MEDIUM PRIORITY)
+   - Remove unused Radix UI packages (~17 packages)
+   - Run `npm prune` to clean node_modules
+   - Target: Reduce from 676MB → <300MB
+
+4. [ ] **Testing** (REQUIRED)
+   - Add tests for GameDashboard state integration
+   - Verify full game flow works end-to-end
+   - Maintain 90%+ coverage
+
+**After Cleanup** → Claude Code reviews → Merge to main → Continue Phase 3
+
+### Then: Phase 3 - Action Cards
+
+**Goal**: Integrate press release module as first action card
+
+1. [ ] Create ActionCard base component
+2. [ ] Integrate Press Release as first action card in GameDashboard
+3. [ ] Wire Press Release API → Game State updates
+4. [ ] Add 2-3 more simple action cards
+5. [ ] Test action card execution flow
+
+**Deliverable**: Playable game with action cards affecting game state

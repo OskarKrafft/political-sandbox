@@ -43,10 +43,10 @@ This file provides guidance to Google Antigravity/Gemini when working on this pr
 **Read These** (in order):
 1. **`docs/sessions/session_log.md`** - ⚠️ **START HERE** - What's the current state?
 2. **`docs/reviews/`** - Latest code review (what needs fixing?)
-3. **`docs/technical_debt.md`** - Known issues to be aware of
+3. **`docs/sessions/technical_debt.md`** - Known issues to be aware of
 4. **`docs/ai_context/testing_strategy.md`** - How to write tests
-5. **`docs/ai_context/architecture.md`** - System structure
-6. **`docs/ai_context/tech_decisions.md`** - Stack choices and rationale
+5. **`docs/ai_context/architecture.md`** - System structure and tech rationale
+6. **`docs/ai_context/design_system.md`** - UI/UX design system (Loveable)
 
 ### After Implementation
 

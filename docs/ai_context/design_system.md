@@ -1,0 +1,389 @@
+# Design System - Progressive Politics Sandbox
+
+**Current Version**: Loveable UI Integration (Dec 28, 2025)
+**Status**: Active Design System
+**Reference**: Based on `docs/loveable-app/DESIGN.md` (premium Loveable.ai UI)
+
+---
+
+## Design Vision
+
+Progressive Politics Sandbox combines the gravitas of German political institutions with the clarity of modern data journalism and the strategic depth of grand strategy games like Crusader Kings III and Europa Universalis IV.
+
+The design is intentionally **neutral and institutional** - the player's chosen party should inform accent colors, not dominate the base palette. This allows the interface to feel like a professional political simulation rather than partisan propaganda.
+
+---
+
+## Core Principles
+
+### 1. Institutional Clarity
+The interface should feel like a well-designed government document or quality newspaper infographic. Clean, readable, authoritative. No unnecessary decoration.
+
+### 2. Data-Forward
+Political data (polls, resources, timelines) should be the hero. Charts and visualizations take center stage with clear, immediate readability.
+
+### 3. Strategic Depth
+Like classic strategy games, information density is high but organized. Every panel serves a purpose. Players should feel empowered by information, not overwhelmed.
+
+### 4. Party-Neutral Foundation
+The base theme uses German national colors (gold, black, white) subtly and elegantly. Party colors appear only where contextually relevant (player's chosen faction accent).
+
+### 5. Accessible & Professional
+High contrast, clear typography, consistent spacing. The interface should work for hours of gameplay without eye strain.
+
+---
+
+## Color Palette
+
+### Foundation Colors
+
+Based on Tailwind CSS v4 `@theme` directive in `app/globals.css`:
+
+| Purpose | CSS Variable | HSL Value | Usage |
+|---------|--------------|-----------|-------|
+| Background | `--color-background` | `40 20% 98%` | Page background - warm off-white |
+| Foreground | `--color-foreground` | `220 25% 12%` | Primary text - near black with blue undertone |
+| Card | `--color-card` | `40 15% 96%` | Card backgrounds - subtle warmth |
+| Card Foreground | `--color-card-foreground` | `220 25% 12%` | Text on cards |
+| Muted | `--color-muted` | `40 10% 93%` | Muted backgrounds |
+| Muted Foreground | `--color-muted-foreground` | `220 10% 45%` | Secondary text |
+| Border | `--color-border` | `40 15% 88%` | Borders and dividers |
+
+### German National Colors
+
+Used sparingly for branding and neutral interface elements:
+
+| Purpose | CSS Variable | HSL Value | Hex | Usage |
+|---------|--------------|-----------|-----|-------|
+| German Gold | `--color-german-gold` | `45 85% 55%` | `#EEBD2B` | Brand accents, highlights |
+| German Gold Muted | `--color-german-gold-muted` | `45 50% 70%` | - | Subtle gold tints |
+| German Red | `--color-german-red` | `0 72% 50%` | `#E30613` | Alert/warning accent |
+| German Dark | `--color-german-dark` | `0 0% 12%` | `#1F1F1F` | Dark backgrounds, logos |
+
+### Status Colors
+
+| Purpose | CSS Variable | HSL Value | Usage |
+|---------|--------------|-----------|-------|
+| Success | `--color-success` | `142 60% 40%` | Positive changes, gains |
+| Destructive | `--color-destructive` | `0 65% 50%` | Negative changes, crises |
+| Warning | `--color-warning` | `38 92% 50%` | Warnings, attention needed |
+| Info | `--color-info` | `210 75% 50%` | Informational elements |
+
+### German Party Colors (Official Branding)
+
+Authentic colors from each party's official branding. Use in charts, party labels, and election visualizations:
+
+| Party | CSS Variable | HSL Value | Hex | Usage |
+|-------|--------------|-----------|-----|-------|
+| **CDU/CSU** | `--color-party-cdu` | `0 0% 20%` | `#333333` | Dark gray/black |
+| **SPD** | `--color-party-spd` | `0 72% 51%` | `#E3000F` | Classic red |
+| **Grüne** | `--color-party-greens` | `142 55% 40%` | `#46962B` | Green |
+| **FDP** | `--color-party-fdp` | `48 95% 50%` | `#FFED00` | Yellow |
+| **AfD** | `--color-party-afd` | `210 80% 50%` | `#009EE0` | Light blue |
+| **Linke** | `--color-party-linke` | `330 70% 45%` | `#BE3075` | Magenta |
+| **BSW** | `--color-party-bsw` | `280 50% 40%` | `#8B2D8D` | Purple |
+| **SSW** | `--color-party-ssw` | `210 60% 45%` | `#003A70` | Dark blue |
+
+**Implementation Note**: Tailwind v4 auto-generates utility classes from `@theme` directive:
+- Use: `bg-party-spd`, `text-party-cdu`, `border-party-greens`
+- For inline styles (React): Use hex values directly (`#E3000F`)
+
+---
+
+## Typography
+
+### Font Stack
+
+| Purpose | Font | Fallback | Weight |
+|---------|------|----------|--------|
+| **Display** | Sora | system-ui, sans-serif | 600-700 |
+| **Body** | DM Sans | system-ui, sans-serif | 400-500 |
+| **Data/Mono** | JetBrains Mono | monospace | 400-500 |
+
+**Configuration**: Defined in `app/layout.tsx` using Next.js `localFont`
+
+### Type Scale
+
+| Element | Size | Weight | Usage |
+|---------|------|--------|-------|
+| **Display (H1)** | 2.5rem (40px) | 600 | Major section headers |
+| **H2** | 1.5rem (24px) | 600 | Panel headers |
+| **H3** | 1.25rem (20px) | 600 | Sub-sections |
+| **Body** | 1rem (16px) | 400 | General content |
+| **Small** | 0.875rem (14px) | 400 | Metadata, labels |
+| **Mono Data** | 0.875rem (14px) | 500 | Numbers, percentages |
+
+---
+
+## Component Patterns
+
+### Cards
+
+The foundation of the UI. Every major content block is a card.
+
+**Tailwind Classes**:
+```tsx
+<Card className="bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
+  {/* content */}
+</Card>
+```
+
+**Variants**:
+- **Standard**: `bg-card border border-border shadow-sm`
+- **Elevated**: `shadow-lg`
+- **Interactive**: `hover:shadow-md transition-shadow cursor-pointer`
+- **Glass**: `bg-card/80 backdrop-blur-lg` (used for sticky headers)
+
+### Buttons
+
+**shadcn/ui Button Variants** (from `components/ui/button.tsx`):
+
+| Variant | Usage | Example |
+|---------|-------|---------|
+| `default` | Primary actions | "Start Game", "Confirm" |
+| `destructive` | Dangerous actions | "Delete", "Reset" |
+| `outline` | Secondary actions | "Cancel", "Back" |
+| `ghost` | Tertiary actions | Icon buttons, menu items |
+| `link` | Text links | Navigation |
+
+**Custom Variants** (Loveable-specific):
+- `power`: High-impact primary actions with glow effect
+- `gold`: German gold accent buttons
+- `glass`: Translucent buttons for overlays
+- `action`: Action card activation buttons
+
+### Data Visualization
+
+**Charts** (`components/game/PollTrendChart.tsx`, `ElectionBarChart.tsx`):
+- Use Recharts library
+- Apply party colors for each party's data
+- Neutral gray for grid lines (10% opacity)
+- Tooltips with white background, clean formatting
+
+**Parliament Hemicycle** (`components/visualizations/Hemicycle.tsx`):
+- Custom SVG component
+- Seats arranged in semi-circle
+- Colored by party using official party colors
+- Responsive sizing
+
+### Status Indicators
+
+- **Positive changes**: Green `▲` + `text-success`
+- **Negative changes**: Red `▼` + `text-destructive`
+- **Neutral changes**: Gray `-` + `text-muted-foreground`
+
+---
+
+## Layout & Spacing
+
+### Global Container Padding
+
+Defined in `app/globals.css`:
+```css
+@layer components {
+  .container {
+    padding-left: 1.5rem;  /* 24px */
+    padding-right: 1.5rem; /* 24px */
+  }
+}
+```
+
+**Page-Level Padding**: All page headers and main content use `px-6` (24px horizontal padding)
+
+### Spacing System
+
+Based on 4px grid (Tailwind defaults):
+
+| Token | Pixels | Usage |
+|-------|--------|-------|
+| `2` | 8px | Tight spacing within components |
+| `4` | 16px | Standard element spacing |
+| `6` | 24px | Section spacing, card padding |
+| `8` | 32px | Large section gaps |
+| `12` | 48px | Major section separation |
+
+### Card Padding Standards
+
+- **Default**: `p-6` (24px all sides)
+- **Large Cards**: `p-8` (32px all sides)
+- **Compact**: `p-4` (16px all sides)
+
+---
+
+## Animations
+
+### Principles
+- Subtle and purposeful
+- Never blocking user interaction
+- Faster for feedback (200ms), slower for content (400-600ms)
+- Respect `prefers-reduced-motion`
+
+### Custom Animations (from `tailwind.config.ts`)
+
+| Animation | Duration | Usage |
+|-----------|----------|-------|
+| `float` | 3s | Subtle floating effect for badges |
+| `slide-in` | 0.5s | Content appearing from below |
+| `fade-in` | 0.4s | General content fade-in |
+| `ticker` | 30s | News ticker continuous scroll |
+
+**Usage**:
+```tsx
+<div className="animate-float">...</div>
+<div className="animate-fade-in">...</div>
+```
+
+---
+
+## Accessibility
+
+### Contrast & Readability
+- Minimum 4.5:1 contrast ratio for all text
+- High contrast mode supported via CSS variables
+- Large click targets (min 44x44px)
+
+### Keyboard Navigation
+- All interactive elements focusable
+- Visible focus indicators (ring)
+- Logical tab order
+
+### Screen Readers
+- Semantic HTML throughout
+- ARIA labels where needed
+- Alt text for all images/charts
+
+### Motion
+- Respects `prefers-reduced-motion`
+- Animations disabled for accessibility
+
+---
+
+## Responsive Design
+
+### Breakpoints
+
+Using Tailwind defaults:
+
+| Name | Min Width | Layout |
+|------|-----------|--------|
+| **Mobile** | < 640px | Single column, stacked cards |
+| **Tablet** | 640-1024px | 2 columns where appropriate |
+| **Desktop** | > 1024px | Full 3-column layout with sidebars |
+
+### Responsive Patterns
+
+**Dashboard Grid**:
+```tsx
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  {/* Responsive 1/2/3 column layout */}
+</div>
+```
+
+**Mobile-First Approach**: Design for mobile, enhance for larger screens
+
+---
+
+## Component Library
+
+### shadcn/ui Components Used
+
+**Active** (integrated into game):
+- `Button`, `Card`, `Dialog`, `Progress`, `Tabs`, `Tooltip`, `ScrollArea`, `Select`
+
+**Available** (not yet used, candidates for cleanup):
+- 40+ additional components imported from Loveable project
+
+**Reference**: `components/ui/` folder
+
+### Game-Specific Components
+
+**Active**:
+- `ActionDeck`, `ActionCard`, `HandPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `ElectionBarChart`, `Hemicycle`
+
+**Reference**: `components/game/` folder
+
+---
+
+## Implementation Guidelines
+
+### When Building New Components
+
+1. **Start with shadcn/ui base**: Check if a base component exists in `components/ui/`
+2. **Apply design tokens**: Use CSS variables (`--color-*`) for consistency
+3. **Follow spacing rules**: Use standard padding/margin tokens
+4. **Add animations sparingly**: Only when they serve a purpose
+5. **Test accessibility**: Keyboard navigation, screen readers, color contrast
+
+### Color Usage
+
+**DO**:
+```tsx
+// Use Tailwind utilities for theme colors
+<div className="bg-card text-foreground border-border">
+
+// Use party color utilities for political data
+<div className="bg-party-spd text-white">
+
+// Use inline hex for React charts (Recharts compatibility)
+<Bar fill="#E3000F" />
+```
+
+**DON'T**:
+```tsx
+// Don't use hardcoded hex in Tailwind classes
+<div className="bg-[#E3000F]">  // Use bg-party-spd instead
+
+// Don't use CSS variables in inline React styles
+<Bar fill="hsl(var(--color-party-spd))" />  // Won't work! Use hex.
+```
+
+---
+
+## File References
+
+| File | Purpose |
+|------|---------|
+| `app/globals.css` | Global styles, `@theme` directive, color definitions |
+| `tailwind.config.ts` | Tailwind configuration, animations, fonts |
+| `app/layout.tsx` | Font definitions (Sora, DM Sans, JetBrains Mono) |
+| `components/ui/` | shadcn/ui base components |
+| `components/game/` | Game-specific components |
+| `docs/loveable-app/DESIGN.md` | Original Loveable design reference |
+
+---
+
+## Design Evolution
+
+### v0.1 - v0.2: Original Design
+- Simple, minimal UI
+- Focus on press release module
+- Basic Tailwind styling
+
+### v0.3: Loveable UI Integration (Dec 28, 2025)
+- **Added**: Premium Loveable design system
+- **Added**: German gold accent colors
+- **Added**: Complete component library (shadcn/ui)
+- **Added**: Custom fonts (Sora, DM Sans, JetBrains Mono)
+- **Updated**: Tailwind v4 with `@theme` directive
+- **Status**: Active design system
+
+---
+
+## Future Considerations
+
+### Party-Themed Modes
+When player selects a party, consider dynamic accent theming:
+- SPD: Red accent highlights
+- CDU: Black/dark gray accents
+- Grüne: Green accent highlights
+
+This should be an overlay on the neutral base, not a replacement.
+
+### Dark Mode
+A dark mode variant is defined in CSS but not currently active. Consider implementing for evening play sessions.
+
+---
+
+**Maintained By**: Claude Code (CTO)
+**Last Updated**: December 28, 2025
+**Status**: Active, comprehensive design system for all new components

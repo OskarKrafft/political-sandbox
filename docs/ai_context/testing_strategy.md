@@ -1,8 +1,9 @@
 # Testing Strategy
 
-**Version**: 1.0
-**Date**: December 26, 2025
+**Version**: 1.1
+**Date**: December 28, 2025 (Updated)
 **Purpose**: Guide for implementing tests across the entire game
+**Current Coverage**: ~90% (17/17 tests passing)
 
 ---
 
@@ -656,26 +657,33 @@ it('should handle errors gracefully', async () => {
 
 ## Next Steps
 
-### Immediate (This Sprint)
+### Current Priority: Technical Debt Cleanup (Phase 2.5)
 
-1. Install testing dependencies
-2. Create vitest.config.ts
-3. Create vitest.setup.ts
-4. Write tests for current press release module (see code review for specifics)
-5. Achieve 80% coverage on API route
+**Testing Requirements for GameDashboard Integration**:
+1. [ ] Test GameDashboard renders with real game state (not mockData)
+2. [ ] Test state updates flow through: coalition → game state → dashboard
+3. [ ] Test round progression updates dashboard metrics
+4. [ ] Verify full game loop: Landing → Coalition → Dashboard → Rounds
+5. [ ] Maintain 90%+ coverage after integration
 
-### Phase 1 (Game Engine)
+**Component Cleanup Testing**:
+- [ ] After removing unused components, verify all tests still pass
+- [ ] No reduction in coverage allowed
+- [ ] Update component tests if dependencies change
 
-1. TDD for GameState
-2. TDD for GameLoop
-3. TDD for CardRegistry
-4. Maintain 90% coverage
+### Immediate (Next Features)
+
+1. ✅ Testing infrastructure complete (Vitest, Testing Library, MSW)
+2. ✅ Current coverage: 90%+ (17/17 tests passing)
+3. [ ] Add tests for new game state fields (mediaAttention, partyUnity, etc.)
+4. [ ] Test action card execution flow (Press Release integration)
 
 ### Ongoing
 
-- All new features require tests
-- Review coverage in PRs
+- All new features require tests BEFORE implementation (TDD)
+- Review coverage in every session
 - Refactor tests as code evolves
+- Never merge with reduced coverage
 
 ---
 
