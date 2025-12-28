@@ -1,0 +1,298 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Progressive Politics Sandbox - Design System
+   Aesthetic: Clean, Playful, Modern Strategy Game
+   Typography: Sora (display) + DM Sans (body) - friendly & approachable
+   
+   See DESIGN.md for full documentation of design principles.
+*/
+
+@layer base {
+  :root {
+    /* Core backgrounds - Clean, light institutional */
+    --background: 40 20% 98%;
+    --foreground: 220 25% 12%;
+    
+    /* Card surfaces - Subtle warmth */
+    --card: 40 15% 96%;
+    --card-foreground: 220 25% 12%;
+    --card-elevated: 0 0% 100%;
+    
+    /* Popover/overlay */
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 12%;
+    
+    /* Primary - Neutral government blue for general use */
+    --primary: 220 55% 45%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 220 55% 55%;
+    
+    /* Secondary - Warm neutral */
+    --secondary: 40 15% 92%;
+    --secondary-foreground: 220 20% 25%;
+    
+    /* Muted elements */
+    --muted: 40 10% 93%;
+    --muted-foreground: 220 10% 45%;
+    
+    /* Accent - For highlights and emphasis */
+    --accent: 40 15% 88%;
+    --accent-foreground: 220 25% 12%;
+    
+    /* Status colors */
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 60% 40%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 220 20% 12%;
+    --info: 210 75% 50%;
+    --info-foreground: 0 0% 100%;
+    
+    /* Borders and inputs */
+    --border: 40 15% 88%;
+    --input: 40 15% 88%;
+    --ring: 220 55% 45%;
+    
+    /* Radius - Clean, slightly rounded */
+    --radius: 0.625rem;
+    
+    /* Party colors - authentic German party colors */
+    --party-spd: 0 72% 51%;
+    --party-cdu: 0 0% 20%;
+    --party-greens: 142 55% 40%;
+    --party-linke: 330 70% 45%;
+    --party-afd: 210 80% 50%;
+    --party-bsw: 280 50% 40%;
+    --party-ssw: 220 70% 40%;
+    
+    /* Chart line colors - for clear data visualization */
+    --chart-1: 0 0% 20%;
+    --chart-2: 210 80% 50%;
+    --chart-3: 0 72% 51%;
+    --chart-4: 142 55% 40%;
+    --chart-5: 330 70% 45%;
+    --chart-6: 280 50% 40%;
+    --chart-7: 48 95% 50%;
+    
+    /* German colors - subtle, elegant */
+    --german-gold: 45 85% 55%;
+    --german-gold-muted: 45 50% 70%;
+    --german-red: 0 72% 50%;
+    --german-dark: 0 0% 12%;
+    
+    /* Gradients - Subtle German-inspired */
+    --gradient-hero: linear-gradient(135deg, hsl(45 30% 97%) 0%, hsl(40 20% 94%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(40 15% 98%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.9) 0%, hsl(0 0% 100% / 0.7) 100%);
+    --gradient-power: linear-gradient(135deg, hsl(0 0% 18%) 0%, hsl(0 0% 8%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(45 85% 55%) 0%, hsl(38 80% 45%) 100%);
+    
+    /* Shadows - Soft, professional */
+    --shadow-sm: 0 1px 3px hsl(220 20% 20% / 0.06);
+    --shadow-md: 0 4px 12px hsl(220 20% 20% / 0.08);
+    --shadow-lg: 0 8px 24px hsl(220 20% 20% / 0.1);
+    
+    /* Sidebar */
+    --sidebar-background: 40 15% 96%;
+    --sidebar-foreground: 220 20% 25%;
+    --sidebar-primary: 220 55% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 40 15% 92%;
+    --sidebar-accent-foreground: 220 20% 25%;
+    --sidebar-border: 40 15% 88%;
+    --sidebar-ring: 220 55% 45%;
+  }
+  
+  .dark {
+    /* Dark mode - if needed in future */
+    --background: 222 20% 8%;
+    --foreground: 45 20% 95%;
+    --card: 222 18% 12%;
+    --card-foreground: 45 20% 95%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'DM Sans', system-ui, sans-serif;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Sora', system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  
+  .font-display {
+    font-family: 'Sora', system-ui, sans-serif;
+  }
+  
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+@layer components {
+  /* Clean card */
+  .glass-card {
+    @apply bg-card border border-border;
+    box-shadow: var(--shadow-sm);
+  }
+  
+  /* Elevated card */
+  .card-elevated {
+    background: var(--gradient-card);
+    box-shadow: var(--shadow-md);
+  }
+  
+  /* Politician card styling */
+  .politician-card {
+    @apply relative overflow-hidden rounded-lg bg-card;
+    border: 1px solid hsl(var(--border));
+    transition: all 0.2s ease;
+  }
+  
+  .politician-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: hsl(var(--primary) / 0.3);
+  }
+  
+  /* Stat bar */
+  .stat-bar {
+    @apply h-1.5 rounded-full overflow-hidden bg-muted;
+  }
+  
+  .stat-bar-fill {
+    @apply h-full rounded-full transition-all duration-500 bg-primary;
+  }
+  
+  /* Data pulse animation */
+  .data-pulse {
+    animation: dataPulse 2s ease-in-out infinite;
+  }
+  
+  /* Action button */
+  .action-button {
+    @apply relative overflow-hidden font-medium tracking-wide;
+    transition: all 0.2s ease;
+  }
+  
+  /* Timeline marker */
+  .timeline-marker {
+    @apply relative;
+  }
+  
+  .timeline-marker::before {
+    content: '';
+    @apply absolute w-3 h-3 rounded-full bg-primary;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground));
+  }
+}
+
+@layer utilities {
+  /* Animations */
+  @keyframes dataPulse {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+  }
+  
+  @keyframes slideInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes slideInLeft {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  
+  .animate-slide-in-up {
+    animation: slideInUp 0.6s ease-out forwards;
+  }
+  
+  .animate-slide-in-left {
+    animation: slideInLeft 0.5s ease-out forwards;
+  }
+  
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+  }
+  
+  .animate-scale-in {
+    animation: scaleIn 0.3s ease-out forwards;
+  }
+  
+  .animate-ticker {
+    animation: ticker 30s linear infinite;
+  }
+  
+  /* Staggered delays */
+  .delay-100 { animation-delay: 100ms; }
+  .delay-200 { animation-delay: 200ms; }
+  .delay-300 { animation-delay: 300ms; }
+  .delay-400 { animation-delay: 400ms; }
+  .delay-500 { animation-delay: 500ms; }
+}

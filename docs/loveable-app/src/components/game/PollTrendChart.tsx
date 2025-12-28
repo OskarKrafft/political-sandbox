@@ -1,0 +1,137 @@
+import { PollDataPoint, PartyPoll } from '@/types/game';
+import { cn } from '@/lib/utils';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine } from 'recharts';
+interface PollTrendChartProps {
+  pollHistory: PollDataPoint[];
+  currentPolls: PartyPoll[];
+  className?: string;
+}
+const partyConfig: Record<string, {
+  label: string;
+  color: string;
+  strokeColor: string;
+}> = {
+  cdu: {
+    label: 'Union',
+    color: 'hsl(var(--party-cdu))',
+    strokeColor: 'hsl(0 0% 20%)'
+  },
+  afd: {
+    label: 'AfD',
+    color: 'hsl(var(--party-afd))',
+    strokeColor: 'hsl(210 80% 50%)'
+  },
+  spd: {
+    label: 'SPD',
+    color: 'hsl(var(--party-spd))',
+    strokeColor: 'hsl(0 72% 51%)'
+  },
+  greens: {
+    label: 'Grüne',
+    color: 'hsl(var(--party-greens))',
+    strokeColor: 'hsl(142 55% 40%)'
+  },
+  linke: {
+    label: 'Linke',
+    color: 'hsl(var(--party-linke))',
+    strokeColor: 'hsl(330 70% 45%)'
+  },
+  bsw: {
+    label: 'BSW',
+    color: 'hsl(var(--party-bsw))',
+    strokeColor: 'hsl(280 50% 40%)'
+  },
+  fdp: {
+    label: 'FDP',
+    color: 'hsl(var(--party-fdp))',
+    strokeColor: 'hsl(48 95% 45%)'
+  }
+};
+const partyOrder = ['cdu', 'afd', 'spd', 'greens', 'linke', 'bsw', 'fdp'];
+export const PollTrendChart = ({
+  pollHistory,
+  currentPolls,
+  className
+}: PollTrendChartProps) => {
+  // Sort current polls by percentage for the legend
+  const sortedPolls = [...currentPolls].sort((a, b) => b.percentage - a.percentage);
+  return <div className={cn("space-y-4", className)}>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h3 className="font-display text-xl text-foreground">
+      </h3>
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <span>Aktuell</span>
+          <span className="text-muted-foreground/50">seit 2024</span>
+        </div>
+      </div>
+
+      {/* Chart */}
+      <div className="h-64 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={pollHistory} margin={{
+          top: 10,
+          right: 80,
+          left: 0,
+          bottom: 0
+        }}>
+            <XAxis dataKey="month" axisLine={{
+            stroke: 'hsl(var(--border))'
+          }} tickLine={false} tick={{
+            fill: 'hsl(var(--muted-foreground))',
+            fontSize: 11
+          }} dy={10} />
+            <YAxis domain={[0, 35]} axisLine={false} tickLine={false} tick={{
+            fill: 'hsl(var(--muted-foreground))',
+            fontSize: 11
+          }} tickFormatter={value => `${value}%`} width={40} />
+            <Tooltip contentStyle={{
+            backgroundColor: 'hsl(var(--popover))',
+            border: '1px solid hsl(var(--border))',
+            borderRadius: 'var(--radius)',
+            fontSize: '12px'
+          }} labelStyle={{
+            color: 'hsl(var(--foreground))',
+            fontWeight: 600
+          }} itemStyle={{
+            color: 'hsl(var(--foreground))'
+          }} />
+            
+            {/* Reference lines for grid */}
+            {[5, 10, 15, 20, 25, 30].map(val => <ReferenceLine key={val} y={val} stroke="hsl(var(--border))" strokeDasharray="3 3" strokeOpacity={0.5} />)}
+
+            {/* Party trend lines */}
+            {partyOrder.map(party => <Line key={party} type="monotone" dataKey={party} stroke={partyConfig[party].strokeColor} strokeWidth={2.5} dot={false} activeDot={{
+            r: 4,
+            strokeWidth: 0
+          }} />)}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Current values legend */}
+      <div className="grid grid-cols-7 gap-2 pt-2 border-t border-border">
+        {sortedPolls.map(poll => {
+        const config = partyConfig[poll.party];
+        return <div key={poll.party} className="text-center">
+              <div className="text-sm font-semibold" style={{
+            color: config.strokeColor
+          }}>
+                {config.label}
+              </div>
+              <div className="flex items-center justify-center gap-1 mt-1">
+                <span className="font-mono text-lg font-bold text-foreground">
+                  {poll.percentage.toFixed(1)}
+                </span>
+                <span className="text-xs text-muted-foreground">%</span>
+              </div>
+              <div className={cn("flex items-center justify-center gap-0.5 text-xs mt-0.5", poll.change > 0 ? "text-success" : poll.change < 0 ? "text-destructive" : "text-muted-foreground")}>
+                {poll.change > 0 ? <TrendingUp className="w-3 h-3" /> : poll.change < 0 ? <TrendingDown className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
+                <span>{poll.change > 0 ? '+' : ''}{poll.change.toFixed(1)}</span>
+              </div>
+            </div>;
+      })}
+      </div>
+    </div>;
+};

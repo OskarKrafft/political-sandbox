@@ -2,7 +2,7 @@
 
 import { useGameStore } from '@/lib/store/gameStore';
 import { useEffect, useState } from 'react';
-import { CoalitionScreen } from '@/components/modules/coalition/CoalitionScreen';
+import { CoalitionFormationLoveable } from '@/components/modules/coalition/CoalitionFormationLoveable';
 
 export default function Home() {
   const { state, advanceRound, resetGame, setCoalition } = useGameStore();
@@ -18,11 +18,11 @@ export default function Home() {
   // Coalition Phase Logic (Round 1)
   if (state.round.number === 1 && !state.coalition && state.election) {
     return (
-      <CoalitionScreen
+      <CoalitionFormationLoveable
         election={state.election}
         onCoalitionFormed={(coalition) => {
           setCoalition(coalition);
-          // Optional: Advance immediately or let user linger? 
+          // Optional: Advance immediately or let user linger?
           // For loop smoothness, we advance to Round 2 which is the Dashboard.
           advanceRound();
         }}
