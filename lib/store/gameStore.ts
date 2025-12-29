@@ -1,7 +1,8 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { GameState, createInitialState, Coalition } from '../game-engine/GameState';
+import { GameState, createInitialState } from '../game-engine/GameState';
+import { Coalition } from '@/types/game';
 import { GameLoop } from '../game-engine/GameLoop';
 
 interface GameStore {

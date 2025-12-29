@@ -1,17 +1,17 @@
 
 import { describe, it, expect } from 'vitest';
-import { PERSONAS } from './personas';
+import { getPersona } from './personas';
 
-describe('PERSONAS', () => {
-    it('should have all required persona keys', () => {
-        expect(PERSONAS).toHaveProperty('bild');
-        expect(PERSONAS).toHaveProperty('taz');
-        expect(PERSONAS).toHaveProperty('faz');
-        expect(PERSONAS).toHaveProperty('analyst');
+describe('getPersona', () => {
+    it('should return content for all valid types', () => {
+        expect(getPersona('bild')).toBeTruthy();
+        expect(getPersona('taz')).toBeTruthy();
+        expect(getPersona('faz')).toBeTruthy();
+        expect(getPersona('analyst')).toBeTruthy();
     });
 
-    it('should contain format instructions in analyst persona', () => {
-        const analystPrompt = PERSONAS.analyst;
+    it('should contain format instructions in analyst persona (German)', () => {
+        const analystPrompt = getPersona('analyst', 'de');
         expect(analystPrompt).toContain('valides JSON-Objekt');
         expect(analystPrompt).toContain('summary');
         expect(analystPrompt).toContain('strengths');
@@ -22,15 +22,27 @@ describe('PERSONAS', () => {
         expect(analystPrompt).toContain('budgetImpact');
     });
 
-    it('should specify German language for media personas', () => {
-        expect(PERSONAS.bild).toContain('Schreibe auf Deutsch');
-        expect(PERSONAS.taz).toContain('Schreibe auf Deutsch');
-        expect(PERSONAS.faz).toContain('Schreibe auf Deutsch');
+    it('should contain format instructions in analyst persona (English)', () => {
+        const analystPrompt = getPersona('analyst', 'en');
+        expect(analystPrompt).toContain('valid JSON object');
+        expect(analystPrompt).toContain('summary');
+    });
+
+    it('should specify correct language for media personas', () => {
+        expect(getPersona('bild', 'de')).toContain('Schreibe auf Deutsch');
+        expect(getPersona('bild', 'en')).toContain('Write in English');
+
+        expect(getPersona('taz', 'de')).toContain('Schreibe auf Deutsch');
+        expect(getPersona('taz', 'en')).toContain('Write in English');
+
+        expect(getPersona('faz', 'de')).toContain('Schreibe auf Deutsch');
+        expect(getPersona('faz', 'en')).toContain('Write in English');
     });
 
     it('should not be empty strings', () => {
-        Object.values(PERSONAS).forEach(persona => {
-            expect(persona.length).toBeGreaterThan(50);
+        ['bild', 'taz', 'faz', 'analyst'].forEach(type => {
+            expect(getPersona(type, 'de').length).toBeGreaterThan(50);
+            expect(getPersona(type, 'en').length).toBeGreaterThan(50);
         });
     });
 });

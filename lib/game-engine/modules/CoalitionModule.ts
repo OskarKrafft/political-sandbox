@@ -1,4 +1,4 @@
-import { ElectionResult, Ministry } from '../GameState';
+import { ElectionResult, Ministry } from '@/types/game';
 
 export interface CoalitionOption {
     id: string;

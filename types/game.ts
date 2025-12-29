@@ -81,3 +81,30 @@ export interface GameAction {
   };
   effects: string[];
 }
+
+export type Ministry =
+  | 'Kanzleramt' | 'Finanzen' | 'Inneres' | 'Auswärtiges' | 'Wirtschaft & Energie'
+  | 'Verteidigung' | 'Justiz' | 'Arbeit & Soziales' | 'Gesundheit' | 'Verkehr'
+  | 'Umwelt & Klimaschutz' | 'Landwirtschaft' | 'Bildung & Familie' | 'Entwicklung'
+  | 'Wohnen & Bau' | 'Forschung & Raumfahrt' | 'Digitales';
+
+export interface ElectionResult {
+  totalSeats: number;
+  majorityThreshold: number;
+  results: Record<string, {
+    seats: number;
+    percentage: number;
+  }>;
+}
+
+export interface Coalition {
+  isActive: boolean;
+  partners: string[];
+  leadingParty: string; // e.g. 'CDU'
+  playerRole: 'chancellor' | 'vice-chancellor';
+  ministries: Partial<Record<Ministry, string>>; // Ministry -> Party Name
+  agreement: {
+    priorities: string[];
+    stability: number; // 0-100
+  };
+}

@@ -6,7 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { ChevronRight, Users, Briefcase, Shield, Heart, Scale, Leaf, Building } from 'lucide-react';
 import ElectionBarChart from '@/components/game/ElectionBarChart';
 import CoalitionOption from '@/components/game/CoalitionOption';
-import { ElectionResult, Coalition } from '@/lib/game-engine/GameState';
+import { ElectionResult, Coalition } from '@/types/game';
 import { CoalitionNegotiator } from '@/lib/modules/CoalitionNegotiator';
 import { useLocale } from 'next-intl';
 

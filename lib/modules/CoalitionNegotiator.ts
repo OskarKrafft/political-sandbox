@@ -1,4 +1,4 @@
-import { ElectionResult, Ministry } from '../game-engine/GameState';
+import { ElectionResult, Ministry } from '@/types/game';
 
 export interface NegotiationResult {
     summary: string;
