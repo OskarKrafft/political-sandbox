@@ -39,7 +39,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **CRITICAL**:
 - **Before every session**: Read `session_log.md` for current state
 - **Before ending session**: Update `session_log.md` with handoff summary
-- **After code review**: Create review document in `docs/reviews/`
+- **After code review**: Create review document in `docs/reviews/` using proper naming convention (see below)
+
+### Review Document Naming Convention
+
+**MANDATORY FORMAT**: `YYYYMMDD_type_subject.md`
+
+**Purpose**: Prevent document chaos, ensure latest review is always clear
+
+**Review Types**:
+- `branch-review` - Initial review of a branch for merge consideration
+- `final-review` - Re-review after fixes applied
+- `code-review` - Deep-dive code quality review
+- `assessment` - Strategic/architectural assessment
+- `post-mortem` - Retrospective after issues
+
+**Examples**:
+- ✅ `20251229_branch-review_coalition-loveable-port.md` (first review)
+- ✅ `20251229_final-review_coalition-loveable-port.md` (after fixes)
+- ✅ `20251226_code-review_press-release-module.md`
+- ✅ `20251228_assessment_loveable-integration.md`
+
+**Benefits**:
+- Date-first ensures chronological sorting
+- Type makes purpose immediately clear
+- Latest review = most recent date
+- No confusion for Antigravity about which review to read
 
 ## Development Commands
 
