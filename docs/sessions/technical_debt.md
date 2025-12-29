@@ -61,6 +61,11 @@
 
 ## Active Issues
 
+### ⚠️ Coverage Gap (Conditional Approval)
+**Issue**: Coverage is at 68.49% (Target: 70%) and Branch Coverage is at 40.84% (Target: 75%).
+**Condition**: CTO approved merge to `dev` on condition that this gap is closed before next feature.
+**Plan**: Add 5-10 smoke tests for UI components in the next session.
+
 ### ✅ Low Test Coverage - RESOLVED
 
 **Issue**: Coverage dropped from ~90% to ~60% following the Loveable UI port.

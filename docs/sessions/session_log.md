@@ -1110,6 +1110,6 @@ main (production, 90%+ coverage required)
 ### Context Handoff
 *   **Status**: Ready for merge to `dev` or `main`.
 *   **Tests**: All passing (100% pass rate).
-*   **Coverage**: Healthy (>73%).
+*   **Coverage**: 68.49% (Statements) - ⚠️ Gap of 1.51% to target (Acknowledged condition).
 *   **Build**: Ran `npm run build` - Verified success (Fixed 4 import errors: CoalitionFormationLoveable.tsx, CoalitionModule.ts, CoalitionNegotiator.ts, gameStore.ts).
 *   **Manual QA**: Verified by Browser Agent (Flow: Landing -> Coalition -> Dashboard -> Action Card interaction success).
