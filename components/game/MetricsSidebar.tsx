@@ -1,11 +1,11 @@
 import { cn } from '@/lib/utils';
-import { GameState } from '@/types/game';
+import { DashboardGameState } from '@/types/game';
 import { TrendingUp, TrendingDown, Users, Landmark, Newspaper, PartyPopper, ChevronRight, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 
 interface MetricsSidebarProps {
-  gameState: GameState;
+  gameState: DashboardGameState;
   className?: string;
   onNavigateToPolls?: () => void;
 }
