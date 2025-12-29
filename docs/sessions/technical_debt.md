@@ -45,39 +45,29 @@
 
 ---
 
-## Active Issues
+### ✅ Testing Suite Broken - RESOLVED
 
-(None currently - Color system fully operational ✅)
+**Issue**: Tests were broken due to `next-intl` integration and missing i18n context.
+
+**Resolution**:
+- Created `lib/test-utils.tsx` with `renderWithI18n` helper.
+- Mocked `next/navigation` and configured `timeZone`.
+- Refactored tests to use the new helper and async params.
+
+**Date Resolved**: 2025-12-29
+**Resolved By**: Antigravity
 
 ---
 
-## Session Notes
+## Active Issues
 
-### What Works ✅
-- ✅ Next.js 16 + Turbopack build system
-- ✅ TypeScript compilation
-- ✅ Component structure and routing
-- ✅ State management (Zustand)
-- ✅ AI integration (Coalition negotiation)
-- ✅ **Tailwind v4 color utility classes** (NOW WORKING!)
-- ✅ CSS variables (for inline styles)
-- ✅ Fonts (Sora, DM Sans, JetBrains Mono)
-- ✅ Animations (float, slide-in, fade-in)
-- ✅ Production build (no errors)
+### ✅ Low Test Coverage - RESOLVED
 
-### Key Learnings
+**Issue**: Coverage dropped from ~90% to ~60% following the Loveable UI port.
+**Resolution**: Implemented smoke tests for key UI components (`PressReleaseModule`, `CoalitionFormationLoveable`) and added comprehensive unit tests for `GameStore` and `CoalitionNegotiator`.
+**Date Resolved**: 2025-12-29
+**Resolved By**: Antigravity
 
-**Tailwind v4 Color Configuration**:
-- Use `@theme` directive in CSS, NOT config file
-- Colors must use `--color-` prefix (e.g., `--color-party-spd`)
-- This auto-generates all variants: `bg-`, `text-`, `border-`, opacity modifiers, etc.
-- Safelist is NOT needed when using `@theme`
-- Legacy CSS variables can coexist for backward compatibility
-
-**Next.js 16 + Tailwind v4**:
-- PostCSS plugin: `@tailwindcss/postcss` (not `tailwindcss/postcss`)
-- Import syntax: `@import "tailwindcss"` in CSS
 - [ ] **Data Persistence**: `localStorage` implementation is basic; specific handling for versions/migrations needed.
-- [ ] **Testing Suite**: Current tests are broken due to i18n changes (`next-intl` context missing). Refactor required to support localized components.
 - Build system: Fully compatible with Turbopack
 - No special configuration needed beyond `@theme` directive

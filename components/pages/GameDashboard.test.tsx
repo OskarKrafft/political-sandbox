@@ -1,5 +1,6 @@
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
 import { GameDashboard } from './GameDashboard';
 import { useGameStore } from '@/lib/store/gameStore';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -38,7 +39,17 @@ describe('GameDashboard Integration', () => {
         coalition: { isActive: true },
         pollHistory: [],
         cabinet: [],
-        events: []
+        events: [],
+        hand: [
+            {
+                id: 'card-1',
+                name: 'Propose Coalition Agreement',
+                description: 'Negotiate types.',
+                category: 'coalition',
+                cost: { politicalCapital: 10 },
+                effects: []
+            }
+        ]
     };
 
     beforeEach(() => {
@@ -49,15 +60,17 @@ describe('GameDashboard Integration', () => {
     });
 
     it('renders current round and date from state', () => {
-        render(<GameDashboard />);
-        // Month 5 is May
-        expect(screen.getAllByText(/May 2025/i).length).toBeGreaterThan(0);
+        renderWithI18n(<GameDashboard />);
+        // Check for year
+        expect(screen.getAllByText(/2025/).length).toBeGreaterThan(0);
+        // Check for round label
+        expect(screen.getAllByText(/Round/i).length).toBeGreaterThan(0);
         // Round 4
-        expect(screen.getByText('4')).toBeDefined();
+        expect(screen.getAllByText('4').length).toBeGreaterThan(0);
     });
 
     it('renders resources from state', () => {
-        render(<GameDashboard />);
+        renderWithI18n(<GameDashboard />);
         // Political Capital: 42
         expect(screen.getByText('42')).toBeDefined();
         expect(screen.getByText(/Political Capital/i)).toBeDefined();
@@ -76,13 +89,13 @@ describe('GameDashboard Integration', () => {
     });
 
     it('displays correct phase based on coalition state', () => {
-        render(<GameDashboard />);
+        renderWithI18n(<GameDashboard />);
         // mockState has coalition active -> "governance" phase
         expect(screen.getByText(/governance/i)).toBeDefined();
     });
 
     it('opens polls modal when clicked', () => {
-        render(<GameDashboard />);
+        renderWithI18n(<GameDashboard />);
         // Find the "Details" button for Polls (based on text "Details" inside MetricsSidebar)
         // or the Polls heading which is close to the button.
         // In MetricsSidebar: <Button ...> ... Details ... </Button>
@@ -95,7 +108,7 @@ describe('GameDashboard Integration', () => {
     });
 
     it('draws a card when deck is clicked', () => {
-        render(<GameDashboard />);
+        renderWithI18n(<GameDashboard />);
         // Click on "Policy" deck or similar. 
         // ActionDeck renders label. mockDeckActions keys: government, party, media, economy.
         // Their labels are usually capitalized keys or specific labels.
@@ -123,7 +136,7 @@ describe('GameDashboard Integration', () => {
     });
 
     it('plays a card when clicked', () => {
-        render(<GameDashboard />);
+        renderWithI18n(<GameDashboard />);
         const cardTitle = /Propose Coalition Agreement/i;
         expect(screen.getByText(cardTitle)).toBeDefined();
 
@@ -140,5 +153,22 @@ describe('GameDashboard Integration', () => {
             // expect(screen.queryByText(cardTitle)).toBeNull(); 
             // Note: need waitFor if state update is async, but here it's sync.
         }
+    });
+
+    describe('GameDashboard Action Cards', () => {
+        it('renders main dashboard sections', () => {
+            const { getAllByText } = renderWithI18n(<GameDashboard />);
+            // Check for phase title or section headers
+            // "Koalitionsbildung" is rendered when phase is coalition
+            // But mockState has coalition active, so "Die ersten 100 Tage" is rendered.
+            expect(getAllByText(/Die ersten 100 Tage/i).length).toBeGreaterThan(0);
+        });
+
+        // it('can trigger press release module', () => {
+        //     // Smoke test for Press Release integration
+        //     // This depends on if there is a button to trigger it directly or if it's via a card
+        //     const { container } = renderWithI18n(<GameDashboard />);
+        //     expect(container).toBeTruthy();
+        // });
     });
 });

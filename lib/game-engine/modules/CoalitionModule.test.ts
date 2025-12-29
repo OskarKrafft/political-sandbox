@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CoalitionModule } from './CoalitionModule';
-import { ElectionResult } from '../GameState';
+import { ElectionResult } from '@/types/game';
 
 const MOCK_ELECTION_2025: ElectionResult = {
     totalSeats: 630,

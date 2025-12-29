@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { FileText, Radio, Users, Coins, ChevronRight } from 'lucide-react';
+import { useLocale } from 'next-intl';
+import { resolveLocalized } from '@/lib/utils';
 
 interface ActionPanelProps {
   actions: GameAction[];
@@ -17,6 +19,7 @@ const categoryConfig: Record<string, { icon: React.ElementType; color: string }>
 };
 
 export const ActionPanel = ({ actions, className }: ActionPanelProps) => {
+  const locale = useLocale();
   return (
     <div className={cn("flex flex-col h-full", className)}>
       <div className="flex items-center justify-between mb-4">
@@ -44,18 +47,18 @@ export const ActionPanel = ({ actions, className }: ActionPanelProps) => {
                   <div className={cn("p-2 rounded-lg bg-muted shrink-0 group-hover:bg-primary/10 transition-colors")}>
                     <Icon className={cn("w-4 h-4", config.color)} />
                   </div>
-                  
+
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <h4 className="font-semibold text-sm group-hover:text-primary transition-colors">
-                        {action.name}
+                        {resolveLocalized(action.name, locale)}
                       </h4>
                       <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </div>
                     <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
-                      {action.description}
+                      {resolveLocalized(action.description, locale)}
                     </p>
-                    
+
                     {/* Costs */}
                     <div className="flex items-center gap-3">
                       {action.cost.politicalCapital && (
@@ -84,6 +87,6 @@ export const ActionPanel = ({ actions, className }: ActionPanelProps) => {
           EXECUTE ACTION
         </Button>
       </div>
-    </div>
+    </div >
   );
 };
