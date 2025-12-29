@@ -1230,3 +1230,108 @@ main (stable at d2ac40d)
 
 **Great work on professional compliance! Ready for next phase. 🚀**
 
+
+## Session 17: Schema Unification Fix (Dec 29, 2025)
+**Status**: COMPLETED ✅
+**Agent**: Claude Code (CTO)
+**Goal**: Fix GameState schema duplication/collision issue
+**Branch**: `fix/unify-gamestate-schema` → `dev`
+
+### Work Log
+
+**Phase 1: Problem Analysis & Assessment**
+*   User raised architectural concern about two conflicting `GameState` interfaces
+*   Analyzed codebase and confirmed the issue:
+    - `lib/game-engine/GameState.ts` - Engine schema (source of truth)
+    - `types/game.ts` - UI schema (view model for dashboard)
+    - **CRITICAL ISSUE**: Both named `GameState` causing naming collision
+*   Assessed severity: 7/10 (High Priority) - fragile manual mapping, scaling problem, test confusion
+*   Root cause: Loveable UI port introduced UI-optimized schema without renaming
+
+**Phase 2: Solution Design**
+*   **User Question**: "Is this just renaming?"
+*   **CTO Explanation**: YES - the transformation is legitimate UI logic (formatted date, computed phase, derived polls). The real problem is NAME COLLISION, not duplication.
+*   **Solution**: Keep both schemas but with different names:
+    - Engine: `GameState` (unchanged)
+    - UI View Model: `DashboardGameState` (NEW NAME)
+
+**Phase 3: Implementation**
+*   Created feature branch `fix/unify-gamestate-schema`
+*   Removed old `GameState` interface from `types/game.ts` (lines 54-69)
+*   Added `DashboardGameState` interface with comprehensive documentation
+*   Updated imports in affected files:
+    - `components/game/MetricsSidebar.tsx` - Changed to `DashboardGameState`
+    - `lib/data/mockData.ts` - Changed to `DashboardGameState`
+    - `components/pages/GameDashboard.tsx` - Added explicit type annotation + comment
+*   Documentation clearly explains field mappings (e.g., `publicApproval` → `publicTrust`)
+
+**Phase 4: Verification**
+*   ✅ Tests: 44/44 passing (100%)
+*   ✅ Build: Successful (no type errors)
+*   ✅ No breaking changes to functionality
+*   ✅ Clear separation: Engine state vs UI view model
+
+### Key Decisions
+
+**Architectural Pattern - VIEW MODEL**:
+- ✅ Engine GameState remains single source of truth
+- ✅ DashboardGameState is explicit UI transformation layer
+- ✅ GameDashboard continues to transform engine → UI (now properly typed)
+- ✅ No naming collision - crystal clear separation
+
+**Documentation Strategy**:
+- Added inline comments explaining field mappings
+- Documented that DashboardGameState is "derived FROM engine state"
+- Clear warning: "DO NOT confuse with lib/game-engine/GameState"
+
+### Impact
+
+**Before Fix** (PROBLEM):
+```typescript
+// ❌ Naming collision - which one to import?
+import { GameState } from '@/lib/game-engine/GameState';  // Engine
+import { GameState } from '@/types/game';                 // UI (conflicts!)
+```
+
+**After Fix** (SOLUTION):
+```typescript
+// ✅ Clear, unambiguous imports
+import { GameState } from '@/lib/game-engine/GameState';      // Engine (source of truth)
+import { DashboardGameState } from '@/types/game';            // UI view model (derived)
+```
+
+### Technical Debt Resolution
+
+**Resolved**:
+- ✅ Schema name collision eliminated
+- ✅ Import ambiguity resolved
+- ✅ Test suite validates correct schemas
+- ✅ Clear architectural boundaries established
+
+**Maintained**:
+- Coverage gap: 68.49% (unchanged - to be addressed in Coalition refactor)
+
+### Files Modified
+
+**Modified**:
+- ✅ `types/game.ts` - Removed GameState, added DashboardGameState (with docs)
+- ✅ `components/game/MetricsSidebar.tsx` - Updated import + type
+- ✅ `lib/data/mockData.ts` - Updated import + type
+- ✅ `components/pages/GameDashboard.tsx` - Added import + explicit type annotation
+- ✅ `docs/sessions/session_log.md` - This session
+
+**Summary**: 5 files modified, 0 files created, 0 breaking changes
+
+### Context Handoff
+
+*   **Status**: Schema unification complete ✅
+*   **Branch**: `fix/unify-gamestate-schema` (ready to merge to `dev`)
+*   **Tests**: 44/44 passing
+*   **Build**: Successful
+*   **Breaking Changes**: None
+*   **Next Step**: Merge to `dev` and continue Coalition Module work
+
+**Outcome**: Architectural clarity restored. No more "Which GameState should I use?" confusion. 🎯
+
+---
+

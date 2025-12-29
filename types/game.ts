@@ -51,21 +51,29 @@ export interface GameEvent {
   date: string;
 }
 
-export interface GameState {
-  currentRound: number;
-  maxRounds: number;
-  date: string;
-  phase: 'coalition' | 'governance' | 'campaign' | 'election';
+/**
+ * UI View Model for Game Dashboard
+ * This is a transformed version of the engine GameState (lib/game-engine/GameState.ts)
+ * optimized for UI rendering with computed/formatted fields.
+ *
+ * DO NOT confuse with lib/game-engine/GameState - that is the source of truth.
+ * This is derived FROM the engine state.
+ */
+export interface DashboardGameState {
+  currentRound: number;        // Derived from engine: state.round.number
+  maxRounds: number;            // Hardcoded: 55
+  date: string;                 // Formatted from: state.round.year, state.round.month
+  phase: 'coalition' | 'governance' | 'campaign' | 'election'; // Computed from: state.coalition
   resources: {
-    politicalCapital: number;
-    publicTrust: number;
-    mediaAttention: number;
-    partyUnity: number;
+    politicalCapital: number;   // From engine: state.resources.politicalCapital
+    publicTrust: number;        // From engine: state.resources.publicApproval (RENAMED!)
+    mediaAttention: number;     // From engine: state.resources.mediaAttention
+    partyUnity: number;         // From engine: state.resources.partyUnity
   };
-  polls: PartyPoll[];
-  pollHistory: PollDataPoint[];
-  cabinet: Politician[];
-  events: GameEvent[];
+  polls: PartyPoll[];          // Derived from: state.pollHistory (latest datapoint)
+  pollHistory: PollDataPoint[]; // From engine: state.pollHistory
+  cabinet: Politician[];       // From engine: state.cabinet
+  events: GameEvent[];         // From engine: state.events
 }
 
 export type ActionCategory = 'legislative' | 'media' | 'coalition' | 'resource';

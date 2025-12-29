@@ -1,4 +1,4 @@
-import { Politician, PartyPoll, GameEvent, GameAction, GameState, PollDataPoint } from '@/types/game';
+import { Politician, PartyPoll, GameEvent, GameAction, DashboardGameState, PollDataPoint } from '@/types/game';
 
 export const mockPoliticians: Politician[] = [
   {
@@ -324,7 +324,7 @@ export const mockDeckActions: Record<string, GameAction[]> = {
   ],
 };
 
-export const initialGameState: GameState = {
+export const initialGameState: DashboardGameState = {
   currentRound: 1,
   maxRounds: 55,
   date: 'February 2025',

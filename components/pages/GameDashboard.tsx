@@ -11,7 +11,7 @@ import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { mockDeckActions, mockActions, mockPolls } from '@/lib/data/mockData';
 import { Button } from '@/components/ui/button';
 import { Settings, HelpCircle, Volume2, RotateCcw } from 'lucide-react';
-import { GameAction, PartyPoll } from '@/types/game';
+import { GameAction, PartyPoll, DashboardGameState } from '@/types/game';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
 import { PressReleaseModule } from '@/components/game/PressReleaseModule';
@@ -43,14 +43,15 @@ export const GameDashboard = () => {
     { party: 'fdp', percentage: latestPoll.fdp, change: 0 },
   ] : [];
 
-  const gameState = {
+  // Transform engine GameState to UI-friendly DashboardGameState
+  const gameState: DashboardGameState = {
     currentRound: state.round.number,
     maxRounds: 55,
     date: format.dateTime(currentDate, { month: 'long', year: 'numeric' }),
     phase: state.coalition ? 'governance' as const : 'coalition' as const,
     resources: {
       politicalCapital: state.resources.politicalCapital,
-      publicTrust: state.resources.publicApproval,
+      publicTrust: state.resources.publicApproval,  // Note: publicApproval → publicTrust rename
       mediaAttention: state.resources.mediaAttention,
       partyUnity: state.resources.partyUnity,
     },
