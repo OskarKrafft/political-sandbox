@@ -219,7 +219,58 @@ function calculateViableCoalitions(
 **Benefits:**
 - Works for ANY election outcome (not hardcoded for 2025)
 - Enables future scenarios (2029 election, alternate history)
-- Coalition invitation text adapts: "CDU lädt Sie ein" or "Sie laden die Grünen ein" 
+- Coalition invitation text adapts: "CDU lädt Sie ein" or "Sie laden die Grünen ein"
+
+**Three-Party Coalition Support:**
+
+YES - The module is designed to handle 3+ party coalitions (e.g., SPD-Greens-Linke). The algorithm calculates all viable combinations:
+
+```typescript
+// Extension for three-party coalitions
+function calculateThreePartyCoalitions(
+  election: ElectionResult,
+  playerParty: string
+): CoalitionOption[] {
+  const options: CoalitionOption[] = [];
+  const parties = Object.keys(election.results).filter(p => p !== 'AfD');
+
+  for (let i = 0; i < parties.length; i++) {
+    for (let j = i + 1; j < parties.length; j++) {
+      const partner1 = parties[i];
+      const partner2 = parties[j];
+
+      if (!parties.includes(playerParty)) continue;
+      if (partner1 === playerParty || partner2 === playerParty) continue;
+
+      const totalSeats =
+        election.results[playerParty].seats +
+        election.results[partner1].seats +
+        election.results[partner2].seats;
+
+      const viable = totalSeats >= election.majorityThreshold;
+
+      // Leading party = most seats among the three
+      const leadingParty = [playerParty, partner1, partner2]
+        .reduce((lead, party) =>
+          election.results[party].seats > election.results[lead].seats
+            ? party : lead
+        );
+
+      options.push({
+        id: `${playerParty}-${partner1}-${partner2}`.toLowerCase(),
+        parties: [playerParty, partner1, partner2],
+        seats: totalSeats,
+        leadingParty,
+        playerRole: leadingParty === playerParty ? 'chancellor' : 'vice-chancellor',
+        viable
+      });
+    }
+  }
+  return options;
+}
+```
+
+**For MVP**: Focus on 2-party coalitions (CDU-SPD). Three-party support is architecturally ready but UI/negotiation complexity deferred to Phase 2.
 
 ---
 
@@ -441,21 +492,22 @@ Verhandlungsposition: Mittel
 
 | Power Tier | Points | Ministries |
 |------------|--------|-----------|
-| **HIGHEST** (not negotiable) | 100 | Bundeskanzleramt |
-| **HIGH** | 75 | Finanzen (BMF), Inneres (BMI), Auswärtiges (AA), Verteidigung (BMVg), Wirtschaft & Energie (BMWE) |
-| **MEDIUM** | 50 | Arbeit & Soziales (BMAS), Umwelt & Klimaschutz (BMUKN), Digitales (BMDS), Verkehr (BMV), Gesundheit (BMG), Justiz (BMJV) |
-| **LOW** | 25 | Forschung (BMFTR), Bildung & Familie (BMBFSFJ), Landwirtschaft (BMLEH), Entwicklung (BMZ), Wohnen (BMWSB) |
+| **HIGH** | 75 | Finanzen (BMF), Inneres (BMI), Auswärtiges (AA) |
+| **MEDIUM** | 50 | Verteidigung (BMVg), Wirtschaft & Energie (BMWE), Arbeit & Soziales (BMAS), Umwelt & Klimaschutz (BMUKN), Verkehr (BMV) |
+| **LOW** | 25 | Gesundheit (BMG), Justiz (BMJV), Digitales (BMDS), Forschung (BMFTR), Bildung & Familie (BMBFSFJ), Landwirtschaft (BMLEH), Entwicklung (BMZ), Wohnen (BMWSB) |
+
+**Note**: Chancellery (Bundeskanzleramt) is **not negotiable** - automatically assigned to leading coalition party.
 
 **Power-Weighted Allocation:**
 ```typescript
-// SPD seat share (120/328) = 36.5%
-// Total power budget: 800 points (excluding Chancellery)
-// SPD power budget: 800 × 0.365 = 292 points
+// SPD coalition share (120/328) = 36.5% of coalition seats
+// Total power budget: 675 points (3×75 + 5×50 + 8×25, excluding Chancellery)
+// SPD power budget: 675 × 0.365 = 246 points
 
 // Example valid combinations:
-// • 1 High (75) + 4 Medium (200) + 1 Low (25) = 300 ✅
-// • 2 High (150) + 2 Medium (100) + 1 Low (25) = 275 ✅
-// • 5 High (375) = REJECTED ❌ (exceeds budget)
+// • 1 High (75) + 3 Medium (150) + 1 Low (25) = 250 ✅
+// • 0 High + 4 Medium (200) + 2 Low (50) = 250 ✅
+// • 3 High (225) = REJECTED ❌ (exceeds budget!)
 ```
 
 **Functional Impact:**
@@ -464,6 +516,8 @@ Verhandlungsposition: Mittel
 - **3rd priority** = 50% weight
 - **4th-5th** = 30% weight
 - Power budget prevents unrealistic demands (can't get all high-power ministries)
+- Budget based on **coalition share** (not total Bundestag seats)
+- Final allocation also considers **negotiation power** (trust + negotiator strength)
 
 ---
 
@@ -697,35 +751,37 @@ const SPD_POLITICIANS = [
 ```typescript
 function calculateNegotiationSuccess(
   trust: number,
-  seatShare: number,
+  coalitionShare: number,
   negotiatorStrength: number
 ): number {
   // Base success = trust level
   let baseSuccess = trust;
 
-  // Seat share modifier (+/- based on parliamentary strength)
-  const seatModifier = (seatShare - 0.5) * 50; // If 60% seats = +5%, if 40% = -5%
+  // Coalition share modifier (+/- based on strength within coalition)
+  const shareModifier = (coalitionShare - 0.5) * 50; // If 60% share = +5%, if 40% = -5%
 
   // Negotiator strength modifier
   const negotiatorModifier = (negotiatorStrength - 70) / 2; // 85 strength = +7.5%
 
-  return Math.min(100, Math.max(0, baseSuccess + seatModifier + negotiatorModifier));
+  return Math.min(100, Math.max(0, baseSuccess + shareModifier + negotiatorModifier));
 }
 ```
 
 **Example:**
 - Trust: 65
-- SPD Seat Share: 36.5% (120/328)
+- SPD Coalition Share: 36.5% (120/328 **coalition** seats)
 - Negotiator: Lars Klingbeil (85 strength)
 - Success = 65 + (-6.75) + 7.5 = **65.75%**
+
+**Note**: "Coalition share" = party's seats / total coalition seats (SPD+CDU), NOT percentage of entire Bundestag.
 
 ---
 
 ### Variable 2: Negotiation Power
 
 **Components:**
-1. **Seat Share** (weight: 40%)
-   - More seats = more leverage
+1. **Coalition Share** (weight: 40%)
+   - Party's seats within coalition (not total Bundestag)
    - SPD: 120/328 = 36.5% of coalition
    - CDU: 208/328 = 63.5% of coalition
 
@@ -740,7 +796,7 @@ function calculateNegotiationSuccess(
 **Formula:**
 ```typescript
 const negotiationPower =
-  (seatShare * 0.4) +
+  (coalitionShare * 0.4) +
   (negotiatorStrength / 100 * 0.35) +
   (trust / 100 * 0.25);
 
@@ -748,7 +804,50 @@ const negotiationPower =
 // (0.365 * 0.4) + (0.836 * 0.35) + (0.65 * 0.25) = 0.601 = 60.1%
 ```
 
-**Usage:** Determines how many concessions SPD can extract from CDU.
+**Usage:**
+- **Coalition share** determines **base power budget** (starting point)
+- **Negotiation power** can **increase or decrease** final ministry allocation
+- High negotiation power (>70%) = can exceed base budget by ~10%
+- Low negotiation power (<50%) = may fall short of base budget by ~10%
+
+**Power-Adjusted Ministry Allocation Algorithm:**
+
+```typescript
+function calculateMinistryPowerBudget(
+  coalitionShare: number,    // Base share (e.g., 0.365 for SPD)
+  negotiationPower: number,   // Calculated power (e.g., 0.601 = 60.1%)
+  totalPower: number          // Total ministries power (e.g., 675)
+): number {
+  // Base budget from coalition share
+  const baseBudget = totalPower * coalitionShare; // 675 × 0.365 = 246
+
+  // Adjustment based on negotiation power
+  // If negotiation power > coalition share, player gets bonus
+  // If negotiation power < coalition share, player gets penalty
+  const powerDelta = negotiationPower - coalitionShare; // 0.601 - 0.365 = 0.236
+  const adjustment = powerDelta * totalPower * 0.25; // 25% of delta
+
+  return Math.round(baseBudget + adjustment);
+}
+
+// Example with SPD:
+// Coalition share: 36.5%
+// Negotiation power: 60.1% (strong negotiators + decent trust)
+// Base budget: 246 points
+// Adjustment: +39 points (strong negotiation!)
+// Final budget: 285 points
+//
+// This allows SPD to get either:
+// • 1 High (75) + 4 Medium (200) + 0 Low = 275 ✅
+// • 2 High (150) + 2 Medium (100) + 1 Low (25) = 275 ✅
+// Instead of being limited to 246 points!
+```
+
+**Why This Works:**
+- **Rewards skilled negotiation**: Good negotiators can "punch above their weight"
+- **Penalizes weak negotiation**: Poor trust or weak negotiators lose leverage
+- **Balanced**: Coalition share is still primary factor (60% weight)
+- **Dynamic**: Creates meaningful gameplay consequences for negotiator selection
 
 ---
 
