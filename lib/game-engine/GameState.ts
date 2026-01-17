@@ -1,5 +1,6 @@
 
-import { Politician, PollDataPoint, GameEvent, GameAction, Ministry, ElectionResult, Coalition } from '@/types/game';
+import { Politician, PollDataPoint, GameEvent, GameAction, ElectionResult, Coalition } from '@/types/game';
+import { NegotiationState, CoalitionAgreement, CampaignPromise } from '@/lib/game-engine/modules/CoalitionTypes';
 import { mockEvents, mockPollHistory, mockPoliticians } from '@/lib/data/mockData';
 
 export interface GameState {
@@ -24,6 +25,8 @@ export interface GameState {
             seats: number; // Percent or count
             alignment: number; // Left-Right spectrum 0-100
         }>;
+        campaignPromises: CampaignPromise[]; // [NEW] V2
+        relationships: Record<string, number>; // [NEW] V2 Party trust
     };
     simulation: {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,10 +34,13 @@ export interface GameState {
     };
     election: ElectionResult;
     coalition: Coalition | null;
-    pollHistory: PollDataPoint[]; // [NEW]
-    cabinet: Politician[];        // [NEW]
-    events: GameEvent[];          // [NEW]
-    hand: GameAction[];           // [NEW]
+    negotiation: NegotiationState | null; // [NEW] V2
+    agreement: CoalitionAgreement | null; // [NEW] V2
+
+    pollHistory: PollDataPoint[];
+    cabinet: Politician[];
+    events: GameEvent[];
+    hand: GameAction[];
 }
 
 export function createInitialState(): GameState {
@@ -63,6 +69,10 @@ export function createInitialState(): GameState {
                 'SSW': { name: 'SSW', color: '#002F5D', seats: 1, alignment: 45 },
                 'FDP': { name: 'FDP', color: '#FFED00', seats: 0, alignment: 50 },
                 'BSW': { name: 'BSW', color: '#FF8000', seats: 0, alignment: 20 }
+            },
+            campaignPromises: [], // Initialized later
+            relationships: {
+                'CDU': 65 // Base trust from spec
             }
         },
         simulation: {
@@ -83,6 +93,9 @@ export function createInitialState(): GameState {
             }
         },
         coalition: null,
+        negotiation: null,
+        agreement: null,
+
         pollHistory: mockPollHistory,
         cabinet: mockPoliticians,
         events: mockEvents,

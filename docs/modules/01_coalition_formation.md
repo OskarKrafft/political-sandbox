@@ -201,8 +201,7 @@ Gemeinsam würden beide Parteien mit 328 Sitzen eine komfortable
 Mehrheit von 52% erreichen.
 
 Trotz politischer Differenzen ist die Große Koalition die einzige
-mathematisch stabile Regierung - Koalitionen mit AfD, FDP oder BSW
-sind ausgeschlossen."
+mathematisch stabile Regierung."
 
 Button: "Einladung annehmen" (Primary CTA)
 Button: "Zurück" (Secondary, grey)
@@ -211,8 +210,7 @@ Button: "Zurück" (Secondary, grey)
 #### Key Changes
 - **Frame as invitation from CDU** (they have most seats)
 - Explain seat arithmetic (328 total, 52% majority)
-- Acknowledge this as "Notlösung" (coalition of necessity)
-- Keep existing coalition option cards, but disable non-viable ones
+- Keep existing coalition option cards from the perspective of the SPD, but disable non-viable ones
 
 #### Dynamic Coalition Calculation (Reusability)
 

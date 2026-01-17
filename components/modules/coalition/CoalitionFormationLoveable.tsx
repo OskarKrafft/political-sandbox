@@ -3,83 +3,97 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { ChevronRight, Users, Briefcase, Shield, Heart, Scale, Leaf, Building } from 'lucide-react';
+import { ChevronRight, RotateCcw } from 'lucide-react';
 import ElectionBarChart from '@/components/game/ElectionBarChart';
 import CoalitionOption from '@/components/game/CoalitionOption';
 import { ElectionResult, Coalition } from '@/types/game';
-import { CoalitionNegotiator } from '@/lib/modules/CoalitionNegotiator';
 import { useLocale } from 'next-intl';
+
+import { NegotiationPrepView } from './NegotiationPrepView';
+import { CabinetSelectionView } from './CabinetSelectionView';
+import { calculateNegotiationPower } from '@/lib/game-engine/modules/CoalitionLogic';
+import { NegotiationPrepData, CoalitionAgreement, Ministry, Party } from '@/lib/game-engine/modules/CoalitionTypes';
+
+// Helper Logic for Coalitions
+const calculateViableCoalitions = (election: ElectionResult, playerParty: string) => {
+  const options = [];
+  const playerSeats = election.results[playerParty]?.seats || 0;
+  const majorityNeeded = 316; // Fixed for now based on spec
+
+  for (const partner of Object.keys(election.results)) {
+    if (partner === playerParty || partner === 'AFD') continue; // No AFD coalitions
+
+    // Skip if partner has 0 seats (e.g. FDP in this scenario)
+    if (election.results[partner].seats === 0) continue;
+
+    const coalitionSeats = playerSeats + election.results[partner].seats;
+    const viable = coalitionSeats >= majorityNeeded;
+
+    // Determine leading party
+    const leadingParty = election.results[partner].seats > playerSeats ? partner : playerParty;
+
+    options.push({
+      id: `${playerParty}-${partner}`,
+      parties: [
+        {
+          name: playerParty,
+          seats: playerSeats,
+          color: playerParty === 'SPD' ? '#E3000F' : '#333333'
+        },
+        {
+          name: partner === 'CDU/CSU' ? 'Union' : partner,
+          seats: election.results[partner].seats,
+          color: partner === 'CDU/CSU' ? '#333333' :
+            partner === 'GRUNE' ? '#46962b' :
+              partner === 'LINKE' ? '#BE3075' :
+                partner === 'FDP' ? '#FFED00' : '#888888'
+        }
+      ].sort((a, b) => b.seats - a.seats),
+      totalSeats: 630,
+      majorityNeeded,
+      viable,
+      playerRole: leadingParty === playerParty ? 'chancellor' : 'vice-chancellor' as 'chancellor' | 'vice-chancellor'
+    });
+  }
+
+  return options.sort((a, b) => b.parties.reduce((s, p) => s + p.seats, 0) - a.parties.reduce((s, p) => s + p.seats, 0));
+};
 
 interface CoalitionFormationProps {
   election: ElectionResult;
   onCoalitionFormed: (coalition: Coalition) => void;
 }
 
-// Ministry assignments
-const spdMinistries = [
-  { name: 'Finanzen', icon: Building, description: 'Bundeshaushalt & Steuerpolitik' },
-  { name: 'Arbeit & Soziales', icon: Users, description: 'Arbeitsmarkt & Sozialsysteme' },
-  { name: 'Gesundheit', icon: Heart, description: 'Gesundheitswesen & Pflege' },
-  { name: 'Verteidigung', icon: Shield, description: 'Bundeswehr & Sicherheit' },
-  { name: 'Justiz', icon: Scale, description: 'Rechtspolitik & Justizwesen' },
-  { name: 'Umwelt', icon: Leaf, description: 'Umweltschutz & Klimapolitik' },
-];
-
 const negotiationTopics = ['Haushalt', 'Klima', 'Soziales', 'Sicherheit', 'Europa'];
 
-type Step = 'results' | 'options' | 'confirm' | 'negotiating' | 'agreement';
+type Step = 'results' | 'options' | 'confirm' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
+
 
 export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   election,
   onCoalitionFormed
 }) => {
   const [step, setStep] = useState<Step>('results');
-  const [selectedCoalition, setSelectedCoalition] = useState<string | null>(null);
   const [negotiationProgress, setNegotiationProgress] = useState(0);
   const [currentTopic, setCurrentTopic] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [negotiationResult, setNegotiationResult] = useState<any | null>(null);
-  const locale = useLocale();
+  const [negotiationResult, setNegotiationResult] = useState<Partial<CoalitionAgreement> | null>(null);
+  const [prepData, setPrepData] = useState<NegotiationPrepData | null>(null);
+
+  const coalitionOptions = calculateViableCoalitions(election, 'SPD');
+  // locale is available if needed for future i18n
+  // const _locale = useLocale();
 
   useEffect(() => {
     setTimeout(() => setIsLoaded(true), 100);
   }, []);
 
-  // Build coalition options from election data
-  const coalitionOptions = [
-    {
-      id: 'groko',
-      parties: [
-        { name: 'Union', seats: election.results['CDU/CSU']?.seats || 208, color: '#333333' },
-        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: '#E3000F' },
-      ],
-      isViable: true,
-      playerRole: 'vice-chancellor' as const,
-      label: 'Große Koalition',
-      description: 'Stabile Mehrheit mit CDU/CSU als Seniorpartner'
-    },
-    {
-      id: 'r2g',
-      parties: [
-        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: '#E3000F' },
-        { name: 'Grüne', seats: election.results['GRUNE']?.seats || 85, color: '#46962b' },
-        { name: 'Linke', seats: election.results['LINKE']?.seats || 64, color: '#BE3075' },
-      ],
-      isViable: false,
-      label: 'Rot-Rot-Grün',
-      description: 'Keine Mehrheit (269 Sitze)'
-    },
-    {
-      id: 'spd-greens',
-      parties: [
-        { name: 'SPD', seats: election.results['SPD']?.seats || 120, color: '#E3000F' },
-        { name: 'Grüne', seats: election.results['GRUNE']?.seats || 85, color: '#46962b' },
-      ],
-      isViable: false,
-      label: 'Rot-Grün',
-      description: 'Keine Mehrheit (205 Sitze)'
-    }
-  ];
+  const handleReset = () => {
+    setStep('results');
+    setNegotiationProgress(0);
+    setNegotiationResult(null);
+    setPrepData(null);
+  };
 
   // Convert election data for chart
   const chartParties = Object.entries(election.results).map(([party, data]) => ({
@@ -100,41 +114,66 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                           '#94a3b8'
   }));
 
-  // Negotiation animation
+  // Negotiation Progress Simulation
   useEffect(() => {
     if (step !== 'negotiating') return;
 
-    // Start AI negotiation
     const runNegotiation = async () => {
-      try {
-        const result = await CoalitionNegotiator.generateAgreement(
-          election,
-          ['CDU', 'SPD'],
-          locale
-        );
-        setNegotiationResult(result);
-      } catch (error) {
-        console.error('Negotiation failed:', error);
-        // Fallback to mock data
-        setNegotiationResult({
-          priorities: {
-            'Economy': 'high',
-            'Security': 'high',
-            'Social Policy': 'medium',
-            'Climate': 'medium'
-          },
-          ministryDistribution: {
-            'Finance': 'SPD',
-            'Labor': 'SPD',
-            'Health': 'SPD',
-            'Defense': 'SPD',
-            'Justice': 'SPD',
-            'Environment': 'SPD'
-          },
-          stabilityScore: 78,
-          summary: 'Grand Coalition formed between CDU/CSU and SPD'
-        });
+      // Use Prep Data if available, otherwise defaults
+      const priorities = prepData?.policies || {
+        'Wirtschaft': 70, 'Klima': 70, 'Soziales': 70, 'Sicherheit': 70, 'Europa': 70
+      };
+
+      const ministryPriorities = prepData?.ministryPriority || [];
+
+      // 1. Calculate Negotiation Power
+      const avgNegotiatorStrength = 80;
+      const trust = 65;
+      const coalitionShare = 0.365; // 120/328
+
+      const power = calculateNegotiationPower(coalitionShare, avgNegotiatorStrength, trust);
+
+      // 2. Determine Agreement Outcome
+      const agreementMinistries: Partial<Record<Ministry, Party>> = {
+        'Kanzleramt': 'CDU',
+        'Finanzen': 'CDU',
+        'Inneres': 'CDU',
+        'Auswärtiges': 'CDU',
+        'Wirtschaft': 'CDU',
+        'Verkehr': 'CDU',
+        'Bildung': 'CDU',
+        'Landwirtschaft': 'CDU',
+        'Wohnen': 'CDU',
+        'Forschung': 'CDU',
+        'Digitales': 'CDU',
+        'Arbeit & Soziales': 'SPD',
+        'Gesundheit': 'SPD',
+        'Umwelt': 'SPD',
+        'Verteidigung': 'SPD',
+        'Justiz': 'SPD',
+        'Entwicklung': 'SPD'
+      };
+
+      // Apply Priorities
+      if (ministryPriorities.length > 0) agreementMinistries[ministryPriorities[0]] = 'SPD';
+      if (ministryPriorities.length > 1 && power > 55) agreementMinistries[ministryPriorities[1]] = 'SPD';
+      if (ministryPriorities[0] === 'Finanzen') {
+        agreementMinistries['Finanzen'] = 'SPD';
+        agreementMinistries['Wirtschaft'] = 'CDU';
+        agreementMinistries['Verkehr'] = 'CDU';
       }
+
+      setNegotiationResult({
+        priorities: {
+          'Wirtschaft': priorities['Wirtschaft'] > 60 ? 'medium' : 'high',
+          'Klima': priorities['Klima'] > 70 ? 'medium' : 'low',
+          'Soziales': 'high',
+          'Sicherheit': 'high',
+          'Europa': 'medium'
+        },
+        ministries: agreementMinistries,
+        stability: Math.round(power + 15),
+      });
     };
 
     runNegotiation();
@@ -143,119 +182,107 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
       setNegotiationProgress(prev => {
         if (prev >= 100) {
           clearInterval(progressInterval);
-          setTimeout(() => setStep('agreement'), 500);
+          setStep('agreement');
           return 100;
         }
         return prev + 2;
       });
-    }, 60);
+    }, 100);
 
     const topicInterval = setInterval(() => {
       setCurrentTopic(prev => (prev + 1) % negotiationTopics.length);
-    }, 700);
+    }, 1500);
 
     return () => {
       clearInterval(progressInterval);
       clearInterval(topicInterval);
     };
-  }, [step, election]);
-
-  const handleContinue = () => {
-    if (step === 'results') setStep('options');
-    else if (step === 'options' && selectedCoalition) setStep('confirm');
-    else if (step === 'confirm') {
-      setNegotiationProgress(0);
-      setStep('negotiating');
-    }
-    else if (step === 'agreement' && negotiationResult) {
-      // Build coalition object and pass to parent
-      const coalition: Coalition = {
-        isActive: true,
-        partners: ['CDU', 'SPD'],
-        leadingParty: 'CDU',
-        playerRole: 'vice-chancellor',
-        ministries: negotiationResult.ministryDistribution,
-        agreement: {
-          priorities: negotiationResult.priorities,
-          stability: negotiationResult.stabilityScore,
-        },
-      };
-      onCoalitionFormed(coalition);
-    }
-  };
+  }, [step, prepData]);
 
   const handleBack = () => {
     if (step === 'options') setStep('results');
-    else if (step === 'confirm') setStep('options');
+    if (step === 'confirm') setStep('options');
+    if (step === 'prep') setStep('confirm');
+    if (step === 'agreement') setStep('options');
   };
 
-  return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      {/* Background */}
-      <div className="absolute inset-0 bg-gradient-hero" />
-      <div className="absolute inset-0 opacity-[0.02]"
-        style={{
-          backgroundImage: `radial-gradient(circle at 2px 2px, hsl(var(--foreground)) 1px, transparent 0)`,
-          backgroundSize: '32px 32px',
-        }}
-      />
+  if (!isLoaded) return null;
 
-      <div className="relative z-10 min-h-screen flex flex-col">
+  return (
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-party-spd/20">
+      <div className="container mx-auto px-4 py-8 lg:py-12 max-w-7xl">
         {/* Header */}
-        <header className="container px-6 py-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-party-spd flex items-center justify-center">
-              <span className="font-display text-lg font-bold text-white">S</span>
+        <header className="flex items-center justify-between mb-12 animate-fade-in">
+          <div className="flex items-center gap-4">
+            <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-party-spd to-red-700 shadow-lg shadow-party-spd/20 flex items-center justify-center text-white font-bold text-xl transition-transform hover:scale-105 duration-300`}>
+              {step === 'results' ? '1' : '2'}
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Februar 2025</p>
-              <p className="font-display font-semibold">Regierungsbildung</p>
+              <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Koalitionsphase</p>
+              <h2 className="font-display font-bold text-xl tracking-tight">Bundestagswahl 2025</h2>
             </div>
           </div>
 
-          {/* Progress indicator */}
-          <div className="flex items-center gap-2">
-            {['results', 'options', 'confirm', 'negotiating', 'agreement'].map((s, i) => (
-              <div
-                key={s}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${step === s ? 'w-6 bg-primary' :
-                  ['results', 'options', 'confirm', 'negotiating', 'agreement'].indexOf(step) > i
-                    ? 'bg-primary' : 'bg-muted'
-                  }`}
-              />
-            ))}
+          <div className="flex items-center gap-6">
+            {step !== 'results' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleReset}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <RotateCcw className="w-4 h-4 mr-2" />
+                Neustart
+              </Button>
+            )}
+
+            {/* Progress indicator */}
+            <div className="flex items-center gap-2">
+              {['results', 'options', 'confirm', 'prep', 'negotiating', 'agreement', 'cabinet'].map((s, i) => (
+                <div
+                  key={s}
+                  className={`w-2 h-2 rounded-full transition-all duration-300 ${step === s ? 'w-6 bg-primary' :
+                    ['results', 'options', 'confirm', 'prep', 'negotiating', 'agreement', 'cabinet'].indexOf(step) > i
+                      ? 'bg-primary' : 'bg-muted'
+                    }`}
+                />
+              ))}
+            </div>
           </div>
+
         </header>
 
         {/* Main content */}
-        <main className="flex-1 container py-8">
-          <div className={`max-w-4xl mx-auto ${isLoaded ? 'animate-fade-in' : 'opacity-0'}`}>
+        <main className="animate-fade-in-up">
+          <div className="max-w-5xl mx-auto">
+
+
 
             {/* Step 1: Election Results */}
             {step === 'results' && (
               <div className="space-y-8">
                 <div className="text-center space-y-4">
                   <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
-                    Bundestagswahl 2025 <span className="text-german-gold">Ergebnisse</span>
+                    Das <span className="text-german-gold">Wahlergebnis</span> liegt vor.
                   </h1>
-                  <p className="text-muted-foreground max-w-xl mx-auto">
-                    Die Ampel-Koalition ist gescheitert. Als SPD müssen Sie eine neue Regierung bilden.
+                  <p className="text-muted-foreground max-w-2xl mx-auto">
+                    Deutschland hat gewählt. Die Karten sind neu gemischt. Analysieren Sie die Sitzverteilung im 21. Deutschen Bundestag.
                   </p>
                 </div>
 
-                {/* Election results bar chart */}
-                <div className="glass-card rounded-xl p-8">
+                <div className="glass-card p-6 rounded-xl border border-white/5 shadow-2xl backdrop-blur-xl">
                   <ElectionBarChart
                     parties={chartParties}
-                    totalSeats={election.totalSeats}
-                    majorityLine={election.majorityThreshold}
+                    totalSeats={630} // MVP default
+                    majorityLine={316}
                     highlightParty="SPD"
+                    showSeats={false}
                   />
                 </div>
 
                 <div className="flex justify-center">
-                  <Button variant="default" size="lg" onClick={handleContinue} className="group">
-                    Weiter zur Regierungsbildung
+                  <Button variant="default" size="lg" onClick={() => setStep('options')} className="group">
+                    Koalitionsoptionen prüfen
                     <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
@@ -267,100 +294,93 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
               <div className="space-y-8">
                 <div className="text-center space-y-4">
                   <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
-                    Regierungsbildung: <span className="text-german-gold">Die Qual der Wahl?</span>
+                    Mögliche <span className="text-german-gold">Bündnisse</span>
                   </h1>
-                  <p className="text-muted-foreground max-w-2xl mx-auto">
-                    Aufgrund der Brandmauer zur AfD und dem Scheitern von FDP/BSW ist nur <strong className="text-foreground">eine stabile Regierung</strong> mathematisch möglich.
+                  <p className="text-muted-foreground">
+                    Keine Partei hat die absolute Mehrheit. Welche Koalition streben Sie an?
                   </p>
                 </div>
 
-                <div className="grid gap-4">
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 justify-center">
                   {coalitionOptions.map((option) => (
-                    <CoalitionOption
+                    <div
                       key={option.id}
-                      parties={option.parties}
-                      totalSeats={election.totalSeats}
-                      majorityNeeded={election.majorityThreshold}
-                      playerRole={option.playerRole}
-                      isViable={option.isViable}
-                      isSelected={selectedCoalition === option.id}
-                      onClick={() => option.isViable && setSelectedCoalition(option.id)}
-                    />
+                      onClick={() => option.viable ? setStep('confirm') : null}
+                      className={`transition-all ${option.viable ? 'cursor-pointer hover:scale-[1.02]' : 'opacity-50 grayscale cursor-not-allowed'}`}
+                    >
+                      <CoalitionOption
+                        parties={option.parties}
+                        totalSeats={option.totalSeats}
+                        majorityNeeded={option.majorityNeeded}
+                        isViable={option.viable}
+                        playerRole={option.playerRole}
+                        isSelected={false}
+                      />
+                    </div>
                   ))}
+
+                  {/* Fallback Empty State if no viable options found (unlikely in this scenario) */}
+                  {coalitionOptions.length === 0 && (
+                    <div className="col-span-full text-center p-8">
+                      <p className="text-muted-foreground">Keine realistischen Koalitionsoptionen gefunden.</p>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex justify-between">
-                  <Button variant="ghost" onClick={handleBack}>
+                <div className="flex justify-start">
+                  <Button variant="ghost" onClick={() => setStep('results')}>
                     ← Zurück
-                  </Button>
-                  <Button
-                    variant="default"
-                    size="lg"
-                    onClick={handleContinue}
-                    disabled={!selectedCoalition}
-                    className="group"
-                  >
-                    Koalition wählen
-                    <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* Step 3: Confirm */}
+            {/* Step 3: Negotiation Prep */}
+            {step === 'prep' && (
+              <NegotiationPrepView
+                onStartNegotiation={(data) => {
+                  setPrepData(data);
+                  setStep('negotiating');
+                }}
+                onBack={handleBack}
+              />
+            )}
+
+            {/* Step 4: Confirm (Invitation) */}
             {step === 'confirm' && (
               <div className="space-y-8">
                 <div className="text-center space-y-4">
                   <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
-                    Koalitionsverhandlungen mit <span className="text-german-gold">CDU/CSU?</span>
+                    Einladung zur <span className="text-german-gold">Regierungsbildung</span>
                   </h1>
                 </div>
 
-                <div className="glass-card rounded-xl p-6 space-y-6">
-                  <div className="space-y-4">
-                    <h3 className="font-display font-semibold">Als SPD werden Sie:</h3>
-                    <ul className="space-y-2 text-muted-foreground">
-                      <li className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-party-spd" />
-                        <span>Den <strong className="text-foreground">Vizekanzler</strong> stellen</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-party-spd" />
-                        <span>Ca. <strong className="text-foreground">45% der Ministerien</strong> erhalten</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-party-spd" />
-                        <span>Kompromisse mit CDU/CSU aushandeln</span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="border-t border-border pt-6">
-                    <h3 className="font-display font-semibold mb-4">Erwartete SPD-Ministerien:</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {spdMinistries.map((ministry) => (
-                        <div key={ministry.name} className="flex items-center gap-2 text-sm">
-                          <ministry.icon className="w-4 h-4 text-party-spd" />
-                          <span>{ministry.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                <div className="glass-card rounded-xl p-8 space-y-6 max-w-2xl mx-auto">
+                  <p className="text-lg leading-relaxed">
+                    &quot;Als stärkste Fraktion im Bundestag lädt die <strong>CDU/CSU</strong> unter Friedrich Merz die <strong>SPD</strong> zu Koalitionsgesprächen ein.
+                  </p>
+                  <p className="text-muted-foreground">
+                    Die Union verfügt über 208 Sitze, die SPD über 120 Sitze. Gemeinsam würden beide Parteien mit 328 Sitzen eine komfortable Mehrheit von 52% erreichen.
+                  </p>
+                  <p className="text-sm text-yellow-500 bg-yellow-500/10 p-3 rounded-lg border border-yellow-500/20">
+                    ⚠ Trotz politischer Differenzen ist die Große Koalition die einzige mathematisch stabile Regierung.
+                  </p>
                 </div>
 
                 <div className="flex justify-between">
                   <Button variant="ghost" onClick={handleBack}>
                     ← Zurück
                   </Button>
-                  <Button variant="default" size="lg" onClick={handleContinue} className="group">
-                    Verhandlungen beginnen
+                  <Button variant="default" size="lg" onClick={() => setStep('prep')} className="group">
+                    Einladung annehmen
                     <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* Step 4: Negotiating */}
+
+            {/* Step 5: Negotiating */}
             {step === 'negotiating' && (
               <div className="space-y-8 text-center">
                 <div className="space-y-4">
@@ -385,8 +405,8 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
               </div>
             )}
 
-            {/* Step 5: Agreement */}
-            {step === 'agreement' && negotiationResult && (
+            {/* Step 6: Agreement Review */}
+            {step === 'agreement' && negotiationResult && negotiationResult.ministries && (
               <div className="space-y-8">
                 <div className="text-center space-y-4">
                   <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
@@ -416,7 +436,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     </div>
                     <div className="text-right">
                       <p className="text-sm text-muted-foreground">Koalitionsstabilität</p>
-                      <p className="font-display font-bold text-success">{negotiationResult.stabilityScore}%</p>
+                      <p className="font-display font-bold text-success">{negotiationResult.stability}%</p>
                     </div>
                   </div>
 
@@ -443,7 +463,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     <div>
                       <h3 className="font-display font-semibold mb-3">Politische Schwerpunkte</h3>
                       <div className="space-y-2 text-sm">
-                        {Object.entries(negotiationResult.priorities).map(([area, priority]) => (
+                        {negotiationResult.priorities && Object.entries(negotiationResult.priorities).map(([area, priority]) => (
                           <div key={area} className="flex justify-between">
                             <span>{area}</span>
                             <span className={`font-medium ${priority === 'high' ? 'text-success' :
@@ -461,37 +481,71 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                   {/* SPD Ministries */}
                   <div className="border-t border-border pt-6">
                     <h3 className="font-display font-semibold mb-4">
-                      Ihre Ministerien <span className="text-muted-foreground font-normal">(6 von 17)</span>
+                      Ihre Ministerien <span className="text-muted-foreground font-normal">
+                        ({Object.keys(negotiationResult.ministries || {}).filter(m => (negotiationResult.ministries as Record<string, string>)[m] === 'SPD').length} von 17)
+                      </span>
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {spdMinistries.map((ministry) => (
-                        <div
-                          key={ministry.name}
-                          className="flex items-center gap-3 p-3 rounded-lg bg-party-spd/10 border border-party-spd/20"
-                        >
-                          <ministry.icon className="w-5 h-5 text-party-spd shrink-0" />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate">{ministry.name}</p>
-                            <p className="text-xs text-muted-foreground truncate">{ministry.description}</p>
+                      {Object.entries(negotiationResult.ministries)
+                        .filter(([_, party]) => party === 'SPD')
+                        .map(([ministry]) => (
+                          <div
+                            key={ministry}
+                            className="flex items-center gap-3 p-3 rounded-lg bg-party-spd/10 border border-party-spd/20"
+                          >
+                            <div className="w-5 h-5 text-party-spd shrink-0 font-bold flex items-center justify-center">🏛</div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium truncate">{ministry}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   </div>
                 </div>
 
                 <div className="flex justify-center">
-                  <Button variant="default" size="lg" onClick={handleContinue} className="group">
-                    Regierung bilden
+                  <Button variant="default" size="lg" onClick={() => setStep('cabinet')} className="group">
+                    Kabinett bilden
                     <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
               </div>
             )}
 
+            {/* Step 7: Cabinet Selection */}
+            {step === 'cabinet' && negotiationResult && negotiationResult.ministries && (
+              <CabinetSelectionView
+                obtainedMinistries={
+                  Object.keys(negotiationResult.ministries).filter(m => (negotiationResult.ministries as Record<string, string>)[m] === 'SPD') as Ministry[]
+                }
+                onFormCabinet={(_newAssignments) => { // Prefixed with newAssignments to avoid shadowing if any
+                  // Map priorities object to array for legacy support
+                  const priorityList = negotiationResult.priorities
+                    ? Object.entries(negotiationResult.priorities).map(([k, v]) => `${k}: ${v}`)
+                    : [];
+
+                  // Final Logic: Form Coalition
+                  const coalition: Coalition = {
+                    isActive: true,
+                    partners: ['CDU', 'SPD'],
+                    leadingParty: 'CDU',
+                    playerRole: 'vice-chancellor',
+                    ministries: negotiationResult.ministries as unknown as Partial<Record<Ministry, string>>,
+                    agreement: {
+                      priorities: priorityList,
+                      stability: negotiationResult.stability || 50,
+                    },
+                  };
+                  onCoalitionFormed(coalition);
+                }}
+                onBack={() => setStep('agreement')}
+              />
+            )}
+
+
           </div>
         </main>
       </div>
-    </div>
+    </div >
   );
 };
