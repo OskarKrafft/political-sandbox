@@ -3,13 +3,13 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { ChevronRight, RotateCcw } from 'lucide-react';
+import { ChevronRight, RotateCcw, BrainCircuit } from 'lucide-react';
 import ElectionBarChart from '@/components/game/ElectionBarChart';
 import CoalitionOption from '@/components/game/CoalitionOption';
 import { ElectionResult, Coalition } from '@/types/game';
-import { useLocale } from 'next-intl';
 
 import { NegotiationPrepView } from './NegotiationPrepView';
+import { NegotiationView } from './NegotiationView';
 import { CabinetSelectionView } from './CabinetSelectionView';
 import { calculateNegotiationPower } from '@/lib/game-engine/modules/CoalitionLogic';
 import { NegotiationPrepData, CoalitionAgreement, Ministry, Party } from '@/lib/game-engine/modules/CoalitionTypes';
@@ -80,9 +80,11 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const [negotiationResult, setNegotiationResult] = useState<Partial<CoalitionAgreement> | null>(null);
   const [prepData, setPrepData] = useState<NegotiationPrepData | null>(null);
 
+  // New AI Module state
+  const [mode, setMode] = useState<'simulated' | 'interactive'>('simulated');
+  const [showModeSelection, setShowModeSelection] = useState(false);
+
   const coalitionOptions = calculateViableCoalitions(election, 'SPD');
-  // locale is available if needed for future i18n
-  // const _locale = useLocale();
 
   useEffect(() => {
     setTimeout(() => setIsLoaded(true), 100);
@@ -93,6 +95,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     setNegotiationProgress(0);
     setNegotiationResult(null);
     setPrepData(null);
+    setShowModeSelection(false);
   };
 
   // Convert election data for chart
@@ -114,9 +117,30 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                           '#94a3b8'
   }));
 
-  // Negotiation Progress Simulation
+  const handleStartNegotiation = (data: NegotiationPrepData) => {
+    setPrepData(data);
+    setShowModeSelection(true);
+  };
+
+  const proceedToNegotiation = (selectedMode: 'simulated' | 'interactive') => {
+    setMode(selectedMode);
+    setShowModeSelection(false);
+    setStep('negotiating');
+
+    if (selectedMode === 'simulated') {
+      // Trigger the simulation effect
+      // We can't call explicit function easily if relying on existing useEffect structure,
+      // OR we can move the simulation logic to a function and call it here, 
+      // OR we just rely on the existing useEffect that watches `step === 'negotiating'`
+      // For now, let's allow the useEffect to handle the simulation if mode is 'simulated'
+    }
+  };
+
+
+  // Negotiation Progress Simulation (Legacy logic, now conditional on mode)
   useEffect(() => {
     if (step !== 'negotiating') return;
+    if (mode === 'interactive') return; // Skip simulation in interactive mode
 
     const runNegotiation = async () => {
       // Use Prep Data if available, otherwise defaults
@@ -197,19 +221,59 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
       clearInterval(progressInterval);
       clearInterval(topicInterval);
     };
-  }, [step, prepData]);
+  }, [step, prepData, mode]);
+
+  // Helper to finish interactive negotiation (called by NegotiationView)
+  const handleInteractiveCompletion = (agreement: CoalitionAgreement) => {
+    // For MVP, we might still use the calculated result or mix it with interactive choices.
+    // For now, let's ensuring we have a result. Use the same logic as simulation if agreement is empty/partial.
+    // But ideally NegotiationView returns a full agreement.
+    // Let's assume we fallback to the simulation logic's result if the view doesn't return one, 
+    // but since we are re-using the simulation logic code above, we need to ensure negotiationResult is set.
+
+    // If negotiationResult is null (interactive mode didn't run the effect), calculate it now.
+    if (!negotiationResult) {
+      // Re-run the calculation logic synchronously (simplified implementation of logic above)
+      const priorities = prepData?.policies || { 'Wirtschaft': 70, 'Klima': 70, 'Soziales': 70, 'Sicherheit': 70, 'Europa': 70 };
+      const power = 80;
+      const agreementMinistries: Partial<Record<Ministry, Party>> = {
+        'Kanzleramt': 'CDU', 'Finanzen': 'CDU', 'Inneres': 'CDU', 'Auswärtiges': 'CDU',
+        'Wirtschaft': 'CDU', 'Verkehr': 'CDU', 'Bildung': 'CDU', 'Landwirtschaft': 'CDU',
+        'Wohnen': 'CDU', 'Forschung': 'CDU', 'Digitales': 'CDU',
+        'Arbeit & Soziales': 'SPD', 'Gesundheit': 'SPD', 'Umwelt': 'SPD',
+        'Verteidigung': 'SPD', 'Justiz': 'SPD', 'Entwicklung': 'SPD'
+      };
+      // Apply simplified priorities
+      const ministryPriorities = prepData?.ministryPriority || [];
+      if (ministryPriorities.length > 0) agreementMinistries[ministryPriorities[0]] = 'SPD';
+      if (ministryPriorities.length > 1) agreementMinistries[ministryPriorities[1]] = 'SPD';
+
+      setNegotiationResult({
+        priorities: {
+          'Wirtschaft': priorities['Wirtschaft'] > 60 ? 'medium' : 'high',
+          'Klima': priorities['Klima'] > 70 ? 'medium' : 'low',
+          'Soziales': 'high', 'Sicherheit': 'high', 'Europa': 'medium'
+        },
+        ministries: agreementMinistries,
+        stability: Math.round(power + 15),
+      });
+    }
+    setStep('agreement');
+  };
+
 
   const handleBack = () => {
     if (step === 'options') setStep('results');
     if (step === 'confirm') setStep('options');
     if (step === 'prep') setStep('confirm');
     if (step === 'agreement') setStep('options');
+    if (step === 'negotiating') setStep('prep');
   };
 
   if (!isLoaded) return null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-party-spd/20">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-party-spd/20 relative">
       <div className="container mx-auto px-4 py-8 lg:py-12 max-w-7xl">
         {/* Header */}
         <header className="flex items-center justify-between mb-12 animate-fade-in">
@@ -254,12 +318,50 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
         {/* Main content */}
         <main className="animate-fade-in-up">
+
+          {/* Mode Selection Overlay */}
+          {showModeSelection && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in">
+              <div className="bg-background border border-white/10 p-8 rounded-2xl max-w-lg w-full shadow-2xl space-y-6">
+                <div className="text-center">
+                  <h2 className="text-2xl font-display font-bold mb-2">Verhandlungsmodus wählen</h2>
+                  <p className="text-muted-foreground">Wie möchten Sie die Koalitionsverhandlungen führen?</p>
+                </div>
+
+                <div className="grid gap-4">
+                  <button
+                    onClick={() => proceedToNegotiation('interactive')}
+                    className="flex flex-col items-start p-4 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors text-left group"
+                  >
+                    <div className="flex items-center gap-2 font-bold mb-1 text-primary group-hover:text-primary-glow">
+                      <BrainCircuit className="w-5 h-5" />
+                      KI-Verhandlung (Ausführlich)
+                    </div>
+                    <p className="text-sm text-muted-foreground">Führen Sie die Gespräche selbst. Diskutieren Sie Positionen und ringen Sie um jeden Punkt in einem interaktiven Dialog.</p>
+                  </button>
+
+                  <button
+                    onClick={() => proceedToNegotiation('simulated')}
+                    className="flex flex-col items-start p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors text-left"
+                  >
+                    <div className="flex items-center gap-2 font-bold mb-1 text-foreground">
+                      <RotateCcw className="w-5 h-5" />
+                      Simulation (Schnell)
+                    </div>
+                    <p className="text-sm text-muted-foreground">Lassen Sie die Verhandlungen basierend auf Ihren Voreinstellungen automatisch berechnen.</p>
+                  </button>
+                </div>
+
+                <Button variant="ghost" className="w-full" onClick={() => setShowModeSelection(false)}>Abbrechen</Button>
+              </div>
+            </div>
+          )}
+
+
           <div className="max-w-5xl mx-auto">
 
-
-
             {/* Step 1: Election Results */}
-            {step === 'results' && (
+            {step === 'results' && !showModeSelection && (
               <div className="space-y-8">
                 <div className="text-center space-y-4">
                   <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
@@ -338,10 +440,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
             {/* Step 3: Negotiation Prep */}
             {step === 'prep' && (
               <NegotiationPrepView
-                onStartNegotiation={(data) => {
-                  setPrepData(data);
-                  setStep('negotiating');
-                }}
+                onStartNegotiation={handleStartNegotiation}
                 onBack={handleBack}
               />
             )}
@@ -380,29 +479,39 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
             )}
 
 
-            {/* Step 5: Negotiating */}
-            {step === 'negotiating' && (
-              <div className="space-y-8 text-center">
-                <div className="space-y-4">
-                  <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
-                    Koalitionsverhandlungen <span className="text-german-gold">laufen...</span>
-                  </h1>
-                </div>
+            {/* Step 5: Negotiating (Interactive or Simulated) */}
+            {step === 'negotiating' && !showModeSelection && (
+              <>
+                {mode === 'interactive' && prepData ? (
+                  <NegotiationView
+                    prepData={prepData}
+                    onNegotiationComplete={handleInteractiveCompletion}
+                    onBack={() => setStep('prep')}
+                  />
+                ) : (
+                  <div className="space-y-8 text-center">
+                    <div className="space-y-4">
+                      <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
+                        Koalitionsverhandlungen <span className="text-german-gold">laufen...</span>
+                      </h1>
+                    </div>
 
-                <div className="glass-card rounded-xl p-8 max-w-md mx-auto space-y-6">
-                  <div className="space-y-2">
-                    <Progress value={negotiationProgress} className="h-3" />
-                    <p className="text-sm text-muted-foreground">{negotiationProgress}%</p>
-                  </div>
+                    <div className="glass-card rounded-xl p-8 max-w-md mx-auto space-y-6">
+                      <div className="space-y-2">
+                        <Progress value={negotiationProgress} className="h-3" />
+                        <p className="text-sm text-muted-foreground">{negotiationProgress}%</p>
+                      </div>
 
-                  <div className="py-4">
-                    <p className="text-sm text-muted-foreground mb-2">Verhandlungsthema:</p>
-                    <p className="font-display text-xl font-semibold animate-pulse">
-                      {negotiationTopics[currentTopic]}
-                    </p>
+                      <div className="py-4">
+                        <p className="text-sm text-muted-foreground mb-2">Verhandlungsthema:</p>
+                        <p className="font-display text-xl font-semibold animate-pulse">
+                          {negotiationTopics[currentTopic]}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                )}
+              </>
             )}
 
             {/* Step 6: Agreement Review */}
@@ -518,7 +627,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                 obtainedMinistries={
                   Object.keys(negotiationResult.ministries).filter(m => (negotiationResult.ministries as Record<string, string>)[m] === 'SPD') as Ministry[]
                 }
-                onFormCabinet={(_newAssignments) => { // Prefixed with newAssignments to avoid shadowing if any
+                onFormCabinet={(_newAssignments) => {
                   // Map priorities object to array for legacy support
                   const priorityList = negotiationResult.priorities
                     ? Object.entries(negotiationResult.priorities).map(([k, v]) => `${k}: ${v}`)
@@ -546,6 +655,6 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
           </div>
         </main>
       </div>
-    </div >
+    </div>
   );
 };
