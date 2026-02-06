@@ -1335,3 +1335,95 @@ import { DashboardGameState } from '@/types/game';            // UI view model (
 
 ---
 
+## Session 15: Qualitative Persona Data Refactor (Feb 6, 2026)
+**Status**: COMPLETED ✅
+**Agent**: Antigravity (Implementation Lead)
+**Goal**: Refactor AI persona data from quantitative stats to qualitative text-based descriptions
+**Branch**: `feature/coalition-refactor-v2`
+
+### Work Log
+
+**Phase 1: Type System Refactor (CoalitionTypes.ts)**
+*   REMOVED from `Politician`: `stats`, `wing`, `public` (nested objects with numeric values)
+*   ADDED to `Politician`: `bio`, `strengths[]`, `weaknesses[]` (qualitative text fields)
+*   Kept: `popularity`, `recognition`, `trustworthiness` at top level
+*   REMOVED from `PartyPersona`: `baseAggression`, `baseFlexibility`, `rhetoricStyle`, `primaryObjective`
+*   ADDED to `PartyPersona`: `name`, `corePhilosophy`, `rhetoricGuidelines`, `redLines[]`
+*   ADDED to `PartyState`: `patience` (rounds before walking away)
+
+**Phase 2: Data Layer Rewrite (PartyData.ts)**
+*   Completely rewrote with rich qualitative persona data
+*   All 8 parties now have detailed persona definitions:
+    *   `corePhilosophy` - The Soul (e.g., "We are the party of labor and social cohesion...")
+    *   `rhetoricGuidelines` - The Voice (e.g., "Statesmanlike, slightly bureaucratic...")
+    *   `redLines[]` - Hard constraints (e.g., "No reduction of the minimum wage")
+*   SPD politicians (5): Klingbeil, Esken, Scholz, Heil, Kühnert
+*   CDU politicians (4): Merz, Wüst, Söder, Linnemann
+
+**Phase 3: Game Logic Adaptation**
+*   `PartyLogic.ts`: `getEffectiveAggression()` now derives numeric values from qualitative text using heuristics (red lines count, philosophy keywords, party ID)
+*   `PartyLogic.ts`: Removed `primaryObjective` check, simplified `evaluateOffer()`
+*   `CoalitionLogic.ts`: `calculateChemistry()` now uses shared `strengths[]` instead of `wing` alignment
+*   Added `patience` initialization to `getInitialState()`
+
+**Phase 4: UI Component Updates**
+*   `NegotiationPrepView.tsx`: Updated imports from `MOCK_SPD_POLITICIANS` → `SPD_POLITICIANS`
+*   `CabinetSelectionView.tsx`: Displays `role` and `strengths` instead of `wing.genericWing` and `stats.governing`
+*   Added type annotations throughout
+
+**Phase 5: Test Fixes**
+*   `CoalitionFormationLoveable.test.tsx`: Updated mock `ElectionResult` to match interface structure
+
+### Key Design Decisions
+
+1. **Qualitative First**: Party identities described in natural language for future LLM integration
+2. **Red Lines as Constraints**: Explicit strings that can be used directly in AI prompts
+3. **Derived Numerics**: Where the game engine still needs numbers, they are derived from qualitative data using simple heuristics
+4. **MVP Simplification**: `Politician.strengths` is a simple `string[]` for straightforward chemistry calculations
+
+### Files Modified
+
+**Core Types**:
+| File | Change |
+|------|--------|
+| `lib/game-engine/modules/CoalitionTypes.ts` | Complete interface refactor |
+
+**Data Layer**:
+| File | Change |
+|------|--------|
+| `lib/game-engine/data/PartyData.ts` | Completely rewritten with qualitative data |
+
+**Game Logic**:
+| File | Change |
+|------|--------|
+| `lib/game-engine/modules/PartyLogic.ts` | Derived aggression from text, added patience |
+| `lib/game-engine/modules/CoalitionLogic.ts` | Chemistry uses strengths instead of wing |
+
+**UI Components**:
+| File | Change |
+|------|--------|
+| `components/modules/coalition/NegotiationPrepView.tsx` | Updated imports and type annotations |
+| `components/modules/coalition/CabinetSelectionView.tsx` | Displays role and strengths |
+
+**Tests**:
+| File | Change |
+|------|--------|
+| `components/modules/coalition/CoalitionFormationLoveable.test.tsx` | Fixed mock data types |
+
+### Verification
+*   ✅ TypeScript build passes: `npx tsc --noEmit`
+*   ✅ All lints resolved
+
+### Commits
+*   `7455afd` - refactor(data): migrate AI persona model from quantitative to qualitative
+
+### Context Handoff
+
+*   **Status**: Refactor complete, committed ✅
+*   **Branch**: `feature/coalition-refactor-v2`
+*   **Build**: Passing with zero errors
+*   **Next Step**: Merge to `dev` or continue with agentic negotiation enhancements
+*   **Future Work**: Integrate LLM to interpret qualitative data in real-time
+
+---
+
