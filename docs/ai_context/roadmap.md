@@ -47,7 +47,7 @@
 
 - [x] Design coalition contract data structure
 - [x] Create CoalitionNegotiationModule (AI)
-- [x] Build coalition UI (party selection, ministry allocation, hemicycle viz)
+- [x] Build coalition UI
 - [x] Implement Round 1 coalition formation
 - [x] Add coalition negotiator AI persona
 - [x] Loveable UI integration (premium design system)

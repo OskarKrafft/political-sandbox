@@ -1,4 +1,4 @@
-import { Politician } from './CoalitionTypes';
+import { Politician, Ministry } from './CoalitionTypes';
 
 // --- Constants ---
 
@@ -23,6 +23,25 @@ export const MINISTRY_POWER_RATINGS: Record<string, number> = {
 };
 
 export const TOTAL_MINISTRY_POWER = 675; // Excluding Chancellery
+
+export const ALL_MINISTRIES_DATA: { name: Ministry; power: number; desc: string }[] = [
+    { name: 'Finanzen', power: 75, desc: 'Haushalt & Schuldenbremse' },
+    { name: 'Inneres', power: 75, desc: 'Sicherheit & Migration' },
+    { name: 'Auswärtiges', power: 75, desc: 'Internationale Beziehungen' },
+    { name: 'Wirtschaft', power: 50, desc: 'Standort & Energie' },
+    { name: 'Arbeit & Soziales', power: 50, desc: 'Rente & Arbeitsmarkt' },
+    { name: 'Verteidigung', power: 50, desc: 'Bundeswehr & NATO' },
+    { name: 'Umwelt', power: 50, desc: 'Klima & Naturschutz' },
+    { name: 'Verkehr', power: 50, desc: 'Bahn & Infrastruktur' },
+    { name: 'Justiz', power: 25, desc: 'Rechtsstaat & Verfassung' },
+    { name: 'Gesundheit', power: 25, desc: 'Krankenhäuser & Pflege' },
+    { name: 'Bildung', power: 25, desc: 'Schulen & Forschung' },
+    { name: 'Landwirtschaft', power: 25, desc: 'Ernährung & Agrar' },
+    { name: 'Wohnen', power: 25, desc: 'Bau & Mieten' },
+    { name: 'Forschung', power: 25, desc: 'Innovation & Zukunft' },
+    { name: 'Digitales', power: 25, desc: 'Digitalisierung' },
+    { name: 'Entwicklung', power: 25, desc: 'Globale Verantwortung' }
+];
 
 // --- Negotiation Logic ---
 
@@ -67,20 +86,14 @@ export function calculateMinistryPowerBudget(
 
 /**
  * Calculates chemistry between two politicians (-50 to +90)
+ * Refactored: Now uses qualitative 'bio' and 'strengths' instead of 'wing'.
  */
 export function calculateChemistry(p1: Politician, p2: Politician): number {
     let chemistry = 0;
 
-    // Factor 1: Faction & Wing Alignment
-    if (p1.wing.faction && p2.wing.faction && p1.wing.faction === p2.wing.faction) {
-        chemistry += 40; // Same SPD faction
-    } else if (p1.wing.genericWing === p2.wing.genericWing) {
-        chemistry += 20; // Same broad wing
-    } else if (p1.wing.genericWing === 'center' || p2.wing.genericWing === 'center') {
-        chemistry += 5; // One centrist
-    } else {
-        chemistry -= 20; // Opposing wings
-    }
+    // Factor 1: Shared Strengths (Qualitative Alignment)
+    const sharedStrengths = p1.strengths.filter(s => p2.strengths.includes(s));
+    chemistry += sharedStrengths.length * 15; // Each shared strength adds 15
 
     // Factor 2: Personal Relationship
     const rel1 = p1.relationships[p2.id] || 0;

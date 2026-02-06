@@ -11,24 +11,18 @@ export interface Politician {
     role: string;
     party: Party;
     image?: string;
-    stats: {
-        negotiation: number;    // KEY for coalition talks
-        governing: number;      // KEY for ministry performance later
-        media: number;          // KEY for press conferences
-        policy: number;         // KEY for policy implementation
-    };
-    wing: {
-        faction?: SPDFaction;        // Party-specific
-        genericWing: GenericWing;   // For cross-party comparisons
-        description: string;
-    };
+
+    // Qualitative Profile
+    bio: string; // "A veteran dealmaker who prefers backroom talks to speeches."
+    strengths: string[]; // ["Detail-Oriented", "Trusted by Unions"]
+    weaknesses: string[]; // ["Uncharismatic", "Scandal-prone"]
+
+    // Legacy / Relationship data can remain if strictly needed, but let's simplify for MVP
     relationships: Record<string, number>; // politician_id -> chemistry (-100 to +100)
-    public: {
-        popularity: number;      // 0-100
-        recognition: number;     // 0-100
-        trustworthiness: number; // 0-100
-    };
-    // Metadata calculated at runtime
+    popularity: number;      // 0-100
+    recognition: number;     // 0-100
+    trustworthiness: number; // 0-100
+    // Runtime Metadata
     chemistry?: number;
     trust?: number;
 }
@@ -110,114 +104,17 @@ export interface Cabinet {
 
 export interface NegotiationPrepData {
     ministryPriority: Ministry[];
-    policies: Record<PolicyDomain, number>;
+    policies: Record<PolicyDomain, {
+        value: number; // 0-100 Slider
+        guideline: string; // [NEW] Specific instruction e.g. "Do not compromise on debt brake"
+    }>;
     negotiators: Record<PolicyDomain, string>;
+    generalStrategy: string; // [NEW] Free text vision
 }
 
 // Mock Data for MVP
 
-export const MOCK_SPD_POLITICIANS: Politician[] = [
-    {
-        id: 'spd-klingbeil',
-        name: 'Lars Klingbeil',
-        role: 'Parteivorsitzender',
-        party: 'SPD',
-        stats: { negotiation: 85, governing: 78, media: 72, policy: 70 },
-        wing: { faction: 'parteiführung', genericWing: 'center', description: 'Pragmatischer Parteiführungskreis' },
-        public: { popularity: 65, recognition: 70, trustworthiness: 72 },
-        relationships: { 'spd-esken': 90, 'spd-scholz': 75 }
-    },
-    {
-        id: 'spd-esken',
-        name: 'Saskia Esken',
-        role: 'Parteivorsitzende',
-        party: 'SPD',
-        stats: { negotiation: 75, governing: 70, media: 80, policy: 72 },
-        wing: { faction: 'forum-dl21', genericWing: 'left', description: 'Forum Demokratische Linke' },
-        public: { popularity: 55, recognition: 68, trustworthiness: 70 },
-        relationships: { 'spd-klingbeil': 90, 'spd-kuhnert': 85 }
-    },
-    {
-        id: 'spd-scholz',
-        name: 'Olaf Scholz',
-        role: 'Bundeskanzler a.D.',
-        party: 'SPD',
-        stats: { negotiation: 90, governing: 92, media: 60, policy: 75 },
-        wing: { faction: 'seeheimer', genericWing: 'right', description: 'Seeheimer Kreis' },
-        public: { popularity: 65, recognition: 95, trustworthiness: 60 },
-        relationships: { 'spd-klingbeil': 75, 'spd-kuhnert': 40 }
-    },
-    {
-        id: 'spd-heil',
-        name: 'Hubertus Heil',
-        role: 'Arbeitsminister',
-        party: 'SPD',
-        stats: { negotiation: 88, governing: 90, media: 80, policy: 85 },
-        wing: { faction: 'parteiführung', genericWing: 'center', description: 'Pragmatiker' },
-        public: { popularity: 85, recognition: 80, trustworthiness: 88 },
-        relationships: { 'spd-scholz': 80, 'spd-klingbeil': 85 }
-    },
-    {
-        id: 'spd-kuhnert',
-        name: 'Kevin Kühnert',
-        role: 'Generalsekretär a.D.',
-        party: 'SPD',
-        stats: { negotiation: 70, governing: 65, media: 90, policy: 80 },
-        wing: { faction: 'forum-dl21', genericWing: 'left', description: 'Linker Flügel' },
-        public: { popularity: 60, recognition: 75, trustworthiness: 65 },
-        relationships: { 'spd-esken': 85, 'spd-scholz': 40 }
-    },
-    {
-        id: 'spd-lauterbach',
-        name: 'Karl Lauterbach',
-        role: 'Gesundheitsminister',
-        party: 'SPD',
-        stats: { negotiation: 60, governing: 65, media: 95, policy: 85 },
-        wing: { faction: 'parteiführung', genericWing: 'left', description: 'Linker Flügel' },
-        public: { popularity: 70, recognition: 98, trustworthiness: 65 },
-        relationships: { 'spd-scholz': 60 }
-    },
-    {
-        id: 'spd-giffey',
-        name: 'Franziska Giffey',
-        role: 'Senatorin',
-        party: 'SPD',
-        stats: { negotiation: 80, governing: 75, media: 85, policy: 65 },
-        wing: { faction: 'seeheimer', genericWing: 'right', description: 'Rechter Flügel' },
-        public: { popularity: 60, recognition: 80, trustworthiness: 55 },
-        relationships: { 'spd-scholz': 85 }
-    },
-    {
-        id: 'spd-schwesig',
-        name: 'Manuela Schwesig',
-        role: 'Ministerpräsidentin MV',
-        party: 'SPD',
-        stats: { negotiation: 85, governing: 88, media: 75, policy: 70 },
-        wing: { faction: 'parteiführung', genericWing: 'center', description: 'Landesfürstin' },
-        public: { popularity: 75, recognition: 75, trustworthiness: 70 },
-        relationships: { 'spd-scholz': 80 }
-    },
-    {
-        id: 'spd-weil',
-        name: 'Stephan Weil',
-        role: 'Ministerpräsident NDS',
-        party: 'SPD',
-        stats: { negotiation: 82, governing: 90, media: 60, policy: 75 },
-        wing: { faction: 'seeheimer', genericWing: 'right', description: 'Landesfürst' },
-        public: { popularity: 65, recognition: 60, trustworthiness: 80 },
-        relationships: { 'spd-scholz': 90 }
-    },
-    {
-        id: 'spd-dreyer',
-        name: 'Malu Dreyer',
-        role: 'Ministerpräsidentin RLP a.D.',
-        party: 'SPD',
-        stats: { negotiation: 80, governing: 85, media: 80, policy: 75 },
-        wing: { faction: 'parteiführung', genericWing: 'center', description: 'Landesfürstin' },
-        public: { popularity: 88, recognition: 85, trustworthiness: 90 },
-        relationships: { 'spd-scholz': 85 }
-    }
-];
+// MOCK DATA REMOVED - NOW IN PartyData.ts
 
 export const INITIAL_SPD_PROMISES: CampaignPromise[] = [
     {
@@ -241,3 +138,106 @@ export const INITIAL_SPD_PROMISES: CampaignPromise[] = [
         policyPreference: { domain: 'Wirtschaft', position: 'progressive' }
     }
 ];
+
+export const INITIAL_CDU_PROMISES: CampaignPromise[] = [
+    {
+        id: 'cdu-1', party: 'CDU', category: 'ministry', priority: 'high',
+        text: 'Finanzministerium zur Haushaltsdisziplin',
+        ministryPreference: 'Finanzen'
+    },
+    {
+        id: 'cdu-2', party: 'CDU', category: 'policy', priority: 'high',
+        text: 'Schuldenbremse strikt einhalten',
+        policyPreference: { domain: 'Wirtschaft', position: 'conservative' }
+    },
+    {
+        id: 'cdu-3', party: 'CDU', category: 'ministry', priority: 'medium',
+        text: 'Verteidigungsministerium stärken',
+        ministryPreference: 'Verteidigung'
+    },
+    {
+        id: 'cdu-4', party: 'CDU', category: 'policy', priority: 'medium',
+        text: 'Migrationsbegrenzung durchsetzen',
+        policyPreference: { domain: 'Sicherheit', position: 'conservative' }
+    }
+];
+
+// ==========================================
+// NEW: AGENTIC NEGOTIATION TYPES (V2)
+// ==========================================
+
+/**
+ * STATIC "DNA" of a Party.
+ * These values are constant definitions of the party's fundamental character.
+ * Defined in: lib/game-engine/data/PartyData.ts
+ */
+export interface PartyPersona {
+    id: Party;
+    /**
+     * Readable name of the party.
+     */
+    name: string;
+
+    /**
+     * The core prompted identity of this party.
+     * "The Soul" - Describes their fundamental worldview.
+     * e.g. "We are the party of fiscal responsibility. We believe in the Swabian housewife."
+     */
+    corePhilosophy: string;
+
+    /**
+     * Keywords or phrases that define their rhetoric.
+     * "The Voice" - e.g. "Academic", "Urgent", "Populist", "Statesmanlike"
+     */
+    rhetoricGuidelines: string;
+
+    /**
+     * Hard constraints for the AI.
+     * "The Red Lines" - e.g. "No tax increases", "Strict debt brake adherence"
+     */
+    redLines: string[];
+
+    /**
+     * Static wishlist of ministries they covet.
+     */
+    preferredMinistries: Ministry[];
+}
+
+/**
+ * DYNAMIC "Mood" of a Party.
+ * These values change round-by-round and are stored in GameState.
+ */
+export interface PartyState {
+    id: Party;
+
+    /**
+     * 0-100 Scale.
+     * Starts at base trust.
+     * + Increases when you accept their demands.
+     * - Decreases when you aggressively counter.
+     * Threshold: Below 20, they break off talks.
+     */
+    relationshipScore: number;
+
+    /**
+     * Current modifier to their base aggression.
+     * E.g. +20 if they just won a state election or polls are up.
+     */
+    aggressionModifier: number;
+
+    /**
+     * Patience - how many more rounds they will tolerate before walking away.
+     * Decreases each round or after conflicts.
+     */
+    patience: number;
+
+    /**
+     * Memory of past interactions in this session.
+     */
+    negotiationHistory: {
+        round: number;
+        action: 'concession' | 'conflict' | 'betrayal';
+        intensity: number;
+        topic?: string;
+    }[];
+}

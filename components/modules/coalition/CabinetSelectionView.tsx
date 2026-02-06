@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Politician, Ministry, MOCK_SPD_POLITICIANS } from '@/lib/game-engine/modules/CoalitionTypes';
+import { Politician, Ministry } from '@/lib/game-engine/modules/CoalitionTypes';
+import { SPD_POLITICIANS } from '@/lib/game-engine/data/PartyData';
 import { calculateCabinetChemistry } from '@/lib/game-engine/modules/CoalitionLogic';
 
 interface CabinetSelectionViewProps {
@@ -30,7 +31,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
 
     // Calculate Chemistry Live
     const currentCabinet = Object.values(assignments)
-        .map(id => MOCK_SPD_POLITICIANS.find(p => p.id === id))
+        .map(id => SPD_POLITICIANS.find((p: Politician) => p.id === id))
         .filter((p): p is Politician => !!p);
 
     const chemistry = calculateCabinetChemistry(currentCabinet);
@@ -58,7 +59,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                             </h3>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                {MOCK_SPD_POLITICIANS.map(politician => {
+                                {SPD_POLITICIANS.map((politician: Politician) => {
                                     const isSelected = assignments[ministry] === politician.id;
                                     const isAssignedElsewhere = Object.values(assignments).includes(politician.id) && !isSelected;
 
@@ -82,17 +83,12 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className="font-bold text-sm truncate">{politician.name}</p>
-                                                    <p className="text-[10px] text-muted-foreground truncate">{politician.wing.genericWing}</p>
+                                                    <p className="text-[10px] text-muted-foreground truncate">{politician.role}</p>
                                                 </div>
                                             </div>
 
-                                            <div className="grid grid-cols-2 gap-1 text-[10px] text-muted-foreground">
-                                                <span className={cn(politician.stats.governing > 80 && "text-green-400 font-bold")}>
-                                                    Gov: {politician.stats.governing}
-                                                </span>
-                                                <span className={cn(politician.stats.media > 80 && "text-yellow-400 font-bold")}>
-                                                    Med: {politician.stats.media}
-                                                </span>
+                                            <div className="text-[10px] text-muted-foreground">
+                                                {politician.strengths.slice(0, 2).join(', ')}
                                             </div>
 
                                             {isSelected && (
@@ -138,7 +134,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                 {currentCabinet.map(p => (
                                     <div key={p.id} className="flex justify-between text-xs">
                                         <span>{p.name}</span>
-                                        <span className="text-muted-foreground">{p.wing.genericWing}</span>
+                                        <span className="text-muted-foreground">{p.role}</span>
                                     </div>
                                 ))}
                             </div>

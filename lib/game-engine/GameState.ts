@@ -27,6 +27,7 @@ export interface GameState {
         }>;
         campaignPromises: CampaignPromise[]; // [NEW] V2
         relationships: Record<string, number>; // [NEW] V2 Party trust
+        partyStates: Record<string, import('./modules/CoalitionTypes').PartyState>; // [NEW] Agentic Negotiation State
     };
     simulation: {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -73,7 +74,8 @@ export function createInitialState(): GameState {
             campaignPromises: [], // Initialized later
             relationships: {
                 'CDU': 65 // Base trust from spec
-            }
+            },
+            partyStates: {} // Initialized empty, populated by GameLoop logic
         },
         simulation: {
             worldState: {}

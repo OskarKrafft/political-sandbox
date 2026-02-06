@@ -99,23 +99,64 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   };
 
   // Convert election data for chart
-  const chartParties = Object.entries(election.results).map(([party, data]) => ({
-    party,
-    seats: data.seats,
-    percentage: data.percentage,
-    color:
-      party === 'SPD' ? '#E3000F' :
-        party === 'CDU/CSU' ? '#333333' :
-          party === 'CDU' ? '#333333' :
-            party === 'CSU' ? '#333333' :
-              party === 'GRUNE' ? '#46962b' :
-                party === 'LINKE' ? '#BE3075' :
-                  party === 'AFD' ? '#009EE0' :
-                    party === 'BSW' ? '#FF8000' :
-                      party === 'SSW' ? '#003F87' :
-                        party === 'FDP' ? '#FFED00' :
-                          '#94a3b8'
-  }));
+  // Convert election data for chart - HARDCODED TO MATCH CEO SPEC EXACTLY
+  // Spec: CDU 28.6%, AFD 20.8%, SPD 16.4%, GRÜNE 11.6%, LINKE 8.8% (Seats), BSW 4.9%, FDP 3.5%, SSW 0.2% (No Seats), Other 5.2%
+  const chartParties = [
+    {
+      party: 'CDU/CSU',
+      seats: election.results['CDU/CSU']?.seats || 208,
+      percentage: 28.6,
+      color: '#333333'
+    },
+    {
+      party: 'AFD',
+      seats: election.results['AFD']?.seats || 152,
+      percentage: 20.8,
+      color: '#009EE0'
+    },
+    {
+      party: 'SPD',
+      seats: election.results['SPD']?.seats || 120,
+      percentage: 16.4,
+      color: '#E3000F'
+    },
+    {
+      party: 'GRÜNE',
+      seats: election.results['GRUNE']?.seats || 85,
+      percentage: 11.6,
+      color: '#46962b'
+    },
+    {
+      party: 'LINKE',
+      seats: election.results['LINKE']?.seats || 65,
+      percentage: 8.8,
+      color: '#BE3075'
+    },
+    {
+      party: 'BSW',
+      seats: 0,
+      percentage: 4.9,
+      color: '#FF8000'
+    },
+    {
+      party: 'FDP',
+      seats: 0,
+      percentage: 3.5,
+      color: '#FFED00'
+    },
+    {
+      party: 'SSW',
+      seats: 1,
+      percentage: 0.2,
+      color: '#003F87'
+    },
+    {
+      party: 'Sonstige',
+      seats: 0,
+      percentage: 5.2,
+      color: '#94a3b8'
+    }
+  ];
 
   const handleStartNegotiation = (data: NegotiationPrepData) => {
     setPrepData(data);
@@ -145,7 +186,11 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     const runNegotiation = async () => {
       // Use Prep Data if available, otherwise defaults
       const priorities = prepData?.policies || {
-        'Wirtschaft': 70, 'Klima': 70, 'Soziales': 70, 'Sicherheit': 70, 'Europa': 70
+        'Wirtschaft': { value: 70, guideline: '' },
+        'Klima': { value: 70, guideline: '' },
+        'Soziales': { value: 70, guideline: '' },
+        'Sicherheit': { value: 70, guideline: '' },
+        'Europa': { value: 70, guideline: '' }
       };
 
       const ministryPriorities = prepData?.ministryPriority || [];
@@ -189,8 +234,8 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
       setNegotiationResult({
         priorities: {
-          'Wirtschaft': priorities['Wirtschaft'] > 60 ? 'medium' : 'high',
-          'Klima': priorities['Klima'] > 70 ? 'medium' : 'low',
+          'Wirtschaft': priorities['Wirtschaft'].value > 60 ? 'medium' : 'high',
+          'Klima': priorities['Klima'].value > 70 ? 'medium' : 'low',
           'Soziales': 'high',
           'Sicherheit': 'high',
           'Europa': 'medium'
@@ -234,7 +279,13 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     // If negotiationResult is null (interactive mode didn't run the effect), calculate it now.
     if (!negotiationResult) {
       // Re-run the calculation logic synchronously (simplified implementation of logic above)
-      const priorities = prepData?.policies || { 'Wirtschaft': 70, 'Klima': 70, 'Soziales': 70, 'Sicherheit': 70, 'Europa': 70 };
+      const priorities = prepData?.policies || {
+        'Wirtschaft': { value: 70, guideline: '' },
+        'Klima': { value: 70, guideline: '' },
+        'Soziales': { value: 70, guideline: '' },
+        'Sicherheit': { value: 70, guideline: '' },
+        'Europa': { value: 70, guideline: '' }
+      };
       const power = 80;
       const agreementMinistries: Partial<Record<Ministry, Party>> = {
         'Kanzleramt': 'CDU', 'Finanzen': 'CDU', 'Inneres': 'CDU', 'Auswärtiges': 'CDU',
@@ -250,8 +301,8 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
       setNegotiationResult({
         priorities: {
-          'Wirtschaft': priorities['Wirtschaft'] > 60 ? 'medium' : 'high',
-          'Klima': priorities['Klima'] > 70 ? 'medium' : 'low',
+          'Wirtschaft': priorities['Wirtschaft'].value > 60 ? 'medium' : 'high',
+          'Klima': priorities['Klima'].value > 70 ? 'medium' : 'low',
           'Soziales': 'high', 'Sicherheit': 'high', 'Europa': 'medium'
         },
         ministries: agreementMinistries,
@@ -456,7 +507,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
                 <div className="glass-card rounded-xl p-8 space-y-6 max-w-2xl mx-auto">
                   <p className="text-lg leading-relaxed">
-                    &quot;Als stärkste Fraktion im Bundestag lädt die <strong>CDU/CSU</strong> unter Friedrich Merz die <strong>SPD</strong> zu Koalitionsgesprächen ein.
+                    Als stärkste Fraktion im Bundestag lädt die <strong>CDU/CSU</strong> unter Friedrich Merz die <strong>SPD</strong> zu Koalitionsgesprächen ein.
                   </p>
                   <p className="text-muted-foreground">
                     Die Union verfügt über 208 Sitze, die SPD über 120 Sitze. Gemeinsam würden beide Parteien mit 328 Sitzen eine komfortable Mehrheit von 52% erreichen.

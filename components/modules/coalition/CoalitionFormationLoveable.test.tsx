@@ -4,29 +4,18 @@ import { CoalitionFormationLoveable } from './CoalitionFormationLoveable';
 import { ElectionResult } from '@/types/game';
 
 const mockElection: ElectionResult = {
-    date: new Date('2025-02-23').toISOString(),
-    results: {
-        'CDU/CSU': 28.5, // Note: Component likely expects 'CDU/CSU' based on earlier bug fixes
-        'SPD': 15.2,
-        'GRÜNE': 13.8,
-        'AfD': 20.1,
-        'FDP': 5.2,
-        'DIE LINKE': 4.1,
-        'BSW': 3.0,
-        'Others': 10.1
-    },
-    seats: {
-        'CDU/CSU': 200, // Approximate
-        'SPD': 110,
-        'GRÜNE': 100,
-        'AfD': 150,
-        'FDP': 40,
-        'DIE LINKE': 30,
-        'BSW': 0,
-        'Others': 0
-    },
     totalSeats: 630,
-    turnout: 76.5
+    majorityThreshold: 316,
+    results: {
+        'CDU/CSU': { seats: 200, percentage: 28.5 },
+        'SPD': { seats: 110, percentage: 15.2 },
+        'GRÜNE': { seats: 100, percentage: 13.8 },
+        'AfD': { seats: 150, percentage: 20.1 },
+        'FDP': { seats: 40, percentage: 5.2 },
+        'DIE LINKE': { seats: 30, percentage: 4.1 },
+        'BSW': { seats: 0, percentage: 3.0 },
+        'Others': { seats: 0, percentage: 10.1 }
+    }
 };
 
 describe('CoalitionFormationLoveable Smoke Tests', () => {

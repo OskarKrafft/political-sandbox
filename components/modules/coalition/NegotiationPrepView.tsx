@@ -3,26 +3,22 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ArrowUp, ArrowDown, X, Check, ChevronsUpDown } from 'lucide-react';
-import { MOCK_SPD_POLITICIANS, NegotiationPrepData } from '@/lib/game-engine/modules/CoalitionTypes';
+import { NegotiationPrepData, Politician } from '@/lib/game-engine/modules/CoalitionTypes';
+import { SPD_POLITICIANS } from '@/lib/game-engine/data/PartyData';
 import { cn } from '@/lib/utils';
 import {
     Ministry,
-    PolicyDomain
+    PolicyDomain,
+    INITIAL_SPD_PROMISES,
+    INITIAL_CDU_PROMISES
 } from '@/lib/game-engine/modules/CoalitionTypes';
+import { ALL_MINISTRIES_DATA } from '@/lib/game-engine/modules/CoalitionLogic';
 
 // Constants
 const POLICY_BUDGET = 350;
 const POLICY_DOMAINS: PolicyDomain[] = ['Wirtschaft', 'Klima', 'Soziales', 'Sicherheit', 'Europa'];
 
-const AVAILABLE_MINISTRIES: { name: Ministry; power: number; desc: string }[] = [
-    { name: 'Arbeit & Soziales', power: 50, desc: 'Kernressort der SPD' },
-    { name: 'Umwelt', power: 50, desc: 'Klimaschutz & Naturschutz' },
-    { name: 'Gesundheit', power: 25, desc: 'Gesundheitsversorgung' },
-    { name: 'Verteidigung', power: 50, desc: 'Zeitenwende gestalten' },
-    { name: 'Justiz', power: 25, desc: 'Rechtsstaat sichern' },
-    { name: 'Entwicklung', power: 25, desc: 'Globale Gerechtigkeit' },
-    { name: 'Wohnen', power: 25, desc: 'Bezahlbares Wohnen' },
-];
+const AVAILABLE_MINISTRIES = ALL_MINISTRIES_DATA;
 
 interface NegotiationPrepViewProps {
     onStartNegotiation: (data: NegotiationPrepData) => void;
@@ -37,17 +33,19 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
         'Gesundheit',
     ]);
 
-    // State 2: Policy Sliders
-    const [policies, setPolicies] = useState<Record<PolicyDomain, number>>({
-        'Wirtschaft': 70,
-        'Klima': 70,
-        'Soziales': 70,
-        'Sicherheit': 70,
-        'Europa': 70
+    // State 2: Policy Sliders & Guidelines [UPDATED]
+    const [policies, setPolicies] = useState<Record<PolicyDomain, { value: number; guideline: string }>>({
+        'Wirtschaft': { value: 70, guideline: '' },
+        'Klima': { value: 70, guideline: '' },
+        'Soziales': { value: 70, guideline: '' },
+        'Sicherheit': { value: 70, guideline: '' },
+        'Europa': { value: 70, guideline: '' }
     });
 
-    // State 3: Negotiators (Now Adjustable)
-    // Default mapping based on roles/skills
+    // State 4: General Strategy [NEW]
+    const [generalStrategy, setGeneralStrategy] = useState('');
+
+    // State 3: Negotiators 
     const [negotiators, setNegotiators] = useState<Record<PolicyDomain, string>>({
         'Wirtschaft': 'spd-klingbeil',
         'Klima': 'spd-esken',
@@ -56,11 +54,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
         'Europa': 'spd-kuhnert'
     });
 
-    // UI State for negotiator selection dropdowns is handled by popovers or just native select for MVP robustness
-    // Let's build a custom simplified select UI to match design
-
     // Derived State: Policy Budget
-    const currentBudgetUsage = Object.values(policies).reduce((a, b) => a + b, 0);
+    const currentBudgetUsage = Object.values(policies).reduce((a, b) => a + b.value, 0);
     const isBudgetValid = currentBudgetUsage <= POLICY_BUDGET;
 
     // Handlers
@@ -81,33 +76,30 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
     };
 
     const handlePolicyChange = (domain: PolicyDomain, value: number) => {
-        // Prevent exceeding budget (unless reducing)
-        const diff = value - policies[domain];
+        const diff = value - policies[domain].value;
         if (currentBudgetUsage + diff > POLICY_BUDGET && diff > 0) return;
-        setPolicies(prev => ({ ...prev, [domain]: value }));
+        setPolicies(prev => ({ ...prev, [domain]: { ...prev[domain], value } }));
+    };
+
+    const handleGuidelineChange = (domain: PolicyDomain, text: string) => {
+        setPolicies(prev => ({ ...prev, [domain]: { ...prev[domain], guideline: text } }));
     };
 
     const handleNegotiatorChange = (domain: PolicyDomain, newPoliticianId: string) => {
         setNegotiators(prev => {
             const currentAssignments = { ...prev };
             const oldPoliticianId = currentAssignments[domain];
-
-            // Check if the new politician is already assigned elsewhere
             const existingDomain = Object.keys(currentAssignments).find(
                 key => currentAssignments[key as PolicyDomain] === newPoliticianId && key !== domain
             ) as PolicyDomain | undefined;
 
             if (existingDomain) {
-                // Swap logic: Place the old politician in the slot that was just vacated
-                // (Simple swap ensures we don't have empty slots or duplicates)
                 return {
                     ...currentAssignments,
                     [domain]: newPoliticianId,
                     [existingDomain]: oldPoliticianId
                 };
             }
-
-            // Standard update if no conflict
             return {
                 ...currentAssignments,
                 [domain]: newPoliticianId
@@ -117,20 +109,11 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
     const isValid = ministryPriority.length >= 3 && isBudgetValid;
 
-    // Mock Data for Promises & Trust
-    const SPD_PROMISES = [
-        { id: 1, text: "Mindestlohn auf 15€ erhöhen", priority: 'high' },
-        { id: 2, text: "Renten niveau stabilisieren", priority: 'high' },
-        { id: 3, text: "400.000 neue Wohnungen pro Jahr", priority: 'medium' },
-    ];
+    // Use Centralized Data
+    const SPD_PROMISES = INITIAL_SPD_PROMISES;
+    const CDU_PROMISES = INITIAL_CDU_PROMISES;
 
-    const CDU_PROMISES = [
-        { id: 1, text: "Schuldenbremse einhalten", priority: 'high' },
-        { id: 2, text: "Bundeswehr stärken (2% Ziel)", priority: 'medium' },
-        { id: 3, text: "Steuerentlastung für Unternehmen", priority: 'medium' },
-    ];
-
-    const TRUST_SCORE = 65; // "Neutral-Positive"
+    const TRUST_SCORE = 65;
 
     return (
         <div className="space-y-12 animate-fade-in pb-20">
@@ -175,9 +158,9 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 </h4>
                                 <ul className="space-y-2">
                                     {SPD_PROMISES.map(p => (
-                                        <li key={p.id} className="text-xs bg-white/5 p-2 rounded border border-white/5 flex items-start gap-2">
-                                            {p.priority === 'high' && <span className="text-red-400 font-bold">!</span>}
-                                            <span className="text-white/80">{p.text}</span>
+                                        <li key={p.id} className="text-xs bg-secondary/10 p-2 rounded border border-border/50 flex items-start gap-2">
+                                            {p.priority === 'high' && <span className="text-red-500 font-bold">!</span>}
+                                            <span className="text-foreground">{p.text}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -189,9 +172,9 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 </h4>
                                 <ul className="space-y-2">
                                     {CDU_PROMISES.map(p => (
-                                        <li key={p.id} className="text-xs bg-white/5 p-2 rounded border border-white/5 flex items-start gap-2">
-                                            {p.priority === 'high' && <span className="text-amber-400 font-bold">!</span>}
-                                            <span className="text-white/80">{p.text}</span>
+                                        <li key={p.id} className="text-xs bg-secondary/10 p-2 rounded border border-border/50 flex items-start gap-2">
+                                            {p.priority === 'high' && <span className="text-amber-500 font-bold">!</span>}
+                                            <span className="text-foreground">{p.text}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -200,14 +183,30 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                     </div>
                 </div>
 
-                {/* MIDDLE COLUMN: Ministries (Span 4) */}
+                {/* MIDDLE COLUMN: Ministries & Strategy (Span 4) */}
                 <div className="lg:col-span-4 space-y-6">
-                    <div className="glass-card p-6 rounded-2xl h-full border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
+                    {/* General Strategy [NEW] */}
+                    <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md">
+                        <h3 className="font-display font-bold text-2xl mb-2 flex items-center gap-3">
+                            <span className="w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center text-sm font-bold shadow-lg">1</span>
+                            General Strategy
+                        </h3>
+                        <p className="text-sm text-muted-foreground mb-4">Ihre übergeordnete Vision für diese Koalition.</p>
+                        <textarea
+                            className="w-full bg-secondary/20 border border-white/5 rounded-xl p-3 text-sm min-h-[100px] outline-none focus:ring-1 focus:ring-german-gold/50"
+                            placeholder="z.B. Sozialen Fortschritt sichern, aber keine neuen Schulden..."
+                            value={generalStrategy}
+                            onChange={(e) => setGeneralStrategy(e.target.value)}
+                        />
+                    </div>
+
+
+                    <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-party-spd/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-party-spd/10 transition-colors duration-700 pointer-events-none" />
 
                         <div className="relative">
                             <h3 className="font-display font-bold text-2xl mb-2 flex items-center gap-3">
-                                <span className="w-8 h-8 rounded-lg bg-party-spd text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-party-spd/20">1</span>
+                                <span className="w-8 h-8 rounded-lg bg-party-spd text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-party-spd/20">2</span>
                                 Ministerien
                             </h3>
                             <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
@@ -265,7 +264,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                 {/* RIGHT COLUMN: Policies & Team (Span 5) */}
                 <div className="lg:col-span-5 space-y-6">
 
-                    {/* Section 2: Policy Budget */}
+                    {/* Section 3: Policy Budget & Guidelines */}
                     <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-german-gold/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-german-gold/10 transition-colors duration-700 pointer-events-none" />
 
@@ -273,8 +272,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                             <div className="flex justify-between items-start mb-6">
                                 <div>
                                     <h3 className="font-display font-bold text-2xl mb-2 flex items-center gap-3">
-                                        <span className="w-8 h-8 rounded-lg bg-german-gold text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-german-gold/20">2</span>
-                                        Schwerpunkte
+                                        <span className="w-8 h-8 rounded-lg bg-german-gold text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-german-gold/20">3</span>
+                                        Schwerpunkte & Guidelines
                                     </h3>
                                     <p className="text-sm text-muted-foreground">Verteilen Sie Ihr politisches Kapital.</p>
                                 </div>
@@ -288,45 +287,54 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 </div>
                             </div>
 
-                            <div className="space-y-4">
+                            <div className="space-y-6">
                                 {POLICY_DOMAINS.map(domain => (
-                                    <div key={domain} className="space-y-2">
-                                        <div className="flex justify-between text-sm items-end">
-                                            <span className="font-medium">{domain}</span>
-                                            <span className="text-muted-foreground font-mono text-xs">{policies[domain]}</span>
+                                    <div key={domain} className="space-y-2 p-3 bg-secondary/10 rounded-xl border border-white/5">
+                                        <div className="flex justify-between text-sm items-end mb-1">
+                                            <span className="font-bold text-foreground">{domain}</span>
+                                            <span className="text-muted-foreground font-mono text-xs">{policies[domain].value}</span>
                                         </div>
-                                        <div className="relative h-2 bg-secondary/50 rounded-full overflow-hidden">
+                                        {/* Slider */}
+                                        <div className="relative h-2 bg-secondary/50 rounded-full overflow-hidden mb-3">
                                             <div
                                                 className="absolute top-0 left-0 h-full bg-german-gold transition-all duration-300 rounded-full shadow-[0_0_10px_rgba(255,204,0,0.3)]"
-                                                style={{ width: `${policies[domain]}%` }}
+                                                style={{ width: `${policies[domain].value}%` }}
                                             />
                                             <input
                                                 type="range"
                                                 min="0" max="100" step="10"
-                                                value={policies[domain]}
+                                                value={policies[domain].value}
                                                 onChange={(e) => handlePolicyChange(domain, parseInt(e.target.value))}
                                                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                             />
                                         </div>
+                                        {/* Guideline Input */}
+                                        <input
+                                            type="text"
+                                            placeholder={`Spezifische Anweisung für ${domain}... (z.B. "Kein Limit")`}
+                                            className="w-full bg-black/20 border border-white/5 rounded-lg px-3 py-2 text-xs text-secondary-foreground placeholder:text-muted-foreground/50 outline-none focus:border-german-gold/50 transition-colors"
+                                            value={policies[domain].guideline}
+                                            onChange={(e) => handleGuidelineChange(domain, e.target.value)}
+                                        />
                                     </div>
                                 ))}
                             </div>
                         </div>
                     </div>
 
-                    {/* Section 3: Negotiators */}
+                    {/* Section 4: Negotiators */}
                     <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-zinc-900/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-zinc-900/10 transition-colors duration-700 pointer-events-none" />
 
                         <div className="relative">
                             <h3 className="font-display font-bold text-2xl mb-6 flex items-center gap-3">
-                                <span className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-zinc-900/20">3</span>
+                                <span className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-zinc-900/20">4</span>
                                 Team
                             </h3>
 
                             <div className="grid gap-3">
                                 {Object.entries(negotiators).map(([domain, currentId]) => {
-                                    const politician = MOCK_SPD_POLITICIANS.find(p => p.id === currentId);
+                                    const politician = SPD_POLITICIANS.find((p: Politician) => p.id === currentId);
 
                                     return (
                                         <div key={domain} className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5 hover:border-white/10 transition-all">
@@ -344,7 +352,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                                             value={currentId}
                                                             onChange={(e) => handleNegotiatorChange(domain as PolicyDomain, e.target.value)}
                                                         >
-                                                            {MOCK_SPD_POLITICIANS.map(p => (
+                                                            {SPD_POLITICIANS.map((p: Politician) => (
                                                                 <option key={p.id} value={p.id} className="bg-zinc-900 text-foreground">
                                                                     {p.name}
                                                                 </option>
@@ -378,7 +386,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                         <Button
                             variant="default"
                             size="lg"
-                            onClick={() => isValid && onStartNegotiation({ ministryPriority, policies, negotiators })}
+                            onClick={() => isValid && onStartNegotiation({ ministryPriority, policies, negotiators, generalStrategy })}
                             disabled={!isValid}
                             className="group shadow-lg shadow-primary/20"
                         >
