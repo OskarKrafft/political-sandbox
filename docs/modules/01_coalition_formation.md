@@ -14,9 +14,42 @@ The result is a **Coalition Contract** that defines the government's agenda and 
     *   *Ministry Constraints*: Losing the Finance Ministry disables "Fiscal Expansion" cards later.
     *   *Policy Locks*: Agreeing to "No New Debts" sets a hard cap on the Budget stat.
 
-## 2. The User Journey (Module Flow)
+---
 
-The module follows a linear process:
+## 2. AI Persona System: "Text-First" Architecture
+
+AI partner behavior is driven by **Qualitative Profiles** (text descriptions) rather than numeric stats. The AI Agent reads this identity to determine behavior dynamically.
+
+### Party Persona
+Each party has a qualitative identity defined in `lib/game-engine/data/PartyData.ts`:
+
+| Field | Purpose | Example |
+|-------|---------|---------|
+| `corePhilosophy` | The Soul - fundamental worldview | "Fiscal responsibility above all. The Swabian housewife is our model." |
+| `rhetoricGuidelines` | The Voice - how they speak | "Academic language, cite economists, avoid populism" |
+| `redLines[]` | Hard constraints that cannot be crossed | ["No tax increases", "Strict debt brake adherence"] |
+| `preferredMinistries` | Static wishlist | [Finance, Economy] |
+
+### Politician Profiles
+Individual negotiators have qualitative traits:
+
+| Field | Purpose | Example |
+|-------|---------|---------|
+| `bio` | Character description | "A veteran dealmaker who prefers backroom talks to speeches." |
+| `strengths[]` | What they excel at | ["Detail-Oriented", "Trusted by Unions"] |
+| `weaknesses[]` | Vulnerabilities | ["Uncharismatic", "Scandal-prone"] |
+
+### The Bridge: How Game Logic Works
+The **AI Agent** bridges qualitative identity and game mechanics:
+1.  **Input**: Game State + Qualitative Persona
+2.  **Processing**: AI evaluates offer based on Persona text
+3.  **Output**: Response Text *AND* numeric outcome (e.g., "Trust decreases by 10")
+
+> **Key Insight**: Stats *emerge from* personality, rather than constraining it.
+
+---
+
+## 3. The User Journey (Module Flow)
 
 ### Phase 1: The Setup
 1.  **Election Results**: View final seat distribution (Bar Chart).
@@ -33,7 +66,7 @@ The player chooses between **Manual Negotiation** or **AI Delegation**.
 
 #### Option A: Player Negotiates (Manuel)
 *   **Proposal**: Submit the offer defined in Prep.
-*   **Agent Analysis**: The Partner Agent (Persona) compares the offer against their `ElectoralManifesto`.
+*   **Agent Analysis**: The Partner Agent compares offer against their position and information.
 *   **Reaction**:
     *   *Accept*: If alignment matches the Relationship Score threshold.
     *   *Counter-Offer**: The Agent modifies specific terms (e.g., demands Finance) and provides a text explanation.
@@ -51,14 +84,16 @@ The player chooses between **Manual Negotiation** or **AI Delegation**.
     *   **Static Rewards**: Ministries unlock standard cards (e.g., Labor = `Pension Reform`).
     *   **Dynamic Compromises**: A "Game Master AI" mints special cards based on unique contract clauses (e.g., "Meat Tax for Education").
 
-## 3. Inputs, Variables, and Outputs
+---
+
+## 4. Inputs, Module specific Variables, and Outputs
 
 ### Inputs
 *   **Election Results**: Seat distribution.
 *   **Party Manifestos**: Static data defining positions (`Election2025.ts`).
 *   **Global State**: Current Government Status, Polls.
 
-### Temporary Variables (Module Scope)
+### Module specific Variables
 *   **Negotiation Partner**: The selected party.
 *   **Relationship Score**: Dynamic 0-100 value tracking trust during talks.
 *   **Current Offer**: The state of the deal on the table.
@@ -68,15 +103,8 @@ The player chooses between **Manual Negotiation** or **AI Delegation**.
 *   **Action Cards**: New cards added to the player's deck.
 *   **Game State Update**: Player moves to "Government" phase.
 
-## 4. Technical Architecture
+---
 
-The module relies on specific data structures and files:
+## 5. Technical Architecture
 
-*   **Manifesto Data**: [`lib/game-engine/data/Election2025.ts`](file:///Users/oskarkrafft/Desktop/Projects/political-sandbox/lib/game-engine/data/Election2025.ts)
-    *   Contains the static "Truth" for each party's positions.
-*   **Party Logic & State**:
-    *   *New File needed*: `lib/game-engine/modules/PartyLogic.ts`
-    *   **PartyPersona**: Defines the "Personality" (Aggression, Rhetoric) of the partner agent.
-    *   **PartyState**: Tracks dynamic values like `RelationshipScore` and `CurrentLeader`.
-*   **Coalition Types**: [`lib/game-engine/modules/CoalitionTypes.ts`](file:///Users/oskarkrafft/Desktop/Projects/political-sandbox/lib/game-engine/modules/CoalitionTypes.ts)
-    *   Defines shared interfaces like `Ministry`, `PolicyDomain`.
+# COMMENT: yet to be finalized
