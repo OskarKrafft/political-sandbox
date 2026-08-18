@@ -8,34 +8,48 @@ import { HandPanel } from '@/components/game/HandPanel';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
-import { mockDeckActions, mockActions, mockPolls, mockPollHistory } from '@/lib/data/mockData';
+import { ACTION_DECKS } from '@/lib/game-data/action-cards';
+import type { ActionDeckId } from '@/lib/game-data/action-cards';
 import { Button } from '@/components/ui/button';
 import { Settings, HelpCircle, Volume2, RotateCcw } from 'lucide-react';
-import type { ActionCard as ActionCardType } from '@/lib/types/game-state';
+import type {
+  ActionCard as ActionCardType,
+  ActionOutcome,
+  GameEffect,
+} from '@/lib/types/game-state';
 import type { DashboardViewModel } from '@/lib/types/ui-view-models';
-import type { Party } from '@/lib/types/enums';
+import type { Party, SPDFaction } from '@/lib/types/enums';
 import { PARTY_IDS } from '@/lib/types/enums';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
 import { PressReleaseModule } from '@/components/game/PressReleaseModule';
 import { ArrowRight } from 'lucide-react';
+import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const tDecks = useTranslations('ActionDecks');
   const format = useFormatter();
-  const { state, resetGame, setHand, advanceRound } = useGameStore();
+  const { state, resetGame, setHand, playAction, advanceRound } = useGameStore();
   const handCards = state.hand || [];
+  const discardedActionIds = state.discardedActionIds || [];
   const [showPolls, setShowPolls] = useState(false);
-  const [showPressRelease, setShowPressRelease] = useState(false);
+  const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
 
   // Convert game state to UI model
   const currentDate = new Date(state.round.year, state.round.month - 1); // JS months are 0-indexed
 
   // Build latest polls from engine state
+  const comparisonSnapshot = state.pollHistory.length > 1
+    ? state.pollHistory[state.pollHistory.length - 2]
+    : state.pollHistory[0];
   const latestPolls: { party: Party; percentage: number; change: number }[] = PARTY_IDS
     .filter(p => state.polls[p] > 0)
-    .map(p => ({ party: p, percentage: state.polls[p], change: 0 }))
+    .map(p => ({
+      party: p,
+      percentage: state.polls[p],
+      change: Number((state.polls[p] - (comparisonSnapshot?.results[p] ?? state.polls[p])).toFixed(1)),
+    }))
     .sort((a, b) => b.percentage - a.percentage);
 
   // Transform engine GameState to DashboardViewModel
@@ -54,36 +68,88 @@ export const GameDashboard = () => {
     recentEvents: (state.events || []).slice(-5),
   };
 
-  const handleDrawCard = (deckType: keyof typeof mockDeckActions) => {
-    const deckCards = mockDeckActions[deckType];
-    const randomCard = deckCards[Math.floor(Math.random() * deckCards.length)];
-    // Add card if not already in hand
-    if (!handCards.find(c => c.id === randomCard.id)) {
-      setHand([...handCards, randomCard]);
+  const handleDrawCard = (deckType: ActionDeckId) => {
+    const nextCard = ACTION_DECKS[deckType].find(
+      (candidate) => (
+        !handCards.some((card) => card.id === candidate.id)
+        && !discardedActionIds.includes(candidate.id)
+      ),
+    );
+    if (nextCard) {
+      setHand([...handCards, nextCard]);
     }
   };
 
   const handlePlayCard = (action: ActionCardType) => {
-    // Special handling for Press Conference
-    if (action.id === 'press_conference') {
-      setShowPressRelease(true);
+    if (action.execution.kind === 'module' && action.execution.moduleId === 'press_release') {
+      setActiveModuleCard(action);
       return;
     }
 
-    setHand(handCards.filter(c => c.id !== action.id));
-    // TODO: Execute action effects
-    console.log('Played card:', action.name);
-    // Auto-advance round on play? Or just let user decide?
-    // User requested "End Turn when action card played OR button pressed".
-    // Let's advance round here for standard cards to meet requirement.
-    advanceRound();
+    playAction(action);
   };
 
-  const handlePressReleaseClose = () => {
-    setShowPressRelease(false);
-    // Remove the card after using it
-    setHand(handCards.filter(c => c.id !== 'press_conference'));
-    advanceRound();
+  const handlePressReleaseComplete = (result: MediaSimulationOutput) => {
+    if (!activeModuleCard) return;
+
+    const factionEffects: GameEffect[] = Object.entries(result.impacts.factionImpacts)
+      .map(([faction, delta]) => ({
+        type: 'adjust_faction_approval' as const,
+        faction: faction as SPDFaction,
+        delta: delta ?? 0,
+      }));
+    const pollEffects: GameEffect[] = Object.entries(result.impacts.pollImpacts)
+      .map(([party, delta]) => ({
+        type: 'adjust_poll' as const,
+        party: party as Party,
+        delta: delta ?? 0,
+      }));
+
+    const outcome: ActionOutcome = {
+      effects: [
+        { type: 'adjust_public_approval', delta: result.impacts.publicApproval },
+        ...factionEffects,
+        ...pollEffects,
+      ],
+      event: {
+        title: 'Medienecho auf die Pressemitteilung',
+        description: result.analyst.summary,
+        type: result.impacts.publicApproval > 0
+          ? 'opportunity'
+          : result.impacts.publicApproval < 0
+            ? 'crisis'
+            : 'neutral',
+      },
+      mediaNarrative: {
+        topic: activeModuleCard.name,
+        trigger: activeModuleCard.id,
+        reactions: {
+          bild: {
+            headline: result.bild.headline,
+            summary: result.bild.text,
+            sentiment: result.bild.sentiment,
+          },
+          taz: {
+            headline: result.taz.headline,
+            summary: result.taz.text,
+            sentiment: result.taz.sentiment,
+          },
+          faz: {
+            headline: result.faz.headline,
+            summary: result.faz.text,
+            sentiment: result.faz.sentiment,
+          },
+        },
+        analystAssessment: {
+          summary: result.analyst.summary,
+          publicImpact: result.impacts.publicApproval,
+          factionImpacts: result.impacts.factionImpacts,
+        },
+      },
+    };
+
+    playAction(activeModuleCard, outcome);
+    setActiveModuleCard(null);
   };
 
   return (
@@ -172,13 +238,12 @@ export const GameDashboard = () => {
                 {(Object.entries(deckConfig) as [keyof typeof deckConfig, typeof deckConfig[keyof typeof deckConfig]][]).map(([key, config]) => (
                   <ActionDeck
                     key={key}
-                    category={key}
                     label={tDecks(`${key}.label`)}
                     description={tDecks(`${key}.description`)}
                     icon={config.icon}
                     color={config.color}
-                    cardsCount={mockDeckActions[key as keyof typeof mockDeckActions]?.length || 0}
-                    onClick={() => handleDrawCard(key as keyof typeof mockDeckActions)}
+                    cardsCount={ACTION_DECKS[key as ActionDeckId]?.length || 0}
+                    onClick={() => handleDrawCard(key as ActionDeckId)}
                   />
                 ))}
               </div>
@@ -206,27 +271,41 @@ export const GameDashboard = () => {
         <DialogContent className="max-w-4xl">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">{t('polling_trends')}</DialogTitle>
+            <DialogDescription className="sr-only">
+              Entwicklung der Parteiumfragen über die bisherigen Spielrunden.
+            </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <PollTrendChart
-              pollHistory={mockPollHistory}
-              currentPolls={mockPolls}
+              pollHistory={state.pollHistory}
+              currentPolls={latestPolls}
             />
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Press Release Modal */}
-      <Dialog open={showPressRelease} onOpenChange={setShowPressRelease}>
+      <Dialog
+        open={activeModuleCard !== null}
+        onOpenChange={(open) => {
+          if (!open) setActiveModuleCard(null);
+        }}
+      >
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">
               {/* Hardcoded title or add to i18n later */}
               Press Office / Pressestelle
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              Pressemitteilung verfassen und das simulierte Medienecho auswerten.
+            </DialogDescription>
           </DialogHeader>
           <div className="flex-1 overflow-y-auto py-2">
-            <PressReleaseModule onClose={handlePressReleaseClose} />
+            <PressReleaseModule
+              onClose={() => setActiveModuleCard(null)}
+              onComplete={handlePressReleaseComplete}
+            />
           </div>
         </DialogContent>
       </Dialog>

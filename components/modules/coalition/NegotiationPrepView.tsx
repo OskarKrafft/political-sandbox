@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, ArrowUp, ArrowDown, X, Check, ChevronsUpDown } from 'lucide-react';
+import { ChevronRight, ArrowUp, ArrowDown, X, ChevronsUpDown } from 'lucide-react';
 import type { NegotiationPrepData } from '@/lib/types/negotiation';
 import type { PoliticianProfile } from '@/lib/types/static-data';
 import type { Ministry, PolicyCluster } from '@/lib/types/enums';
@@ -410,4 +410,3 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
         </div>
     );
 };
-

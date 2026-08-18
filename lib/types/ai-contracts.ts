@@ -1,6 +1,6 @@
 /**
  * AI Data Contracts — Input/Output schemas for AI calls.
- * See docs/data_model.md Section 5.
+ * See docs/ai_context/data_model.md Section 5.
  */
 
 import type { Party, PolicyCluster, Ministry, SPDFaction } from './enums';

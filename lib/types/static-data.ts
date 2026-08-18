@@ -1,6 +1,6 @@
 /**
  * Static Game Data Interfaces — Immutable during gameplay.
- * See docs/data_model.md for full specification.
+ * See docs/ai_context/data_model.md for full specification.
  */
 
 import type { Party, Ministry, PolicyField, PolicyCluster } from './enums';

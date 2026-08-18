@@ -1,5 +1,4 @@
 import type { Party, Ministry, PolicyCluster } from '@/lib/types/enums';
-import type { PartyDynamicState } from '@/lib/types/game-state';
 import type { NegotiationPrepData } from '@/lib/types/negotiation';
 import { PARTY_IDENTITIES } from '@/lib/game-data/parties';
 import { PartyLogic } from './PartyLogic';
@@ -28,15 +27,9 @@ export class AgenticNegotiator {
     static async generateOpeningResponse(
         prepData: NegotiationPrepData,
         partnerId: Party,
-        currentYear: number = 2025
     ): Promise<NegotiationResponse> {
         const persona = PARTY_IDENTITIES[partnerId];
         const state = PartyLogic.getInitialState(partnerId);
-
-        // 1. Analyze the Player's Offer (Prep Data)
-        // Convert Prep Data to a format capable of being scored
-        // For the opening, we assume the player WANTS their priorities
-        const offeredMinistriesToPartner: Ministry[] = [];
 
         // Mock: Assume player gets their top 3, Partner gets rest? 
         // No, prepData only lists Player's priorities. 

@@ -47,11 +47,11 @@ export const ActionCard = ({ action, onClick, className }: ActionCardProps) => {
         {action.description}
       </p>
 
-      {/* Effects */}
-      {action.effects.length > 0 && (
+      {/* Player-facing effect preview */}
+      {action.preview.length > 0 && (
         <div className="mt-3 pt-3 border-t border-border">
           <div className="flex items-center flex-wrap gap-2">
-            {action.effects.map((effect, i) => (
+            {action.preview.map((effect, i) => (
               <span key={i} className="text-xs bg-muted px-2 py-1 rounded-full text-muted-foreground">
                 {effect}
               </span>

@@ -1,11 +1,10 @@
 "use client";
 
 import { cn } from '@/lib/utils';
-import { FileText, Radio, Users, Coins, ChevronRight, Layers } from 'lucide-react';
+import { FileText, Radio, Users, Coins, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface ActionDeckProps {
-  category: string;
   label: string;
   description: string;
   cardsCount: number;
@@ -16,7 +15,6 @@ interface ActionDeckProps {
 }
 
 export const ActionDeck = ({
-  category,
   label,
   description,
   cardsCount,

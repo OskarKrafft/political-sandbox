@@ -17,9 +17,9 @@ describe('getPersona', () => {
         expect(analystPrompt).toContain('strengths');
         expect(analystPrompt).toContain('weaknesses');
         expect(analystPrompt).toContain('recommendation');
-        expect(analystPrompt).toContain('publicSentiment');
-        expect(analystPrompt).toContain('partyCohesion');
-        expect(analystPrompt).toContain('budgetImpact');
+        expect(analystPrompt).toContain('publicApproval');
+        expect(analystPrompt).toContain('factionImpacts');
+        expect(analystPrompt).toContain('pollImpacts');
     });
 
     it('should contain format instructions in analyst persona (English)', () => {

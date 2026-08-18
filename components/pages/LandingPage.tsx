@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Play, Info, Settings, ChevronRight, RotateCcw } from 'lucide-react';
 import { useGameStore } from '@/lib/store/gameStore';
@@ -15,12 +14,7 @@ interface LandingPageProps {
 export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDocs }) => {
   const t = useTranslations('LandingPage');
   const tDash = useTranslations('GameDashboard'); // Access shared keys if needed
-  const [isLoaded, setIsLoaded] = useState(false);
   const { resetGame } = useGameStore();
-
-  useEffect(() => {
-    setIsLoaded(true);
-  }, []);
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
@@ -79,7 +73,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
         <main className="flex-1 container px-6 flex items-center">
           <div className="grid lg:grid-cols-2 gap-12 items-center w-full">
             {/* Left side - Title and CTA */}
-            <div className={`space-y-8 ${isLoaded ? 'animate-slide-in-up' : 'opacity-0'}`}>
+            <div className="space-y-8 animate-slide-in-up">
               {/* Tagline */}
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-german-dark/5 border border-german-dark/10">
                 <span className="w-2 h-2 rounded-full bg-german-gold animate-pulse" />
@@ -136,7 +130,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
             </div>
 
             {/* Right side - Visual preview */}
-            <div className={`relative ${isLoaded ? 'animate-fade-in delay-300' : 'opacity-0'}`}>
+            <div className="relative animate-fade-in delay-300">
               {/* Main card preview */}
               <div className="relative">
                 <div className="glass-card rounded-2xl p-6 space-y-6 border-t-4 border-t-german-gold/50">

@@ -1,9 +1,9 @@
 /**
  * Policy Field & Cluster Definitions.
- * Canonical source. See docs/data_model.md.
+ * Canonical source. See docs/ai_context/data_model.md.
  */
 
-import type { PolicyField, PolicyCluster } from '../types/enums';
+import type { PolicyCluster } from '../types/enums';
 import { POLICY_FIELD_TO_CLUSTER, POLICY_FIELD_DISPLAY_NAMES, POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
 import type { PolicyFieldDefinition } from '../types/static-data';
 

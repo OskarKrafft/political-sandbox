@@ -49,7 +49,22 @@ export function createInitialState(): GameState {
       BSW: 3.7,
       SSW: 0.2,
     },
-    pollHistory: [],
+    pollHistory: [
+      {
+        round: 1,
+        date: '2025-02',
+        results: {
+          CDU: 33.0,
+          AFD: 24.1,
+          SPD: 19.0,
+          GRUNE: 13.5,
+          LINKE: 10.2,
+          FDP: 3.5,
+          BSW: 3.7,
+          SSW: 0.2,
+        },
+      },
+    ],
     mediaNarratives: [],
 
     // Internal Standing (SPD)
@@ -92,6 +107,7 @@ export function createInitialState(): GameState {
     // Events & Actions
     events: [],
     hand: [],
+    discardedActionIds: [],
     campaignPromises: [],
   };
 }

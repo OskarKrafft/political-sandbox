@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Languages } from "lucide-react";
@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function LanguageSwitcher() {
-    const t = useTranslations("LanguageSwitcher"); // We'll need to add this namespace
     const locale = useLocale();
     const router = useRouter();
     const pathname = usePathname();

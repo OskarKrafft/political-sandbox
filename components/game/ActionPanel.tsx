@@ -56,9 +56,9 @@ export const ActionPanel = ({ actions, className }: ActionPanelProps) => {
                       {action.description}
                     </p>
 
-                    {/* Effects */}
+                    {/* Player-facing effect preview */}
                     <div className="flex items-center gap-3">
-                      {action.effects.map((effect, i) => (
+                      {action.preview.map((effect, i) => (
                         <span key={i} className="text-xs text-muted-foreground">{effect}</span>
                       ))}
                     </div>

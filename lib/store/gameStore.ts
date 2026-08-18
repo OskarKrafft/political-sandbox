@@ -1,20 +1,44 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { GameState, CoalitionState, ActionCard } from '../types/game-state';
+import type {
+  ActionCard,
+  ActionOutcome,
+  CabinetAssignment,
+  CoalitionAgreement,
+  CoalitionState,
+  GameState,
+} from '../types/game-state';
 import { createInitialState } from '../game-engine/GameState';
 import { GameLoop } from '../game-engine/GameLoop';
 
-interface GameStore {
+export interface GameStore {
   state: GameState;
   startGame: () => void;
   advanceRound: () => void;
   resetGame: () => void;
-  setCoalition: (coalition: CoalitionState) => void;
+  formGovernment: (
+    coalition: CoalitionState,
+    agreement: CoalitionAgreement,
+    cabinet: CabinetAssignment[],
+  ) => void;
   setHand: (hand: ActionCard[]) => void;
+  playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
   devSkipToDashboard: () => void;
 }
 
 const gameLoop = new GameLoop();
+
+export const migratePersistedState = (persistedState: unknown) => {
+  const persistedStore = persistedState as { state?: Partial<GameState> };
+  return {
+    ...persistedStore,
+    state: {
+      ...createInitialState(),
+      ...persistedStore.state,
+      discardedActionIds: persistedStore.state?.discardedActionIds ?? [],
+    },
+  };
+};
 
 export const useGameStore = create<GameStore>()(
   persist(
@@ -44,10 +68,12 @@ export const useGameStore = create<GameStore>()(
         return set({ state: createInitialState() });
       },
 
-      setCoalition: (coalition) => set((store) => ({
+      formGovernment: (coalition, agreement, cabinet) => set((store) => ({
         state: {
           ...store.state,
           coalition,
+          agreement,
+          cabinet,
         },
       })),
 
@@ -57,6 +83,15 @@ export const useGameStore = create<GameStore>()(
           hand,
         },
       })),
+
+      playAction: (action, moduleOutcome) => set((store) => {
+        const resolvedState = gameLoop.resolveAction(store.state, action, moduleOutcome);
+        if (resolvedState === store.state) return {};
+
+        return {
+          state: gameLoop.advanceRound(resolvedState),
+        };
+      }),
 
       devSkipToDashboard: () => set(() => {
         const initialState = createInitialState();
@@ -78,6 +113,8 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'political-sandbox-v5',
+      version: 1,
+      migrate: migratePersistedState,
     },
   ),
 );

@@ -1,6 +1,6 @@
 /**
  * Coalition Negotiation Module Types.
- * See docs/data_model.md Section 4.
+ * See docs/ai_context/data_model.md Section 4.
  */
 
 import type { Party, Ministry, PolicyCluster } from './enums';

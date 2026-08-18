@@ -1,7 +1,7 @@
 /**
  * Dynamic Game State — The Engine State.
  * Single source of truth persisted in Zustand store.
- * See docs/data_model.md for full specification.
+ * See docs/ai_context/data_model.md for full specification.
  */
 
 import type { Party, Ministry, PolicyCluster, PolicyField, SPDFaction } from './enums';
@@ -51,6 +51,7 @@ export interface GameState {
   // --- Events & Actions ---
   events: GameEvent[];
   hand: ActionCard[];
+  discardedActionIds: string[];
   campaignPromises: CampaignPromise[];
 }
 
@@ -153,13 +154,51 @@ export interface CampaignPromise {
   fulfilled: boolean;
 }
 
+/**
+ * Atomic, serializable state transition produced by an action.
+ *
+ * Keeping effects as a discriminated union gives the engine one place to
+ * enforce bounds and makes card/module interactions inspectable in the event
+ * history. New mechanics should add a new effect variant instead of mutating
+ * GameState directly from a component.
+ */
+export type GameEffect =
+  | { type: 'adjust_public_approval'; delta: number }
+  | { type: 'adjust_member_approval'; delta: number }
+  | { type: 'adjust_faction_approval'; faction: SPDFaction; delta: number }
+  | { type: 'adjust_party_relationship'; party: Party; delta: number }
+  | { type: 'adjust_coalition_stability'; delta: number }
+  | { type: 'adjust_poll'; party: Party; delta: number };
+
+export interface ActionEventTemplate {
+  title: string;
+  description: string;
+  type: GameEvent['type'];
+  policyField?: PolicyField;
+}
+
+export interface ActionOutcome {
+  effects: GameEffect[];
+  event: ActionEventTemplate;
+  mediaNarrative?: Omit<MediaNarrative, 'id' | 'round'>;
+}
+
+export type ActionModuleId = 'press_release';
+
+export type ActionExecution =
+  | { kind: 'immediate'; outcome: ActionOutcome }
+  | { kind: 'module'; moduleId: ActionModuleId };
+
 export interface ActionCard {
   id: string;
   name: string;
   category: 'legislative' | 'media' | 'coalition' | 'economic';
   description: string;
   policyField?: PolicyField;
-  effects: string[];
+  /** Short player-facing summaries; the engine never interprets these. */
+  preview: string[];
+  /** Machine-readable route from card to an immediate outcome or game module. */
+  execution: ActionExecution;
 }
 
 export interface GameEvent {
@@ -169,6 +208,8 @@ export interface GameEvent {
   description: string;
   type: 'crisis' | 'opportunity' | 'neutral' | 'wildcard';
   policyField?: PolicyField;
+  sourceActionId?: string;
+  effects?: GameEffect[];
 }
 
 // Re-export PoliticianProfile for convenience (used in cabinet context)

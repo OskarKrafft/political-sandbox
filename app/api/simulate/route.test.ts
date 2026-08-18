@@ -103,8 +103,48 @@ describe('POST /api/simulate', () => {
 
         expect(response.status).toBe(200);
         expect(data).toHaveProperty('bild');
-        expect(data.bild).toBe('# Media Response');
+        expect(data.bild.headline).toBe('Media Response');
+        expect(data.bild.text).toBe('# Media Response');
         expect(data.analyst.summary).toBe('Test summary');
+        expect(data.impacts.publicApproval).toBe(5);
+    });
+
+    it('should clamp canonical AI impacts and discard unknown metric keys', async () => {
+        const analystResponse = {
+            analysis: {
+                summary: 'Test summary',
+                strengths: 'Test strengths',
+                weaknesses: 'Test weaknesses',
+                recommendation: 'Test recommendation'
+            },
+            impacts: {
+                publicApproval: 99,
+                factionImpacts: { jusos: -99, unknownFaction: 4 },
+                pollImpacts: { SPD: 12, UNKNOWN: 3 }
+            }
+        };
+
+        mockCreate.mockImplementation(async (params) => ({
+            choices: [{
+                message: {
+                    content: params.response_format?.type === 'json_object'
+                        ? JSON.stringify(analystResponse)
+                        : '# Media Response'
+                }
+            }]
+        }));
+
+        const response = await POST(new NextRequest('http://localhost/api/simulate', {
+            method: 'POST',
+            body: JSON.stringify({ pressRelease: 'Test', model: 'gpt-5-nano' })
+        }));
+        const data = await response.json();
+
+        expect(data.impacts).toEqual({
+            publicApproval: 10,
+            factionImpacts: { jusos: -10 },
+            pollImpacts: { SPD: 5 }
+        });
     });
 
     it('should handle analyst JSON parse error', async () => {

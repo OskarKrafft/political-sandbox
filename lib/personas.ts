@@ -45,10 +45,16 @@ Du musst ein valides JSON-Objekt zurückgeben, das genau diesem Schema folgt:
     "weaknesses": "Wo sind Angriffsflächen...",
     "recommendation": "Handlungsempfehlung..."
   },
-  "gameState": {
-    "publicSentiment": number, // Veränderung der öffentlichen Meinung (-10 bis +10)
-    "partyCohesion": number,   // Veränderung des Parteifriedens (-10 bis +10)
-    "budgetImpact": number     // Geschätzte finanzielle Auswirkung in Millionen Euro (negativ für Kosten, positiv für Einnahmen)
+  "impacts": {
+    "publicApproval": number, // Veränderung der öffentlichen Zustimmung (-10 bis +10)
+    "factionImpacts": {
+      "jusos": number,
+      "seeheimer": number,
+      "parlamentarische_linke": number
+    },
+    "pollImpacts": {
+      "SPD": number
+    }
   }
 }
 
@@ -102,10 +108,16 @@ You must return a valid JSON object strictly following this schema:
     "weaknesses": "Where are the vulnerabilities...",
     "recommendation": "Action recommendation..."
   },
-  "gameState": {
-    "publicSentiment": number, // Change in public sentiment (-10 to +10)
-    "partyCohesion": number,   // Change in party cohesion (-10 to +10)
-    "budgetImpact": number     // Estimated financial impact in million Euros (negative for costs, positive for revenue)
+  "impacts": {
+    "publicApproval": number, // Change in public approval (-10 to +10)
+    "factionImpacts": {
+      "jusos": number,
+      "seeheimer": number,
+      "parlamentarische_linke": number
+    },
+    "pollImpacts": {
+      "SPD": number
+    }
   }
 }
 

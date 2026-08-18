@@ -1,6 +1,6 @@
 /**
  * UI View Models — Derived from engine state, never stored.
- * See docs/data_model.md Section 6.
+ * See docs/ai_context/data_model.md Section 6.
  */
 
 import type { Party, SPDFaction } from './enums';

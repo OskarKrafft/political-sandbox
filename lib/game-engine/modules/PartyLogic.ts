@@ -1,7 +1,6 @@
 import type { Party, Ministry } from '@/lib/types/enums';
 import type { PartyIdentity } from '@/lib/types/static-data';
 import type { PartyDynamicState } from '@/lib/types/game-state';
-import { PARTY_IDENTITIES } from '@/lib/game-data/parties';
 
 export class PartyLogic {
 

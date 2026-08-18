@@ -1,6 +1,11 @@
-// Chart-specific types (not part of canonical game state)
+import type { Party } from '@/lib/types/enums';
+import type { PollSnapshot } from '@/lib/types/game-state';
+import { cn } from '@/lib/utils';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine } from 'recharts';
+
 interface PartyPoll {
-  party: string;
+  party: Party;
   percentage: number;
   change: number;
 }
@@ -16,11 +21,9 @@ interface PollDataPoint {
   bsw: number;
   fdp: number;
 }
-import { cn } from '@/lib/utils';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine } from 'recharts';
+
 interface PollTrendChartProps {
-  pollHistory: PollDataPoint[];
+  pollHistory: PollSnapshot[];
   currentPolls: PartyPoll[];
   className?: string;
 }
@@ -79,6 +82,21 @@ export const PollTrendChart = ({
   currentPolls,
   className
 }: PollTrendChartProps) => {
+  const chartHistory: PollDataPoint[] = pollHistory.map((snapshot) => {
+    const [year, month] = snapshot.date.split('-');
+    return {
+      date: snapshot.date,
+      month: `${month}/${year.slice(2)}`,
+      cdu: snapshot.results.CDU,
+      afd: snapshot.results.AFD,
+      spd: snapshot.results.SPD,
+      greens: snapshot.results.GRUNE,
+      linke: snapshot.results.LINKE,
+      bsw: snapshot.results.BSW,
+      fdp: snapshot.results.FDP,
+    };
+  });
+
   // Sort current polls by percentage for the legend
   const sortedPolls = [...currentPolls].sort((a, b) => b.percentage - a.percentage);
   return <div className={cn("space-y-4", className)}>
@@ -95,7 +113,7 @@ export const PollTrendChart = ({
       {/* Chart */}
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={pollHistory} margin={{
+          <LineChart data={chartHistory} margin={{
           top: 10,
           right: 80,
           left: 0,

@@ -1,6 +1,6 @@
 /**
  * 2025 Bundestagswahl Data.
- * Canonical source. See docs/data_model.md.
+ * Canonical source. See docs/ai_context/data_model.md.
  */
 
 import type { ElectionResult } from '../types/static-data';

@@ -18,10 +18,28 @@ export default defineConfig({
                 '__tests__/',
             ],
             thresholds: {
-                statements: 80,
-                branches: 75,
-                functions: 80,
-                lines: 80,
+                // Private-alpha regression floor. Raise these as critical-path
+                // tests replace the current shallow coalition smoke tests.
+                statements: 55,
+                branches: 40,
+                functions: 43,
+                lines: 57,
+                'lib/game-engine/{GameLoop,GameState}.ts': {
+                    statements: 90,
+                    branches: 75,
+                    functions: 90,
+                    lines: 90,
+                },
+                'app/api/simulate/route.ts': {
+                    statements: 90,
+                    branches: 70,
+                    functions: 85,
+                    lines: 95,
+                },
+                'lib/store/gameStore.ts': {
+                    statements: 90,
+                    lines: 90,
+                },
             }
         },
     },

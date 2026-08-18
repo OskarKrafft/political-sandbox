@@ -1,6 +1,6 @@
 /**
  * Ministry Definitions — Static metadata.
- * Canonical source. See docs/data_model.md.
+ * Canonical source. See docs/ai_context/data_model.md.
  */
 
 import type { Ministry } from '../types/enums';

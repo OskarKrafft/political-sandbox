@@ -1,6 +1,6 @@
 /**
  * Party Identity Data — Static "DNA" of each party.
- * Canonical source. See docs/data_model.md.
+ * Canonical source. See docs/ai_context/data_model.md.
  */
 
 import type { Party } from '../types/enums';

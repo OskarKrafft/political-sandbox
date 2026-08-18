@@ -4,6 +4,11 @@ import { renderWithI18n } from '@/lib/test-utils';
 import { GameDashboard } from './GameDashboard';
 import { useGameStore } from '@/lib/store/gameStore';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Mock } from 'vitest';
+import type { ReactNode } from 'react';
+import type { GameState } from '@/lib/types/game-state';
+import { createInitialState } from '@/lib/game-engine/GameState';
+import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 
 // Mock Zustand
 vi.mock('@/lib/store/gameStore', () => ({
@@ -12,15 +17,16 @@ vi.mock('@/lib/store/gameStore', () => ({
 
 // Mock Recharts (usually problematic in JSDOM)
 vi.mock('recharts', async (importOriginal) => {
-    const Actual = await importOriginal() as any;
+    const Actual = await importOriginal<typeof import('recharts')>();
     return {
         ...Actual,
-        ResponsiveContainer: ({ children }: any) => <div className="recharts-responsive-container">{children}</div>,
+        ResponsiveContainer: ({ children }: { children: ReactNode }) => <div className="recharts-responsive-container">{children}</div>,
     };
 });
 
 describe('GameDashboard Integration', () => {
-    const mockState = {
+    const mockState: GameState = {
+        ...createInitialState(),
         gameStarted: true,
         round: { number: 4, month: 5, year: 2025 },
         actionPlayed: false,
@@ -43,9 +49,6 @@ describe('GameDashboard Integration', () => {
             parlamentarische_linke: 55,
         },
         memberApproval: 77,
-        partyRelationships: {},
-        partyStates: {},
-        election: { totalSeats: 630, majorityThreshold: 316, results: {} },
         coalition: {
             isActive: true,
             partners: ['SPD', 'CDU'],
@@ -54,28 +57,21 @@ describe('GameDashboard Integration', () => {
             ministryAllocation: {},
             stability: 65,
         },
-        cabinet: [],
-        agreement: null,
-        budget: { totalBudget: 476, schuldenbremseActive: true, sondervermoegen: 100 },
-        negotiation: null,
         events: [],
-        hand: [
-            {
-                id: 'card-1',
-                name: 'Propose Coalition Agreement',
-                description: 'Negotiate types.',
-                category: 'coalition',
-                effects: ['Test effect']
-            }
-        ],
-        campaignPromises: [],
+        hand: [ACTION_DECKS.party[0]],
     };
+    const playAction = vi.fn();
+    const setHand = vi.fn();
+    const mockUseGameStore = useGameStore as unknown as Mock;
 
     beforeEach(() => {
-        (useGameStore as any).mockReturnValue({
+        playAction.mockReset();
+        setHand.mockReset();
+        mockUseGameStore.mockReturnValue({
             state: mockState,
             resetGame: vi.fn(),
-            setHand: vi.fn(),
+            setHand,
+            playAction,
             advanceRound: vi.fn(),
         });
     });
@@ -96,7 +92,7 @@ describe('GameDashboard Integration', () => {
 
         // Member Approval (Mitglieder): 77
         expect(screen.getByText('77')).toBeDefined();
-        expect(screen.getByText(/Mitglieder/i)).toBeDefined();
+        expect(screen.getByText('Mitglieder', { exact: true })).toBeDefined();
 
         // Coalition Stability (Stabilität): 65
         expect(screen.getByText('65')).toBeDefined();
@@ -120,18 +116,33 @@ describe('GameDashboard Integration', () => {
 
     it('renders hand cards', () => {
         renderWithI18n(<GameDashboard />);
-        expect(screen.getByText(/Propose Coalition Agreement/i)).toBeDefined();
+        expect(screen.getByText(/Grundsatzrede auf dem Parteitag/i)).toBeDefined();
     });
 
     it('plays a card when clicked', () => {
         renderWithI18n(<GameDashboard />);
-        const cardTitle = /Propose Coalition Agreement/i;
-        expect(screen.getByText(cardTitle)).toBeDefined();
+        fireEvent.click(screen.getByRole('button', { name: /Grundsatzrede auf dem Parteitag/i }));
 
-        const playButtons = screen.getAllByText(/Play/i);
-        if (playButtons.length > 0) {
-            fireEvent.click(playButtons[0]);
-        }
+        expect(playAction).toHaveBeenCalledWith(ACTION_DECKS.party[0]);
+    });
+
+    it('draws the next unplayed card instead of repeating the discard pile', () => {
+        mockUseGameStore.mockReturnValue({
+            state: {
+                ...mockState,
+                hand: [],
+                discardedActionIds: [ACTION_DECKS.media[0].id],
+            },
+            resetGame: vi.fn(),
+            setHand,
+            playAction,
+            advanceRound: vi.fn(),
+        });
+        renderWithI18n(<GameDashboard />);
+
+        fireEvent.click(screen.getByRole('button', { name: /Media & Public/i }));
+
+        expect(setHand).toHaveBeenCalledWith([ACTION_DECKS.media[1]]);
     });
 
     describe('GameDashboard Action Cards', () => {

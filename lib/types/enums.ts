@@ -1,6 +1,6 @@
 /**
  * Core Enums & Constants — Canonical Source of Truth
- * See docs/data_model.md for full specification.
+ * See docs/ai_context/data_model.md for full specification.
  */
 
 // ==========================================

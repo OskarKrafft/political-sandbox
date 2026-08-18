@@ -7,8 +7,9 @@ import { ChevronRight, RotateCcw, BrainCircuit } from 'lucide-react';
 import ElectionBarChart from '@/components/game/ElectionBarChart';
 import CoalitionOption from '@/components/game/CoalitionOption';
 import type { ElectionResult } from '@/lib/types/static-data';
-import type { CoalitionState, CoalitionAgreement } from '@/lib/types/game-state';
-import type { Ministry, Party } from '@/lib/types/enums';
+import type { CabinetAssignment, CoalitionState, CoalitionAgreement } from '@/lib/types/game-state';
+import type { Ministry, Party, PolicyCluster } from '@/lib/types/enums';
+import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import type { NegotiationPrepData } from '@/lib/types/negotiation';
 
 import { NegotiationPrepView } from './NegotiationPrepView';
@@ -61,16 +62,13 @@ const calculateViableCoalitions = (election: ElectionResult, playerParty: string
   return options.sort((a, b) => b.parties.reduce((s, p) => s + p.seats, 0) - a.parties.reduce((s, p) => s + p.seats, 0));
 };
 
-/** Local UI-only shape for the negotiation result before it becomes a full CoalitionAgreement. */
-interface NegotiationResultUI {
-  policyPriorities?: Record<string, string>; // cluster display name → 'high'|'medium'|'low'
-  ministryAllocation?: Partial<Record<Ministry, Party>>;
-  stabilityAtSigning?: number;
-}
-
 interface CoalitionFormationProps {
   election: ElectionResult;
-  onCoalitionFormed: (coalition: CoalitionState) => void;
+  onCoalitionFormed: (
+    coalition: CoalitionState,
+    agreement: CoalitionAgreement,
+    cabinet: CabinetAssignment[],
+  ) => void;
 }
 
 const negotiationTopics = ['Haushalt', 'Klima', 'Soziales', 'Sicherheit', 'Europa'];
@@ -86,7 +84,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const [negotiationProgress, setNegotiationProgress] = useState(0);
   const [currentTopic, setCurrentTopic] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [negotiationResult, setNegotiationResult] = useState<NegotiationResultUI | null>(null);
+  const [negotiationResult, setNegotiationResult] = useState<CoalitionAgreement | null>(null);
   const [prepData, setPrepData] = useState<NegotiationPrepData | null>(null);
 
   // New AI Module state
@@ -242,14 +240,24 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
       }
 
       setNegotiationResult({
+        id: 'agreement-simulated-2025',
+        parties: ['CDU', 'SPD'],
+        signedAt: { number: 1, month: 2, year: 2025 },
         policyPriorities: {
-          'Wirtschaft, Arbeit & Finanzen': clusterPositions['wirtschaft_arbeit_finanzen'].ambition > 60 ? 'medium' : 'high',
-          'Klima, Umwelt & Infrastruktur': clusterPositions['klima_umwelt_infrastruktur'].ambition > 70 ? 'medium' : 'low',
-          'Staat, Gesellschaft & Recht': 'high',
-          'Bildung, Zukunft & Innovation': 'high',
-          'Außen, Europa & Verteidigung': 'medium'
+          wirtschaft_arbeit_finanzen: {
+            level: clusterPositions.wirtschaft_arbeit_finanzen.ambition > 60 ? 'medium' : 'high',
+            owningParty: 'CDU',
+          },
+          klima_umwelt_infrastruktur: {
+            level: clusterPositions.klima_umwelt_infrastruktur.ambition > 70 ? 'medium' : 'low',
+            owningParty: 'SPD',
+          },
+          staat_gesellschaft_recht: { level: 'high', owningParty: 'CDU' },
+          bildung_zukunft_innovation: { level: 'high', owningParty: 'SPD' },
+          aussen_europa_verteidigung: { level: 'medium', owningParty: 'CDU' },
         },
         ministryAllocation: agreementMinistries,
+        negotiationRounds: 1,
         stabilityAtSigning: Math.round(power + 15),
       });
     };
@@ -278,42 +286,8 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   }, [step, prepData, mode]);
 
   // Helper to finish interactive negotiation (called by NegotiationView)
-  const handleInteractiveCompletion = (_agreement: CoalitionAgreement) => {
-    // For MVP, we might still use the calculated result or mix it with interactive choices.
-    // If negotiationResult is null (interactive mode didn't run the effect), calculate it now.
-    if (!negotiationResult) {
-      const clusterPositions = prepData?.clusterPositions || {
-        'wirtschaft_arbeit_finanzen': { ambition: 70, guideline: '' },
-        'klima_umwelt_infrastruktur': { ambition: 70, guideline: '' },
-        'staat_gesellschaft_recht': { ambition: 70, guideline: '' },
-        'bildung_zukunft_innovation': { ambition: 70, guideline: '' },
-        'aussen_europa_verteidigung': { ambition: 70, guideline: '' }
-      };
-      const power = 80;
-      const agreementMinistries: Partial<Record<Ministry, Party>> = {
-        'Kanzleramt': 'CDU', 'Finanzen': 'CDU', 'Inneres': 'CDU', 'Auswärtiges': 'CDU',
-        'Wirtschaft': 'CDU', 'Verkehr': 'CDU', 'Bildung': 'CDU', 'Landwirtschaft': 'CDU',
-        'Wohnen': 'CDU', 'Forschung': 'CDU', 'Digitales': 'CDU',
-        'Arbeit & Soziales': 'SPD', 'Gesundheit': 'SPD', 'Umwelt': 'SPD',
-        'Verteidigung': 'SPD', 'Justiz': 'SPD', 'Entwicklung': 'SPD'
-      };
-      // Apply simplified priorities
-      const ministryPriorities = prepData?.ministryPriority || [];
-      if (ministryPriorities.length > 0) agreementMinistries[ministryPriorities[0]] = 'SPD';
-      if (ministryPriorities.length > 1) agreementMinistries[ministryPriorities[1]] = 'SPD';
-
-      setNegotiationResult({
-        policyPriorities: {
-          'Wirtschaft, Arbeit & Finanzen': clusterPositions['wirtschaft_arbeit_finanzen'].ambition > 60 ? 'medium' : 'high',
-          'Klima, Umwelt & Infrastruktur': clusterPositions['klima_umwelt_infrastruktur'].ambition > 70 ? 'medium' : 'low',
-          'Staat, Gesellschaft & Recht': 'high',
-          'Bildung, Zukunft & Innovation': 'high',
-          'Außen, Europa & Verteidigung': 'medium'
-        },
-        ministryAllocation: agreementMinistries,
-        stabilityAtSigning: Math.round(power + 15),
-      });
-    }
+  const handleInteractiveCompletion = (agreement: CoalitionAgreement) => {
+    setNegotiationResult(agreement);
     setStep('agreement');
   };
 
@@ -628,14 +602,14 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     <div>
                       <h3 className="font-display font-semibold mb-3">Politische Schwerpunkte</h3>
                       <div className="space-y-2 text-sm">
-                        {negotiationResult.policyPriorities && Object.entries(negotiationResult.policyPriorities).map(([area, priority]) => (
+                        {Object.entries(negotiationResult.policyPriorities).map(([area, priority]) => (
                           <div key={area} className="flex justify-between">
-                            <span>{area}</span>
-                            <span className={`font-medium ${priority === 'high' ? 'text-success' :
-                              priority === 'medium' ? 'text-warning' :
+                            <span>{POLICY_CLUSTER_DISPLAY_NAMES[area as PolicyCluster]}</span>
+                            <span className={`font-medium ${priority.level === 'high' ? 'text-success' :
+                              priority.level === 'medium' ? 'text-warning' :
                                 'text-muted-foreground'
                               }`}>
-                              {priority === 'high' ? 'Hoch' : priority === 'medium' ? 'Mittel' : 'Niedrig'}
+                              {priority.level === 'high' ? 'Hoch' : priority.level === 'medium' ? 'Mittel' : 'Niedrig'}
                             </span>
                           </div>
                         ))}
@@ -652,7 +626,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                       {Object.entries(negotiationResult.ministryAllocation!)
-                        .filter(([_, party]) => party === 'SPD')
+                        .filter(([, party]) => party === 'SPD')
                         .map(([ministry]) => (
                           <div
                             key={ministry}
@@ -683,7 +657,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                 obtainedMinistries={
                   Object.keys(negotiationResult.ministryAllocation).filter(m => (negotiationResult.ministryAllocation as Record<string, string>)[m] === 'SPD') as Ministry[]
                 }
-                onFormCabinet={(_newAssignments) => {
+                onFormCabinet={(newAssignments, chemistry) => {
                   // Final Logic: Form Coalition
                   const coalition: CoalitionState = {
                     isActive: true,
@@ -691,9 +665,17 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     leadingParty: 'CDU',
                     playerRole: 'vice-chancellor',
                     ministryAllocation: negotiationResult.ministryAllocation || {},
-                    stability: negotiationResult.stabilityAtSigning || 50,
+                    stability: negotiationResult.stabilityAtSigning,
                   };
-                  onCoalitionFormed(coalition);
+                  const cabinet: CabinetAssignment[] = Object.entries(newAssignments).map(
+                    ([ministry, politicianId]) => ({
+                      ministry: ministry as Ministry,
+                      politicianId,
+                      party: 'SPD',
+                      chemistry,
+                    }),
+                  );
+                  onCoalitionFormed(coalition, negotiationResult, cabinet);
                 }}
                 onBack={() => setStep('agreement')}
               />

@@ -1,6 +1,6 @@
 /**
  * Campaign Promises — Initial commitments per party.
- * Canonical source. See docs/data_model.md.
+ * Canonical source. See docs/ai_context/data_model.md.
  */
 
 import type { CampaignPromise } from '../types/game-state';

@@ -11,11 +11,11 @@ import { calculateCabinetChemistry } from '@/lib/game-engine/modules/CoalitionLo
 
 interface CabinetSelectionViewProps {
     obtainedMinistries: Ministry[];
-    onFormCabinet: (assignments: Record<Ministry, string>) => void;
+    onFormCabinet: (assignments: Record<Ministry, string>, chemistry: number) => void;
     onBack: () => void;
 }
 
-export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack: _onBack }: CabinetSelectionViewProps) => {
+export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack }: CabinetSelectionViewProps) => {
     const [assignments, setAssignments] = useState<Record<Ministry, string>>({} as Record<Ministry, string>);
 
     const handleAssign = (ministry: Ministry, politicianId: string) => {
@@ -35,7 +35,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
         .map(id => SPD_POLITICIANS.find((p: PoliticianProfile) => p.id === id))
         .filter((p): p is PoliticianProfile => !!p);
 
-    const chemistry = calculateCabinetChemistry(currentCabinet);
+    const chemistry = Math.round(calculateCabinetChemistry(currentCabinet));
 
     const isComplete = obtainedMinistries.every(m => assignments[m]);
 
@@ -141,16 +141,19 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                             </div>
                         </div>
 
-                        <div className="pt-8 mt-4">
+                        <div className="pt-8 mt-4 space-y-3">
                             <Button
                                 variant="default"
                                 size="lg"
                                 className="w-full group"
                                 disabled={!isComplete}
-                                onClick={() => onFormCabinet(assignments)}
+                                onClick={() => onFormCabinet(assignments, chemistry)}
                             >
                                 Regierung vereidigen
                                 <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                            </Button>
+                            <Button variant="ghost" className="w-full" onClick={onBack}>
+                                ← Zurück zum Koalitionsvertrag
                             </Button>
                         </div>
                     </div>

@@ -3,6 +3,8 @@ import { screen, fireEvent } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import Home from './page';
 import { useGameStore } from '@/lib/store/gameStore';
+import type { GameStore } from '@/lib/store/gameStore';
+import { createInitialState } from '@/lib/game-engine/GameState';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock Zustand
@@ -13,25 +15,26 @@ vi.mock('@/lib/store/gameStore', () => ({
 describe('Landing Page UI', () => {
     const mockStartGame = vi.fn();
     const mockResetGame = vi.fn();
-    const mockSetCoalition = vi.fn();
+    const mockFormGovernment = vi.fn();
     const mockAdvanceRound = vi.fn();
 
     const mockState = {
+        ...createInitialState(),
         gameStarted: false,
-        round: { number: 1, month: 2, year: 2025 },
-        resources: { actions: 3, budget: 50 },
-        coalition: null,
-        election: { results: {} }
     };
 
     beforeEach(() => {
-        (useGameStore as any).mockReturnValue({
+        const store: GameStore = {
             state: mockState,
             startGame: mockStartGame,
             resetGame: mockResetGame,
-            setCoalition: mockSetCoalition,
-            advanceRound: mockAdvanceRound
-        });
+            formGovernment: mockFormGovernment,
+            advanceRound: mockAdvanceRound,
+            setHand: vi.fn(),
+            playAction: vi.fn(),
+            devSkipToDashboard: vi.fn(),
+        };
+        vi.mocked(useGameStore).mockReturnValue(store);
 
         // Mock scrollIntoView since jsdom doesn't support it
         window.HTMLElement.prototype.scrollIntoView = vi.fn();

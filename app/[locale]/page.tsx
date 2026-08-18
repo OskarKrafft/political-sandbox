@@ -1,7 +1,7 @@
 'use client';
 
 import { useGameStore } from '@/lib/store/gameStore';
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { CoalitionFormationLoveable } from '@/components/modules/coalition/CoalitionFormationLoveable';
 import { LandingPage } from '@/components/pages/LandingPage';
 import { GameDashboard } from '@/components/pages/GameDashboard';
@@ -10,14 +10,13 @@ import { Documentation } from '@/components/pages/Documentation';
 type View = 'landing' | 'docs' | 'game';
 
 export default function Home() {
-  const { state, startGame, advanceRound, setCoalition } = useGameStore();
-  const [isClient, setIsClient] = useState(false);
+  const { state, startGame, advanceRound, formGovernment } = useGameStore();
+  const isClient = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
   const [view, setView] = useState<View>('landing');
-
-  // Prevent hydration mismatch for localStorage
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   if (!isClient) return <div className="p-8 text-white bg-slate-900 min-h-screen">Loading Game Engine...</div>;
 
@@ -36,8 +35,8 @@ export default function Home() {
     return (
       <CoalitionFormationLoveable
         election={state.election}
-        onCoalitionFormed={(coalition) => {
-          setCoalition(coalition);
+        onCoalitionFormed={(coalition, agreement, cabinet) => {
+          formGovernment(coalition, agreement, cabinet);
           advanceRound();
         }}
       />

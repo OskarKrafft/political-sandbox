@@ -4,20 +4,23 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 import { Loader2, Send, Newspaper, BarChart3 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 
 interface PressReleaseModuleProps {
     onClose: () => void;
+    onComplete?: (result: MediaSimulationOutput) => void;
 }
 
-export const PressReleaseModule = ({ onClose }: PressReleaseModuleProps) => {
+export const PressReleaseModule = ({ onClose, onComplete }: PressReleaseModuleProps) => {
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [results, setResults] = useState<any>(null);
+    const [results, setResults] = useState<MediaSimulationOutput | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const locale = useLocale();
 
     // Quick translation (can be moved to messages later)
@@ -33,6 +36,7 @@ export const PressReleaseModule = ({ onClose }: PressReleaseModuleProps) => {
         if (!input.trim()) return;
 
         setIsLoading(true);
+        setErrorMessage(null);
         try {
             const response = await fetch('/api/simulate', {
                 method: 'POST',
@@ -43,11 +47,12 @@ export const PressReleaseModule = ({ onClose }: PressReleaseModuleProps) => {
                 })
             });
 
-            const data = await response.json();
-            if (data.error) throw new Error(data.error);
+            const data = await response.json() as MediaSimulationOutput & { error?: string };
+            if (!response.ok || data.error) throw new Error(data.error || 'Simulation failed');
             setResults(data);
         } catch (error) {
             console.error('Simulation failed:', error);
+            setErrorMessage(error instanceof Error ? error.message : 'Simulation failed');
         } finally {
             setIsLoading(false);
         }
@@ -74,17 +79,20 @@ export const PressReleaseModule = ({ onClose }: PressReleaseModuleProps) => {
                                 <ScrollArea className="h-[400px] pr-4">
                                     <TabsContent value="bild" className="mt-0">
                                         <div className="prose dark:prose-invert prose-sm">
-                                            <ReactMarkdown>{results.bild}</ReactMarkdown>
+                                            <h3 className="font-semibold mb-3">{results.bild.headline}</h3>
+                                            <ReactMarkdown>{results.bild.text}</ReactMarkdown>
                                         </div>
                                     </TabsContent>
                                     <TabsContent value="taz" className="mt-0">
                                         <div className="prose dark:prose-invert prose-sm">
-                                            <ReactMarkdown>{results.taz}</ReactMarkdown>
+                                            <h3 className="font-semibold mb-3">{results.taz.headline}</h3>
+                                            <ReactMarkdown>{results.taz.text}</ReactMarkdown>
                                         </div>
                                     </TabsContent>
                                     <TabsContent value="faz" className="mt-0">
                                         <div className="prose dark:prose-invert prose-sm">
-                                            <ReactMarkdown>{results.faz}</ReactMarkdown>
+                                            <h3 className="font-semibold mb-3">{results.faz.headline}</h3>
+                                            <ReactMarkdown>{results.faz.text}</ReactMarkdown>
                                         </div>
                                     </TabsContent>
                                 </ScrollArea>
@@ -114,7 +122,7 @@ export const PressReleaseModule = ({ onClose }: PressReleaseModuleProps) => {
                             </div>
 
                             <div className="pt-4 border-t border-border mt-4">
-                                <Button onClick={onClose} className="w-full">
+                                <Button onClick={() => onComplete ? onComplete(results) : onClose()} className="w-full">
                                     {locale === 'de' ? 'Schließen' : 'Close'}
                                 </Button>
                             </div>
@@ -141,6 +149,14 @@ export const PressReleaseModule = ({ onClose }: PressReleaseModuleProps) => {
                 placeholder={t.placeholder}
                 className="min-h-[300px] font-mono text-sm leading-relaxed p-6 resize-none"
             />
+
+            {errorMessage && (
+                <p className="text-sm text-destructive" role="alert">
+                    {locale === 'de'
+                        ? `Simulation fehlgeschlagen: ${errorMessage}`
+                        : `Simulation failed: ${errorMessage}`}
+                </p>
+            )}
 
             <div className="flex justify-end gap-3">
                 <Button variant="ghost" onClick={onClose}>

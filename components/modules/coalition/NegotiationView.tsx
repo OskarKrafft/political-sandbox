@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Ministry, PolicyCluster } from '@/lib/types/enums';
 import { POLICY_CLUSTER_DISPLAY_NAMES, POLICY_FIELD_TO_CLUSTER } from '@/lib/types/enums';
@@ -42,7 +42,7 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
     });
 
     // Dynamic Proposal Generation (Async Service Wrapper)
-    const fetchProposal = async (roundNum: number, feedback?: { redLines: string[], concession: string }): Promise<Proposal> => {
+    const fetchProposal = useCallback(async (): Promise<Proposal> => {
         // Use the new Agentic Service
         const response = await import('@/lib/game-engine/modules/AgenticNegotiator').then(m =>
             m.AgenticNegotiator.generateOpeningResponse(prepData, 'CDU')
@@ -86,20 +86,20 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
                 promisesKept: promisesScore
             }
         };
-    };
+    }, [prepData]);
 
     // Initial Load
     useEffect(() => {
         setIsThinking(true);
         // Minimum delay for "AI Thinking" effect
         const timer = setTimeout(() => {
-            fetchProposal(1).then(proposal => {
+            fetchProposal().then(proposal => {
                 setCurrentProposal(proposal);
                 setIsThinking(false);
             });
         }, 1500);
         return () => clearTimeout(timer);
-    }, []);
+    }, [fetchProposal]);
 
     const handleLeitlinieSubmit = () => {
         setShowLeitlinieModal(false);
@@ -108,7 +108,7 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
         // Simulate AI processing time with longer delay for effect
         setTimeout(() => {
             setRound(prev => prev + 1);
-            fetchProposal(round + 1, leitlinie).then(proposal => {
+            fetchProposal().then(proposal => {
                 setCurrentProposal(proposal);
                 setLeitlinie({ redLines: [], concession: '', note: '' });
                 setIsThinking(false);
@@ -214,7 +214,9 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
                         <MessageSquareQuote className="w-6 h-6 text-zinc-400 shrink-0 mt-1" />
                         <div className="space-y-1">
                             <p className="text-sm font-bold text-zinc-500 uppercase tracking-wide">Antwort der Union</p>
-                            <p className="text-lg font-serif italic text-zinc-800 leading-relaxed">"{currentProposal.cduResponse}"</p>
+                            <p className="text-lg font-serif italic text-zinc-800 leading-relaxed">
+                                <span aria-hidden="true">„</span>{currentProposal.cduResponse}<span aria-hidden="true">“</span>
+                            </p>
                         </div>
                     </div>
                 </div>
