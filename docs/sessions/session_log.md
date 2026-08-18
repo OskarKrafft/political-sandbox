@@ -1477,7 +1477,38 @@ import { DashboardGameState } from '@/types/game';            // UI view model (
 *   **Build**: Passing with zero errors, all tests green
 *   **Remaining cleanup**: Delete compatibility shims (`types/game.ts`, `CoalitionTypes.ts`, `PartyData.ts`) once Antigravity consumers are updated
 *   **Next Step**: Merge to main, or continue with budget module / agentic negotiation enhancements
-*   **Spec reference**: `docs/data_model.md`
+*   **Spec reference**: `docs/ai_context/data_model.md`
 
 ---
 
+## Session 17: Private-Alpha Vertical Slice & Branch Stabilization (Aug 18, 2026)
+**Status**: COMPLETED
+**Goal**: Recover project context, finish the canonical data migration, create a causal gameplay loop, and prepare a shareable local alpha.
+
+### Work Log
+
+*   Consolidated the canonical type/data migration and removed obsolete compatibility shims.
+*   Added typed `GameEffect`, `ActionOutcome`, immediate/module execution and auditable action events.
+*   Added nine authored cards across government, party, media and economy decks plus a canonical discard pile.
+*   Connected card play, press-release outcomes, metrics, polls, event history and round progression through `GameLoop`.
+*   Persisted coalition agreement and cabinet assignments when government formation completes.
+*   Added request validation and bounded AI impacts to the media simulation API.
+*   Replaced the boilerplate README and refreshed roadmap, data model, testing strategy, changelog and technical debt.
+
+### Verification
+
+*   `npx tsc --noEmit` — passing
+*   `npm run lint` — passing without errors
+*   `npm run test:run` — 54/54 passing
+*   Core engine coverage — 93.93% statements / 96.55% lines
+*   `npm run build` — production build passing
+*   Browser smoke test — complete quick coalition flow, cabinet, cards, polls and press-module entry passing
+
+### Context Handoff
+
+*   **Status**: Vertical slice and verification complete; requested feature → dev → main integration remains.
+*   **Branch**: `feature/coalition-refactor-v2`
+*   **Recommended playtest path**: use the quick simulated negotiation; interactive negotiation remains experimental.
+*   **Next product step**: automated E2E coverage plus a small observed private playtest before adding more systems.
+
+---

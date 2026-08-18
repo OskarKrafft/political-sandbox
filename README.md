@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Progressive Politics Sandbox
 
-## Getting Started
+Eine rundenbasierte politische Simulation: Die Spielerin führt die SPD nach der Bundestagswahl 2025 durch Koalitionsbildung und Regierungsalltag. Der aktuelle Stand ist eine **lokale Private Alpha**, kein veröffentlichungsreifes Spiel.
 
-First, run the development server:
+## Spiel starten
+
+Voraussetzungen: Node.js 20+ und npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Danach [http://localhost:3000/de](http://localhost:3000/de) öffnen. Falls Port 3000 belegt ist:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run dev -- -p 3100
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Dann [http://localhost:3100/de](http://localhost:3100/de) öffnen.
 
-## Learn More
+Die Pressemitteilungs-Karte nutzt die OpenAI API. Dafür optional eine lokale, nicht eingecheckte Datei `.env.local` anlegen:
 
-To learn more about Next.js, take a look at the following resources:
+```text
+OPENAI_API_KEY=...
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar; nur dieses KI-Modul liefert eine Fehlermeldung.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Aktuell spielbarer Vertical Slice
 
-## Deploy on Vercel
+1. Simulation starten und Wahlergebnis ansehen.
+2. Große Koalition auswählen.
+3. Verhandlungsmandat definieren und die schnelle Simulation nutzen.
+4. Koalitionsvertrag prüfen, SPD-Ministerien besetzen und Regierung bilden.
+5. Im Dashboard Karten ziehen und ausspielen.
+6. Effekte auf Zustimmung, Parteiflügel, Umfragen und Koalitionsstabilität verfolgen.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Koalitionsvertrag, Kabinett, Kartenwirkungen, Ablagestapel, Ereignisse und Umfrageverlauf werden im kanonischen Spielzustand gespeichert. Der Browser persistiert den Spielstand in `localStorage` unter `political-sandbox-v5`; einfache Schema-Ergänzungen werden beim Laden migriert, über „Reset“ beginnt man neu.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Qualitätschecks
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run test:run
+npm run test:coverage
+npm run build
+```
+
+Die aktuelle Einordnung und die nächsten Schritte stehen in [docs/ai_context/roadmap.md](docs/ai_context/roadmap.md). Das kanonische Datenmodell ist in [docs/ai_context/data_model.md](docs/ai_context/data_model.md) beschrieben.

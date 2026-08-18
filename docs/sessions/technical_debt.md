@@ -61,10 +61,9 @@
 
 ## Active Issues
 
-### ⚠️ Coverage Gap (Conditional Approval)
-**Issue**: Coverage is at 68.49% (Target: 70%) and Branch Coverage is at 40.84% (Target: 75%).
-**Condition**: CTO approved merge to `dev` on condition that this gap is closed before next feature.
-**Plan**: Add 5-10 smoke tests for UI components in the next session.
+### ⚠️ Coverage Gap
+**Issue**: Am 18. August 2026 liegen die globalen Werte bei rund 55% Statements, 40% Branches, 44% Functions und 58% Lines. Der zentrale `lib/game-engine` liegt dagegen bei über 90% Statements und Lines. Die größte Lücke ist die verzweigte Koalitions-UI.
+**Plan**: Zuerst einen End-to-End-Test des schnellen Koalitionspfads und gezielte Interaktionstests für Verhandlung und Kabinett ergänzen; danach die globale Mindestschwelle schrittweise erhöhen.
 
 ### ✅ Low Test Coverage - RESOLVED
 
@@ -73,6 +72,9 @@
 **Date Resolved**: 2025-12-29
 **Resolved By**: Antigravity
 
-- [ ] **Data Persistence**: `localStorage` implementation is basic; specific handling for versions/migrations needed.
+- [ ] **Data Persistence**: `localStorage` hat eine einfache Schema-Migration; Save-Slots, Validierung und explizite komplexe Migrationen fehlen.
+- [ ] **Interactive Negotiation**: Leitlinien und Gegenvorschläge verändern die Partnerlogik noch nicht vollständig; Modus ist experimentell.
+- [ ] **Inactive Controls**: Settings, Sound und Help sind visuell vorhanden, aber ohne Funktion.
+- [ ] **Long Game**: Endbedingungen, Ereignisdichte, Wirtschaft und Balancing für 55 Runden fehlen.
 - Build system: Fully compatible with Turbopack
 - No special configuration needed beyond `@theme` directive

@@ -1,9 +1,9 @@
 # Testing Strategy
 
-**Version**: 1.1
-**Date**: December 28, 2025 (Updated)
+**Version**: 1.2
+**Date**: August 18, 2026 (Updated)
 **Purpose**: Guide for implementing tests across the entire game
-**Current Coverage**: ~90% (17/17 tests passing)
+**Current Tests**: 54 passing across engine, store, API and UI
 
 ---
 
@@ -11,12 +11,14 @@
 
 **Philosophy**: Test what matters, don't test implementation details
 
-**Coverage Targets**:
+**Long-term Coverage Targets**:
 - Game Engine (core logic): 90%
 - API Routes: 80%
 - AI Modules: 80%
 - UI Components: 70%
 - Utilities: 90%
+
+The Private Alpha uses the current global coverage as a regression floor while retaining the stricter targets above as the direction of travel. Core state transitions must remain above 90% line coverage; UI coverage is expanded by critical-path integration and end-to-end tests rather than shallow render tests.
 
 ---
 

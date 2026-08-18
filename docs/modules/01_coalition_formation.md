@@ -21,7 +21,7 @@ The result is a **Coalition Contract** that defines the government's agenda and 
 AI partner behavior is driven by **Qualitative Profiles** (text descriptions) rather than numeric stats. The AI Agent reads this identity to determine behavior dynamically.
 
 ### Party Persona
-Each party has a qualitative identity defined in `lib/game-engine/data/PartyData.ts`:
+Each party has a qualitative identity defined in `lib/game-data/parties.ts`:
 
 | Field | Purpose | Example |
 |-------|---------|---------|
@@ -90,7 +90,7 @@ The player chooses between **Manual Negotiation** or **AI Delegation**.
 
 ### Inputs
 *   **Election Results**: Seat distribution.
-*   **Party Manifestos**: Static data defining positions (`Election2025.ts`).
+*   **Party Manifestos**: Static data defining positions (`lib/game-data/election-2025.ts`).
 *   **Global State**: Current Government Status, Polls.
 
 ### Module specific Variables
@@ -101,7 +101,7 @@ The player chooses between **Manual Negotiation** or **AI Delegation**.
 ### Outputs
 *   **Coalition Contract**: Final Policy Levels + Ministry Distribution.
 *   **Action Cards**: New cards added to the player's deck.
-*   **Game State Update**: Player moves to "Government" phase.
+*   **Game State Update**: Player moves to "Government" phase; coalition agreement and cabinet assignments are persisted in the canonical `GameState`.
 
 ---
 

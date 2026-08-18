@@ -169,18 +169,16 @@ interface GameState {
   gameStarted: boolean;
 
   // Time
-  round: { number: 1-55, month: 1-12, year: 2025-2029, nextElectionIn: number, nextElectionDate: string };
+  round: { number: number, month: number, year: number };
 
   // Player Agency
   actionPlayed: boolean;                          // 1 action per round
 
   // Public Standing
+  publicApproval: number;                         // 0-100
   polls: Record<Party, number>;                   // Current %
   pollHistory: PollSnapshot[];                    // Time series
   mediaNarratives: MediaNarrative[];              // Narrative memory log
-
-  // Leaders
-  partyLeaders: Record<Party, PoliticianProfile>; // Current leader of each party
 
   // Internal Standing (SPD)
   factionApproval: Record<SPDFaction, number>;    // 0-100 per faction
@@ -196,9 +194,8 @@ interface GameState {
   cabinet: CabinetAssignment[];
   agreement: CoalitionAgreement | null;
 
-  // Budget & Economy
+  // Budget
   budget: BudgetState;
-  economy: EconomyState;
 
   // Active Module State
   negotiation: NegotiationState | null;
@@ -206,6 +203,7 @@ interface GameState {
   // Events & Actions
   events: GameEvent[];
   hand: ActionCard[];
+  discardedActionIds: string[];                  // Played authored cards
   campaignPromises: CampaignPromise[];
 }
 ```
@@ -217,35 +215,20 @@ interface GameState {
 TODO: we have to distinguish between ongoing media coverage that is based on social media feeds and traditional media as well as specific action cards that are played and cause a media reaction (e.g. current version of the press statement module). It has yet to be defined how frequent this state gets updated (e.g. every round etc.) and based on what inputs specifically. But we should lay the basis here in the data model.
 - **PartyDynamicState**: `{ partyId, relationshipScore, aggressionModifier, patience, negotiationHistory[] }`
 TODO: get rid of this aggression Modifier. I dont know what the point of it is. Relationship score, and negotiation history should be enough to determine the behavior of a party.
-- **CoalitionState**: `{ isActive, partners[], leadingParty, playerRole, ministryAllocation, stability, governmentApproval }`
+- **CoalitionState**: `{ isActive, partners[], leadingParty, playerRole, ministryAllocation, stability }`
 TODO: to me the distinction between the state where the player is in government vis-a-vis in the opposition is not well defined. I guess the state should capture the same metrics for both scenarios, but the way they are calculated and what they mean should be different. E.g. in government, the player can pass laws and budgets, while in opposition, the player can block laws and budgets. Also, certain states might be hidden from the player depending on whether they are in government or in opposition such as the internal negotiation history of the government.
 - **CoalitionAgreement**: `{ id, parties[], signedAt, policyPriorities (per policy field and cluster), ministryAllocation, negotiationRounds, stabilityAtSigning }`
 - **CabinetAssignment**: `{ ministry, politicianId, party, chemistry }`
-- **BudgetState**:
+- **BudgetState** (current alpha):
   ```typescript
   {
-    // 1. Fiscal Levers (Control Variables)
     totalBudget: number;           // in Mrd. €
     schuldenbremseActive: boolean;
     sondervermoegen: number;       // Remaining funds in Mrd. €
-
-    // 2. Projected Impact (Estimated Causal Effects)
-    // "What will happen to the economy if we pass this budget?"
-    estimatedEffects: {
-        gdpGrowthDelta: number;        // e.g. +0.2%
-        inflationRateDelta: number;    // e.g. +0.1%
-        unemploymentDelta: number;     // e.g. -0.1%
-
-        // Distributional Impact (The "Who wins/loses" vector)
-        giniChange: number;            // e.g. -0.01
-        demographicWinners: DemographicGroup[];
-        demographicLosers: DemographicGroup[];
-        wealthEffectByGroup: Record<DemographicGroup, number>; // % wealth change estimate
-    }
   }
   ```
 
-- **EconomyState**:
+- **EconomyState** (planned, not yet part of `GameState`):
   ```typescript
   {
     // The "State of the World" (State Vector) at start of round
@@ -269,9 +252,13 @@ TODO: to me the distinction between the state where the player is in government 
   }
   ```
 
-- **CampaignPromise**: `{ id, party, priority, text, policyField, policyCluster, fulfilled }`
-- **ActionCard**: `{ id, name, category, description, policyField, policyCluster, effects[] }` // TODO: How is the action card connected to a module such as the press statement module?
-- **GameEvent**: `{ id, round, title, description, type, policyField, policyCluster, effects[] }` // TODO: How is the game event connected to a module such as the press statement module?
+- **CampaignPromise**: `{ id, party, category, priority, text, policyField?, fulfilled }`
+- **GameEffect**: Diskriminierte Union aller erlaubten atomaren Zustandsänderungen (`adjust_public_approval`, `adjust_member_approval`, `adjust_faction_approval`, `adjust_party_relationship`, `adjust_coalition_stability`, `adjust_poll`).
+- **ActionCard**: `{ id, name, category, description, policyField?, preview[], execution }`. `execution` ist entweder ein sofortiges `ActionOutcome` oder verweist mit `moduleId` auf ein interaktives Modul.
+- **ActionOutcome**: `{ effects: GameEffect[], event: ActionEventTemplate, mediaNarrative? }`.
+- **GameEvent**: `{ id, round, title, description, type, policyField?, sourceActionId?, effects? }`. Dadurch bleibt jede Kartenwirkung im Ereignisverlauf auditierbar.
+
+Alle Mutationen aus Karten und Kartenmodulen laufen durch `GameLoop.resolveAction`. Komponenten erzeugen keine direkten Teilmutationen am `GameState`.
 
 ---
 
@@ -309,4 +296,4 @@ TODO: what is in the ui-view-models.ts file? I assume it is some kind of view mo
 TODO: How does this file stracture scale to the whole game? I assume that currently the plan is to have one file per module, in this case the `negotiation.ts` that carries the data model for the coalition negotiation module. But what about the other modules such as the press statement module or other action cards that have a module behind it?
 
 ### Authored Data: `lib/game-data/`
-- `parties.ts`, `politicians.ts`, `ministries.ts`, `policy-fields.ts`, `election-2025.ts`, `campaign-promises.ts`
+- `parties.ts`, `politicians.ts`, `ministries.ts`, `policy-fields.ts`, `election-2025.ts`, `campaign-promises.ts`, `action-cards.ts`
