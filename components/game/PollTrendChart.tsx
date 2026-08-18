@@ -1,4 +1,21 @@
-import { PollDataPoint, PartyPoll } from '@/types/game';
+// Chart-specific types (not part of canonical game state)
+interface PartyPoll {
+  party: string;
+  percentage: number;
+  change: number;
+}
+
+interface PollDataPoint {
+  date: string;
+  month: string;
+  cdu: number;
+  afd: number;
+  spd: number;
+  greens: number;
+  linke: number;
+  bsw: number;
+  fdp: number;
+}
 import { cn } from '@/lib/utils';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine } from 'recharts';
@@ -49,6 +66,14 @@ const partyConfig: Record<string, {
   }
 };
 const partyOrder = ['cdu', 'afd', 'spd', 'greens', 'linke', 'bsw', 'fdp'];
+
+// Map canonical uppercase Party IDs to chart config keys
+const partyKeyMap: Record<string, string> = {
+  CDU: 'cdu', AFD: 'afd', SPD: 'spd', GRUNE: 'greens',
+  LINKE: 'linke', BSW: 'bsw', FDP: 'fdp',
+};
+const toChartKey = (party: string): string => partyKeyMap[party] || party;
+
 export const PollTrendChart = ({
   pollHistory,
   currentPolls,
@@ -113,7 +138,8 @@ export const PollTrendChart = ({
       {/* Current values legend */}
       <div className="grid grid-cols-7 gap-2 pt-2 border-t border-border">
         {sortedPolls.map(poll => {
-        const config = partyConfig[poll.party];
+        const config = partyConfig[toChartKey(poll.party)];
+        if (!config) return null;
         return <div key={poll.party} className="text-center">
               <div className="text-sm font-semibold" style={{
             color: config.strokeColor

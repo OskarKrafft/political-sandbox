@@ -1,16 +1,18 @@
-import { Politician } from '@/types/game';
+import type { PoliticianProfile } from '@/lib/types/static-data';
 import { PoliticianCard } from './PoliticianCard';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 interface CabinetPanelProps {
-  cabinet: Politician[];
+  cabinet: PoliticianProfile[];
   className?: string;
 }
 
 export const CabinetPanel = ({ cabinet, className }: CabinetPanelProps) => {
-  // Calculate average chemistry
-  const avgChemistry = Math.round(cabinet.reduce((acc, p) => acc + p.chemistry, 0) / cabinet.length);
+  // Calculate average popularity
+  const avgPopularity = cabinet.length > 0
+    ? Math.round(cabinet.reduce((acc, p) => acc + p.popularity, 0) / cabinet.length)
+    : 0;
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -21,7 +23,7 @@ export const CabinetPanel = ({ cabinet, className }: CabinetPanelProps) => {
         </div>
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-accent/10 border border-accent/20">
           <span className="text-xs text-muted-foreground">Team Chemistry</span>
-          <span className="font-mono font-bold text-accent">{avgChemistry}</span>
+          <span className="font-mono font-bold text-accent">{avgPopularity}</span>
         </div>
       </div>
 

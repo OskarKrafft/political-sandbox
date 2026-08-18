@@ -1,4 +1,8 @@
-import { PartyPoll } from '@/types/game';
+interface PartyPoll {
+  party: string;
+  percentage: number;
+  change: number;
+}
 import { cn } from '@/lib/utils';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 

@@ -8,10 +8,13 @@ import { HandPanel } from '@/components/game/HandPanel';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
-import { mockDeckActions, mockActions, mockPolls } from '@/lib/data/mockData';
+import { mockDeckActions, mockActions, mockPolls, mockPollHistory } from '@/lib/data/mockData';
 import { Button } from '@/components/ui/button';
 import { Settings, HelpCircle, Volume2, RotateCcw } from 'lucide-react';
-import { GameAction, PartyPoll, DashboardGameState } from '@/types/game';
+import type { ActionCard as ActionCardType } from '@/lib/types/game-state';
+import type { DashboardViewModel } from '@/lib/types/ui-view-models';
+import type { Party } from '@/lib/types/enums';
+import { PARTY_IDS } from '@/lib/types/enums';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
 import { PressReleaseModule } from '@/components/game/PressReleaseModule';
@@ -27,38 +30,28 @@ export const GameDashboard = () => {
   const [showPressRelease, setShowPressRelease] = useState(false);
 
   // Convert game state to UI model
-  // We prioritize real state, fallback to empty/mock only if absolutely necessary for layout
   const currentDate = new Date(state.round.year, state.round.month - 1); // JS months are 0-indexed
 
-  // Get latest poll data from history
-  const latestPoll = state.pollHistory?.[state.pollHistory.length - 1];
+  // Build latest polls from engine state
+  const latestPolls: { party: Party; percentage: number; change: number }[] = PARTY_IDS
+    .filter(p => state.polls[p] > 0)
+    .map(p => ({ party: p, percentage: state.polls[p], change: 0 }))
+    .sort((a, b) => b.percentage - a.percentage);
 
-  const currentPolls: PartyPoll[] = latestPoll ? [
-    { party: 'cdu', percentage: latestPoll.cdu, change: 0 },
-    { party: 'afd', percentage: latestPoll.afd, change: 0 },
-    { party: 'spd', percentage: latestPoll.spd, change: 0 },
-    { party: 'greens', percentage: latestPoll.greens, change: 0 },
-    { party: 'linke', percentage: latestPoll.linke, change: 0 },
-    { party: 'bsw', percentage: latestPoll.bsw, change: 0 },
-    { party: 'fdp', percentage: latestPoll.fdp, change: 0 },
-  ] : [];
-
-  // Transform engine GameState to UI-friendly DashboardGameState
-  const gameState: DashboardGameState = {
+  // Transform engine GameState to DashboardViewModel
+  const gameState: DashboardViewModel = {
     currentRound: state.round.number,
     maxRounds: 55,
-    date: format.dateTime(currentDate, { month: 'long', year: 'numeric' }),
+    formattedDate: format.dateTime(currentDate, { month: 'long', year: 'numeric' }),
     phase: state.coalition ? 'governance' as const : 'coalition' as const,
-    resources: {
-      politicalCapital: state.resources.politicalCapital,
-      publicTrust: state.resources.publicApproval,  // Note: publicApproval → publicTrust rename
-      mediaAttention: state.resources.mediaAttention,
-      partyUnity: state.resources.partyUnity,
-    },
-    polls: currentPolls,
-    pollHistory: state.pollHistory || [],
-    cabinet: state.cabinet || [],
-    events: state.events || [],
+    publicApproval: state.publicApproval,
+    latestPolls,
+    factionApproval: state.factionApproval,
+    memberApproval: state.memberApproval,
+    coalitionStability: state.coalition?.stability ?? null,
+    partnerTrust: null,
+    hand: state.hand || [],
+    recentEvents: (state.events || []).slice(-5),
   };
 
   const handleDrawCard = (deckType: keyof typeof mockDeckActions) => {
@@ -70,7 +63,7 @@ export const GameDashboard = () => {
     }
   };
 
-  const handlePlayCard = (action: GameAction) => {
+  const handlePlayCard = (action: ActionCardType) => {
     // Special handling for Press Conference
     if (action.id === 'press_conference') {
       setShowPressRelease(true);
@@ -98,7 +91,7 @@ export const GameDashboard = () => {
       {/* Top bar with party accent */}
       <header className="border-b border-border bg-card/80 backdrop-blur-lg sticky top-0 z-50">
         <div className="absolute top-0 left-0 right-0 h-1 bg-party-spd" />
-        <div className="container px-6 py-3 flex items-center justify-between">
+        <div className="max-w-[1800px] mx-auto w-full px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-party-spd flex items-center justify-center shadow-md">
               <span className="font-display text-lg font-bold text-white">S</span>
@@ -136,17 +129,17 @@ export const GameDashboard = () => {
       <NewsTicker />
 
       {/* Main content */}
-      <main className="flex-1 container px-6 py-6">
-        <div className="flex gap-6">
+      <main className="flex-1 w-full px-6 py-6">
+        <div className="max-w-[1800px] mx-auto flex gap-6">
           {/* Left sidebar - Metrics */}
           <MetricsSidebar
             gameState={gameState}
-            className="w-72 shrink-0 hidden lg:flex"
+            className="w-64 xl:w-72 shrink-0 hidden lg:flex"
             onNavigateToPolls={() => setShowPolls(true)}
           />
 
           {/* Center - Main game area */}
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 min-w-0 space-y-6">
             {/* Story / Narrative section */}
             <section className="glass-card rounded-xl p-6 border-l-4 border-l-party-spd">
               <div className="flex items-center justify-between mb-3">
@@ -201,9 +194,10 @@ export const GameDashboard = () => {
 
             {/* Events */}
             <section className="glass-card rounded-xl p-6">
-              <EventFeed events={gameState.events} />
+              <EventFeed events={gameState.recentEvents} />
             </section>
           </div>
+
         </div>
       </main>
 
@@ -215,8 +209,8 @@ export const GameDashboard = () => {
           </DialogHeader>
           <div className="py-4">
             <PollTrendChart
-              pollHistory={gameState.pollHistory}
-              currentPolls={gameState.polls}
+              pollHistory={mockPollHistory}
+              currentPolls={mockPolls}
             />
           </div>
         </DialogContent>
@@ -239,7 +233,7 @@ export const GameDashboard = () => {
 
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">
-        <div className="container flex items-center justify-between text-xs text-muted-foreground">
+        <div className="max-w-[1800px] mx-auto w-full px-6 flex items-center justify-between text-xs text-muted-foreground">
           <span>Progressive Politics Sandbox v0.1</span>
           <span>Powered by Agent-Based Simulation</span>
         </div>

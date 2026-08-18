@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Politician, Ministry } from '@/lib/game-engine/modules/CoalitionTypes';
-import { SPD_POLITICIANS } from '@/lib/game-engine/data/PartyData';
+import type { PoliticianProfile } from '@/lib/types/static-data';
+import type { Ministry } from '@/lib/types/enums';
+import { SPD_POLITICIANS } from '@/lib/game-data/politicians';
 import { calculateCabinetChemistry } from '@/lib/game-engine/modules/CoalitionLogic';
 
 interface CabinetSelectionViewProps {
@@ -31,8 +32,8 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
 
     // Calculate Chemistry Live
     const currentCabinet = Object.values(assignments)
-        .map(id => SPD_POLITICIANS.find((p: Politician) => p.id === id))
-        .filter((p): p is Politician => !!p);
+        .map(id => SPD_POLITICIANS.find((p: PoliticianProfile) => p.id === id))
+        .filter((p): p is PoliticianProfile => !!p);
 
     const chemistry = calculateCabinetChemistry(currentCabinet);
 
@@ -59,7 +60,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                             </h3>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                {SPD_POLITICIANS.map((politician: Politician) => {
+                                {SPD_POLITICIANS.map((politician: PoliticianProfile) => {
                                     const isSelected = assignments[ministry] === politician.id;
                                     const isAssignedElsewhere = Object.values(assignments).includes(politician.id) && !isSelected;
 

@@ -1,17 +1,12 @@
-import { GameEvent, LocalizedString } from '@/types/game';
+import type { GameEvent } from '@/lib/types/game-state';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, Sparkles, Info, Zap } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface EventFeedProps {
   events: GameEvent[];
   className?: string;
 }
-
-const getLocalizedText = (text: LocalizedString, locale: string): string => {
-  if (typeof text === 'string') return text;
-  return (text as any)[locale] || text.en;
-};
 
 const eventConfig: Record<string, { icon: React.ElementType; color: string; bgColor: string }> = {
   crisis: { icon: AlertTriangle, color: 'text-destructive', bgColor: 'bg-destructive/10' },
@@ -22,7 +17,6 @@ const eventConfig: Record<string, { icon: React.ElementType; color: string; bgCo
 
 export const EventFeed = ({ events, className }: EventFeedProps) => {
   const t = useTranslations('GameDashboard');
-  const locale = useLocale();
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -54,10 +48,10 @@ export const EventFeed = ({ events, className }: EventFeedProps) => {
                 </div>
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-semibold text-sm truncate">{getLocalizedText(event.title, locale)}</h4>
-                    <span className="text-xs text-muted-foreground shrink-0">{event.date}</span>
+                    <h4 className="font-semibold text-sm truncate">{event.title}</h4>
+                    <span className="text-xs text-muted-foreground shrink-0">Runde {event.round}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{getLocalizedText(event.description, locale)}</p>
+                  <p className="text-xs text-muted-foreground line-clamp-2">{event.description}</p>
                 </div>
               </div>
             </div>

@@ -1,15 +1,16 @@
-import { Party, Ministry } from './CoalitionTypes';
-import { PartyPersona, PartyState } from './CoalitionTypes';
-import { PARTY_PERSONAS } from '../data/PartyData';
+import type { Party, Ministry } from '@/lib/types/enums';
+import type { PartyIdentity } from '@/lib/types/static-data';
+import type { PartyDynamicState } from '@/lib/types/game-state';
+import { PARTY_IDENTITIES } from '@/lib/game-data/parties';
 
 export class PartyLogic {
 
     /**
      * initializes a clean state for a new interaction.
      */
-    static getInitialState(partyId: Party): PartyState {
+    static getInitialState(partyId: Party): PartyDynamicState {
         return {
-            id: partyId,
+            partyId,
             relationshipScore: 50, // Neutral start
             aggressionModifier: 0,
             patience: 50, // Moderate starting patience
@@ -21,7 +22,7 @@ export class PartyLogic {
      * Calculates the "Effective Aggression" for the current turn.
      * Logic: Base Aggression (Derived from Text) + Logic Modifiers.
      */
-    static getEffectiveAggression(persona: PartyPersona, state: PartyState): number {
+    static getEffectiveAggression(persona: PartyIdentity, state: PartyDynamicState): number {
         // 1. Derive Base Aggression from Qualitative Data (Simple Sentiment Mapping for MVP)
         // Hardcoded mapping based on Party ID for now to keep it deterministic without LLM
         let baseAggression = 50;
@@ -56,7 +57,7 @@ export class PartyLogic {
      */
     static evaluateOffer(
         offeredMinistries: Ministry[],
-        persona: PartyPersona
+        persona: PartyIdentity
     ): number {
         let score = 50; // Base satisfaction
 

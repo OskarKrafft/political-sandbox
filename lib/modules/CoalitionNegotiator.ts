@@ -1,4 +1,5 @@
-import { ElectionResult, Ministry } from '@/types/game';
+import type { Ministry } from '@/lib/types/enums';
+import type { ElectionResult } from '@/lib/types/static-data';
 
 export interface NegotiationResult {
     summary: string;
@@ -34,10 +35,10 @@ export class CoalitionNegotiator {
                     ],
                     ministryDistribution: {
                         'Kanzleramt': 'CDU', 'Finanzen': 'SPD', 'Inneres': 'CDU', 'Auswärtiges': 'CDU',
-                        'Wirtschaft & Energie': 'CDU', 'Verteidigung': 'SPD', 'Justiz': 'SPD', 'Arbeit & Soziales': 'SPD',
-                        'Gesundheit': 'CDU', 'Verkehr': 'CDU', 'Umwelt & Klimaschutz': 'SPD', 'Landwirtschaft': 'CDU',
-                        'Bildung & Familie': 'CDU', 'Entwicklung': 'SPD', 'Wohnen & Bau': 'SPD',
-                        'Forschung & Raumfahrt': 'CDU', 'Digitales': 'CDU'
+                        'Wirtschaft': 'CDU', 'Verteidigung': 'SPD', 'Justiz': 'SPD', 'Arbeit & Soziales': 'SPD',
+                        'Gesundheit': 'CDU', 'Verkehr': 'CDU', 'Umwelt': 'SPD', 'Landwirtschaft': 'CDU',
+                        'Bildung': 'CDU', 'Entwicklung': 'SPD', 'Wohnen': 'SPD',
+                        'Forschung': 'CDU', 'Digitales': 'CDU'
                     },
                     stabilityScore: 65
                 };
@@ -53,10 +54,10 @@ export class CoalitionNegotiator {
                     ],
                     ministryDistribution: {
                         'Kanzleramt': 'CDU', 'Finanzen': 'SPD', 'Inneres': 'CDU', 'Auswärtiges': 'CDU',
-                        'Wirtschaft & Energie': 'CDU', 'Verteidigung': 'SPD', 'Justiz': 'SPD', 'Arbeit & Soziales': 'SPD',
-                        'Gesundheit': 'CDU', 'Verkehr': 'CDU', 'Umwelt & Klimaschutz': 'SPD', 'Landwirtschaft': 'CDU',
-                        'Bildung & Familie': 'CDU', 'Entwicklung': 'SPD', 'Wohnen & Bau': 'SPD',
-                        'Forschung & Raumfahrt': 'CDU', 'Digitales': 'CDU'
+                        'Wirtschaft': 'CDU', 'Verteidigung': 'SPD', 'Justiz': 'SPD', 'Arbeit & Soziales': 'SPD',
+                        'Gesundheit': 'CDU', 'Verkehr': 'CDU', 'Umwelt': 'SPD', 'Landwirtschaft': 'CDU',
+                        'Bildung': 'CDU', 'Entwicklung': 'SPD', 'Wohnen': 'SPD',
+                        'Forschung': 'CDU', 'Digitales': 'CDU'
                     },
                     stabilityScore: 65
                 };

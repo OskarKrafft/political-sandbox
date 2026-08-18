@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CoalitionNegotiator } from './CoalitionNegotiator';
-import { ElectionResult } from '@/types/game';
+import type { ElectionResult } from '@/lib/types/static-data';
 
 const MOCK_ELECTION: ElectionResult = {
     totalSeats: 630,

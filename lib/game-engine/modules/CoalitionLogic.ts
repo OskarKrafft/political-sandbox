@@ -1,4 +1,5 @@
-import { Politician, Ministry } from './CoalitionTypes';
+import type { Ministry } from '@/lib/types/enums';
+import type { PoliticianProfile } from '@/lib/types/static-data';
 
 // --- Constants ---
 
@@ -88,7 +89,7 @@ export function calculateMinistryPowerBudget(
  * Calculates chemistry between two politicians (-50 to +90)
  * Refactored: Now uses qualitative 'bio' and 'strengths' instead of 'wing'.
  */
-export function calculateChemistry(p1: Politician, p2: Politician): number {
+export function calculateChemistry(p1: PoliticianProfile, p2: PoliticianProfile): number {
     let chemistry = 0;
 
     // Factor 1: Shared Strengths (Qualitative Alignment)
@@ -113,7 +114,7 @@ export function calculateChemistry(p1: Politician, p2: Politician): number {
 /**
  * Calculates average chemistry for a whole cabinet (0-100)
  */
-export function calculateCabinetChemistry(cabinet: Politician[]): number {
+export function calculateCabinetChemistry(cabinet: PoliticianProfile[]): number {
     if (cabinet.length < 2) return 50;
 
     let totalChemistry = 0;

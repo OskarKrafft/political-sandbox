@@ -1,13 +1,13 @@
 import { cn } from '@/lib/utils';
-import { GameAction } from '@/types/game';
+import type { ActionCard as ActionCardType } from '@/lib/types/game-state';
 import { ActionCard } from './ActionCard';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Hand, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface HandPanelProps {
-  actions: GameAction[];
-  onPlayCard?: (action: GameAction) => void;
+  actions: ActionCardType[];
+  onPlayCard?: (action: ActionCardType) => void;
   className?: string;
 }
 

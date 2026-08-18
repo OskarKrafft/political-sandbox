@@ -37,11 +37,6 @@ describe('GameStore', () => {
         expect(useGameStore.getState().state.hand).toEqual(hand);
     });
 
-    it('should set debug resource', () => {
-        useGameStore.getState().debugSetResource('politicalCapital', 99);
-        expect(useGameStore.getState().state.resources.politicalCapital).toBe(99);
-    });
-
     it('should advance round', () => {
         const initialRound = useGameStore.getState().state.round.number;
         useGameStore.getState().advanceRound();

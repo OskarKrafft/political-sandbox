@@ -28,12 +28,12 @@ describe('GameLoop', () => {
         expect(nextState.round.year).toBe(2026);
     });
 
-    it('should reset actions to 3 each round', () => {
+    it('should reset actionPlayed to false each round', () => {
         const state = createInitialState();
-        state.resources.actions = 0; // Used all actions
+        state.actionPlayed = true; // Used action this round
 
         const nextState = gameLoop.advanceRound(state);
 
-        expect(nextState.resources.actions).toBe(3);
+        expect(nextState.actionPlayed).toBe(false);
     });
 });

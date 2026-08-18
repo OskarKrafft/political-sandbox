@@ -1,6 +1,9 @@
-import { NegotiationPrepData, Party, PartyState, Ministry, PolicyDomain } from './CoalitionTypes';
-import { PARTY_PERSONAS } from '../data/PartyData';
+import type { Party, Ministry, PolicyCluster } from '@/lib/types/enums';
+import type { PartyDynamicState } from '@/lib/types/game-state';
+import type { NegotiationPrepData } from '@/lib/types/negotiation';
+import { PARTY_IDENTITIES } from '@/lib/game-data/parties';
 import { PartyLogic } from './PartyLogic';
+import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 
 export interface NegotiationResponse {
     round: number;
@@ -12,7 +15,7 @@ export interface NegotiationResponse {
     text: string;
     counterOffer: {
         ministries: Record<Ministry, Party>;
-        policies: Record<PolicyDomain, { level: 'high' | 'medium' | 'low'; party: Party }>;
+        policies: Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; party: Party }>;
     };
     decision: 'accept' | 'counter' | 'walk_away';
 }
@@ -27,7 +30,7 @@ export class AgenticNegotiator {
         partnerId: Party,
         currentYear: number = 2025
     ): Promise<NegotiationResponse> {
-        const persona = PARTY_PERSONAS[partnerId];
+        const persona = PARTY_IDENTITIES[partnerId];
         const state = PartyLogic.getInitialState(partnerId);
 
         // 1. Analyze the Player's Offer (Prep Data)
@@ -72,20 +75,26 @@ export class AgenticNegotiator {
         });
 
         // Policy Check
-        // If Player has high ambition (value > 80) in a domain, Partner might challenge it.
-        const counterPolicies: any = {};
-        const policies = prepData.policies;
+        // If Player has high ambition (value > 80) in a cluster, Partner might challenge it.
+        const counterPolicies: Record<string, { level: 'high' | 'medium' | 'low'; party: Party }> = {};
+        const positions = prepData.clusterPositions;
 
-        const domains: PolicyDomain[] = ['Wirtschaft', 'Klima', 'Soziales', 'Sicherheit', 'Europa'];
-        domains.forEach(d => {
-            const playerVal = policies[d].value;
+        const clusters: PolicyCluster[] = [
+            'wirtschaft_arbeit_finanzen',
+            'klima_umwelt_infrastruktur',
+            'staat_gesellschaft_recht',
+            'bildung_zukunft_innovation',
+            'aussen_europa_verteidigung',
+        ];
+        clusters.forEach(c => {
+            const playerVal = positions[c].ambition;
             // If player is pushing hard (high value), Partner reacts
             if (playerVal > 80 && aggression > 50) {
                 // Pushback
-                counterPolicies[d] = { level: 'low', party: partnerId };
+                counterPolicies[c] = { level: 'low', party: partnerId };
             } else {
                 // Compromise
-                counterPolicies[d] = { level: 'medium', party: 'SPD' };
+                counterPolicies[c] = { level: 'medium', party: 'SPD' };
             }
         });
 
@@ -101,9 +110,10 @@ export class AgenticNegotiator {
 
         // Incorporate Guideline Awareness
         // If player set a strict guideline, Agent comments on it
-        const strictDomain = domains.find(d => policies[d].guideline.length > 5);
-        if (strictDomain) {
-            text += ` Zu Ihrer Anmerkung bezüglich ${strictDomain}: Das wird schwierig.`;
+        const strictCluster = clusters.find(c => positions[c].guideline.length > 5);
+        if (strictCluster) {
+            const clusterName = POLICY_CLUSTER_DISPLAY_NAMES[strictCluster];
+            text += ` Zu Ihrer Anmerkung bezüglich ${clusterName}: Das wird schwierig.`;
         }
 
         return {
@@ -116,7 +126,7 @@ export class AgenticNegotiator {
             text,
             counterOffer: {
                 ministries: counterMinistries as Record<Ministry, Party>,
-                policies: counterPolicies
+                policies: counterPolicies as Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; party: Party }>
             },
             decision: 'counter'
         };

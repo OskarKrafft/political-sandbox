@@ -3,20 +3,24 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ArrowUp, ArrowDown, X, Check, ChevronsUpDown } from 'lucide-react';
-import { NegotiationPrepData, Politician } from '@/lib/game-engine/modules/CoalitionTypes';
-import { SPD_POLITICIANS } from '@/lib/game-engine/data/PartyData';
+import type { NegotiationPrepData } from '@/lib/types/negotiation';
+import type { PoliticianProfile } from '@/lib/types/static-data';
+import type { Ministry, PolicyCluster } from '@/lib/types/enums';
+import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
+import { INITIAL_SPD_PROMISES, INITIAL_CDU_PROMISES } from '@/lib/game-data/campaign-promises';
+import { SPD_POLITICIANS } from '@/lib/game-data/politicians';
 import { cn } from '@/lib/utils';
-import {
-    Ministry,
-    PolicyDomain,
-    INITIAL_SPD_PROMISES,
-    INITIAL_CDU_PROMISES
-} from '@/lib/game-engine/modules/CoalitionTypes';
 import { ALL_MINISTRIES_DATA } from '@/lib/game-engine/modules/CoalitionLogic';
 
 // Constants
 const POLICY_BUDGET = 350;
-const POLICY_DOMAINS: PolicyDomain[] = ['Wirtschaft', 'Klima', 'Soziales', 'Sicherheit', 'Europa'];
+const POLICY_CLUSTERS: PolicyCluster[] = [
+    'wirtschaft_arbeit_finanzen',
+    'klima_umwelt_infrastruktur',
+    'staat_gesellschaft_recht',
+    'bildung_zukunft_innovation',
+    'aussen_europa_verteidigung',
+];
 
 const AVAILABLE_MINISTRIES = ALL_MINISTRIES_DATA;
 
@@ -34,24 +38,24 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
     ]);
 
     // State 2: Policy Sliders & Guidelines [UPDATED]
-    const [policies, setPolicies] = useState<Record<PolicyDomain, { value: number; guideline: string }>>({
-        'Wirtschaft': { value: 70, guideline: '' },
-        'Klima': { value: 70, guideline: '' },
-        'Soziales': { value: 70, guideline: '' },
-        'Sicherheit': { value: 70, guideline: '' },
-        'Europa': { value: 70, guideline: '' }
+    const [policies, setPolicies] = useState<Record<PolicyCluster, { value: number; guideline: string }>>({
+        'wirtschaft_arbeit_finanzen': { value: 70, guideline: '' },
+        'klima_umwelt_infrastruktur': { value: 70, guideline: '' },
+        'staat_gesellschaft_recht': { value: 70, guideline: '' },
+        'bildung_zukunft_innovation': { value: 70, guideline: '' },
+        'aussen_europa_verteidigung': { value: 70, guideline: '' },
     });
 
     // State 4: General Strategy [NEW]
     const [generalStrategy, setGeneralStrategy] = useState('');
 
     // State 3: Negotiators 
-    const [negotiators, setNegotiators] = useState<Record<PolicyDomain, string>>({
-        'Wirtschaft': 'spd-klingbeil',
-        'Klima': 'spd-esken',
-        'Soziales': 'spd-heil',
-        'Sicherheit': 'spd-scholz',
-        'Europa': 'spd-kuhnert'
+    const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>({
+        'wirtschaft_arbeit_finanzen': 'spd-klingbeil',
+        'klima_umwelt_infrastruktur': 'spd-esken',
+        'staat_gesellschaft_recht': 'spd-heil',
+        'bildung_zukunft_innovation': 'spd-scholz',
+        'aussen_europa_verteidigung': 'spd-kuhnert',
     });
 
     // Derived State: Policy Budget
@@ -75,23 +79,23 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
         setMinistryPriority([...ministryPriority, name]);
     };
 
-    const handlePolicyChange = (domain: PolicyDomain, value: number) => {
+    const handlePolicyChange = (domain: PolicyCluster, value: number) => {
         const diff = value - policies[domain].value;
         if (currentBudgetUsage + diff > POLICY_BUDGET && diff > 0) return;
         setPolicies(prev => ({ ...prev, [domain]: { ...prev[domain], value } }));
     };
 
-    const handleGuidelineChange = (domain: PolicyDomain, text: string) => {
+    const handleGuidelineChange = (domain: PolicyCluster, text: string) => {
         setPolicies(prev => ({ ...prev, [domain]: { ...prev[domain], guideline: text } }));
     };
 
-    const handleNegotiatorChange = (domain: PolicyDomain, newPoliticianId: string) => {
+    const handleNegotiatorChange = (domain: PolicyCluster, newPoliticianId: string) => {
         setNegotiators(prev => {
             const currentAssignments = { ...prev };
             const oldPoliticianId = currentAssignments[domain];
             const existingDomain = Object.keys(currentAssignments).find(
-                key => currentAssignments[key as PolicyDomain] === newPoliticianId && key !== domain
-            ) as PolicyDomain | undefined;
+                key => currentAssignments[key as PolicyCluster] === newPoliticianId && key !== domain
+            ) as PolicyCluster | undefined;
 
             if (existingDomain) {
                 return {
@@ -288,10 +292,10 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                             </div>
 
                             <div className="space-y-6">
-                                {POLICY_DOMAINS.map(domain => (
+                                {POLICY_CLUSTERS.map(domain => (
                                     <div key={domain} className="space-y-2 p-3 bg-secondary/10 rounded-xl border border-white/5">
                                         <div className="flex justify-between text-sm items-end mb-1">
-                                            <span className="font-bold text-foreground">{domain}</span>
+                                            <span className="font-bold text-foreground">{POLICY_CLUSTER_DISPLAY_NAMES[domain]}</span>
                                             <span className="text-muted-foreground font-mono text-xs">{policies[domain].value}</span>
                                         </div>
                                         {/* Slider */}
@@ -311,7 +315,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                         {/* Guideline Input */}
                                         <input
                                             type="text"
-                                            placeholder={`Spezifische Anweisung für ${domain}... (z.B. "Kein Limit")`}
+                                            placeholder={`Spezifische Anweisung für ${POLICY_CLUSTER_DISPLAY_NAMES[domain]}... (z.B. "Kein Limit")`}
                                             className="w-full bg-black/20 border border-white/5 rounded-lg px-3 py-2 text-xs text-secondary-foreground placeholder:text-muted-foreground/50 outline-none focus:border-german-gold/50 transition-colors"
                                             value={policies[domain].guideline}
                                             onChange={(e) => handleGuidelineChange(domain, e.target.value)}
@@ -334,7 +338,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
                             <div className="grid gap-3">
                                 {Object.entries(negotiators).map(([domain, currentId]) => {
-                                    const politician = SPD_POLITICIANS.find((p: Politician) => p.id === currentId);
+                                    const politician = SPD_POLITICIANS.find((p: PoliticianProfile) => p.id === currentId);
 
                                     return (
                                         <div key={domain} className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5 hover:border-white/10 transition-all">
@@ -344,15 +348,15 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                                     <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent" />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">{domain}</div>
+                                                    <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">{POLICY_CLUSTER_DISPLAY_NAMES[domain as PolicyCluster]}</div>
 
                                                     <div className="relative group/select">
                                                         <select
                                                             className="appearance-none bg-transparent font-medium text-sm text-foreground pr-6 cursor-pointer outline-none hover:text-primary transition-colors py-0 w-full truncate"
                                                             value={currentId}
-                                                            onChange={(e) => handleNegotiatorChange(domain as PolicyDomain, e.target.value)}
+                                                            onChange={(e) => handleNegotiatorChange(domain as PolicyCluster, e.target.value)}
                                                         >
-                                                            {SPD_POLITICIANS.map((p: Politician) => (
+                                                            {SPD_POLITICIANS.map((p: PoliticianProfile) => (
                                                                 <option key={p.id} value={p.id} className="bg-zinc-900 text-foreground">
                                                                     {p.name}
                                                                 </option>
@@ -386,7 +390,14 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                         <Button
                             variant="default"
                             size="lg"
-                            onClick={() => isValid && onStartNegotiation({ ministryPriority, policies, negotiators, generalStrategy })}
+                            onClick={() => isValid && onStartNegotiation({
+                                ministryPriority,
+                                clusterPositions: Object.fromEntries(
+                                    POLICY_CLUSTERS.map(c => [c, { ambition: policies[c].value, guideline: policies[c].guideline }])
+                                ) as Record<PolicyCluster, { ambition: number; guideline: string }>,
+                                leadNegotiators: negotiators,
+                                generalStrategy,
+                            })}
                             disabled={!isValid}
                             className="group shadow-lg shadow-primary/20"
                         >

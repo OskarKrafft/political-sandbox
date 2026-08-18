@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from '@/lib/utils';
-import { GameAction } from '@/types/game';
 import { FileText, Radio, Users, Coins, ChevronRight, Layers } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 

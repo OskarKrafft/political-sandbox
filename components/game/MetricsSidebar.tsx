@@ -1,28 +1,19 @@
 import { cn } from '@/lib/utils';
-import { DashboardGameState } from '@/types/game';
-import { TrendingUp, TrendingDown, Users, Landmark, Newspaper, PartyPopper, ChevronRight, BarChart3 } from 'lucide-react';
+import type { DashboardViewModel } from '@/lib/types/ui-view-models';
+import { PARTY_COLORS } from '@/lib/types/enums';
+import { TrendingUp, TrendingDown, Users, Landmark, PartyPopper, ChevronRight, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { useTranslations } from 'next-intl';
 
 interface MetricsSidebarProps {
-  gameState: DashboardGameState;
+  gameState: DashboardViewModel;
   className?: string;
   onNavigateToPolls?: () => void;
 }
 
-const statusMetrics = [
-  { key: 'politicalCapital', label: 'Political Capital', icon: Landmark, color: 'text-primary' },
-  { key: 'publicTrust', label: 'Public Trust', icon: Users, color: 'text-success' },
-  { key: 'mediaAttention', label: 'Media Attention', icon: Newspaper, color: 'text-warning' },
-  { key: 'partyUnity', label: 'Party Unity', icon: PartyPopper, color: 'text-info' },
-] as const;
-
-import { useTranslations } from 'next-intl';
-
 export const MetricsSidebar = ({ gameState, className, onNavigateToPolls }: MetricsSidebarProps) => {
   const t = useTranslations('Metrics');
-  const playerParty = gameState.polls.find(p => p.party === 'spd');
-  const leadingParty = [...gameState.polls].sort((a, b) => b.percentage - a.percentage)[0];
 
   return (
     <aside className={cn("flex flex-col gap-6", className)}>
@@ -30,7 +21,7 @@ export const MetricsSidebar = ({ gameState, className, onNavigateToPolls }: Metr
       <div className="glass-card rounded-xl p-5">
         <div className="text-center">
           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('period')}</span>
-          <h2 className="font-display text-2xl mt-1">{gameState.date}</h2>
+          <h2 className="font-display text-2xl mt-1">{gameState.formattedDate}</h2>
           <div className="flex items-center justify-center gap-2 mt-2">
             <span className="text-sm text-muted-foreground">{t('round')}</span>
             <span className="font-semibold text-primary">{gameState.currentRound}</span>
@@ -44,21 +35,43 @@ export const MetricsSidebar = ({ gameState, className, onNavigateToPolls }: Metr
       <div className="glass-card rounded-xl p-5">
         <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t('status')}</h3>
         <div className="space-y-4">
-          {statusMetrics.map(({ key, icon: Icon, color }) => {
-            const value = gameState.resources[key];
-            return (
-              <div key={key}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <Icon className={cn("w-4 h-4", color)} />
-                    <span className="text-sm">{t(key)}</span>
-                  </div>
-                  <span className="font-semibold text-sm">{value}</span>
-                </div>
-                <Progress value={value} className="h-2" />
+          {/* Public Approval */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-2">
+                <Landmark className="w-4 h-4 text-primary" />
+                <span className="text-sm">Zustimmung</span>
               </div>
-            );
-          })}
+              <span className="font-semibold text-sm">{gameState.publicApproval}</span>
+            </div>
+            <Progress value={gameState.publicApproval} className="h-2" />
+          </div>
+
+          {/* Member Approval */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-success" />
+                <span className="text-sm">Mitglieder</span>
+              </div>
+              <span className="font-semibold text-sm">{gameState.memberApproval}</span>
+            </div>
+            <Progress value={gameState.memberApproval} className="h-2" />
+          </div>
+
+          {/* Coalition Stability */}
+          {gameState.coalitionStability !== null && (
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-2">
+                  <PartyPopper className="w-4 h-4 text-info" />
+                  <span className="text-sm">Stabilität</span>
+                </div>
+                <span className="font-semibold text-sm">{gameState.coalitionStability}</span>
+              </div>
+              <Progress value={gameState.coalitionStability} className="h-2" />
+            </div>
+          )}
         </div>
       </div>
 
@@ -69,10 +82,6 @@ export const MetricsSidebar = ({ gameState, className, onNavigateToPolls }: Metr
           <div className="flex justify-between">
             <span className="text-muted-foreground">{t('coalitionStatus')}</span>
             <span className="font-medium capitalize">{gameState.phase}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">{t('position')}</span>
-            <span className="font-medium">Opposition</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">{t('nextElection')}</span>
@@ -92,12 +101,12 @@ export const MetricsSidebar = ({ gameState, className, onNavigateToPolls }: Metr
           </Button>
         </div>
         <div className="space-y-3">
-          {gameState.polls.slice(0, 4).map((poll) => (
+          {gameState.latestPolls.slice(0, 4).map((poll) => (
             <div key={poll.party} className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div
                   className="w-3 h-3 rounded-full"
-                  style={{ backgroundColor: `hsl(var(--party-${poll.party}))` }}
+                  style={{ backgroundColor: PARTY_COLORS[poll.party] }}
                 />
                 <span className="text-sm uppercase font-medium">{poll.party}</span>
               </div>

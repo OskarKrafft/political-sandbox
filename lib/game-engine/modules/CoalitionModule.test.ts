@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CoalitionModule } from './CoalitionModule';
-import { ElectionResult } from '@/types/game';
+import type { ElectionResult } from '@/lib/types/static-data';
 
 const MOCK_ELECTION_2025: ElectionResult = {
     totalSeats: 630,
@@ -53,6 +53,6 @@ describe('CoalitionModule', () => {
         expect(ministries['Kanzleramt']).toBe('CDU');
         expect(ministries['Inneres']).toBe('CDU');
         expect(ministries['Verteidigung']).toBe('SPD');
-        expect(ministries['Umwelt & Klimaschutz']).toBe('SPD');
+        expect(ministries['Umwelt']).toBe('SPD');
     });
 });

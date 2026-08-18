@@ -1427,3 +1427,57 @@ import { DashboardGameState } from '@/types/game';            // UI view model (
 
 ---
 
+## Session 16: Canonical Data Model Implementation (Feb 8-9, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code (Opus 4.6)
+**Goal**: Implement the canonical data model spec to eliminate competing type systems and prevent Antigravity from inventing fields
+
+### Work Log
+
+**Phase 1: Canonical Type & Data Files Created**
+*   Created `lib/types/enums.ts` — Party, Ministry, PolicyCluster, PolicyField, SPDFaction
+*   Created `lib/types/static-data.ts` — PartyIdentity, PoliticianProfile, ElectionResult, etc.
+*   Created `lib/types/game-state.ts` — Full GameState with structured political dimensions
+*   Created `lib/types/negotiation.ts` — NegotiationState, NegotiationPrepData
+*   Created `lib/types/ai-contracts.ts` — MediaSimulation, NegotiationAI I/O
+*   Created `lib/types/ui-view-models.ts` — DashboardViewModel
+*   Created `lib/game-data/parties.ts`, `politicians.ts`, `ministries.ts`, `policy-fields.ts`, `election-2025.ts`
+
+**Phase 2: GameState & Store Rewrite**
+*   Rewrote `lib/game-engine/GameState.ts` — structured dimensions replacing flat `resources`
+*   Updated `lib/store/gameStore.ts` — actions use new GameState shape
+
+**Phase 3: Full Codebase Migration (155 TypeScript errors → 0)**
+*   Core engine: PartyLogic, CoalitionModule, CoalitionLogic, AgenticNegotiator, CoalitionNegotiator
+*   Legacy shims: `types/game.ts`, `PartyData.ts`, `mockData.ts` converted to re-export shims
+*   UI components: GameDashboard, MetricsSidebar, ActionCard, ActionPanel, CabinetPanel, PoliticianCard, EventFeed, NegotiationPrepView, NegotiationView, CoalitionFormationLoveable, CabinetSelectionView
+*   Tests: GameLoop, CoalitionModule, gameStore, GameDashboard, CoalitionFormation
+
+**Phase 4: PollTrendChart Fix**
+*   Added `toChartKey()` mapper to bridge uppercase canonical Party IDs to lowercase chart keys
+
+### Key Changes Summary
+| Area | Before | After |
+|------|--------|-------|
+| Type system | 2 competing systems (`types/game.ts` + `CoalitionTypes.ts`) | 1 canonical system in `lib/types/` |
+| Metrics | Flat `resources` object (actions, budget, politicalCapital, mediaAttention, partyUnity) | Structured dimensions (publicApproval, polls, factionApproval, memberApproval) |
+| Policy system | Ad-hoc `PolicyDomain` strings | 5 PolicyClusters + 16 PolicyFields |
+| Party IDs | Mixed case (`'spd'`, `'CDU/CSU'`) | Canonical uppercase (`'SPD'`, `'CDU'`) |
+| Ministry names | Complex (`'Wirtschaft & Energie'`) | Simplified (`'Wirtschaft'`) |
+| Politicians | Numeric stats (technocrat, orator, etc.) | Qualitative (bio, strengths, weaknesses) + popularity |
+
+### Verification
+*   ✅ `npx tsc --noEmit` — 0 errors
+*   ✅ `npm run build` — compiled successfully
+*   ✅ `npx vitest run` — 43/43 tests passing (10 test files)
+
+### Context Handoff
+*   **Status**: Data model migration complete ✅
+*   **Branch**: `feature/coalition-refactor-v2`
+*   **Build**: Passing with zero errors, all tests green
+*   **Remaining cleanup**: Delete compatibility shims (`types/game.ts`, `CoalitionTypes.ts`, `PartyData.ts`) once Antigravity consumers are updated
+*   **Next Step**: Merge to main, or continue with budget module / agentic negotiation enhancements
+*   **Spec reference**: `docs/data_model.md`
+
+---
+

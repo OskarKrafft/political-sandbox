@@ -1,4 +1,5 @@
-import { ElectionResult, Ministry } from '@/types/game';
+import type { Ministry } from '@/lib/types/enums';
+import type { ElectionResult } from '@/lib/types/static-data';
 
 export interface CoalitionOption {
     id: string;
@@ -79,18 +80,18 @@ export class CoalitionModule {
             'Finanzen': 'SPD', // Junior partner pivotal role
             'Inneres': 'CDU',
             'Auswärtiges': 'CDU',
-            'Wirtschaft & Energie': 'CDU',
+            'Wirtschaft': 'CDU',
             'Verteidigung': 'SPD',
             'Justiz': 'SPD',
             'Arbeit & Soziales': 'SPD',
             'Gesundheit': 'CDU',
             'Verkehr': 'CDU',
-            'Umwelt & Klimaschutz': 'SPD',
+            'Umwelt': 'SPD',
             'Landwirtschaft': 'CDU',
-            'Bildung & Familie': 'CDU',
+            'Bildung': 'CDU',
             'Entwicklung': 'SPD',
-            'Wohnen & Bau': 'SPD',
-            'Forschung & Raumfahrt': 'CDU',
+            'Wohnen': 'SPD',
+            'Forschung': 'CDU',
             'Digitales': 'CDU'
         };
     }

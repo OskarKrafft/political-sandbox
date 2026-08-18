@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { NegotiationPrepData, CoalitionAgreement, Ministry, PolicyDomain, INITIAL_SPD_PROMISES, INITIAL_CDU_PROMISES } from '@/lib/game-engine/modules/CoalitionTypes';
+import type { Ministry, PolicyCluster } from '@/lib/types/enums';
+import { POLICY_CLUSTER_DISPLAY_NAMES, POLICY_FIELD_TO_CLUSTER } from '@/lib/types/enums';
+import type { CoalitionAgreement } from '@/lib/types/game-state';
+import type { NegotiationPrepData } from '@/lib/types/negotiation';
+import type { Party } from '@/lib/types/enums';
+import { INITIAL_SPD_PROMISES } from '@/lib/game-data/campaign-promises';
 import { ChevronRight, BrainCircuit, CheckCircle2, AlertTriangle, FileText, Vote, X, MessageSquareQuote, Check, Ban } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -11,15 +16,13 @@ interface NegotiationViewProps {
     onBack: () => void;
 }
 
-import { Party } from '@/lib/game-engine/modules/CoalitionTypes';
-
 // Enhanced Proposal Interface
 interface Proposal {
     ministries: {
         spd: Ministry[];
         cdu: Ministry[];
     };
-    policies: Record<PolicyDomain, { level: 'high' | 'medium' | 'low'; party: Party }>;
+    policies: Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; party: Party }>;
     cduResponse: string; // Contextual response from CDU
     stats: {
         satisfaction: number;
@@ -59,8 +62,17 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
         let totalTrackedPromises = 0;
         INITIAL_SPD_PROMISES.forEach(promise => {
             totalTrackedPromises++;
-            if (promise.category === 'ministry' && promise.ministryPreference) {
-                if (spdMinistries.includes(promise.ministryPreference)) fulfilledPromises++;
+            if (promise.category === 'ministry') {
+                // Ministry promises: check if SPD controls a relevant ministry (simplified heuristic)
+                // Since CampaignPromise doesn't directly reference a ministry, we mark as fulfilled
+                // if SPD got at least some ministries (MVP placeholder)
+                if (spdMinistries.length > 0) fulfilledPromises++;
+            } else if (promise.category === 'policy' && promise.policyField) {
+                // Policy promises: check if the promise's policyField maps to a cluster where SPD has ownership
+                const cluster = POLICY_FIELD_TO_CLUSTER[promise.policyField];
+                if (cluster && response.counterOffer.policies[cluster]?.party === 'SPD') {
+                    fulfilledPromises++;
+                }
             }
         });
         const promisesScore = Math.round((fulfilledPromises / Math.max(1, totalTrackedPromises)) * 100);
@@ -140,33 +152,21 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
     const handleAcceptProposal = () => {
         if (!currentProposal) return;
 
-        // Construct full agreement
-        const ministriesMap: Partial<Record<Ministry, 'SPD' | 'CDU'>> = {};
+        // Construct ministry allocation map
+        const ministriesMap: Partial<Record<Ministry, Party>> = {};
         currentProposal.ministries.spd.forEach(m => ministriesMap[m] = 'SPD');
         currentProposal.ministries.cdu.forEach(m => ministriesMap[m] = 'CDU');
-
-        const prioritiesMap: Record<PolicyDomain, 'high' | 'medium' | 'low'> = {
-            'Wirtschaft': currentProposal.policies.Wirtschaft.level,
-            'Klima': currentProposal.policies.Klima.level,
-            'Soziales': currentProposal.policies.Soziales.level,
-            'Sicherheit': currentProposal.policies.Sicherheit.level,
-            'Europa': currentProposal.policies.Europa.level
-        };
 
         const agreement: CoalitionAgreement = {
             id: `agreement-${Date.now()}`,
             parties: ['SPD', 'CDU'],
-            leadingParty: 'CDU',
-            playerRole: 'vice-chancellor',
-            ministries: ministriesMap,
-            priorities: prioritiesMap,
-            stability: currentProposal.stats.satisfaction, // Simplified map
-            trustLevel: 75, // TODO: Track dynamic trust
-            promiseFulfillment: currentProposal.stats.promisesKept,
-            partyUnityChange: 0, // Calculated later
-            pollingChange: 0,
+            signedAt: { number: 1, month: 10, year: 2025 },
+            policyPriorities: Object.fromEntries(
+                Object.entries(currentProposal.policies).map(([k, v]) => [k, { level: v.level, owningParty: v.party }])
+            ) as Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>,
+            ministryAllocation: ministriesMap,
             negotiationRounds: round,
-            signedDate: { round: 1, month: 10, year: 2025 }
+            stabilityAtSigning: currentProposal.stats.satisfaction,
         };
 
         onNegotiationComplete(agreement);
@@ -279,9 +279,9 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
                             <div className="p-6 space-y-6 bg-white">
                                 <h3 className="font-display text-sm font-bold text-zinc-500 uppercase tracking-wider">Politische Ausrichtung</h3>
                                 <div className="space-y-2">
-                                    {(Object.entries(currentProposal.policies) as [PolicyDomain, any][]).map(([domain, details]) => (
+                                    {(Object.entries(currentProposal.policies) as [PolicyCluster, { level: 'high' | 'medium' | 'low'; party: Party }][]).map(([domain, details]) => (
                                         <div key={domain} className="flex items-center justify-between text-sm p-3 rounded-lg bg-zinc-50 border border-zinc-100">
-                                            <span className="font-medium text-zinc-800">{domain}</span>
+                                            <span className="font-medium text-zinc-800">{POLICY_CLUSTER_DISPLAY_NAMES[domain]}</span>
                                             <div className="flex items-center gap-3">
                                                 <span className={cn("text-xs font-bold uppercase px-2 py-0.5 rounded-sm",
                                                     details.level === 'high' ? "bg-emerald-100 text-emerald-700" :
@@ -316,11 +316,19 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {INITIAL_SPD_PROMISES.map((promise) => {
                                     let isFulfilled = false;
-                                    if (promise.category === 'ministry' && promise.ministryPreference) {
-                                        isFulfilled = currentProposal.ministries.spd.includes(promise.ministryPreference);
-                                    } else if (promise.category === 'policy' && promise.policyPreference) {
-                                        isFulfilled = currentProposal.policies[promise.policyPreference.domain].party === 'SPD';
+                                    if (promise.category === 'policy' && promise.policyField) {
+                                        // Check if SPD owns the cluster this policy field belongs to
+                                        const cluster = POLICY_FIELD_TO_CLUSTER[promise.policyField];
+                                        if (cluster && currentProposal.policies[cluster]?.party === 'SPD') {
+                                            isFulfilled = true;
+                                        }
                                     }
+                                    // For ministry promises, we can't directly check without a ministry reference on the promise
+                                    // so we leave isFulfilled = false (MVP simplification)
+
+                                    const sublabel = promise.policyField
+                                        ? POLICY_CLUSTER_DISPLAY_NAMES[POLICY_FIELD_TO_CLUSTER[promise.policyField]]
+                                        : promise.category === 'ministry' ? 'Ministerium' : 'Politik';
 
                                     return (
                                         <div key={promise.id} className={cn(
@@ -329,7 +337,7 @@ export const NegotiationView = ({ prepData, onNegotiationComplete, onBack }: Neg
                                         )}>
                                             <div className="space-y-1">
                                                 <p className={cn("font-medium", isFulfilled ? "text-emerald-900" : "text-red-900")}>{promise.text}</p>
-                                                <p className="text-xs text-zinc-500">{promise.category === 'ministry' ? `Ministerium: ${promise.ministryPreference}` : `Politik: ${promise.policyPreference?.domain}`}</p>
+                                                <p className="text-xs text-zinc-500">{sublabel}</p>
                                             </div>
                                             {isFulfilled ? <Check className="w-5 h-5 text-emerald-600" /> : <Ban className="w-5 h-5 text-red-600" />}
                                         </div>
