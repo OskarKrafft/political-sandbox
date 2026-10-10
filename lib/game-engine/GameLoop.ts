@@ -63,7 +63,7 @@ export class GameLoop {
       world: applied.world,
       actionPlayed: true,
       hand: state.hand.filter(card => card.id !== heldAction.id),
-      discardedActionIds: [...state.discardedActionIds, heldAction.id],
+      discardedActionIds: [...new Set([...state.discardedActionIds, heldAction.id])],
       events: [...state.events, { ...outcome.event, id: eventId, round: state.round.number, sourceActionId: heldAction.id, facts: applied.facts }],
       mediaNarratives: narrative ? [...state.mediaNarratives, narrative] : state.mediaNarratives,
     });
@@ -106,7 +106,10 @@ export class GameLoop {
       const world = stepWorld(state.world);
       const worldEvents: GameEvent[] = world.log
         .filter((entry): entry is Extract<typeof entry, { kind: 'shock' | 'decision' }> => entry.round === nextRound.number && (entry.kind === 'shock' || entry.kind === 'decision'))
-        .map(entry => ({ id: entry.id, round: nextRound.number, title: entry.title, description: entry.description, type: 'crisis' as const }));
+        .map(entry => ({
+          id: entry.id, round: nextRound.number, title: entry.title, description: entry.description,
+          type: entry.kind === 'decision' && entry.tone === 'positive' ? 'opportunity' as const : entry.kind === 'decision' && entry.tone === 'neutral' ? 'neutral' as const : 'crisis' as const,
+        }));
       next = syncProjections({ ...next, world, events: [...next.events, ...worldEvents] });
     }
     next = {

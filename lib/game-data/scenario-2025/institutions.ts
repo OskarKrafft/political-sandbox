@@ -1,6 +1,7 @@
 import type {
   CostEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect,
 } from '@/lib/types/world';
+import { AMENDMENT_OVERRIDES, DEFAULT_AMENDMENT } from './parliament';
 
 /*
  * Institutions of the 2025 scenario: the rules and programmes the player and
@@ -290,6 +291,8 @@ export function scenarioInstitutions(): Institution[] {
       parameterDefinitions: spec.parameters, implementationLag: spec.lag,
       positionEffects: spec.positions ?? [], problemEffects: spec.problems ?? [], costs: spec.costs ?? [],
       history: [], provenance: 'scenario',
+      amendment: AMENDMENT_OVERRIDES[spec.id]?.procedure ?? DEFAULT_AMENDMENT[spec.legalLevel] ?? 'federal_law',
+      amendmentBasis: AMENDMENT_OVERRIDES[spec.id]?.basis,
     };
   });
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ActorAct, World } from '@/lib/types/world';
+import type { ActorAct, World, WorldChange } from '@/lib/types/world';
 import { SCENARIO_2025 } from '@/lib/game-data/scenario-2025';
-import { applyActs, checkInvariants, createWorld, replay, setAssumption, stepWorld, type ReplayEntry, type WorldStart } from './engine';
+import { applyActs, checkInvariants, createWorld, enactChanges, replay, setAssumption, stepWorld, type ReplayEntry, type WorldStart } from './engine';
 import { MechanicViolation, runMechanic, type MechanicDefinition } from './context';
 import { CORE_MECHANICS } from './mechanics';
 import { forecastAlternatives } from './forecast';
@@ -21,7 +21,8 @@ const START: WorldStart = {
 
 const world = (overrides: Partial<WorldStart> = {}): World => createWorld(SCENARIO_2025, { ...START, ...overrides });
 const steps = (start: World, count: number): World => Array.from({ length: count }).reduce<World>(current => stepWorld(current), start);
-const MINIMUM_WAGE: ActorAct[] = [{ kind: 'propose', changes: [{ kind: 'adjust_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', by: 2 }] }];
+const WAGE_CHANGE: WorldChange[] = [{ kind: 'adjust_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', by: 2 }];
+const MINIMUM_WAGE: ActorAct[] = [{ kind: 'propose', changes: WAGE_CHANGE }];
 
 describe('world creation and calibration', () => {
   it('reproduces the starting standing exactly', () => {
@@ -83,13 +84,15 @@ describe('effects emerge, they are never assigned (vision pillar 3)', () => {
       { kind: 'interact', target: 'CDU', interaction: 'public_conflict', size: 2 },
     ], { id: 'test', title: 'Test' });
     for (const id of derived) expect(acted.world.variables[id]).toBe(start.variables[id]);
-    expect(acted.world.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(14.82);
+    // A proposal is not a law: the rule stays until the procedure has passed it.
+    expect(acted.world.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(12.82);
+    expect(acted.world.proposals).toEqual([expect.objectContaining({ author: 'SPD', procedure: 'federal_law', status: 'pending' })]);
     expect(acted.world.actors.CDU.memory).toHaveLength(1);
-    expect(acted.facts.join(' ')).toContain('12,82 → 14,82');
+    expect(acted.facts.join(' ')).toContain('Vorschlag (Einspruchsgesetz): Gesetzlicher Mindestlohn: Mindestlohn 12,82 → 14,82');
   });
 
   it('turns a rule change into a policy shift at once and into problem relief over the implementation lag', () => {
-    const acted = applyActs(world(), 'SPD', MINIMUM_WAGE, { id: 'test', title: 'Test' }).world;
+    const acted = enactChanges(world(), WAGE_CHANGE, { id: 'test', title: 'Test' }).world;
     const month1 = stepWorld(acted);
     expect(month1.variables['policy.labour']).toBeCloseTo(0.55 + 0.04 * 2, 6);
     const lag = month1.institutions.minimum_wage.implementationLag;
@@ -112,7 +115,7 @@ describe('effects emerge, they are never assigned (vision pillar 3)', () => {
     const get = (w: World) => (id: string) => w.variables[id];
     const speech: ActorAct[] = [{ kind: 'communicate', issues: ['labour'], stance: 1, frame: 'profile', intensity: 'high', channel: 'press' }];
     const spoke = applyActs(start, 'SPD', speech, { id: 's', title: 's' }).world;
-    const governed = applyActs(spoke, 'SPD', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 20 }] }], { id: 'p', title: 'p' }).world;
+    const governed = enactChanges(spoke, [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 20 }], { id: 'p', title: 'p' }).world;
     const afterTalk = stepWorld(spoke);
     const afterDelivery = stepWorld(governed);
     const platform = start.actors.SPD.preferences.ideal.labour;
@@ -121,8 +124,8 @@ describe('effects emerge, they are never assigned (vision pillar 3)', () => {
   });
 
   it('makes contested assumptions change outcomes (litmus L8 groundwork)', () => {
-    const rentControl: ActorAct[] = [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'rent_regulation', parameter: 'strictness', value: 0.9 }] }];
-    const run = (option: string) => steps(applyActs(setAssumption(world(), 'rent_control_supply', option), 'SPD', rentControl, { id: 'r', title: 'r' }).world, 24).variables['problem.housing'];
+    const rentControl: WorldChange[] = [{ kind: 'set_parameter', institution: 'rent_regulation', parameter: 'strictness', value: 0.9 }];
+    const run = (option: string) => steps(enactChanges(setAssumption(world(), 'rent_control_supply', option), rentControl, { id: 'r', title: 'r' }).world, 24).variables['problem.housing'];
     expect(run('strong')).toBeGreaterThan(run('none'));
   });
 });
@@ -173,9 +176,9 @@ describe('long runs stay inside the world (testing strategy: invariants)', () =>
 describe('forecasts and explanations', () => {
   it('forecasts nothing for doing nothing and something for a real act', () => {
     const w = steps(world(), 3);
-    const [none, wage] = forecastAlternatives(w, 'SPD', [[], MINIMUM_WAGE]);
+    const [none, speech] = forecastAlternatives(w, 'SPD', [[], [{ kind: 'communicate', issues: ['labour'], stance: 'platform', frame: 'profile', intensity: 'high', channel: 'press' }]]);
     for (const item of none) expect(item.delta).toBeCloseTo(0, 9);
-    expect(wage.find(item => item.metric === 'poll.SPD')!.delta).not.toBeCloseTo(0, 3);
+    expect(speech.find(item => item.metric === 'poll.SPD')!.delta).not.toBeCloseTo(0, 3);
   });
 
   it('explains a change with drivers that add up to it', () => {

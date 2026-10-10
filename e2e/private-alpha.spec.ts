@@ -156,22 +156,27 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(government.world?.meta.seed).toBe(SEED);
   expect(government.world?.meta.round).toBe(2);
 
-  await test.step('Play a card: it changes a rule, the world computes the consequences', async () => {
+  await test.step('Play a card: it introduces a bill, the procedure decides, the world computes the consequences', async () => {
     await page.getByRole('button', { name: /Regierungsgeschäfte/ }).click();
     const card = page.getByRole('region', { name: 'Kartenhand' }).getByRole('button', { name: /Mindestlohn-Paket einbringen/ });
     await expect(card).toContainText('Beraterprognose');
+    await expect(card.getByRole('list', { name: 'Gesetzgebungsverfahren' })).toContainText('Einspruchsgesetz');
     await card.click();
     await expect(page.getByRole('heading', { name: 'SPD legt Mindestlohn-Paket vor' })).toBeVisible();
     await expect(page.getByRole('complementary')).toContainText('April 2025');
     await expect(page.getByRole('button', { name: /Mindestlohn-Paket einbringen/ })).toHaveCount(0);
     const afterAction = await savedGame(page);
     expect(afterAction.round.number).toBe(3);
-    expect(afterAction.world!.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(13.82);
-    expect(afterAction.world!.variables['policy.labour']).toBeGreaterThan(government.world!.variables['policy.labour']);
+    // A bill, not a decree: the coalition committee has decided its first stage, nothing is enacted yet.
+    const bill = afterAction.world!.proposals![0];
+    expect(bill).toMatchObject({ title: 'Gesetz zur Erhöhung des Mindestlohns', author: 'SPD', procedure: 'federal_law' });
+    expect(bill.record[0]).toMatchObject({ kind: 'coalition' });
+    expect(afterAction.world!.institutions.minimum_wage.parameters.hourlyEur).toBe(government.world!.institutions.minimum_wage.parameters.hourlyEur);
+    await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gesetz zur Erhöhung des Mindestlohns');
     expect(afterAction.discardedActionIds).toEqual(['gov-minimum-wage']);
     const played = afterAction.events.find(event => event.sourceActionId === 'gov-minimum-wage');
     expect(played).toMatchObject({ round: 2 });
-    expect(played?.facts?.join(' ')).toContain('Mindestlohn');
+    expect(played?.facts?.join(' ')).toContain('Vorschlag (Einspruchsgesetz): Gesetzlicher Mindestlohn: Mindestlohn 12,82 → 13,82 €/h');
     expect(afterAction.pollHistory).toHaveLength(3);
     expect(afterAction.pollHistory[2].results).toEqual(afterAction.polls);
     expect(afterAction.publicApproval).toBe(Math.round(afterAction.world!.variables['gov.approval']));
@@ -276,7 +281,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   await page.getByRole('button', { name: 'Regierungsarbeit beginnen' }).click();
   await expect(page.getByRole('region', { name: 'Ihre Ziele' })).toBeVisible();
 
-  await test.step('The contract unlocks a reform and a completed reform stays consumed', async () => {
+  await test.step('The contract unlocks a reform; an introduced reform stays in its procedure', async () => {
     await page.getByText(/Regierungsauftrag & Reformen/).click();
     // The default mandate leaves the Environment Ministry to the Union: the climate fund stays locked.
     await expect(page.getByRole('button', { name: 'Sozialer Klimafonds auf die Hand nehmen' })).toBeDisabled();
@@ -296,11 +301,11 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect((await savedGame(page)).campaign.pendingDilemma).toEqual(state.campaign.pendingDilemma);
   await page.screenshot({ path: testInfo.outputPath('dilemma.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'In Umsetzung' })).toContainText('Startchancen- und Bildungsprogramm');
+  await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Bildungschancen-Gesetz');
   const chosen = await savedGame(page);
   expect(chosen.world!.actors.jusos.memory.at(-1)).toMatchObject({ kind: 'consultation', from: 'SPD' });
   await page.reload();
-  await expect(page.getByRole('region', { name: 'In Umsetzung' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Bildungschancen-Gesetz');
   expect((await savedGame(page)).campaign).toEqual(chosen.campaign);
   expect((await savedGame(page)).world).toEqual(chosen.world);
 
@@ -339,6 +344,8 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect(ended.campaign.result!.goals[1].met).toBe(true);
   await expect(page.getByRole('region', { name: 'Bilanz Ihrer Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
   await expect(page.getByRole('region', { name: 'Veränderte Regeln' })).toContainText('Startchancen- und Bildungsprogramm');
+  await expect(page.getByRole('region', { name: 'Gesetzgebungsbilanz' })).toContainText('Bildungschancen-Gesetz');
+  expect(ended.world!.proposals!.filter(proposal => proposal.status === 'enacted').length).toBeGreaterThan(5);
   await expect(page.getByRole('button', { name: 'Nächste Runde' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();

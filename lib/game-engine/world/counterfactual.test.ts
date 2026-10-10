@@ -7,7 +7,7 @@ import { GameLoop } from '../GameLoop';
 import { getAvailableCards } from '../action-availability';
 import { governmentState } from '../test-helpers';
 import { setAssumption } from './engine';
-import { assumptionAlternatives, assumptionImpact, rebuildWorld } from './counterfactual';
+import { assumptionAlternatives, assumptionImpact, canReplay, rebuildWorld } from './counterfactual';
 
 const loop = new GameLoop();
 
@@ -72,5 +72,11 @@ describe('replay from the log', () => {
     const { start: _start, ...meta } = world.meta;
     void _start;
     expect(rebuildWorld({ ...world, meta }, SCENARIO_2025)).toBeNull();
+    // A save from before the legislative process enacted changes at once: it cannot be replayed through procedures.
+    const { procedures: _procedures, ...legacy } = world;
+    void _procedures;
+    expect(canReplay(legacy, SCENARIO_2025)).toBe(false);
+    expect(rebuildWorld(legacy, SCENARIO_2025)).toBeNull();
+    expect(canReplay(world, SCENARIO_2025)).toBe(true);
   });
 });

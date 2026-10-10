@@ -8,8 +8,11 @@ import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { CampaignPanel } from './CampaignPanel';
 import { CampaignSummary } from '../pages/CampaignSummary';
 import { setGoals } from '@/lib/game-engine/goals';
+import type { GameState } from '@/lib/types/game-state';
 
 const loop = new GameLoop();
+/** One month with no decision pending (dilemmas are tested separately). */
+const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
 
 describe('campaign decisions and review', () => {
   it('shows what each choice does and the adviser forecast, and submits the exact pending choice', () => {
@@ -34,20 +37,39 @@ describe('campaign decisions and review', () => {
     expect(within(block).getByText('Öffentlicher Konflikt gegenüber CDU/CSU')).toBeInTheDocument();
   });
 
-  it('draws an unlocked reform, explains a locked one and shows rules still being implemented', () => {
+  it('draws an unlocked reform, explains a locked one and follows a reform from bill to implementation', () => {
     const base = governmentState(4);
     const coalition = { ...base.coalition!, ministryAllocation: { ...base.coalition!.ministryAllocation, Wohnen: 'CDU' as const } };
     const reform = ACTION_DECKS.government.find(card => card.id === 'reform-education')!;
-    const reformed = loop.advanceRound(loop.resolveAction({ ...base, coalition, hand: [reform] }, reform));
+    const introduced = month(loop.resolveAction({ ...base, coalition, hand: [reform] }, reform));
     const draw = vi.fn();
-    renderWithI18n(<CampaignPanel state={{ ...reformed, campaign: { ...reformed.campaign, pendingDilemma: null } }} onChoose={vi.fn()} onDrawReform={draw} />);
+    const { unmount } = renderWithI18n(<CampaignPanel state={introduced} onChoose={vi.fn()} onDrawReform={draw} />);
     fireEvent.click(screen.getByText(/Regierungsauftrag & Reformen/));
+    expect(screen.getByRole('heading', { name: 'Bildungschancen-Gesetz' }).parentElement).toHaveTextContent('Im Gesetzgebungsverfahren');
+    expect(screen.queryByRole('button', { name: 'Bildungschancen-Gesetz auf die Hand nehmen' })).toBeNull();
     const finance = screen.getByRole('button', { name: 'Steuergerechtigkeitsreform auf die Hand nehmen' });
     expect(finance).toBeEnabled();
     fireEvent.click(finance);
     expect(draw).toHaveBeenCalledWith('reform-fair-tax');
     expect(screen.getByRole('button', { name: 'Gemeinnütziger Wohnungsbau auf die Hand nehmen' })).toBeDisabled();
+    // Nothing is implemented until the bill has passed its procedure.
+    expect(screen.queryByRole('region', { name: 'In Umsetzung' })).toBeNull();
+    unmount();
+
+    let state = introduced;
+    for (let step = 0; step < 4; step++) state = month(state);
+    expect(state.world!.proposals![0]).toMatchObject({ title: 'Bildungschancen-Gesetz', status: 'enacted' });
+    renderWithI18n(<CampaignPanel state={state} onChoose={vi.fn()} onDrawReform={draw} />);
+    expect(screen.getByText(/Regierungsauftrag & Reformen/)).toHaveTextContent('1/5 beschlossen');
     expect(screen.getByRole('region', { name: 'In Umsetzung' })).toHaveTextContent('Startchancen- und Bildungsprogramm');
+  });
+
+  it('previews the procedure a choice would start and how it would fare today', () => {
+    const state = governmentState(6);
+    state.campaign.pendingDilemma = { instanceId: 'initiative:cdu-migration:6', dilemmaId: 'initiative:cdu-migration', round: 6 };
+    renderWithI18n(<CampaignPanel state={state} onChoose={vi.fn()} onDrawReform={vi.fn()} />);
+    const agree = screen.getAllByRole('button', { name: /^Wählen: / })[0];
+    expect(within(agree).getByText(/^(Einspruchsgesetz|Zustimmungsgesetz): (heute mehrheitsfähig|scheitert nach heutigem Stand)/)).toBeInTheDocument();
   });
 
   it.each(['coalition_collapse', 'party_revolt', 'election'] as const)('shows a concrete %s ending and offers a restart', reason => {
@@ -63,24 +85,32 @@ describe('campaign decisions and review', () => {
     expect(restart).toHaveBeenCalledOnce();
   });
 
-  it('shows the balance of the player\'s goals with reforms, changed rules and the decision history', () => {
-    const state = governmentState(4);
+  it('shows the balance of the player\'s goals with laws passed and failed, changed rules and the decision history', () => {
+    let state = governmentState(4);
     state.world = setGoals(state.world!, [
       { text: 'Vermögensteuer einführen', summary: 'Vermögensteuer mindestens 1 %', conditions: [{ measure: { kind: 'parameter', institution: 'wealth_tax', parameter: 'ratePct' }, op: '>=', target: 1 }] },
-      { text: 'SPD über 45 %', summary: 'SPD mindestens 45 %', conditions: [{ measure: { kind: 'variable', variable: 'poll.SPD' }, op: '>=', target: 45 }] },
+      { text: 'Mehr Geld für Schulen', summary: 'Bildungsprogramm mindestens 3 Mrd. €', conditions: [{ measure: { kind: 'parameter', institution: 'education_programme', parameter: 'bnPerYear' }, op: '>=', target: 3 }] },
     ], 4);
-    const reform = ACTION_DECKS.government.find(card => card.id === 'reform-fair-tax')!;
-    const resolved = loop.resolveAction({ ...state, hand: [reform] }, reform);
-    resolved.campaign.decisions.push({ instanceId: 'test:4', dilemmaId: 'tax', choiceId: 'wealth', round: 4, title: 'Verteilungskonflikt', choiceTitle: 'Beiträge großer Vermögen' });
-    const final = { ...resolved, round: roundDate(56) };
+    const education = ACTION_DECKS.government.find(card => card.id === 'reform-education')!;
+    const fairTax = ACTION_DECKS.government.find(card => card.id === 'reform-fair-tax')!;
+    state = month(loop.resolveAction({ ...state, hand: [education] }, education));
+    state = month(loop.resolveAction({ ...state, hand: [fairTax] }, fairTax));
+    for (let step = 0; step < 5; step++) state = month(state);
+    state.campaign.decisions.push({ instanceId: 'test:4', dilemmaId: 'tax', choiceId: 'wealth', round: 4, title: 'Verteilungskonflikt', choiceTitle: 'Beiträge großer Vermögen' });
+    const bills = state.world!.proposals!;
+    expect(bills.map(bill => [bill.title, bill.status])).toEqual([['Bildungschancen-Gesetz', 'enacted'], ['Steuergerechtigkeitsreform', 'failed']]);
+    const final = { ...state, round: roundDate(56) };
     renderWithI18n(<CampaignSummary state={concludeCampaign(final)} onRestart={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
     expect(screen.getByText(/1 von 2 Zielen erreicht/)).toBeInTheDocument();
     const balance = screen.getByRole('region', { name: 'Bilanz Ihrer Ziele' });
-    expect(within(balance).getByRole('listitem', { name: 'Ziel: Vermögensteuer einführen' })).toHaveTextContent('erreicht');
-    expect(within(balance).getByRole('listitem', { name: 'Ziel: SPD über 45 %' })).toHaveTextContent('verfehlt');
-    expect(screen.getByText('Steuergerechtigkeitsreform')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).toHaveTextContent('Vermögensteuer');
+    expect(within(balance).getByRole('listitem', { name: 'Ziel: Mehr Geld für Schulen' })).toHaveTextContent('erreicht');
+    expect(within(balance).getByRole('listitem', { name: 'Ziel: Vermögensteuer einführen' })).toHaveTextContent('verfehlt');
+    const laws = screen.getByRole('region', { name: 'Gesetzgebungsbilanz' });
+    expect(laws).toHaveTextContent('1 Gesetz beschlossen · 1 gescheitert');
+    expect(laws).toHaveTextContent(/Steuergerechtigkeitsreform.*im Koalitionsausschuss/);
+    expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).toHaveTextContent('Startchancen- und Bildungsprogramm');
+    expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).not.toHaveTextContent('Vermögensteuer');
     fireEvent.click(screen.getByText('Ihr Entscheidungsweg'));
     expect(screen.getByText('Beiträge großer Vermögen')).toBeInTheDocument();
   });

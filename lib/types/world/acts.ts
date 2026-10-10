@@ -13,7 +13,12 @@ export type Intensity = 'low' | 'medium' | 'high';
 export type StanceSpec = number | 'platform' | 'policy';
 
 export type ActorAct =
-  | { kind: 'propose'; changes: WorldChange[] }
+  /**
+   * Introduces a proposal; it is enacted only if it survives its procedure.
+   * `author` names another actor whose initiative the acting actor backs
+   * (both count as having agreed in the coalition).
+   */
+  | { kind: 'propose'; changes: WorldChange[]; author?: ActorId; title?: string }
   | {
     kind: 'communicate';
     /** Issues the message is about; 'best_record' picks the issue where the government moved most towards the actor. */

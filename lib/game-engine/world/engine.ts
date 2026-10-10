@@ -6,13 +6,15 @@
 
 import type { Party } from '@/lib/types/enums';
 import type {
-  Actor, ActorAct, Assumption, InstitutionChange, IssueDefinition, LogEntry, MemoryEntry, Narrative,
-  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation,
+  Actor, ActorAct, Assumption, IssueDefinition, LogEntry, MemoryEntry, Narrative,
+  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
 import { CORE_MECHANICS } from './mechanics';
+import { applyChange } from './changes';
+import { changeImpact, procedureFor, type ChangeImpact } from './legislation';
 import {
   actorsOfKind, approvalGroups, definitionFor, issueIds, outletTone, partyIds, partyUtilityGroups, perceivedStance,
   segmentExposure, segmentSalience, sumValues, wingsOf, type Getter,
@@ -30,6 +32,10 @@ export interface ScenarioDefinition {
   institutions(): Institution[];
   assumptions(): Assumption[];
   shocks: ShockTemplate[];
+  /** How decisions are made (data model 2.4). */
+  procedures: Procedure[];
+  /** Bundestag seats per party at the start. */
+  seats: Record<Party, number>;
 }
 
 export type { WorldStart };
@@ -82,6 +88,8 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     institutions: Object.fromEntries(scenario.institutions().map(institution => [institution.id, institution])),
     assumptions: Object.fromEntries(scenario.assumptions().map(assumption => [assumption.id, assumption])),
     narratives: [], shocks: scenario.shocks, log: [], trace: [], history: {}, termCache: {},
+    procedures: Object.fromEntries(scenario.procedures.map(procedure => [procedure.id, procedure])),
+    proposals: [],
   };
   const issues = issueIds(world);
   const parties = partyIds(world);
@@ -89,6 +97,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   const wings = wingsOf(world, player);
 
   family(world, 'months.inOffice', 'Monate im Amt', 'Monate', 0, 600, 'derived', 'clock');
+  family(world, 'seats.*', 'Sitze im Bundestag', 'Sitze', 0, 1000, 'state');
   family(world, 'fiscal.programmeCosts', 'Zusätzliche Programmkosten', 'Mrd. €/Jahr', -500, 500, 'derived', 'problems');
   family(world, 'policy.*', 'Regierungskurs', 'Position 0–1', 0, 1, 'derived', 'policy');
   family(world, 'problem.*', 'Problemdruck', 'Index 0–1', 0, 1, 'state', 'problems');
@@ -112,6 +121,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   family(world, 'calibration.*', 'Kalibrierungskonstante', 'Logit', -50, 50, 'calibration');
 
   define(world, 'months.inOffice', 0);
+  for (const party of partyIds(world)) define(world, `seats.${party}`, scenario.seats[party] ?? 0);
   define(world, 'fiscal.programmeCosts', 0);
   for (const issue of issues) {
     define(world, `policy.${issue}`, scenario.basePolicy[issue]);
@@ -276,7 +286,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
   const facts: string[] = [];
   for (const act of acts) {
     if (act.kind === 'propose') {
-      for (const change of act.changes) facts.push(...applyChange(next, change, logId));
+      facts.push(...introduceProposal(next, (act.author ?? actor) as Party, act.changes, act.title ?? source.title, logId, act.author ? [actor] : []));
     } else if (act.kind === 'communicate') {
       const issues = resolveIssues(next, actor, act.issues);
       const weight = MODEL.profileShift[act.intensity];
@@ -333,19 +343,42 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
   return { world: next, facts, logId };
 }
 
-function applyChange(world: World, change: WorldChange, logId: string): string[] {
-  const institution = world.institutions[change.institution];
-  const definition = institution?.parameterDefinitions[change.parameter];
-  if (!institution || !definition) throw new Error(`Unknown parameter ${change.institution}.${change.parameter}`);
-  const from = institution.parameters[change.parameter];
-  const raw = change.kind === 'set_parameter' ? change.value : from + change.by;
-  const to = clamp(raw, definition.min, definition.max);
-  if (Math.abs(to - from) < 1e-9) return [`${institution.label}: ${definition.label} bleibt bei ${format(from)} ${definition.unit}`];
-  institution.parameters[change.parameter] = to;
-  institution.ramps[change.parameter] = { from: institution.effective[change.parameter], to, startRound: world.meta.round };
-  const record: InstitutionChange = { round: world.meta.round, parameter: change.parameter, from, to, sourceLogId: logId };
-  institution.history.push(record);
-  return [`${institution.label}: ${definition.label} ${format(from)} → ${format(to)} ${definition.unit}`];
+/**
+ * A proposal enters its procedure; nothing changes until it is enacted.
+ * Worlds from before the legislative process (no procedures) enact directly.
+ */
+function introduceProposal(world: World, author: Party, changes: WorldChange[], title: string, logId: string, agreedBy: Party[]): string[] {
+  const impact = changeImpact(world, changes);
+  const moving = impact.parameters.filter(change => Math.abs(change.to - change.from) > 1e-9);
+  const describe = (change: ChangeImpact['parameters'][number]) => {
+    const institution = world.institutions[change.institution];
+    const definition = institution.parameterDefinitions[change.parameter];
+    return `${institution.label}: ${definition.label} ${format(change.from)} → ${format(change.to)} ${definition.unit}`;
+  };
+  if (!moving.length) return changes.flatMap(change => applyChange(world, change, logId));
+  const procedure = procedureFor(world, changes);
+  if (!procedure) return changes.flatMap(change => applyChange(world, change, logId));
+  const round = world.meta.round;
+  const proposals = world.proposals ?? [];
+  world.proposals = [...proposals, {
+    id: `proposal:${round}:${proposals.length}`, title, author, changes: structuredClone(changes), procedure: procedure.id,
+    stage: 0, stageStartedRound: round, status: 'pending', createdRound: round, sourceLogId: logId,
+    agreedBy: [...new Set([author, ...agreedBy])], record: [],
+  }];
+  return moving.map(change => `Vorschlag (${procedure.label}): ${describe(change)}`);
+}
+
+/**
+ * Enacts changes without a procedure: for seeding a scenario with historical
+ * facts and for testing mechanics in isolation. Play never uses it; there,
+ * changes enter the world only through proposals that pass their procedure.
+ */
+export function enactChanges(world: World, changes: WorldChange[], source: { id: string; title: string }): { world: World; facts: string[] } {
+  const next = structuredClone(world);
+  const logId = `enacted:${source.id}:${next.meta.round}:${next.log.length}`;
+  const facts = changes.flatMap(change => applyChange(next, change, logId));
+  next.log.push({ id: logId, round: next.meta.round, kind: 'decision', actor: next.meta.player, title: source.title, description: facts.join('; '), tone: 'neutral' });
+  return { world: next, facts };
 }
 
 /** Records an actor's decision that is not itself an act (e.g., leaving the coalition). */

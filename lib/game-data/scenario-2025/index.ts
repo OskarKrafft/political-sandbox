@@ -7,6 +7,7 @@ import { NEGOTIATION_2025, OFFICES } from './negotiation';
 import { COMPETENCE, partyActors } from './parties';
 import { SHOCKS } from './shocks';
 import { outletActors, segmentActors, wingActors } from './society';
+import { BUNDESTAG_SEATS_2025, landActors, PROCEDURES_2025 } from './parliament';
 
 /** Germany after the February 2025 Bundestag election, played as the SPD. */
 export const SCENARIO_2025: ScenarioDefinition = {
@@ -16,10 +17,12 @@ export const SCENARIO_2025: ScenarioDefinition = {
   basePolicy: BASE_POLICY,
   initialProblems: INITIAL_PROBLEMS,
   competence: COMPETENCE,
-  actors: () => [...partyActors(), ...segmentActors(), ...wingActors(), ...outletActors()],
+  actors: () => [...partyActors(), ...segmentActors(), ...wingActors(), ...outletActors(), ...landActors()],
   institutions: scenarioInstitutions,
   assumptions: scenarioAssumptions,
   shocks: SHOCKS,
+  procedures: PROCEDURES_2025,
+  seats: BUNDESTAG_SEATS_2025,
 };
 
 /** Coalition talks between the CDU/CSU and the SPD, on the same actors the world uses. */

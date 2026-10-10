@@ -5,7 +5,7 @@
 import type { Party } from '../enums';
 import type { ActorId, IssueId } from './core';
 
-export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet';
+export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government';
 
 export type InteractionKind =
   | 'concession'
@@ -62,5 +62,7 @@ export interface Actor {
   /** Wings: response to their own leadership's interactions with the coalition partner. */
   observedReactions?: Partial<Record<InteractionKind, number>>;
   redLines?: RedLine[];
+  /** Länder governments: the parties in government (they decide the Land's Bundesrat votes). */
+  government?: Party[];
   memory: MemoryEntry[];
 }

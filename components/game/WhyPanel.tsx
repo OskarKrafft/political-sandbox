@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { World } from '@/lib/types/world';
 import { latestExplanation } from '@/lib/game-engine/world/explain';
-import { assumptionAlternatives, assumptionImpact, type AssumptionImpact } from '@/lib/game-engine/world/counterfactual';
+import { assumptionAlternatives, assumptionImpact, canReplay, type AssumptionImpact } from '@/lib/game-engine/world/counterfactual';
 import { SCENARIOS } from '@/lib/game-data/scenarios';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -42,11 +42,11 @@ export function WhyPanel({ world }: { world: World }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const scenario = SCENARIOS[world.meta.scenarioId];
-  const replayable = !!scenario && !!world.meta.start;
+  const replayable = canReplay(world, scenario);
   const current = run?.key === worldKey ? run : null;
 
   const startRun = () => {
-    if (!scenario) return;
+    if (!replayable) return;
     if (timer.current) clearTimeout(timer.current);
     const alternatives = assumptionAlternatives(world);
     const metricIds = metrics.map(metric => metric.id);

@@ -10,6 +10,7 @@ import type { Actor } from './actors';
 import type { Institution } from './institutions';
 import type { ActorAct } from './acts';
 import type { Goal } from './goals';
+import type { Procedure, Proposal } from './procedures';
 
 export type IssueId = string;
 export type ActorId = string;
@@ -146,6 +147,8 @@ export type LogEntry =
     actor: ActorId;
     title: string;
     description: string;
+    /** How the decision reads for the player; absent = a crisis. */
+    tone?: 'positive' | 'negative' | 'neutral';
   }
   | {
     /** The player changed a contested assumption (an input, replayed like an act). */
@@ -226,4 +229,8 @@ export interface World {
   termCache: TermCache;
   /** The player's own goals (Section 2.8 of the data model); undefined until the player has set them. */
   goals?: Goal[];
+  /** How decisions are made (Section 2.4); absent in saves from before the legislative process. */
+  procedures?: Record<string, Procedure>;
+  /** Changes on their way through a procedure, and the ones already decided (Section 3). */
+  proposals?: Proposal[];
 }

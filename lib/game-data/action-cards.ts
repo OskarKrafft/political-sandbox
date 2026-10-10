@@ -18,16 +18,16 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Mindestlohn-Paket einbringen',
       category: 'legislative',
       policyField: 'arbeits_sozialpolitik',
-      description: 'Die SPD setzt eine Anhebung des Mindestlohns durch und wirbt offensiv dafür.',
+      description: 'Die SPD bringt eine Anhebung des Mindestlohns ein und wirbt offensiv dafür.',
       preview: ['Mindestlohn +1 €/h', 'Botschaft: Arbeit & Löhne'],
       execution: {
         kind: 'immediate',
         outcome: {
           acts: [
-            { kind: 'propose', changes: [{ kind: 'adjust_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', by: 1 }] },
+            { kind: 'propose', title: 'Gesetz zur Erhöhung des Mindestlohns', changes: [{ kind: 'adjust_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', by: 1 }] },
             { kind: 'communicate', issues: ['labour'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
           ],
-          event: { title: 'SPD legt Mindestlohn-Paket vor', description: 'Die Lohnuntergrenze steigt. Wie Beschäftigte, Betriebe und der Koalitionspartner reagieren, zeigt sich in den kommenden Monaten.', type: 'opportunity', policyField: 'arbeits_sozialpolitik' },
+          event: { title: 'SPD legt Mindestlohn-Paket vor', description: 'Die SPD will die Lohnuntergrenze anheben. Erst muss die Union im Koalitionsausschuss zustimmen, dann Bundestag und Bundesrat.', type: 'opportunity', policyField: 'arbeits_sozialpolitik' },
         },
       },
     },
@@ -42,10 +42,10 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
         kind: 'immediate',
         outcome: {
           acts: [
-            { kind: 'propose', changes: [{ kind: 'adjust_parameter', institution: 'infrastructure_fund', parameter: 'bnPerYear', by: 15 }] },
+            { kind: 'propose', title: 'Infrastruktur-Investitionsgesetz', changes: [{ kind: 'adjust_parameter', institution: 'infrastructure_fund', parameter: 'bnPerYear', by: 15 }] },
             { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 2, issue: 'infrastructure' },
           ],
-          event: { title: 'Koalition einigt sich auf Infrastruktur-Paket', description: 'Zusätzliche Investitionen fließen erst mit Verzögerung in Baustellen; die Finanzierung belastet künftige Haushalte.', type: 'opportunity', policyField: 'verkehr_infrastruktur' },
+          event: { title: 'SPD wirbt für ein gemeinsames Infrastruktur-Paket', description: 'Zieht die Union mit, fließen zusätzliche Investitionen nach dem Beschluss mit Verzögerung in Baustellen; die Finanzierung belastet künftige Haushalte.', type: 'opportunity', policyField: 'verkehr_infrastruktur' },
         },
       },
     },

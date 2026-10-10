@@ -8,7 +8,8 @@ import type { Party } from '@/lib/types/enums';
 import type { ActorAct, World } from '@/lib/types/world';
 import { applyActs, forkForForecast, stepWorld } from './engine';
 
-export const FORECAST_ROUNDS = 3;
+/** Long enough for a federal law to pass its procedure (about five months) and start to work. */
+export const FORECAST_ROUNDS = 6;
 
 export interface ForecastItem {
   metric: string;

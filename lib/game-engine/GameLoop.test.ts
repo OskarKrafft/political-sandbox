@@ -35,21 +35,43 @@ describe('GameLoop', () => {
     expect(next.world!.meta.round).toBe(3);
   });
 
-  it('plays a card as facts in the world; metrics move only when the month runs', () => {
+  it('plays a card as a bill; nothing changes until coalition, Bundestag and Bundesrat have passed it', () => {
     const state = governmentState(2);
-    const action = ACTION_DECKS.government[0];
+    const action = ACTION_DECKS.government.find(card => card.id === 'gov-infrastructure-compromise')!;
     const resolved = gameLoop.resolveAction({ ...state, hand: [action] }, action);
-    expect(resolved.world!.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(13.82);
+    expect(resolved.world!.institutions.infrastructure_fund.parameters.bnPerYear).toBe(0);
+    expect(resolved.world!.proposals).toEqual([expect.objectContaining({ author: 'SPD', procedure: 'federal_law', status: 'pending', stage: 0 })]);
     expect(resolved.publicApproval).toBe(state.publicApproval);
     expect(resolved.polls).toEqual(state.polls);
     expect(resolved.actionPlayed).toBe(true);
     expect(resolved.hand).toHaveLength(0);
     expect(resolved.discardedActionIds).toContain(action.id);
     expect(resolved.events.at(-1)).toMatchObject({ sourceActionId: action.id, round: 2 });
-    expect(resolved.events.at(-1)!.facts!.join(' ')).toContain('Mindestlohn');
-    const month = gameLoop.advanceRound(resolved);
-    expect(month.world!.variables['policy.labour']).toBeGreaterThan(state.world!.variables['policy.labour']);
+    expect(resolved.events.at(-1)!.facts!.join(' ')).toContain('Vorschlag (Einspruchsgesetz): Sondervermögen Infrastruktur');
+    let month = resolved;
+    for (let step = 0; step < 5; step++) month = gameLoop.advanceRound({ ...month, campaign: { ...month.campaign, pendingDilemma: null } });
+    const proposal = month.world!.proposals![0];
+    expect(proposal.record.map(record => [record.kind, record.passed])).toEqual([['coalition', true], ['cabinet', true], ['bundestag', true], ['bundesrat', true]]);
+    expect(proposal.status).toBe('enacted');
+    expect(month.world!.institutions.infrastructure_fund.parameters.bnPerYear).toBe(15);
+    expect(month.world!.variables['policy.infrastructure']).toBeGreaterThan(state.world!.variables['policy.infrastructure']);
+    expect(month.events.find(event => event.title.startsWith('Beschlossen:'))).toMatchObject({ type: 'opportunity' });
     expect(month).toEqual(syncProjections(month));
+  });
+
+  it('lets the partner block a bill in the coalition committee, which leaves a dispute behind', () => {
+    const state = governmentState(2);
+    // In this coalition the Union leads economic, labour and fiscal policy.
+    state.world = { ...state.world!, meta: { ...state.world!.meta, agreement: { ...state.world!.meta.agreement, wirtschaft_arbeit_finanzen: { level: 'high', owningParty: 'CDU' } } } };
+    const action = ACTION_DECKS.government.find(card => card.id === 'gov-minimum-wage')!;
+    const month = gameLoop.advanceRound(gameLoop.resolveAction({ ...state, hand: [action] }, action));
+    const proposal = month.world!.proposals![0];
+    expect(proposal.status).toBe('failed');
+    expect(proposal.record[0]).toMatchObject({ kind: 'coalition', passed: false });
+    expect(proposal.record[0].note).toContain('CDU/CSU blockiert');
+    expect(month.world!.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(12.82);
+    expect(month.world!.actors.CDU.memory.at(-1)).toMatchObject({ kind: 'public_conflict', from: 'SPD' });
+    expect(month.events.find(event => event.title.startsWith('Gescheitert'))).toMatchObject({ type: 'crisis' });
   });
 
   it('does not resolve a second action in the same round', () => {

@@ -33,9 +33,18 @@ export interface RebuildOptions {
  * Rebuilds the world from its start by replaying the logged inputs month by
  * month. Returns null for worlds that do not know their start (old saves).
  */
+/**
+ * Whether a world can be replayed under the scenario's current rules: it needs
+ * its starting conditions, and a save from before the legislative process
+ * (changes enacted at once) would not replay faithfully through procedures.
+ */
+export function canReplay(world: World, scenario: ScenarioDefinition | undefined): scenario is ScenarioDefinition {
+  return !!scenario && !!world.meta.start && scenario.id === world.meta.scenarioId && !!world.procedures === !!scenario.procedures?.length;
+}
+
 export function rebuildWorld(world: World, scenario: ScenarioDefinition, options: RebuildOptions = {}): World | null {
   const start = world.meta.start;
-  if (!start || scenario.id !== world.meta.scenarioId) return null;
+  if (!start || !canReplay(world, scenario)) return null;
   const fixed = options.fixAssumption;
   let current = createWorld(scenario, start);
   if (fixed) {

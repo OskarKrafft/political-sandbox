@@ -1,0 +1,95 @@
+/**
+ * Procedures and proposals (data model, Sections 2.4 and 3).
+ *
+ * A proposal is how a change enters the world: it names the structural
+ * changes it would make and moves through the procedure that the changed
+ * institutions require. At every stage actors decide by their own motives
+ * and the procedure's rule; the proposal is enacted only if it survives
+ * every stage. Nothing here decides an outcome by fiat.
+ */
+
+import type { ActorId } from './core';
+import type { WorldChange } from './institutions';
+
+export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference';
+
+export type DecisionRule =
+  /** Every governing party consents (coalition committee). */
+  | 'unanimity'
+  /** Passes once the stage before it passed (cabinet decision on an agreed draft). */
+  | 'formal'
+  /** More yes than no votes. */
+  | 'majority_cast'
+  /** More than half of all members. */
+  | 'absolute_majority'
+  /** Two thirds of all members. */
+  | 'two_thirds_members'
+  /** The Bundesrat may object with an absolute majority; the Bundestag overrides with an absolute majority of its members. */
+  | 'objection'
+  /** An absolute majority of all votes in favour. */
+  | 'consent'
+  /** Two thirds of all votes in favour. */
+  | 'two_thirds_votes';
+
+export interface ProcedureStage {
+  kind: StageKind;
+  label: string;
+  rule: DecisionRule;
+  /** Typical duration in months. */
+  months: number;
+}
+
+/** A procedure is an institution too: it can itself be changed (later milestones). */
+export interface Procedure {
+  id: string;
+  label: string;
+  legalBasis: string;
+  stages: ProcedureStage[];
+}
+
+export type Vote = 'yes' | 'no' | 'abstain';
+
+export interface ActorVote {
+  vote: Vote;
+  /** Seats or Bundesrat votes. */
+  weight: number;
+  /** Why the actor voted this way, in plain language. */
+  reason: string;
+}
+
+export interface StageRecord {
+  stage: number;
+  kind: StageKind;
+  round: number;
+  passed: boolean;
+  /** One line on the result. */
+  note: string;
+  votes?: {
+    byActor: Record<ActorId, ActorVote>;
+    yes: number;
+    no: number;
+    abstain: number;
+    /** Votes needed under the stage's rule. */
+    required: number;
+    /** All members or votes of the body. */
+    total: number;
+  };
+}
+
+export interface Proposal {
+  id: string;
+  title: string;
+  author: ActorId;
+  changes: WorldChange[];
+  procedure: string;
+  /** Index of the current stage. */
+  stage: number;
+  stageStartedRound: number;
+  status: 'pending' | 'enacted' | 'failed';
+  createdRound: number;
+  /** The logged act that introduced the proposal. */
+  sourceLogId: string;
+  /** Governing parties that consented when it was introduced (e.g. the player agreeing to a partner initiative). */
+  agreedBy: ActorId[];
+  record: StageRecord[];
+}

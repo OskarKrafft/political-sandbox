@@ -5,10 +5,20 @@ import { REFORM_CARDS } from '@/lib/game-data/reforms';
 import { Button } from '@/components/ui/button';
 import { EventFeed } from '@/components/game/EventFeed';
 import { GoalsProgress } from '@/components/game/GoalsProgress';
+import { reformStatus } from '@/lib/game-engine/action-availability';
+import { decidedRound, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { roundDate } from '@/lib/game-engine/Campaign';
 
 export function CampaignSummary({ state, onRestart }: { state: GameState; onRestart: () => void }) {
   const result = state.campaign.result!;
-  const reforms = REFORM_CARDS.filter(card => state.discardedActionIds.includes(card.id));
+  const reforms = REFORM_CARDS.filter(card => reformStatus(state, card) === 'enacted');
+  const world = state.world;
+  const bills = [...(world?.proposals ?? [])].sort((a, b) => decidedRound(a) - decidedRound(b));
+  const enactedBills = bills.filter(bill => bill.status === 'enacted');
+  const failedBills = bills.filter(bill => bill.status === 'failed');
+  const openBills = bills.filter(bill => bill.status === 'pending');
+  const month = (round: number) => { const date = roundDate(round); return `${date.month.toString().padStart(2, '0')}/${date.year}`; };
+  const authorName = (author: string) => world?.actors[author]?.displayName ?? author;
   const format = (value: number) => (Math.round(value * 100) / 100).toLocaleString('de-DE');
   const changes = state.world ? Object.values(state.world.institutions).flatMap(institution =>
     Object.keys(institution.parameters)
@@ -43,8 +53,20 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
       <div className="space-y-3">{(Object.entries(result.voteShares) as [Party, number][]).sort((a, b) => b[1] - a[1]).map(([party, share]) => <div key={party} className="grid grid-cols-[160px_1fr_65px] items-center gap-3 text-sm"><span>{partyDisplayName(party)}</span><div className="h-3 rounded-full bg-muted overflow-hidden"><div className="h-full" style={{ width: `${share}%`, backgroundColor: PARTY_COLORS[party] ?? '#888' }} /></div><strong className="text-right">{share.toLocaleString('de-DE')} %</strong></div>)}</div>
     </section>
     <section className="glass-card rounded-xl p-6"><h2 className="font-display text-xl font-semibold">Was Sie verändert haben</h2><p className="text-muted-foreground text-sm mt-2">{state.campaign.decisions.length} politische Entscheidungen · {state.events.filter(event => event.sourceActionId).length} gespielte Aktionen · {reforms.length} {reforms.length === 1 ? 'Reform' : 'Reformen'}</p>
-      {reforms.length ? <ul className="list-disc pl-5 mt-4 space-y-2">{reforms.map(card => <li key={card.id}>{card.name}</li>)}</ul> : <p className="text-sm text-muted-foreground mt-4">Keine der fünf großen Reformen wurde umgesetzt.</p>}
+      {reforms.length ? <ul className="list-disc pl-5 mt-4 space-y-2">{reforms.map(card => <li key={card.id}>{card.name}</li>)}</ul> : <p className="text-sm text-muted-foreground mt-4">Keine der fünf großen Reformen wurde beschlossen.</p>}
     </section>
+    {world && bills.length > 0 && <section className="glass-card rounded-xl p-6" aria-label="Gesetzgebungsbilanz">
+      <h2 className="font-display text-xl font-semibold">Gesetzgebung</h2>
+      <p className="text-sm text-muted-foreground mt-2">{enactedBills.length} {enactedBills.length === 1 ? 'Gesetz' : 'Gesetze'} beschlossen · {failedBills.length} gescheitert{openBills.length ? ` · ${openBills.length} bei Ende noch im Verfahren` : ''}</p>
+      <div className="grid md:grid-cols-2 gap-6 mt-4">
+        <div><h3 className="font-semibold text-sm mb-2">Beschlossen</h3>
+          {enactedBills.length ? <ul className="space-y-1 text-sm">{enactedBills.map(bill => <li key={bill.id}>{bill.title} <span className="text-muted-foreground">· {authorName(bill.author)} · {month(decidedRound(bill))}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Kein Entwurf hat alle Stufen überstanden.</p>}
+        </div>
+        <div><h3 className="font-semibold text-sm mb-2">Gescheitert</h3>
+          {failedBills.length ? <ul className="space-y-2 text-sm">{failedBills.map(bill => <li key={bill.id}>{bill.title} <span className="text-muted-foreground">· {authorName(bill.author)} · {stagePhrase(world, bill)}</span><p className="text-xs text-muted-foreground">{bill.record.at(-1)?.note}</p></li>)}</ul> : <p className="text-sm text-muted-foreground">Kein Entwurf ist gescheitert.</p>}
+        </div>
+      </div>
+    </section>}
     {changes.length > 0 && <section className="glass-card rounded-xl p-6" aria-label="Veränderte Regeln">
       <h2 className="font-display text-xl font-semibold">Wie sich die Regeln verändert haben</h2>
       <p className="text-sm text-muted-foreground mt-2">Gesetze und Programme, die in Ihrer Regierungszeit geändert wurden — von Ihnen oder auf Druck der Union.</p>

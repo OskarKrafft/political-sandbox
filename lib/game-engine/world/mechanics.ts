@@ -4,7 +4,7 @@
  * member approval, coalition stability) are written only here.
  */
 
-import type { Driver, Narrative, World } from '@/lib/types/world';
+import type { Driver, Narrative, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
 import { MODEL } from './constants';
@@ -13,6 +13,7 @@ import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
   partyView, perceivedStance, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
+import { decideStage } from './legislation';
 
 const DRIVER_FLOOR = 0.005;
 const MAX_DRIVERS = 8;
@@ -507,6 +508,57 @@ const coalition: MechanicDefinition = {
   },
 };
 
+/**
+ * Proposals move through their procedures. When a stage is due, its deciding
+ * actors vote (legislation.ts) and the procedure's rule decides; a proposal
+ * that passes every stage is enacted, one that fails a stage is dead. The
+ * outcome enters the log as the decision of the bodies involved.
+ */
+const legislation: MechanicDefinition = {
+  id: 'legislation', label: 'Gesetzgebung', phase: 8,
+  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*'], writes: [], assumptions: [],
+  capabilities: ['proposals', 'institutions', 'log', 'memory'],
+  run(ctx) {
+    const world = ctx.world;
+    if (!world.proposals?.some(proposal => proposal.status === 'pending')) return;
+    const round = world.meta.round;
+    const updated: Proposal[] = [];
+    for (const original of world.proposals) {
+      const stages = world.procedures?.[original.procedure]?.stages ?? [];
+      const stage = stages[original.stage];
+      if (original.status !== 'pending' || !stage || round - original.stageStartedRound < stage.months) { updated.push(original); continue; }
+      const record = decideStage(world, original, ctx.get);
+      const proposal: Proposal = { ...original, record: [...original.record, record] };
+      if (!record.passed) {
+        proposal.status = 'failed';
+        // A governing party's proposal blocked by its partner is an open dispute the partner remembers.
+        const blocker = record.kind === 'coalition' ? Object.entries(record.votes?.byActor ?? {}).find(([, vote]) => vote.vote !== 'yes')?.[0] : undefined;
+        if (blocker && blocker !== proposal.author && world.actors[blocker]) {
+          ctx.remember(blocker, { id: `dispute:${proposal.id}`, round, from: proposal.author, kind: 'public_conflict', size: 1, note: `Streit um „${proposal.title}“` });
+        }
+        ctx.appendLog({
+          id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
+          title: `Gescheitert (${stage.label}): ${proposal.title}`, description: record.note,
+          tone: proposal.author === world.meta.player ? 'negative' : 'neutral',
+        });
+      } else if (proposal.stage + 1 >= stages.length) {
+        proposal.status = 'enacted';
+        const facts = ctx.enact(proposal.changes, proposal.sourceLogId);
+        ctx.appendLog({
+          id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
+          title: `Beschlossen: ${proposal.title}`, description: `${record.note} ${facts.join('; ')}`,
+          tone: proposal.agreedBy.includes(world.meta.player) ? 'positive' : 'neutral',
+        });
+      } else {
+        proposal.stage += 1;
+        proposal.stageStartedRound = round;
+      }
+      updated.push(proposal);
+    }
+    ctx.setProposals(updated);
+  },
+};
+
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, implementation, shocks, problems, policy, media, profiles, stances, competence, opinion, party, coalition,
+  clock, legislation, implementation, shocks, problems, policy, media, profiles, stances, competence, opinion, party, coalition,
 ].sort((a, b) => a.phase - b.phase);

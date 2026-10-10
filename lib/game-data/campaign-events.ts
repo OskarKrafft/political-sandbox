@@ -248,29 +248,31 @@ export interface AgendaItem {
   id: string;
   actor: 'CDU';
   title: string;
+  /** Name of the bill if the coalition agrees. */
+  proposal: string;
   description: string;
   issue: string;
   change: { institution: string; parameter: string; by: number };
 }
 
 export const PARTNER_AGENDA: AgendaItem[] = [
-  { id: 'cdu-migration', actor: 'CDU', issue: 'migration', title: 'Die Union verlangt eine härtere Asyl- und Grenzpolitik', description: 'Zurückweisungen an den Grenzen, weniger Familiennachzug, schnellere Verfahren.', change: { institution: 'migration_policy', parameter: 'strictness', by: 0.15 } },
-  { id: 'cdu-corporate-tax', actor: 'CDU', issue: 'budget_taxes', title: 'Die Union will die Unternehmenssteuern senken', description: 'Eine Entlastung für Betriebe soll Investitionen anreizen.', change: { institution: 'corporate_tax', parameter: 'ratePct', by: -3 } },
-  { id: 'cdu-defence', actor: 'CDU', issue: 'security_defence', title: 'Die Union drängt auf höhere Verteidigungsausgaben', description: 'Die Bundeswehr soll schneller einsatzbereit werden.', change: { institution: 'defence_budget', parameter: 'pctGdp', by: 0.5 } },
-  { id: 'cdu-basic-income', actor: 'CDU', issue: 'pensions_social', title: 'Die Union will das Bürgergeld umbauen', description: 'Eine „Neue Grundsicherung“ mit strengeren Mitwirkungspflichten und niedrigeren Leistungen.', change: { institution: 'basic_income_support', parameter: 'generosity', by: -0.15 } },
-  { id: 'cdu-heating', actor: 'CDU', issue: 'climate_energy', title: 'Die Union will das Heizungsgesetz zurückdrehen', description: 'Weniger Vorgaben für den Heizungstausch.', change: { institution: 'heating_transition', parameter: 'pace', by: -0.3 } },
-  { id: 'cdu-consolidation', actor: 'CDU', issue: 'budget_taxes', title: 'Die Union fordert einen Sparhaushalt', description: 'Kürzungen quer durch die Ressorts sollen die Schuldenbremse sichern.', change: { institution: 'spending_restraint', parameter: 'cutsBn', by: 8 } },
+  { id: 'cdu-migration', actor: 'CDU', issue: 'migration', proposal: 'Gesetz zur Begrenzung der Migration', title: 'Die Union verlangt eine härtere Asyl- und Grenzpolitik', description: 'Zurückweisungen an den Grenzen, weniger Familiennachzug, schnellere Verfahren.', change: { institution: 'migration_policy', parameter: 'strictness', by: 0.15 } },
+  { id: 'cdu-corporate-tax', actor: 'CDU', issue: 'budget_taxes', proposal: 'Unternehmenssteuerreform', title: 'Die Union will die Unternehmenssteuern senken', description: 'Eine Entlastung für Betriebe soll Investitionen anreizen.', change: { institution: 'corporate_tax', parameter: 'ratePct', by: -3 } },
+  { id: 'cdu-defence', actor: 'CDU', issue: 'security_defence', proposal: 'Aufstockung des Verteidigungsetats', title: 'Die Union drängt auf höhere Verteidigungsausgaben', description: 'Die Bundeswehr soll schneller einsatzbereit werden.', change: { institution: 'defence_budget', parameter: 'pctGdp', by: 0.5 } },
+  { id: 'cdu-basic-income', actor: 'CDU', issue: 'pensions_social', proposal: 'Gesetz zur Neuen Grundsicherung', title: 'Die Union will das Bürgergeld umbauen', description: 'Eine „Neue Grundsicherung“ mit strengeren Mitwirkungspflichten und niedrigeren Leistungen.', change: { institution: 'basic_income_support', parameter: 'generosity', by: -0.15 } },
+  { id: 'cdu-heating', actor: 'CDU', issue: 'climate_energy', proposal: 'Änderung des Gebäudeenergiegesetzes', title: 'Die Union will das Heizungsgesetz zurückdrehen', description: 'Weniger Vorgaben für den Heizungstausch.', change: { institution: 'heating_transition', parameter: 'pace', by: -0.3 } },
+  { id: 'cdu-consolidation', actor: 'CDU', issue: 'budget_taxes', proposal: 'Haushaltsbegleitgesetz mit Kürzungen', title: 'Die Union fordert einen Sparhaushalt', description: 'Kürzungen quer durch die Ressorts sollen die Schuldenbremse sichern.', change: { institution: 'spending_restraint', parameter: 'cutsBn', by: 8 } },
 ];
 
 export function initiativeDilemma(item: AgendaItem): CampaignDilemma {
   const full: WorldChange = adjust(item.change.institution, item.change.parameter, item.change.by);
   const half: WorldChange = adjust(item.change.institution, item.change.parameter, item.change.by / 2);
   const choices: DilemmaChoice[] = [
-    { id: 'agree', title: 'Zustimmen', description: 'Die Initiative mittragen und dem Partner entgegenkommen.', acts: [
-      propose(full), { kind: 'interact', target: item.actor, interaction: 'concession', size: 1, issue: item.issue },
+    { id: 'agree', title: 'Zustimmen', description: 'Die Initiative im Koalitionsausschuss mittragen; danach entscheiden Bundestag und Bundesrat.', acts: [
+      { kind: 'propose', changes: [full], author: item.actor, title: item.proposal }, { kind: 'interact', target: item.actor, interaction: 'concession', size: 1, issue: item.issue },
     ] },
-    { id: 'soften', title: 'Abschwächen', description: 'Einen Kompromiss mit halber Reichweite aushandeln.', acts: [
-      propose(half), { kind: 'interact', target: item.actor, interaction: 'cooperation', size: 1, issue: item.issue },
+    { id: 'soften', title: 'Abschwächen', description: 'Einen Kompromiss mit halber Reichweite aushandeln und ihn gemeinsam einbringen.', acts: [
+      { kind: 'propose', changes: [half], author: item.actor, title: `${item.proposal} (Kompromiss)` }, { kind: 'interact', target: item.actor, interaction: 'cooperation', size: 1, issue: item.issue },
     ] },
     { id: 'block', title: 'Blockieren', description: 'Das Vorhaben im Kabinett stoppen — öffentlich und gegen den Willen des Partners.', acts: [
       { kind: 'interact', target: item.actor, interaction: 'public_conflict', size: 2, issue: item.issue },

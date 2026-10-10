@@ -81,6 +81,10 @@ export interface Institution {
   costs: CostEffect[];
   history: InstitutionChange[];
   provenance: 'scenario' | 'generated';
+  /** Procedure needed to change this institution (data model 2.3, `amendment`); absent in old saves. */
+  amendment?: string;
+  /** Why this procedure applies (legal basis), shown to the player. */
+  amendmentBasis?: string;
 }
 
 /** Structural change to the world. Never a metric delta. */

@@ -113,8 +113,21 @@ describe('campaign rules', () => {
     expect(getCardBlockReason(withoutFinance, reform)).toContain('Finanzen');
     expect(getCardBlockReason(state, reform)).toBeNull();
     const reformed = loop.resolveAction({ ...state, hand: [reform] }, reform);
-    expect(reformed.world!.institutions.wealth_tax.parameters.ratePct).toBe(1);
-    expect(getCardBlockReason({ ...reformed, round: roundDate(30) }, reform)).toContain('bereits umgesetzt');
+    // The reform is a bill now: a consent law that the coalition, the Bundestag and the Bundesrat must pass.
+    expect(reformed.world!.institutions.wealth_tax.parameters.ratePct).toBe(0);
+    expect(reformed.world!.proposals!.at(-1)).toMatchObject({ procedure: 'consent_law', status: 'pending', author: 'SPD', stage: 0 });
+    expect(getCardBlockReason({ ...reformed, round: roundDate(30) }, reform)).toBe('Liegt im Gesetzgebungsverfahren: Koalitionsausschuss.');
+    // The Union blocks the tax reform in the coalition committee; after a cooling-off period it can be introduced again.
+    const blocked = loop.advanceRound(reformed);
+    const bill = blocked.world!.proposals!.at(-1)!;
+    expect(bill).toMatchObject({ status: 'failed', record: [expect.objectContaining({ kind: 'coalition', passed: false })] });
+    const again = bill.record[0].round + 4;
+    expect(getCardBlockReason({ ...blocked, campaign: { ...blocked.campaign, pendingDilemma: null } }, reform)).toBe(`Gescheitert im Koalitionsausschuss; ab Runde ${again} erneut einbringbar.`);
+    const later = { ...blocked, round: roundDate(again), actionPlayed: false, campaign: { ...blocked.campaign, pendingDilemma: null } };
+    expect(getCardBlockReason(later, reform)).toBeNull();
+    const reintroduced = loop.resolveAction({ ...later, hand: [reform] }, reform);
+    expect(reintroduced.world!.proposals!.filter(proposal => proposal.title === 'Steuergerechtigkeitsreform').map(proposal => proposal.status)).toEqual(['failed', 'pending']);
+    expect(reintroduced.discardedActionIds.filter(id => id === reform.id)).toHaveLength(1);
     expect(getAvailableCards({ ...state, hand: Object.values(ACTION_DECKS).flat().slice(0, 5) }, 'party')).toEqual([]);
   });
 

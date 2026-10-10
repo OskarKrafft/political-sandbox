@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 import type { ActionCard as ActionCardType } from '@/lib/types/game-state';
-import { ActionCard } from './ActionCard';
+import { ActionCard, type ActionCardProps } from './ActionCard';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Hand, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -10,10 +10,11 @@ interface HandPanelProps {
   onPlayCard?: (action: ActionCardType) => void;
   cardBlockReason?: (action: ActionCardType) => string | null;
   cardEstimate?: (action: ActionCardType) => string[] | undefined;
+  cardProcedure?: (action: ActionCardType) => ActionCardProps['procedure'];
   className?: string;
 }
 
-export const HandPanel = ({ actions, onPlayCard, cardBlockReason, cardEstimate, className }: HandPanelProps) => {
+export const HandPanel = ({ actions, onPlayCard, cardBlockReason, cardEstimate, cardProcedure, className }: HandPanelProps) => {
   const t = useTranslations('HandPanel');
 
   if (actions.length === 0) {
@@ -54,7 +55,7 @@ export const HandPanel = ({ actions, onPlayCard, cardBlockReason, cardEstimate, 
               className="animate-scale-in opacity-0"
               style={{ animationDelay: `${index * 100}ms` }}
             >
-              <ActionCard action={action} onClick={() => onPlayCard?.(action)} disabledReason={cardBlockReason?.(action)} estimate={cardEstimate?.(action)} />
+              <ActionCard action={action} onClick={() => onPlayCard?.(action)} disabledReason={cardBlockReason?.(action)} estimate={cardEstimate?.(action)} procedure={cardProcedure?.(action)} />
             </div>
           ))}
         </div>

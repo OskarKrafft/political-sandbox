@@ -2,15 +2,17 @@
 
 import { cn } from '@/lib/utils';
 import type { ActionCard as ActionCardType } from '@/lib/types/game-state';
-import { FileText, Radio, Users, Coins } from 'lucide-react';
+import { FileText, Radio, Users, Coins, Landmark } from 'lucide-react';
 import { ForecastChips } from './ForecastChips';
 
-interface ActionCardProps {
+export interface ActionCardProps {
   action: ActionCardType;
   onClick?: () => void;
   disabledReason?: string | null;
   /** Adviser forecast computed by the world model, e.g. "Zustimmung +0,8". */
   estimate?: string[];
+  /** The procedure a proposal on the card needs and how it would fare today. */
+  procedure?: { short: string; long: string; passes: boolean }[];
   className?: string;
 }
 
@@ -21,7 +23,7 @@ const categoryConfig: Record<string, { icon: React.ElementType; color: string; b
   economic: { icon: Coins, color: 'text-info', bgColor: 'bg-info/10' },
 };
 
-export const ActionCard = ({ action, onClick, className, disabledReason, estimate }: ActionCardProps) => {
+export const ActionCard = ({ action, onClick, className, disabledReason, estimate, procedure }: ActionCardProps) => {
   const config = categoryConfig[action.category] || categoryConfig.legislative;
   const Icon = config.icon;
 
@@ -65,6 +67,16 @@ export const ActionCard = ({ action, onClick, className, disabledReason, estimat
             ))}
           </div>
         </div>
+      )}
+      {procedure && procedure.length > 0 && (
+        <ul className="mt-3 space-y-1" aria-label="Gesetzgebungsverfahren">
+          {procedure.map(line => (
+            <li key={line.long} title={line.long} className={cn("flex items-start gap-1.5 text-[11px] leading-snug", line.passes ? "text-muted-foreground" : "text-warning")}>
+              <Landmark className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{line.short}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {estimate && <ForecastChips items={estimate} className="mt-3" />}
     </button>

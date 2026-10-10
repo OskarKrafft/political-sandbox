@@ -142,7 +142,9 @@ describe('GameStore', () => {
 
         const state = useGameStore.getState().state;
         expect(state.round.number).toBe(3);
-        expect(state.world!.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(13.82);
+        // The bill entered the process; after one month the coalition committee has decided.
+        expect(state.world!.proposals![0]).toMatchObject({ author: 'SPD', procedure: 'federal_law' });
+        expect(state.world!.proposals![0].record[0].kind).toBe('coalition');
         expect(state.hand).toHaveLength(0);
         expect(state.events.find(event => event.sourceActionId === action.id)).toBeDefined();
         expect(state.actionPlayed).toBe(false);
@@ -154,6 +156,21 @@ describe('GameStore', () => {
         expect(useGameStore.getState().state.world!.assumptions.rent_control_supply.current).toBe('strong');
         useGameStore.getState().setAssumption('rent_control_supply', 'not-an-option');
         expect(useGameStore.getState().state.world!.assumptions.rent_control_supply.current).toBe('strong');
+    });
+
+    it('accepts only goals the world can measure, and none after the term has ended', () => {
+        const valid = { text: 'Mindestlohn 15 Euro', summary: 'Mindestlohn mindestens 15 €/h', conditions: [{ measure: { kind: 'parameter' as const, institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=' as const, target: 15 }] };
+        const unknown = { ...valid, conditions: [{ measure: { kind: 'variable' as const, variable: 'gdp.growth' }, op: '>=' as const, target: 2 }] };
+        useGameStore.getState().setGoals([valid]);
+        expect(useGameStore.getState().state.world).toBeNull();
+        const base = { ...governmentState(2), world: { ...governmentState(2).world!, goals: undefined } };
+        useGameStore.setState({ state: base });
+        useGameStore.getState().setGoals([unknown]);
+        expect(useGameStore.getState().state.world!.goals).toBeUndefined();
+        useGameStore.getState().setGoals([]);
+        expect(useGameStore.getState().state.world!.goals).toBeUndefined();
+        useGameStore.getState().setGoals([valid]);
+        expect(useGameStore.getState().state.world!.goals).toEqual([expect.objectContaining({ text: 'Mindestlohn 15 Euro', createdRound: 2 })]);
     });
 
     it('draws only available cards and enforces the hand limit', () => {

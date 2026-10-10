@@ -79,4 +79,31 @@ export const MODEL = {
   profileShift: { low: 0.3, medium: 0.5, high: 0.7 },
   profileMaxStrength: 0.8,
   mobilisation: { low: 0.25, medium: 0.4, high: 0.6 },
+
+  /**
+   * Legislative decisions (legislation.ts). Scores in decision units: a party
+   * supports a proposal when the score is positive. Authored estimates.
+   */
+  legislation: {
+    /** Decision units per unit of policy utility gained. */
+    policyWeight: 100,
+    /** Partners pass small items by default (coalition routine). */
+    coalitionBase: 0.05,
+    /** Partner satisfaction 100 vs. 50 adds this much willingness. */
+    goodwillWeight: 0.3,
+    /** Weight of remembered concessions and conflicts with the author. */
+    memoryWeight: 1,
+    /**
+     * Pacta sunt servanda: a bill in a field the coalition agreement gives the
+     * author is covered by the contract (authored estimate; the agreement does
+     * not record a direction, so this approximates "what we agreed on").
+     */
+    commitment: { high: 0.3, medium: 0.15, low: 0.05 },
+    /** Opposition parties are reluctant to hand the government a success. */
+    oppositionReluctance: 0.05,
+    /** Scores within ± this band mean abstention. */
+    abstainBand: 0.05,
+    /** Party conference: wing mood 100 vs. 50 adds this much loyalty to the leadership. */
+    conferenceMoodWeight: 0.5,
+  },
 } as const;

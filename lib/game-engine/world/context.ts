@@ -4,12 +4,13 @@
  * (data model, Section 2.6).
  */
 
-import type { LogEntry, MetricExplanation, Narrative, World } from '@/lib/types/world';
+import type { LogEntry, MemoryEntry, MetricExplanation, Narrative, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
+import { applyChange } from './changes';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory';
 
 export interface MechanicContext {
   readonly world: World;
@@ -23,6 +24,12 @@ export interface MechanicContext {
   explain(explanation: MetricExplanation): void;
   setTermCache(metric: string, data: Record<string, number[]>): void;
   endCoalition(by: Party): void;
+  /** Replaces the proposals (legislation). */
+  setProposals(proposals: Proposal[]): void;
+  /** Enacts structural changes of a passed proposal; returns what changed. */
+  enact(changes: WorldChange[], sourceLogId: string): string[];
+  /** Adds an interaction to an actor's memory (e.g. a dispute that a failed proposal leaves behind). */
+  remember(actor: string, entry: MemoryEntry): void;
 }
 
 export interface MechanicDefinition {
@@ -104,6 +111,14 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
     explain(explanation) { allowed('trace'); trace[explanation.metric] = explanation; },
     setTermCache(metric, data) { allowed('termCache'); world.termCache[metric] = data; },
     endCoalition(by) { allowed('meta'); if (!world.meta.coalitionEndedBy) world.meta.coalitionEndedBy = by; },
+    setProposals(proposals) { allowed('proposals'); world.proposals = proposals; },
+    enact(changes, sourceLogId) { allowed('institutions'); return changes.flatMap(change => applyChange(world, change, sourceLogId)); },
+    remember(actor, entry) {
+      allowed('memory');
+      const target = world.actors[actor];
+      if (!target) throw new MechanicViolation(`unknown actor ${actor}`);
+      target.memory = [...target.memory, entry];
+    },
   };
   mechanic.run(ctx);
 }

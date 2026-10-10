@@ -3,3 +3,4 @@ export * from './actors';
 export * from './institutions';
 export * from './acts';
 export * from './goals';
+export * from './procedures';

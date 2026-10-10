@@ -1,0 +1,142 @@
+"use client";
+
+import { useMemo } from 'react';
+import type { Proposal, StageRecord, World } from '@/lib/types/world';
+import { atStage, decidedRound, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { roundDate } from '@/lib/game-engine/Campaign';
+import { Check, Circle, CircleDot, Landmark, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+const VOTE_LABELS = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
+const RECENT = 6;
+
+const monthLabel = (round: number) => {
+  const date = roundDate(round);
+  return `${date.month.toString().padStart(2, '0')}/${date.year}`;
+};
+
+function Votes({ world, record }: { world: World; record: StageRecord }) {
+  if (!record.votes) return null;
+  const rows = Object.entries(record.votes.byActor).sort((a, b) => b[1].weight - a[1].weight);
+  return (
+    <ul className="mt-1 space-y-0.5">
+      {rows.map(([actor, vote]) => (
+        <li key={actor} className="grid grid-cols-[minmax(0,10rem)_3.5rem_minmax(0,1fr)] gap-2 text-xs">
+          <span className="truncate">{world.actors[actor]?.displayName ?? actor}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({vote.weight})</span>}</span>
+          <span className={cn(vote.vote === 'yes' ? 'text-success' : vote.vote === 'no' ? 'text-destructive' : 'text-muted-foreground')}>{VOTE_LABELS[vote.vote]}</span>
+          <span className="text-muted-foreground">{vote.reason}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Records({ world, proposal, records }: { world: World; proposal: Proposal; records: StageRecord[] }) {
+  const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+  return (
+    <ol className="mt-2 space-y-2">
+      {records.map(record => (
+        <li key={`${record.stage}:${record.round}`} className="text-xs">
+          <p><span className="font-medium">{stages[record.stage]?.label ?? record.kind}</span> · {monthLabel(record.round)} · <span className={record.passed ? 'text-success' : 'text-destructive'}>{record.passed ? 'angenommen' : 'abgelehnt'}</span></p>
+          <p className="text-muted-foreground">{record.note}</p>
+          <Votes world={world} record={record} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) {
+  const procedure = world.procedures?.[proposal.procedure];
+  const preview = useMemo(() => previewProcedure(world, proposal), [world, proposal]);
+  if (!procedure) return null;
+  const failed = preview.find(record => !record.passed);
+  const months = remainingMonths(world, proposal);
+  return (
+    <article className="rounded-lg border border-border p-4" aria-label={`Gesetzentwurf: ${proposal.title}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-medium">{proposal.title}</h3>
+        <span className="text-xs text-muted-foreground">{months > 0 ? `Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}` : 'Entscheidung diesen Monat'}</span>
+      </div>
+      <p className="text-xs text-muted-foreground mt-1">Entwurf: {world.actors[proposal.author]?.displayName ?? proposal.author} · {procedure.label} ({procedure.legalBasis})</p>
+      <ol className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 text-xs" aria-label="Verfahrensstufen">
+        {procedure.stages.map((stage, index) => {
+          const state = index < proposal.stage ? 'passed' : index === proposal.stage ? 'current' : 'upcoming';
+          const Icon = state === 'passed' ? Check : state === 'current' ? CircleDot : Circle;
+          return (
+            <li key={stage.label} className="flex items-center gap-1" aria-label={`${stage.label}: ${state === 'passed' ? 'passiert' : state === 'current' ? 'in Beratung' : 'ausstehend'}`}>
+              {index > 0 && <span className="text-muted-foreground" aria-hidden="true">→</span>}
+              <span className={cn('flex items-center gap-1 rounded-full border px-2 py-0.5', state === 'passed' ? 'border-success/40 text-success' : state === 'current' ? 'border-primary text-primary font-medium' : 'border-border text-muted-foreground')}>
+                <Icon className="w-3 h-3" aria-hidden="true" />{stage.label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className={cn('mt-3 text-xs', failed ? 'text-warning' : 'text-muted-foreground')}>
+        {failed
+          ? `Nach heutigem Stand scheitert der Entwurf ${atStage(procedure.stages[failed.stage])}: ${failed.note}`
+          : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'}
+      </p>
+      {proposal.record.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium">Bisherige Beschlüsse</summary>
+          <Records world={world} proposal={proposal} records={proposal.record} />
+        </details>
+      )}
+    </article>
+  );
+}
+
+function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) {
+  const last = proposal.record.at(-1);
+  const enacted = proposal.status === 'enacted';
+  return (
+    <li className="rounded-lg border border-border p-3" aria-label={`${enacted ? 'Beschlossen' : 'Gescheitert'}: ${proposal.title}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-medium flex items-center gap-1.5">
+          {enacted ? <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : <X className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />}
+          {proposal.title}
+        </p>
+        <span className="text-xs text-muted-foreground">{enacted ? 'beschlossen' : `gescheitert ${stagePhrase(world, proposal)}`} · {monthLabel(decidedRound(proposal))}</span>
+      </div>
+      {last && !enacted && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
+      <details className="mt-1">
+        <summary className="cursor-pointer text-xs text-muted-foreground">Abstimmungen</summary>
+        <Records world={world} proposal={proposal} records={proposal.record} />
+      </details>
+    </li>
+  );
+}
+
+/**
+ * "Gesetzgebung": every proposal on its way through coalition committee,
+ * cabinet, Bundestag and Bundesrat (vision pillar 7) — where it stands, how
+ * it would fare today, and who voted how and why once it is decided.
+ */
+export function LegislationPanel({ world }: { world: World }) {
+  const proposals = world.proposals ?? [];
+  const pending = proposals.filter(proposal => proposal.status === 'pending');
+  const decided = proposals.filter(proposal => proposal.status !== 'pending').sort((a, b) => decidedRound(b) - decidedRound(a));
+  const enacted = decided.filter(proposal => proposal.status === 'enacted').length;
+  return (
+    <section className="glass-card rounded-xl p-5" aria-label="Gesetzgebung">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzgebung</h2>
+        <span className="text-xs text-muted-foreground">{pending.length} im Verfahren · {enacted} beschlossen · {decided.length - enacted} gescheitert</span>
+      </div>
+      {proposals.length === 0 && (
+        <p className="text-sm text-muted-foreground mt-3">
+          Noch keine Gesetzentwürfe. Reformen, Gesetzeskarten und Initiativen der Union bringen Entwürfe ein. Jede Stufe – Koalitionsausschuss, Kabinett, Bundestag, Bundesrat – entscheidet nach den Interessen, roten Linien und Erfahrungen der Beteiligten.
+        </p>
+      )}
+      {pending.length > 0 && <div className="grid lg:grid-cols-2 gap-3 mt-4">{pending.map(proposal => <PendingBill key={proposal.id} world={world} proposal={proposal} />)}</div>}
+      {decided.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold">Zuletzt entschieden</h3>
+          <ul className="grid lg:grid-cols-2 gap-2 mt-2">{decided.slice(0, RECENT).map(proposal => <DecidedBill key={proposal.id} world={world} proposal={proposal} />)}</ul>
+        </div>
+      )}
+    </section>
+  );
+}

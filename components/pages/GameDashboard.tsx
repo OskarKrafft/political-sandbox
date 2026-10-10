@@ -28,6 +28,8 @@ import { ArrowRight } from 'lucide-react';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 import { pressReleaseActs } from '@/lib/modules/press-interpretation';
 import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
+import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { LegislationPanel } from '@/components/game/LegislationPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
 import { WorldPanel } from '@/components/game/WorldPanel';
 
@@ -49,6 +51,14 @@ export const GameDashboard = () => {
     const forecasts = forecastAlternatives(world, world.meta.player, playable.map(card => card.acts));
     return Object.fromEntries(playable.map((card, index) => [card.id, formatForecast(forecasts[index])]));
     // handKey stands in for the hand's identity; the cards themselves are static content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [world, handKey]);
+  // Which procedure each card's proposals need and how they would fare today.
+  const cardProcedures = useMemo(() => {
+    if (!world) return {} as Record<string, { short: string; long: string; passes: boolean }[]>;
+    return Object.fromEntries(handCards.flatMap(card => card.execution.kind === 'immediate'
+      ? [[card.id, previewActs(world, world.meta.player, card.execution.outcome.acts).map(preview => ({ short: formatPreview(preview, true), long: formatPreview(preview), passes: preview.passes }))]]
+      : []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world, handKey]);
 
@@ -193,11 +203,13 @@ export const GameDashboard = () => {
                 </Button>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                {state.campaign.pendingDilemma ? 'Eine politische Entscheidung wartet auf Sie. Wählen Sie einen Kurs, bevor Sie diesen Monat eine Karte spielen oder verstreichen lassen.' : gameState.phase === 'campaign' ? 'Die Wahl rückt näher. Verbinden Sie ein glaubwürdiges SPD-Profil mit dem Rückhalt Ihrer Partei und einer handlungsfähigen Koalition.' : 'Ihre Regierung ist im Amt. Ändern Sie Gesetze und Programme, halten Sie Partei und Koalition zusammen und reagieren Sie auf Krisen und die Agenda der Union. Jede Karte verbraucht einen Monat; die Folgen berechnet das Weltmodell.'}
+                {state.campaign.pendingDilemma ? 'Eine politische Entscheidung wartet auf Sie. Wählen Sie einen Kurs, bevor Sie diesen Monat eine Karte spielen oder verstreichen lassen.' : gameState.phase === 'campaign' ? 'Die Wahl rückt näher. Verbinden Sie ein glaubwürdiges SPD-Profil mit dem Rückhalt Ihrer Partei und einer handlungsfähigen Koalition.' : 'Ihre Regierung ist im Amt. Bringen Sie Gesetze und Programme durch Koalitionsausschuss, Bundestag und Bundesrat, halten Sie Partei und Koalition zusammen und reagieren Sie auf Krisen und die Agenda der Union. Jede Karte verbraucht einen Monat; die Folgen berechnet das Weltmodell.'}
               </p>
             </section>
 
             <CampaignPanel state={state} onChoose={resolveDilemma} onDrawReform={(id) => drawCard('government', id)} />
+
+            {world?.procedures && <LegislationPanel world={world} />}
 
             {world && <div className="grid xl:grid-cols-2 gap-6 items-start">
               <WhyPanel world={world} />
@@ -235,6 +247,7 @@ export const GameDashboard = () => {
                 onPlayCard={handlePlayCard}
                 cardBlockReason={(card) => getCardBlockReason(state, card)}
                 cardEstimate={(card) => cardEstimates[card.id]}
+                cardProcedure={(card) => cardProcedures[card.id]}
               />
             </section>
 

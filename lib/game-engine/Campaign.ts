@@ -3,6 +3,7 @@ import type { CampaignDecision, PendingDilemma } from '../types/campaign';
 import type { World } from '../types/world';
 import { CAMPAIGN_DILEMMAS, PARTNER_AGENDA, type AgendaItem } from '../game-data/campaign-events';
 import { evaluateGoal } from './goals';
+import { changeImpact, policyGain } from './world/legislation';
 
 export const CAMPAIGN_END_ROUND = 56;
 export const CAMPAIGN_START_ROUND = 48;
@@ -65,21 +66,10 @@ const lastDecisionRound = (decisions: CampaignDecision[], predicate: (decision: 
 /** Gain in the partner's own policy utility if an agenda item passed in full. */
 export function agendaGain(world: World, item: AgendaItem): number {
   const actor = world.actors[item.actor];
-  const institution = world.institutions[item.change.institution];
-  if (!actor || !institution) return -Infinity;
-  const definition = institution.parameterDefinitions[item.change.parameter];
-  const current = institution.parameters[item.change.parameter];
-  const next = Math.min(definition.max, Math.max(definition.min, current + item.change.by));
-  if (Math.abs(next - current) < 1e-9) return -Infinity;
-  const total = Object.values(actor.preferences.salience).reduce((sum, value) => sum + value, 0);
-  let gain = 0;
-  for (const effect of institution.positionEffects.filter(candidate => candidate.parameter === item.change.parameter)) {
-    const policy = world.variables[`policy.${effect.issue}`];
-    const moved = Math.min(1, Math.max(0, policy + effect.perUnit * (next - current)));
-    const ideal = actor.preferences.ideal[effect.issue];
-    gain += (actor.preferences.salience[effect.issue] / total) * ((ideal - policy) ** 2 - (ideal - moved) ** 2);
-  }
-  return gain;
+  if (!actor || !world.institutions[item.change.institution]) return -Infinity;
+  const impact = changeImpact(world, [{ kind: 'adjust_parameter', ...item.change }]);
+  if (!impact.parameters.some(change => Math.abs(change.to - change.from) > 1e-9)) return -Infinity;
+  return policyGain(world, actor, impact);
 }
 
 /**
@@ -92,6 +82,8 @@ export function choosePartnerInitiative(world: World, decisions: CampaignDecisio
   const candidates = PARTNER_AGENDA
     .filter(item => item.actor === partner)
     .filter(item => round - lastDecisionRound(decisions, decision => decision.dilemmaId === `initiative:${item.id}`) >= 18)
+    // Nothing that is already on its way through parliament.
+    .filter(item => !(world.proposals ?? []).some(proposal => proposal.status === 'pending' && proposal.changes.some(change => change.institution === item.change.institution)))
     .map(item => ({ item, gain: agendaGain(world, item) }))
     .filter(candidate => candidate.gain > 0)
     .sort((a, b) => b.gain - a.gain);
