@@ -105,6 +105,14 @@ export const PROCEDURES_2025: Procedure[] = [
     ],
   },
   {
+    id: 'abstract_review', label: 'Abstrakte Normenkontrolle', legalBasis: 'Art. 93 Abs. 1 Nr. 2 GG (Antrag eines Viertels des Bundestages, der Bundesregierung oder einer Landesregierung)',
+    stages: [{ kind: 'court', label: 'Bundesverfassungsgericht', rule: 'judicial_review', months: 9 }],
+  },
+  {
+    id: 'concrete_review', label: 'Konkrete Normenkontrolle', legalBasis: 'Art. 100 Abs. 1 GG (Vorlage eines Gerichts im Verfahren Betroffener)',
+    stages: [{ kind: 'court', label: 'Bundesverfassungsgericht', rule: 'judicial_review', months: 18 }],
+  },
+  {
     id: 'party_statute', label: 'Satzungsänderung', legalBasis: 'Parteiengesetz, Parteisatzung',
     stages: [
       { kind: 'party_conference', label: 'Parteitag', rule: 'majority_cast', months: 2 },
@@ -136,3 +144,12 @@ export const AMENDMENT_OVERRIDES: Record<string, { procedure: string; basis: str
   emergency_borrowing: { procedure: 'emergency_budget', basis: 'Der Bundestag stellt die Notsituation mit der Mehrheit seiner Mitglieder fest und beschließt einen Tilgungsplan (Art. 115 Abs. 2 Satz 6–8 GG).' },
   budget_law: { procedure: 'budget_law', basis: 'Der Haushaltsplan wird durch das Haushaltsgesetz festgestellt (Art. 110 Abs. 2 GG).' },
 };
+
+/** The Federal Constitutional Court: it decides cases by the review rules institutions carry. */
+export function courtActors(): Actor[] {
+  return [{
+    id: 'bverfg', kind: 'court', displayName: 'Bundesverfassungsgericht',
+    identity: 'Hüter der Verfassung in Karlsruhe. Entscheidet nur auf Antrag oder Vorlage, nach seiner Rechtsprechung, nicht nach Politik.',
+    weight: 1, preferences: { ideal: {}, salience: {} }, traits: {}, memory: [],
+  }];
+}

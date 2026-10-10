@@ -56,6 +56,11 @@ export function BudgetPanel({ world }: { world: World }) {
   const spending = lines.filter(line => line.kind === 'spending');
   const revenue = lines.filter(line => line.kind === 'revenue');
   const largest = Math.max(1, ...lines.map(line => Math.abs(v[`line.${line.id}`] ?? 0)));
+  const households = Object.values(world.actors)
+    .filter(actor => actor.kind === 'voter_segment' && actor.household && v[`income.${actor.id}`] !== undefined)
+    .map(actor => ({ id: actor.id, label: actor.displayName, euros: v[`income.${actor.id}`], percent: v[`incomeShare.${actor.id}`], income: actor.household!.netIncomeEur }))
+    .sort((a, b) => b.euros - a.euros);
+  const maxIncomeChange = Math.max(5, ...households.map(entry => Math.abs(entry.euros)));
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Haushalt und Konjunktur">
@@ -102,6 +107,24 @@ export function BudgetPanel({ world }: { world: World }) {
           </p>
         )}
       </div>
+
+      {households.length > 0 && (
+        <div role="region" aria-label="Wer gewinnt, wer verliert">
+          <h3 className="text-sm font-semibold">Wer gewinnt, wer verliert</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Veränderung des Nettoeinkommens pro Haushalt und Monat durch die umgesetzten Regeln seit Regierungsbeginn.</p>
+          {households.every(entry => Math.abs(entry.euros) < 0.5)
+            ? <p className="text-xs text-muted-foreground mt-2">Noch hat keine umgesetzte Regel die Einkommen einer Gruppe spürbar verändert.</p>
+            : <ul className="mt-2 space-y-1.5">{households.map(entry => (
+            <li key={entry.id} className="grid grid-cols-[minmax(0,13rem)_1fr_7.5rem] items-center gap-3 text-xs" title={`${entry.label}: ${signed(entry.euros, ' €')} pro Monat (${signed(entry.percent, ' %')} des Nettoeinkommens von rund ${de(entry.income, 0)} €)`}>
+              <span className="truncate">{entry.label}</span>
+              <span className="relative h-2 rounded-full bg-muted overflow-hidden" aria-hidden="true">
+                <span className={cn('absolute top-0 h-full', entry.euros >= 0 ? 'left-1/2 bg-primary/70 rounded-r-full' : 'right-1/2 bg-foreground/40 rounded-l-full')} style={{ width: `${Math.abs(entry.euros) / maxIncomeChange * 50}%` }} />
+              </span>
+              <span className="text-right tabular-nums">{signed(entry.euros, ' €')} <span className="text-muted-foreground">({signed(entry.percent, ' %')})</span></span>
+            </li>
+          ))}</ul>}
+        </div>
+      )}
 
       <details>
         <summary className="cursor-pointer text-sm font-semibold">Haushaltsposten des Bundes (Mrd. € pro Jahr)</summary>

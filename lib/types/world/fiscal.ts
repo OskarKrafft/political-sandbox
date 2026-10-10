@@ -42,5 +42,7 @@ export interface FiscalSetup {
   debtBn: number;
   /** Federal interest payments at the start, € bn per year (calibrates the effective rate). */
   interestBn: number;
+  /** Private households, millions (to turn € bn into € per household). */
+  householdsMillion: number;
   lines: BudgetLineDefinition[];
 }

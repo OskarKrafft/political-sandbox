@@ -242,7 +242,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
  * so that the starting budget complies, as the 2025 budget did.
  */
 function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => number) {
-  world.fiscal = { calendarYear: setup.calendarYear, lines: structuredClone(setup.lines) };
+  world.fiscal = { calendarYear: setup.calendarYear, lines: structuredClone(setup.lines), householdsMillion: setup.householdsMillion };
   const exact = (id: string, label: string, unit: string, min: number, max: number, kind: VariableDefinition['kind'], derivedBy?: string) =>
     family(world, id, label, unit, min, max, kind, derivedBy);
   exact('macro.gdp', 'Bruttoinlandsprodukt (nominal)', 'Mrd. €/Jahr', 0, 1e6, 'derived', 'economy');
@@ -319,6 +319,15 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
   }
   const planned = projectBudget(world, monthsToNextBudgetYear(world));
   world.variables['budget.plannedRoom'] = planned?.allowance.inForce ? planned.room : 0;
+
+  // Distribution: income changes per household segment, measured from the start.
+  exact('income.*', 'Veränderung des Haushaltseinkommens', '€ pro Monat', -1e5, 1e5, 'derived', 'distribution');
+  exact('incomeShare.*', 'Veränderung des Haushaltseinkommens', '% des Nettoeinkommens', -100, 1000, 'derived', 'distribution');
+  for (const segment of Object.values(world.actors)) {
+    if (segment.kind !== 'voter_segment' || !segment.household) continue;
+    define(world, `income.${segment.id}`, 0);
+    define(world, `incomeShare.${segment.id}`, 0);
+  }
 }
 
 // ------------------------------------------------------------------

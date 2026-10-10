@@ -9,7 +9,7 @@
  * what borrowing is allowed. Nothing here sets an opinion or a poll.
  */
 
-import type { BudgetLineDefinition, Institution, World } from '@/lib/types/world';
+import type { BudgetLineDefinition, EffectFactor, Institution, RevenueEffect, World } from '@/lib/types/world';
 import { MODEL } from './constants';
 import type { Getter } from './model';
 
@@ -72,13 +72,37 @@ export function programmeBudget(world: World, values: (institution: Institution)
       spending[line] = (spending[line] ?? 0) + amount;
     }
     for (const revenue of institution.revenues ?? []) {
-      const units = current[revenue.parameter] - institution.parameterDefinitions[revenue.parameter].reference;
-      if (Math.abs(units) < 1e-12) continue;
-      const amount = units * revenue.bnPerUnit * (revenue.assumption ? assumption(revenue.assumption) : 1);
+      const amount = revenueAmount(institution, revenue, current, assumption);
+      if (amount === 0) continue;
       if (revenue.level === 'federal') federalRevenue += amount; else laenderRevenue += amount;
     }
   }
   return { spending, federalRevenue, laenderRevenue };
+}
+
+/** A design factor of an effect: 1 at the start, moving linearly with another parameter (never negative). */
+export function effectFactor(institution: Institution, factors: EffectFactor[] | undefined, current: Record<string, number>): number {
+  let factor = 1;
+  for (const entry of factors ?? []) {
+    const definition = institution.parameterDefinitions[entry.parameter];
+    if (!definition) continue;
+    factor *= Math.max(0, 1 + entry.perUnit * (current[entry.parameter] - definition.reference));
+  }
+  return factor;
+}
+
+/**
+ * Revenue a tax raises at the given values, measured from the start: the
+ * yield at the current design minus the yield at the starting design.
+ */
+export function revenueAmount(institution: Institution, revenue: RevenueEffect, current: Record<string, number>, assumption: AssumptionReader): number {
+  const reference = institution.parameterDefinitions[revenue.parameter].reference;
+  const scale = revenue.bnPerUnit * (revenue.assumption ? assumption(revenue.assumption) : 1);
+  const starting = Object.fromEntries(Object.entries(institution.parameterDefinitions).map(([key, definition]) => [key, definition.reference]));
+  const now = current[revenue.parameter] * effectFactor(institution, revenue.factors, current);
+  const then = reference * effectFactor(institution, revenue.factors, starting);
+  const amount = scale * (now - then);
+  return Math.abs(amount) < 1e-12 ? 0 : amount;
 }
 
 /** Net federal deficit the rules add (spending minus federal revenue), € bn per year. */

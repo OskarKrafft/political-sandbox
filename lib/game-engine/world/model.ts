@@ -181,7 +181,7 @@ export interface OpinionParams {
 }
 
 /** Logit components of a segment's approval of the government (without the calibration constant). */
-export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number): Record<string, number> {
+export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number, pocketbook = 0): Record<string, number> {
   const groups: Record<string, number> = {};
   for (const issue of issueIds(world)) {
     const ideal = segment.preferences.ideal[issue];
@@ -191,6 +191,8 @@ export function approvalGroups(world: World, get: Getter, segment: Actor, salien
   }
   groups.media = MODEL.approvalMediaWeight * governmentTone(world, exposure);
   groups.attrition = -MODEL.approvalAttrition * months;
+  // Pocketbook: the change of the segment's own net household income (percent), as weighted by the assumption.
+  if (pocketbook && segment.household) groups.income = pocketbook * get(`incomeShare.${segment.id}`) / 100;
   return groups;
 }
 

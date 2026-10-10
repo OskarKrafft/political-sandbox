@@ -10,10 +10,11 @@
 
 import type { Party } from '@/lib/types/enums';
 import type {
-  Actor, ActorId, ActorVote, Procedure, ProcedureStage, Proposal, RedLine, StageRecord, Vote, World, WorldChange,
+  Actor, ActorId, ActorVote, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageRecord, Vote, World, WorldChange,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { fiscalImpact, type FiscalImpact } from './fiscal';
+import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
@@ -114,11 +115,101 @@ function agreementOn(world: World, impact: ChangeImpact) {
 
 const fmtBn = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. €`;
 
-/** A recent exogenous crisis (a large shock in the last year, or a deep recession) makes an emergency credible. */
-function recentCrisis(world: World, get: Getter): boolean {
-  const round = world.meta.round;
-  const shock = world.log.some(entry => entry.kind === 'shock' && round - entry.round <= 12 && entry.magnitude >= 0.1);
+/** A recent exogenous crisis (a large shock in the year before, or a deep recession) makes an emergency credible. */
+function recentCrisis(world: World, get: Getter, round = world.meta.round): boolean {
+  const shock = world.log.some(entry => entry.kind === 'shock' && entry.round <= round && round - entry.round <= 12 && entry.magnitude >= 0.1);
   return shock || (world.fiscal ? get('macro.outputGap') <= -2.5 : false);
+}
+
+// ------------------------------------------------------------------
+// Constitutional review (data model 2.4: judicial review)
+// ------------------------------------------------------------------
+
+const holds = (value: number, op: '>' | '>=' | '<' | '<=', target: number) =>
+  op === '>' ? value > target + 1e-9 : op === '>=' ? value >= target - 1e-9 : op === '<' ? value < target - 1e-9 : value <= target + 1e-9;
+
+/** The review rules an institution violates at the given values (before any exception). */
+export function reviewViolations(institution: Institution, values: Record<string, number> = institution.parameters): ReviewRule[] {
+  return (institution.review ?? []).filter(rule => rule.when.every(condition => holds(values[condition.parameter], condition.op, condition.value)));
+}
+
+/** Whether the court would void the rule now: violated and no recognised exception (judged as of the law's round). */
+export function courtVoids(world: World, institution: Institution, rule: ReviewRule, lawRound: number, get: Getter = direct(world)): boolean {
+  if (!reviewViolations(institution).some(entry => entry.id === rule.id)) return false;
+  return !(rule.unless === 'recent_crisis' && recentCrisis(world, get, lawRound));
+}
+
+/** The round of the last enacted change to any parameter a rule looks at. */
+function lawRound(institution: Institution, rule: ReviewRule): number {
+  const parameters = new Set(rule.when.map(condition => condition.parameter));
+  return institution.history.filter(entry => parameters.has(entry.parameter)).reduce((last, entry) => Math.max(last, entry.round), -1);
+}
+
+/** Who can bring a law before the court by abstract review: a quarter of the Bundestag or a Land government that wants it voided. */
+export function reviewApplicant(world: World, revert: ChangeImpact, get: Getter = direct(world)): ActorId | null {
+  const governing = new Set(world.meta.governingParties);
+  const seats = (party: Party) => get(`seats.${party}`);
+  const total = partyIds(world).reduce((sum, party) => sum + Math.max(0, seats(party)), 0);
+  const quarter = Math.ceil(total / 4);
+  const willing = partyIds(world).filter(party => !governing.has(party) && seats(party) > 0 && oppositionStance(world, party, revert, get).vote === 'yes');
+  // Parties co-sign only with parties they would cooperate with; nobody co-signs with the AfD (authored).
+  const alone = willing.find(party => seats(party) >= quarter);
+  if (alone) return alone;
+  const group = willing.filter(party => party !== 'AFD');
+  if (group.reduce((sum, party) => sum + seats(party), 0) >= quarter) return group.sort((a, b) => seats(b) - seats(a))[0];
+  for (const land of actorsOfKind(world, 'land_government')) {
+    const parties = land.government ?? [];
+    if (!parties.length || parties.some(party => governing.has(party))) continue;
+    if (parties.every(party => oppositionStance(world, party, revert, get).vote === 'yes')) return land.id;
+  }
+  return null;
+}
+
+/**
+ * Cases that arise this month: an enacted rule that violates a review rule is
+ * brought before the court by an applicant who wants it voided (abstract
+ * review), or — if it affects individuals — referred by a court (concrete
+ * review). Without either, the law stands. Each law is reviewed once.
+ */
+export function newCourtCases(world: World, get: Getter = direct(world)): Proposal[] {
+  if (!world.procedures?.abstract_review && !world.procedures?.concrete_review) return [];
+  const round = world.meta.round;
+  const known = new Set((world.proposals ?? []).map(proposal => proposal.sourceLogId));
+  const cases: Proposal[] = [];
+  for (const institution of Object.values(world.institutions)) {
+    for (const rule of reviewViolations(institution)) {
+      const enacted = lawRound(institution, rule);
+      const key = `review:${institution.id}:${rule.id}:${enacted}`;
+      if (enacted < 0 || known.has(key)) continue;
+      const changes: WorldChange[] = rule.voids.map(parameter => {
+        const last = [...institution.history].reverse().find(entry => entry.parameter === parameter);
+        return { kind: 'set_parameter', institution: institution.id, parameter, value: last ? last.from : institution.parameterDefinitions[parameter].reference };
+      });
+      const applicant = reviewApplicant(world, changeImpact(world, changes), get);
+      const procedure = applicant && world.procedures?.abstract_review ? 'abstract_review' : rule.concrete && world.procedures?.concrete_review ? 'concrete_review' : null;
+      if (!procedure) continue;
+      cases.push({
+        id: `case:${round}:${(world.proposals?.length ?? 0) + cases.length}`,
+        title: `${procedure === 'abstract_review' ? 'Normenkontrolle' : 'Richtervorlage'}: ${institution.label}`,
+        author: procedure === 'abstract_review' ? applicant! : 'bverfg', changes, procedure, stage: 0, stageStartedRound: round,
+        status: 'pending', createdRound: enacted, sourceLogId: key, agreedBy: [], record: [],
+      });
+    }
+  }
+  return cases;
+}
+
+/** The constitutional risk of a draft: the review rules its changes would violate once enacted. */
+export function constitutionalRisk(world: World, changes: WorldChange[]): ReviewRule[] {
+  const impact = changeImpact(world, changes);
+  const risks: ReviewRule[] = [];
+  for (const id of new Set(impact.parameters.map(change => change.institution))) {
+    const institution = world.institutions[id];
+    const values = { ...institution.parameters };
+    for (const change of impact.parameters) if (change.institution === id) values[change.parameter] = change.to;
+    risks.push(...reviewViolations(institution, values).filter(rule => !reviewViolations(institution).some(existing => existing.id === rule.id)));
+  }
+  return risks;
 }
 
 /**
@@ -162,8 +253,26 @@ export function fiscalJudgement(world: World, actor: Actor, impact: ChangeImpact
   return { score, reason: reasons.join(', '), fiscal };
 }
 
+export interface Lobby { value: number; reason: string }
+const NO_LOBBY: Lobby = { value: 0, reason: '' };
+
+/** Pressure from interest groups campaigning on a bill, felt by a party through its ties to them. */
+export function lobbyPressure(world: World, proposal: Pick<Proposal, 'campaigns'>, party: string): Lobby {
+  let value = 0;
+  let strongest: { name: string; amount: number } | null = null;
+  for (const campaign of proposal.campaigns ?? []) {
+    const group = world.actors[campaign.actor];
+    const tie = Math.max(0, group?.affinity?.[party] ?? 0);
+    const amount = (campaign.stance === 'for' ? 1 : -1) * campaign.strength * tie * MODEL.lobby.weight;
+    value += amount;
+    if (amount && (!strongest || Math.abs(amount) > Math.abs(strongest.amount))) strongest = { name: group?.displayName ?? campaign.actor, amount };
+  }
+  const reason = value <= -0.05 && strongest ? `Druck von ${strongest.name}` : value >= 0.05 && strongest ? `Rückenwind von ${strongest.name}` : '';
+  return { value, reason };
+}
+
 /** A governing party judging another governing party's proposal in the coalition committee. */
-export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world)): ActorVote {
+export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY): ActorVote {
   const actor = world.actors[decider];
   const line = crossedRedLine(world, actor, impact, get);
   if (line) return { vote: 'no', weight: 1, reason: `Rote Linie: ${line.label}` };
@@ -191,10 +300,11 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
   const fiscal = fiscalJudgement(world, actor, impact, get);
   // The agreement does not cover loosening the debt brake: the coalition committed to it (authored reading of the 2025 agreement).
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
-  const score = MODEL.legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score;
+  const score = MODEL.legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score + lobby.value;
   const parts = [
     policy >= 0 ? 'inhaltlich vertretbar' : 'gegen ihre Linie',
     fiscal.reason,
+    lobby.reason,
     goodwill >= 0.05 ? 'gutes Koalitionsklima' : goodwill <= -0.05 ? 'angespanntes Koalitionsklima' : '',
     reciprocity >= 0.05 ? 'frühere Zugeständnisse' : reciprocity <= -0.05 ? 'offene Rechnungen' : '',
   ].filter(Boolean);
@@ -202,13 +312,16 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
 }
 
 /** A party outside the government judging a proposal on its merits, with some reluctance to help the government. */
-export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0): ActorVote {
+export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY): ActorVote {
   const actor = world.actors[party];
   const line = crossedRedLine(world, actor, impact, get);
   if (line) return { vote: 'no', weight: 0, reason: `Rote Linie: ${line.label}` };
   const policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
   const fiscal = fiscalJudgement(world, actor, impact, get);
-  const score = policy + fiscal.score + landInterest - MODEL.legislation.oppositionReluctance;
+  const score = policy + fiscal.score + landInterest + lobby.value - MODEL.legislation.oppositionReluctance;
+  if (lobby.reason && Math.abs(lobby.value) > Math.max(Math.abs(policy), Math.abs(fiscal.score), Math.abs(landInterest)) && Math.abs(score) > MODEL.legislation.abstainBand) {
+    return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: lobby.reason };
+  }
   if (Math.abs(landInterest) > Math.max(Math.abs(policy), Math.abs(fiscal.score)) && Math.abs(score) > MODEL.legislation.abstainBand) {
     return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: landInterest > 0 ? 'Mehreinnahmen für die Länder' : 'Einnahmeausfälle der Länder' };
   }
@@ -220,10 +333,10 @@ export function oppositionStance(world: World, party: Party, impact: ChangeImpac
 }
 
 /** How a party votes in parliament: governing parties follow the coalition decision. */
-function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter): ActorVote {
+function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY): ActorVote {
   return world.meta.governingParties.includes(party)
     ? { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' }
-    : oppositionStance(world, party, impact, get);
+    : oppositionStance(world, party, impact, get, 0, lobby);
 }
 
 const ruleRequired = (rule: ProcedureStage['rule'], total: number): number =>
@@ -253,7 +366,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const byActor: Record<ActorId, ActorVote> = {};
     for (const party of world.meta.governingParties) {
       byActor[party] = deciders.includes(party)
-        ? coalitionStance(world, party, proposal.author, impact, get)
+        ? coalitionStance(world, party, proposal.author, impact, get, lobbyPressure(world, proposal, party))
         : { vote: 'yes', weight: 1, reason: party === proposal.author ? 'eigener Vorschlag' : 'hat bereits zugestimmt' };
     }
     const counts = tally(byActor);
@@ -263,6 +376,21 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       ...base, passed,
       note: passed ? 'Die Koalition trägt den Entwurf.' : `${world.actors[blocker![0]]?.displayName ?? blocker![0]} blockiert: ${blocker![1].reason}.`,
       votes: { byActor, ...counts, required: world.meta.governingParties.length, total: world.meta.governingParties.length },
+    };
+  }
+
+  if (stage.kind === 'court') {
+    const rules = proposal.changes.flatMap(change => {
+      const institution = world.institutions[change.institution];
+      return institution ? (institution.review ?? []).filter(rule => rule.voids.includes(change.parameter)).map(rule => ({ institution, rule })) : [];
+    });
+    const voided = rules.find(({ institution, rule }) => courtVoids(world, institution, rule, proposal.createdRound, get));
+    const first = rules[0];
+    const reason = voided ? `${voided.rule.basis}. ${voided.rule.precedent}` : first ? `Kein Verstoß gegen ${first.rule.basis}${first.rule.unless === 'recent_crisis' ? ' – eine außergewöhnliche Notlage lag vor' : ''}.` : 'Kein Prüfungsmaßstab.';
+    return {
+      ...base, passed: !!voided,
+      note: voided ? `Verfassungswidrig und nichtig: ${reason}` : reason,
+      votes: { byActor: { bverfg: { vote: voided ? 'yes' : 'no', weight: 1, reason } }, yes: voided ? 1 : 0, no: voided ? 0 : 1, abstain: 0, required: 1, total: 1 },
     };
   }
 
@@ -277,7 +405,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       const seats = get(`seats.${party}`);
       if (seats <= 0) continue;
       total += seats;
-      byActor[party] = { ...parliamentaryStance(world, party, impact, get), weight: seats };
+      byActor[party] = { ...parliamentaryStance(world, party, impact, get, lobbyPressure(world, proposal, party)), weight: seats };
     }
     const counts = tally(byActor);
     const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total);
@@ -300,7 +428,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     for (const land of actorsOfKind(world, 'land_government')) {
       total += land.weight;
       const stances = (land.government ?? []).map(party => {
-        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest) };
+        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, lobbyPressure(world, proposal, party)) };
         const stance = parliamentaryStance(world, party, impact, get);
         return { party, stance: -laenderRevenue > MODEL.legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
       });
@@ -398,6 +526,10 @@ export interface ProcedurePreview {
   note?: string;
   /** Typical months from introduction to decision. */
   months: number;
+  /** Who would win and who would lose once the bill is fully in force (€ per household and month). */
+  distribution: DistributionEntry[];
+  /** Review rules the bill would violate: the court can void it (e.g. a wealth tax on outdated valuations). */
+  risks: ReviewRule[];
 }
 
 /**
@@ -419,6 +551,8 @@ export function previewActs(world: World, actor: ActorId, acts: { kind: string; 
       title, procedure: procedure.label, legalBasis: procedure.legalBasis, passes: !failed,
       failsAt: failed ? procedure.stages[failed.stage].label : undefined, failsAtPhrase: failed ? atStage(procedure.stages[failed.stage]) : undefined, note: failed?.note,
       months: procedure.stages.reduce((sum, stage) => sum + stage.months, 0),
+      distribution: distributionImpact(world, changeImpact(world, act.changes).parameters),
+      risks: constitutionalRisk(world, act.changes),
     });
   }
   return previews;
@@ -426,6 +560,8 @@ export function previewActs(world: World, actor: ActorId, acts: { kind: string; 
 
 /** One line for a preview; `short` for cards, the long form names the reason. */
 export function formatPreview(preview: ProcedurePreview, short = false): string {
+  const risk = preview.risks[0];
+  if (risk && preview.passes) return short ? `${preview.procedure}: mehrheitsfähig, aber verfassungsrechtlich angreifbar` : `${preview.procedure}: heute mehrheitsfähig, aber verfassungsrechtlich angreifbar (${risk.basis}; ${risk.precedent})`;
   if (preview.passes) return `${preview.procedure}: heute mehrheitsfähig · rund ${preview.months} Monate`;
   return short ? `${preview.procedure}: scheitert heute ${preview.failsAtPhrase}` : `${preview.procedure}: scheitert nach heutigem Stand ${preview.failsAtPhrase} – ${preview.note}`;
 }
@@ -450,6 +586,10 @@ export const stageLabel = (world: World, proposal: Proposal): string => currentS
 
 /** The same with its preposition, for sentences ("gescheitert im Koalitionsausschuss"). */
 export const stagePhrase = (world: World, proposal: Proposal): string => atStage(currentStage(world, proposal));
+
+/** A case before the court rather than a bill (its procedure is judicial review). */
+export const isCourtCase = (world: World, proposal: Proposal): boolean =>
+  (world.procedures?.[proposal.procedure]?.stages ?? []).some(stage => stage.kind === 'court');
 
 /** The round a decided proposal was decided in. */
 export const decidedRound = (proposal: Proposal): number => proposal.record.at(-1)?.round ?? proposal.createdRound;

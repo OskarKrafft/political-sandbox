@@ -12,6 +12,7 @@ const DRIVER_ASSUMPTIONS: Record<string, string[]> = {
   catch_up: ['opinion_inertia'],
   partner_catch_up: ['opinion_inertia'],
   media: ['news_half_life'],
+  income: ['pocketbook_voting'],
 };
 
 /** Drivers that run through an issue's problem stock or competence. */
@@ -64,6 +65,7 @@ const GENERAL: Record<string, string> = {
   rivalry: 'Profilierung gegen den Partner',
   partner_catch_up: 'Nachwirkung beim Partner',
   members: 'Rückhalt in der eigenen Partei',
+  income: 'Einkommen der Haushalte',
 };
 
 const ISSUE_SUFFIX: Record<string, Record<string, string>> = {

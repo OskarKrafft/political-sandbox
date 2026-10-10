@@ -1,5 +1,5 @@
 import type {
-  CostEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect,
+  CostEffect, IncidenceEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect, ReviewRule,
 } from '@/lib/types/world';
 import { AMENDMENT_OVERRIDES, DEFAULT_AMENDMENT } from './parliament';
 
@@ -21,6 +21,8 @@ interface Spec {
   problems?: ProblemEffect[];
   costs?: CostEffect[];
   revenues?: RevenueEffect[];
+  incidence?: IncidenceEffect[];
+  review?: ReviewRule[];
 }
 
 const p = (label: string, unit: string, reference: number, min: number, max: number): ParameterDefinition => ({ label, unit, reference, min, max });
@@ -35,6 +37,8 @@ const SPECS: Spec[] = [
       { issue: 'labour', parameter: 'hourlyEur', perUnit: -0.0012 },
       { issue: 'economy_industry', parameter: 'hourlyEur', perUnit: 0.0008, assumption: 'minimum_wage_employment' },
     ],
+    // About 7 bn € more gross wages per euro per hour (authored estimate), for low-wage households.
+    incidence: [{ parameter: 'hourlyEur', channel: 'low_wages', eurPerUnit: 170 }],
   },
   {
     id: 'rent_regulation', label: 'Mietpreisbremse & Mieterschutz', legalLevel: 'statute', issue: 'housing', lag: 3,
@@ -45,6 +49,8 @@ const SPECS: Spec[] = [
       { issue: 'housing', parameter: 'strictness', perUnit: -0.006 },
       { issue: 'housing', parameter: 'strictness', perUnit: 0.012, assumption: 'rent_control_supply' },
     ],
+    // Tenants pay less, landlords receive less (authored: 10 bn € per unit of strictness).
+    incidence: [{ parameter: 'strictness', channel: 'rent', eurPerUnit: 240 }, { parameter: 'strictness', channel: 'wealth', eurPerUnit: -240 }],
   },
   {
     id: 'public_housing', label: 'Gemeinnütziger und kommunaler Wohnungsbau', legalLevel: 'statute', issue: 'housing', lag: 18,
@@ -63,7 +69,7 @@ const SPECS: Spec[] = [
       { issue: 'pensions_social', parameter: 'perCapitaEur', perUnit: 0.0002 },
     ],
     problems: [{ issue: 'climate_energy', parameter: 'perCapitaEur', perUnit: -0.00004 }],
-    costs: [{ parameter: 'perCapitaEur', bnPerUnit: 0.084, line: 'social' }],
+    costs: [{ parameter: 'perCapitaEur', bnPerUnit: 0.084, line: 'social', channel: 'per_capita' }],
   },
   {
     id: 'retrofit_programme', label: 'Sanierungsoffensive für Gebäude', legalLevel: 'statute', issue: 'climate_energy', lag: 12,
@@ -71,7 +77,7 @@ const SPECS: Spec[] = [
     parameters: { bnPerYear: p('Zusätzliche Förderung', 'Mrd. €/Jahr', 0, 0, 20) },
     positions: [{ issue: 'climate_energy', parameter: 'bnPerYear', perUnit: 0.012 }],
     problems: [{ issue: 'climate_energy', parameter: 'bnPerYear', perUnit: -0.0009 }],
-    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other' }],
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other', channel: 'wealth' }],
   },
   {
     id: 'heating_transition', label: 'Gebäudeenergiegesetz (Wärmewende)', legalLevel: 'statute', issue: 'climate_energy', lag: 3,
@@ -89,7 +95,7 @@ const SPECS: Spec[] = [
       { issue: 'pensions_social', parameter: 'bnPerYear', perUnit: 0.002 },
     ],
     problems: [{ issue: 'climate_energy', parameter: 'bnPerYear', perUnit: -0.001 }],
-    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other' }],
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other', channel: 'consumption' }],
   },
   {
     id: 'industrial_aid', label: 'Standort- und Transformationshilfen', legalLevel: 'statute', issue: 'economy_industry', lag: 3,
@@ -157,6 +163,8 @@ const SPECS: Spec[] = [
       { issue: 'infrastructure', parameter: 'subsidyBn', perUnit: 0.01 },
     ],
     problems: [{ issue: 'climate_energy', parameter: 'priceEur', perUnit: 0.00005 }],
+    // About 13 million subscribers: one euro per month costs the average household about 3.8 € a year.
+    incidence: [{ parameter: 'priceEur', channel: 'public_services', eurPerUnit: -3.8 }],
     costs: [{ parameter: 'subsidyBn', bnPerUnit: 1, line: 'other' }],
   },
   {
@@ -165,15 +173,33 @@ const SPECS: Spec[] = [
     parameters: { topRatePct: p('Spitzensteuersatz', '%', 45, 40, 55) },
     positions: [{ issue: 'budget_taxes', parameter: 'topRatePct', perUnit: 0.02 }],
     // About 1.5 bn € per point in total (authored estimate); the Bund receives 42.5 % plus the solidarity surcharge.
-    revenues: [{ parameter: 'topRatePct', bnPerUnit: 0.7, level: 'federal' }, { parameter: 'topRatePct', bnPerUnit: 0.8, level: 'laender' }],
+    revenues: [{ parameter: 'topRatePct', bnPerUnit: 0.7, level: 'federal', channel: 'top_income' }, { parameter: 'topRatePct', bnPerUnit: 0.8, level: 'laender', channel: 'top_income' }],
   },
   {
     id: 'wealth_tax', label: 'Vermögensteuer', legalLevel: 'statute', issue: 'budget_taxes', lag: 12,
-    description: 'Steuer auf sehr große Vermögen; seit 1997 nicht erhoben. Das Aufkommen stünde den Ländern zu.',
-    parameters: { ratePct: p('Steuersatz', '%', 0, 0, 3) },
-    positions: [{ issue: 'budget_taxes', parameter: 'ratePct', perUnit: 0.12 }],
+    description: 'Steuer auf sehr große Vermögen; seit 1997 nicht erhoben. Das Aufkommen stünde den Ländern zu. Das Bundesverfassungsgericht verlangt eine realitätsgerechte, einheitliche Bewertung aller Vermögensarten (1995).',
+    parameters: {
+      ratePct: p('Steuersatz', '%', 0, 0, 3),
+      exemptionMEur: p('Persönlicher Freibetrag', 'Mio. €', 2, 0.5, 20),
+      businessRelief: p('Verschonung von Betriebsvermögen', 'Anteil 0–1', 0.5, 0, 1),
+      valuation: p('Bewertung (0 = alte Einheitswerte, 1 = Verkehrswerte)', 'Index 0–1', 1, 0, 1),
+    },
+    positions: [
+      { issue: 'budget_taxes', parameter: 'ratePct', perUnit: 0.12 },
+      { issue: 'budget_taxes', parameter: 'exemptionMEur', perUnit: -0.005 },
+      { issue: 'economy_industry', parameter: 'businessRelief', perUnit: 0.03 },
+    ],
     // About 16 bn € per point before avoidance (authored from DIW estimates for large fortunes); the revenue goes to the Länder (Art. 106 Abs. 2 GG).
-    revenues: [{ parameter: 'ratePct', bnPerUnit: 16, level: 'laender', assumption: 'wealth_tax_yield' }],
+    // A higher allowance, more relief for business assets or outdated valuations shrink the base (authored linear factors).
+    revenues: [{
+      parameter: 'ratePct', bnPerUnit: 16, level: 'laender', assumption: 'wealth_tax_yield', channel: 'wealth',
+      factors: [{ parameter: 'exemptionMEur', perUnit: -0.05 }, { parameter: 'businessRelief', perUnit: -0.5 }, { parameter: 'valuation', perUnit: 0.3 }],
+    }],
+    review: [{
+      id: 'equal_valuation', when: [{ parameter: 'ratePct', op: '>', value: 0 }, { parameter: 'valuation', op: '<', value: 0.5 }],
+      basis: 'Art. 3 Abs. 1 GG (Gleichheitssatz)', precedent: 'BVerfG, Beschluss vom 22. Juni 1995 – 2 BvL 37/91: Alle Vermögensarten müssen realitätsgerecht und im gleichen Verhältnis bewertet werden.',
+      voids: ['ratePct'], concrete: true,
+    }],
   },
   {
     id: 'tax_enforcement', label: 'Steuervollzug & Steuerschlupflöcher', legalLevel: 'statute', issue: 'budget_taxes', lag: 12,
@@ -181,7 +207,7 @@ const SPECS: Spec[] = [
     parameters: { strength: p('Vollzugsstärke', 'Index 0–1', 0.3, 0, 1) },
     positions: [{ issue: 'budget_taxes', parameter: 'strength', perUnit: 0.05 }],
     // Full enforcement strength (0 → 1) closes roughly 13 bn € of the tax gap (authored estimate).
-    revenues: [{ parameter: 'strength', bnPerUnit: 6, level: 'federal' }, { parameter: 'strength', bnPerUnit: 7, level: 'laender' }],
+    revenues: [{ parameter: 'strength', bnPerUnit: 6, level: 'federal', channel: 'top_income' }, { parameter: 'strength', bnPerUnit: 7, level: 'laender', channel: 'top_income' }],
   },
   {
     id: 'spending_restraint', label: 'Haushaltskonsolidierung', legalLevel: 'statute', issue: 'budget_taxes', lag: 3,
@@ -194,6 +220,8 @@ const SPECS: Spec[] = [
     ],
     problems: [{ issue: 'pensions_social', parameter: 'cutsBn', perUnit: 0.0001 }],
     costs: [{ parameter: 'cutsBn', bnPerUnit: -1, line: 'other' }],
+    // About half of cuts across the ministries reach households directly (benefits, services, subsidies they use); authored estimate.
+    incidence: [{ parameter: 'cutsBn', channel: 'public_services', eurPerUnit: -12.1 }],
   },
   {
     id: 'corporate_tax', label: 'Unternehmenssteuern', legalLevel: 'statute', issue: 'budget_taxes', lag: 6,
@@ -202,7 +230,7 @@ const SPECS: Spec[] = [
     positions: [{ issue: 'budget_taxes', parameter: 'ratePct', perUnit: 0.015 }],
     problems: [{ issue: 'economy_industry', parameter: 'ratePct', perUnit: 0.0008 }],
     // About 3.9 bn € per point of the combined rate: corporate tax shared by Bund and Länder, trade tax for the municipalities (authored estimate).
-    revenues: [{ parameter: 'ratePct', bnPerUnit: 0.8, level: 'federal' }, { parameter: 'ratePct', bnPerUnit: 3.1, level: 'laender' }],
+    revenues: [{ parameter: 'ratePct', bnPerUnit: 0.8, level: 'federal', channel: 'business' }, { parameter: 'ratePct', bnPerUnit: 3.1, level: 'laender', channel: 'business' }],
   },
   {
     id: 'education_programme', label: 'Startchancen- und Bildungsprogramm', legalLevel: 'statute', issue: 'education', lag: 12,
@@ -210,7 +238,7 @@ const SPECS: Spec[] = [
     parameters: { bnPerYear: p('Bundesmittel', 'Mrd. €/Jahr', 1, 0, 15) },
     positions: [{ issue: 'education', parameter: 'bnPerYear', perUnit: 0.03 }],
     problems: [{ issue: 'education', parameter: 'bnPerYear', perUnit: -0.0015 }],
-    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'education' }],
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'education', channel: 'families' }],
   },
   {
     id: 'care_staffing', label: 'Personalstandards in der Pflege', legalLevel: 'regulation', issue: 'care_health', lag: 6,
@@ -252,6 +280,8 @@ const SPECS: Spec[] = [
     positions: [{ issue: 'pensions_social', parameter: 'levelPct', perUnit: 0.04 }],
     problems: [{ issue: 'pensions_social', parameter: 'levelPct', perUnit: -0.002 }],
     costs: [{ parameter: 'levelPct', bnPerUnit: 4, line: 'social' }],
+    // About 12 bn € more pensions per point, two thirds financed by contributions (authored estimate).
+    incidence: [{ parameter: 'levelPct', channel: 'pensions', eurPerUnit: 290 }, { parameter: 'levelPct', channel: 'wages', eurPerUnit: -190 }],
   },
   {
     id: 'basic_income_support', label: 'Bürgergeld / Grundsicherung', legalLevel: 'statute', issue: 'pensions_social', lag: 6,
@@ -259,7 +289,12 @@ const SPECS: Spec[] = [
     parameters: { generosity: p('Leistungsniveau', 'Index 0–1', 0.5, 0, 1) },
     positions: [{ issue: 'pensions_social', parameter: 'generosity', perUnit: 0.3 }],
     problems: [{ issue: 'pensions_social', parameter: 'generosity', perUnit: -0.004 }],
-    costs: [{ parameter: 'generosity', bnPerUnit: 10, line: 'social' }],
+    costs: [{ parameter: 'generosity', bnPerUnit: 10, line: 'social', channel: 'transfers' }],
+    review: [{
+      id: 'subsistence_minimum', when: [{ parameter: 'generosity', op: '<', value: 0.3 }],
+      basis: 'Art. 1 Abs. 1 i. V. m. Art. 20 Abs. 1 GG (menschenwürdiges Existenzminimum)', precedent: 'BVerfG, Urteil vom 9. Februar 2010 – 1 BvL 1/09; Urteil vom 5. November 2019 – 1 BvL 7/16.',
+      voids: ['generosity'], concrete: true,
+    }],
   },
   {
     id: 'migration_policy', label: 'Asyl- und Grenzpolitik', legalLevel: 'statute', issue: 'migration', lag: 6,
@@ -286,14 +321,14 @@ const SPECS: Spec[] = [
     ],
     problems: [{ issue: 'pensions_social', parameter: 'ratePct', perUnit: 0.0003 }],
     // About 13 bn € per point of the standard rate, split roughly evenly (authored estimate).
-    revenues: [{ parameter: 'ratePct', bnPerUnit: 6.5, level: 'federal' }, { parameter: 'ratePct', bnPerUnit: 6.5, level: 'laender' }],
+    revenues: [{ parameter: 'ratePct', bnPerUnit: 6.5, level: 'federal', channel: 'consumption' }, { parameter: 'ratePct', bnPerUnit: 6.5, level: 'laender', channel: 'consumption' }],
   },
   {
     id: 'solidarity_surcharge', label: 'Solidaritätszuschlag', legalLevel: 'statute', issue: 'budget_taxes', lag: 6,
     description: 'Zuschlag auf die Einkommen- und Körperschaftsteuer; seit 2021 nur noch für hohe Einkommen und Unternehmen. Steht allein dem Bund zu.',
     parameters: { ratePct: p('Zuschlagsatz', '%', 5.5, 0, 5.5) },
     positions: [{ issue: 'budget_taxes', parameter: 'ratePct', perUnit: 0.015 }],
-    revenues: [{ parameter: 'ratePct', bnPerUnit: 2.3, level: 'federal' }],
+    revenues: [{ parameter: 'ratePct', bnPerUnit: 2.3, level: 'federal', channel: 'top_income' }],
   },
   {
     id: 'debt_brake', label: 'Schuldenbremse', legalLevel: 'constitution', issue: 'budget_taxes', lag: 1,
@@ -320,6 +355,11 @@ const SPECS: Spec[] = [
       validForYear: p('Gilt für das Haushaltsjahr', 'Jahr', 2024, 2024, 2040),
     },
     positions: [{ issue: 'budget_taxes', parameter: 'amountBn', perUnit: 0.0008 }],
+    review: [{
+      id: 'extraordinary_emergency', when: [{ parameter: 'amountBn', op: '>', value: 0 }], unless: 'recent_crisis',
+      basis: 'Art. 115 Abs. 2 Satz 6 GG', precedent: 'BVerfG, Urteil vom 15. November 2023 – 2 BvF 1/22: Notlagenkredite verlangen eine außergewöhnliche Notsituation und einen sachlichen Veranlassungszusammenhang.',
+      voids: ['amountBn'],
+    }],
   },
   {
     id: 'budget_law', label: 'Bundeshaushalt (Haushaltsgesetz)', legalLevel: 'statute', issue: 'budget_taxes', lag: 1,
@@ -341,6 +381,7 @@ export function scenarioInstitutions(): Institution[] {
       parameters: { ...values }, effective: { ...values }, ramps: {},
       parameterDefinitions: spec.parameters, implementationLag: spec.lag,
       positionEffects: spec.positions ?? [], problemEffects: spec.problems ?? [], costs: spec.costs ?? [], revenues: spec.revenues ?? [],
+      incidence: spec.incidence ?? [], review: spec.review ?? [],
       history: [], provenance: 'scenario',
       amendment: AMENDMENT_OVERRIDES[spec.id]?.procedure ?? DEFAULT_AMENDMENT[spec.legalLevel] ?? 'federal_law',
       amendmentBasis: AMENDMENT_OVERRIDES[spec.id]?.basis,

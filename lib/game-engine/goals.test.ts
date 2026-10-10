@@ -86,6 +86,9 @@ describe('player-defined goals', () => {
     const suggestions = goalSuggestions(world);
     expect(suggestions.length).toBeGreaterThanOrEqual(5);
     for (const suggestion of suggestions) expect(validateGoal(world, suggestion)).toEqual([]);
+    // Who wins and who loses is measurable: a goal can name a household group's net income.
+    expect(goalVocabulary(world).find(option => option.ref === 'income.precarious')).toMatchObject({ unit: '€ pro Monat', current: 0 });
+    expect(suggestions.some(suggestion => suggestion.conditions.some(condition => measureRef(condition.measure) === 'income.precarious'))).toBe(true);
     const [legacy] = legacyGoals(world);
     expect(legacy.conditions.map(condition => [measureRef(condition.measure), condition.target])).toEqual([['poll.SPD', 22], ['coalition.stability', 35], ['members.SPD', 40]]);
   });

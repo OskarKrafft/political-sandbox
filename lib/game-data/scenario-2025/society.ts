@@ -82,11 +82,34 @@ const SEGMENTS: SegmentSpec[] = [
   },
 ];
 
+/*
+ * The segments as households (vision Section 7: distribution). Net household
+ * income per month and the relative exposure to each distribution channel
+ * (1 = like the average household) are authored estimates in the order of
+ * magnitude of the Mikrozensus and the EVS; they are meant to be replaced by
+ * microsimulation data. Channels: consumption (VAT, energy prices), top_income
+ * (income tax at the top, solidarity surcharge, enforcement), wealth, business
+ * (corporate taxes), low_wages (minimum wage), wages (contributions), pensions,
+ * transfers, per_capita (per-person payments), rent (tenants), families
+ * (childcare, schools), public_services (what spending cuts take away).
+ */
+const HOUSEHOLDS: Record<string, { netIncomeEur: number; exposure: Record<string, number> }> = {
+  industrial_workers: { netIncomeEur: 3600, exposure: { consumption: 1, top_income: 0.3, wealth: 0.3, business: 0.2, low_wages: 0.5, wages: 1.3, pensions: 0.2, transfers: 0.4, per_capita: 1, rent: 0.9, families: 1, public_services: 1 } },
+  precarious: { netIncomeEur: 1900, exposure: { consumption: 0.65, top_income: 0, wealth: 0, business: 0, low_wages: 3.5, wages: 0.8, pensions: 0.3, transfers: 3, per_capita: 0.9, rent: 1.4, families: 0.9, public_services: 1.2 } },
+  urban_academics: { netIncomeEur: 4300, exposure: { consumption: 1.1, top_income: 1.6, wealth: 1, business: 0.8, low_wages: 0.2, wages: 1.4, pensions: 0.1, transfers: 0.2, per_capita: 0.8, rent: 1.6, families: 0.8, public_services: 0.9 } },
+  rural_middle: { netIncomeEur: 3800, exposure: { consumption: 1.1, top_income: 0.7, wealth: 0.9, business: 0.8, low_wages: 0.5, wages: 1.2, pensions: 0.4, transfers: 0.4, per_capita: 1.1, rent: 0.4, families: 1.1, public_services: 1 } },
+  pensioners: { netIncomeEur: 2500, exposure: { consumption: 0.8, top_income: 0.3, wealth: 1.1, business: 0.4, low_wages: 0.05, wages: 0.1, pensions: 4, transfers: 0.6, per_capita: 0.8, rent: 0.8, families: 0.1, public_services: 1 } },
+  young_adults: { netIncomeEur: 2000, exposure: { consumption: 0.6, top_income: 0.1, wealth: 0.05, business: 0.05, low_wages: 2.5, wages: 0.9, pensions: 0, transfers: 1.2, per_capita: 0.7, rent: 1.6, families: 0.4, public_services: 0.9 } },
+  self_employed: { netIncomeEur: 6000, exposure: { consumption: 1.5, top_income: 3.5, wealth: 5, business: 4.5, low_wages: 0.1, wages: 0.6, pensions: 0.3, transfers: 0.1, per_capita: 1, rent: 0.6, families: 0.9, public_services: 0.8 } },
+  middle_families: { netIncomeEur: 4300, exposure: { consumption: 1.3, top_income: 0.6, wealth: 0.4, business: 0.3, low_wages: 0.6, wages: 1.4, pensions: 0.05, transfers: 0.6, per_capita: 1.8, rent: 1.1, families: 3, public_services: 1.1 } },
+};
+
 export function segmentActors(): Actor[] {
   return SEGMENTS.map(spec => ({
     id: spec.id, kind: 'voter_segment', displayName: spec.name, identity: spec.identity, weight: spec.weight,
     preferences: { ideal: byIssue(spec.ideal), salience: byIssue(spec.salience) },
     affinity: spec.affinity, mediaDiet: spec.diet, traits: {}, memory: [],
+    household: HOUSEHOLDS[spec.id] ? structuredClone(HOUSEHOLDS[spec.id]) : undefined,
   }));
 }
 
@@ -147,5 +170,51 @@ export function outletActors(): Actor[] {
     preferences: { ideal: byIssue(spec.ideal), salience: byIssue(new Array(12).fill(1)) },
     traits: { engagement: spec.engagement, skepticism: spec.skepticism, candour: spec.candour },
     memory: [],
+  }));
+}
+
+/*
+ * Interest groups (vision 4.3): they speak for distribution channels and lean
+ * towards parties (`affinity`). When a bill touches their channels they
+ * campaign for or against it in public and press their allies in parliament.
+ * Their weight is their campaigning strength. Authored estimates.
+ */
+const GROUPS: { id: string; name: string; identity: string; weight: number; interests: Record<string, number>; affinity: Record<string, number> }[] = [
+  {
+    id: 'wirtschaftsverbaende', name: 'Wirtschaftsverbände', weight: 0.8,
+    identity: 'BDI, BDA und Familienunternehmer: niedrige Steuern und Abgaben, Schutz von Betriebsvermögen, Flexibilität am Arbeitsmarkt.',
+    interests: { business: 1, wealth: 0.8, top_income: 0.6, consumption: 0.2, low_wages: -0.5, wages: -0.3 },
+    affinity: { CDU: 1, FDP: 1, AFD: 0.2, SPD: 0.1 },
+  },
+  {
+    id: 'gewerkschaften', name: 'Gewerkschaften', weight: 0.7,
+    identity: 'DGB und Einzelgewerkschaften: gute Löhne, Tarifbindung, starke Sozialversicherung und Beiträge großer Vermögen.',
+    interests: { low_wages: 1, wages: 1, pensions: 0.5, transfers: 0.4, public_services: 0.6, top_income: -0.4, wealth: -0.4, business: -0.2 },
+    affinity: { SPD: 1, LINKE: 0.8, GRUNE: 0.5, CDU: 0.2 },
+  },
+  {
+    id: 'sozialverbaende', name: 'Sozialverbände', weight: 0.5,
+    identity: 'VdK und SoVD: sichere Renten, auskömmliche Grundsicherung, bezahlbares Leben für Ältere und Menschen mit wenig Geld.',
+    interests: { pensions: 1, transfers: 1, public_services: 0.8, consumption: 0.5, wealth: -0.3 },
+    affinity: { SPD: 0.8, LINKE: 0.8, GRUNE: 0.5, CDU: 0.4 },
+  },
+  {
+    id: 'mieterbund', name: 'Deutscher Mieterbund', weight: 0.3,
+    identity: 'Interessen der Mieterinnen und Mieter: Schutz vor Mietsteigerungen, mehr bezahlbare Wohnungen.',
+    interests: { rent: 1, consumption: 0.2 },
+    affinity: { SPD: 0.7, GRUNE: 0.7, LINKE: 0.8 },
+  },
+  {
+    id: 'eigentuemer', name: 'Haus & Grund', weight: 0.4,
+    identity: 'Private Haus- und Wohnungseigentümer: Schutz des Eigentums, gegen Mietregulierung und Vermögensteuer.',
+    interests: { wealth: 1, rent: -1 },
+    affinity: { CDU: 0.8, FDP: 0.8, AFD: 0.3 },
+  },
+];
+
+export function interestGroupActors(): Actor[] {
+  return GROUPS.map(group => ({
+    id: group.id, kind: 'interest_group', displayName: group.name, identity: group.identity, weight: group.weight,
+    preferences: { ideal: {}, salience: {} }, affinity: group.affinity, interests: group.interests, traits: {}, memory: [],
   }));
 }

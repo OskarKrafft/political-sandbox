@@ -118,6 +118,17 @@ export const MODEL = {
     laenderRevenueWeight: 0.02,
   },
 
+  /** Interest groups (lobbying mechanic and legislation.ts). Authored estimates. */
+  lobby: {
+    /** A group campaigns when a bill moves its channels by at least this much (€ per average household and month, weighted by its interests). */
+    threshold: 3,
+    /** Decision units per unit of campaign strength × the party's tie to the group. */
+    weight: 0.15,
+    /** Attention a campaign draws, plus this much per unit of strength. */
+    intensity: 0.12,
+    intensityPerStrength: 0.15,
+  },
+
   /**
    * Macroeconomy and public finances (fiscal.ts). Authored first estimates in
    * the spirit of small semi-structural models; contested elasticities

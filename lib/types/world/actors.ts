@@ -5,7 +5,7 @@
 import type { Party } from '../enums';
 import type { ActorId, IssueId } from './core';
 
-export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government';
+export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government' | 'court' | 'interest_group';
 
 export type InteractionKind =
   | 'concession'
@@ -64,5 +64,17 @@ export interface Actor {
   redLines?: RedLine[];
   /** Länder governments: the parties in government (they decide the Land's Bundesrat votes). */
   government?: Party[];
+  /**
+   * Voter segments as households (vision Section 7: distribution): net
+   * household income per month at the start, and how strongly the segment is
+   * exposed to each distribution channel relative to other households.
+   */
+  household?: { netIncomeEur: number; exposure: Record<string, number> };
+  /**
+   * Interest groups: which distribution channels they speak for (positive:
+   * they want the channel's households to gain; negative: to pay). Their
+   * party ties are their `affinity`.
+   */
+  interests?: Record<string, number>;
   memory: MemoryEntry[];
 }

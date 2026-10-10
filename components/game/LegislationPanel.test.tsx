@@ -8,6 +8,8 @@ import type { GameState } from '@/lib/types/game-state';
 import { LegislationPanel } from './LegislationPanel';
 import { ActionCard } from './ActionCard';
 import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
+import type { World } from '@/lib/types/world';
 
 const loop = new GameLoop();
 const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
@@ -68,5 +70,29 @@ describe('the legislation panel', () => {
     const line = within(screen.getByRole('list', { name: 'Gesetzgebungsverfahren' })).getByRole('listitem');
     expect(line).toHaveTextContent('Einspruchsgesetz: scheitert heute im Koalitionsausschuss');
     expect(line).toHaveAttribute('title', expect.stringContaining('CDU/CSU blockiert'));
+  });
+
+  it('shows who would win and lose from a pending bill and which groups campaign for and against it', () => {
+    const wage = card('gov-minimum-wage');
+    const introduced = loop.resolveAction({ ...governmentState(2), hand: [wage] }, wage);
+    renderWithI18n(<LegislationPanel world={stepWorld(introduced.world!)} />);
+    const bill = screen.getByRole('article', { name: 'Gesetzentwurf: Gesetz zur Erhöhung des Mindestlohns' });
+    expect(bill).toHaveTextContent(/Pro Haushalt und Monat gewinnt am meisten: Prekär Beschäftigte & Geringverdienende \+\d+ €/);
+    const campaigns = within(bill).getByLabelText('Kampagnen');
+    expect(campaigns).toHaveTextContent(/Dafür werben: .*Gewerkschaften/);
+    expect(campaigns).toHaveTextContent(/Dagegen machen mobil: .*Wirtschaftsverbände/);
+  });
+
+  it('lists rulings from Karlsruhe apart from laws', () => {
+    let world: World = enactChanges(governmentState(2).world!, [
+      { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 },
+      { kind: 'set_parameter', institution: 'basic_income_support', parameter: 'generosity', value: 0.2 },
+    ], { id: 'law', title: 'Gesetz' }).world;
+    for (let step = 0; step < 20; step++) world = stepWorld(world);
+    renderWithI18n(<LegislationPanel world={world} />);
+    const panel = screen.getByRole('region', { name: 'Gesetzgebung' });
+    expect(panel).toHaveTextContent('1 Urteil aus Karlsruhe');
+    const ruling = within(panel).getByRole('listitem', { name: 'Urteil: Richtervorlage: Bürgergeld / Grundsicherung' });
+    expect(ruling).toHaveTextContent('für nichtig erklärt');
   });
 });

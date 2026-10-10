@@ -11,9 +11,10 @@ import { MODEL } from './constants';
 import { clamp, decayFactor, sigmoid, sigmoidSlope, softmax } from './math';
 import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
-  partyView, perceivedStance, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
+  outletTone, partyView, perceivedStance, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
-import { decideStage } from './legislation';
+import { changeImpact, decideStage, isCourtCase, newCourtCases } from './legislation';
+import { channelImpact, groupStake, householdIncomes, householdSegments } from './distribution';
 import {
   calendarYear, evaluateBudget, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
 } from './fiscal';
@@ -324,11 +325,30 @@ const competence: MechanicDefinition = {
 
 interface SegmentView { exposure: Exposure; salience: Record<string, number> }
 
+/**
+ * Who wins and who loses: net household income per segment from the rules
+ * in force (as implemented), measured from the start (vision Section 7).
+ */
+const distribution: MechanicDefinition = {
+  id: 'distribution', label: 'Verteilung', phase: 75,
+  reads: ['macro.gdp'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield'],
+  run(ctx) {
+    const world = ctx.world;
+    const segments = householdSegments(world);
+    if (!world.fiscal || !segments.length) return;
+    const incomes = householdIncomes(world, institution => institution.effective, ctx.get('macro.gdp'), id => ctx.assumption(id));
+    for (const segment of segments) {
+      ctx.set(`income.${segment.id}`, incomes[segment.id]);
+      ctx.set(`incomeShare.${segment.id}`, incomes[segment.id] / segment.household!.netIncomeEur * 100);
+    }
+  },
+};
+
 const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
-  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice'],
+  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
-  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting'],
+  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting'],
   capabilities: ['trace', 'termCache'],
   run(ctx) {
     const world = ctx.world;
@@ -341,6 +361,7 @@ const opinion: MechanicDefinition = {
     const costOfRuling = ctx.assumption('cost_of_ruling');
     const retrospective = ctx.assumption('retrospective_voting');
     const months = get('months.inOffice');
+    const pocketbook = world.assumptions.pocketbook_voting ? ctx.assumption('pocketbook_voting') : 0;
     const previous = world.termCache.opinion;
     const cache: Record<string, number[]> = {};
     const views: SegmentView[] = [];
@@ -356,7 +377,7 @@ const opinion: MechanicDefinition = {
       const exposure = segmentExposure(world, segment);
       const salience = segmentSalience(world, get, segment, exposure);
       views.push({ exposure, salience });
-      const groups = approvalGroups(world, get, segment, salience, exposure, months);
+      const groups = approvalGroups(world, get, segment, salience, exposure, months, pocketbook);
       for (const issue of issues) publicSalience[issue] += segment.weight * salience[issue];
       const z = get('calibration.gov') + sumValues(groups);
       for (const [key, value] of Object.entries(groups)) (approvalByGroup[key] ??= [])[k] = value;
@@ -386,7 +407,7 @@ const opinion: MechanicDefinition = {
           drivers.push({ id: key, label: `${world.issues[issue].label}: ${label}`, value });
         }
       }
-      for (const [key, label] of [['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt']] as const) {
+      for (const [key, label] of [['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt'], ['income', 'Einkommen der Haushalte']] as const) {
         const value = 100 * inertia * segments.reduce((sum, segment, k) => sum + segment.weight * slope[k] * ((approvalByGroup[key]?.[k] ?? 0) - (previous[`a:${key}`]?.[k] ?? 0)), 0);
         drivers.push({ id: key, label, value });
       }
@@ -638,12 +659,82 @@ const coalition: MechanicDefinition = {
  * that passes every stage is enacted, one that fails a stage is dead. The
  * outcome enters the log as the decision of the bodies involved.
  */
+/**
+ * Interest groups react to bills while they are pending (vision L2: lobby
+ * campaigns emerge from the actors): a group whose channels a bill moves
+ * enough campaigns for or against it, in public and towards its allies.
+ */
+const lobbying: MechanicDefinition = {
+  id: 'lobbying', label: 'Verbände', phase: 7,
+  reads: ['policy.*', 'macro.gdp'], writes: [], assumptions: ['wealth_tax_yield'],
+  capabilities: ['proposals', 'narratives', 'log'],
+  run(ctx) {
+    const world = ctx.world;
+    const groups = actorsOfKind(world, 'interest_group');
+    const pending = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && !isCourtCase(world, proposal));
+    if (!groups.length || !pending.length || !world.fiscal) return;
+    const round = world.meta.round;
+    const outlets = actorsOfKind(world, 'media_outlet');
+    let changed = false;
+    const narratives = [...world.narratives];
+    const proposals = (world.proposals ?? []).map(proposal => {
+      if (!pending.includes(proposal)) return proposal;
+      const impact = changeImpact(world, proposal.changes);
+      const channels = channelImpact(world, impact.parameters, id => ctx.assumption(id));
+      const campaigns = [...(proposal.campaigns ?? [])];
+      const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
+      for (const group of groups) {
+        if (campaigns.some(campaign => campaign.actor === group.id)) continue;
+        const stake = groupStake(group, channels);
+        if (Math.abs(stake) < MODEL.lobby.threshold) continue;
+        const stance = stake > 0 ? 'for' : 'against';
+        campaigns.push({ actor: group.id, stance, strength: group.weight, round });
+        const id = `campaign:${proposal.id}:${group.id}`;
+        ctx.appendLog({
+          id, round, kind: 'decision', actor: group.id,
+          title: `${group.displayName}: Kampagne ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`,
+          description: `${group.identity} Sie werben bei ${Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party).join(', ') || 'den Parteien'} um Unterstützung.`,
+          tone: 'neutral',
+        });
+        // The government's position on the bill's main issue is what the campaign argues about.
+        const position = issue ? clamp(ctx.get(`policy.${issue}`) + (impact.course[issue] ?? 0)) : null;
+        const base = { issue, stance: position, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const };
+        narratives.push({
+          id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, subject: 'government', channel: 'press',
+          intensity: MODEL.lobby.intensity + MODEL.lobby.intensityPerStrength * group.weight, sourceLogId: id, ...base,
+          tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
+        });
+        changed = true;
+      }
+      return campaigns.length !== (proposal.campaigns ?? []).length ? { ...proposal, campaigns } : proposal;
+    });
+    if (changed) {
+      ctx.setProposals(proposals);
+      ctx.setNarratives(narratives);
+    }
+  },
+};
+
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
   reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*'], writes: [], assumptions: [],
-  capabilities: ['proposals', 'institutions', 'log', 'memory'],
+  capabilities: ['proposals', 'institutions', 'log', 'memory', 'narratives'],
   run(ctx) {
     const world = ctx.world;
+    // Laws that break a review rule reach the court through an applicant or a referring court.
+    const cases = newCourtCases(world, ctx.get);
+    if (cases.length) {
+      ctx.setProposals([...(world.proposals ?? []), ...cases]);
+      for (const filed of cases) {
+        const procedure = world.procedures?.[filed.procedure];
+        ctx.appendLog({
+          id: `case:${world.meta.round}:${world.log.length}`, round: world.meta.round, kind: 'decision', actor: filed.author,
+          title: `Karlsruhe prüft: ${world.institutions[filed.changes[0]?.institution]?.label ?? filed.title}`,
+          description: `${procedure?.label ?? 'Normenkontrolle'}${filed.author !== 'bverfg' ? ` auf Antrag von ${world.actors[filed.author]?.displayName ?? filed.author}` : ''} (${procedure?.legalBasis ?? ''}).`,
+          tone: 'neutral',
+        });
+      }
+    }
     if (!world.proposals?.some(proposal => proposal.status === 'pending')) return;
     const round = world.meta.round;
     const updated: Proposal[] = [];
@@ -653,6 +744,28 @@ const legislation: MechanicDefinition = {
       if (original.status !== 'pending' || !stage || round - original.stageStartedRound < stage.months) { updated.push(original); continue; }
       const record = decideStage(world, original, ctx.get);
       const proposal: Proposal = { ...original, record: [...original.record, record] };
+      if (stage.kind === 'court') {
+        // The court's judgement: a voided law returns to its former state; either way the ruling is news.
+        proposal.status = record.passed ? 'enacted' : 'failed';
+        const subject = world.institutions[proposal.changes[0]?.institution]?.label ?? proposal.title;
+        const facts = record.passed ? ctx.enact(proposal.changes, proposal.sourceLogId) : [];
+        const id = `ruling:${round}:${world.log.length}`;
+        ctx.appendLog({
+          id, round, kind: 'decision', actor: 'bverfg',
+          title: `Bundesverfassungsgericht: ${subject} ${record.passed ? 'verfassungswidrig' : 'verfassungsgemäß'}`,
+          description: `${record.note}${facts.length ? ` ${facts.join('; ')}` : ''}`,
+          tone: record.passed ? 'negative' : 'neutral',
+        });
+        if (record.passed) {
+          const outlets = Object.values(world.actors).filter(actor => actor.kind === 'media_outlet');
+          ctx.setNarratives([...world.narratives, {
+            id, round, title: `Karlsruhe kippt: ${subject}`, issue: world.institutions[proposal.changes[0]?.institution]?.issue ?? null, subject: 'government',
+            frame: 'accountability', stance: null, channel: 'press', intensity: 0.35, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -0.4])), sourceLogId: id,
+          }]);
+        }
+        updated.push(proposal);
+        continue;
+      }
       if (!record.passed) {
         proposal.status = 'failed';
         // A governing party's proposal blocked by its partner is an open dispute the partner remembers.
@@ -684,5 +797,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, legislation, implementation, shocks, economy, publicFinances, problems, policy, media, profiles, stances, competence, opinion, party, coalition,
+  clock, lobbying, legislation, implementation, shocks, economy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition,
 ].sort((a, b) => a.phase - b.phase);

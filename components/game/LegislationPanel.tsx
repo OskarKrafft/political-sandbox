@@ -2,9 +2,10 @@
 
 import { useMemo } from 'react';
 import type { Proposal, StageRecord, World } from '@/lib/types/world';
-import { atStage, decidedRound, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { atStage, changeImpact, decidedRound, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
 import { roundDate } from '@/lib/game-engine/Campaign';
-import { Check, Circle, CircleDot, Landmark, X } from 'lucide-react';
+import { Check, Circle, CircleDot, Landmark, Scale, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const VOTE_LABELS = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
@@ -49,6 +50,7 @@ function Records({ world, proposal, records }: { world: World; proposal: Proposa
 function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) {
   const procedure = world.procedures?.[proposal.procedure];
   const preview = useMemo(() => previewProcedure(world, proposal), [world, proposal]);
+  const distribution = useMemo(() => formatDistribution(distributionImpact(world, changeImpact(world, proposal.changes).parameters)), [world, proposal]);
   if (!procedure) return null;
   const failed = preview.find(record => !record.passed);
   const months = remainingMonths(world, proposal);
@@ -78,6 +80,15 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
           ? `Nach heutigem Stand scheitert der Entwurf ${atStage(procedure.stages[failed.stage])}: ${failed.note}`
           : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'}
       </p>
+      {distribution && <p className="mt-1 text-xs text-muted-foreground">{distribution}.</p>}
+      {(proposal.campaigns?.length ?? 0) > 0 && (
+        <p className="mt-1 text-xs text-muted-foreground" aria-label="Kampagnen">
+          {(['for', 'against'] as const).map(stance => {
+            const names = (proposal.campaigns ?? []).filter(campaign => campaign.stance === stance).map(campaign => world.actors[campaign.actor]?.displayName ?? campaign.actor);
+            return names.length ? `${stance === 'for' ? 'Dafür werben' : 'Dagegen machen mobil'}: ${names.join(', ')}` : null;
+          }).filter(Boolean).join(' · ')}
+        </p>
+      )}
       {proposal.record.length > 0 && (
         <details className="mt-2">
           <summary className="cursor-pointer text-xs font-medium">Bisherige Beschlüsse</summary>
@@ -91,16 +102,18 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
 function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) {
   const last = proposal.record.at(-1);
   const enacted = proposal.status === 'enacted';
+  const ruling = isCourtCase(world, proposal);
+  const status = ruling ? (enacted ? 'für nichtig erklärt' : 'verfassungsgemäß') : enacted ? 'beschlossen' : `gescheitert ${stagePhrase(world, proposal)}`;
   return (
-    <li className="rounded-lg border border-border p-3" aria-label={`${enacted ? 'Beschlossen' : 'Gescheitert'}: ${proposal.title}`}>
+    <li className="rounded-lg border border-border p-3" aria-label={`${ruling ? 'Urteil' : enacted ? 'Beschlossen' : 'Gescheitert'}: ${proposal.title}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-medium flex items-center gap-1.5">
-          {enacted ? <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : <X className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />}
+          {ruling ? <Scale className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> : enacted ? <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : <X className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />}
           {proposal.title}
         </p>
-        <span className="text-xs text-muted-foreground">{enacted ? 'beschlossen' : `gescheitert ${stagePhrase(world, proposal)}`} · {monthLabel(decidedRound(proposal))}</span>
+        <span className="text-xs text-muted-foreground">{status} · {monthLabel(decidedRound(proposal))}</span>
       </div>
-      {last && !enacted && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
+      {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
       <details className="mt-1">
         <summary className="cursor-pointer text-xs text-muted-foreground">Abstimmungen</summary>
         <Records world={world} proposal={proposal} records={proposal.record} />
@@ -118,12 +131,14 @@ export function LegislationPanel({ world }: { world: World }) {
   const proposals = world.proposals ?? [];
   const pending = proposals.filter(proposal => proposal.status === 'pending');
   const decided = proposals.filter(proposal => proposal.status !== 'pending').sort((a, b) => decidedRound(b) - decidedRound(a));
-  const enacted = decided.filter(proposal => proposal.status === 'enacted').length;
+  const laws = decided.filter(proposal => !isCourtCase(world, proposal));
+  const enacted = laws.filter(proposal => proposal.status === 'enacted').length;
+  const rulings = decided.length - laws.length;
   return (
     <section className="glass-card rounded-xl p-5" aria-label="Gesetzgebung">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzgebung</h2>
-        <span className="text-xs text-muted-foreground">{pending.length} im Verfahren · {enacted} beschlossen · {decided.length - enacted} gescheitert</span>
+        <span className="text-xs text-muted-foreground">{pending.length} im Verfahren · {enacted} beschlossen · {laws.length - enacted} gescheitert{rulings ? ` · ${rulings} ${rulings === 1 ? 'Urteil' : 'Urteile'} aus Karlsruhe` : ''}</span>
       </div>
       {proposals.length === 0 && (
         <p className="text-sm text-muted-foreground mt-3">

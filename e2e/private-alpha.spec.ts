@@ -304,6 +304,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Bildungschancen-Gesetz');
   // Spring 2025: no budget law yet, so the provisional budget applies until the coalition passes one.
   await expect(page.getByRole('region', { name: 'Haushalt und Konjunktur' })).toContainText('Vorläufige Haushaltsführung');
+  await expect(page.getByRole('region', { name: 'Wer gewinnt, wer verliert' })).toContainText('pro Haushalt und Monat');
   const chosen = await savedGame(page);
   expect(chosen.world!.actors.jusos.memory.at(-1)).toMatchObject({ kind: 'consultation', from: 'SPD' });
   await page.reload();
@@ -351,6 +352,9 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect(ended.campaign.decisions.filter(decision => decision.dilemmaId === 'budget-draft').length).toBeGreaterThanOrEqual(4);
   expect(ended.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2029);
   await expect(page.getByRole('region', { name: 'Haushalt und Wirtschaft' })).toContainText('Schulden des Bundes');
+  await expect(page.getByRole('region', { name: 'Haushalt und Wirtschaft' })).toContainText('Wer gewonnen, wer verloren hat');
+  // Interest groups campaigned for and against bills along the way.
+  expect(ended.world!.proposals!.some(proposal => (proposal.campaigns?.length ?? 0) > 0)).toBe(true);
   expect(ended.world!.proposals!.filter(proposal => proposal.status === 'enacted').length).toBeGreaterThan(5);
   await expect(page.getByRole('button', { name: 'Nächste Runde' })).toHaveCount(0);
   await page.reload();

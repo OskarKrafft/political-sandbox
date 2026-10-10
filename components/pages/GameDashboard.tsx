@@ -29,6 +29,7 @@ import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 import { pressReleaseActs } from '@/lib/modules/press-interpretation';
 import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { LegislationPanel } from '@/components/game/LegislationPanel';
 import { BudgetPanel } from '@/components/game/BudgetPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
@@ -58,7 +59,10 @@ export const GameDashboard = () => {
   const cardProcedures = useMemo(() => {
     if (!world) return {} as Record<string, { short: string; long: string; passes: boolean }[]>;
     return Object.fromEntries(handCards.flatMap(card => card.execution.kind === 'immediate'
-      ? [[card.id, previewActs(world, world.meta.player, card.execution.outcome.acts).map(preview => ({ short: formatPreview(preview, true), long: formatPreview(preview), passes: preview.passes }))]]
+      ? [[card.id, previewActs(world, world.meta.player, card.execution.outcome.acts).map(preview => {
+        const distribution = formatDistribution(preview.distribution);
+        return { short: formatPreview(preview, true), long: distribution ? `${formatPreview(preview)}. ${distribution}.` : formatPreview(preview), passes: preview.passes && !preview.risks.length };
+      })]]
       : []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world, handKey]);

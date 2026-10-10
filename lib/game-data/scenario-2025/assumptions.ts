@@ -96,6 +96,17 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      id: 'pocketbook_voting',
+      question: 'Wie stark urteilen Wählerinnen und Wähler über die Regierung nach dem eigenen Geldbeutel?',
+      usedBy: ['opinion'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Kaum', value: 3, rationale: 'Menschen urteilen eher über die Lage des Landes als über das eigene Portemonnaie (soziotropes Wählen).', sources: ['Kinder & Kiewiet (1981), British Journal of Political Science'] },
+        { id: 'medium', label: 'Spürbar', value: 8, rationale: 'Ein Prozent weniger Haushaltseinkommen kostet die Regierung in der betroffenen Gruppe etwa zwei Prozentpunkte Zustimmung.', sources: ['Lewis-Beck & Stegmaier (2000), Annual Review of Political Science; Autorenschätzung'] },
+        { id: 'strong', label: 'Stark', value: 15, rationale: 'Spürbare Einbußen im eigenen Haushalt entscheiden das Urteil über die Regierung.', sources: ['Autorenschätzung'] },
+      ],
+    },
+    {
       id: 'news_half_life',
       question: 'Wie lange prägt ein Thema die Berichterstattung?',
       usedBy: ['narratives'],

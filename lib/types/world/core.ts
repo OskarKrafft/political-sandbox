@@ -235,5 +235,5 @@ export interface World {
   /** Changes on their way through a procedure, and the ones already decided (Section 3). */
   proposals?: Proposal[];
   /** Public finances (Section 7): the federal budget's lines and calendar; absent in saves from before the fiscal core. */
-  fiscal?: { calendarYear: number; lines: BudgetLineDefinition[] };
+  fiscal?: { calendarYear: number; lines: BudgetLineDefinition[]; householdsMillion?: number };
 }

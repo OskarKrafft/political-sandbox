@@ -20,6 +20,7 @@ describe('the budget panel', () => {
     expect(brake).toHaveTextContent('Verteidigung über der Schwelle');
     expect(brake).toHaveTextContent('Sondervermögen (Art. 143h GG)');
     expect(brake).toHaveTextContent(/Projektion für 2026 bei beschlossenen Regeln: Lücke von [\d,]+ Mrd\. €/);
+    expect(within(panel).getByRole('region', { name: 'Wer gewinnt, wer verliert' })).toHaveTextContent('Noch hat keine umgesetzte Regel die Einkommen einer Gruppe spürbar verändert.');
   });
 
   it('shows what enacted rules add to the budget lines and when a budget is in force', () => {
@@ -32,5 +33,19 @@ describe('the budget panel', () => {
     expect(panel).toHaveTextContent('Haushalt beschlossen bis 2028');
     fireEvent.click(within(panel).getByText(/Haushaltsposten des Bundes/));
     expect(within(panel).getByTitle(/Investitionen \(Kernhaushalt\): .*davon \+4,0 Mrd\. € durch beschlossene Regeln/)).toBeInTheDocument();
+  });
+
+  it('shows who wins and who loses from the rules in force, per household and month', () => {
+    const enacted = enactChanges(governmentState(5).world!, [
+      { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 },
+      { kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 },
+    ], { id: 'test', title: 'Test' }).world;
+    renderWithI18n(<BudgetPanel world={months(enacted, 12)} />);
+    const region = screen.getByRole('region', { name: 'Wer gewinnt, wer verliert' });
+    const rows = within(region).getAllByRole('listitem');
+    expect(rows).toHaveLength(8);
+    // Sorted from the biggest winner down: low-wage households gain most from a higher minimum wage.
+    expect(rows[0]).toHaveTextContent(/^Prekär Beschäftigte & Geringverdienende\+\d+,\d €/);
+    expect(rows[0]).toHaveAttribute('title', expect.stringMatching(/pro Monat \(\+[\d,]+ % des Nettoeinkommens von rund 1\.900 €\)/));
   });
 });

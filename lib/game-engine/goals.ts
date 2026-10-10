@@ -8,6 +8,7 @@
 import type { GameState } from '../types/game-state';
 import type { Goal, GoalCondition, GoalEvaluation, GoalMeasure, World } from '../types/world';
 import { definitionFor, issueIds, partyIds, wingsOf } from './world/model';
+import { householdSegments } from './world/distribution';
 
 /** One quantity a goal can be set on, with its current value. */
 export interface GoalMeasureOption {
@@ -60,6 +61,7 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
     variableOption(world, 'budget.borrowing', 'Neuverschuldung des Bundes (Mrd. € pro Jahr)'),
     variableOption(world, 'line.interest', 'Zinsausgaben des Bundes (Mrd. € pro Jahr)'),
     variableOption(world, 'line.investment', 'Investitionen im Bundeshaushalt (Mrd. € pro Jahr)'),
+    ...householdSegments(world).map(segment => variableOption(world, `income.${segment.id}`, `Nettoeinkommen ${segment.displayName}: Veränderung seit Regierungsbeginn (€ pro Haushalt und Monat)`)),
     ...issueIds(world).map(issue => variableOption(world, `problem.${issue}`, `Problemdruck: ${world.issues[issue].problemLabel}`)),
     ...issueIds(world).map(issue => {
       const definition = world.issues[issue];
@@ -182,6 +184,10 @@ export function goalSuggestions(world: World): GoalDraft[] {
   if (has('macro.unemployment')) drafts.push({
     text: 'Weniger Arbeitslose als zum Start.', summary: 'Arbeitslosenquote höchstens 6 %',
     conditions: [{ measure: { kind: 'variable', variable: 'macro.unemployment' }, op: '<=', target: 6 }],
+  });
+  if (has('income.precarious')) drafts.push({
+    text: 'Geringverdiener spürbar entlasten.', summary: 'Prekär Beschäftigte & Geringverdienende: mindestens 50 € mehr netto pro Haushalt und Monat',
+    conditions: [{ measure: { kind: 'variable', variable: 'income.precarious' }, op: '>=', target: 50 }],
   });
   if (has('poll.AFD')) drafts.push({
     text: 'Die AfD bleibt unter 20 Prozent.', summary: 'AfD bei der Wahl höchstens 20 %',

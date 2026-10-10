@@ -9,6 +9,7 @@ import { CampaignPanel } from './CampaignPanel';
 import { CampaignSummary } from '../pages/CampaignSummary';
 import { setGoals } from '@/lib/game-engine/goals';
 import type { GameState } from '@/lib/types/game-state';
+import { enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
 
 const loop = new GameLoop();
 /** One month with no decision pending (dilemmas are tested separately). */
@@ -130,5 +131,21 @@ describe('campaign decisions and review', () => {
     expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).not.toHaveTextContent('Vermögensteuer');
     fireEvent.click(screen.getByText('Ihr Entscheidungsweg'));
     expect(screen.getByText('Beiträge großer Vermögen')).toBeInTheDocument();
+  });
+
+  it('lists rulings from Karlsruhe apart from laws and shows who won and lost', () => {
+    const state = governmentState(4);
+    let world = enactChanges(state.world!, [
+      { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2029 },
+      { kind: 'set_parameter', institution: 'basic_income_support', parameter: 'generosity', value: 0.2 },
+      { kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 },
+    ], { id: 'law', title: 'Gesetz' }).world;
+    for (let step = 0; step < 20; step++) world = stepWorld(world);
+    renderWithI18n(<CampaignSummary state={concludeCampaign({ ...state, world, round: roundDate(56) })} onRestart={vi.fn()} />);
+    const laws = screen.getByRole('region', { name: 'Gesetzgebungsbilanz' });
+    expect(laws).toHaveTextContent(/Bundesverfassungsgericht\s*Richtervorlage: Bürgergeld \/ Grundsicherung · für nichtig erklärt/);
+    expect(laws).toHaveTextContent('0 Gesetze beschlossen · 0 gescheitert');
+    const economy = screen.getByRole('region', { name: 'Haushalt und Wirtschaft' });
+    expect(economy).toHaveTextContent(/Wer gewonnen, wer verloren hat.*Prekär Beschäftigte & Geringverdienende\+\d+ €/);
   });
 });

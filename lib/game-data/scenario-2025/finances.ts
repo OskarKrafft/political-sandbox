@@ -26,6 +26,8 @@ export const FISCAL_2025: FiscalSetup = {
   bondYieldPct: 2.7,
   debtBn: 1720,
   interestBn: 33,
+  // Mikrozensus 2023: about 41.3 million private households.
+  householdsMillion: 41.3,
   lines: [
     { id: 'social', label: 'Rente und soziale Sicherung', kind: 'spending', start: 190, growth: 4, debtBrake: 'counted' },
     // 2.1 % of GDP (NATO definition): core budget, Bundeswehr special fund and other defence-related items.

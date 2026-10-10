@@ -8,6 +8,7 @@ import { cardBill, getCardBlockReason, HAND_LIMIT, reformStatus } from '@/lib/ga
 import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs, stageLabel, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { formatParameter } from '@/lib/game-engine/world/changes';
+import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { Button } from '@/components/ui/button';
 import { ALL_POLITICIANS } from '@/lib/game-data/politicians';
 import { ForecastChips } from './ForecastChips';
@@ -89,7 +90,10 @@ export function CampaignPanel({ state, onChoose, onDrawReform }: {
           <h3 className="font-semibold">{choice.title}</h3>
           <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
           {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
-          {choiceViews && choiceViews[index].procedure.map((preview, line) => <p key={line} className={`mt-2 text-xs ${preview.passes ? 'text-muted-foreground' : 'text-warning'}`}>{formatPreview(preview)}</p>)}
+          {choiceViews && choiceViews[index].procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
+            <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}>{formatPreview(preview)}</p>
+            {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
+          </div>)}
           {choiceViews && <ForecastChips items={choiceViews[index].estimate} className="mt-3 pt-3 border-t border-border w-full" />}
         </button>)}
       </div>

@@ -50,10 +50,22 @@ export interface ProblemEffect {
 export interface CostEffect {
   parameter: string;
   bnPerUnit: number;
-  /** Budget line the spending falls on (`world.budgetLines`); 'other' if absent. */
+  /** Budget line the spending falls on (`world.fiscal.lines`); 'other' if absent. */
   line?: string;
   /** The parameter is a share of GDP in percent: one unit costs bnPerUnit × 1 % of nominal GDP. */
   perGdpPercent?: boolean;
+  /** Households who receive the spending as income (a distribution channel); absent for public goods. */
+  channel?: string;
+}
+
+/**
+ * A multiplicative factor on a declared effect from another parameter of the
+ * same rule: factor = max(0, 1 + perUnit × (value − reference)). Lets a tax's
+ * yield depend on its design (exemptions, reliefs) without new code.
+ */
+export interface EffectFactor {
+  parameter: string;
+  perUnit: number;
 }
 
 /**
@@ -66,6 +78,45 @@ export interface RevenueEffect {
   bnPerUnit: number;
   level: 'federal' | 'laender';
   assumption?: AssumptionId;
+  factors?: EffectFactor[];
+  /** Households who bear the tax (a distribution channel). */
+  channel?: string;
+}
+
+/**
+ * Declarative mechanic: what a rule without budget effects does to household
+ * incomes (a minimum wage, rent regulation), in € per year per average
+ * household per unit, through a distribution channel.
+ */
+export interface IncidenceEffect {
+  parameter: string;
+  channel: string;
+  eurPerUnit: number;
+  assumption?: AssumptionId;
+}
+
+export interface ReviewCondition {
+  parameter: string;
+  op: '>' | '>=' | '<' | '<=';
+  value: number;
+}
+
+/**
+ * Constitutional review (data model 2.4): when the enacted parameters meet
+ * all conditions, the rule violates the constitution as the court reads it.
+ * The court voids the listed parameters (they return to their value before
+ * the law). Doctrine is data with its legal basis and precedent, not code.
+ */
+export interface ReviewRule {
+  id: string;
+  when: ReviewCondition[];
+  /** An exception the court recognises. */
+  unless?: 'recent_crisis';
+  basis: string;
+  precedent: string;
+  voids: string[];
+  /** Individuals are affected, so any court can refer the law (Art. 100 GG) even without an applicant. */
+  concrete?: boolean;
 }
 
 export interface ParameterRamp {
@@ -100,6 +151,10 @@ export interface Institution {
   costs: CostEffect[];
   /** Tax revenue the rule raises or forgoes; absent in saves from before the fiscal core. */
   revenues?: RevenueEffect[];
+  /** Effects on household incomes beyond the budget. */
+  incidence?: IncidenceEffect[];
+  /** Constitutional limits the court enforces. */
+  review?: ReviewRule[];
   history: InstitutionChange[];
   provenance: 'scenario' | 'generated';
   /** Procedure needed to change this institution (data model 2.3, `amendment`); absent in old saves. */

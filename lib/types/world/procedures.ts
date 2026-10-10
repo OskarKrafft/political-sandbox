@@ -11,7 +11,7 @@
 import type { ActorId } from './core';
 import type { WorldChange } from './institutions';
 
-export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference';
+export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court';
 
 export type DecisionRule =
   /** Every governing party consents (coalition committee). */
@@ -29,7 +29,9 @@ export type DecisionRule =
   /** An absolute majority of all votes in favour. */
   | 'consent'
   /** Two thirds of all votes in favour. */
-  | 'two_thirds_votes';
+  | 'two_thirds_votes'
+  /** A court applies the constitution's review rules (data model 2.4: judicial review). */
+  | 'judicial_review';
 
 export interface ProcedureStage {
   kind: StageKind;
@@ -92,4 +94,6 @@ export interface Proposal {
   /** Governing parties that consented when it was introduced (e.g. the player agreeing to a partner initiative). */
   agreedBy: ActorId[];
   record: StageRecord[];
+  /** Campaigns interest groups run for or against it while it is pending. */
+  campaigns?: { actor: ActorId; stance: 'for' | 'against'; strength: number; round: number }[];
 }

@@ -82,6 +82,12 @@ describe('seeded campaigns', () => {
       expect(cooperative.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2029);
       expect(cooperative.world!.variables['debt.ratio']).toBeGreaterThan(40);
       expect(cooperative.world!.variables['debt.ratio']).toBeLessThan(60);
+      // Interest groups fought over bills; household incomes moved, within plausible bounds.
+      expect(cooperative.world!.proposals!.filter(proposal => (proposal.campaigns?.length ?? 0) > 0).length).toBeGreaterThan(5);
+      const shares = Object.entries(cooperative.world!.variables).filter(([id]) => id.startsWith('incomeShare.')).map(([, value]) => value);
+      expect(shares).toHaveLength(8);
+      expect(shares.some(share => Math.abs(share) > 0.5)).toBe(true);
+      for (const share of shares) expect(Math.abs(share)).toBeLessThan(10);
     }
   }, 60000);
 
