@@ -64,6 +64,14 @@ const RED_LINES: Partial<Record<Party, RedLine[]>> = {
   ],
 };
 
+const TAX_AVERSION: Partial<Record<Party, number>> = {
+  CDU: 0.75, FDP: 1, AFD: 0.7, SPD: 0, GRUNE: 0, LINKE: 0, BSW: 0.2, SSW: 0.2,
+};
+
+const FISCAL_DISCIPLINE: Partial<Record<Party, number>> = {
+  CDU: 1, FDP: 1.3, AFD: 0.6, SPD: 0.4, GRUNE: 0.25, LINKE: 0, BSW: 0.3, SSW: 0.3,
+};
+
 /** How a party responds to interactions aimed at it when it is a coalition partner. */
 const PARTNER_REACTIONS: Partial<Record<InteractionKind, number>> = {
   concession: 0.8, cooperation: 0.5, consultation: 0.2, public_conflict: -0.9, unilateral: -0.6, discipline: 0,
@@ -90,6 +98,10 @@ export function partyActors(): Actor[] {
       exitThreshold: 20,
       /** Party statute: member approval at or below this level forces a leadership change. */
       leadershipThreshold: 20,
+      /** How much the party insists that new spending or tax cuts are financed within the debt brake (authored, from manifestos 2025). */
+      fiscalDiscipline: FISCAL_DISCIPLINE[id] ?? 0.5,
+      /** How little the party values consolidation through higher taxes rather than cuts (0 = indifferent, 1 = only cuts count). */
+      taxAversion: TAX_AVERSION[id] ?? 0.3,
     },
     reactions: PARTNER_REACTIONS,
     redLines: RED_LINES[id] ?? [],

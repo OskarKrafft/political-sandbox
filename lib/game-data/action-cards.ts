@@ -49,6 +49,25 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
         },
       },
     },
+    {
+      id: 'gov-debt-brake-reform',
+      name: 'Schuldenbremse reformieren',
+      category: 'legislative',
+      policyField: 'finanzpolitik',
+      description: 'Eine Investitionsregel im Grundgesetz: Die Hälfte der Investitionen soll nicht mehr unter die Kreditgrenze fallen.',
+      requirement: { ministry: 'Finanzen', policyCluster: 'wirtschaft_arbeit_finanzen' },
+      preview: ['Schuldenbremse: Investitionsregel 50 %', 'Grundgesetzänderung'],
+      execution: {
+        kind: 'immediate',
+        outcome: {
+          acts: [
+            { kind: 'propose', title: 'Gesetz zur Änderung des Grundgesetzes (Investitionsregel)', changes: [{ kind: 'set_parameter', institution: 'debt_brake', parameter: 'investmentShare', value: 0.5 }] },
+            { kind: 'communicate', issues: ['budget_taxes', 'infrastructure'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+          ],
+          event: { title: 'SPD will die Schuldenbremse reformieren', description: 'Eine Grundgesetzänderung braucht zwei Drittel im Bundestag und im Bundesrat – ohne Teile der Opposition geht es nicht.', type: 'opportunity', policyField: 'finanzpolitik' },
+        },
+      },
+    },
     ...REFORM_CARDS,
   ],
   party: [

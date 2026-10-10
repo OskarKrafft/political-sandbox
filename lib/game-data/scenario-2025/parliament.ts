@@ -80,6 +80,24 @@ export const PROCEDURES_2025: Procedure[] = [
     ],
   },
   {
+    id: 'budget_law', label: 'Haushaltsgesetz', legalBasis: 'Art. 110 GG',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+      { kind: 'bundestag', label: 'Bundestag', rule: 'majority_cast', months: 3 },
+      { kind: 'bundesrat', label: 'Bundesrat (Einspruch)', rule: 'objection', months: 1 },
+    ],
+  },
+  {
+    id: 'emergency_budget', label: 'Haushaltsgesetz mit Notlagenbeschluss', legalBasis: 'Art. 110 und Art. 115 Abs. 2 Satz 6–8 GG',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+      { kind: 'bundestag', label: 'Bundestag (Mehrheit der Mitglieder)', rule: 'absolute_majority', months: 3 },
+      { kind: 'bundesrat', label: 'Bundesrat (Einspruch)', rule: 'objection', months: 1 },
+    ],
+  },
+  {
     id: 'executive', label: 'Regierungshandeln', legalBasis: 'Art. 80 GG (Verordnung) bzw. Haushaltsvollzug',
     stages: [
       { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
@@ -112,4 +130,9 @@ export const AMENDMENT_OVERRIDES: Record<string, { procedure: string; basis: str
   public_housing: { procedure: 'consent_law', basis: 'Finanzhilfen für den sozialen Wohnungsbau der Länder (Art. 104d GG).' },
   infrastructure_fund: { procedure: 'federal_law', basis: 'Das Sondervermögen besteht seit der Grundgesetzänderung vom März 2025 (Art. 143h GG); die jährlichen Mittel legt ein einfaches Gesetz fest.' },
   care_staffing: { procedure: 'executive', basis: 'Personalbemessung per Rechtsverordnung des Gesundheitsministeriums.' },
+  vat: { procedure: 'consent_law', basis: 'Gemeinschaftsteuer von Bund, Ländern und Gemeinden (Art. 106 Abs. 3 GG); Zustimmung nach Art. 105 Abs. 3 GG.' },
+  solidarity_surcharge: { procedure: 'federal_law', basis: 'Das Aufkommen steht allein dem Bund zu (Art. 106 Abs. 1 Nr. 6 GG); ein Einspruchsgesetz.' },
+  debt_brake: { procedure: 'constitutional_amendment', basis: 'Art. 109 Abs. 3 und Art. 115 Abs. 2 GG; Änderung mit Zweidrittelmehrheit in Bundestag und Bundesrat (Art. 79 Abs. 2 GG).' },
+  emergency_borrowing: { procedure: 'emergency_budget', basis: 'Der Bundestag stellt die Notsituation mit der Mehrheit seiner Mitglieder fest und beschließt einen Tilgungsplan (Art. 115 Abs. 2 Satz 6–8 GG).' },
+  budget_law: { procedure: 'budget_law', basis: 'Der Haushaltsplan wird durch das Haushaltsgesetz festgestellt (Art. 110 Abs. 2 GG).' },
 };

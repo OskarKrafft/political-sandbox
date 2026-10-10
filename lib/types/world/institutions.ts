@@ -43,10 +43,29 @@ export interface ProblemEffect {
   assumption?: AssumptionId;
 }
 
-/** Annual budget cost in € bn per unit of the parameter. */
+/**
+ * Declarative mechanic: annual federal spending in € bn per unit of the
+ * parameter, on a line of the federal budget (data model 2.6 and 7).
+ */
 export interface CostEffect {
   parameter: string;
   bnPerUnit: number;
+  /** Budget line the spending falls on (`world.budgetLines`); 'other' if absent. */
+  line?: string;
+  /** The parameter is a share of GDP in percent: one unit costs bnPerUnit × 1 % of nominal GDP. */
+  perGdpPercent?: boolean;
+}
+
+/**
+ * Declarative mechanic: annual tax revenue in € bn per unit of the parameter,
+ * by the level of government that receives it (Art. 106 GG). An optional
+ * assumption scales the yield where research disagrees (avoidance, evasion).
+ */
+export interface RevenueEffect {
+  parameter: string;
+  bnPerUnit: number;
+  level: 'federal' | 'laender';
+  assumption?: AssumptionId;
 }
 
 export interface ParameterRamp {
@@ -79,6 +98,8 @@ export interface Institution {
   positionEffects: PositionEffect[];
   problemEffects: ProblemEffect[];
   costs: CostEffect[];
+  /** Tax revenue the rule raises or forgoes; absent in saves from before the fiscal core. */
+  revenues?: RevenueEffect[];
   history: InstitutionChange[];
   provenance: 'scenario' | 'generated';
   /** Procedure needed to change this institution (data model 2.3, `amendment`); absent in old saves. */

@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
+import type { World } from '@/lib/types/world';
+import { BudgetPanel } from './BudgetPanel';
+
+const months = (world: World, count: number) => { let current = world; for (let i = 0; i < count; i++) current = stepWorld(current); return current; };
+
+describe('the budget panel', () => {
+  it('shows the economy, the debt brake with its components, and next year\'s projection', () => {
+    renderWithI18n(<BudgetPanel world={governmentState(5).world!} />);
+    const panel = screen.getByRole('region', { name: 'Haushalt und Konjunktur' });
+    expect(panel).toHaveTextContent('Vorläufige Haushaltsführung: kein Haushalt für 2025');
+    expect(panel).toHaveTextContent('Arbeitslosenquote');
+    expect(panel).toHaveTextContent('Zinsausgaben');
+    const brake = within(panel).getByRole('region', { name: 'Schuldenbremse' });
+    expect(brake).toHaveTextContent('Schuldenbremse 2025');
+    expect(brake).toHaveTextContent('Verteidigung über der Schwelle');
+    expect(brake).toHaveTextContent('Sondervermögen (Art. 143h GG)');
+    expect(brake).toHaveTextContent(/Projektion für 2026 bei beschlossenen Regeln: Lücke von [\d,]+ Mrd\. €/);
+  });
+
+  it('shows what enacted rules add to the budget lines and when a budget is in force', () => {
+    const enacted = enactChanges(governmentState(5).world!, [
+      { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 },
+      { kind: 'adjust_parameter', institution: 'rail_investment', parameter: 'bnPerYear', by: 4 },
+    ], { id: 'test', title: 'Test' }).world;
+    renderWithI18n(<BudgetPanel world={months(enacted, 20)} />);
+    const panel = screen.getByRole('region', { name: 'Haushalt und Konjunktur' });
+    expect(panel).toHaveTextContent('Haushalt beschlossen bis 2028');
+    fireEvent.click(within(panel).getByText(/Haushaltsposten des Bundes/));
+    expect(within(panel).getByTitle(/Investitionen \(Kernhaushalt\): .*davon \+4,0 Mrd\. € durch beschlossene Regeln/)).toBeInTheDocument();
+  });
+});

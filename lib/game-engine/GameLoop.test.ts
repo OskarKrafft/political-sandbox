@@ -70,7 +70,7 @@ describe('GameLoop', () => {
     expect(proposal.record[0]).toMatchObject({ kind: 'coalition', passed: false });
     expect(proposal.record[0].note).toContain('CDU/CSU blockiert');
     expect(month.world!.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(12.82);
-    expect(month.world!.actors.CDU.memory.at(-1)).toMatchObject({ kind: 'public_conflict', from: 'SPD' });
+    expect(month.world!.actors.CDU.memory.at(-1)).toMatchObject({ kind: 'unilateral', from: 'SPD' });
     expect(month.events.find(event => event.title.startsWith('Gescheitert'))).toMatchObject({ type: 'crisis' });
   });
 

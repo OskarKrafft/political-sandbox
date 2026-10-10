@@ -13,6 +13,7 @@ import type {
   Actor, ActorId, ActorVote, Procedure, ProcedureStage, Proposal, RedLine, StageRecord, Vote, World, WorldChange,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
+import { fiscalImpact, type FiscalImpact } from './fiscal';
 import { actorsOfKind, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
@@ -23,7 +24,7 @@ const direct = (world: World): Getter => id => {
 };
 
 /** How strongly the procedures bind: the stricter one wins when a proposal changes several institutions. */
-const STRICTNESS = ['executive', 'federal_law', 'consent_law', 'constitutional_amendment'];
+const STRICTNESS = ['executive', 'federal_law', 'budget_law', 'emergency_budget', 'consent_law', 'constitutional_amendment'];
 
 export const BUNDESRAT_ABSOLUTE = (total: number) => Math.floor(total / 2) + 1;
 
@@ -111,6 +112,56 @@ function agreementOn(world: World, impact: ChangeImpact) {
   return priority ? { ...priority, issue } : null;
 }
 
+const fmtBn = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. €`;
+
+/** A recent exogenous crisis (a large shock in the last year, or a deep recession) makes an emergency credible. */
+function recentCrisis(world: World, get: Getter): boolean {
+  const round = world.meta.round;
+  const shock = world.log.some(entry => entry.kind === 'shock' && round - entry.round <= 12 && entry.magnitude >= 0.1);
+  return shock || (world.fiscal ? get('macro.outputGap') <= -2.5 : false);
+}
+
+/**
+ * How a party with its fiscal discipline (trait) judges what a bill does to
+ * the federal budget: spending or tax cuts that the debt brake cannot carry,
+ * consolidation that closes a gap, and loosening the rule itself.
+ */
+export function fiscalJudgement(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): { score: number; reason: string; fiscal: FiscalImpact | null } {
+  const fiscal = fiscalImpact(world, impact.parameters, get);
+  const discipline = actor.traits.fiscalDiscipline ?? 0;
+  if (!fiscal || discipline <= 0) return { score: 0, reason: '', fiscal };
+  const gdp = get('macro.gdp');
+  // The stricter of this year's room and the room planned for the next budget year.
+  const room = Math.min(get('budget.room'), get('budget.plannedRoom'));
+  const weight = discipline * MODEL.legislation.fiscalWeight;
+  const share = (amount: number) => amount / gdp * 100;
+  let score = 0;
+  const reasons: string[] = [];
+  const need = fiscal.counted;
+  if (need > 0.05) {
+    const uncovered = Math.max(0, need - Math.max(0, room));
+    score -= weight * (share(uncovered) + MODEL.legislation.fiscalBaseShare * share(need));
+    if (uncovered > 0.5) reasons.push(`nicht gegenfinanziert (${fmtBn(uncovered)} über der Schuldenbremse)`);
+  } else if (need < -0.05) {
+    const closes = Math.min(-need, Math.max(0, -room));
+    // Parties averse to tax increases value consolidation through revenue less than through cuts.
+    const revenueShare = Math.min(1, Math.max(0, fiscal.federalRevenue) / -need);
+    const value = 1 - revenueShare * Math.min(1, actor.traits.taxAversion ?? 0);
+    score += value * weight * (share(closes) + MODEL.legislation.fiscalBaseShare * share(-need));
+    if (closes > 0.5 && value > 0.5) reasons.push('hilft, die Schuldenbremse einzuhalten');
+  }
+  if (fiscal.allowance > 0.05) {
+    const emergency = impact.parameters.some(change => change.institution === 'emergency_borrowing');
+    const credible = emergency && recentCrisis(world, get);
+    score -= weight * share(fiscal.allowance) * (credible ? 0.3 : 1);
+    reasons.push(emergency ? (credible ? 'Notlage anerkannt' : 'keine außergewöhnliche Notlage erkennbar') : 'lockert die Schuldenbremse');
+  } else if (fiscal.allowance < -0.05) {
+    score += 0.5 * weight * share(-fiscal.allowance);
+    reasons.push('stärkt die Schuldenbremse');
+  }
+  return { score, reason: reasons.join(', '), fiscal };
+}
+
 /** A governing party judging another governing party's proposal in the coalition committee. */
 export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world)): ActorVote {
   const actor = world.actors[decider];
@@ -137,9 +188,13 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
     memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round) * (actor.reactions?.[entry.kind] ?? 0);
   }
   const reciprocity = MODEL.legislation.memoryWeight * Math.max(-0.5, Math.min(0.5, memory));
-  const score = MODEL.legislation.coalitionBase + policy + commitment + goodwill + reciprocity;
+  const fiscal = fiscalJudgement(world, actor, impact, get);
+  // The agreement does not cover loosening the debt brake: the coalition committed to it (authored reading of the 2025 agreement).
+  if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
+  const score = MODEL.legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score;
   const parts = [
     policy >= 0 ? 'inhaltlich vertretbar' : 'gegen ihre Linie',
+    fiscal.reason,
     goodwill >= 0.05 ? 'gutes Koalitionsklima' : goodwill <= -0.05 ? 'angespanntes Koalitionsklima' : '',
     reciprocity >= 0.05 ? 'frühere Zugeständnisse' : reciprocity <= -0.05 ? 'offene Rechnungen' : '',
   ].filter(Boolean);
@@ -147,14 +202,20 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
 }
 
 /** A party outside the government judging a proposal on its merits, with some reluctance to help the government. */
-export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world)): ActorVote {
+export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0): ActorVote {
   const actor = world.actors[party];
   const line = crossedRedLine(world, actor, impact, get);
   if (line) return { vote: 'no', weight: 0, reason: `Rote Linie: ${line.label}` };
-  const score = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get) - MODEL.legislation.oppositionReluctance;
+  const policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
+  const fiscal = fiscalJudgement(world, actor, impact, get);
+  const score = policy + fiscal.score + landInterest - MODEL.legislation.oppositionReluctance;
+  if (Math.abs(landInterest) > Math.max(Math.abs(policy), Math.abs(fiscal.score)) && Math.abs(score) > MODEL.legislation.abstainBand) {
+    return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: landInterest > 0 ? 'Mehreinnahmen für die Länder' : 'Einnahmeausfälle der Länder' };
+  }
   const band = MODEL.legislation.abstainBand;
-  return score > band ? { vote: 'yes', weight: 0, reason: 'bringt die Politik in ihre Richtung' }
-    : score < -band ? { vote: 'no', weight: 0, reason: 'gegen ihre Linie' }
+  const why = (base: string) => fiscal.reason && Math.abs(fiscal.score) >= Math.abs(policy) ? fiscal.reason : base;
+  return score > band ? { vote: 'yes', weight: 0, reason: why('bringt die Politik in ihre Richtung') }
+    : score < -band ? { vote: 'no', weight: 0, reason: why('gegen ihre Linie') }
     : { vote: 'abstain', weight: 0, reason: 'kaum betroffen' };
 }
 
@@ -223,7 +284,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const passed = counts.yes >= required;
     return {
       ...base, passed,
-      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ' (zwei Drittel der Mitglieder)' : ''}.`,
+      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ' (zwei Drittel der Mitglieder)' : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.`,
       votes: { byActor, ...counts, required, total },
     };
   }
@@ -231,13 +292,23 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
   if (stage.kind === 'bundesrat') {
     const byActor: Record<ActorId, ActorVote> = {};
     let total = 0;
+    // The Länder defend their revenue: a bill that costs them more than they tolerate loses the support even of
+    // the federal coalition's parties; opposition parties in a Land government weigh the Land's revenue.
+    const laenderRevenue = fiscalImpact(world, impact.parameters, get)?.laenderRevenue ?? 0;
+    const lossNote = `Einnahmeausfälle der Länder (${fmtBn(laenderRevenue)} pro Jahr)`;
+    const landInterest = MODEL.legislation.laenderRevenueWeight * laenderRevenue;
     for (const land of actorsOfKind(world, 'land_government')) {
       total += land.weight;
-      const stances = (land.government ?? []).map(party => ({ party, stance: parliamentaryStance(world, party, impact, get) }));
+      const stances = (land.government ?? []).map(party => {
+        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest) };
+        const stance = parliamentaryStance(world, party, impact, get);
+        return { party, stance: -laenderRevenue > MODEL.legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
+      });
       const all = (vote: Vote) => stances.length > 0 && stances.every(entry => entry.stance.vote === vote);
       const vote: Vote = all('yes') ? 'yes' : all('no') ? 'no' : 'abstain';
       const dissent = stances.filter(entry => entry.stance.vote !== 'yes').map(entry => world.actors[entry.party]?.displayName ?? entry.party);
-      byActor[land.id] = { vote, weight: land.weight, reason: vote === 'abstain' ? `Koalition uneinig (${dissent.join(', ')} nicht dafür)` : stances.map(entry => `${world.actors[entry.party]?.displayName ?? entry.party}: ${entry.stance.reason}`).join('; ') };
+      const split = vote === 'abstain' && stances.some(entry => entry.stance.vote === 'yes');
+      byActor[land.id] = { vote, weight: land.weight, reason: split ? `Koalition uneinig (${dissent.join(', ')} nicht dafür)` : stances.map(entry => `${world.actors[entry.party]?.displayName ?? entry.party}: ${entry.stance.reason}`).join('; ') };
     }
     const counts = tally(byActor);
     const required = ruleRequired(stage.rule, total);

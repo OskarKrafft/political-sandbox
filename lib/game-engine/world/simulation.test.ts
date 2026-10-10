@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/lib/types/game-state';
 import type { ActionDeckId } from '@/lib/game-data/action-cards';
-import { DILEMMAS_BY_ID } from '@/lib/game-data/campaign-events';
+import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { GameLoop } from '../GameLoop';
 import { getAvailableCards, HAND_LIMIT } from '../action-availability';
 import { governmentState, negotiatedState } from '../test-helpers';
@@ -10,7 +10,8 @@ import { governmentState, negotiatedState } from '../test-helpers';
  * Seeded long-run campaigns (testing strategy: simulation runs). They check
  * that consequences emerge from the model: doing nothing is punished,
  * relentless confrontation breaks the coalition without any scripted break,
- * and cooperative governing keeps it — with plausible, bounded numbers.
+ * and cooperative governing keeps it and passes a budget every year — with
+ * plausible, bounded numbers.
  */
 
 const loop = new GameLoop();
@@ -26,7 +27,7 @@ function play(strategy: Strategy, seed: number, start: GameState = governmentSta
   for (let turn = 0; turn < 90 && !state.campaign.result; turn++) {
     const pending = state.campaign.pendingDilemma;
     if (pending) {
-      const ids = DILEMMAS_BY_ID[pending.dilemmaId].choices.map(choice => choice.id);
+      const ids = dilemmaFor(pending, state.world)!.choices.map(choice => choice.id);
       state = loop.resolveDilemma(state, pending.instanceId, ids.find(id => strategy.prefer.includes(id)) ?? ids[0]);
       continue;
     }
@@ -77,6 +78,10 @@ describe('seeded campaigns', () => {
       expect(cooperative.campaign.result!.voteShares.SPD - passive.campaign.result!.voteShares.SPD).toBeGreaterThan(2);
       expect(cooperative.campaign.decisions.length).toBeGreaterThan(12);
       expect(cooperative.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
+      // Every year a budget passed; the debt brake held at the end of the term, debt stayed plausible.
+      expect(cooperative.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2029);
+      expect(cooperative.world!.variables['debt.ratio']).toBeGreaterThan(40);
+      expect(cooperative.world!.variables['debt.ratio']).toBeLessThan(60);
     }
   }, 60000);
 

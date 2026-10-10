@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
-import { concludeCampaign, roundDate } from '@/lib/game-engine/Campaign';
+import { budgetSituation, concludeCampaign, roundDate } from '@/lib/game-engine/Campaign';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { CampaignPanel } from './CampaignPanel';
@@ -62,6 +62,23 @@ describe('campaign decisions and review', () => {
     renderWithI18n(<CampaignPanel state={state} onChoose={vi.fn()} onDrawReform={draw} />);
     expect(screen.getByText(/Regierungsauftrag & Reformen/)).toHaveTextContent('1/5 beschlossen');
     expect(screen.getByRole('region', { name: 'In Umsetzung' })).toHaveTextContent('Startchancen- und Bildungsprogramm');
+  });
+
+  it('presents the annual budget with amounts from the world\'s projection and the procedures of each bill', () => {
+    const state = governmentState(5);
+    const pending = budgetSituation(state)!;
+    state.campaign.pendingDilemma = pending;
+    const choose = vi.fn();
+    renderWithI18n(<CampaignPanel state={state} onChoose={choose} onDrawReform={vi.fn()} />);
+    expect(screen.getByText(/Haushaltsaufstellung/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Haushalte 2025 und 2026: Ihr Entwurf' })).toBeInTheDocument();
+    const balanced = screen.getByRole('button', { name: 'Wählen: Ausgewogen konsolidieren' });
+    expect(within(balanced).getByText(/^Haushaltsgesetz: /)).toBeInTheDocument();
+    expect(within(balanced).getByText(/^Zustimmungsgesetz: /)).toBeInTheDocument();
+    const emergency = screen.getByRole('button', { name: 'Wählen: Eine Notlage erklären' });
+    expect(within(emergency).getByText(/^Haushaltsgesetz mit Notlagenbeschluss: scheitert nach heutigem Stand im Koalitionsausschuss/)).toBeInTheDocument();
+    fireEvent.click(balanced);
+    expect(choose).toHaveBeenCalledWith(pending.instanceId, 'balanced');
   });
 
   it('previews the procedure a choice would start and how it would fare today', () => {

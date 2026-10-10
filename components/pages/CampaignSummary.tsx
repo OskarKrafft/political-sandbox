@@ -8,6 +8,17 @@ import { GoalsProgress } from '@/components/game/GoalsProgress';
 import { reformStatus } from '@/lib/game-engine/action-availability';
 import { decidedRound, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { roundDate } from '@/lib/game-engine/Campaign';
+import { formatParameter } from '@/lib/game-engine/world/changes';
+
+const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const FISCAL_SUMMARY: { id: string; label: string; format: (value: number) => string }[] = [
+  { id: 'macro.growth', label: 'Wirtschaftswachstum (real)', format: value => `${de(value)} %` },
+  { id: 'macro.unemployment', label: 'Arbeitslosenquote', format: value => `${de(value)} %` },
+  { id: 'macro.inflation', label: 'Inflation', format: value => `${de(value)} %` },
+  { id: 'budget.borrowing', label: 'Neuverschuldung des Bundes', format: value => `${de(value)} Mrd. €` },
+  { id: 'debt.ratio', label: 'Schulden des Bundes', format: value => `${de(value)} % des BIP` },
+  { id: 'budget.gap', label: 'Überschreitung der Schuldenbremse', format: value => `${de(value)} Mrd. €` },
+];
 
 export function CampaignSummary({ state, onRestart }: { state: GameState; onRestart: () => void }) {
   const result = state.campaign.result!;
@@ -19,13 +30,14 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
   const openBills = bills.filter(bill => bill.status === 'pending');
   const month = (round: number) => { const date = roundDate(round); return `${date.month.toString().padStart(2, '0')}/${date.year}`; };
   const authorName = (author: string) => world?.actors[author]?.displayName ?? author;
-  const format = (value: number) => (Math.round(value * 100) / 100).toLocaleString('de-DE');
-  const changes = state.world ? Object.values(state.world.institutions).flatMap(institution =>
+
+  // The budget law's year and an emergency's year are bookkeeping, not rule changes.
+  const changes = state.world ? Object.values(state.world.institutions).filter(institution => institution.id !== 'budget_law').flatMap(institution =>
     Object.keys(institution.parameters)
-      .filter(parameter => Math.abs(institution.parameters[parameter] - institution.parameterDefinitions[parameter].reference) > 1e-9)
+      .filter(parameter => parameter !== 'validForYear' && Math.abs(institution.parameters[parameter] - institution.parameterDefinitions[parameter].reference) > 1e-9)
       .map(parameter => {
         const definition = institution.parameterDefinitions[parameter];
-        return { id: `${institution.id}.${parameter}`, label: institution.label, text: `${definition.label}: ${format(definition.reference)} → ${format(institution.parameters[parameter])} ${definition.unit}` };
+        return { id: `${institution.id}.${parameter}`, label: institution.label, text: `${definition.label}: ${formatParameter(definition.reference, definition.unit)} → ${formatParameter(institution.parameters[parameter], definition.unit)} ${definition.unit}` };
       })) : [];
   const goals = result.goals ?? [];
   const reached = goals.filter(goal => goal.met).length;
@@ -66,6 +78,15 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
           {failedBills.length ? <ul className="space-y-2 text-sm">{failedBills.map(bill => <li key={bill.id}>{bill.title} <span className="text-muted-foreground">· {authorName(bill.author)} · {stagePhrase(world, bill)}</span><p className="text-xs text-muted-foreground">{bill.record.at(-1)?.note}</p></li>)}</ul> : <p className="text-sm text-muted-foreground">Kein Entwurf ist gescheitert.</p>}
         </div>
       </div>
+    </section>}
+    {world?.fiscal && <section className="glass-card rounded-xl p-6" aria-label="Haushalt und Wirtschaft">
+      <h2 className="font-display text-xl font-semibold">Haushalt und Wirtschaft</h2>
+      <p className="text-sm text-muted-foreground mt-2">Vom Start der Regierung bis zum Ende – berechnet unter den gewählten Annahmen.</p>
+      <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4 text-sm">{FISCAL_SUMMARY.map(item => {
+        const start = world.history[item.id]?.[0];
+        const end = world.variables[item.id];
+        return <div key={item.id} className="rounded-lg bg-muted/50 p-3"><dt className="text-xs text-muted-foreground">{item.label}</dt><dd className="tabular-nums">{start === undefined ? '' : `${item.format(start)} → `}<strong>{item.format(end)}</strong></dd></div>;
+      })}</dl>
     </section>}
     {changes.length > 0 && <section className="glass-card rounded-xl p-6" aria-label="Veränderte Regeln">
       <h2 className="font-display text-xl font-semibold">Wie sich die Regeln verändert haben</h2>

@@ -105,5 +105,56 @@ export const MODEL = {
     abstainBand: 0.05,
     /** Party conference: wing mood 100 vs. 50 adds this much loyalty to the leadership. */
     conferenceMoodWeight: 0.5,
+    /**
+     * Fiscal discipline (a party trait) turns into decision units per percent
+     * of GDP a bill would leave unfinanced under the debt brake.
+     */
+    fiscalWeight: 1,
+    /** Share of the fiscal weight applied even when the budget has room: nothing is free. */
+    fiscalBaseShare: 0.2,
+    /** A Land's parties hold back their support when the Länder would lose more than this much revenue (€ bn per year). */
+    laenderRevenueTolerance: 2,
+    /** Decision units per € bn of annual revenue the Länder gain or lose (for parties in a Land government). */
+    laenderRevenueWeight: 0.02,
+  },
+
+  /**
+   * Macroeconomy and public finances (fiscal.ts). Authored first estimates in
+   * the spirit of small semi-structural models; contested elasticities
+   * (multiplier, risk premia, tax avoidance) are assumptions instead.
+   */
+  fiscal: {
+    /** Monthly persistence of the output gap (half-life about 17 months). */
+    gapPersistence: 0.96,
+    /** Points of output gap lost per unit of an economic shock (shocks are 0.06–0.14). */
+    shockOutput: 8,
+    /** Points of output gap lost per unit of an energy shock. */
+    energyShockOutput: 3,
+    /** Points of inflation per unit of an energy shock. */
+    energyShockInflation: 10,
+    inflationTarget: 2,
+    /** Phillips curve: inflation per point of output gap. */
+    phillips: 0.25,
+    /** Monthly adjustment of inflation towards its target. */
+    inflationAdjustment: 0.06,
+    /** Okun's law: unemployment per point of output gap. */
+    okun: 0.5,
+    unemploymentAdjustment: 0.15,
+    /** Bond yields per point of inflation above the start. */
+    inflationYieldPassThrough: 0.4,
+    /** Average remaining maturity of federal debt in years (refinancing speed). */
+    averageMaturityYears: 6.5,
+    /** Budget semi-elasticity of the federal budget used by the debt brake's cyclical component. */
+    cyclicalSemiElasticity: 0.21,
+    /** Monthly change of the budget problem per percent of GDP by which borrowing exceeds the debt brake. */
+    gapPressure: 0.003,
+    /** Monthly change of the budget problem per point of revenue spent on interest above the start. */
+    interestPressure: 0.0006,
+    /** Monthly relief of the economy problem per point of output gap above the start. */
+    outputGapRelief: 0.0015,
+    /** Monthly change of the labour problem per point of unemployment above the start. */
+    unemploymentPressure: 0.002,
+    /** Weight of the Länder's additional revenue in relieving the budget problem (relative to the Bund). */
+    laenderRevenueWeight: 0.5,
   },
 } as const;

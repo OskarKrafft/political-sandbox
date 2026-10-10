@@ -7,7 +7,9 @@
 import type { InstitutionChange, World, WorldChange } from '@/lib/types/world';
 import { clamp } from './math';
 
-const format = (value: number): string => (Math.round(value * 100) / 100).toLocaleString('de-DE');
+/** A parameter value as players read it: two decimals, years without a thousands separator. */
+export const formatParameter = (value: number, unit = ''): string =>
+  unit === 'Jahr' ? String(Math.round(value)) : (Math.round(value * 100) / 100).toLocaleString('de-DE');
 
 export function applyChange(world: World, change: WorldChange, logId: string): string[] {
   const institution = world.institutions[change.institution];
@@ -16,6 +18,7 @@ export function applyChange(world: World, change: WorldChange, logId: string): s
   const from = institution.parameters[change.parameter];
   const raw = change.kind === 'set_parameter' ? change.value : from + change.by;
   const to = clamp(raw, definition.min, definition.max);
+  const format = (value: number) => formatParameter(value, definition.unit);
   if (Math.abs(to - from) < 1e-9) return [`${institution.label}: ${definition.label} bleibt bei ${format(from)} ${definition.unit}`];
   institution.parameters[change.parameter] = to;
   institution.ramps[change.parameter] = { from: institution.effective[change.parameter], to, startRound: world.meta.round };

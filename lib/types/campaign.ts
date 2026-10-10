@@ -15,7 +15,9 @@ export type DilemmaTrigger =
   | { kind: 'calendar'; round: number }
   | { kind: 'issue'; issue: string }
   | { kind: 'metric_below'; metric: 'stability' | 'members'; threshold: number; cooldown: number }
-  | { kind: 'initiative'; actor: Party; item: string };
+  | { kind: 'initiative'; actor: Party; item: string }
+  /** The annual budget draft (Art. 110 GG); its amounts come from the world's projection. */
+  | { kind: 'budget'; year: number };
 
 export interface CampaignDilemma {
   id: string;
@@ -29,6 +31,8 @@ export interface PendingDilemma {
   instanceId: string;
   dilemmaId: string;
   round: number;
+  /** Numbers fixed when the situation arose (e.g. the projected budget gap), so that it reads the same until resolved. */
+  params?: Record<string, number>;
 }
 
 export interface CampaignDecision {

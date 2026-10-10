@@ -1,5 +1,6 @@
-import type { CampaignDilemma, DilemmaChoice } from '../types/campaign';
-import type { ActorAct, WorldChange } from '../types/world';
+import type { CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
+import type { ActorAct, World, WorldChange } from '../types/world';
+import { budgetDilemma, isBudgetDilemma, type BudgetParams } from './budget-events';
 
 /*
  * Political situations of the 2025 scenario.
@@ -285,3 +286,9 @@ export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntrie
   ...CAMPAIGN_DILEMMAS.map(dilemma => [dilemma.id, dilemma] as const),
   ...PARTNER_AGENDA.map(item => [`initiative:${item.id}`, initiativeDilemma(item)] as const),
 ]);
+
+/** The situation a pending dilemma stands for: authored, a partner initiative, or the budget draft built from its stored numbers. */
+export function dilemmaFor(pending: PendingDilemma, world: World | null | undefined): CampaignDilemma | null {
+  if (isBudgetDilemma(pending)) return world && pending.params ? budgetDilemma(world, pending.params as unknown as BudgetParams) : null;
+  return DILEMMAS_BY_ID[pending.dilemmaId] ?? null;
+}

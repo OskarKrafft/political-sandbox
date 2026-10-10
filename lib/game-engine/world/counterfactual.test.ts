@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/lib/types/game-state';
 import { SCENARIO_2025 } from '@/lib/game-data/scenario-2025';
-import { DILEMMAS_BY_ID } from '@/lib/game-data/campaign-events';
+import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { GameLoop } from '../GameLoop';
 import { getAvailableCards } from '../action-availability';
 import { governmentState } from '../test-helpers';
@@ -17,7 +17,7 @@ function playedGame(): GameState {
   for (let month = 0; month < 20 && !state.campaign.result; month++) {
     const pending = state.campaign.pendingDilemma;
     if (pending) {
-      state = loop.resolveDilemma(state, pending.instanceId, DILEMMAS_BY_ID[pending.dilemmaId].choices[0].id);
+      state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
       continue;
     }
     if (month === 6) state = { ...state, world: setAssumption(state.world!, 'retrospective_voting', 'strong') };
@@ -77,6 +77,9 @@ describe('replay from the log', () => {
     void _procedures;
     expect(canReplay(legacy, SCENARIO_2025)).toBe(false);
     expect(rebuildWorld(legacy, SCENARIO_2025)).toBeNull();
+    const { fiscal: _fiscal, ...noBudget } = world;
+    void _fiscal;
+    expect(canReplay(noBudget, SCENARIO_2025)).toBe(false);
     expect(canReplay(world, SCENARIO_2025)).toBe(true);
   });
 });

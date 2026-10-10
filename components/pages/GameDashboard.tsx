@@ -30,6 +30,7 @@ import { pressReleaseActs } from '@/lib/modules/press-interpretation';
 import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
 import { LegislationPanel } from '@/components/game/LegislationPanel';
+import { BudgetPanel } from '@/components/game/BudgetPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
 import { WorldPanel } from '@/components/game/WorldPanel';
 
@@ -210,6 +211,8 @@ export const GameDashboard = () => {
             <CampaignPanel state={state} onChoose={resolveDilemma} onDrawReform={(id) => drawCard('government', id)} />
 
             {world?.procedures && <LegislationPanel world={world} />}
+
+            {world?.fiscal && <BudgetPanel world={world} />}
 
             {world && <div className="grid xl:grid-cols-2 gap-6 items-start">
               <WhyPanel world={world} />

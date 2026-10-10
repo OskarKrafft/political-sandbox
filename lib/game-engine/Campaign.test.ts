@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import {
-  agendaGain, CAMPAIGN_END_ROUND, choosePartnerInitiative, concludeCampaign, INITIATIVE_START,
+  agendaGain, budgetSituation, CAMPAIGN_END_ROUND, choosePartnerInitiative, concludeCampaign, INITIATIVE_START,
   ISSUE_PRESSURE_THRESHOLD, issuePressure, nextDilemma, normalizeVoteShares, roundDate,
 } from './Campaign';
 import { getAvailableCards, getCardBlockReason } from './action-availability';
 import { ACTION_DECKS } from '../game-data/action-cards';
-import { CAMPAIGN_DILEMMAS, DILEMMAS_BY_ID, PARTNER_AGENDA } from '../game-data/campaign-events';
+import { CAMPAIGN_DILEMMAS, DILEMMAS_BY_ID, PARTNER_AGENDA, dilemmaFor } from '../game-data/campaign-events';
+import { BUDGET_DRAFT, BUDGET_PARTNER } from '../game-data/budget-events';
+import { projectBudget } from './world/fiscal';
 import type { GameState } from '../types/game-state';
 import { governmentState } from './test-helpers';
 import { setGoals } from './goals';
+
+/** A state whose budgets are already passed, so that the annual budget situation stays out of the way. */
+const budgeted = (state: GameState): GameState => {
+  const world = structuredClone(state.world!);
+  world.institutions.budget_law.parameters.enactedForYear = 2030;
+  return { ...state, world };
+};
 
 describe('campaign rules', () => {
   const loop = new GameLoop();
@@ -67,10 +76,10 @@ describe('campaign rules', () => {
     const decided = { ...crisis, campaign: { ...crisis.campaign, decisions: [{ instanceId: 'c:8', dilemmaId: 'coalition-crisis', choiceId: 'mediate', round: 8, title: '', choiceTitle: '' }] } };
     expect(nextDilemma(decided)?.dilemmaId).not.toBe('coalition-crisis');
 
-    const initiative = governmentState(INITIATIVE_START);
+    const initiative = budgeted(governmentState(INITIATIVE_START));
     expect(nextDilemma(initiative)?.dilemmaId).toMatch(/^initiative:/);
 
-    const pressured = governmentState(9);
+    const pressured = budgeted(governmentState(9));
     // The partner's last initiative was recent enough, and the last situation is two months back.
     pressured.campaign.decisions = [{ instanceId: 'i:6', dilemmaId: 'initiative:cdu-migration', choiceId: 'soften', round: 6, title: '', choiceTitle: '' },
       { instanceId: 'x:7', dilemmaId: 'first-hundred-days', choiceId: 'listen', round: 7, title: '', choiceTitle: '' }];
@@ -108,7 +117,7 @@ describe('campaign rules', () => {
     const played = loop.resolveAction({ ...state, hand: [action] }, action);
     expect(getCardBlockReason(played, action)).toContain('Runde 6');
     expect(getCardBlockReason({ ...played, round: roundDate(6), actionPlayed: false }, action)).toBeNull();
-    const reform = ACTION_DECKS.government.find(card => card.requirement?.ministry === 'Finanzen')!;
+    const reform = ACTION_DECKS.government.find(card => card.id === 'reform-fair-tax')!;
     const withoutFinance = { ...state, coalition: { ...state.coalition!, ministryAllocation: {} }, agreement: null };
     expect(getCardBlockReason(withoutFinance, reform)).toContain('Finanzen');
     expect(getCardBlockReason(state, reform)).toBeNull();
@@ -154,8 +163,46 @@ describe('campaign rules', () => {
   it('rejects a locked reform even when it is present in a stale saved hand', () => {
     const state = { ...governmentState(), agreement: null };
     state.coalition = { ...state.coalition!, ministryAllocation: {} };
-    const reform = ACTION_DECKS.government.find(card => card.requirement?.ministry === 'Finanzen')!;
+    const reform = ACTION_DECKS.government.find(card => card.id === 'reform-fair-tax')!;
     const withReform = { ...state, hand: [reform] };
     expect(loop.resolveAction(withReform, reform)).toBe(withReform);
   });
+
+  it('drafts the budget every summer from the world\'s projection; the finance ministry decides who drafts', () => {
+    const june = governmentState(5);
+    const pending = budgetSituation(june)!;
+    expect(pending).toMatchObject({ dilemmaId: BUDGET_DRAFT, params: { year: 2026, fromYear: 2025, partner: 0 } });
+    expect(pending.params!.gap).toBeCloseTo(projectBudget(june.world!, 13)!.gap, 1);
+    expect(nextDilemma(june)).toEqual(pending);
+    const dilemma = dilemmaFor(pending, june.world)!;
+    expect(dilemma.title).toBe('Haushalte 2025 und 2026: Ihr Entwurf');
+    expect(dilemma.choices.map(choice => choice.id)).toEqual(['balanced', 'cuts', 'taxes', 'emergency']);
+    // Tax measures are separate bills; the budget law itself carries the cuts.
+    const balanced = dilemma.choices[0].acts.filter(act => act.kind === 'propose');
+    expect(balanced.map(act => act.kind === 'propose' && act.title)).toEqual(['Haushaltsgesetz 2026 (Konsolidierung)', 'Steueränderungsgesetz 2026']);
+
+    const chosen = loop.resolveDilemma({ ...june, campaign: { ...june.campaign, pendingDilemma: pending } }, pending.instanceId, 'emergency');
+    expect(chosen.world!.proposals!.at(-1)).toMatchObject({ title: 'Haushaltsgesetz 2026 (Notlagenkredite)', procedure: 'emergency_budget', status: 'pending' });
+    // While the draft is on its way, no new budget situation arises.
+    expect(budgetSituation({ ...chosen, round: roundDate(6) })).toBeNull();
+
+    // When the Union holds the finance ministry, it drafts; the player can agree, renegotiate or block.
+    const union = governmentState(5);
+    union.world = { ...union.world!, meta: { ...union.world!.meta, ministries: { ...union.world!.meta.ministries, Finanzen: 'CDU' } } };
+    const draft = budgetSituation(union)!;
+    expect(draft).toMatchObject({ dilemmaId: BUDGET_PARTNER, params: { partner: 1 } });
+    expect(dilemmaFor(draft, union.world)!.choices.map(choice => choice.id)).toEqual(['agree', 'soften', 'block']);
+    // Once a budget covers next year, the summer passes without a budget situation.
+    expect(budgetSituation(budgeted(governmentState(7)))).toBeNull();
+  });
+
+  it('tries again while a year has no budget law', () => {
+    const state = governmentState(14);
+    const decided = { ...state, campaign: { ...state.campaign, decisions: [{ instanceId: 'b:12', dilemmaId: BUDGET_DRAFT, choiceId: 'cuts', round: 12, title: '', choiceTitle: '' }] } };
+    expect(budgetSituation(decided)).toBeNull();
+    const later = governmentState(15);
+    const retry = budgetSituation({ ...later, campaign: { ...later.campaign, decisions: decided.campaign.decisions } })!;
+    expect(retry.params).toMatchObject({ year: 2026, fromYear: 2025 });
+  });
+
 });

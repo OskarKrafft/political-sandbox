@@ -11,6 +11,7 @@ import type { Institution } from './institutions';
 import type { ActorAct } from './acts';
 import type { Goal } from './goals';
 import type { Procedure, Proposal } from './procedures';
+import type { BudgetLineDefinition } from './fiscal';
 
 export type IssueId = string;
 export type ActorId = string;
@@ -233,4 +234,6 @@ export interface World {
   procedures?: Record<string, Procedure>;
   /** Changes on their way through a procedure, and the ones already decided (Section 3). */
   proposals?: Proposal[];
+  /** Public finances (Section 7): the federal budget's lines and calendar; absent in saves from before the fiscal core. */
+  fiscal?: { calendarYear: number; lines: BudgetLineDefinition[] };
 }

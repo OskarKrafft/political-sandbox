@@ -1,7 +1,7 @@
 import type { ActionCard, ActionOutcome, GameEvent, GameState } from '../types/game-state';
 import type { SPDFaction } from '../types/enums';
 import { CAMPAIGN_END_ROUND, concludeCampaign, nextDilemma } from './Campaign';
-import { DILEMMAS_BY_ID } from '../game-data/campaign-events';
+import { dilemmaFor } from '../game-data/campaign-events';
 import { getCardBlockReason } from './action-availability';
 import { applyActs, stepWorld } from './world/engine';
 import { round1 } from './world/math';
@@ -72,9 +72,9 @@ export class GameLoop {
   resolveDilemma(state: GameState, instanceId: string, choiceId: string): GameState {
     const pending = state.campaign.pendingDilemma;
     if (state.campaign.result || !pending || pending.instanceId !== instanceId || !state.world) return state;
-    const dilemma = DILEMMAS_BY_ID[pending.dilemmaId];
+    const dilemma = dilemmaFor(pending, state.world);
     const choice = dilemma?.choices.find(option => option.id === choiceId);
-    if (!choice || state.campaign.decisions.some(decision => decision.instanceId === instanceId)) return state;
+    if (!dilemma || !choice || state.campaign.decisions.some(decision => decision.instanceId === instanceId)) return state;
     const applied = applyActs(state.world, state.world.meta.player, choice.acts, { id: `${dilemma.id}:${choice.id}`, title: choice.title });
     return concludeCampaign({
       ...state,

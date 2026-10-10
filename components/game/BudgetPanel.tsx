@@ -1,0 +1,130 @@
+"use client";
+
+import { useMemo } from 'react';
+import type { World } from '@/lib/types/world';
+import {
+  calendarYear, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
+} from '@/lib/game-engine/world/fiscal';
+import { AlertTriangle, CheckCircle2, Landmark } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+const bn = (value: number) => `${de(value)} Mrd. €`;
+const signed = (value: number, unit = '') => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${de(Math.abs(value))}${unit}`;
+
+const DEBT_BRAKE_COMPONENTS: { id: string; label: string }[] = [
+  { id: 'structural', label: 'Strukturelle Grenze' },
+  { id: 'cyclical', label: 'Konjunkturkomponente' },
+  { id: 'defence', label: 'Verteidigung über der Schwelle' },
+  { id: 'specialFund', label: 'Sondervermögen (Art. 143h GG)' },
+  { id: 'investment', label: 'Investitionsregel' },
+  { id: 'emergency', label: 'Notlagenkredite' },
+  { id: 'other', label: 'Finanzielle Transaktionen u. a.' },
+];
+
+function Tile({ label, value, start, hint }: { label: string; value: string; start?: string; hint?: string }) {
+  return (
+    <div className="rounded-lg bg-muted/50 p-3" title={hint}>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-display text-lg tabular-nums">{value}</p>
+      {start && <p className="text-[11px] text-muted-foreground">Start: {start}</p>}
+    </div>
+  );
+}
+
+/**
+ * "Haushalt und Konjunktur": the federal budget and the economy as the world
+ * computes them (vision Section 7) — growth, prices, jobs, borrowing, the
+ * debt brake with each of its components, next year's projected gap, and the
+ * budget lines with what the enacted rules add to them.
+ */
+export function BudgetPanel({ world }: { world: World }) {
+  const v = world.variables;
+  const history = world.history;
+  const first = (id: string) => history[id]?.[0] ?? v[id];
+  const year = calendarYear(world);
+  const lines = world.fiscal?.lines ?? [];
+  const programmes = useMemo(() => programmeBudget(world, institution => institution.effective, v['macro.gdp'], worldAssumptions(world)), [world, v]);
+  const projection = useMemo(() => projectBudget(world, monthsToNextBudgetYear(world)), [world]);
+  const debtBrake = world.institutions.debt_brake;
+  const inForce = !!debtBrake && debtBrake.effective.inForce >= 0.5;
+  const enactedFor = world.institutions.budget_law?.parameters.enactedForYear ?? year;
+  const provisional = v['budget.provisional'] >= 0.5;
+  const borrowing = v['budget.borrowing'];
+  const allowed = v['budget.allowed'];
+  const gap = v['budget.gap'];
+  const spending = lines.filter(line => line.kind === 'spending');
+  const revenue = lines.filter(line => line.kind === 'revenue');
+  const largest = Math.max(1, ...lines.map(line => Math.abs(v[`line.${line.id}`] ?? 0)));
+
+  return (
+    <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Haushalt und Konjunktur">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Haushalt und Konjunktur</h2>
+        <span className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-xs', provisional ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success')}>
+          {provisional ? <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> : <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
+          {provisional ? `Vorläufige Haushaltsführung: kein Haushalt für ${year}` : `Haushalt beschlossen bis ${enactedFor}`}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
+        <Tile label="Wachstum (real)" value={`${de(v['macro.growth'])} %`} start={`${de(first('macro.growth'))} %`} hint="Jahresrate; folgt der Produktionslücke" />
+        <Tile label="Arbeitslosenquote" value={`${de(v['macro.unemployment'])} %`} start={`${de(first('macro.unemployment'))} %`} />
+        <Tile label="Inflation" value={`${de(v['macro.inflation'])} %`} start={`${de(first('macro.inflation'))} %`} />
+        <Tile label="Neuverschuldung" value={bn(borrowing)} start={bn(first('budget.borrowing'))} hint="Kernhaushalt und Sondervermögen, Jahresrate" />
+        <Tile label="Schulden des Bundes" value={`${de(v['debt.ratio'])} % des BIP`} start={`${de(first('debt.ratio'))} %`} />
+        <Tile label="Zinsausgaben" value={bn(v['line.interest'])} hint={`Durchschnittszins ${de(v['debt.effectiveRate'], 2)} %, Rendite zehnjähriger Anleihen ${de(v['macro.bondYield'], 2)} %`} />
+      </div>
+
+      <div role="region" aria-label="Schuldenbremse">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold">Schuldenbremse {year}</h3>
+          {inForce
+            ? <span className={cn('text-xs', gap > 0.05 ? 'text-warning' : 'text-muted-foreground')}>
+              Kreditaufnahme {bn(borrowing)} · erlaubt {bn(allowed)} · {gap > 0.05 ? `Lücke ${bn(gap)}` : `Spielraum ${bn(Math.max(0, v['budget.room']))}`}
+            </span>
+            : <span className="text-xs text-muted-foreground">außer Kraft</span>}
+        </div>
+        {inForce && <>
+          <div className="relative h-2 rounded-full bg-muted mt-2 overflow-hidden" aria-hidden="true">
+            <div className="absolute inset-y-0 left-0 bg-primary/70" style={{ width: `${Math.min(100, allowed / Math.max(allowed, borrowing) * 100)}%` }} />
+            {gap > 0.05 && <div className="absolute inset-y-0 bg-warning" style={{ left: `${allowed / borrowing * 100}%`, right: 0 }} />}
+          </div>
+          <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs">
+            {DEBT_BRAKE_COMPONENTS.filter(component => Math.abs(v[`debtBrake.${component.id}`] ?? 0) >= 0.05).map(component => (
+              <li key={component.id} className="flex justify-between gap-2"><span className="text-muted-foreground">{component.label}</span><span className="tabular-nums">{bn(v[`debtBrake.${component.id}`])}</span></li>
+            ))}
+          </ul>
+        </>}
+        {projection && (
+          <p className={cn('text-xs mt-2', projection.gap > 0.05 ? 'text-warning' : 'text-muted-foreground')}>
+            Projektion für {projection.year} bei beschlossenen Regeln: {projection.gap > 0.05 ? `Lücke von ${bn(projection.gap)}` : inForce ? `Spielraum von ${bn(Math.max(0, projection.room))}` : 'keine Grenze'}; Neuverschuldung {bn(projection.borrowing)}, Schulden {de(projection.debtRatio)} % des BIP.
+          </p>
+        )}
+      </div>
+
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold">Haushaltsposten des Bundes (Mrd. € pro Jahr)</summary>
+        <div className="grid lg:grid-cols-2 gap-6 mt-3">
+          {[{ title: 'Ausgaben', list: spending, total: v['budget.spending'] }, { title: 'Einnahmen', list: revenue, total: v['budget.revenue'] }].map(group => (
+            <div key={group.title}>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{group.title} · {bn(group.total)}</h4>
+              <ul className="space-y-2">{group.list.map(line => {
+                const value = v[`line.${line.id}`] ?? 0;
+                const change = line.kind === 'spending' ? programmes.spending[line.id] ?? 0 : line.id === 'taxes' ? programmes.federalRevenue : 0;
+                return (
+                  <li key={line.id} className="text-xs" title={`${line.label}: ${bn(value)}${Math.abs(change) >= 0.05 ? `, davon ${signed(change)} Mrd. € durch beschlossene Regeln` : ''}`}>
+                    <div className="flex justify-between gap-2"><span>{line.label}</span><span className="tabular-nums">{de(value)}{Math.abs(change) >= 0.05 && <span className="text-muted-foreground"> ({signed(change)} durch Regeln)</span>}</span></div>
+                    <div className="h-1.5 rounded-full bg-muted mt-1 overflow-hidden" aria-hidden="true"><div className="h-full rounded-full bg-primary/60" style={{ width: `${Math.abs(value) / largest * 100}%` }} /></div>
+                  </li>
+                );
+              })}</ul>
+            </div>
+          ))}
+        </div>
+        {Math.abs(programmes.laenderRevenue) >= 0.05 && <p className="text-xs text-muted-foreground mt-3">Länder und Gemeinden: {signed(programmes.laenderRevenue)} Mrd. € pro Jahr durch beschlossene Steuerregeln.</p>}
+        <p className="text-xs text-muted-foreground mt-3">Vereinfachte Gliederung von Kernhaushalt und Sondervermögen des Bundes. Wie stark Ausgaben die Konjunktur anschieben und wie Anleger auf Schulden reagieren, sind umstrittene Annahmen – im Lagebild einstellbar.</p>
+      </details>
+    </section>
+  );
+}

@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import type { World } from '@/lib/types/world';
-import { DILEMMAS_BY_ID } from '@/lib/game-data/campaign-events';
+import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { REFORM_CARDS } from '@/lib/game-data/reforms';
 import { CAMPAIGN_END_ROUND, roundDate } from '@/lib/game-engine/Campaign';
 import { cardBill, getCardBlockReason, HAND_LIMIT, reformStatus } from '@/lib/game-engine/action-availability';
 import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs, stageLabel, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { formatParameter } from '@/lib/game-engine/world/changes';
 import { Button } from '@/components/ui/button';
 import { ALL_POLITICIANS } from '@/lib/game-data/politicians';
 import { ForecastChips } from './ForecastChips';
@@ -30,7 +31,9 @@ export function implementationQueue(world: World): ImplementationItem[] {
       const progress = (institution.effective[parameter] - ramp.from) / span;
       if (progress >= 0.999) continue;
       const definition = institution.parameterDefinitions[parameter];
-      const format = (value: number) => (Math.round(value * 100) / 100).toLocaleString('de-DE');
+      // Years (a budget law, an emergency) take effect at once; they are not implemented.
+      if (definition.unit === 'Jahr') continue;
+      const format = (value: number) => formatParameter(value, definition.unit);
       items.push({
         id: `${institution.id}.${parameter}`, label: institution.label,
         change: `${definition.label}: ${format(ramp.from)} → ${format(ramp.to)} ${definition.unit}`,
@@ -47,8 +50,8 @@ export function CampaignPanel({ state, onChoose, onDrawReform }: {
   onDrawReform: (id: string) => void;
 }) {
   const pending = state.campaign.pendingDilemma;
-  const dilemma = pending ? DILEMMAS_BY_ID[pending.dilemmaId] : null;
   const world = state.world;
+  const dilemma = useMemo(() => pending ? dilemmaFor(pending, world) : null, [pending, world]);
   const choiceViews = useMemo(() => {
     if (!world || !dilemma) return null;
     const player = world.meta.player;
@@ -78,7 +81,7 @@ export function CampaignPanel({ state, onChoose, onDrawReform }: {
     </section>
 
     {dilemma && pending && <section className="rounded-xl border-2 border-warning/50 bg-warning/5 p-6" aria-labelledby="dilemma-title">
-      <p className="text-xs font-semibold uppercase tracking-widest text-warning mb-2">{dilemma.trigger.kind === 'initiative' ? 'Initiative des Koalitionspartners' : 'Politische Entscheidung'} · vor dem Monatszug</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-warning mb-2">{dilemma.trigger.kind === 'initiative' ? 'Initiative des Koalitionspartners' : dilemma.trigger.kind === 'budget' ? 'Haushaltsaufstellung' : 'Politische Entscheidung'} · vor dem Monatszug</p>
       <h2 id="dilemma-title" className="font-display text-2xl font-semibold">{dilemma.title}</h2>
       <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{dilemma.description}</p>
       <div className="grid xl:grid-cols-3 gap-4 mt-5">

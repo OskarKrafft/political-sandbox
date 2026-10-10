@@ -54,7 +54,7 @@ export function scenarioAssumptions(): Assumption[] {
     {
       id: 'wealth_tax_yield',
       question: 'Welcher Teil des erwarteten Vermögensteueraufkommens kommt tatsächlich an?',
-      usedBy: ['problems'],
+      usedBy: ['public_finances'],
       defaultOption: 'medium',
       options: [
         { id: 'high', label: 'Fast alles', value: 1, rationale: 'Gute Bewertung und Vollzug begrenzen Ausweichen.', sources: [] },
@@ -71,6 +71,28 @@ export function scenarioAssumptions(): Assumption[] {
         { id: 'none', label: 'Nein', value: 0, rationale: 'In Deutschland führte der Mindestlohn vor allem zu einer Umverteilung hin zu produktiveren Betrieben.', sources: ['Dustmann et al. (2022), Quarterly Journal of Economics'] },
         { id: 'small', label: 'Kaum', value: 0.4, rationale: 'Bei deutlichen Erhöhungen geraten einzelne Branchen unter Druck.', sources: ['Autorenschätzung'] },
         { id: 'large', label: 'Ja, spürbar', value: 1, rationale: 'Höhere Lohnuntergrenzen verdrängen gering produktive Beschäftigung.', sources: ['Neumark & Wascher (2008): Minimum Wages'] },
+      ],
+    },
+    {
+      id: 'fiscal_multiplier',
+      question: 'Wie stark wirken zusätzliche Staatsausgaben und Steuersenkungen kurzfristig auf die Wirtschaftsleistung?',
+      usedBy: ['economy'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'low', label: 'Schwach', value: 0.3, rationale: 'Private Nachfrage wird verdrängt, Haushalte sparen in Erwartung künftiger Steuern; Ausgaben verpuffen weitgehend.', sources: ['Barro & Redlick (2011), Quarterly Journal of Economics'] },
+        { id: 'medium', label: 'Mittel', value: 0.8, rationale: 'Ein Euro zusätzlicher Ausgaben erhöht die Wirtschaftsleistung um etwas weniger als einen Euro.', sources: ['Ramey (2019), Journal of Economic Perspectives'] },
+        { id: 'high', label: 'Stark', value: 1.5, rationale: 'Bei unterausgelasteter Wirtschaft und niedrigen Zinsen lösen Ausgaben zusätzliche private Nachfrage aus.', sources: ['Blanchard & Leigh (2013), American Economic Review', 'Auerbach & Gorodnichenko (2012), American Economic Journal: Economic Policy'] },
+      ],
+    },
+    {
+      id: 'debt_yield_sensitivity',
+      question: 'Wie stark verlangen Anleger höhere Zinsen, wenn die Schulden des Bundes steigen?',
+      usedBy: ['economy'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'none', label: 'Kaum', value: 0, rationale: 'Bundesanleihen bleiben der sichere Hafen des Euroraums; die Zinsen folgen der Geldpolitik.', sources: ['Autorenschätzung'] },
+        { id: 'medium', label: 'Etwas', value: 0.03, rationale: 'Rund drei Basispunkte mehr je Prozentpunkt höherer Schuldenquote.', sources: ['Laubach (2009), Journal of the European Economic Association'] },
+        { id: 'high', label: 'Deutlich', value: 0.07, rationale: 'Steigende Schulden lösen Risikoaufschläge aus, wie im Euroraum 2010–2012.', sources: ['De Grauwe & Ji (2013), Journal of International Money and Finance'] },
       ],
     },
     {

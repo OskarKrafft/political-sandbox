@@ -20,6 +20,8 @@ export interface MechanicContext {
   random(): number;
   setNarratives(narratives: Narrative[]): void;
   setEffective(institution: string, parameter: string, value: number): void;
+  /** Postpones a parameter's implementation by one month (e.g. under a provisional budget). */
+  delayRamp(institution: string, parameter: string): void;
   appendLog(entry: LogEntry): void;
   explain(explanation: MetricExplanation): void;
   setTermCache(metric: string, data: Record<string, number[]>): void;
@@ -106,6 +108,12 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       const target = world.institutions[institution];
       if (!target || !(parameter in target.effective)) throw new MechanicViolation(`unknown parameter ${institution}.${parameter}`);
       target.effective[parameter] = value;
+    },
+    delayRamp(institution, parameter) {
+      allowed('institutions');
+      const ramp = world.institutions[institution]?.ramps[parameter];
+      if (!ramp) throw new MechanicViolation(`no ramp for ${institution}.${parameter}`);
+      world.institutions[institution].ramps[parameter] = { ...ramp, startRound: ramp.startRound + 1 };
     },
     appendLog(entry) { allowed('log'); world.log.push(entry); },
     explain(explanation) { allowed('trace'); trace[explanation.metric] = explanation; },

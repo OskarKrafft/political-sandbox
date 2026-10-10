@@ -14,6 +14,9 @@ import {
   partyView, perceivedStance, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
 import { decideStage } from './legislation';
+import {
+  calendarYear, evaluateBudget, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
+} from './fiscal';
 
 const DRIVER_FLOOR = 0.005;
 const MAX_DRIVERS = 8;
@@ -38,16 +41,124 @@ const clock: MechanicDefinition = {
 };
 
 const implementation: MechanicDefinition = {
-  id: 'implementation', label: 'Umsetzung beschlossener Regeln', phase: 10, reads: [], writes: [], assumptions: [],
+  id: 'implementation', label: 'Umsetzung beschlossener Regeln', phase: 10, reads: ['budget.provisional'], writes: [], assumptions: [],
   capabilities: ['institutions'],
   run(ctx) {
-    const round = ctx.world.meta.round;
-    for (const institution of Object.values(ctx.world.institutions)) {
+    const world = ctx.world;
+    const round = world.meta.round;
+    // Under a provisional budget (Art. 111 GG) new discretionary spending does not start.
+    const provisional = world.fiscal ? ctx.get('budget.provisional') >= 0.5 : false;
+    const discretionary = new Set(world.fiscal?.lines.filter(line => line.discretionary).map(line => line.id) ?? []);
+    for (const institution of Object.values(world.institutions)) {
       for (const [parameter, ramp] of Object.entries(institution.ramps)) {
+        if (provisional && ramp.to !== ramp.from) {
+          const extra = institution.costs
+            .filter(cost => cost.parameter === parameter && discretionary.has(cost.line ?? 'other'))
+            .reduce((sum, cost) => sum + cost.bnPerUnit * (ramp.to - ramp.from), 0);
+          if (extra > 0 && institution.effective[parameter] !== ramp.to) { ctx.delayRamp(institution.id, parameter); continue; }
+        }
         const progress = Math.min(1, (round - ramp.startRound) / Math.max(1, institution.implementationLag));
         ctx.setEffective(institution.id, parameter, ramp.from + (ramp.to - ramp.from) * Math.max(0, progress));
       }
     }
+  },
+};
+
+/**
+ * The economy: a demand gap that closes over time, moved by fiscal impulses
+ * (scaled by the multiplier assumption) and shocks; growth, inflation,
+ * unemployment and bond yields follow (vision Section 7).
+ */
+const economy: MechanicDefinition = {
+  id: 'economy', label: 'Konjunktur', phase: 25,
+  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'reference.*', 'calibration.*'], writes: ['macro.*'],
+  assumptions: ['fiscal_multiplier', 'debt_yield_sensitivity', 'wealth_tax_yield'],
+  run(ctx) {
+    const world = ctx.world;
+    if (!world.fiscal) return;
+    const gdp = ctx.get('macro.gdp');
+    const programmes = programmeBudget(world, institution => institution.effective, gdp, id => ctx.assumption(id));
+    const impulse = (programmeDeficit(programmes) - ctx.get('budget.discretionary')) / gdp * 100;
+    const next = stepMacro({
+      potential: ctx.get('macro.potential'), outputGap: ctx.get('macro.outputGap'), growth: ctx.get('macro.growth'),
+      inflation: ctx.get('macro.inflation'), unemployment: ctx.get('macro.unemployment'), bondYield: ctx.get('macro.bondYield'),
+    }, {
+      impulse,
+      shockEconomy: world.issues.economy_industry ? ctx.get('shock.economy_industry') : 0,
+      shockEnergy: world.issues.climate_energy ? ctx.get('shock.climate_energy') : 0,
+      multiplier: ctx.assumption('fiscal_multiplier'),
+      yieldSensitivity: ctx.assumption('debt_yield_sensitivity'),
+      debtRatio: ctx.get('debt.ratio'),
+    }, id => ctx.get(id));
+    ctx.set('macro.potential', next.potential);
+    ctx.set('macro.outputGap', next.outputGap);
+    ctx.set('macro.growth', next.growth);
+    ctx.set('macro.inflation', next.inflation);
+    ctx.set('macro.unemployment', next.unemployment);
+    ctx.set('macro.bondYield', next.bondYield);
+    ctx.set('macro.gdp', next.gdp);
+  },
+};
+
+/**
+ * The federal budget: lines from their baselines and the rules in force,
+ * interest from the debt and its refinancing, the debt brake from its
+ * institution, and the provisional budget when no budget law is in force.
+ */
+const publicFinances: MechanicDefinition = {
+  id: 'public_finances', label: 'Bundeshaushalt', phase: 27,
+  reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'reference.*', 'calibration.*'],
+  writes: ['line.*', 'budget.*', 'debt.*', 'debtBrake.*'],
+  assumptions: ['wealth_tax_yield', 'debt_yield_sensitivity'],
+  capabilities: ['log', 'narratives'],
+  run(ctx) {
+    const world = ctx.world;
+    if (!world.fiscal) return;
+    const round = world.meta.round;
+    const gdp = ctx.get('macro.gdp');
+    const debt = ctx.get('debt.federal');
+    const rate = nextEffectiveRate(ctx.get('debt.effectiveRate'), ctx.get('macro.bondYield'), debt, ctx.get('budget.borrowing'));
+    const programmes = programmeBudget(world, institution => institution.effective, gdp, id => ctx.assumption(id));
+    const figures = evaluateBudget(world, id => ctx.get(id), { round, gdp, outputGap: ctx.get('macro.outputGap'), debt, effectiveRate: rate, programmes });
+    for (const line of world.fiscal.lines) ctx.set(`line.${line.id}`, figures.lines[line.id] ?? 0);
+    ctx.set('budget.spending', figures.spending);
+    ctx.set('budget.revenue', figures.revenue);
+    ctx.set('budget.balance', figures.balance);
+    ctx.set('budget.borrowing', figures.borrowing);
+    ctx.set('budget.allowed', figures.allowance.total);
+    ctx.set('budget.gap', figures.gap);
+    ctx.set('budget.room', figures.room);
+    ctx.set('budget.discretionary', figures.discretionary);
+    ctx.set('budget.laenderRevenue', figures.laenderRevenue);
+    for (const [component, value] of Object.entries(figures.allowance)) {
+      if (component !== 'inForce' && component !== 'total') ctx.set(`debtBrake.${component}`, value as number);
+    }
+    const nextDebt = debt + figures.borrowing / 12;
+    ctx.set('debt.federal', nextDebt);
+    ctx.set('debt.ratio', nextDebt / gdp * 100);
+    ctx.set('debt.effectiveRate', rate);
+    // The finance ministry's planning: room under the debt brake in the next budget year at enacted rules.
+    const planned = projectBudget(world, monthsToNextBudgetYear(world), id => ctx.get(id), id => ctx.assumption(id));
+    if (planned) ctx.set('budget.plannedRoom', planned.allowance.inForce ? planned.room : 0);
+
+    const year = calendarYear(world, round);
+    const enactedFor = world.institutions.budget_law?.parameters.enactedForYear;
+    const provisional = enactedFor !== undefined && year > enactedFor ? 1 : 0;
+    if (provisional && ctx.get('budget.provisional') < 0.5) {
+      const id = `provisional:${year}:${round}`;
+      ctx.appendLog({
+        id, round, kind: 'decision', actor: world.meta.ministries.Finanzen ?? world.meta.player,
+        title: `Vorläufige Haushaltsführung: Kein Haushalt für ${year}`,
+        description: 'Ohne beschlossenes Haushaltsgesetz laufen nur rechtlich gebundene Ausgaben weiter; neue Vorhaben ruhen, bis der Bundestag einen Haushalt beschließt (Art. 111 GG).',
+        tone: 'negative',
+      });
+      const outlets = world.actors ? Object.values(world.actors).filter(actor => actor.kind === 'media_outlet') : [];
+      ctx.setNarratives([...world.narratives, {
+        id, round, title: `Kein Haushalt für ${year}`, issue: world.issues.budget_taxes ? 'budget_taxes' : null, subject: 'government', frame: 'crisis',
+        stance: null, channel: 'press', intensity: 0.4, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -0.5])), sourceLogId: id,
+      }]);
+    }
+    ctx.set('budget.provisional', provisional);
   },
 };
 
@@ -82,7 +193,8 @@ const shocks: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*'], writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*'],
+  writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment'],
   run(ctx) {
     const world = ctx.world;
@@ -98,8 +210,20 @@ const problems: MechanicDefinition = {
         costs += cost.bnPerUnit * (institution.effective[cost.parameter] - institution.parameterDefinitions[cost.parameter].reference);
       }
     }
-    ctx.set('fiscal.programmeCosts', costs);
-    if (world.issues.budget_taxes) change.budget_taxes += costs * MODEL.fiscalCostPressure;
+    if (world.fiscal) {
+      // The economy and the budget feed the problems people feel, measured from the start.
+      const fiscal = MODEL.fiscal;
+      const gdp = ctx.get('macro.gdp');
+      const pressure = (ctx.get('budget.gap') - fiscal.laenderRevenueWeight * ctx.get('budget.laenderRevenue')) / gdp * 100;
+      const interestShare = ctx.get('line.interest') / Math.max(1, ctx.get('budget.revenue')) * 100;
+      if (world.issues.budget_taxes) change.budget_taxes += fiscal.gapPressure * pressure + fiscal.interestPressure * (interestShare - ctx.get('reference.budget.interestShare'));
+      if (world.issues.economy_industry) change.economy_industry -= fiscal.outputGapRelief * (ctx.get('macro.outputGap') - ctx.get('reference.macro.outputGap'));
+      if (world.issues.labour) change.labour += fiscal.unemploymentPressure * (ctx.get('macro.unemployment') - ctx.get('reference.macro.unemployment'));
+    } else {
+      // Saves from before the fiscal core: programme costs as a single source of fiscal stress.
+      ctx.set('fiscal.programmeCosts', costs);
+      if (world.issues.budget_taxes) change.budget_taxes += costs * MODEL.fiscalCostPressure;
+    }
     for (const issue of issueIds(world)) {
       const current = ctx.get(`problem.${issue}`);
       const raw = change[issue];
@@ -516,7 +640,7 @@ const coalition: MechanicDefinition = {
  */
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
-  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*'], writes: [], assumptions: [],
+  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*'], writes: [], assumptions: [],
   capabilities: ['proposals', 'institutions', 'log', 'memory'],
   run(ctx) {
     const world = ctx.world;
@@ -534,7 +658,7 @@ const legislation: MechanicDefinition = {
         // A governing party's proposal blocked by its partner is an open dispute the partner remembers.
         const blocker = record.kind === 'coalition' ? Object.entries(record.votes?.byActor ?? {}).find(([, vote]) => vote.vote !== 'yes')?.[0] : undefined;
         if (blocker && blocker !== proposal.author && world.actors[blocker]) {
-          ctx.remember(blocker, { id: `dispute:${proposal.id}`, round, from: proposal.author, kind: 'public_conflict', size: 1, note: `Streit um „${proposal.title}“` });
+          ctx.remember(blocker, { id: `dispute:${proposal.id}`, round, from: proposal.author, kind: 'unilateral', size: 1, note: `Streit um „${proposal.title}“` });
         }
         ctx.appendLog({
           id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
@@ -560,5 +684,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, legislation, implementation, shocks, problems, policy, media, profiles, stances, competence, opinion, party, coalition,
+  clock, legislation, implementation, shocks, economy, publicFinances, problems, policy, media, profiles, stances, competence, opinion, party, coalition,
 ].sort((a, b) => a.phase - b.phase);

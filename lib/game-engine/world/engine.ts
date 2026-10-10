@@ -7,14 +7,15 @@
 import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorAct, Assumption, IssueDefinition, LogEntry, MemoryEntry, Narrative,
-  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure,
+  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
 import { CORE_MECHANICS } from './mechanics';
-import { applyChange } from './changes';
+import { applyChange, formatParameter } from './changes';
 import { changeImpact, procedureFor, type ChangeImpact } from './legislation';
+import { calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
 import {
   actorsOfKind, approvalGroups, definitionFor, issueIds, outletTone, partyIds, partyUtilityGroups, perceivedStance,
   segmentExposure, segmentSalience, sumValues, wingsOf, type Getter,
@@ -36,6 +37,8 @@ export interface ScenarioDefinition {
   procedures: Procedure[];
   /** Bundestag seats per party at the start. */
   seats: Record<Party, number>;
+  /** The federal budget and the economy at the start (vision Section 7). */
+  fiscal?: FiscalSetup;
 }
 
 export type { WorldStart };
@@ -51,6 +54,7 @@ export function headlineVariables(world: World): string[] {
     ...wingsOf(world, player).map(wing => `wing.${wing.id}`),
     ...issueIds(world).map(issue => `problem.${issue}`),
     ...issueIds(world).map(issue => `policy.${issue}`),
+    'macro.growth', 'macro.unemployment', 'macro.inflation', 'budget.borrowing', 'budget.gap', 'debt.ratio',
   ].filter(id => world.variables[id] !== undefined);
 }
 
@@ -226,8 +230,95 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, 'calibration.stability', logit(stability / 100) - MODEL.stabilityPartnerWeight * (satisfaction - 50) / 50 - MODEL.stabilityMembersWeight * (world.variables[`members.${player}`] - 50) / 50);
   }
 
+  if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
+
   for (const id of headlineVariables(world)) world.history[id] = [world.variables[id]];
   return world;
+}
+
+/**
+ * The economy and the federal budget at the start. The debt brake's
+ * residual allowance (financial transactions and other items) is calibrated
+ * so that the starting budget complies, as the 2025 budget did.
+ */
+function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => number) {
+  world.fiscal = { calendarYear: setup.calendarYear, lines: structuredClone(setup.lines) };
+  const exact = (id: string, label: string, unit: string, min: number, max: number, kind: VariableDefinition['kind'], derivedBy?: string) =>
+    family(world, id, label, unit, min, max, kind, derivedBy);
+  exact('macro.gdp', 'Bruttoinlandsprodukt (nominal)', 'Mrd. €/Jahr', 0, 1e6, 'derived', 'economy');
+  exact('macro.potential', 'Produktionspotenzial (nominal)', 'Mrd. €/Jahr', 0, 1e6, 'state', 'economy');
+  exact('macro.outputGap', 'Produktionslücke', '% des Potenzials', -30, 30, 'state', 'economy');
+  exact('macro.growth', 'Wirtschaftswachstum (real)', '% p. a.', -30, 30, 'derived', 'economy');
+  exact('macro.inflation', 'Inflation', '%', -10, 50, 'state', 'economy');
+  exact('macro.unemployment', 'Arbeitslosenquote', '%', 0, 50, 'state', 'economy');
+  exact('macro.bondYield', 'Rendite zehnjähriger Bundesanleihen', '%', -5, 30, 'derived', 'economy');
+  exact('line.*', 'Haushaltsposten des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  for (const line of setup.lines) exact(`line.${line.id}`, line.label, 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.spending', 'Ausgaben des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.revenue', 'Einnahmen des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.balance', 'Finanzierungssaldo des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.borrowing', 'Neuverschuldung des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.allowed', 'Erlaubte Kreditaufnahme (Schuldenbremse)', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.gap', 'Überschreitung der Schuldenbremse', 'Mrd. €/Jahr', 0, 1e5, 'derived', 'public_finances');
+  exact('budget.room', 'Spielraum unter der Schuldenbremse', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.plannedRoom', 'Geplanter Spielraum im nächsten Haushaltsjahr', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.discretionary', 'Haushaltswirkung beschlossener Regeln', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.laenderRevenue', 'Mehreinnahmen der Länder', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.provisional', 'Vorläufige Haushaltsführung', '0/1', 0, 1, 'derived', 'public_finances');
+  exact('debtBrake.*', 'Komponente der Schuldenbremse', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('debt.federal', 'Schulden des Bundes', 'Mrd. €', 0, 1e6, 'state', 'public_finances');
+  exact('debt.ratio', 'Schuldenquote des Bundes', '% des BIP', 0, 1000, 'derived', 'public_finances');
+  exact('debt.effectiveRate', 'Durchschnittszins der Bundesschulden', '%', -5, 30, 'state', 'public_finances');
+  exact('reference.macro.gdp', 'Ausgangswert: BIP', 'Mrd. €/Jahr', 0, 1e6, 'calibration');
+  exact('calibration.potentialGrowth', 'Potenzialwachstum (real)', '% p. a.', -5, 10, 'calibration');
+  exact('calibration.naturalUnemployment', 'Strukturelle Arbeitslosenquote', '%', 0, 50, 'calibration');
+  exact('calibration.debtBrakeOther', 'Schuldenbremse: finanzielle Transaktionen und Sonstiges', 'Mrd. €/Jahr', -1e4, 1e4, 'calibration');
+
+  const gdp = setup.gdpBn;
+  define(world, 'macro.gdp', gdp);
+  define(world, 'macro.potential', gdp / (1 + setup.outputGapPct / 100));
+  define(world, 'macro.outputGap', setup.outputGapPct);
+  define(world, 'macro.growth', setup.growthPct);
+  define(world, 'macro.inflation', setup.inflationPct);
+  define(world, 'macro.unemployment', setup.unemploymentPct);
+  define(world, 'macro.bondYield', setup.bondYieldPct);
+  define(world, 'reference.macro.gdp', gdp);
+  define(world, 'reference.macro.outputGap', setup.outputGapPct);
+  define(world, 'reference.macro.unemployment', setup.unemploymentPct);
+  define(world, 'reference.macro.inflation', setup.inflationPct);
+  define(world, 'reference.macro.bondYield', setup.bondYieldPct);
+  define(world, 'calibration.potentialGrowth', setup.potentialGrowthPct);
+  define(world, 'calibration.naturalUnemployment', setup.unemploymentPct + MODEL.fiscal.okun * setup.outputGapPct);
+  define(world, 'calibration.debtBrakeOther', 0);
+  define(world, 'debt.federal', setup.debtBn);
+  define(world, 'debt.ratio', setup.debtBn / gdp * 100);
+  define(world, 'reference.debt.ratio', setup.debtBn / gdp * 100);
+  define(world, 'debt.effectiveRate', setup.interestBn / setup.debtBn * 100);
+
+  const programmes = programmeBudget(world, institution => institution.effective, gdp, worldAssumptions(world));
+  const input = { round: world.meta.round, gdp, outputGap: setup.outputGapPct, debt: setup.debtBn, effectiveRate: setup.interestBn / setup.debtBn * 100, programmes };
+  const uncalibrated = evaluateBudget(world, get, input);
+  world.variables['calibration.debtBrakeOther'] = Math.max(0, uncalibrated.borrowing - (uncalibrated.allowance.total - uncalibrated.allowance.other));
+  const figures = evaluateBudget(world, get, input);
+  for (const line of setup.lines) define(world, `line.${line.id}`, figures.lines[line.id] ?? 0);
+  define(world, 'budget.spending', figures.spending);
+  define(world, 'budget.revenue', figures.revenue);
+  define(world, 'budget.balance', figures.balance);
+  define(world, 'budget.borrowing', figures.borrowing);
+  define(world, 'budget.allowed', figures.allowance.total);
+  define(world, 'budget.gap', figures.gap);
+  define(world, 'budget.room', figures.room);
+  define(world, 'budget.plannedRoom', 0);
+  define(world, 'budget.discretionary', figures.discretionary);
+  define(world, 'budget.laenderRevenue', figures.laenderRevenue);
+  const enactedFor = world.institutions.budget_law?.parameters.enactedForYear;
+  define(world, 'budget.provisional', enactedFor !== undefined && calendarYear(world) > enactedFor ? 1 : 0);
+  define(world, 'reference.budget.interestShare', (figures.lines.interest ?? 0) / Math.max(1, figures.revenue) * 100);
+  for (const [component, value] of Object.entries(figures.allowance)) {
+    if (component !== 'inForce' && component !== 'total') define(world, `debtBrake.${component}`, value as number);
+  }
+  const planned = projectBudget(world, monthsToNextBudgetYear(world));
+  world.variables['budget.plannedRoom'] = planned?.allowance.inForce ? planned.room : 0;
 }
 
 // ------------------------------------------------------------------
@@ -244,7 +335,7 @@ const FRAME_LABELS: Record<Narrative['frame'], string> = {
   accountability: 'Rechenschaft', listening: 'Zuhören', crisis: 'Krise', mobilisation: 'Mobilisierung',
 };
 
-const format = (value: number): string => (Math.round(value * 100) / 100).toLocaleString('de-DE');
+
 
 function resolveIssues(world: World, actor: Party, issues: string[] | 'best_record'): string[] {
   if (issues !== 'best_record') return issues.filter(issue => world.issues[issue]);
@@ -353,7 +444,7 @@ function introduceProposal(world: World, author: Party, changes: WorldChange[], 
   const describe = (change: ChangeImpact['parameters'][number]) => {
     const institution = world.institutions[change.institution];
     const definition = institution.parameterDefinitions[change.parameter];
-    return `${institution.label}: ${definition.label} ${format(change.from)} → ${format(change.to)} ${definition.unit}`;
+    return `${institution.label}: ${definition.label} ${formatParameter(change.from, definition.unit)} → ${formatParameter(change.to, definition.unit)} ${definition.unit}`;
   };
   if (!moving.length) return changes.flatMap(change => applyChange(world, change, logId));
   const procedure = procedureFor(world, changes);

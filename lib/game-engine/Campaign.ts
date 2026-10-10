@@ -2,6 +2,8 @@ import type { GameState, RoundInfo } from '../types/game-state';
 import type { CampaignDecision, PendingDilemma } from '../types/campaign';
 import type { World } from '../types/world';
 import { CAMPAIGN_DILEMMAS, PARTNER_AGENDA, type AgendaItem } from '../game-data/campaign-events';
+import { BUDGET_DRAFT, BUDGET_PARTNER, type BudgetParams } from '../game-data/budget-events';
+import { calendarMonth, calendarYear, monthsToNextBudgetYear, projectBudget } from './world/fiscal';
 import { evaluateGoal } from './goals';
 import { changeImpact, policyGain } from './world/legislation';
 
@@ -90,6 +92,48 @@ export function choosePartnerInitiative(world: World, decisions: CampaignDecisio
   return candidates[0]?.item ?? null;
 }
 
+/** The finance ministry drafts next year's budget from June; a failed draft can be tried again after this many months. */
+export const BUDGET_SEASON_START = 6;
+export const BUDGET_RETRY = 3;
+
+/**
+ * The annual budget situation: from June the finance ministry drafts next
+ * year's budget, and while no budget law covers the current year it tries
+ * again. Who drafts depends on who holds the finance ministry.
+ */
+export function budgetSituation(state: GameState): PendingDilemma | null {
+  const world = state.world;
+  const rule = world?.institutions.budget_law;
+  if (!world?.fiscal || !rule) return null;
+  const round = state.round.number;
+  if (round !== world.meta.round) return null;
+  const year = calendarYear(world, round);
+  const month = calendarMonth(round);
+  const enactedFor = rule.parameters.enactedForYear;
+  if ((world.proposals ?? []).some(proposal => proposal.status === 'pending' && proposal.changes.some(change => change.institution === 'budget_law'))) return null;
+  const last = lastDecisionRound(state.campaign.decisions, decision => decision.dilemmaId === BUDGET_DRAFT || decision.dilemmaId === BUDGET_PARTNER);
+  const seasonStart = round - (month - BUDGET_SEASON_START);
+  let target: number | null = null;
+  let monthsAhead = 1;
+  if (month >= BUDGET_SEASON_START && enactedFor < year + 1 && (last < seasonStart || round - last >= BUDGET_RETRY)) {
+    target = year + 1;
+    monthsAhead = monthsToNextBudgetYear(world);
+  } else if (month < BUDGET_SEASON_START && enactedFor < year && round - last >= BUDGET_RETRY) {
+    target = year;
+    monthsAhead = Math.max(1, 7 - month);
+  }
+  if (target === null) return null;
+  const projection = projectBudget(world, monthsAhead);
+  if (!projection) return null;
+  const partner = world.meta.partner && world.meta.ministries.Finanzen === world.meta.partner ? 1 : 0;
+  const params: BudgetParams = {
+    year: target, fromYear: Math.min(target, enactedFor + 1), partner,
+    gap: Math.round(projection.gap * 10) / 10, room: Math.round(Math.max(0, projection.room) * 10) / 10,
+  };
+  const dilemmaId = partner ? BUDGET_PARTNER : BUDGET_DRAFT;
+  return { instanceId: `${dilemmaId}:${target}:${round}`, dilemmaId, round, params: { ...params } };
+}
+
 /** Which issue situations are under the most pressure right now. */
 export function issuePressure(world: World, issue: string): number {
   return (world.variables[`salience.${issue}`] ?? 0) * (world.variables[`problem.${issue}`] ?? 0);
@@ -116,6 +160,9 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
     const recent = round - lastDecisionRound(decisions, decision => decision.dilemmaId === dilemma.id) < trigger.cooldown;
     if (value <= trigger.threshold && !recent) return make(dilemma.id);
   }
+
+  const budget = budgetSituation(state);
+  if (budget) return budget;
 
   if (round - lastDecisionRound(decisions, () => true) < SITUATION_GAP) return null;
 

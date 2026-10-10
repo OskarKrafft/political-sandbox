@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameState } from '../lib/types/game-state';
-import { DILEMMAS_BY_ID } from '../lib/game-data/campaign-events';
+import { dilemmaFor } from '../lib/game-data/campaign-events';
 import { getAvailableCards } from '../lib/game-engine/action-availability';
 import type { ActionDeckId } from '../lib/game-data/action-cards';
 import type { NegotiationPrepData } from '../lib/types/negotiation';
@@ -302,6 +302,8 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   await page.screenshot({ path: testInfo.outputPath('dilemma.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Bildungschancen-Gesetz');
+  // Spring 2025: no budget law yet, so the provisional budget applies until the coalition passes one.
+  await expect(page.getByRole('region', { name: 'Haushalt und Konjunktur' })).toContainText('Vorläufige Haushaltsführung');
   const chosen = await savedGame(page);
   expect(chosen.world!.actors.jusos.memory.at(-1)).toMatchObject({ kind: 'consultation', from: 'SPD' });
   await page.reload();
@@ -317,7 +319,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
     if (state.campaign.result) break;
     const pending = state.campaign.pendingDilemma;
     if (pending) {
-      const options = DILEMMAS_BY_ID[pending.dilemmaId].choices;
+      const options = dilemmaFor(pending, state.world)!.choices;
       const choice = options.find(option => prefer.includes(option.id)) ?? options[0];
       await page.getByRole('button', { name: `Wählen: ${choice.title}`, exact: true }).click();
       state = await savedGame(page);
@@ -345,6 +347,10 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   await expect(page.getByRole('region', { name: 'Bilanz Ihrer Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
   await expect(page.getByRole('region', { name: 'Veränderte Regeln' })).toContainText('Startchancen- und Bildungsprogramm');
   await expect(page.getByRole('region', { name: 'Gesetzgebungsbilanz' })).toContainText('Bildungschancen-Gesetz');
+  // Every summer the finance ministry drafted a budget; the coalition passed them through Bundestag and Bundesrat.
+  expect(ended.campaign.decisions.filter(decision => decision.dilemmaId === 'budget-draft').length).toBeGreaterThanOrEqual(4);
+  expect(ended.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2029);
+  await expect(page.getByRole('region', { name: 'Haushalt und Wirtschaft' })).toContainText('Schulden des Bundes');
   expect(ended.world!.proposals!.filter(proposal => proposal.status === 'enacted').length).toBeGreaterThan(5);
   await expect(page.getByRole('button', { name: 'Nächste Runde' })).toHaveCount(0);
   await page.reload();

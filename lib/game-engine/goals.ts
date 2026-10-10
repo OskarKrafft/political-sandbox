@@ -53,6 +53,13 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
     ...wingsOf(world, player).map(wing => variableOption(world, `wing.${wing.id}`, `Zufriedenheit: ${wing.displayName}`)),
     variableOption(world, 'coalition.stability', 'Koalitionsstabilität'),
     partner ? variableOption(world, `satisfaction.${partner}`, `Zufriedenheit der ${name(partner)}`) : null,
+    variableOption(world, 'macro.growth', 'Wirtschaftswachstum (real, % pro Jahr)'),
+    variableOption(world, 'macro.unemployment', 'Arbeitslosenquote'),
+    variableOption(world, 'macro.inflation', 'Inflationsrate'),
+    variableOption(world, 'debt.ratio', 'Schuldenquote des Bundes (% des BIP)'),
+    variableOption(world, 'budget.borrowing', 'Neuverschuldung des Bundes (Mrd. € pro Jahr)'),
+    variableOption(world, 'line.interest', 'Zinsausgaben des Bundes (Mrd. € pro Jahr)'),
+    variableOption(world, 'line.investment', 'Investitionen im Bundeshaushalt (Mrd. € pro Jahr)'),
     ...issueIds(world).map(issue => variableOption(world, `problem.${issue}`, `Problemdruck: ${world.issues[issue].problemLabel}`)),
     ...issueIds(world).map(issue => {
       const definition = world.issues[issue];
@@ -101,7 +108,7 @@ export function formatMeasureValue(option: Pick<GoalMeasureOption, 'unit'>, valu
   if (!Number.isFinite(value)) return '–';
   if (option.unit === 'ja/nein') return value >= 0.5 ? 'ja' : 'nein';
   const decimals = /0–1$/.test(option.unit) || option.unit === 'Anteil' ? 2
-    : option.unit === '%' ? 1 : /0–100$/.test(option.unit) ? 0 : 2;
+    : option.unit.startsWith('%') || option.unit.startsWith('Mrd.') ? 1 : /0–100$/.test(option.unit) ? 0 : 2;
   const number = (Math.round(value * 10 ** decimals) / 10 ** decimals).toLocaleString('de-DE');
   return option.unit === '%' ? `${number} %` : option.unit.startsWith('Index') || option.unit.startsWith('Position') ? number : `${number} ${option.unit}`;
 }
@@ -171,6 +178,10 @@ export function goalSuggestions(world: World): GoalDraft[] {
   if (has(`members.${player}`)) drafts.push({
     text: 'Die Partei steht geschlossen hinter der Führung.', summary: 'Mitgliederzustimmung mindestens 50',
     conditions: [{ measure: { kind: 'variable', variable: `members.${player}` }, op: '>=', target: 50 }],
+  });
+  if (has('macro.unemployment')) drafts.push({
+    text: 'Weniger Arbeitslose als zum Start.', summary: 'Arbeitslosenquote höchstens 6 %',
+    conditions: [{ measure: { kind: 'variable', variable: 'macro.unemployment' }, op: '<=', target: 6 }],
   });
   if (has('poll.AFD')) drafts.push({
     text: 'Die AfD bleibt unter 20 Prozent.', summary: 'AfD bei der Wahl höchstens 20 %',

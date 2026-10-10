@@ -36,10 +36,11 @@ export interface RebuildOptions {
 /**
  * Whether a world can be replayed under the scenario's current rules: it needs
  * its starting conditions, and a save from before the legislative process
- * (changes enacted at once) would not replay faithfully through procedures.
+ * (changes enacted at once) or the fiscal core would not replay faithfully.
  */
 export function canReplay(world: World, scenario: ScenarioDefinition | undefined): scenario is ScenarioDefinition {
-  return !!scenario && !!world.meta.start && scenario.id === world.meta.scenarioId && !!world.procedures === !!scenario.procedures?.length;
+  return !!scenario && !!world.meta.start && scenario.id === world.meta.scenarioId && !!world.procedures === !!scenario.procedures?.length
+    && !!world.fiscal === !!scenario.fiscal;
 }
 
 export function rebuildWorld(world: World, scenario: ScenarioDefinition, options: RebuildOptions = {}): World | null {

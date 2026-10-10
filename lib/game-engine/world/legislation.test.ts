@@ -5,8 +5,9 @@ import { governmentState } from '../test-helpers';
 import { applyActs, stepWorld } from './engine';
 import { changeImpact, coalitionStance, draftProposal, previewProcedure, procedureFor } from './legislation';
 
-const base = (): World => governmentState(2, 4).world!;
+const base = (round = 2): World => governmentState(round, 4).world!;
 const adjust = (institution: string, parameter: string, by: number): WorldChange => ({ kind: 'adjust_parameter', institution, parameter, by });
+const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 const months = (world: World, count: number) => { let current = world; for (let i = 0; i < count; i++) current = stepWorld(current); return current; };
 
 describe('the legislative process (vision pillar 7)', () => {
@@ -102,5 +103,66 @@ describe('the legislative process (vision pillar 7)', () => {
     const applied = applyActs(legacy, 'SPD', [{ kind: 'propose', changes: [adjust('minimum_wage', 'hourlyEur', 1)] }], { id: 'wage', title: 'Mindestlohn' }).world;
     expect(applied.proposals ?? []).toHaveLength(0);
     expect(applied.institutions.minimum_wage.parameters.hourlyEur).toBe(legacy.institutions.minimum_wage.parameters.hourlyEur + 1);
+  });
+
+  it('lets parties weigh what a bill costs: unfinanced spending is blocked when the debt brake leaves no room', () => {
+    const world = base();
+    world.meta.agreement = { ...world.meta.agreement, klima_umwelt_infrastruktur: undefined };
+    const rail = changeImpact(world, [adjust('rail_investment', 'bnPerYear', 10)]);
+    world.variables['budget.room'] = -20;
+    world.variables['budget.plannedRoom'] = -20;
+    const tight = coalitionStance(world, 'CDU', 'SPD', rail);
+    expect(tight.vote).toBe('no');
+    expect(tight.reason).toContain('nicht gegenfinanziert (10 Mrd. € über der Schuldenbremse)');
+    world.variables['budget.room'] = 40;
+    world.variables['budget.plannedRoom'] = 40;
+    expect(coalitionStance(world, 'CDU', 'SPD', rail).reason).not.toContain('nicht gegenfinanziert');
+    // Consolidation that closes a gap counts in its favour.
+    world.variables['budget.room'] = -20;
+    world.variables['budget.plannedRoom'] = -20;
+    expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [adjust('spending_restraint', 'cutsBn', 5)])).reason).toContain('hilft, die Schuldenbremse einzuhalten');
+    // The Union values consolidation through higher taxes far less than through cuts.
+    expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [adjust('tax_enforcement', 'strength', 0.3)])).reason).not.toContain('hilft, die Schuldenbremse');
+  });
+
+  it('recognises an emergency only after a real crisis (Art. 115 Abs. 2 GG)', () => {
+    const world = base();
+    const emergency = changeImpact(world, [set('emergency_borrowing', 'amountBn', 25), set('emergency_borrowing', 'validForYear', 2026)]);
+    expect(procedureFor(world, emergency.parameters.map(change => set(change.institution, change.parameter, change.to)))!.id).toBe('emergency_budget');
+    expect(coalitionStance(world, 'CDU', 'SPD', emergency)).toMatchObject({ vote: 'no' });
+    expect(coalitionStance(world, 'CDU', 'SPD', emergency).reason).toContain('keine außergewöhnliche Notlage erkennbar');
+    world.log.push({ id: 'shock:test', round: world.meta.round, kind: 'shock', issue: 'economy_industry', title: 'Rezession', description: '', magnitude: 0.14 });
+    expect(coalitionStance(world, 'CDU', 'SPD', emergency).reason).toContain('Notlage anerkannt');
+  });
+
+  it('lets the Länder defend their revenue in the Bundesrat', () => {
+    const world = base();
+    // The Union's corporate tax cut costs the Länder and municipalities about 9 bn € a year.
+    const draft = draftProposal(world, 'CDU', [adjust('corporate_tax', 'ratePct', -3)], 'Unternehmenssteuerreform', ['SPD'])!;
+    const bundesrat = previewProcedure(world, draft).find(record => record.kind === 'bundesrat')!;
+    expect(bundesrat.passed).toBe(false);
+    expect(bundesrat.votes!.byActor['land.he']).toMatchObject({ vote: 'abstain' });
+    expect(bundesrat.votes!.byActor['land.he'].reason).toBe('CDU/CSU: Einnahmeausfälle der Länder (9,3 Mrd. € pro Jahr); SPD: Einnahmeausfälle der Länder (9,3 Mrd. € pro Jahr)');
+    expect(bundesrat.votes!.byActor['land.by'].reason).toContain('Einnahmeausfälle der Länder');
+  });
+
+  it('needs two thirds to reform the debt brake, which the coalition alone does not have', () => {
+    const world = base();
+    const draft = draftProposal(world, 'SPD', [set('debt_brake', 'investmentShare', 0.5)], 'Investitionsregel', ['CDU'])!;
+    expect(draft.procedure).toBe('constitutional_amendment');
+    const bundestag = previewProcedure(world, draft).find(record => record.kind === 'bundestag')!;
+    expect(bundestag.votes!.required).toBe(420);
+    expect(bundestag.votes!.byActor.AFD).toMatchObject({ vote: 'no', reason: 'lockert die Schuldenbremse' });
+    expect(bundestag.votes!.byActor.LINKE.vote).toBe('yes');
+    expect(bundestag.passed).toBe(bundestag.votes!.yes >= 420);
+  });
+
+  it('enacts a budget law and ends the provisional budget', () => {
+    const introduced = applyActs(base(5), 'SPD', [{ kind: 'propose', changes: [set('budget_law', 'enactedForYear', 2026), adjust('spending_restraint', 'cutsBn', 12)], title: 'Haushaltsgesetz 2026' }], { id: 'budget', title: 'Haushalt' }).world;
+    expect(introduced.proposals![0].procedure).toBe('budget_law');
+    const passed = months(introduced, 7);
+    expect(passed.proposals![0]).toMatchObject({ status: 'enacted' });
+    expect(passed.institutions.budget_law.parameters.enactedForYear).toBe(2026);
+    expect(passed.variables['budget.provisional']).toBe(0);
   });
 });
