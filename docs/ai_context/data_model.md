@@ -1,299 +1,232 @@
-# Data Model Specification — Progressive Politics Sandbox
+# Data Model — Political Sandbox
 
-> **This is the canonical data model contract.** All code — engine, UI, AI, and future modules — must follow these type definitions. The AI Agents must use exactly these types with exactly these fields. No inventing new attributes.
+**Status:** Canonical contract for engine, UI, AI and content. Last updated October 10, 2026.
+**Governing document:** [product_vision.md](product_vision.md). Where this file and the vision disagree, the vision wins and this file is wrong.
 
-## CEO Decisions (Feb 2026)
+## 0. The rule in one line
 
-- Two-tier policy system: 5 Clusters (gameplay) + 16 Fields (content)
-- Politicians: qualitative profiles + popularity as only numeric stat
-- No generic "resource bars" — structured political dimensions instead
-- Media as narrative memory (log), not a score
-- SPD internal factions tracked (Jusos, Seeheimer, Parlamentarische Linke)
-- 1 action per round (action card)
+**The grammar is fixed; the vocabulary is open.**
 
----
+The *meta-model* — the kinds of things that exist (variables, actors, institutions, procedures, proposals, mechanics, assumptions) and how each is described — is canonical, versioned and changed only by deliberate decision. The *instances* — which taxes, institutions, parties, actors, markets and mechanics exist in a given world — are open. Authors seed them; the AI Game Master (GM) extends them during play; saves carry them.
 
-## 1. Core Enums & Constants
+Agents must not invent new *kinds* or ad-hoc fields on existing kinds. They are expected to create new *instances* whenever the game needs them.
 
-### 1.1 Party
-
-8 parties. Uppercase IDs everywhere. No lowercase, no `'greens'`.
-
-```
-'SPD' | 'CDU' | 'GRUNE' | 'FDP' | 'LINKE' | 'AFD' | 'BSW' | 'SSW'
-```
-
-Display names (for UI):
-
-| ID | Display Name |
-|----|-------------|
-| SPD | SPD |
-| CDU | CDU/CSU |
-| GRUNE | Bündnis 90/Die Grünen |
-| FDP | FDP |
-| LINKE | Die Linke |
-| AFD | AfD |
-| BSW | BSW |
-| SSW | SSW |
-
-### 1.2 Ministry
-
-17 ministries. German names.
-
-```
-'Bundeskanzleramt (BKAmt)' | 'Auswärtiges Amt (AA)' | 'Bundesministerium des Innern (BMI)' | 'Bundesministerium der Justiz und für Verbraucherschutz (BMJV)' | 'Bundesministerium der Finanzen (BMF)' | 'Bundesministerium für Wirtschaft und Energie (BMWE)' | 'Bundesministerium für Arbeit und Soziales (BMAS)' | 'Bundesministerium für Landwirtschaft, Ernährung und Heimat (BMLEH)' | 'Bundesministerium der Verteidigung (BMVg)' | 'Bundesministerium für Bildung, Familie, Senioren, Frauen und Jugend (BMBFSFJ)' | 'Bundesministerium für Gesundheit (BMG)' | 'Bundesministerium für Verkehr (BMV)' | 'Bundesministerium für Umwelt, Klimaschutz, Naturschutz und nukleare Sicherheit (BMUV)' | 'Bundesministerium für Forschung, Technologie und Raumfahrt (BMFTR)' | 'Bundesministerium für wirtschaftliche Zusammenarbeit und Entwicklung (BMZ)' | 'Bundesministerium für Wohnen, Stadtentwicklung und Bauwesen (BMWSB)' | 'Bundesministerium für Digitales und Staatsmodernisierung (BMDS)'
-```
-
-Each ministry has: `id`, `displayName`, `shortName`, `powerRating` (25|50|75), `policyFields[]`, `description`.
-
-### 1.3 PolicyCluster (Gameplay Level — 5 clusters)
-
-Used for: high-level strategic positioning.
-
-| ID | Display Name |
-|----|-------------|
-| wirtschaft_arbeit_finanzen | Wirtschaft, Arbeit & Finanzen |
-| klima_umwelt_infrastruktur | Klima, Umwelt & Infrastruktur |
-| staat_gesellschaft_recht | Staat, Gesellschaft & Recht |
-| bildung_zukunft_innovation | Bildung, Zukunft & Innovation |
-| aussen_europa_verteidigung | Außen, Europa & Verteidigung |
-
-### 1.4 PolicyField (Content Level — 16 fields)
-
-Used for: manifesto positions, ministry responsibilities, AI prompting, event effects.
-
-| PolicyField ID | Display Name | Cluster |
-|---------------|-------------|---------|
-| wirtschaftspolitik | Wirtschaftspolitik | wirtschaft_arbeit_finanzen |
-| arbeits_sozialpolitik | Arbeits- und Sozialpolitik | wirtschaft_arbeit_finanzen |
-| finanzpolitik | Finanzpolitik | wirtschaft_arbeit_finanzen |
-| klima_energie | Klima & Energie | klima_umwelt_infrastruktur |
-| umwelt_naturschutz | Umwelt & Naturschutz | klima_umwelt_infrastruktur |
-| verkehr_infrastruktur | Verkehr & Infrastruktur | klima_umwelt_infrastruktur |
-| wohnen_bauen | Wohnen & Bauen | klima_umwelt_infrastruktur |
-| innenpolitik_sicherheit | Innenpolitik & Sicherheit | staat_gesellschaft_recht |
-| migration_integration | Migration & Integration | staat_gesellschaft_recht |
-| gesellschaft_familie | Gesellschaft & Familie | staat_gesellschaft_recht |
-| gesundheit_pflege | Gesundheit & Pflege | staat_gesellschaft_recht |
-| bildung_forschung | Bildung & Forschung | bildung_zukunft_innovation |
-| digitales | Digitales | bildung_zukunft_innovation |
-| europapolitik | Europapolitik | aussen_europa_verteidigung |
-| aussenpolitik | Außenpolitik | aussen_europa_verteidigung |
-| verteidigung | Verteidigung | aussen_europa_verteidigung |
-
-### 1.5 Party Factions
-
-#### SPD
-| ID | Display Name | Political Orientation |
-|----|-------------|----------------------|
-| jusos | Jusos | Left / Youth / Progressive |
-| seeheimer | Seeheimer Kreis | Center / Pragmatic / Pro-Business |
-| parlamentarische_linke | Parlamentarische Linke | Traditional Left / Social Justice |
-
-#### GRUNE
-| ID | Display Name | Political Orientation |
-|----|-------------|----------------------|
-| gruene_jugend | Grüne Jugend | Left / Youth / Radical Ecological |
-| realos | Realo-Flügel | Center / Pragmatic / Gov-Oriented |
-| fundis | Linker Flügel (Fundis) | Left / Ecological Fundamentalism |
-
-#### CDU/CSU
-| ID | Display Name | Political Orientation |
-|----|-------------|----------------------|
-| junge_union | Junge Union (JU) | Conservative / Youth |
-| mit | Mittelstands- u. Wirtschaftsunion (MIT) | Neoliberal / Economic / Deregulation |
-| cda | Christlich-Demokratische Arbeitnehmerschaft | Social / Labor Rights / "Herz Jesu Marxisten" |
-
-#### AFD
-| ID | Display Name | Political Orientation |
-|----|-------------|----------------------|
-| junge_alternative | Junge Alternative (JA) | Far-Right / Youth / Extremist |
-| der_fluegel | Der Flügel (Netzwerk)* | Völkisch / Nationalist / Far-Right |
-| alternative_mitte | Alternative Mitte | National-Conservative / Economic Liberal |
-
-#### LINKE
-| ID | Display Name | Political Orientation |
-|----|-------------|----------------------|
-| linksjugend | Linksjugend | Socialist / Youth / Activist |
-| fds | Forum Demokratischer Sozialismus (fds) | Reformer / Pragmatic / Gov-Oriented |
-| akl | Antikapitalistische Linke (AKL) | Radical Left / System Opposition |
-| bewegungslinke | Bewegungslinke | Activism / Extra-parliamentary |
-
-### 1.6 Demographic Groups
-
-Used for: Tracking distributional effects of the budget and policies.
-
-```typescript
-type DemographicGroup =
-  | 'low_income'    // Bottom 20%
-  | 'middle_income' // Middle 60%
-  | 'high_income'   // Top 20% (Wealthy)
-  | 'pensioners'    // 65+
-  | 'youth'         // < 30
-  | 'families'      // Households with children
-  | 'rural'         // Rural population
-  | 'urban';        // Urban population
-```
+Sections 1–7 describe the target model. Section 8 describes what the code implements today (Level 0 on the maturity ladder). Section 9 answers the open design questions that used to be TODOs in this file.
 
 ---
 
-## 2. Static Game Data (Immutable During Gameplay)
+## 1. The world
 
-### 2.1 PartyIdentity
-`id`, `displayName`, `corePhilosophy`, `factions[]`, `color`, `currentLeader`
+A saved game is one `World`:
 
-### 2.2 PoliticianProfile
-`id`, `name`, `party`, `faction`, `role`, `image`, `bio`, `strengths[]`, `weaknesses[]`, `popularity`
+| Part | Content |
+|---|---|
+| `meta` | schema version, scenario id, RNG seed, current round and date, player seats (who controls which actor) |
+| `variables` | every quantity in the world (Section 2.1) |
+| `actors` | everyone who decides anything (Section 2.2) |
+| `institutions` | every rule that politics can change (Section 2.3) |
+| `procedures` | how institutions and decisions are made and changed (Section 2.4) |
+| `assumptions` | contested relationships with the player's current settings (Section 2.5) |
+| `mechanics` | the logic that moves variables each round (Section 2.6) |
+| `proposals` | ideas moving through the political process (Section 3) |
+| `narratives` | the media and public story space (Section 9.1) |
+| `goals` | the player's own vision, as checkable conditions (Section 2.8) |
+| `log` | the ordered record of decisions, changes, shocks and generated artefacts that makes replay possible (Section 6) |
+| `trace` | the causal record behind every change, used to answer "why?" (Section 2.7) |
 
-### 2.3 MinistryDefinition
-`id`, `displayName`, `shortName`, `powerRating`, `policyFields[]`, `description`
+Nothing that affects play lives outside the `World`. The UI holds no game rules; the AI holds no hidden state.
 
-### 2.4 PolicyFieldDefinition
-`id`, `displayName`, `cluster`, `description`
+## 2. Kinds of things
 
-### 2.5 ElectionManifesto
-`partyId`, `electionId`, `year`, `slogan`, `positions` (Record<PolicyField, { summary }>)
+### 2.1 Variable
+A quantity in the world: GDP, the policy rate, a Bund yield, a household group's disposable income, a faction's satisfaction, a voter segment's trust in a party.
 
-### 2.6 ElectionResult
-`totalSeats`, `majorityThreshold`, `results` (Record<Party, { seats, percentage }>)
+- `id`, `label`, `unit`, `domain` (bounds, type), `scope` (e.g., Germany, EU, sector, household group, actor)
+- `value` and `history`
+- `derivedBy`: the mechanic(s) that compute it — or `state` if it is a stock that only mechanics and enacted changes move
+- `provenance`: `core` | `scenario` | `generated` (with the proposal that created it)
+
+Approval, polls, party cohesion and coalition stability are **derived variables**. Nothing writes to them directly except the mechanics that compute them.
+
+### 2.2 Actor
+Anyone who decides: parties, wings and factions, politicians, media outlets, interest groups, firms and wealthy individuals, Länder governments, courts, ministries and their civil service, EU institutions, member states, the ECB, markets, voter segments.
+
+- `id`, `kind`, `displayName`
+- `identity`: qualitative profile — core philosophy, motives, beliefs, red lines, rhetoric, strengths and weaknesses (for people)
+- `resources`: money, seats, offices, attention, credibility, members — whatever this actor can spend
+- `relationships`: to other actors, with memory of concrete interactions (promises, betrayals, concessions)
+- `memory`: salient past events and how this actor interpreted them
+- `actionSpace`: the actions this actor may take *right now*, derived from the institutions in force (e.g., only the government can introduce a budget bill; only the ECB — or whoever holds the power — can set the policy rate)
+- `controller`: a player seat, an AI agent, or a behavioural rule (for mass actors such as markets and voter segments)
+
+Politicians are actors with a few extra fields (roles, career, ambitions, popularity). Teams, cabinets and negotiation delegations are relations between actors and offices, not separate kinds.
+
+### 2.3 Institution
+A rule that politics can change: the ECB's mandate and independence, the debt brake, the electoral system, a tax, a social benefit, federal competences, a party's statute, a coalition agreement.
+
+- `id`, `label`, `description`
+- `legalLevel`: `party_statute` | `agreement` | `regulation` | `statute` | `constitution` | `eu_secondary_law` | `eu_treaty` | `convention`
+- `parameters`: the adjustable numbers and options of the rule (a tax rate, a deficit limit, an exemption threshold)
+- `powers`: which actor may do what because of this rule (e.g., `ECB → set_policy_rate`; `Bundesrat → veto(consent_laws)`)
+- `amendment`: the procedure needed to change or repeal it
+- `mechanics`: mechanics that only run while this institution is in force
+- `history`: when and through which proposal it was created, amended or repealed
+
+Abolishing ECB independence means amending institutions (`powers`, `mandate`) through their amendment procedures. From then on, the actor action spaces and mechanics that depend on those institutions behave differently. That is the whole trick: **rule changes are state changes.**
+
+### 2.4 Procedure
+How a decision is made: a party conference vote, a coalition committee, cabinet, Bundestag reading, Bundesrat consent, a two-thirds constitutional majority, a Constitutional Court review, Council unanimity, ratification in every member state.
+
+- `steps`: ordered or parallel stages, each with the deciding actors, decision rule (majority, qualified majority, unanimity, consent, judicial review) and typical duration
+- `vetoPlayers`, `exitPoints` (where a proposal can die)
+- procedures are institutions too, so they can themselves be changed (e.g., abolish the Bundesrat veto, introduce referendums)
+
+### 2.5 Assumption
+A contested relationship in the world model.
+
+- `id`, `question` (e.g., "How strongly do inflation expectations react to a loss of central bank credibility?")
+- `options`: named schools or estimates, each with parameter values, short rationale and sources
+- `default` and `current` setting, plus who changed it and when
+- `usedBy`: the mechanics that read it
+
+Players change assumptions in the settings. Every trace entry records which assumptions were used.
+
+### 2.6 Mechanic
+Logic that moves the world forward each round: an inflation equation, a tax revenue function, a voter-segment opinion update, a faction's patience, a market's reaction to announcements.
+
+- `id`, `phase` (when in the round it runs), `reads`, `writes`, `assumptions`, `invariants`
+- `kind`:
+  - `core` — hand-written engine code, reviewed by humans
+  - `declarative` — an equation, table or causal graph expressed as data
+  - `generated` — code written by the GM, executed in the sandbox (vision Section 6.3); carries `source`, content `hash`, `tests` and validation status
+- `gatedBy`: the institutions that must be in force for it to run
+- `provenance`: core, scenario, or the proposal and GM rationale that created it
+
+Prefer `declarative` over `generated`. A mechanic that writes outside its declared `writes`, or breaks an invariant, is rejected.
+
+### 2.7 Trace entry
+The answer to "why?":
+
+- `round`, `variable`, `before`, `after`
+- `cause`: the decision, enacted change, shock or upstream variable change
+- `via`: the mechanic that computed it, and the assumptions it used
+
+Trace entries are *records* of what happened. They are the only place where deltas exist, and they are never instructions.
+
+### 2.8 Goal
+A player's own aim, translated by the GM into checkable conditions over variables and institutions ("child poverty below 5 % by 2040", "ECB policy rate set by elected governments"). Goals have a deadline or are open-ended, and the game shows progress towards them.
+
+## 3. Proposals and world changes
+
+A **proposal** is how anything new enters the world:
+
+- `author` (player or AI actor), `rawIntent` (free text, kept verbatim), `interpretation` (GM's structured reading: instruments, targets, parameters, legal level, administrative requirements)
+- `procedure` and current `stage`, with the actors' positions at each stage
+- `changes`: the `WorldChange`s that apply if and when the proposal is enacted
+- `extensions`: new variables, actors, institutions or mechanics the proposal needs, created by the GM's rule smith
+- `assumptions` referenced, `costs`, `implementationLag`
+
+A **`WorldChange`** is a structural change, never a metric delta:
+
+| Change | Example |
+|---|---|
+| `set_parameter` | wealth tax rate to 1 % above €2m |
+| `create_institution` / `amend_institution` / `repeal_institution` | create a citizens' chamber; amend the ECB mandate; repeal the debt brake |
+| `transfer_power` | policy-rate setting moves from ECB to the Council |
+| `create_variable` / `create_actor` | a new tax base; a new sovereign wealth fund as actor |
+| `attach_mechanic` / `detach_mechanic` | wire the new tax into revenue and household mechanics |
+| `appoint` / `dismiss` | put a politician into an office |
+| `allocate` | move budget between line items |
+
+The consequences of a change — revenue, behaviour, polls, cohesion — are computed by mechanics in later phases. A proposal never carries "approval +3".
+
+## 4. Who may change the world
+
+The engine is the only writer. It accepts changes from exactly four sources:
+
+1. **Actor actions**, validated against the actor's current `actionSpace`.
+2. **Enacted proposals**, applying their `WorldChange`s after the procedure completes.
+3. **Mechanics**, each round, within their declared `writes`.
+4. **Shocks**, exogenous events whose consequences then flow through the mechanics.
+
+The UI dispatches actions and renders projections. Language models never write state directly; their output becomes one of the four sources above only after validation.
+
+## 5. AI roles and contracts
+
+| Role | Input | Output (validated against the meta-model) | Never |
+|---|---|---|---|
+| **GM Interpreter** | free-text intent, world summary | proposal draft: instruments, parameters, legal level, clarifying questions | decide whether it passes |
+| **GM Pathfinder** | proposal draft, institutions | procedure mapping, veto players, alternative routes | invent procedures that do not exist in the world |
+| **GM Rule smith** | proposal needing new mechanics | new variables, actors, institutions, declarative or generated mechanics, assumptions, tests | write directly to derived variables |
+| **Actor agent** | one actor's identity, memory, state and action space | a choice from the action space plus its reasoning | act outside its action space; set any metric |
+| **Voice** | actor state, situation | text (headlines, speeches, adviser notes) | carry numbers that change the state |
+| **Explainer** | trace entries | plain-language explanation | speculate beyond the trace |
+
+Numbers in model output are allowed only as **parameters of rules** (a tax rate the player asked for, an estimate inside an assumption with a source) or as **actor choices** (a negotiator's counter-offer). A number that says how much a metric moves is a contract violation.
+
+Every model call is logged with its input hash and output. On replay the logged output is reused.
+
+## 6. Determinism, persistence and versioning
+
+- A save is an initial world state plus an ordered log (decisions, enacted changes, shocks, generated artefacts), optionally with periodic snapshots.
+- All randomness comes from the seeded game RNG. Mechanics have no clock, network or file access.
+- Replaying a log with the same seed reproduces the world exactly, without calling a model for anything already generated.
+- The meta-model carries a schema version. Every change to it needs a migration and a test with an old save.
+
+## 7. The starting library
+
+Authored content is the *starting vocabulary* of a scenario, not a closed list:
+
+- **Parties:** SPD, CDU/CSU, Grüne, FDP, Linke, AfD, BSW, SSW — new parties can be founded during play.
+- **Ministries:** the 17 federal ministries of 2025 — ministries can be merged, split or created.
+- **Policy clusters (5) and fields (16):** a navigation and prompting aid for the UI and the GM, not a boundary on what policies can exist.
+- **Factions:** SPD (Jusos, Seeheimer Kreis, Parlamentarische Linke), Grüne (Grüne Jugend, Realos, Linker Flügel), CDU/CSU (Junge Union, MIT, CDA), AfD (Junge Alternative, Flügel network, Alternative Mitte), Linke (Linksjugend, fds, AKL, Bewegungslinke). Wings can emerge, merge or split.
+- **Household groups:** low / middle / high income, pensioners, youth, families, rural, urban — refined as the distribution model grows.
+- **Starting data:** the 2025 Bundestag result, the 2025 manifestos (`docs/assets/01_coalition_formation/`), qualitative party and politician profiles.
+
+In code, these become registered instances with string ids. TypeScript unions over them (e.g., `type Party = 'SPD' | …`) are a Level 0 convenience that blocks vision scenario L5 and must give way to registries.
 
 ---
 
-## 3. Dynamic Game State
+## 8. Current implementation (Level 0)
 
-### 3.1 GameState (Top-Level)
+What `lib/types/` contains today. This is scaffolding; do not extend the delta-based parts.
 
-```typescript
-interface GameState {
-  // Lifecycle
-  gameStarted: boolean;
+| File | Content | Status against the target |
+|---|---|---|
+| `enums.ts` | closed unions: `Party`, `Ministry`, `PolicyCluster`, `PolicyField`, `SPDFaction` | Must become open registries (Section 7) |
+| `static-data.ts` | `PartyIdentity` (philosophy, rhetoric, red lines, preferred ministries), `PoliticianProfile` (qualitative profile, popularity, relationships), `MinistryDefinition`, `PolicyFieldDefinition`, `ElectionResult`, `ElectionManifesto` | Good seeds for `Actor.identity`; keep the qualitative approach |
+| `game-state.ts` | `GameState` with directly stored metrics (`publicApproval`, `polls`, `factionApproval`, `memberApproval`, `partyRelationships`, coalition `stability`), `CoalitionAgreement`, `CabinetAssignment`, placeholder `BudgetState`, `ActionCard`, `GameEvent` | Metrics must become derived variables |
+| `game-state.ts` → `GameEffect` | six variants that adjust metrics by a delta (`adjust_public_approval`, `adjust_member_approval`, `adjust_faction_approval`, `adjust_party_relationship`, `adjust_coalition_stability`, `adjust_poll`) | **Forbidden shortcut 1** — to be replaced by `WorldChange` + mechanics |
+| `campaign.ts` | authored dilemmas with immediate and delayed `GameEffect`s, scheduled consequences, campaign result | Forbidden shortcuts 1 and 3 |
+| `negotiation.ts` | `NegotiationState`, `NegotiationOffer`, `NegotiationPrepData` | The offer structure is useful; `trustChange` and mood numbers from the model are not |
+| `ai-contracts.ts` | media simulation returns `impacts` (approval, faction and poll deltas); negotiation returns `trustChange` and mood numbers | **Forbidden shortcut 2** |
+| `ui-view-models.ts` | `DashboardViewModel`: read-only projection of engine state for the dashboard, computed on the fly and never stored | Keep the pattern (see 9.4) |
 
-  // Time
-  round: { number: number, month: number, year: number };
+What already points the right way: all mutations go through `GameLoop`; components never mutate state; effects and events are logged; saves are versioned and migrated; party and politician profiles are qualitative.
 
-  // Player Agency
-  actionPlayed: boolean;                          // 1 action per round
+## 9. Design questions resolved
 
-  // Public Standing
-  publicApproval: number;                         // 0-100
-  polls: Record<Party, number>;                   // Current %
-  pollHistory: PollSnapshot[];                    // Time series
-  mediaNarratives: MediaNarrative[];              // Narrative memory log
+These were open TODOs in the previous version of this file.
 
-  // Internal Standing (SPD)
-  factionApproval: Record<SPDFaction, number>;    // 0-100 per faction
-  memberApproval: number;                         // 0-100 general base
+### 9.1 Media: ongoing coverage vs. reactions to explicit actions
+Both are behaviour of media actors, writing into one narrative space:
 
-  // Interparty Relationships
-  partyRelationships: Record<Party, number>;      // Trust 0-100
-  partyStates: Record<Party, PartyDynamicState>;  // Mood per party
+- **Ongoing coverage** runs every round: each outlet picks stories from salient events according to its editorial line and its engagement incentive; social media dynamics amplify or dampen them.
+- **Reactive coverage** responds to explicit communication actions (a press release, a speech, a leak).
+- Both produce or update `Narrative`s: topic, frame, involved actors, salience, sentiment by outlet, lifecycle (emerging, dominant, fading). Opinion mechanics read narratives; they never read a model-generated "impact" number.
 
-  // Coalition & Government
-  election: ElectionResult;
-  coalition: CoalitionState | null;
-  cabinet: CabinetAssignment[];
-  agreement: CoalitionAgreement | null;
+### 9.2 `aggressionModifier` and `patience`
+Remove them. An actor's behaviour follows from its identity, relationships, memory of concrete interactions and current state. If an actor needs a disposition, it is part of its qualitative identity or a derived variable with a documented mechanic, never a free-floating modifier.
 
-  // Budget
-  budget: BudgetState;
+### 9.3 Government vs. opposition
+One model for both. Roles derive from institutions and offices: whoever holds the chancellery, ministries and a parliamentary majority has the powers to initiate bills, draft the budget and run ministries. The opposition has other powers: votes, Bundesrat majorities via Länder governments, court challenges, inquiries, agenda setting. Information visibility is per player seat: nobody sees another side's internal deliberations unless leaked or reported.
 
-  // Active Module State
-  negotiation: NegotiationState | null;
+### 9.4 What UI view models are
+Read-only projections of the world for a specific screen (e.g., "latest polls with change since last round"). They are derived on demand, never persisted, never written back. They keep components simple and stop UI code from computing game logic.
 
-  // Events & Actions
-  events: GameEvent[];
-  hand: ActionCard[];
-  discardedActionIds: string[];                  // Played authored cards
-  campaignPromises: CampaignPromise[];
-}
-```
-
-### 3.2 Key Sub-Types
-
-- **PollSnapshot**: `{ round, date, results: Record<Party, number> }`
-- **MediaNarrative**: `{ id, round, topic, trigger, reactions: { bild, taz, faz (each: sentiment, headline, summary) }, analystAssessment: { summary, publicImpact, factionImpacts } }`
-TODO: we have to distinguish between ongoing media coverage that is based on social media feeds and traditional media as well as specific action cards that are played and cause a media reaction (e.g. current version of the press statement module). It has yet to be defined how frequent this state gets updated (e.g. every round etc.) and based on what inputs specifically. But we should lay the basis here in the data model.
-- **PartyDynamicState**: `{ partyId, relationshipScore, aggressionModifier, patience, negotiationHistory[] }`
-TODO: get rid of this aggression Modifier. I dont know what the point of it is. Relationship score, and negotiation history should be enough to determine the behavior of a party.
-- **CoalitionState**: `{ isActive, partners[], leadingParty, playerRole, ministryAllocation, stability }`
-TODO: to me the distinction between the state where the player is in government vis-a-vis in the opposition is not well defined. I guess the state should capture the same metrics for both scenarios, but the way they are calculated and what they mean should be different. E.g. in government, the player can pass laws and budgets, while in opposition, the player can block laws and budgets. Also, certain states might be hidden from the player depending on whether they are in government or in opposition such as the internal negotiation history of the government.
-- **CoalitionAgreement**: `{ id, parties[], signedAt, policyPriorities (per policy field and cluster), ministryAllocation, negotiationRounds, stabilityAtSigning }`
-- **CabinetAssignment**: `{ ministry, politicianId, party, chemistry }`
-- **BudgetState** (current alpha):
-  ```typescript
-  {
-    totalBudget: number;           // in Mrd. €
-    schuldenbremseActive: boolean;
-    sondervermoegen: number;       // Remaining funds in Mrd. €
-  }
-  ```
-
-- **EconomyState** (planned, not yet part of `GameState`):
-  ```typescript
-  {
-    // The "State of the World" (State Vector) at start of round
-
-    // Core Macro Indicators
-    gdpGrowthRate: number;         // % (Annualized)
-    inflationRate: number;         // % (Annualized)
-    unemploymentRate: number;      // %
-
-    // Trade
-    yearlyImport: number;          // Mrd. €
-    yearlyExport: number;          // Mrd. €
-
-    // Sustainability Signals
-    climateProgress: number;       // 0-100 (Where 100 = 1.5°C path)
-    environmentalHealth: number;   // 0-100 index
-
-    // Inequality Metrics
-    giniCoefficient: number;       // 0.25 (egalitarian) - 0.60 (unequal)
-    medianIncome: number;          // €/year
-  }
-  ```
-
-- **CampaignPromise**: `{ id, party, category, priority, text, policyField?, fulfilled }`
-- **GameEffect**: Diskriminierte Union aller erlaubten atomaren Zustandsänderungen (`adjust_public_approval`, `adjust_member_approval`, `adjust_faction_approval`, `adjust_party_relationship`, `adjust_coalition_stability`, `adjust_poll`).
-- **ActionCard**: `{ id, name, category, description, policyField?, preview[], execution }`. `execution` ist entweder ein sofortiges `ActionOutcome` oder verweist mit `moduleId` auf ein interaktives Modul.
-- **ActionOutcome**: `{ effects: GameEffect[], event: ActionEventTemplate, mediaNarrative? }`.
-- **GameEvent**: `{ id, round, title, description, type, policyField?, sourceActionId?, effects? }`. Dadurch bleibt jede Kartenwirkung im Ereignisverlauf auditierbar.
-
-Alle Mutationen aus Karten und Kartenmodulen laufen durch `GameLoop.resolveAction`. Komponenten erzeugen keine direkten Teilmutationen am `GameState`.
-
----
-
-## 4. Module-Specific State (Coalition Negotiation)
-
-- **NegotiationState**: `{ round, maxRounds, isActive, partnerId, currentOffer (ministries + policy priorities per cluster), trust, partnerMood, history[] }`
-- **NegotiationPrepData**: `{ ministryPriority[], clusterPositions (ambition + guideline per cluster), leadNegotiators (per cluster), generalStrategy }`
-TODO: Either build this out here in more detail or link to the respective module file @docs/modules/01_coalition_formation.md for a more detailed data model. What we need for this module going in is the: election results, current politicians and parties, their manifesto, a summary of the economy / world history for the Agents. What needs to be calculated in the module is the different coalition options. The player then negotiates (or not) with a partner or multiple partners. This can be automataded or done in a multi-round negotiation with the player. The parameters that the player needs to set in the beginning of a negotiation is: ministry allocation, policy priorities per cluster (or field). This is done in light of the relationship status between the partners, the players manifesto, the election results, the current state of the world and intra party dynamics. The negotiation can be done in a multi-round fashion where the player can make offers and counter-offers, or it can be done in a single-round fashion where the player makes a single offer and the partner either accepts or rejects it. The negotiation can also be done in a "hands-off" mode where the player sets the parameters and the AI negotiates the coalition on their behalf.
-
----
-
-## 5. AI Data Contracts
-
-### Media Simulation
-- **Input**: pressRelease, locale, model, previousNarratives (last 3-5)
-- **Output**: bild/taz/faz (headline + text + sentiment), analyst (summary + strengths + weaknesses + recommendation), impacts (publicApproval delta, factionImpacts, pollImpacts)
-
-### Coalition Negotiation AI
-- **Input**: partnerPersona, partnerState, playerPrep, currentOffer, electionResult, partnerManifesto
-- **Output**: narrativeText, decision (accept/counter/walk_away), counterOffer?, mood, trustChange
-
----
-
-## 6. File Structure
-
-### Type Definitions: `lib/types/`
-- `enums.ts` — Party, Ministry, PolicyCluster, PolicyField, SPDFaction
-- `static-data.ts` — PartyIdentity, PoliticianProfile, MinistryDefinition, etc.
-- `game-state.ts` — GameState and all dynamic sub-types
-- `negotiation.ts` — NegotiationState, NegotiationPrepData
-- `ai-contracts.ts` — AI input/output schemas
-- `ui-view-models.ts` — DashboardViewModel
-TODO: what is in the ui-view-models.ts file? I assume it is some kind of view model for the ui, but what does that mean in this context?
-
-TODO: How does this file stracture scale to the whole game? I assume that currently the plan is to have one file per module, in this case the `negotiation.ts` that carries the data model for the coalition negotiation module. But what about the other modules such as the press statement module or other action cards that have a module behind it?
-
-### Authored Data: `lib/game-data/`
-- `parties.ts`, `politicians.ts`, `ministries.ts`, `policy-fields.ts`, `election-2025.ts`, `campaign-promises.ts`, `action-cards.ts`
+### 9.5 How the file structure scales
+- `lib/types/world/` — the meta-model kinds (Sections 1–6), one file per kind.
+- Module-specific state disappears over time: coalition formation becomes procedures, proposals and actor behaviour, not a separate state tree.
+- `lib/game-data/` (or `data/`) — the starting library per scenario, as data.
+- Generated variables, institutions and mechanics live in saves, not in the repository, unless a human promotes them into the core.

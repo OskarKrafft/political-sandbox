@@ -1,110 +1,101 @@
-# Coalition Formation Module - Overview
+# Module 01 — Coalition Formation
 
-## 1. Core Vision and Design Principles
-### **"AI powered dynamic negotiation with consequences"**
+**Status:** Playable at Level 0 (quick simulation; interactive negotiation experimental). This spec describes the target behaviour in line with the [product vision](../ai_context/product_vision.md). Where the current code differs, the gap is listed in Section 6.
 
-This module simulates the formation of a government as a turn-based negotiation. The player reviews election results, decides to enter or reject coalition negotiations. If the player decides to enter, they define a mandate and wrestle with a coalition partner (e.g., CDU, Greens, FDP) who has their own demands, rhetoric, and voters to satisfy.
+## 1. Vision and design principles
 
-The result is a **Coalition Contract** that defines the government's agenda and ministry distribution, directly impacting the player's position (Government vs. Opposition) and relationship with the partner.
+### "AI-powered negotiation with consequences"
+The player reviews the election result and decides whether to enter coalition talks or go into opposition. In talks, the player sets a mandate and negotiates with a partner (e.g., CDU/CSU, Greens, FDP) that has its own demands, rhetoric, red lines and voters to satisfy.
 
-### Design Principles & Learning Objectives
-*   **Negotiation, not Optimization**: It plays like a conversation, not a math puzzle. Players must make painful trade-offs.
-*   **Challenge & Progress**: Hard but fair. Even partial wins feel rewarding.
-*   **Consequences**: The deal shapes the entire game.
-    *   *Ministry Constraints*: Losing the Finance Ministry disables "Fiscal Expansion" cards later.
-    *   *Policy Locks*: Agreeing to "No New Debts" sets a hard cap on the Budget stat.
+The result is a **coalition agreement** that sets the government's agenda and the distribution of ministries. It decides whether the player governs or opposes and shapes the relationship with the partner for the rest of the legislative period.
 
----
+### Design principles
+- **Negotiation, not optimisation:** it plays like a conversation, not a maths puzzle. Players must make painful trade-offs.
+- **Hard but fair:** even partial wins feel rewarding.
+- **The deal shapes the game:**
+  - *Offices grant powers.* Ministries are offices with powers. Whoever holds the Finance Ministry drafts the budget; without it, the player's fiscal ideas must go through the partner or the coalition committee.
+  - *Commitments are institutions.* Clauses such as "no new debt" become institutions of the coalition (legal level `agreement`, see [data_model.md](../ai_context/data_model.md)). They can be broken, but breaking them costs trust and can end the coalition.
+- **Opposition is a full option**, not a failure state (vision Section 4.2).
 
-## 2. AI Persona System: "Text-First" Architecture
+## 2. Actors: text-first identities
 
-AI partner behavior is driven by **Qualitative Profiles** (text descriptions) rather than numeric stats. The AI Agent reads this identity to determine behavior dynamically.
+Partner behaviour comes from **qualitative identities**, not numeric stats. The negotiator reads these and decides.
 
-### Party Persona
-Each party has a qualitative identity defined in `lib/game-data/parties.ts`:
-
-| Field | Purpose | Example |
-|-------|---------|---------|
-| `corePhilosophy` | The Soul - fundamental worldview | "Fiscal responsibility above all. The Swabian housewife is our model." |
-| `rhetoricGuidelines` | The Voice - how they speak | "Academic language, cite economists, avoid populism" |
-| `redLines[]` | Hard constraints that cannot be crossed | ["No tax increases", "Strict debt brake adherence"] |
-| `preferredMinistries` | Static wishlist | [Finance, Economy] |
-
-### Politician Profiles
-Individual negotiators have qualitative traits:
+### Party identity (`lib/game-data/parties.ts`)
 
 | Field | Purpose | Example |
-|-------|---------|---------|
-| `bio` | Character description | "A veteran dealmaker who prefers backroom talks to speeches." |
-| `strengths[]` | What they excel at | ["Detail-Oriented", "Trusted by Unions"] |
+|---|---|---|
+| `corePhilosophy` | Fundamental worldview | "Fiscal responsibility above all. The Swabian housewife is our model." |
+| `rhetoricGuidelines` | How they speak | "Academic language, cite economists, avoid populism" |
+| `redLines[]` | Constraints they will not cross | ["No tax increases", "Strict debt brake adherence"] |
+| `preferredMinistries` | Wishlist | [Finance, Economy] |
+
+### Politician profiles
+
+| Field | Purpose | Example |
+|---|---|---|
+| `bio` | Character | "A veteran dealmaker who prefers backroom talks to speeches." |
+| `strengths[]` | What they excel at | ["Detail-oriented", "Trusted by unions"] |
 | `weaknesses[]` | Vulnerabilities | ["Uncharismatic", "Scandal-prone"] |
 
-### The Bridge: How Game Logic Works
-The **AI Agent** bridges qualitative identity and game mechanics:
-1.  **Input**: Game State + Qualitative Persona
-2.  **Processing**: AI evaluates offer based on Persona text
-3.  **Output**: Response Text *AND* numeric outcome (e.g., "Trust decreases by 10")
+### How decisions turn into game state
+1. **Input:** the partner's identity, its memory of past interactions, the election result, its manifesto, the current offer.
+2. **Decision:** the partner's negotiator is an **actor agent** (data model, Section 5). It chooses from its action space — accept, counter with a concrete offer, or walk away — and states its reasons.
+3. **State:** the engine records the decision. Trust is not set by the model: it is **derived** from the history of offers measured against the partner's priorities and red lines, and from the partner's memory of how the player behaved.
 
-> **Key Insight**: Stats *emerge from* personality, rather than constraining it.
+> Behaviour emerges from identity and memory. Numbers are derived by the engine, never chosen by the model.
 
----
+## 3. Player journey
 
-## 3. The User Journey (Module Flow)
+### Phase 1 — Setup
+1. **Election result:** seat distribution (bar chart and hemicycle).
+2. **Partner selection:** choose a mathematically viable coalition or opposition.
+3. **Mandate (preparation):**
+   - *Context:* current relationship and manifesto summaries.
+   - *Personnel:* lead negotiators per policy cluster.
+   - *Framing:* free-text description of the general position.
+   - *Guidelines:* arguments per policy cluster.
+   - *Ministry wishlist:* desired ministries with justification.
 
-### Phase 1: The Setup
-1.  **Election Results**: View final seat distribution (Bar Chart).
-2.  **Partner Selection**: Choose a mathematically viable coalition (e.g., "GroKo") or choose Opposition.
-3.  **The Mandate (Prep)**: Defines the player's starting position.
-    *   **Context**: View current Relationship Score and Manifesto Summaries.
-    *   **Personnel**: Select Lead Negotiators (Politicians).
-    *   **Framing**: Free-text narrative of the general position.
-    *   **Guidelines**: Arguments for each specific policy field.
-    *   **Ministry Wishlist**: Desired ministries with free-text justification.
+### Phase 2 — Negotiation
+The player chooses between negotiating personally or delegating.
 
-### Phase 2: The Negotiation (The Core Loop)
-The player chooses between **Manual Negotiation** or **AI Delegation**.
+**A. Player negotiates**
+- *Proposal:* submit the offer defined in preparation.
+- *Partner decides* as an actor agent:
+  - *Accept* if the offer is acceptable given its priorities, red lines and relationship.
+  - *Counter-offer* that changes specific terms (e.g., demands Finance) with an explanation.
+  - *Walk away* if red lines are crossed or trust collapses.
+- *Loop:* the player accepts, counters or walks away.
 
-#### Option A: Player Negotiates (Manuel)
-*   **Proposal**: Submit the offer defined in Prep.
-*   **Agent Analysis**: The Partner Agent compares offer against their position and information.
-*   **Reaction**:
-    *   *Accept*: If alignment matches the Relationship Score threshold.
-    *   *Counter-Offer**: The Agent modifies specific terms (e.g., demands Finance) and provides a text explanation.
-    *   *Walk Away*: If "Red Lines" are crossed or Relationship Score drops too low.
-*   **Loop**: Player accepts, counters, or walks away.
+**B. Delegation**
+- The player's own negotiator, also an actor agent, negotiates within the mandate. The same rules apply.
 
-#### Option B: AI Negotiates (Delegation)
-*   The Player's Agent negotiates automatically based on the Mandate.
-*   Follows the same logic, updating the Relationship Score dynamically.
+### Phase 3 — Result
+1. **Coalition agreement:** policy priorities, commitments and ministry distribution, stored as institutions of the coalition.
+2. **Cabinet:** assign politicians to the secured ministries; chemistry and competence matter.
+3. **Powers and proposals:**
+   - Holding a ministry adds that ministry's actions to the player's action space.
+   - Distinctive clauses (e.g., "meat tax to fund education") become proposals that the GM can present as cards.
 
-### Phase 3: The Result
-4.  **The Coalition Contract**: Signed agreement on policies and ministries.
-5.  **Cabinet Selection**: Assign specific politicians to secured ministries.
-6.  **Action Card Minting**:
-    *   **Static Rewards**: Ministries unlock standard cards (e.g., Labor = `Pension Reform`).
-    *   **Dynamic Compromises**: A "Game Master AI" mints special cards based on unique contract clauses (e.g., "Meat Tax for Education").
+## 4. Inputs and outputs
 
----
+**Inputs:** election result, party identities and manifestos (`lib/game-data/election-2025.ts`, PDFs in `docs/assets/01_coalition_formation/`), relationships and actor memory, the state of the world (economy, polls).
 
-## 4. Inputs, Module specific Variables, and Outputs
+**Module state:** negotiation partner, current offer, round, history of offers and decisions.
 
-### Inputs
-*   **Election Results**: Seat distribution.
-*   **Party Manifestos**: Static data defining positions (`lib/game-data/election-2025.ts`).
-*   **Global State**: Current Government Status, Polls.
+**Outputs:** coalition agreement (priorities, commitments, ministries), cabinet, the player's role (government or opposition), new powers and proposals, and the partner's memory of the talks.
 
-### Module specific Variables
-*   **Negotiation Partner**: The selected party.
-*   **Relationship Score**: Dynamic 0-100 value tracking trust during talks.
-*   **Current Offer**: The state of the deal on the table.
+## 5. Code
 
-### Outputs
-*   **Coalition Contract**: Final Policy Levels + Ministry Distribution.
-*   **Action Cards**: New cards added to the player's deck.
-*   **Game State Update**: Player moves to "Government" phase; coalition agreement and cabinet assignments are persisted in the canonical `GameState`.
+- UI: `components/modules/coalition/` (preparation, negotiation, cabinet).
+- Logic: `lib/game-engine/modules/` (coalition options, party logic, agentic negotiator); `lib/modules/CoalitionNegotiator.ts` (agreement text).
+- Types: `lib/types/negotiation.ts`.
+- Architecture and contracts: [architecture.md](../ai_context/architecture.md), [data_model.md](../ai_context/data_model.md).
 
----
+## 6. Gaps to the target
 
-## 5. Technical Architecture
-
-# COMMENT: yet to be finalized
+- The model returns `trustChange` and mood numbers that the code applies (forbidden shortcut 2). Trust should be derived.
+- Interactive negotiation does not yet use all mandate inputs and counter-offers; it is marked experimental.
+- Ministries do not yet grant powers, and commitments are not yet institutions; after formation, the agreement mainly gates reforms.
+- The opposition path is not yet playable.

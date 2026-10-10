@@ -1,0 +1,95 @@
+# AGENTS.md — Political Sandbox
+
+Instructions for every AI agent working in this repository: Claude Code, Codex/ChatGPT, Gemini/Antigravity and others. `CLAUDE.md` imports this file; there is no separate instruction file per tool.
+
+## 1. What we are building
+
+A round-based, AI-native political sandbox: any idea a player can articulate can be proposed, fought for and enacted, and once enacted it changes how the world works — including the rules of the game themselves.
+
+**The [product vision](docs/ai_context/product_vision.md) is the benchmark for all work.** Before you design or implement any mechanic, read its Sections 3 (pillars), 5 (Game Master) and 11 (litmus scenarios, forbidden shortcuts, maturity ladder, definition of done), and check your plan against them. If you have to build a stepping stone that falls short, say so, label it in the code or doc, and add the gap to the register in `docs/sessions/technical_debt.md`. Never weaken the vision to fit the code.
+
+## 2. Read first
+
+1. `docs/sessions/session_log.md` — the latest handoff
+2. `docs/ai_context/product_vision.md` — the target and the benchmark
+3. `docs/ai_context/roadmap.md` — the current milestone
+4. `docs/ai_context/data_model.md` — the canonical contracts
+5. `docs/ai_context/architecture.md` — what runs today and the target layers
+
+Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `docs/sessions/technical_debt.md`.
+
+## 3. Documentation map
+
+| File | Purpose | Update when |
+|---|---|---|
+| `docs/ai_context/product_vision.md` | North Star and benchmark | Only with the owner's explicit decision |
+| `docs/ai_context/data_model.md` | Meta-model and current types | Any change to types, state or AI contracts |
+| `docs/ai_context/architecture.md` | Current implementation and target layers | Structural changes, decisions in B.7 |
+| `docs/ai_context/roadmap.md` | Milestones along the maturity ladder | Milestone scope or status changes |
+| `docs/ai_context/testing_strategy.md` | How we test, including determinism and long runs | New test types or thresholds |
+| `docs/ai_context/design_system.md` | Visual language and UI principles | UI patterns or tokens change |
+| `docs/modules/` | Specs for specific game areas | The area changes |
+| `docs/sessions/session_log.md` | Handoffs between sessions and agents | End of every session |
+| `docs/sessions/changelog.md` | What changed and which decisions were taken | Every merge-worthy change or decision |
+| `docs/sessions/technical_debt.md` | Gap register (vision) and engineering debt | Whenever a gap is found, closed or created |
+| `docs/playtesting/` | Guides for observed playtests | Before a playtest |
+| `docs/reviews/` | Review reports, `YYYYMMDD_type_subject.md` (folder created with the first review) | When asked for a review |
+| `README.md` | How to run and play (German) | Setup or player-facing rules change |
+
+Do not create new documents when an existing one fits. Temporary planning notes do not belong in the repository.
+
+## 4. The owner
+
+Oskar has a background in data science for public policy and in politics, psychology, law and economics. He understands political theory, agent motivations and data science well, codes himself and relies on agents for boilerplate, syntax and larger implementations ("vibe coding"): fast iteration and visual feedback, with the need for rails against spaghetti code, lost oversight and unrecoverable errors.
+
+- Explain technical choices with bridges to systems thinking and agent-based modelling (motives, incentives, feedback loops).
+- He usually writes in German. Code, docs and commit messages are in English; in-game text is German first, with English via `next-intl`.
+
+## 5. Working agreements
+
+- **Be a senior engineer and architect:** rigorous, critical, supportive. Push back on plans — including the owner's — that trade away a pillar of the vision.
+- **Plan before major changes:** write the plan, critique it for second-order failures (coupling, determinism, save compatibility, cost of model calls), get the owner's approval, record the decision in the changelog.
+- **Tests first where possible.** Never reduce coverage. Engine changes need at least one simulated multi-round test.
+- **Branches and commits:** one branch per change (`feature/`, `fix/`, `docs/`, or your tool's prefix), commit often, explain *why* in commit messages. Never merge to `main` without the owner's approval.
+- **Documentation in the same change:** update the document your change affects in the same branch.
+- **Session handoff:** before ending a session, append to `docs/sessions/session_log.md`:
+  ```markdown
+  ## Session N: Title (Date)
+  **Status**: ACTIVE | COMPLETED
+  **Goal**: …
+  ### Work Log
+  ### Context Handoff
+  *   **Branch** / **Current State** / **Next Step**
+  ```
+  Keep the log short: the latest few sessions. Older sessions live in git history.
+- **Several agents share this repository.** Coordinate through branches and the session log. Never overwrite or discard another agent's uncommitted work.
+
+## 6. Engineering rules that protect the vision
+
+- **The engine is the only writer** of game state (data model, Section 4). Components dispatch actions and render projections; they hold no game rules.
+- **No metric deltas** in authored content or in model output (vision 11.2, shortcuts 1 and 2). Effects flow through world state, actors and mechanics.
+- **Model output is validated and logged.** Every call's output is checked against the data-model contract and stored so that replay reuses it.
+- **Determinism:** no `Math.random()` or `Date.now()` in the engine or in mechanics; use the seeded game RNG and the round clock.
+- **Grammar vs. vocabulary:** new *kinds* in the meta-model need the owner's approval; new *instances* (actors, institutions, variables, mechanics) are expected.
+- **Explainability:** every variable change must be traceable to its cause.
+
+## 7. Commands
+
+```bash
+npm install
+npm run dev            # http://localhost:3000/de
+npm run lint
+npx tsc --noEmit
+npm run test:run       # Vitest
+npm run test:coverage
+npm run build
+npm run test:e2e       # Playwright on a production build (port 3100)
+```
+
+Model-backed features need `OPENAI_API_KEY` in `.env.local` (never committed). The rest of the game runs without it.
+
+## 8. German political context
+
+- In-game AI voices write in German and keep an authentic register. Media personas live in `lib/personas.ts`: **BILD** (tabloid, emotional, all-caps headlines), **taz** (left-alternative, ironic, social justice), **FAZ** (conservative-liberal, sober, economic). The **analyst** currently returns numeric impacts — a Level 0 shortcut scheduled for removal in Milestone 1.
+- Real parties, institutions and politicians appear as they were at the scenario's start date. What they do in the game is fiction and must be presented as such.
+- The world model is ideologically open: no party line is built in. Contested assumptions are player settings.

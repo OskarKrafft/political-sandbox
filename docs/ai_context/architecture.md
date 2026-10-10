@@ -1,208 +1,125 @@
-# Architecture & Tech Stack
+# Architecture — Political Sandbox
 
-**Current State**: v0.3 (Loveable UI Integration) - Phase 2 (Coalition System) In Progress
-**Last Updated**: December 28, 2025
-**Branch**: `feature/coalition-loveable-port`
-
-## Game Timeline
-
-- **Start**: February 2025 (post-Bundestagswahl, post-Ampel collapse)
-- **End**: September 2029 (next Bundestagswahl)
-- **Structure**: 55 rounds, 1 month per round
-- **Format**: Round-based political strategy game
-
-## Technology Stack
-
-### Core Stack
-*   **Framework**: Next.js 16 (App Router) with Turbopack
-*   **Language**: TypeScript (strict mode)
-*   **React**: 19.2.1 (latest)
-*   **State Management**: Zustand 5.0 with localStorage persistence
-*   **Database**: localStorage (MVP) → JSON files (Beta) → Supabase (Production)
-*   **AI Integration**: OpenAI API (`openai` SDK) - User-provided API keys
-    *   **Models**: `gpt-5-nano` (Default), `gpt-5-mini`, `gpt-5`, `gpt-4o`
-*   **Visualization**: Recharts 3.6 (charts), Custom SVG (hemicycle parliament diagram)
-*   **Styling**: Tailwind CSS v4.1.18 + shadcn/ui components
-    *   **Design System**: Premium Loveable UI (German gold accents, party colors)
-    *   **Fonts**: Sora (display), DM Sans (body), JetBrains Mono (code)
-
-### Key Architecture Decisions (See `tech_decisions.md`)
-- **Single language**: TypeScript for frontend + backend (no Python)
-- **Reversible storage**: localStorage → Supabase migration path with zero game logic changes
-- **Pluggable AI**: Modules can swap OpenAI for other providers
-- **Component-based UI**: Recharts/SVG visualizations are swappable
-- **Loveable Integration**: Premium UI system ported from Loveable.ai (Dec 28, 2025)
+**Status:** October 10, 2026. Part A describes what runs today (Level 0 on the maturity ladder). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---
 
-## New Architecture: Round-Based Game Engine
+## Part A — Current implementation (Level 0)
 
-### System Layers
+### A.1 Stack
+- **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict). One language for client, server and engine.
+- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 2 with migration).
+- **OpenAI SDK** in server-side API routes; model selectable in settings. The provider sits behind a small interface and can be swapped.
+- **Tailwind CSS 4** with `@theme` tokens, **shadcn/ui**, **Recharts** and custom SVG (hemicycle). See [design_system.md](design_system.md).
+- **next-intl** for German and English UI.
+- **Vitest** + Testing Library for unit and component tests, **Playwright** for browser tests. See [testing_strategy.md](testing_strategy.md).
 
-```
-┌────────────────────────────────────────┐
-│        PRESENTATION LAYER               │
-│  React Components + D3 Visualizations   │
-└────────────────────────────────────────┘
-                  ↕
-┌────────────────────────────────────────┐
-│        GAME ENGINE LAYER                │
-│  GameState + GameLoop + CardRegistry   │
-│  (Pure TypeScript - No UI coupling)    │
-└────────────────────────────────────────┘
-                  ↕
-┌────────────────────────────────────────┐
-│        AI SIMULATION LAYER              │
-│  Pluggable Modules (Press Release,     │
-│  Coalition, Crisis Response, etc.)     │
-└────────────────────────────────────────┘
-                  ↕
-┌────────────────────────────────────────┐
-│        PERSISTENCE LAYER                │
-│  Zustand Store + localStorage           │
-│  (Migrates to Supabase later)          │
-└────────────────────────────────────────┘
-```
-
-### Game Loop Structure
-
-**Round Flow**:
-1. **ACTION PHASE**: Player selects action card → executes → state updated
-2. **EVENT PHASE**: Check triggers → execute events → state updated
-3. **RESOLUTION PHASE**: Calculate derived metrics (approval, cohesion, etc.)
-4. **END ROUND**: Save state → decrement timers → advance month → reset actions
-
-**Implementation**: `lib/game-engine/GameLoop.ts`
-
----
-
-## File Structure
+### A.2 Layers and files
 
 ```
+app/
+  [locale]/page.tsx            entry; switches landing → coalition → dashboard → summary
+  api/simulate/route.ts        media simulation (BILD, taz, FAZ personas + analyst)
+components/
+  pages/                       LandingPage, GameDashboard, CampaignSummary, Documentation
+  modules/coalition/           election → preparation → negotiation → cabinet
+  game/                        cards, hand, decks, event feed, ticker, polls, hemicycle, press release
+  ui/                          shadcn/ui primitives
 lib/
-├── game-engine/
-│   ├── GameState.ts          # Type definitions (100+ variables)
-│   ├── GameLoop.ts           # Round progression logic
-│   ├── CardRegistry.ts       # Action card management
-│   ├── EventRegistry.ts      # Event system
-│   └── utils.ts              # Helper functions
-│
-├── cards/
-│   ├── index.ts              # Export all cards
-│   ├── pressRelease.ts       # (existing)
-│   ├── coalitionNegotiation.ts
-│   └── ...                   # One file per card
-│
-├── modules/
-│   ├── AIModule.ts           # Base interface
-│   ├── PressReleaseModule.ts # (existing, refactored)
-│   ├── CoalitionModule.ts    # Priority for Phase 2
-│   └── ...
-│
-├── personas/
-│   ├── media.ts              # Media agents (existing)
-│   ├── parties.ts            # Party negotiators
-│   └── analysts.ts
-│
-└── store/
-    ├── gameStore.ts          # Zustand game state + actions
-    └── settingsStore.ts      # API key, preferences
+  types/                       canonical types (see data_model.md, Section 8)
+  game-data/                   authored content: parties, politicians, ministries, policy fields,
+                               2025 election, campaign promises, action cards, reforms, dilemmas
+  game-engine/
+    GameState.ts               initial state
+    GameLoop.ts                resolveAction, resolveDilemma, advanceRound (pure functions)
+    Campaign.ts                calendar, election and defeat checks, dilemma scheduling
+    action-availability.ts     shared rules for which cards can be played
+    modules/                   coalition options, party logic, agentic negotiator
+  modules/CoalitionNegotiator  model-generated negotiation text
+  personas.ts                  media and analyst personas (German)
+  store/                       gameStore (dispatches to GameLoop, persists), settingsStore
+e2e/private-alpha.spec.ts      full browser path on a production build
 ```
+
+The one discipline that already matches the target: **every state change goes through `GameLoop`**, components never mutate state, and every applied effect is logged as an event.
+
+### A.3 The current campaign (private alpha)
+- 56 monthly rounds: round 1 is February 2025 (coalition formation), round 56 is September 2029 (election). Round 48 starts the campaign phase.
+- One action per round: play a card or pass. Ordinary cards return after four rounds; reforms are one-off and need a matching SPD ministry or an agreed policy priority; the hand holds five cards.
+- Every governing month costs one point of public approval, member approval and coalition stability.
+- 13 authored dilemmas with 39 choices appear regularly and at milestones; choices have immediate and scheduled effects that resolve once and survive reloads.
+- Coalition stability at 0 ends the government; member approval at 10 or below removes the leadership. The election is won with ≥ 25 % normalised SPD share, ≥ 35 stability and ≥ 40 member approval.
+- The press-release card calls the media simulation; the analyst's numeric "impacts" are bounded and applied as effects.
+
+### A.4 Where Level 0 falls short of the vision
+All effects are authored deltas (`GameEffect`) or deltas chosen by a language model. There is no world model, no economy, no actors acting on their own, no institutions, no procedures, no free-text policy, no causal trace and no determinism guarantee for AI output. These are tracked in the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 
-## Current Features & Modules
+## Part B — Target architecture
 
-### Press Release Module (v0.2 - Fully Functional ✅)
+### B.1 Principles
+1. **The engine is the only writer.** Everything else proposes; the engine validates and applies (data model, Section 4).
+2. **Language models sit at the boundary, never inside the arithmetic.** They interpret, map, author rules, choose for actors and speak. They do not compute outcomes.
+3. **Event-sourced world.** A game is an initial state plus an ordered log. Snapshots are an optimisation, not the source of truth.
+4. **Determinism.** Seeded RNG, fixed phase order, no wall clock in mechanics, logged model outputs reused on replay.
+5. **Everything explainable.** Every variable change writes a trace entry.
 
-**Status**: Backend complete, UI integration pending (will be added as Action Card in Phase 3)
+### B.2 Layers
 
-**Components**:
-1. **API Endpoint** (`app/api/simulate/route.ts`):
-   - Handles OpenAI API calls for media simulation
-   - Runs 3 media personas in parallel (BILD, TAZ, FAZ)
-   - Runs analyst persona sequentially (aggregates media responses)
-   - Returns structured JSON with game state changes
-
-2. **AI Personas** (`lib/personas.ts`):
-   - **BILD**: Sensationalist tabloid (emotional, populist, "der kleine Mann")
-   - **TAZ**: Left-alternative newspaper (critical, intellectual, social justice)
-   - **FAZ**: Conservative-liberal paper (sober, economic analysis, establishment)
-   - **Analyst**: Strategic advisor (generates JSON with game state deltas)
-
-3. **Testing** (`lib/personas.test.ts`, `app/api/simulate/route.test.ts`):
-   - 98% test coverage
-   - Mocked OpenAI integration
-   - Tests for all media personas and analyst
-
-**How It Works**:
 ```
-User Input: "Die Bundesregierung plant eine Vermögenssteuer."
-    ↓
-POST /api/simulate
-    ↓
-Parallel: BILD, TAZ, FAZ agents (OpenAI GPT-4/5)
-    ↓
-Sequential: Analyst (aggregates responses, outputs JSON)
-    ↓
-Response: {
-  bild: "STEUER-HAMMER! SPD schröpft Reiche...",
-  taz: "Endlich: SPD traut sich...",
-  faz: "Umstrittene Vermögenssteuer könnte...",
-  analyst: { summary, strengths, weaknesses, recommendation },
-  gameState: { publicSentiment: +5, partyCohesion: -3, budgetImpact: +2 }
-}
+┌──────────────────────────────────────────────────────────────────────┐
+│ PRESENTATION   cards · briefing · free-text "I want to…" · why? panel │
+│                assumptions panel · institutions history · charts      │
+│                (projections of the world + player intents, no rules)  │
+├──────────────────────────────────────────────────────────────────────┤
+│ SESSION        player seats · turn manager · visibility rules         │
+│                (local single player → co-op → online versus)          │
+├──────────────────────────────────────────────────────────────────────┤
+│ AI LAYER       GM: interpreter · pathfinder · rule smith · explainer  │
+│                actor agents · voices                                  │
+│                schema validation · artefact cache (input hash → output)│
+├──────────────────────────────────────────────────────────────────────┤
+│ WORLD ENGINE   world store (event log + snapshots)                    │
+│                action validation against action spaces                │
+│                procedure engine (stages, veto players, decision rules) │
+│                mechanics runtime: core · declarative · sandboxed      │
+│                invariant checker · trace recorder · seeded RNG        │
+├──────────────────────────────────────────────────────────────────────┤
+│ PERSISTENCE    saves = initial state + log (+ snapshots)              │
+│                localStorage now → server storage for multiplayer      │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-**Current Status**: Not visible in UI (will be integrated as Action Card in GameDashboard)
+### B.3 Round phases
+1. **Briefing:** news, narratives, adviser notes, pending procedures and deadlines.
+2. **Decisions:** player seats and AI actors choose from their action spaces (simultaneously in multiplayer). Free-text intents go to the GM interpreter and become proposals or actions.
+3. **Procedures:** proposals advance through their stages; deciding actors vote, negotiate or block.
+4. **Enactment:** completed proposals apply their `WorldChange`s; the GM rule smith's extensions are validated and attached.
+5. **Mechanics:** in a fixed order — economy and markets → public finances → distribution → narratives and opinion → party internals and relationships.
+6. **Shocks:** exogenous events enter and propagate in the next round's mechanics.
+7. **Close:** trace entries, projections for the UI, snapshot.
 
-### Coalition Formation Module (v0.3 - Active ✅)
+### B.4 The world model
+Built bottom-up from mechanics over variables (data model, Section 2). The macro core should be **stock-flow consistent**, so that every flow has a source and a destination, with expectations and lags. Contested relationships read from assumptions. Calibration uses real data for each scenario's start date (budget, macro series, election results). The scope is fixed by vision Section 7; depth grows with each milestone.
 
-**Status**: Fully functional, integrated into game flow
+### B.5 Sandbox for generated mechanics
+Requirements from vision Section 6.3: isolation, a capability-limited world API, no network, file system or clock, only the seeded RNG, CPU and memory limits, identical results in browser and server, declared reads and writes enforced, tests run before attachment, and source stored in the save with a content hash.
 
-**Components**:
-1. **Coalition UI** (`components/modules/coalition/CoalitionFormationLoveable.tsx`):
-   - Election results display with hemicycle visualization
-   - Coalition option cards with strength indicators
-   - AI-generated negotiation text
-   - Ministry distribution agreement
+Candidate technologies (decision open, see B.7): a JavaScript engine compiled to WebAssembly (e.g., QuickJS) running in a worker, or a restricted expression language for declarative mechanics plus a WASM runtime for full code. Whichever is chosen must run the same in client and server.
 
-2. **Business Logic** (`lib/game-engine/modules/CoalitionModule.ts`):
-   - Generates coalition options based on election results
-   - Calculates coalition strength
-   - Validates party combinations
+### B.6 Where things run
+- Model calls run server-side (API keys, cost limits, logging).
+- The engine is pure TypeScript and runs wherever the authoritative world lives: in the browser for local single player, on a server for online multiplayer.
+- The artefact cache and the save log make a game portable between the two.
 
-3. **AI Integration** (`lib/modules/CoalitionNegotiator.ts`):
-   - Calls OpenAI to generate coalition agreement text
-   - Creates realistic German political negotiation documents
+### B.7 Open architectural decisions
+Record each decision in the changelog when made.
 
-**How It Works**:
-```
-Round 1: Coalition Formation
-    ↓
-Display election results (from GameState.election)
-    ↓
-Player selects coalition (e.g., SPD + Greens)
-    ↓
-AI generates negotiation text
-    ↓
-Player approves agreement
-    ↓
-GameState.coalition updated
-    ↓
-Advance to Round 2 (Game Dashboard)
-```
-
-### Game Dashboard (v0.3 - Partial ⚠️)
-
-**Status**: UI complete, uses mock data (needs integration with game state)
-
-**Components**:
-- Action Deck system (card drawing mechanic)
-- Metrics Sidebar (resources, approval, capital)
-- Event Feed (game events)
-- News Ticker (scrolling headlines)
-- Poll Trend Chart (party polling over time)
-
-**Issue**: Currently displays mock data instead of real game state
-**Fix Needed**: Connect to `useGameStore` for real-time game state
+| Decision | Options | Needed by |
+|---|---|---|
+| Sandbox runtime | QuickJS/WASM in a worker · restricted DSL + WASM · other | Level 4 |
+| Macro core design | own SFC model · adapt an existing open model · hybrid | Level 1–2 |
+| Declarative mechanic format | equations as data · causal graph · table-driven | Level 1 |
+| Authoritative world location | client (single player) · server (multiplayer) · both | Level 5 |
+| Model provider strategy | single provider · provider-agnostic with per-role models | Level 3 |

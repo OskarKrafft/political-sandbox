@@ -1,80 +1,32 @@
-# Technical Debt
+# Gap Register and Technical Debt
 
-## Resolved Issues
+**Status:** October 10, 2026. Resolved items are removed; their history is in the changelog and in git.
 
-### ✅ Color Utility Classes Not Generating (Tailwind v4) - RESOLVED
+## 1. Vision gaps
 
-**Issue**: Tailwind CSS v4 utility classes for custom colors (e.g., `bg-party-cdu`, `bg-german-gold`) were not being generated.
+Where the code falls short of the [product vision](../ai_context/product_vision.md). Each gap names the forbidden shortcut it violates (vision 11.2) and the milestone that should close it ([roadmap.md](../ai_context/roadmap.md)). Agents add a line whenever they knowingly build a stepping stone.
 
-**Resolution**: Used Tailwind v4's `@theme` directive in `globals.css` with proper `--color-` prefix naming convention.
+| ID | Gap | Where | Shortcut | Closes in |
+|---|---|---|---|---|
+| G1 | Cards, reforms, dilemmas and the monthly "pressure" apply authored metric deltas | `lib/game-data/*`, `GameLoop.advanceRound` | 1 | M1 |
+| G2 | The media analyst returns approval, faction and poll deltas; the negotiator returns `trustChange` and mood numbers | `app/api/simulate/route.ts`, `lib/types/ai-contracts.ts`, negotiation modules | 2 | M1 |
+| G3 | Dilemmas are scripted at fixed milestones with fixed effects | `lib/game-engine/Campaign.ts`, `campaign-events.ts` | 3 | M1 |
+| G4 | Parties, ministries, factions and policy fields are closed TypeScript unions | `lib/types/enums.ts` | 4 | M1–M3 |
+| G5 | Metrics are stored and written directly instead of derived; no trace or "why?" | `lib/types/game-state.ts` | 7 | M1 |
+| G6 | No seeded RNG, event log or replay of model outputs | engine, store | — (pillar 9) | M1 |
+| G7 | `aggressionModifier` and `patience` drive party behaviour without a mechanic | `PartyDynamicState` | — | M1 |
+| G8 | No world model: no economy, public finances, markets or distribution; `BudgetState` is a placeholder | — | — (pillar 4) | M2 |
+| G9 | No institutions or procedures: a reform "passes" when its card is played | — | 6, 8 | M2 |
+| G10 | No contested assumptions or assumptions panel | — | 9 | M2 |
+| G11 | No free-text policy input and no Game Master | — | 5 | M3 |
+| G12 | Ministries do not grant powers; coalition commitments are not institutions; no opposition path | coalition module | — | M2–M3 |
+| G13 | One legislative period, fixed win condition, SPD only | `Campaign.ts` | — | M5 |
 
-**Solution Implemented**:
-1. Added `@theme` block in `app/globals.css` with all custom colors using `--color-` prefix:
-   ```css
-   @theme {
-     --color-party-spd: hsl(0 72% 51%);
-     --color-party-cdu: hsl(0 0% 20%);
-     --color-german-gold: hsl(45 85% 55%);
-     /* ... etc */
-   }
-   ```
+## 2. Engineering debt
 
-2. Kept legacy CSS variables in `:root` for backward compatibility with existing inline styles
-
-3. Removed safelist from `tailwind.config.ts` (not needed with `@theme`)
-
-4. Fixed TypeScript and build configuration issues
-
-**Verification**:
-- Generated CSS contains proper color utility classes: `.bg-german-gold{background-color:var(--color-german-gold)}`
-- Color variables are defined with actual values: `--color-german-gold:#eebd2b`
-- Build completes successfully with no Tailwind warnings
-- All party colors (SPD, CDU, Greens, Linke, AfD, BSW, SSW, FDP) generating correctly
-- All German colors (gold, dark, red) generating correctly
-
-**Files Modified**:
-- `app/globals.css` - Added `@theme` directive
-- `tailwind.config.ts` - Removed safelist, fixed darkMode
-- `tsconfig.json` - Excluded docs folder
-- `hooks/use-mobile.tsx` - Created (missing dependency)
-- `hooks/use-toast.ts` - Created (missing dependency)
-- `package.json` - Installed next-themes
-
-**Date Resolved**: 2025-12-28
-**Resolved By**: Claude Code (CTO)
-
----
-
-### ✅ Testing Suite Broken - RESOLVED
-
-**Issue**: Tests were broken due to `next-intl` integration and missing i18n context.
-
-**Resolution**:
-- Created `lib/test-utils.tsx` with `renderWithI18n` helper.
-- Mocked `next/navigation` and configured `timeZone`.
-- Refactored tests to use the new helper and async params.
-
-**Date Resolved**: 2025-12-29
-**Resolved By**: Antigravity
-
----
-
-## Active Issues
-
-### ⚠️ Coverage Gap
-**Issue**: Am 10. Oktober 2026 liegen die globalen Vitest-Werte bei 56,4% Statements, 41,05% Branches, 45,11% Functions und 58,71% Lines. Der zentrale `lib/game-engine` liegt dagegen bei 93,93% Statements und 96,55% Lines. Die größte Lücke ist die verzweigte Koalitions-UI.
-**Plan**: Der schnelle Koalitionspfad einschließlich Kabinett, Kartenwirkungen und Persistenz wird jetzt durch separate Playwright-Browser-Tests abgedeckt. Als Nächstes gezielte Interaktionstests für die experimentelle Verhandlung und Migrationsfälle ergänzen; die globale Mindestschwelle bei zusätzlicher Vitest-Abdeckung schrittweise erhöhen.
-
-### ✅ Low Test Coverage - RESOLVED
-
-**Issue**: Coverage dropped from ~90% to ~60% following the Loveable UI port.
-**Resolution**: Implemented smoke tests for key UI components (`PressReleaseModule`, `CoalitionFormationLoveable`) and added comprehensive unit tests for `GameStore` and `CoalitionNegotiator`.
-**Date Resolved**: 2025-12-29
-**Resolved By**: Antigravity
-
-- [ ] **Data Persistence**: `localStorage` hat eine einfache Schema-Migration; Save-Slots, Validierung und explizite komplexe Migrationen fehlen.
-- [ ] **Interactive Negotiation**: Leitlinien und Gegenvorschläge verändern die Partnerlogik noch nicht vollständig; im Auswahlmenü als experimentell gekennzeichnet. Auch die schnelle Simulation berücksichtigt nicht alle Texteingaben und Team-Einstellungen.
-- [x] **Inactive Controls**: Funktionslose Settings-, Sound- und Help-Schaltflächen am 10. Oktober 2026 entfernt.
-- [ ] **Long Game**: Endbedingungen, Ereignisdichte, Wirtschaft und Balancing für 55 Runden fehlen.
-- Build system: Fully compatible with Turbopack
-- No special configuration needed beyond `@theme` directive
+- **Coverage gap.** Global Vitest coverage: 56.4 % statements, 41.05 % branches, 45.11 % functions, 58.71 % lines; `lib/game-engine`: 93.93 % statements, 96.55 % lines. The largest gap is the branched coalition UI. Next: interaction tests for the experimental negotiation and for migration cases; raise the global floor step by step.
+- **Persistence.** `localStorage` with a simple schema migration. Save slots, validation of corrupted saves and complex migrations are missing. The move to an event log (G6) will replace much of this.
+- **Interactive negotiation.** Guidelines and counter-offers do not yet fully change the partner's behaviour; marked experimental. The quick simulation ignores some mandate inputs.
+- **Project name.** UI, metadata and tests still say "Progressive Politics Sandbox" (`messages/en.json`, `app/[locale]/layout.tsx`, `components/pages/GameDashboard.tsx`, `components/pages/Documentation.tsx`).
+- **Unused UI components.** About 40 shadcn/ui components imported from the Loveable prototype are unused.
+- **Browser coverage.** Only German desktop Chromium; interactive negotiation, real model responses, mobile layouts and accessibility are not covered.

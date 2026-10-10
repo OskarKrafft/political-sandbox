@@ -1,6 +1,8 @@
-# Progressive Politics Sandbox
+# Political Sandbox
 
 Eine rundenbasierte politische Simulation: Die Spielerin führt die SPD nach der Bundestagswahl 2025 durch Koalitionsbildung und Regierungsalltag. Der aktuelle Stand ist eine **lokale Private Alpha**, kein veröffentlichungsreifes Spiel.
+
+Ziel ist ein KI-natives Politikspiel, in dem jede politische Idee vorgeschlagen, erkämpft und umgesetzt werden kann und danach die Spielwelt tatsächlich verändert – bis hin zu den Spielregeln selbst. Das Ziel und der Maßstab für alle Arbeit stehen in der [Produktvision](docs/ai_context/product_vision.md). Die Alpha steht auf Stufe 0 der dort beschriebenen Reifegrad-Leiter: Karten und Ereignisse wirken noch über fest eingetragene Werte.
 
 ## Spiel starten
 
@@ -27,7 +29,7 @@ OPENAI_API_KEY=...
 
 Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar; nur dieses KI-Modul liefert eine Fehlermeldung.
 
-## Aktuell spielbarer Vertical Slice
+## Eine vollständige Kampagne spielen
 
 1. Simulation starten und Wahlergebnis ansehen.
 2. Große Koalition auswählen.
@@ -35,8 +37,15 @@ Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar; nur dieses 
 4. Koalitionsvertrag prüfen, SPD-Ministerien besetzen und Regierung bilden.
 5. Im Dashboard Karten ziehen und ausspielen.
 6. Effekte auf Zustimmung, Parteiflügel, Umfragen und Koalitionsstabilität verfolgen.
+7. Politische Dilemmata entscheiden und die sofortigen sowie späteren Folgen abwägen.
+8. Freigeschaltete Reformen aus dem Koalitionsvertrag umsetzen und den Wahlkampf bestehen.
+9. Die Wahl im September 2029 erreichen — oder bei Koalitionsbruch beziehungsweise Verlust des Parteimandats vorzeitig ausscheiden.
 
-Koalitionsvertrag, Kabinett, Kartenwirkungen, Ablagestapel, Ereignisse und Umfrageverlauf werden im kanonischen Spielzustand gespeichert. Der Browser persistiert den Spielstand in `localStorage` unter `political-sandbox-v5`; einfache Schema-Ergänzungen werden beim Laden migriert, über „Reset“ beginnt man neu.
+Die Kampagne umfasst 56 Monatsrunden, neun wiederkehrende Aktionskarten, fünf einmalige Reformen und 13 Dilemmata mit 39 Entscheidungen. Reformen benötigen ein passendes SPD-Ministerium oder einen hohen SPD-Schwerpunkt im Vertrag. Normale Karten kehren nach vier Runden zurück; die Hand fasst fünf Karten.
+
+Jeder Regierungsmonat kostet einen Punkt Zustimmung, Mitgliederzustimmung und Stabilität. Zum Wahlsieg müssen mindestens 25 % normierter SPD-Stimmenanteil, 35 Stabilität und 40 Mitgliederzustimmung erreicht werden. Diese transparenten Spielregeln sind keine Wahlprognose; das Balancing ist vorläufig. Regeln, anstehende Folgen und freigeschaltete Reformen stehen direkt im Dashboard.
+
+Koalitionsvertrag, Kabinett, Kartenwirkungen, Entscheidungen, verzögerte Folgen und Ergebnis werden im Browser unter `political-sandbox-v5` gespeichert. Schema-Version 2 übernimmt bestehende Alpha-Spielstände und aktualisiert Karteninhalte sowie die Rundendaten. Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
 
 ## Qualitätschecks
 
@@ -59,4 +68,4 @@ Die Browser-Tests bauen die Produktionsversion, starten einen eigenen Server auf
 
 Für eine begleitete Session gibt es eine [kurze Playtest-Anleitung](docs/playtesting/private-alpha.md) mit Aufgaben und Feedback-Fragen.
 
-Die aktuelle Einordnung und die nächsten Schritte stehen in [docs/ai_context/roadmap.md](docs/ai_context/roadmap.md). Das kanonische Datenmodell ist in [docs/ai_context/data_model.md](docs/ai_context/data_model.md) beschrieben.
+Die aktuelle Einordnung und die nächsten Schritte stehen in [docs/ai_context/roadmap.md](docs/ai_context/roadmap.md). Das kanonische Datenmodell ist in [docs/ai_context/data_model.md](docs/ai_context/data_model.md) beschrieben. Arbeitsregeln für KI-Agents stehen in [AGENTS.md](AGENTS.md).

@@ -18,7 +18,9 @@
 5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie vor dem Ausspielen die angekündigten Wirkungen und sagen Sie voraus, welche Werte sich ändern werden.
 6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis, den neuen Monat und die Veränderungen in den Umfragen. Öffnen Sie „Details“.
 7. Ziehen Sie eine weitere Karte, laden Sie die Seite neu und prüfen Sie, ob Hand, Ereignis und Spielstand erhalten bleiben.
-8. Spielen Sie noch zwei weitere Runden nach eigener Wahl. Nutzen Sie zum Abschluss „Spiel zurücksetzen“ und prüfen Sie den Neustart.
+8. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie Sofortwirkungen und spätere Folgen. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält.
+9. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und setzen Sie eine verfügbare Reform um.
+10. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz und starten Sie eine neue Kampagne. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
 
 ## Beobachtungsbogen
 
@@ -30,6 +32,9 @@
 | Karte und sichtbare Wirkung | | | |
 | Umfragen und Rundenwechsel | | | |
 | Reload und Reset | | | |
+| Dilemma und verzögerte Folgen | | | |
+| Freigeschaltete Reform | | | |
+| Wahl oder vorzeitige Niederlage | | | |
 
 Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser und sichtbare Fehlermeldung festhalten. Nach Möglichkeit vor dem Reset einen Screenshot machen.
 
@@ -43,11 +48,12 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 
 ## Bekannte Grenzen für die Moderation
 
-- Dies ist eine lokale Private Alpha mit neun Karten, ohne vollständige Langzeitmechanik oder Sieg-/Niederlagenbedingungen.
+- Die lokale Kampagnen-Alpha enthält neun wiederkehrende Karten, fünf Reformen und 13 Dilemmata. Ein kompletter Durchlauf dauert länger als die 20–30 Minuten des kurzen Tests; dafür eine eigene Session planen.
 - Interaktive Verhandlungen sind experimentell. Texteingaben und Gegenvorschläge wirken noch nicht vollständig auf das Ergebnis; auch die schnelle Simulation berücksichtigt nicht jede Eingabe des Mandats.
 - Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
 - Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
-- Die Nachrichtenleiste enthält illustrative Meldungen. Sie ist kein Live-Nachrichtenfeed und bildet Kartenwirkungen nicht ab; dafür das Ereignisprotokoll nutzen.
-- Explizite Migrationen komplexer alter Spielstände, mobile Bedienung und Barrierefreiheit sind noch nicht umfassend geprüft.
+- Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.
+- Die Wahl nutzt normierte Spielumfragen und explizite Zielwerte. Es gibt noch keine realistische Wirtschafts- oder Wählersimulation; das Balancing ist vorläufig.
+- Version-1-Spielstände werden in die Kampagne übernommen. Beliebig beschädigte Spielstände, mobile Bedienung und Barrierefreiheit sind noch nicht umfassend geprüft.
 
-Nach der Session zuerst Blockaden und missverständliche Rückmeldungen beheben. Kartenwerte erst auf Basis der beobachteten Entscheidungen verändern.
+Nach der Session Blockaden und Verständnisprobleme in Oberfläche und Ablauf beheben. Kartenwerte nicht weiter feinjustieren: Sie sind ein Gerüst der Stufe 0 und werden in Meilenstein 1 durch abgeleitete Wirkungen ersetzt (siehe [Roadmap](../ai_context/roadmap.md)).

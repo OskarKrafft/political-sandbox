@@ -1,18 +1,26 @@
-# Design System - Progressive Politics Sandbox
+# Design System — Political Sandbox
 
 **Current Version**: Loveable UI Integration (Dec 28, 2025)
 **Status**: Active Design System
-**Reference**: Based on `docs/loveable-app/DESIGN.md` (premium Loveable.ai UI)
+**Origin**: Ported from a Loveable.ai prototype in December 2025 (prototype source removed in October 2026; see git history).
 
 ---
 
 ## Design Vision
 
-Progressive Politics Sandbox combines the gravitas of German political institutions with the clarity of modern data journalism and the strategic depth of grand strategy games like Crusader Kings III and Europa Universalis IV.
+Political Sandbox combines the gravitas of German political institutions with the clarity of modern data journalism, the strategic depth of grand strategy games like Crusader Kings III and Europa Universalis IV, and the squad management of Football Manager.
 
 The design is intentionally **neutral and institutional** - the player's chosen party should inform accent colors, not dominate the base palette. This allows the interface to feel like a professional political simulation rather than partisan propaganda.
 
 ---
+
+### Interface principles from the product vision
+- **Cards are views, not rules.** A card presents an action in the world model. It never shows authored effect numbers as facts; expected consequences appear as adviser estimates from the model, labelled as estimates with their uncertainty.
+- **"Why?" on every number.** Any value that changes can be opened into its causal trace.
+- **Assumptions are visible.** Contested assumptions have a settings panel and are named wherever they drive an outcome.
+- **Free text is always available.** Next to the cards, the player can always type "I want to…".
+- **Briefing first.** Each round opens with an adviser-style summary with drill-down.
+- **Party-neutral.** The interface never takes a side; see principle 4 below.
 
 ## Core Principles
 
@@ -100,7 +108,7 @@ Authentic colors from each party's official branding. Use in charts, party label
 | **Body** | DM Sans | system-ui, sans-serif | 400-500 |
 | **Data/Mono** | JetBrains Mono | monospace | 400-500 |
 
-**Configuration**: Defined in `app/layout.tsx` using Next.js `localFont`
+**Configuration**: Defined in `app/[locale]/layout.tsx` using Next.js `localFont`
 
 ### Type Scale
 
@@ -345,10 +353,9 @@ Using Tailwind defaults:
 |------|---------|
 | `app/globals.css` | Global styles, `@theme` directive, color definitions |
 | `tailwind.config.ts` | Tailwind configuration, animations, fonts |
-| `app/layout.tsx` | Font definitions (Sora, DM Sans, JetBrains Mono) |
+| `app/[locale]/layout.tsx` | Font definitions (Sora, DM Sans, JetBrains Mono) |
 | `components/ui/` | shadcn/ui base components |
 | `components/game/` | Game-specific components |
-| `docs/loveable-app/DESIGN.md` | Original Loveable design reference |
 
 ---
 
@@ -384,6 +391,5 @@ A dark mode variant is defined in CSS but not currently active. Consider impleme
 
 ---
 
-**Maintained By**: Claude Code (CTO)
-**Last Updated**: December 28, 2025
+**Last Updated**: October 10, 2026
 **Status**: Active, comprehensive design system for all new components
