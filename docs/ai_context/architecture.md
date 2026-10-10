@@ -27,6 +27,7 @@ components/
                                (in person or delegated; protocol, member vote) → cabinet
   game/                        cards (with adviser forecasts and procedure previews), hand, decks, event feed,
                                campaign panel with GoalsProgress, LegislationPanel (bills, stages, votes),
+                               BudgetPanel (economy, debt brake, budget lines),
                                WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
   ui/                          shadcn/ui primitives
 lib/
@@ -35,13 +36,15 @@ lib/
   types/                       game state, campaign, AI contracts, view models
   game-data/scenario-2025/     starting library: issues, parties, segments, wings, outlets,
                                institutions, assumptions, shocks, negotiation (offices, seats, parameters),
-                               parliament (Bundestag seats, Länder governments, procedures, legal bases)
-  game-data/                   cards, reforms, situations and the partner agenda (as acts)
+                               parliament (Bundestag seats, Länder governments, procedures, legal bases),
+                               finances (2025 federal budget lines, economy at the start)
+  game-data/                   cards, reforms, situations, the partner agenda and the annual budget (as acts)
   game-engine/world/
     engine.ts                  createWorld (calibration), applyActs, stepWorld, invariants, replay
     context.ts                 mechanic runtime: enforced reads/writes/assumptions/randomness
-    mechanics.ts               the thirteen core mechanics (see A.3)
-    legislation.ts             which procedure a change needs; how actors decide each stage; previews
+    mechanics.ts               the fifteen core mechanics (see A.3)
+    legislation.ts             which procedure a change needs; how actors decide each stage (incl. fiscal judgement); previews
+    fiscal.ts                  economy step, budget evaluation, debt brake, projection, what a bill costs
     changes.ts                 applyChange: the only way an enacted change reaches an institution
     model.ts                   shared formulas (salience, stances, utilities, media exposure)
     forecast.ts, explain.ts    adviser forecasts and "why?" explanations (with the assumptions behind each driver)
@@ -70,10 +73,12 @@ e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 | Phase | Mechanic | What it does |
 |---|---|---|
 | 5 | clock | months in office |
-| 8 | legislation | decides every bill whose stage is due: coalition committee (partner's policy gain, red lines, coalition agreement, mood, memory), cabinet, Bundestag (seats), Bundesrat (Länder votes), party conference (wings); enacts a bill that passed its last stage; a bill blocked by the partner leaves a dispute in its memory |
-| 10 | implementation | enacted parameters become effective over the institution's lag |
+| 8 | legislation | decides every bill whose stage is due: coalition committee (partner's policy gain, red lines, coalition agreement, fiscal discipline under the debt brake, mood, memory), cabinet, Bundestag (seats), Bundesrat (Länder votes and Länder revenue), party conference (wings); enacts a bill that passed its last stage; a bill blocked by the partner leaves a dispute in its memory |
+| 10 | implementation | enacted parameters become effective over the institution's lag; under a provisional budget new discretionary spending waits |
 | 20 | shocks | seeded draw of an exogenous event (always three draws, so forecasts stay aligned) |
-| 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + programme costs + shocks |
+| 25 | economy | output gap from its persistence, fiscal impulses (multiplier assumption) and shocks; growth, inflation (Phillips curve), unemployment (Okun), nominal GDP, bond yield (debt sensitivity assumption) |
+| 27 | public_finances | budget lines from baselines and the rules' costs and revenues, interest from debt and refinancing, borrowing and debt, the debt brake's allowance and gap, the planned room for next year, provisional budget when no budget law covers the year |
+| 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + shocks; the budget problem follows the debt-brake gap and the interest burden, the economy problem the output gap, the labour problem unemployment |
 | 40 | policy | government course per issue from enacted rules |
 | 50 | media | stories lose attention (news half-life assumption) |
 | 55 | profiles | messages and mobilisation fade |
@@ -92,6 +97,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 
 ### A.5 The campaign around the world
 - 56 monthly rounds; one card or pass per month. Cards and situation choices are acts; the dashboard shows a 6-month adviser forecast for each (world with vs. without the act, same random draws) and, for proposals, the procedure they start and how it would fare if every stage were decided today.
+- The budget: every June the holder of the finance ministry drafts next year's budget from the world's projection of the debt-brake gap (or room); the player chooses consolidation (cuts, taxes, a mix), an emergency or how to use room, or — if the partner holds Finance — agrees, renegotiates or blocks. The draft is a bill (budget law; tax changes as separate bills). Without a budget law at the start of a year the provisional budget applies.
 - Laws: a `propose` act introduces a bill; nothing changes until the bill has passed its procedure, typically two to five months. Reform cards stay blocked while their bill is pending or once it is enacted; a failed bill can be introduced again after four months. The partner's initiatives go through the same procedures (and can fail in the Bundesrat).
 - Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
 - Goals: after forming the government the player writes their own goals; the model translates each into conditions over world variables, enacted institution parameters or `term_completed`; the engine validates them and stores them in `World.goals` with the model's raw answer. Without a model, suggestions are offered. The dashboard shows each goal's current state.
@@ -99,7 +105,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
 ### A.6 Where Level 1 still falls short
-Free text beyond the press release and goals, an economy, AI-driven actors, amendable procedures, the Constitutional Court and generated mechanics are not there yet; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+Free text beyond the press release and goals, the ECB as an actor, distribution by household group, Länder budgets, AI-driven actors, amendable procedures, the Constitutional Court and generated mechanics are not there yet; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 

@@ -1,34 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–21 (vision as benchmark, Milestone 1 causal core) are in the history of this file.
-
----
-
-## Session 22: Coalition Talks on the World's Actors (Oct 10, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: Close gap G7: replace the pre-world negotiation (aggression, patience, fixed trust, hard-coded outcome, `Math.random`) with a bargaining model on the scenario's actors.
-
-### Work Log
-
-*   `lib/game-engine/negotiation/`: package → expected course → utilities (policy loss + concave office share); asymmetric Nash bargaining solution by seat share as the fair reference; partner agent (Boulware aspiration, trade-off counteroffers, public red lines, declared ministry, member-vote anticipation, final offer); delegation agent driven by the mandate; SPD member vote by wing (anchor 84.6 %), one renegotiation after a failed vote; computed reasons and statements.
-*   `lib/game-engine/government.ts`: forming a government settles the agreement (partner satisfaction, wing moods, stability recomputed from the package) and calibrates the world to it.
-*   UI: bargaining situation in the preparation screen (seats, partner priorities and red lines, member vote); interactive talks with package view, counteroffer editor and vote forecast; quick mode replays the delegation's protocol; agreement view with starting conditions, vote and protocol.
-*   Removed `AgenticNegotiator`, `PartyLogic`, `CoalitionNegotiator`, `CoalitionModule`, the power formula, `partyStates` and `negotiation` in the save (schema 4). AI contract for negotiation is now voice-only (not wired).
-*   Tests: 10 engine tests, 3 interactive view tests, a quick-mode flow test, store settlement, v3 save migration, a long-run campaign from a negotiated start; e2e follows the computed agreement.
-*   Docs: module spec 01 (Section 5, current model), data model Section 8, architecture A.4, roadmap, gap register (G7 closed), changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 110 tests.
-*   Production build and Playwright: all functional assertions pass; only the sandbox's Google Fonts errors remain.
-*   Bot campaigns from a negotiated start (default mandate): members start ≈ 59 (was a fixed 65), stability ≈ 72; cooperative play reaches the election with ≈ 19 % SPD, members ≈ 63, stability ≈ 35.
-
-### Context Handoff
-
-*   **Branch**: `feature/m1-causal-core`.
-*   **Owner decisions needed**: the negotiation parameters (changelog entry); whether a default mandate that values small ministries should cost member approval at the start (it does now: ≈ −6).
-*   **Next Step**: explanations that name the assumptions behind drivers (G10/L8), then open registries (G4); afterwards an observed playtest.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–22 (vision as benchmark, Milestone 1 causal core, coalition talks) are in the history of this file.
 
 ---
 
@@ -108,4 +80,32 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m1-causal-core`.
 *   **Owner decisions needed**: the legislative parameters listed in the changelog (stage durations, coalition-committee weights, procedure mapping, abstention rule, four-month cooling-off).
 *   **Next Step**: M2 slice B — fiscal core (federal budget lines, debt, interest, structural balance), the debt brake as a constitutional institution (two-thirds), the annual budget cycle; L3 playable through the existing procedures.
+
+---
+
+## Session 26: Milestone 2, Second Slice — Budget, Economy and Debt Brake (Oct 11, 2026)
+**Status**: COMPLETED (slice B of M2)
+**Agent**: Claude
+**Goal**: Replace the single fiscal-stress stock (G8) with a federal budget, a small economy and the debt brake as a constitutional institution, so that the budget becomes the annual political drama of vision 4.2 and L3 can be played.
+
+### Work Log
+
+*   Meta-model (no new kinds): institutions declare `costs` per budget line and `revenues` per level of government; `World.fiscal` holds the budget lines as a declarative table; variable families `macro.*`, `line.*`, `budget.*`, `debtBrake.*`, `debt.*`.
+*   2025 library: `finances.ts` (budget 2025, economy, debt), new institutions `debt_brake`, `emergency_borrowing`, `budget_law`, `vat`, `solidarity_surcharge`; procedures `budget_law` and `emergency_budget`; assumptions `fiscal_multiplier`, `debt_yield_sensitivity`; party traits `fiscalDiscipline`, `taxAversion`.
+*   Engine: `fiscal.ts` (programme budget, budget evaluation, debt brake, macro step, projection, fiscal impact of a bill); mechanics `economy` (25) and `public_finances` (27); problems coupled to gap, interest burden, output gap and unemployment; provisional budget holds discretionary ramps (`delayRamp`).
+*   Politics: fiscal judgement in coalition and opposition stances, Länder revenue in the Bundesrat; annual budget situation (`budget-events.ts`, `Campaign.budgetSituation`, `dilemmaFor` with stored params); debt-brake reform card.
+*   UI: `BudgetPanel`, neutral fiscal forecast chip, macro and fiscal goal measures, "Haushalt und Wirtschaft" in the final balance; years formatted without thousands separators.
+*   Docs: data model, architecture, roadmap, gap register (G8, G18 partly closed; G19 new), testing strategy, README, playtest guide, changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 170 tests; coverage thresholds met.
+*   Production build and Playwright 3/3 (the full campaign passes five budgets).
+*   Bot campaigns: cooperative ≈ 19.5 % SPD with all budgets passed, passive ≈ 15 %, confrontation collapses in month 19.
+
+### Context Handoff
+
+*   **Branch**: `feature/m2-fiscal-core` (based on `feature/m1-causal-core`).
+*   **Owner decisions needed**: the parameters listed in the changelog entry; whether the budget table in `World.fiscal` is acceptable as a declarative mechanic rather than a new kind.
+*   **Next Step**: the ECB as an actor, distribution by household group (L2), Länder budgets, the Constitutional Court as a check (G19); an observed playtest of the budget cycle.
 

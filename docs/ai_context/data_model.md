@@ -77,6 +77,7 @@ A rule that politics can change: the ECB's mandate and independence, the debt br
 - `legalLevel`: `party_statute` | `agreement` | `regulation` | `statute` | `constitution` | `eu_secondary_law` | `eu_treaty` | `convention`
 - `parameters`: the adjustable numbers and options of the rule (a tax rate, a deficit limit, an exemption threshold)
 - `powers`: which actor may do what because of this rule (e.g., `ECB → set_policy_rate`; `Bundesrat → veto(consent_laws)`)
+- `costs` and `revenues`: what the rule costs the federal budget and which level of government receives the revenue it raises (Art. 106 GG), as declarative mechanics (2.6). *Implemented.*
 - `amendment`: the procedure needed to change or repeal it, and `amendmentBasis`, the legal reason when it differs from the legal level's default (e.g., the wealth tax needs the Bundesrat's consent under Art. 105(3) GG). *Implemented.*
 - `mechanics`: mechanics that only run while this institution is in force
 - `history`: when and through which proposal it was created, amended or repealed
@@ -114,6 +115,8 @@ Logic that moves the world forward each round: an inflation equation, a tax reve
 - `provenance`: core, scenario, or the proposal and GM rationale that created it
 
 Prefer `declarative` over `generated`. A mechanic that writes outside its declared `writes`, or breaks an invariant, is rejected.
+
+*Implemented declarative tables:* institutions declare what they mean for the world — `positionEffects`, `problemEffects`, `costs` (€ bn per unit on a budget line, optionally per percent of GDP) and `revenues` (€ bn per unit for the Bund or the Länder, optionally scaled by an assumption). The federal budget is a table of lines in `World.fiscal.lines` (id, label, spending or revenue, start value, growth rate or "with GDP", whether the debt brake counts it or a special fund carries it, whether a provisional budget may raise it); the `public_finances` mechanic evaluates it. The debt brake's formula is a mechanic gated by the `debt_brake` institution, whose parameters (limit, defence threshold, investment rule, in force) decide what is allowed.
 
 ### 2.7 Trace entry
 The answer to "why?":
@@ -228,6 +231,10 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Legislation mechanic | `mechanics.ts` (`legislation`, phase 8) | Reads `policy.*`, `seats.*`, `satisfaction.*`, `wing.*`; capabilities `proposals`, `institutions`, `log`, `memory` |
 | Procedure previews | `legislation.ts` (`previewActs`, `previewProcedure`) | Every card and choice shows the procedure it starts and how it would fare if every stage were decided today |
 | Generated mechanics | — | Not yet (M5) |
+| Macroeconomy and federal budget | `lib/types/world/fiscal.ts`, `lib/game-engine/world/fiscal.ts`, `lib/game-data/scenario-2025/finances.ts` | Implemented (M2, second slice): variables `macro.*` (GDP, potential, output gap, growth, inflation, unemployment, bond yield), `line.*` (budget lines), `budget.*` (spending, revenue, balance, borrowing, allowed, gap, room, planned room, provisional), `debtBrake.*` (components), `debt.*` (debt, ratio, average rate); optional `World.fiscal` (calendar year of round 0, budget lines). Older worlds run without it |
+| Debt brake, emergency credit, budget law | `scenario-2025/institutions.ts` | Institutions `debt_brake` (constitution), `emergency_borrowing` (Art. 115 Abs. 2 GG, its own procedure), `budget_law` (Art. 110 GG; `enactedForYear`); new taxes `vat`, `solidarity_surcharge` |
+| Fiscal judgement of bills | `legislation.ts` (`fiscalJudgement`) | Party traits `fiscalDiscipline` and `taxAversion` weigh what a bill does under the debt brake; Länder governments weigh their revenue |
+| Budget situation | `lib/game-data/budget-events.ts`, `Campaign.budgetSituation` | Every summer the finance ministry's holder drafts next year's budget from the world's projection; `PendingDilemma.params` stores the projected amounts so the situation reads the same until it is resolved |
 | Goals: conditions over variables, institution parameters and `term_completed`; deadline is the end of the term | `lib/types/world/goals.ts`, `lib/game-engine/goals.ts` | Implemented; `World.goals` (schema 5). Old saves get the former win condition as a `legacy` goal |
 | Goal translation contract | `lib/modules/goal-interpretation.ts`, `app/api/goals/route.ts` | The model returns `{understood, summary, conditions[{ref, op, target}], note}`; validated against the measures the client sent, then again by the engine; raw answer stored with the goal. Without a model: suggestions |
 | Campaign result | `lib/types/campaign.ts` | `reason`, `voteShares` and `goals` (an evaluation per goal). The former `won` flag is gone |
@@ -254,7 +261,7 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 `ActorAct` = `propose` (world changes: `set_parameter`, `adjust_parameter`; optional `author` when the player backs another party's initiative, and `title`; it creates a proposal, see Section 3), `communicate` (issues, stance, frame, intensity, channel, subject), `interact` (target actor or the party's wings, interaction kind, size) or `mobilise`. Sizes and intensities are words or small integers; the receiving actor's traits decide what they mean.
 
 ### Variable families
-Definitions are stored per family (`poll.*`, `competence.*`, `reference.*`, …) to keep saves small; the longest matching family wins. Calibration constants (`calibration.*`) and starting references (`reference.*`) are variables of kind `calibration`.
+Definitions are stored per family (`poll.*`, `competence.*`, `reference.*`, …) to keep saves small; the longest matching family wins. Calibration constants (`calibration.*`) and starting references (`reference.*`) are variables of kind `calibration`. The fiscal core defines exact ids with their own labels and units (`macro.gdp`, `line.social`, `budget.gap`, `debt.ratio`, `calibration.debtBrakeOther` — the residual allowance calibrated so that the 2025 budget complies).
 
 ## 9. Design questions resolved
 

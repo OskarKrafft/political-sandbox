@@ -20,8 +20,9 @@
 6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis, den neuen Monat und den Entwurf im Bereich „Gesetzgebung“: In welcher Stufe steckt er, und wie stehen seine Chancen? Erklären Sie mithilfe von „Warum hat sich das verändert?“, woher die Veränderung der SPD-Umfrage kommt. Öffnen Sie „Details“.
 7. Ziehen Sie eine weitere Karte, laden Sie die Seite neu und prüfen Sie, ob Hand, Ereignis und Spielstand erhalten bleiben.
 8. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie, was die Optionen tun und was die Beraterprognose erwartet. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält. Ändern Sie im „Lagebild“ eine Annahme und beobachten Sie, wie sich die Prognosen ändern.
-9. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und bringen Sie eine verfügbare Reform ein. Verfolgen Sie sie über einige Monate: Wer hat zugestimmt, wer blockiert, und warum? Falls sie scheitert: Was müsste sich ändern?
-10. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz Ihrer Ziele und starten Sie eine neue Kampagne. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
+9. Im Juni 2025 legt das Finanzministerium die Haushalte 2025 und 2026 vor. Lesen Sie im Bereich „Haushalt und Konjunktur“, wie groß die Lücke unter der Schuldenbremse ist, und entscheiden Sie sich für einen Weg. Was erwarten Sie von der Union, was vom Bundesrat?
+10. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und bringen Sie eine verfügbare Reform ein. Verfolgen Sie sie über einige Monate: Wer hat zugestimmt, wer blockiert, und warum? Falls sie scheitert: Was müsste sich ändern?
+11. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz Ihrer Ziele und starten Sie eine neue Kampagne. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
 
 ## Beobachtungsbogen
 
@@ -36,6 +37,7 @@
 | Reload und Reset | | | |
 | Entscheidung, Prognose und Annahmen | | | |
 | Initiative der Union | | | |
+| Haushalt und Schuldenbremse | | | |
 | Freigeschaltete Reform und ihr Gesetzgebungsverfahren | | | |
 | Wahl oder vorzeitige Niederlage | | | |
 
@@ -51,6 +53,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Haben Ihre eigenen Ziele Ihr Spiel gelenkt? Fehlte eine Messgröße, um ein Ziel so zu formulieren, wie Sie es meinten?
 - Welche Anzeige oder Formulierung war unklar?
 - Wirkten die Verfahren plausibel (Koalitionsausschuss, Bundestag, Bundesrat)? Haben Sie verstanden, warum ein Entwurf gescheitert ist?
+- War die Haushaltsentscheidung verständlich? Wirkten Lücke, Kürzungen, Steuern und Notlage plausibel, und hat die Schuldenbremse Ihr Spiel verändert?
 - Welche interessante Entscheidung hat Ihnen für die nächste Runde gefehlt?
 
 ## Bekannte Grenzen für die Moderation
@@ -61,7 +64,8 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
 - Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
 - Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.
-- Es gibt keinen festen Sieg: Am Ende steht eine Bilanz der eigenen Ziele. Ziele können nur messen, was das Weltmodell kennt (Umfragen, Zustimmung, Problemdruck, Regierungskurs, Gesetze und Programme); Wirtschafts-, Armuts- oder Schuldenzahlen fehlen noch. Die Wahl nutzt normierte Umfragen des Weltmodells. Wählersegmente, Positionen und Effekte sind Schätzungen; eine Wirtschaftssimulation fehlt noch. Mit `?seed=<Zahl>` lassen sich Sessions wiederholen.
+- Es gibt keinen festen Sieg: Am Ende steht eine Bilanz der eigenen Ziele. Ziele können nur messen, was das Weltmodell kennt (Umfragen, Zustimmung, Problemdruck, Regierungskurs, Gesetze und Programme, Wachstum, Arbeitslosigkeit, Inflation, Schulden); Armuts- und Verteilungszahlen fehlen noch.
+- Die Konjunktur ist ein kleines Modell mit geschätzten Kennzahlen; die EZB handelt noch nicht, Länderhaushalte und ein Verfassungsgericht fehlen. Die Wahl nutzt normierte Umfragen des Weltmodells. Wählersegmente, Positionen und Effekte sind Schätzungen; eine Wirtschaftssimulation fehlt noch. Mit `?seed=<Zahl>` lassen sich Sessions wiederholen.
 - Version-1-Spielstände werden in die Kampagne übernommen. Beliebig beschädigte Spielstände, mobile Bedienung und Barrierefreiheit sind noch nicht umfassend geprüft.
 
 Nach der Session Blockaden und Verständnisprobleme beheben. Unplausible Reaktionen nicht durch feste Werte korrigieren, sondern im Modell (Akteursparameter, Annahmen) nachvollziehen und im Lückenregister festhalten.
