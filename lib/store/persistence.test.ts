@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useGameStore, migratePersistedState } from './gameStore';
+import { useGameStore, migratePersistedState, SCHEMA_VERSION, STORAGE_KEY } from './gameStore';
 import { createInitialState } from '../game-engine/GameState';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { roundDate } from '../game-engine/Campaign';
@@ -10,51 +10,63 @@ describe('campaign save compatibility with real persistence', () => {
     useGameStore.setState({ state: createInitialState() });
   });
 
-  it('migrates a version-one government without losing metrics, cabinet or action history', async () => {
+  it('migrates a version-one government into a world calibrated to its saved standing', async () => {
     const previous = createInitialState();
     previous.gameStarted = true;
     previous.round = { number: 55, month: 9, year: 2029 };
+    previous.publicApproval = 31;
+    previous.memberApproval = 52;
     previous.coalition = { isActive: true, partners: ['SPD', 'CDU'], leadingParty: 'CDU', playerRole: 'vice-chancellor', ministryAllocation: { Finanzen: 'SPD' }, stability: 60 };
     previous.cabinet = [{ ministry: 'Finanzen', politicianId: 'spd-klingbeil', party: 'SPD', chemistry: 70 }];
     previous.hand = [{ ...ACTION_DECKS.party[0], name: 'Old saved card content' }];
     previous.discardedActionIds = ['media-tv-interview'];
     previous.events = [{ id: 'old-action', round: 54, title: 'Old event', description: '', type: 'neutral', sourceActionId: 'media-tv-interview' }];
-    const { campaign: _campaign, ...versionOne } = previous;
-    void _campaign;
-    localStorage.setItem('political-sandbox-v5', JSON.stringify({ version: 1, state: { state: versionOne } }));
+    const { campaign: _campaign, world: _world, ...versionOne } = previous;
+    void _campaign; void _world;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, state: { state: versionOne } }));
     await useGameStore.persist.rehydrate();
     const loaded = useGameStore.getState().state;
     expect(loaded.round).toEqual(roundDate(55));
     expect(loaded.coalition).toEqual(previous.coalition);
     expect(loaded.cabinet).toEqual(previous.cabinet);
-    expect(loaded.polls).toEqual(previous.polls);
+    expect(loaded.publicApproval).toBe(31);
+    expect(loaded.memberApproval).toBe(52);
     expect(loaded.events).toEqual(previous.events);
     expect(loaded.hand[0].name).toBe(ACTION_DECKS.party[0].name);
     expect(loaded.campaign).toEqual(createInitialState().campaign);
-    expect(JSON.parse(localStorage.getItem('political-sandbox-v5')!).version).toBe(2);
+    expect(loaded.world?.meta.round).toBe(55);
+    expect(loaded.world?.variables['coalition.stability']).toBeCloseTo(60, 6);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).version).toBe(SCHEMA_VERSION);
     useGameStore.getState().advanceRound();
     expect(useGameStore.getState().state.campaign.result?.reason).toBe('election');
   });
 
-  it('retains a pending dilemma, delivers a saved consequence only once, and persists the ending', async () => {
-    const state = createInitialState();
-    state.gameStarted = true;
-    state.round = roundDate(4);
-    state.coalition = { isActive: true, partners: ['SPD', 'CDU'], leadingParty: 'CDU', playerRole: 'vice-chancellor', ministryAllocation: {}, stability: 70 };
-    state.campaign.pendingDilemma = { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 };
-    useGameStore.setState({ state });
+  it('drops delta-based consequences from version-two saves and keeps decisions and pending situations', async () => {
+    const saved = createInitialState() as unknown as Record<string, unknown>;
+    Object.assign(saved, {
+      gameStarted: true, round: roundDate(4),
+      coalition: { isActive: true, partners: ['SPD', 'CDU'], leadingParty: 'CDU', playerRole: 'vice-chancellor', ministryAllocation: {}, stability: 70 },
+      campaign: {
+        pendingDilemma: { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 },
+        decisions: [], result: null,
+        scheduledConsequences: [{ id: 'x', dueRound: 6, title: 'Old', description: '', effects: [{ type: 'adjust_poll', party: 'SPD', delta: 30 }] }],
+      },
+      events: [{ id: 'e', round: 3, title: 'Old card', description: '', type: 'neutral', effects: [{ type: 'adjust_public_approval', delta: 5 }] }],
+    });
+    delete saved.world;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, state: { state: saved } }));
     await useGameStore.persist.rehydrate();
+    const loaded = useGameStore.getState().state;
+    expect(loaded.campaign).toEqual({ pendingDilemma: { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 }, decisions: [], result: null });
+    expect(loaded.events[0]).not.toHaveProperty('effects');
+    expect(loaded.world).not.toBeNull();
+
     useGameStore.getState().resolveDilemma('first-hundred-days:4', 'listen');
     await useGameStore.persist.rehydrate();
-    expect(useGameStore.getState().state.campaign.scheduledConsequences).toHaveLength(1);
-    useGameStore.getState().advanceRound();
-    useGameStore.getState().advanceRound();
-    await useGameStore.persist.rehydrate();
-    const delivered = useGameStore.getState().state;
-    expect(delivered.campaign.decisions).toHaveLength(1);
-    expect(delivered.campaign.scheduledConsequences).toEqual([]);
-    expect(delivered.events.filter(event => event.title === 'Mitgliederforen zeigen Wirkung')).toHaveLength(1);
-    useGameStore.setState({ state: { ...delivered, round: roundDate(55), campaign: { ...delivered.campaign, pendingDilemma: null } } });
+    expect(useGameStore.getState().state.campaign.decisions).toHaveLength(1);
+    expect(useGameStore.getState().state.world!.actors.jusos.memory).toHaveLength(1);
+    const chosen = useGameStore.getState().state;
+    useGameStore.setState({ state: { ...chosen, round: roundDate(55), world: { ...chosen.world!, meta: { ...chosen.world!.meta, round: 55 } } } });
     useGameStore.getState().advanceRound();
     await useGameStore.persist.rehydrate();
     const ended = useGameStore.getState().state;

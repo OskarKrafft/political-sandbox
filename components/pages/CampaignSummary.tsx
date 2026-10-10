@@ -9,6 +9,14 @@ import { EventFeed } from '@/components/game/EventFeed';
 export function CampaignSummary({ state, onRestart }: { state: GameState; onRestart: () => void }) {
   const result = state.campaign.result!;
   const reforms = REFORM_CARDS.filter(card => state.discardedActionIds.includes(card.id));
+  const format = (value: number) => (Math.round(value * 100) / 100).toLocaleString('de-DE');
+  const changes = state.world ? Object.values(state.world.institutions).flatMap(institution =>
+    Object.keys(institution.parameters)
+      .filter(parameter => Math.abs(institution.parameters[parameter] - institution.parameterDefinitions[parameter].reference) > 1e-9)
+      .map(parameter => {
+        const definition = institution.parameterDefinitions[parameter];
+        return { id: `${institution.id}.${parameter}`, label: institution.label, text: `${definition.label}: ${format(definition.reference)} → ${format(institution.parameters[parameter])} ${definition.unit}` };
+      })) : [];
   const title = result.reason === 'coalition_collapse' ? 'Die Koalition ist zerbrochen'
     : result.reason === 'party_revolt' ? 'Die Basis entzieht Ihnen das Mandat'
     : result.won ? 'Regierungsauftrag erneuert' : 'Das Wahlziel wurde verfehlt';
@@ -37,8 +45,12 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
     </section>
     <section className="glass-card rounded-xl p-6"><h2 className="font-display text-xl font-semibold">Was Sie verändert haben</h2><p className="text-muted-foreground text-sm mt-2">{state.campaign.decisions.length} politische Entscheidungen · {state.events.filter(event => event.sourceActionId).length} gespielte Aktionen · {reforms.length} {reforms.length === 1 ? 'Reform' : 'Reformen'}</p>
       {reforms.length ? <ul className="list-disc pl-5 mt-4 space-y-2">{reforms.map(card => <li key={card.id}>{card.name}</li>)}</ul> : <p className="text-sm text-muted-foreground mt-4">Keine der fünf großen Reformen wurde umgesetzt.</p>}
-      {state.campaign.scheduledConsequences.length > 0 && <p className="text-sm text-muted-foreground mt-4">{state.campaign.scheduledConsequences.length} angekündigte Folgen waren beim Ende der Kampagne noch offen und zählen nicht mehr zum Ergebnis.</p>}
     </section>
+    {changes.length > 0 && <section className="glass-card rounded-xl p-6" aria-label="Veränderte Regeln">
+      <h2 className="font-display text-xl font-semibold">Wie sich die Regeln verändert haben</h2>
+      <p className="text-sm text-muted-foreground mt-2">Gesetze und Programme, die in Ihrer Regierungszeit geändert wurden — von Ihnen oder auf Druck der Union.</p>
+      <ul className="mt-4 space-y-2 text-sm">{changes.map(change => <li key={change.id} className="flex justify-between gap-4 border-b border-border pb-2"><span>{change.label}</span><span className="text-muted-foreground text-right">{change.text}</span></li>)}</ul>
+    </section>}
     <details className="glass-card rounded-xl p-6"><summary className="font-display font-semibold cursor-pointer">Ihr Entscheidungsweg</summary><ol className="mt-4 space-y-4">{state.campaign.decisions.map(decision => <li key={decision.instanceId} className="border-l-2 border-primary/30 pl-4"><p className="text-xs text-muted-foreground">Runde {decision.round} · {decision.title}</p><p className="text-sm font-medium mt-1">{decision.choiceTitle}</p></li>)}</ol></details>
     <section className="glass-card rounded-xl p-6"><EventFeed events={state.events.slice(-6)} /></section>
   </div></main>;

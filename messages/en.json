@@ -1,6 +1,6 @@
 {
     "GameDashboard": {
-        "title": "Progressive Politics Sandbox",
+        "title": "Political Sandbox",
         "sub": "SPD • Germany 2025–2029",
         "reset": "Reset Game",
         "settings": "Settings",
@@ -48,7 +48,7 @@
         "rounds": "Rounds",
         "timeline": "Timeline",
         "agentTypes": "Agent Types",
-        "footer": "Progressive Politics Sandbox • Hackathon MVP • Germany 2025",
+        "footer": "Political Sandbox • Campaign alpha • Germany 2025",
         "poweredBy": "Powered by Agent-Based Simulation"
     },
     "NewsTicker": {

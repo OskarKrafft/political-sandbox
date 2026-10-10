@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Progressive Politics Sandbox",
+  title: "Political Sandbox",
   description: "AI-Powered Political Strategy Simulation",
 };
 

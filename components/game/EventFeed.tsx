@@ -2,7 +2,6 @@ import type { GameEvent } from '@/lib/types/game-state';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, Sparkles, Info, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { effectLabel } from '@/lib/game-engine/effect-labels';
 
 interface EventFeedProps {
   events: GameEvent[];
@@ -53,7 +52,7 @@ export const EventFeed = ({ events, className }: EventFeedProps) => {
                     <span className="text-xs text-muted-foreground shrink-0">Runde {event.round}</span>
                   </div>
                   <p className="text-xs text-muted-foreground line-clamp-2">{event.description}</p>
-                  {event.effects && <p className="text-xs text-muted-foreground">{event.effects.map(effectLabel).join(' · ')}</p>}
+                  {event.facts && event.facts.length > 0 && <p className="text-xs text-muted-foreground">{event.facts.join(' · ')}</p>}
                 </div>
               </div>
             </div>

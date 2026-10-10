@@ -1,0 +1,198 @@
+/**
+ * World meta-model — core kinds (data model, Sections 1–2 and 6).
+ *
+ * The grammar in these files is canonical. Scenarios and the Game Master add
+ * instances (issues, actors, institutions, assumptions), never new kinds.
+ */
+
+import type { Party, PolicyCluster } from '../enums';
+import type { Actor } from './actors';
+import type { Institution } from './institutions';
+import type { ActorAct } from './acts';
+
+export type IssueId = string;
+export type ActorId = string;
+export type VariableId = string;
+export type InstitutionId = string;
+export type AssumptionId = string;
+
+/**
+ * A policy dimension: the coordinate system in which actors hold ideal
+ * positions (0 = low pole, 1 = high pole) and in which problems accumulate.
+ */
+export interface IssueDefinition {
+  id: IssueId;
+  label: string;
+  lowPole: string;
+  highPole: string;
+  problemLabel: string;
+  cluster: PolicyCluster;
+  /** Ministry most associated with the issue; drives responsibility attribution. */
+  ministry: string;
+  /** Scenario trend: how much the problem grows per month if nothing changes. */
+  problemTrend: number;
+}
+
+export type VariableKind = 'state' | 'derived' | 'calibration';
+
+export interface VariableDefinition {
+  id: VariableId;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  kind: VariableKind;
+  /** Mechanic that writes the variable, if derived. */
+  derivedBy?: string;
+  provenance: 'core' | 'scenario' | 'generated';
+}
+
+export interface AssumptionOption {
+  id: string;
+  label: string;
+  value: number;
+  rationale: string;
+  sources: string[];
+}
+
+/** A contested relationship; the player chooses the option (vision pillar 4). */
+export interface Assumption {
+  id: AssumptionId;
+  question: string;
+  usedBy: string[];
+  options: AssumptionOption[];
+  defaultOption: string;
+  current: string;
+}
+
+export type NarrativeFrame =
+  | 'profile'
+  | 'promise'
+  | 'achievement'
+  | 'conflict'
+  | 'unity'
+  | 'accountability'
+  | 'listening'
+  | 'crisis'
+  | 'mobilisation';
+
+export type MediaChannel = 'press' | 'tv' | 'social' | 'party';
+
+/** A story in the media space. Tones are computed by the engine per outlet. */
+export interface Narrative {
+  id: string;
+  round: number;
+  title: string;
+  issue: IssueId | null;
+  /** 'government' or a party id. */
+  subject: ActorId;
+  frame: NarrativeFrame;
+  stance: number | null;
+  channel: MediaChannel;
+  /** Current attention, 0–1; decays every month. */
+  intensity: number;
+  /** Outlet id → tone towards the subject, −1 to 1. */
+  tones: Record<ActorId, number>;
+  sourceLogId?: string;
+}
+
+export interface Driver {
+  id: string;
+  /** Optional; explanations resolve labels from ids so saves stay small. */
+  label?: string;
+  /** Contribution to this round's change, in the metric's unit. */
+  value: number;
+}
+
+export interface MetricExplanation {
+  metric: string;
+  label: string;
+  before: number;
+  after: number;
+  target: number;
+  drivers: Driver[];
+}
+
+export interface TraceRound {
+  round: number;
+  metrics: Record<string, MetricExplanation>;
+}
+
+export type LogEntry =
+  | {
+    id: string;
+    round: number;
+    kind: 'action';
+    actor: ActorId;
+    sourceId: string;
+    title: string;
+    acts: ActorAct[];
+    facts: string[];
+  }
+  | {
+    id: string;
+    round: number;
+    kind: 'shock';
+    issue: IssueId;
+    title: string;
+    description: string;
+    magnitude: number;
+  }
+  | {
+    id: string;
+    round: number;
+    kind: 'decision';
+    actor: ActorId;
+    title: string;
+    description: string;
+  };
+
+/** An exogenous event the world can draw; consequences flow through the mechanics. */
+export interface ShockTemplate {
+  id: string;
+  issue: IssueId;
+  title: string;
+  description: string;
+  /** Relative likelihood among shocks. */
+  weight: number;
+}
+
+export interface WorldMeta {
+  schemaVersion: 1;
+  scenarioId: string;
+  seed: number;
+  /** Current state of the seeded generator. */
+  rng: number;
+  round: number;
+  startRound: number;
+  player: Party;
+  partner: Party | null;
+  chancellorParty: Party;
+  governingParties: Party[];
+  /** Ministry short name → party running it. */
+  ministries: Record<string, Party>;
+  /** Coalition agreement priorities per policy cluster; legitimises moves on agreed issues. */
+  agreement: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>>;
+  /** Set when an actor ends the coalition; read by the campaign rules. */
+  coalitionEndedBy: Party | null;
+}
+
+/** Per-metric bookkeeping needed to explain the next change. */
+export type TermCache = Record<string, Record<string, number[]>>;
+
+export interface World {
+  meta: WorldMeta;
+  issues: Record<IssueId, IssueDefinition>;
+  variables: Record<VariableId, number>;
+  /** Keys are exact variable ids or families ending in '.*' (longest match wins). */
+  variableDefinitions: Record<string, VariableDefinition>;
+  actors: Record<ActorId, Actor>;
+  institutions: Record<InstitutionId, Institution>;
+  assumptions: Record<AssumptionId, Assumption>;
+  narratives: Narrative[];
+  shocks: ShockTemplate[];
+  log: LogEntry[];
+  trace: TraceRound[];
+  history: Record<VariableId, number[]>;
+  termCache: TermCache;
+}

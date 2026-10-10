@@ -1,0 +1,66 @@
+/**
+ * Actors — everyone who decides (data model, Section 2.2).
+ */
+
+import type { Party } from '../enums';
+import type { ActorId, IssueId } from './core';
+
+export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet';
+
+export type InteractionKind =
+  | 'concession'
+  | 'cooperation'
+  | 'consultation'
+  | 'public_conflict'
+  | 'unilateral'
+  | 'discipline';
+
+/** A concrete interaction an actor remembers. Effects come from the receiver's traits. */
+export interface MemoryEntry {
+  id: string;
+  round: number;
+  from: ActorId;
+  kind: InteractionKind;
+  size: 1 | 2 | 3;
+  issue?: IssueId;
+  note: string;
+}
+
+export interface IssuePreferences {
+  /** Ideal position per issue, 0–1. */
+  ideal: Record<IssueId, number>;
+  /** Relative importance per issue (normalised by the mechanics). */
+  salience: Record<IssueId, number>;
+}
+
+export interface RedLine {
+  issue: IssueId;
+  direction: 'above' | 'below';
+  threshold: number;
+  label: string;
+}
+
+export interface Actor {
+  id: ActorId;
+  kind: ActorKind;
+  displayName: string;
+  /** Qualitative identity: motives, beliefs, style. */
+  identity: string;
+  /** Parent party for wings; own id for parties. */
+  party?: Party;
+  /** Population share (segments), member share (wings), reach (outlets). */
+  weight: number;
+  preferences: IssuePreferences;
+  /** Segments: baseline propensity per party. */
+  affinity?: Partial<Record<Party, number>>;
+  /** Segments: exposure to media outlets (sums to 1). */
+  mediaDiet?: Record<ActorId, number>;
+  /** Behavioural parameters of this actor's decision rules. */
+  traits: Record<string, number>;
+  /** Response to interactions aimed at this actor. */
+  reactions?: Partial<Record<InteractionKind, number>>;
+  /** Wings: response to their own leadership's interactions with the coalition partner. */
+  observedReactions?: Partial<Record<InteractionKind, number>>;
+  redLines?: RedLine[];
+  memory: MemoryEntry[];
+}

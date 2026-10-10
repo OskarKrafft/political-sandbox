@@ -9,6 +9,8 @@ import type { ReactNode } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import { createInitialState } from '@/lib/game-engine/GameState';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { GameLoop } from '@/lib/game-engine/GameLoop';
 
 // Mock Zustand
 vi.mock('@/lib/store/gameStore', () => ({
@@ -114,6 +116,23 @@ describe('GameDashboard Integration', () => {
 
         // Modal title
         expect(screen.getByText(/Polling Trends/i)).toBeDefined();
+    });
+
+    it('shows the world: adviser forecasts on cards, the situation and why things changed', () => {
+        const loop = new GameLoop();
+        const state = { ...loop.advanceRound(loop.advanceRound(governmentState(2))), hand: [ACTION_DECKS.party[0]] };
+        const setAssumption = vi.fn();
+        mockUseGameStore.mockReturnValue({ state, resetGame: vi.fn(), drawCard, resolveDilemma: vi.fn(), playAction, advanceRound: vi.fn(), setAssumption });
+        renderWithI18n(<GameDashboard />);
+        const card = screen.getByRole('button', { name: /Grundsatzrede auf dem Parteitag/i });
+        expect(within(card).getByText(/Beraterprognose/)).toBeDefined();
+        expect(screen.getByRole('region', { name: 'Lagebild' })).toBeDefined();
+        const why = screen.getByRole('region', { name: 'Warum hat sich das verändert?' });
+        expect(within(why).getByText(/Runde 4/)).toBeDefined();
+        fireEvent.click(within(why).getByRole('tab', { name: 'Stabilität' }));
+        expect(within(why).getByRole('tab', { name: 'Stabilität' }).getAttribute('aria-selected')).toBe('true');
+        fireEvent.change(screen.getByLabelText('Bremst strengere Mietregulierung den Wohnungsneubau?'), { target: { value: 'strong' } });
+        expect(setAssumption).toHaveBeenCalledWith('rent_control_supply', 'strong');
     });
 
     it('renders hand cards', () => {

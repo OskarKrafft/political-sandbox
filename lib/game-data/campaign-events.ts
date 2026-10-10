@@ -1,131 +1,285 @@
-import type { CampaignDilemma } from '../types/campaign';
-import type { GameEffect } from '../types/game-state';
+import type { CampaignDilemma, DilemmaChoice } from '../types/campaign';
+import type { ActorAct, WorldChange } from '../types/world';
 
-// Authored game scenarios, not reports of real events or causal forecasts.
-const approval = (delta: number): GameEffect => ({ type: 'adjust_public_approval', delta });
-const members = (delta: number): GameEffect => ({ type: 'adjust_member_approval', delta });
-const stability = (delta: number): GameEffect => ({ type: 'adjust_coalition_stability', delta });
-const poll = (delta: number): GameEffect => ({ type: 'adjust_poll', party: 'SPD', delta });
+/*
+ * Political situations of the 2025 scenario.
+ *
+ * A situation arises from the calendar (campaign start, televised debate),
+ * from the state of the world (problem pressure on an issue, a falling
+ * coalition or party mood) or from another actor's initiative. Each choice
+ * is a set of acts; their consequences are computed by the world. Authored
+ * game scenarios, not reports of real events or causal forecasts.
+ */
+
+const adjust = (institution: string, parameter: string, by: number): WorldChange => ({ kind: 'adjust_parameter', institution, parameter, by });
+const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
+const propose = (...changes: WorldChange[]): ActorAct => ({ kind: 'propose', changes });
+const CORE = ['labour', 'pensions_social', 'housing'];
 
 export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
   {
-    id: 'first-hundred-days', title: 'Die ersten 100 Tage: Profil oder Kompromiss?',
+    id: 'first-hundred-days', title: 'Die ersten 100 Tage: Profil oder Kompromiss?', trigger: { kind: 'calendar', round: 4 },
     description: 'Die Koalition steht, doch die Parteibasis wartet auf sichtbare Erfolge. Die Union verlangt einen gemeinsamen Auftritt.',
     choices: [
-      { id: 'profile', title: 'Ein eigenes Sozialprogramm vorlegen', description: 'Die Basis bekommt ein klares Signal. Der Koalitionspartner fühlt sich übergangen.', effects: [members(6), poll(0.5), stability(-5)] },
-      { id: 'agreement', title: 'Einen gemeinsamen Fahrplan vereinbaren', description: 'Ein belastbarer Kompromiss stärkt die Regierung, fordert der Basis aber Geduld ab.', effects: [stability(6), members(-2), approval(2)] },
-      { id: 'listen', title: 'Mitgliederforen im ganzen Land starten', description: 'Zuhören kostet kurzfristig Aufmerksamkeit und schafft später Vertrauen.', effects: [approval(-2), members(3)], delayed: { afterRounds: 2, title: 'Mitgliederforen zeigen Wirkung', description: 'Die Rückmeldungen aus den Ortsvereinen fließen in die Regierungsarbeit ein.', effects: [members(5), approval(3)] } },
+      { id: 'profile', title: 'Ein eigenes Sozialprogramm vorlegen', description: 'Die SPD wirbt im Alleingang für Rente und Löhne.', acts: [
+        { kind: 'communicate', issues: ['pensions_social', 'labour'], stance: 0.9, frame: 'profile', intensity: 'high', channel: 'press' },
+        { kind: 'interact', target: 'CDU', interaction: 'unilateral', size: 2 },
+      ] },
+      { id: 'agreement', title: 'Einen gemeinsamen Fahrplan vereinbaren', description: 'Ein gemeinsamer Auftritt mit der Union.', acts: [
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 2 },
+        { kind: 'communicate', issues: [], frame: 'unity', intensity: 'medium', channel: 'press', subject: 'government' },
+      ] },
+      { id: 'listen', title: 'Mitgliederforen im ganzen Land starten', description: 'Die Parteispitze hört der Basis zu, bevor sie sich festlegt.', acts: [
+        { kind: 'interact', target: 'wings', interaction: 'consultation', size: 2 },
+        { kind: 'communicate', issues: [], frame: 'listening', intensity: 'low', channel: 'party' },
+      ] },
     ],
   },
   {
-    id: 'housing', title: 'Mieten steigen, Geduld sinkt',
+    id: 'housing', title: 'Mieten steigen, Geduld sinkt', trigger: { kind: 'issue', issue: 'housing' },
     description: 'Mieterinitiativen verlangen Entlastung. Kommunen warnen vor fehlenden Wohnungen und langen Genehmigungsverfahren.',
     choices: [
-      { id: 'cap', title: 'Für strengere Mietregeln streiten', description: 'Ein deutliches soziales Signal provoziert Streit in der Koalition.', effects: [approval(4), members(3), stability(-5)] },
-      { id: 'build', title: 'Kommunalen Wohnungsbau vereinbaren', description: 'Ein Kompromiss wirkt langsam. Bis zur Umsetzung bleibt die Kritik laut.', effects: [approval(-2), stability(2)], delayed: { afterRounds: 3, title: 'Neue Wohnungen werden übergeben', description: 'Das kommunale Bauprogramm sorgt für spürbare Entlastung.', effects: [approval(6), poll(0.6)] } },
-      { id: 'defer', title: 'Die Länder entscheiden lassen', description: 'Die Koalition bleibt ruhig; die eigene Basis vermisst Führung.', effects: [stability(4), members(-4), approval(-2)] },
+      { id: 'cap', title: 'Für strengere Mietregeln streiten', description: 'Den Mieterschutz deutlich verschärfen.', acts: [
+        propose(adjust('rent_regulation', 'strictness', 0.25)),
+        { kind: 'communicate', issues: ['housing'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+      ] },
+      { id: 'build', title: 'Kommunalen Wohnungsbau vereinbaren', description: 'Mit der Union ein Bauprogramm auflegen, das erst nach Jahren wirkt.', acts: [
+        propose(adjust('public_housing', 'bnPerYear', 3)),
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'housing' },
+      ] },
+      { id: 'defer', title: 'Die Länder entscheiden lassen', description: 'Keine Bundesinitiative; der Union entgegenkommen.', acts: [
+        { kind: 'interact', target: 'CDU', interaction: 'concession', size: 1, issue: 'housing' },
+      ] },
     ],
   },
   {
-    id: 'industry', title: 'Ein Industriestandort steht vor dem Aus',
+    id: 'industry', title: 'Ein Industriestandort steht vor dem Aus', trigger: { kind: 'issue', issue: 'economy_industry' },
     description: 'Beschäftigte fürchten um ihre Arbeit. Das Unternehmen verlangt staatliche Unterstützung ohne zusätzliche Auflagen.',
     choices: [
-      { id: 'conditions', title: 'Hilfe an Beschäftigungsgarantien binden', description: 'Die Gewerkschaften unterstützen den Kurs. Die Verhandlungen belasten das Bündnis.', effects: [members(5), stability(-3)], delayed: { afterRounds: 2, title: 'Beschäftigungsgarantie greift', description: 'Die vereinbarten Standortzusagen sichern Arbeitsplätze.', effects: [approval(4), poll(0.4)] } },
-      { id: 'quick-aid', title: 'Schnelle Unterstützung zusagen', description: 'Der unmittelbare Druck sinkt, aber fehlende Bedingungen werden später kritisiert.', effects: [approval(4), stability(3)], delayed: { afterRounds: 3, title: 'Kritik an Unternehmenshilfen', description: 'Die Basis kritisiert, dass öffentliche Hilfe keine verbindlichen Gegenleistungen gesichert hat.', effects: [members(-6), approval(-2)] } },
-      { id: 'retraining', title: 'In Qualifizierung statt Rettung investieren', description: 'Ein schwer vermittelbarer Strukturwandel mit späteren Chancen.', effects: [approval(-3), members(-2), stability(4)], delayed: { afterRounds: 3, title: 'Neue berufliche Perspektiven', description: 'Die ersten Beschäftigten finden über das Qualifizierungsprogramm neue Stellen.', effects: [approval(5), members(4)] } },
+      { id: 'conditions', title: 'Hilfe an Beschäftigungsgarantien binden', description: 'Mittel nur gegen Standort- und Jobzusagen.', acts: [
+        propose(adjust('industrial_aid', 'bnPerYear', 3), set('industrial_aid', 'conditionality', 0.8)),
+        { kind: 'communicate', issues: ['economy_industry'], stance: 0.8, frame: 'profile', intensity: 'medium', channel: 'press' },
+      ] },
+      { id: 'quick-aid', title: 'Schnelle Unterstützung zusagen', description: 'Mehr Geld, kaum Bedingungen.', acts: [
+        propose(adjust('industrial_aid', 'bnPerYear', 4), set('industrial_aid', 'conditionality', 0.2)),
+      ] },
+      { id: 'retraining', title: 'In Qualifizierung statt Rettung investieren', description: 'Den Strukturwandel begleiten statt Standorte zu halten.', acts: [
+        propose(adjust('retraining', 'bnPerYear', 2)),
+      ] },
     ],
   },
   {
-    id: 'transport', title: 'Das Nahverkehrsversprechen wackelt',
+    id: 'transport', title: 'Das Nahverkehrsversprechen wackelt', trigger: { kind: 'issue', issue: 'infrastructure' },
     description: 'Länder und Bund streiten über die Finanzierung. Pendlerinnen und Pendler erwarten verlässliche Verbindungen.',
     choices: [
-      { id: 'ticket', title: 'Den Ticketpreis stabil halten', description: 'Sofortige Entlastung, aber neue Konflikte über die Finanzierung.', effects: [approval(4), poll(0.3), stability(-4)] },
-      { id: 'network', title: 'Mehr Geld für das Netz aushandeln', description: 'Bessere Verbindungen brauchen Zeit und kosten vorerst Popularität.', effects: [approval(-2), members(2)], delayed: { afterRounds: 3, title: 'Der neue Fahrplan startet', description: 'Mehr Verbindungen machen den öffentlichen Verkehr attraktiver.', effects: [approval(6), poll(0.5)] } },
-      { id: 'compromise', title: 'Einen Finanzierungskompromiss schließen', description: 'Die Koalition gewinnt Planungssicherheit, Fahrgäste zahlen mehr.', effects: [stability(6), approval(-3), members(-2)] },
+      { id: 'ticket', title: 'Den Ticketpreis stabil halten', description: 'Der Bund erhöht seinen Zuschuss zum Deutschlandticket.', acts: [
+        propose(adjust('deutschland_ticket', 'subsidyBn', 1.5)),
+        { kind: 'communicate', issues: ['infrastructure'], stance: 'platform', frame: 'profile', intensity: 'low', channel: 'press' },
+      ] },
+      { id: 'network', title: 'Mehr Geld für das Netz aushandeln', description: 'Investitionen in die Schiene, die erst nach Jahren sichtbar werden.', acts: [
+        propose(adjust('rail_investment', 'bnPerYear', 4)),
+      ] },
+      { id: 'compromise', title: 'Einen Finanzierungskompromiss schließen', description: 'Fahrgäste zahlen mehr, die Koalition gewinnt Ruhe.', acts: [
+        propose(adjust('deutschland_ticket', 'priceEur', 5)),
+        { kind: 'interact', target: 'CDU', interaction: 'concession', size: 1, issue: 'infrastructure' },
+      ] },
     ],
   },
   {
-    id: 'energy', title: 'Heizkosten werden zum Streitfall',
+    id: 'energy', title: 'Heizkosten werden zum Streitfall', trigger: { kind: 'issue', issue: 'climate_energy' },
     description: 'Haushalte verlangen bezahlbare Energie. Klimaverbände drängen darauf, die langfristige Umstellung nicht zu verschieben.',
     choices: [
-      { id: 'targeted', title: 'Haushalte gezielt entlasten', description: 'Soziale Unterstützung findet Zustimmung, trifft aber auf Widerstand beim Partner.', effects: [approval(4), members(3), stability(-4)] },
-      { id: 'retrofit', title: 'Eine Sanierungsoffensive starten', description: 'Kurzfristiger Unmut steht dauerhaft niedrigeren Kosten gegenüber.', effects: [approval(-3), stability(-2)], delayed: { afterRounds: 4, title: 'Sanierungen senken Heizkosten', description: 'Die ersten geförderten Gebäude verbrauchen deutlich weniger Energie.', effects: [approval(7), members(4), poll(0.7)] } },
-      { id: 'pause', title: 'Die Umstellung langsamer angehen', description: 'Die Koalition entspannt sich. Engagierte Parteimitglieder fühlen sich ausgebremst.', effects: [stability(5), approval(2), members(-5)] },
+      { id: 'targeted', title: 'Haushalte gezielt entlasten', description: 'Stromsteuer und Netzentgelte senken.', acts: [
+        propose(adjust('energy_relief', 'bnPerYear', 5)),
+        { kind: 'communicate', issues: ['pensions_social'], stance: 0.8, frame: 'profile', intensity: 'low', channel: 'press' },
+      ] },
+      { id: 'retrofit', title: 'Eine Sanierungsoffensive starten', description: 'Förderung, die Heizkosten erst nach Jahren senkt.', acts: [
+        propose(adjust('retrofit_programme', 'bnPerYear', 4)),
+      ] },
+      { id: 'pause', title: 'Die Umstellung langsamer angehen', description: 'Das Tempo der Wärmewende drosseln, wie es die Union verlangt.', acts: [
+        propose(adjust('heating_transition', 'pace', -0.3)),
+        { kind: 'interact', target: 'CDU', interaction: 'concession', size: 1, issue: 'climate_energy' },
+      ] },
     ],
   },
   {
-    id: 'schools', title: 'Kommunen schlagen Bildungsalarm',
+    id: 'schools', title: 'Kommunen schlagen Bildungsalarm', trigger: { kind: 'issue', issue: 'education' },
     description: 'Marode Schulen und fehlendes Personal prägen die Debatte. Die Zuständigkeiten sind verteilt, die Erwartungen an den Bund hoch.',
     choices: [
-      { id: 'pact', title: 'Einen Bund-Länder-Pakt verhandeln', description: 'Die Abstimmung bindet Aufmerksamkeit, schafft aber verlässliche Investitionen.', effects: [approval(-2), stability(2)], delayed: { afterRounds: 3, title: 'Bildungspakt erreicht die Schulen', description: 'Neue Fördermittel werden vor Ort sichtbar.', effects: [approval(6), members(3), poll(0.4)] } },
-      { id: 'campaign', title: 'Öffentlich Druck auf die Länder machen', description: 'Klare Forderungen mobilisieren die Basis und belasten die Zusammenarbeit.', effects: [members(5), approval(2), stability(-4)] },
-      { id: 'local', title: 'Lokale Modellprojekte fördern', description: 'Begrenzte Hilfe findet einen breiten Konsens, bleibt aber hinter den Erwartungen zurück.', effects: [stability(4), approval(2), members(-2)] },
+      { id: 'pact', title: 'Einen Bund-Länder-Pakt verhandeln', description: 'Gemeinsam mit der Union mehr Bundesmittel für Schulen.', acts: [
+        propose(adjust('education_programme', 'bnPerYear', 2.5)),
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'education' },
+      ] },
+      { id: 'campaign', title: 'Öffentlich Druck auf die Länder machen', description: 'Eine Kampagne statt eines Gesetzes.', acts: [
+        { kind: 'communicate', issues: ['education'], stance: 0.95, frame: 'profile', intensity: 'high', channel: 'press' },
+      ] },
+      { id: 'local', title: 'Lokale Modellprojekte fördern', description: 'Begrenzte Mittel, schnell verfügbar.', acts: [
+        propose(adjust('education_programme', 'bnPerYear', 0.7)),
+      ] },
     ],
   },
   {
-    id: 'care', title: 'Pflegekräfte setzen ein Ultimatum',
+    id: 'care', title: 'Pflegekräfte setzen ein Ultimatum', trigger: { kind: 'issue', issue: 'care_health' },
     description: 'Überlastete Beschäftigte fordern bessere Bedingungen. Einrichtungen warnen vor höheren Beiträgen und Versorgungslücken.',
     choices: [
-      { id: 'staff', title: 'Verbindliche Personalstandards durchsetzen', description: 'Die Beschäftigten erhalten Rückhalt; der Koalitionspartner kritisiert die Kosten.', effects: [members(5), approval(3), stability(-5)] },
-      { id: 'training', title: 'Ausbildung und Anerkennung ausbauen', description: 'Zusätzliche Fachkräfte kommen erst mit Verzögerung.', effects: [approval(-2), stability(2)], delayed: { afterRounds: 4, title: 'Mehr Fachkräfte in der Pflege', description: 'Die Ausbildungsoffensive entlastet erste Einrichtungen.', effects: [approval(6), members(4)] } },
-      { id: 'mediation', title: 'Einen Tarifkompromiss vermitteln', description: 'Eine schnelle Einigung schützt den Zusammenhalt, erfüllt aber nicht alle Forderungen.', effects: [stability(5), approval(2), members(-3)] },
+      { id: 'staff', title: 'Verbindliche Personalstandards durchsetzen', description: 'Mehr Personal pro Patient, höhere Kosten.', acts: [
+        propose(adjust('care_staffing', 'strictness', 0.3)),
+      ] },
+      { id: 'training', title: 'Ausbildung und Anerkennung ausbauen', description: 'Mehr Fachkräfte — in einigen Jahren.', acts: [
+        propose(adjust('care_training', 'bnPerYear', 1.5)),
+      ] },
+      { id: 'mediation', title: 'Einen Tarifkompromiss vermitteln', description: 'Eine kleine Verbesserung, gemeinsam mit der Union.', acts: [
+        propose(adjust('care_staffing', 'strictness', 0.1)),
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'care_health' },
+      ] },
     ],
   },
   {
-    id: 'tax', title: 'Verteilungskonflikt im Haushalt',
-    description: 'Steuerschätzungen verschärfen den Streit: Entlastung, Investitionen und Haushaltsdisziplin lassen sich nicht gleichzeitig maximieren.',
+    id: 'tax', title: 'Verteilungskonflikt im Haushalt', trigger: { kind: 'issue', issue: 'budget_taxes' },
+    description: 'Haushaltslöcher verschärfen den Streit: Entlastung, Investitionen und Haushaltsdisziplin lassen sich nicht gleichzeitig maximieren.',
     choices: [
-      { id: 'wealth', title: 'Höhere Beiträge großer Vermögen fordern', description: 'Das soziale Profil wird klarer; die Union droht mit einer Blockade.', effects: [members(6), poll(0.4), stability(-6)] },
-      { id: 'investment', title: 'Investitionen durch Umschichtung schützen', description: 'Ein pragmatischer Weg mit unpopulären Einschnitten an anderer Stelle.', effects: [approval(-3), stability(4)], delayed: { afterRounds: 2, title: 'Investitionsmittel fließen', description: 'Die geschützten Programme schaffen sichtbare Fortschritte.', effects: [approval(5), poll(0.4)] } },
-      { id: 'discipline', title: 'Den Sparkurs mittragen', description: 'Die Koalition gewinnt Ruhe, die Partei verliert Zuversicht.', effects: [stability(6), members(-5), approval(-2)] },
+      { id: 'wealth', title: 'Höhere Beiträge großer Vermögen fordern', description: 'Öffentlicher Druck auf die Union für eine Vermögensabgabe.', acts: [
+        { kind: 'communicate', issues: ['budget_taxes'], stance: 0.95, frame: 'profile', intensity: 'high', channel: 'press' },
+        { kind: 'interact', target: 'CDU', interaction: 'public_conflict', size: 2, issue: 'budget_taxes' },
+      ] },
+      { id: 'investment', title: 'Investitionen durch Umschichtung schützen', description: 'Kürzungen an anderer Stelle, Investitionen bleiben.', acts: [
+        propose(adjust('spending_restraint', 'cutsBn', 5), adjust('infrastructure_fund', 'bnPerYear', 5)),
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'budget_taxes' },
+      ] },
+      { id: 'discipline', title: 'Den Sparkurs mittragen', description: 'Konsolidierung nach den Vorstellungen der Union.', acts: [
+        propose(adjust('spending_restraint', 'cutsBn', 10)),
+        { kind: 'interact', target: 'CDU', interaction: 'concession', size: 2, issue: 'budget_taxes' },
+      ] },
     ],
   },
   {
-    id: 'midterm', title: 'Halbzeit: Was bleibt von den Versprechen?',
+    id: 'midterm', title: 'Halbzeit: Was bleibt von den Versprechen?', trigger: { kind: 'calendar', round: 24 },
     description: 'Nach zwei Jahren fordert die Öffentlichkeit eine Bilanz. Die Basis erwartet mehr als den Verweis auf schwierige Kompromisse.',
     choices: [
-      { id: 'honesty', title: 'Fortschritte und Versäumnisse offenlegen', description: 'Offenheit tut zunächst weh, kann aber langfristig Vertrauen aufbauen.', effects: [approval(-3), members(2)], delayed: { afterRounds: 2, title: 'Die ehrliche Bilanz zahlt sich aus', description: 'Verlässliche Nachverfolgung stärkt das Vertrauen in die Regierung.', effects: [approval(6), poll(0.8)] } },
-      { id: 'restart', title: 'Einen politischen Neustart verlangen', description: 'Die Partei mobilisiert, die Koalition gerät unter Druck.', effects: [members(7), poll(0.5), stability(-7)] },
-      { id: 'unity', title: 'Eine gemeinsame Regierungsbilanz präsentieren', description: 'Geschlossenheit stärkt das Bündnis, lässt das eigene Profil aber verblassen.', effects: [stability(8), approval(3), members(-4)] },
+      { id: 'honesty', title: 'Fortschritte und Versäumnisse offenlegen', description: 'Eine ehrliche Bilanz der Regierung.', acts: [
+        { kind: 'communicate', issues: [], frame: 'accountability', intensity: 'medium', channel: 'tv', subject: 'government' },
+      ] },
+      { id: 'restart', title: 'Einen politischen Neustart verlangen', description: 'Die SPD stellt den Kurs der Koalition öffentlich infrage.', acts: [
+        { kind: 'communicate', issues: CORE, stance: 0.9, frame: 'profile', intensity: 'high', channel: 'party' },
+        { kind: 'interact', target: 'CDU', interaction: 'public_conflict', size: 2 },
+      ] },
+      { id: 'unity', title: 'Eine gemeinsame Regierungsbilanz präsentieren', description: 'Gemeinsamer Auftritt mit der Union.', acts: [
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 2 },
+        { kind: 'communicate', issues: 'best_record', stance: 'platform', frame: 'achievement', intensity: 'medium', channel: 'tv', subject: 'government' },
+      ] },
     ],
   },
   {
-    id: 'campaign-launch', title: 'Der Wahlkampf beginnt',
+    id: 'campaign-launch', title: 'Der Wahlkampf beginnt', trigger: { kind: 'calendar', round: 48 },
     description: 'Für die letzten Monate braucht die SPD eine glaubwürdige Botschaft. Die Entscheidung prägt das Verhältnis zum Partner.',
     choices: [
-      { id: 'record', title: 'Mit der Regierungsbilanz antreten', description: 'Gemeinsame Erfolge vermitteln Verlässlichkeit, begeistern aber nicht alle Mitglieder.', effects: [approval(4), stability(5), members(-3), poll(0.5)] },
-      { id: 'contrast', title: 'Die Unterschiede zur Union zuspitzen', description: 'Ein eigenständiger Wahlkampf mobilisiert die Partei und verschärft den Koalitionsstreit.', effects: [members(6), poll(1.2), stability(-8)] },
-      { id: 'ground', title: 'Den Haustürwahlkampf ausbauen', description: 'Aufwendige Gespräche entfalten ihre Wirkung erst nach einigen Monaten.', effects: [members(-2), approval(-1)], delayed: { afterRounds: 3, title: 'Ortsvereine mobilisieren den Wahlkampf', description: 'Die Gespräche vor Ort erhöhen die Reichweite der Kampagne.', effects: [members(6), poll(1.5), approval(4)] } },
+      { id: 'record', title: 'Mit der Regierungsbilanz antreten', description: 'Die eigenen Erfolge in der Koalition herausstellen.', acts: [
+        { kind: 'communicate', issues: 'best_record', stance: 'platform', frame: 'achievement', intensity: 'high', channel: 'tv' },
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1 },
+      ] },
+      { id: 'contrast', title: 'Die Unterschiede zur Union zuspitzen', description: 'Ein eigenständiger, polarisierender Wahlkampf.', acts: [
+        { kind: 'communicate', issues: [...CORE, 'budget_taxes'], stance: 'platform', frame: 'profile', intensity: 'high', channel: 'press' },
+        { kind: 'interact', target: 'CDU', interaction: 'public_conflict', size: 2 },
+      ] },
+      { id: 'ground', title: 'Den Haustürwahlkampf ausbauen', description: 'Ortsvereine mobilisieren; die Wirkung baut sich auf.', acts: [
+        { kind: 'mobilise', intensity: 'high' },
+        { kind: 'interact', target: 'wings', interaction: 'consultation', size: 1 },
+      ] },
     ],
   },
   {
-    id: 'debate', title: 'Die letzte große Fernsehdebatte',
+    id: 'debate', title: 'Die letzte große Fernsehdebatte', trigger: { kind: 'calendar', round: 53 },
     description: 'Kurz vor der Wahl steht die Glaubwürdigkeit Ihrer Bilanz auf dem Prüfstand. Welches Signal setzen Sie?',
     choices: [
-      { id: 'social', title: 'Mit einem sozialen Aufbruch antreten', description: 'Ein klares Profil mobilisiert, stellt aber die Fortsetzung der Koalition infrage.', effects: [members(5), poll(1.3), stability(-6)] },
-      { id: 'competence', title: 'Verlässlichkeit und Kompetenz betonen', description: 'Ein ruhiger Auftritt stärkt Vertrauen, begeistert die Basis aber weniger.', effects: [approval(5), poll(0.7), stability(3), members(-3)] },
-      { id: 'dialogue', title: 'Kritische Fragen offen beantworten', description: 'Ein riskanter Auftritt zahlt sich erst nach der Debatte aus.', effects: [approval(-2)], delayed: { afterRounds: 2, title: 'Debattenauftritt gewinnt Anerkennung', description: 'Die offene Antwort auf Kritik findet in der Schlussphase der Kampagne Resonanz.', effects: [approval(5), poll(1.2)] } },
+      { id: 'social', title: 'Mit einem sozialen Aufbruch antreten', description: 'Ein klares soziales Profil.', acts: [
+        { kind: 'communicate', issues: CORE, stance: 0.9, frame: 'profile', intensity: 'high', channel: 'tv' },
+      ] },
+      { id: 'competence', title: 'Verlässlichkeit und Kompetenz betonen', description: 'Die stärkste eigene Bilanz in den Mittelpunkt stellen.', acts: [
+        { kind: 'communicate', issues: 'best_record', stance: 'platform', frame: 'achievement', intensity: 'high', channel: 'tv' },
+      ] },
+      { id: 'dialogue', title: 'Kritische Fragen offen beantworten', description: 'Fehler eingestehen und erklären.', acts: [
+        { kind: 'communicate', issues: [], frame: 'accountability', intensity: 'high', channel: 'tv' },
+      ] },
     ],
   },
   {
-    id: 'coalition-crisis', title: 'Der Koalitionspartner droht mit dem Bruch',
+    id: 'coalition-crisis', title: 'Der Koalitionspartner droht mit dem Bruch', trigger: { kind: 'metric_below', metric: 'stability', threshold: 35, cooldown: 6 },
     description: 'Das Vertrauen ist erschöpft. Ohne eine politische Verständigung könnte die Regierung vorzeitig enden.',
     choices: [
-      { id: 'concede', title: 'Ein sichtbares Zugeständnis anbieten', description: 'Die Regierung gewinnt Zeit; die Parteibasis trägt den Preis.', effects: [stability(14), members(-7), poll(-0.4)] },
-      { id: 'mediate', title: 'Einen verbindlichen Kompromiss vermitteln', description: 'Beide Seiten müssen nachgeben. Die Öffentlichkeit wartet weiter auf Ergebnisse.', effects: [stability(8), approval(-3), members(-2)] },
-      { id: 'confront', title: 'Auf dem eigenen Kurs bestehen', description: 'Die Mitglieder honorieren die Haltung. Ein Regierungsbruch wird wahrscheinlicher.', effects: [members(8), poll(0.6), stability(-10)] },
+      { id: 'concede', title: 'Ein sichtbares Zugeständnis anbieten', description: 'Der Union weit entgegenkommen.', acts: [
+        { kind: 'interact', target: 'CDU', interaction: 'concession', size: 3 },
+      ] },
+      { id: 'mediate', title: 'Einen verbindlichen Kompromiss vermitteln', description: 'Beide Seiten geben nach.', acts: [
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 2 },
+        { kind: 'interact', target: 'CDU', interaction: 'concession', size: 1 },
+      ] },
+      { id: 'confront', title: 'Auf dem eigenen Kurs bestehen', description: 'Öffentlich an den eigenen Positionen festhalten.', acts: [
+        { kind: 'interact', target: 'CDU', interaction: 'public_conflict', size: 2 },
+        { kind: 'communicate', issues: CORE, stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+      ] },
     ],
   },
   {
-    id: 'party-crisis', title: 'Die Basis stellt die Führung infrage',
+    id: 'party-crisis', title: 'Die Basis stellt die Führung infrage', trigger: { kind: 'metric_below', metric: 'members', threshold: 35, cooldown: 6 },
     description: 'Ortsvereine verlangen eine Kurskorrektur. Die Unterstützung für die Parteiführung ist gefährlich niedrig.',
     choices: [
-      { id: 'participate', title: 'Die Mitglieder über den Kurs mitentscheiden lassen', description: 'Beteiligung stärkt die Basis und verunsichert den Koalitionspartner.', effects: [members(14), stability(-6), approval(-2)] },
-      { id: 'deliver', title: 'Ein verbindliches Sozialpaket zusagen', description: 'Die Basis schöpft Hoffnung. Die spätere Auseinandersetzung mit der Union bleibt.', effects: [members(8), approval(2)], delayed: { afterRounds: 2, title: 'Der Preis des Sozialpakets', description: 'Die zugesagte Profilierung führt zum offenen Streit mit dem Koalitionspartner.', effects: [stability(-6), poll(0.5)] } },
-      { id: 'discipline', title: 'Geschlossenheit von der Partei einfordern', description: 'Der Partner begrüßt die Haltung, während sich die Unzufriedenheit intern verschärft.', effects: [stability(7), members(-8), approval(2)] },
+      { id: 'participate', title: 'Die Mitglieder über den Kurs mitentscheiden lassen', description: 'Das Parteistatut ändern: Mitgliederentscheide über die Regierungsbeteiligung.', acts: [
+        propose(set('spd_member_vote', 'enabled', 1)),
+        { kind: 'interact', target: 'CDU', interaction: 'unilateral', size: 1 },
+      ] },
+      { id: 'deliver', title: 'Ein verbindliches Sozialpaket zusagen', description: 'Ein Versprechen an die Basis, das eingelöst werden muss.', acts: [
+        { kind: 'communicate', issues: ['pensions_social'], stance: 0.9, frame: 'promise', intensity: 'high', channel: 'party' },
+        { kind: 'interact', target: 'wings', interaction: 'consultation', size: 1 },
+      ] },
+      { id: 'discipline', title: 'Geschlossenheit von der Partei einfordern', description: 'Die Flügel auf Linie bringen, dem Partner Verlässlichkeit zeigen.', acts: [
+        { kind: 'interact', target: 'wings', interaction: 'discipline', size: 2 },
+        { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1 },
+      ] },
     ],
   },
 ];
 
-export const DILEMMAS_BY_ID = Object.fromEntries(CAMPAIGN_DILEMMAS.map(event => [event.id, event]));
-export const REGULAR_DILEMMA_IDS = ['housing', 'industry', 'transport', 'energy', 'schools', 'care', 'tax'];
+/**
+ * The coalition partner's own agenda. The partner proposes the item that
+ * gains it the most (a rule-based actor decision); the player decides
+ * whether to agree, water it down or block it.
+ */
+export interface AgendaItem {
+  id: string;
+  actor: 'CDU';
+  title: string;
+  description: string;
+  issue: string;
+  change: { institution: string; parameter: string; by: number };
+}
+
+export const PARTNER_AGENDA: AgendaItem[] = [
+  { id: 'cdu-migration', actor: 'CDU', issue: 'migration', title: 'Die Union verlangt eine härtere Asyl- und Grenzpolitik', description: 'Zurückweisungen an den Grenzen, weniger Familiennachzug, schnellere Verfahren.', change: { institution: 'migration_policy', parameter: 'strictness', by: 0.15 } },
+  { id: 'cdu-corporate-tax', actor: 'CDU', issue: 'budget_taxes', title: 'Die Union will die Unternehmenssteuern senken', description: 'Eine Entlastung für Betriebe soll Investitionen anreizen.', change: { institution: 'corporate_tax', parameter: 'ratePct', by: -3 } },
+  { id: 'cdu-defence', actor: 'CDU', issue: 'security_defence', title: 'Die Union drängt auf höhere Verteidigungsausgaben', description: 'Die Bundeswehr soll schneller einsatzbereit werden.', change: { institution: 'defence_budget', parameter: 'pctGdp', by: 0.5 } },
+  { id: 'cdu-basic-income', actor: 'CDU', issue: 'pensions_social', title: 'Die Union will das Bürgergeld umbauen', description: 'Eine „Neue Grundsicherung“ mit strengeren Mitwirkungspflichten und niedrigeren Leistungen.', change: { institution: 'basic_income_support', parameter: 'generosity', by: -0.15 } },
+  { id: 'cdu-heating', actor: 'CDU', issue: 'climate_energy', title: 'Die Union will das Heizungsgesetz zurückdrehen', description: 'Weniger Vorgaben für den Heizungstausch.', change: { institution: 'heating_transition', parameter: 'pace', by: -0.3 } },
+  { id: 'cdu-consolidation', actor: 'CDU', issue: 'budget_taxes', title: 'Die Union fordert einen Sparhaushalt', description: 'Kürzungen quer durch die Ressorts sollen die Schuldenbremse sichern.', change: { institution: 'spending_restraint', parameter: 'cutsBn', by: 8 } },
+];
+
+export function initiativeDilemma(item: AgendaItem): CampaignDilemma {
+  const full: WorldChange = adjust(item.change.institution, item.change.parameter, item.change.by);
+  const half: WorldChange = adjust(item.change.institution, item.change.parameter, item.change.by / 2);
+  const choices: DilemmaChoice[] = [
+    { id: 'agree', title: 'Zustimmen', description: 'Die Initiative mittragen und dem Partner entgegenkommen.', acts: [
+      propose(full), { kind: 'interact', target: item.actor, interaction: 'concession', size: 1, issue: item.issue },
+    ] },
+    { id: 'soften', title: 'Abschwächen', description: 'Einen Kompromiss mit halber Reichweite aushandeln.', acts: [
+      propose(half), { kind: 'interact', target: item.actor, interaction: 'cooperation', size: 1, issue: item.issue },
+    ] },
+    { id: 'block', title: 'Blockieren', description: 'Das Vorhaben im Kabinett stoppen — öffentlich und gegen den Willen des Partners.', acts: [
+      { kind: 'interact', target: item.actor, interaction: 'public_conflict', size: 2, issue: item.issue },
+    ] },
+  ];
+  return { id: `initiative:${item.id}`, title: item.title, description: item.description, trigger: { kind: 'initiative', actor: item.actor, item: item.id }, choices };
+}
+
+export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntries([
+  ...CAMPAIGN_DILEMMAS.map(dilemma => [dilemma.id, dilemma] as const),
+  ...PARTNER_AGENDA.map(item => [`initiative:${item.id}`, initiativeDilemma(item)] as const),
+]);

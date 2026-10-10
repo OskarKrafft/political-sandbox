@@ -38,7 +38,6 @@ export interface NegotiationRoundResult {
   round: number;
   text: string;
   decision: 'accept' | 'counter' | 'walk_away';
-  trustChange: number;
 }
 
 // ==========================================

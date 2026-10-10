@@ -6,8 +6,7 @@ import type {
     MediaPersonaOutput,
     MediaSimulationOutput,
 } from '@/lib/types/ai-contracts';
-import { PARTY_IDS } from '@/lib/types/enums';
-import type { Party, SPDFaction } from '@/lib/types/enums';
+import { parseInterpretation } from '@/lib/modules/press-interpretation';
 
 const requestSchema = z.object({
     pressRelease: z.string().trim().min(1).max(5_000),
@@ -15,33 +14,11 @@ const requestSchema = z.object({
     locale: z.enum(['de', 'en']).default('en'),
 });
 
-const SPD_FACTIONS: SPDFaction[] = ['jusos', 'seeheimer', 'parlamentarische_linke'];
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const boundedNumber = (value: unknown, min: number, max: number): number => {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
-    return Math.min(max, Math.max(min, value));
-};
-
 const stringValue = (value: unknown, fallback = ''): string =>
     typeof value === 'string' ? value : fallback;
-
-const sanitizeImpactRecord = <Key extends string>(
-    value: unknown,
-    allowedKeys: readonly Key[],
-    min: number,
-    max: number,
-): Partial<Record<Key, number>> => {
-    if (!isRecord(value)) return {};
-
-    return Object.fromEntries(
-        allowedKeys
-            .filter((key) => typeof value[key] === 'number')
-            .map((key) => [key, boundedNumber(value[key], min, max)]),
-    ) as Partial<Record<Key, number>>;
-};
 
 const parseMediaResponse = (content: string): MediaPersonaOutput => {
     const lines = content.split('\n').map((line) => line.trim()).filter(Boolean);
@@ -134,27 +111,11 @@ export async function POST(request: Request) {
             console.error("Failed to parse analyst JSON", error);
             analystData = {
                 analysis: { summary: "Fehler bei der Analyse.", strengths: "", weaknesses: "", recommendation: "" },
-                impacts: { publicApproval: 0, factionImpacts: {}, pollImpacts: {} }
+                interpretation: null
             };
         }
 
-        const legacyState = isRecord(analystData.gameState) ? analystData.gameState : {};
-        const impactData = isRecord(analystData.impacts) ? analystData.impacts : null;
-        const legacyPublicImpact = boundedNumber(legacyState.publicSentiment, -10, 10);
-        const legacyCohesionImpact = boundedNumber(legacyState.partyCohesion, -10, 10);
-        const impacts: MediaSimulationOutput['impacts'] = impactData ? {
-            publicApproval: boundedNumber(impactData.publicApproval, -10, 10),
-            factionImpacts: sanitizeImpactRecord(impactData.factionImpacts, SPD_FACTIONS, -10, 10),
-            pollImpacts: sanitizeImpactRecord<Party>(impactData.pollImpacts, PARTY_IDS, -5, 5),
-        } : {
-            publicApproval: legacyPublicImpact,
-            factionImpacts: {
-                jusos: legacyCohesionImpact,
-                seeheimer: legacyCohesionImpact,
-                parlamentarische_linke: legacyCohesionImpact,
-            },
-            pollImpacts: { SPD: legacyPublicImpact / 5 },
-        };
+        const interpretation = parseInterpretation(analystData.interpretation);
 
         const analysis = isRecord(analystData.analysis) ? analystData.analysis : {};
 
@@ -168,7 +129,7 @@ export async function POST(request: Request) {
                 weaknesses: stringValue(analysis.weaknesses),
                 recommendation: stringValue(analysis.recommendation),
             },
-            impacts,
+            interpretation,
         };
 
         return NextResponse.json(finalResult);

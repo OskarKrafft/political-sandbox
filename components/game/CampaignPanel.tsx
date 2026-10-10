@@ -1,16 +1,42 @@
-import type { GameState, GameEffect } from '@/lib/types/game-state';
+import { useMemo } from 'react';
+import type { GameState } from '@/lib/types/game-state';
+import type { World } from '@/lib/types/world';
 import { DILEMMAS_BY_ID } from '@/lib/game-data/campaign-events';
 import { REFORM_CARDS } from '@/lib/game-data/reforms';
 import { CAMPAIGN_END_ROUND, ELECTION_TARGETS, normalizeVoteShares, roundDate } from '@/lib/game-engine/Campaign';
 import { getCardBlockReason, HAND_LIMIT } from '@/lib/game-engine/action-availability';
-import { effectLabel } from '@/lib/game-engine/effect-labels';
+import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
 import { Button } from '@/components/ui/button';
 import { ALL_POLITICIANS } from '@/lib/game-data/politicians';
+import { ForecastChips } from './ForecastChips';
 
-export function EffectList({ effects }: { effects: GameEffect[] }) {
-  return <div className="flex flex-wrap gap-1.5 mt-3">{effects.map((effect, index) => (
-    <span key={index} className={`rounded-full px-2 py-1 text-xs ${effect.delta >= 0 ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}>{effectLabel(effect)}</span>
-  ))}</div>;
+interface ImplementationItem {
+  id: string;
+  label: string;
+  change: string;
+  progress: number;
+  fullRound: number;
+}
+
+/** Rules that are enacted but not yet fully implemented. */
+export function implementationQueue(world: World): ImplementationItem[] {
+  const items: ImplementationItem[] = [];
+  for (const institution of Object.values(world.institutions)) {
+    for (const [parameter, ramp] of Object.entries(institution.ramps)) {
+      const span = ramp.to - ramp.from;
+      if (Math.abs(span) < 1e-9) continue;
+      const progress = (institution.effective[parameter] - ramp.from) / span;
+      if (progress >= 0.999) continue;
+      const definition = institution.parameterDefinitions[parameter];
+      const format = (value: number) => (Math.round(value * 100) / 100).toLocaleString('de-DE');
+      items.push({
+        id: `${institution.id}.${parameter}`, label: institution.label,
+        change: `${definition.label}: ${format(ramp.from)} → ${format(ramp.to)} ${definition.unit}`,
+        progress: Math.max(0, progress), fullRound: ramp.startRound + institution.implementationLag,
+      });
+    }
+  }
+  return items.sort((a, b) => a.fullRound - b.fullRound);
 }
 
 export function CampaignPanel({ state, onChoose, onDrawReform }: {
@@ -21,6 +47,15 @@ export function CampaignPanel({ state, onChoose, onDrawReform }: {
   const pending = state.campaign.pendingDilemma;
   const dilemma = pending ? DILEMMAS_BY_ID[pending.dilemmaId] : null;
   const shares = normalizeVoteShares(state.polls);
+  const world = state.world;
+  const choiceViews = useMemo(() => {
+    if (!world || !dilemma) return null;
+    const player = world.meta.player;
+    const forecasts = forecastAlternatives(world, player, dilemma.choices.map(choice => choice.acts));
+    return dilemma.choices.map((choice, index) => ({ facts: describeActs(world, player, choice.acts), estimate: formatForecast(forecasts[index]) }));
+  }, [world, dilemma]);
+  const queue = world ? implementationQueue(world) : [];
+
   return <div className="space-y-6">
     <section className="glass-card rounded-xl p-5" aria-label="Kampagnenziel">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -39,34 +74,36 @@ export function CampaignPanel({ state, onChoose, onDrawReform }: {
       </div>
       <details className="mt-4 text-sm text-muted-foreground">
         <summary className="cursor-pointer font-medium text-foreground">Spielregeln & Erfolgsbedingungen</summary>
-        <p className="mt-2">Jede Karte oder „Nächste Runde“ verbraucht einen Monat. Pro Monat verlieren Zustimmung, Mitglieder und Stabilität jeweils einen Punkt. Gewöhnliche Karten kehren nach vier Runden zurück; Reformen wirken einmalig. Sie können bis zu fünf Karten halten.</p>
-        <p className="mt-2">Politische Entscheidungen lösen Sie vor Ihrem Monatszug. Bei Stabilität 0 bricht die Regierung; bei Mitgliederzustimmung 10 oder weniger verliert die Führung ihr Amt. Für einen Wahlsieg müssen alle drei Ziele am Ende erfüllt sein.</p>
-        <p className="mt-2">Das Wahlziel nutzt auf 100 % normierte Umfragewerte. Diese vereinfachten Spielregeln sind keine Wahlprognose. Ausstehende Folgen nach September 2029 zählen nicht mehr zur Bilanz.</p>
+        <p className="mt-2">Jede Karte oder „Nächste Runde“ verbraucht einen Monat. Karten und Entscheidungen setzen keine Werte: Sie ändern Gesetze, Programme, Botschaften und den Umgang mit anderen Akteuren. Wie Wählergruppen, Parteiflügel und die Union darauf reagieren, berechnet das Weltmodell. Die Beraterprognose auf jeder Option ist eine Schätzung unter den aktuellen Annahmen.</p>
+        <p className="mt-2">Probleme wachsen, wenn niemand handelt, und Programme wirken erst nach ihrer Umsetzungszeit. Die Union verfolgt eine eigene Agenda und legt regelmäßig Vorhaben vor. Fällt die Koalitionsstabilität unter die Schmerzgrenze der Union, verlässt sie die Regierung; fällt die Mitgliederzustimmung auf 20 oder weniger, verliert die Führung ihr Amt.</p>
+        <p className="mt-2">Für einen Wahlsieg müssen am Ende alle drei Ziele erfüllt sein. Das Wahlziel nutzt auf 100 % normierte Umfragewerte. Das ist ein Modell mit ausgewiesenen Annahmen, keine Wahlprognose.</p>
       </details>
     </section>
 
     {dilemma && pending && <section className="rounded-xl border-2 border-warning/50 bg-warning/5 p-6" aria-labelledby="dilemma-title">
-      <p className="text-xs font-semibold uppercase tracking-widest text-warning mb-2">Politische Entscheidung · vor dem Monatszug</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-warning mb-2">{dilemma.trigger.kind === 'initiative' ? 'Initiative des Koalitionspartners' : 'Politische Entscheidung'} · vor dem Monatszug</p>
       <h2 id="dilemma-title" className="font-display text-2xl font-semibold">{dilemma.title}</h2>
       <p className="text-sm text-muted-foreground mt-3 leading-relaxed">{dilemma.description}</p>
       <div className="grid xl:grid-cols-3 gap-4 mt-5">
-        {dilemma.choices.map(choice => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="flex flex-col items-start rounded-xl border border-border bg-card p-4 text-left hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary transition-colors">
+        {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="flex flex-col items-start rounded-xl border border-border bg-card p-4 text-left hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary transition-colors">
           <h3 className="font-semibold">{choice.title}</h3>
           <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
-          <EffectList effects={choice.effects} />
-          {choice.delayed && <div className="mt-4 pt-3 border-t border-border"><p className="text-xs font-medium">In {choice.delayed.afterRounds} Monaten: {choice.delayed.title}</p><EffectList effects={choice.delayed.effects} /></div>}
+          {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
+          {choiceViews && <ForecastChips items={choiceViews[index].estimate} className="mt-3 pt-3 border-t border-border w-full" />}
         </button>)}
       </div>
-      <p className="text-xs text-muted-foreground mt-4">Die Entscheidung selbst verbraucht keinen Monat. Sofortige und spätere Wirkungen werden im Spielstand gespeichert.</p>
+      <p className="text-xs text-muted-foreground mt-4">Die Entscheidung selbst verbraucht keinen Monat. Ihre Folgen ergeben sich aus dem Weltmodell und werden über die nächsten Monate sichtbar.</p>
     </section>}
 
-    {state.campaign.scheduledConsequences.length > 0 && <section className="glass-card rounded-xl p-5" aria-label="Anstehende Folgen">
-      <h2 className="font-display text-lg font-semibold">Ihre Entscheidungen wirken weiter</h2>
-      <div className="grid md:grid-cols-2 gap-3 mt-3">{state.campaign.scheduledConsequences.map(consequence => {
-        const date = roundDate(consequence.dueRound);
-        return <div key={consequence.id} className="rounded-lg border border-border p-3">
-          <p className="text-xs text-muted-foreground">{date.month.toString().padStart(2, '0')}/{date.year} · in {consequence.dueRound - state.round.number} Monaten</p>
-          <h3 className="font-medium mt-1">{consequence.title}</h3><EffectList effects={consequence.effects} />
+    {queue.length > 0 && <section className="glass-card rounded-xl p-5" aria-label="In Umsetzung">
+      <h2 className="font-display text-lg font-semibold">Beschlossen, aber noch in Umsetzung</h2>
+      <div className="grid md:grid-cols-2 gap-3 mt-3">{queue.map(item => {
+        const date = roundDate(item.fullRound);
+        return <div key={item.id} className="rounded-lg border border-border p-3">
+          <p className="text-xs text-muted-foreground">Volle Wirkung ab {date.month.toString().padStart(2, '0')}/{date.year}</p>
+          <h3 className="font-medium mt-1">{item.label}</h3>
+          <p className="text-xs text-muted-foreground mt-1">{item.change}</p>
+          <div className="h-1.5 rounded-full bg-muted mt-2 overflow-hidden"><div className="h-full bg-primary" style={{ width: `${Math.round(item.progress * 100)}%` }} /></div>
         </div>;
       })}</div>
     </section>}

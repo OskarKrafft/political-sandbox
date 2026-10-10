@@ -4,11 +4,12 @@ import { REFORM_CARDS } from './reforms';
 export type ActionDeckId = 'government' | 'party' | 'media' | 'economy';
 
 /**
- * Authored action-card content for the private-alpha vertical slice.
+ * Recurring action cards of the 2025 scenario.
  *
- * UI text (`preview`) and engine behavior (`execution`) deliberately live next
- * to each other, while all mutations still flow through GameLoop. This makes a
- * card reviewable as content without allowing components to mutate state.
+ * A card is a view onto acts of the SPD in the world: parameter changes,
+ * messages and interactions. It never says how approval or polls move; the
+ * world's mechanics compute that, and the dashboard shows an adviser
+ * forecast. `preview` lists what the card does, not what it achieves.
  */
 export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
   government: [
@@ -17,25 +18,16 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Mindestlohn-Paket einbringen',
       category: 'legislative',
       policyField: 'arbeits_sozialpolitik',
-      description: 'Die SPD drängt auf einen höheren Mindestlohn und riskiert Streit mit der Union.',
-      preview: ['Zustimmung +2', 'Mitglieder +3', 'Koalitionsstabilität −2'],
+      description: 'Die SPD setzt eine Anhebung des Mindestlohns durch und wirbt offensiv dafür.',
+      preview: ['Mindestlohn +1 €/h', 'Botschaft: Arbeit & Löhne'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_public_approval', delta: 2 },
-            { type: 'adjust_member_approval', delta: 3 },
-            { type: 'adjust_faction_approval', faction: 'jusos', delta: 4 },
-            { type: 'adjust_party_relationship', party: 'CDU', delta: -3 },
-            { type: 'adjust_coalition_stability', delta: -2 },
-            { type: 'adjust_poll', party: 'SPD', delta: 0.8 },
+          acts: [
+            { kind: 'propose', changes: [{ kind: 'adjust_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', by: 1 }] },
+            { kind: 'communicate', issues: ['labour'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
           ],
-          event: {
-            title: 'SPD legt Mindestlohn-Paket vor',
-            description: 'Die soziale Profilierung mobilisiert Partei und Öffentlichkeit, belastet aber die Zusammenarbeit mit der Union.',
-            type: 'opportunity',
-            policyField: 'arbeits_sozialpolitik',
-          },
+          event: { title: 'SPD legt Mindestlohn-Paket vor', description: 'Die Lohnuntergrenze steigt. Wie Beschäftigte, Betriebe und der Koalitionspartner reagieren, zeigt sich in den kommenden Monaten.', type: 'opportunity', policyField: 'arbeits_sozialpolitik' },
         },
       },
     },
@@ -44,24 +36,16 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Infrastruktur-Kompromiss schließen',
       category: 'legislative',
       policyField: 'verkehr_infrastruktur',
-      description: 'Ein gemeinsames Investitionspaket verbindet Modernisierung mit Haushaltsdisziplin.',
-      preview: ['Zustimmung +2', 'Stabilität +3', 'Vertrauen Union +3'],
+      description: 'Ein gemeinsames, kreditfinanziertes Investitionspaket mit der Union für Brücken, Schienen und Netze.',
+      preview: ['Sondervermögen Infrastruktur +15 Mrd. €/Jahr', 'Zusammenarbeit mit der Union'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_public_approval', delta: 2 },
-            { type: 'adjust_coalition_stability', delta: 3 },
-            { type: 'adjust_party_relationship', party: 'CDU', delta: 3 },
-            { type: 'adjust_faction_approval', faction: 'seeheimer', delta: 2 },
-            { type: 'adjust_poll', party: 'SPD', delta: 0.4 },
+          acts: [
+            { kind: 'propose', changes: [{ kind: 'adjust_parameter', institution: 'infrastructure_fund', parameter: 'bnPerYear', by: 15 }] },
+            { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 2, issue: 'infrastructure' },
           ],
-          event: {
-            title: 'Koalition einigt sich auf Infrastruktur-Paket',
-            description: 'Der Kompromiss stärkt die Handlungsfähigkeit der Regierung und wird als pragmatischer Erfolg wahrgenommen.',
-            type: 'opportunity',
-            policyField: 'verkehr_infrastruktur',
-          },
+          event: { title: 'Koalition einigt sich auf Infrastruktur-Paket', description: 'Zusätzliche Investitionen fließen erst mit Verzögerung in Baustellen; die Finanzierung belastet künftige Haushalte.', type: 'opportunity', policyField: 'verkehr_infrastruktur' },
         },
       },
     },
@@ -72,22 +56,13 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'party-conference-speech',
       name: 'Grundsatzrede auf dem Parteitag',
       category: 'coalition',
-      description: 'Die Parteiführung verspricht ein klareres sozialdemokratisches Profil in der Regierung.',
-      preview: ['Mitglieder +5', 'Jusos +4', 'Seeheimer −1'],
+      description: 'Die Parteiführung verspricht ein klareres sozialdemokratisches Profil in Arbeit, Rente und Wohnen.',
+      preview: ['Botschaft: Arbeit, Rente, Wohnen', 'Kanal: Parteitag'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_member_approval', delta: 5 },
-            { type: 'adjust_faction_approval', faction: 'jusos', delta: 4 },
-            { type: 'adjust_faction_approval', faction: 'seeheimer', delta: -1 },
-            { type: 'adjust_poll', party: 'SPD', delta: 0.3 },
-          ],
-          event: {
-            title: 'Parteitag fordert sichtbares SPD-Profil',
-            description: 'Die Rede begeistert die Basis, erhöht aber den Erwartungsdruck auf die Regierungsarbeit.',
-            type: 'neutral',
-          },
+          acts: [{ kind: 'communicate', issues: ['labour', 'pensions_social', 'housing'], stance: 0.9, frame: 'profile', intensity: 'high', channel: 'party' }],
+          event: { title: 'Parteitag fordert sichtbares SPD-Profil', description: 'Die Rede schärft das Profil der Partei und erhöht die Erwartungen an die Regierungsarbeit.', type: 'neutral' },
         },
       },
     },
@@ -96,21 +71,12 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Parteiflügel an einen Tisch bringen',
       category: 'coalition',
       description: 'Ein vertrauliches Treffen soll Jusos, Seeheimer und Parlamentarische Linke zusammenführen.',
-      preview: ['Mitglieder +3', 'Alle Flügel +2'],
+      preview: ['Einbindung aller Parteiflügel'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_member_approval', delta: 3 },
-            { type: 'adjust_faction_approval', faction: 'jusos', delta: 2 },
-            { type: 'adjust_faction_approval', faction: 'seeheimer', delta: 2 },
-            { type: 'adjust_faction_approval', faction: 'parlamentarische_linke', delta: 2 },
-          ],
-          event: {
-            title: 'SPD-Spitze vermittelt zwischen Parteiflügeln',
-            description: 'Die internen Lager einigen sich auf gemeinsame Leitplanken für die nächsten Regierungsmonate.',
-            type: 'opportunity',
-          },
+          acts: [{ kind: 'interact', target: 'wings', interaction: 'consultation', size: 2 }],
+          event: { title: 'SPD-Spitze vermittelt zwischen Parteiflügeln', description: 'Die internen Lager verabreden gemeinsame Leitplanken für die nächsten Regierungsmonate.', type: 'opportunity' },
         },
       },
     },
@@ -120,21 +86,13 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'media-tv-interview',
       name: 'Fernsehinterview geben',
       category: 'media',
-      description: 'Ein gut vorbereiteter Auftritt erklärt die sozialdemokratischen Erfolge der Koalition.',
-      preview: ['Zustimmung +3', 'SPD-Umfrage +0,7'],
+      description: 'Ein vorbereiteter Auftritt stellt das stärkste Ergebnis der SPD in der Regierung heraus — wie stark es ist, entscheidet Ihre Bilanz.',
+      preview: ['Botschaft: Ihre beste Bilanz', 'Kanal: Fernsehen'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_public_approval', delta: 3 },
-            { type: 'adjust_member_approval', delta: 1 },
-            { type: 'adjust_poll', party: 'SPD', delta: 0.7 },
-          ],
-          event: {
-            title: 'Souveräner Auftritt im Abendprogramm',
-            description: 'Die klare Erklärung der Regierungslinie verbessert kurzfristig die öffentliche Wahrnehmung der SPD.',
-            type: 'opportunity',
-          },
+          acts: [{ kind: 'communicate', issues: 'best_record', stance: 'platform', frame: 'achievement', intensity: 'medium', channel: 'tv' }],
+          event: { title: 'Auftritt im Abendprogramm', description: 'Die SPD wirbt mit ihrer Regierungsbilanz.', type: 'opportunity' },
         },
       },
     },
@@ -142,21 +100,16 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'media-social-campaign',
       name: 'Social-Media-Kampagne starten',
       category: 'media',
-      description: 'Eine digitale Kampagne richtet sich gezielt an jüngere progressive Wählerinnen und Wähler.',
-      preview: ['Jusos +4', 'SPD-Umfrage +0,5'],
+      description: 'Eine digitale Kampagne zu Wohnen und Klima richtet sich an jüngere Wählerinnen und Wähler.',
+      preview: ['Botschaft: Wohnen, Klima', 'Kanal: soziale Medien', 'Mobilisierung'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_public_approval', delta: 1 },
-            { type: 'adjust_faction_approval', faction: 'jusos', delta: 4 },
-            { type: 'adjust_poll', party: 'SPD', delta: 0.5 },
+          acts: [
+            { kind: 'communicate', issues: ['housing', 'climate_energy'], stance: 'platform', frame: 'mobilisation', intensity: 'medium', channel: 'social' },
+            { kind: 'mobilise', intensity: 'low' },
           ],
-          event: {
-            title: 'Digitale Kampagne erreicht junge Zielgruppen',
-            description: 'Die Kampagne wird breit geteilt und stärkt vor allem den progressiven Parteiflügel.',
-            type: 'opportunity',
-          },
+          event: { title: 'Digitale Kampagne startet', description: 'Die Kampagne setzt Wohnen und Klima auf die Agenda junger Zielgruppen.', type: 'opportunity' },
         },
       },
     },
@@ -164,12 +117,9 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'press_conference',
       name: 'Pressemitteilung veröffentlichen',
       category: 'media',
-      description: 'Eigene Botschaft formulieren und das Medienecho durch das Pressemodul simulieren lassen.',
-      preview: ['Dynamisches Medienecho', 'Auswirkungen abhängig vom Text'],
-      execution: {
-        kind: 'module',
-        moduleId: 'press_release',
-      },
+      description: 'Eigene Botschaft formulieren; die KI liest Thema und Haltung, das Weltmodell berechnet das Echo.',
+      preview: ['Freier Text', 'Thema und Haltung aus Ihrem Text'],
+      execution: { kind: 'module', moduleId: 'press_release' },
     },
   ],
   economy: [
@@ -179,22 +129,15 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       category: 'economic',
       policyField: 'wirtschaftspolitik',
       description: 'Regierung, Unternehmen und Gewerkschaften suchen einen gemeinsamen Wachstumspfad.',
-      preview: ['Stabilität +2', 'Vertrauen Union +4', 'Seeheimer +3'],
+      preview: ['Zusammenarbeit mit der Union', 'Botschaft der Regierung: Wirtschaft & Industrie'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_public_approval', delta: 1 },
-            { type: 'adjust_coalition_stability', delta: 2 },
-            { type: 'adjust_party_relationship', party: 'CDU', delta: 4 },
-            { type: 'adjust_faction_approval', faction: 'seeheimer', delta: 3 },
+          acts: [
+            { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'economy_industry' },
+            { kind: 'communicate', issues: ['economy_industry'], stance: 0.6, frame: 'unity', intensity: 'low', channel: 'tv', subject: 'government' },
           ],
-          event: {
-            title: 'Sozialpartnerschaftlicher Gipfel endet mit Signal der Geschlossenheit',
-            description: 'Arbeitgeber und Gewerkschaften unterstützen einen gemeinsamen Fahrplan für Investitionen und Beschäftigung.',
-            type: 'opportunity',
-            policyField: 'wirtschaftspolitik',
-          },
+          event: { title: 'Sozialpartnerschaftlicher Gipfel', description: 'Arbeitgeber und Gewerkschaften verabreden einen gemeinsamen Fahrplan.', type: 'opportunity', policyField: 'wirtschaftspolitik' },
         },
       },
     },
@@ -203,23 +146,16 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Öffentliches Investitionsversprechen',
       category: 'economic',
       policyField: 'finanzpolitik',
-      description: 'Die SPD kündigt zusätzliche Zukunftsinvestitionen an, bevor die Finanzierung geklärt ist.',
-      preview: ['Zustimmung +3', 'SPD-Umfrage +0,6', 'Stabilität −1'],
+      description: 'Die SPD kündigt zusätzliche Zukunftsinvestitionen an, bevor die Finanzierung mit der Union geklärt ist.',
+      preview: ['Versprechen: Infrastruktur, Haushalt', 'Alleingang gegenüber der Union'],
       execution: {
         kind: 'immediate',
         outcome: {
-          effects: [
-            { type: 'adjust_public_approval', delta: 3 },
-            { type: 'adjust_poll', party: 'SPD', delta: 0.6 },
-            { type: 'adjust_party_relationship', party: 'CDU', delta: -2 },
-            { type: 'adjust_coalition_stability', delta: -1 },
+          acts: [
+            { kind: 'communicate', issues: ['infrastructure', 'budget_taxes'], stance: 0.85, frame: 'promise', intensity: 'medium', channel: 'press' },
+            { kind: 'interact', target: 'CDU', interaction: 'unilateral', size: 1, issue: 'budget_taxes' },
           ],
-          event: {
-            title: 'SPD verspricht zusätzliche Zukunftsinvestitionen',
-            description: 'Die Ankündigung findet öffentliche Zustimmung, löst beim Koalitionspartner aber Finanzierungsfragen aus.',
-            type: 'neutral',
-            policyField: 'finanzpolitik',
-          },
+          event: { title: 'SPD verspricht zusätzliche Zukunftsinvestitionen', description: 'Die Ankündigung setzt den Koalitionspartner unter Zugzwang.', type: 'neutral', policyField: 'finanzpolitik' },
         },
       },
     },

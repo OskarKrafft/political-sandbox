@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { MetricsSidebar } from '@/components/game/MetricsSidebar';
 import { ActionDeck, deckConfig } from '@/components/game/ActionDeck';
@@ -18,25 +18,40 @@ import { RotateCcw } from 'lucide-react';
 import type {
   ActionCard as ActionCardType,
   ActionOutcome,
-  GameEffect,
 } from '@/lib/types/game-state';
 import type { DashboardViewModel } from '@/lib/types/ui-view-models';
-import type { Party, SPDFaction } from '@/lib/types/enums';
+import type { Party } from '@/lib/types/enums';
 import { PARTY_IDS } from '@/lib/types/enums';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
 import { PressReleaseModule } from '@/components/game/PressReleaseModule';
 import { ArrowRight } from 'lucide-react';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
+import { pressReleaseActs } from '@/lib/modules/press-interpretation';
+import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
+import { WhyPanel } from '@/components/game/WhyPanel';
+import { WorldPanel } from '@/components/game/WorldPanel';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const tDecks = useTranslations('ActionDecks');
   const format = useFormatter();
-  const { state, resetGame, drawCard, playAction, advanceRound, resolveDilemma } = useGameStore();
+  const { state, resetGame, drawCard, playAction, advanceRound, resolveDilemma, setAssumption } = useGameStore();
   const handCards = state.hand || [];
   const [showPolls, setShowPolls] = useState(false);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
+
+  // Adviser forecasts for the cards in hand: the world with and without each card.
+  const world = state.world;
+  const handKey = handCards.map(card => card.id).join('|');
+  const cardEstimates = useMemo(() => {
+    if (!world) return {} as Record<string, string[]>;
+    const playable = handCards.flatMap(card => card.execution.kind === 'immediate' ? [{ id: card.id, acts: card.execution.outcome.acts }] : []);
+    const forecasts = forecastAlternatives(world, world.meta.player, playable.map(card => card.acts));
+    return Object.fromEntries(playable.map((card, index) => [card.id, formatForecast(forecasts[index])]));
+    // handKey stands in for the hand's identity; the cards themselves are static content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [world, handKey]);
 
   // Convert game state to UI model
   const currentDate = new Date(state.round.year, state.round.month - 1); // JS months are 0-indexed
@@ -87,58 +102,25 @@ export const GameDashboard = () => {
   const handlePressReleaseComplete = (result: MediaSimulationOutput) => {
     if (!activeModuleCard) return;
 
-    const factionEffects: GameEffect[] = Object.entries(result.impacts.factionImpacts)
-      .map(([faction, delta]) => ({
-        type: 'adjust_faction_approval' as const,
-        faction: faction as SPDFaction,
-        delta: delta ?? 0,
-      }));
-    const pollEffects: GameEffect[] = Object.entries(result.impacts.pollImpacts)
-      .map(([party, delta]) => ({
-        type: 'adjust_poll' as const,
-        party: party as Party,
-        delta: delta ?? 0,
-      }));
-
+    // The model only interprets the message; the world computes its consequences.
     const outcome: ActionOutcome = {
-      effects: [
-        { type: 'adjust_public_approval', delta: result.impacts.publicApproval },
-        ...factionEffects,
-        ...pollEffects,
-      ],
+      acts: pressReleaseActs(result.interpretation, state.world?.meta.partner ?? null),
       event: {
         title: 'Medienecho auf die Pressemitteilung',
         description: result.analyst.summary,
-        type: result.impacts.publicApproval > 0
-          ? 'opportunity'
-          : result.impacts.publicApproval < 0
-            ? 'crisis'
-            : 'neutral',
+        type: 'neutral',
       },
       mediaNarrative: {
         topic: activeModuleCard.name,
         trigger: activeModuleCard.id,
         reactions: {
-          bild: {
-            headline: result.bild.headline,
-            summary: result.bild.text,
-            sentiment: result.bild.sentiment,
-          },
-          taz: {
-            headline: result.taz.headline,
-            summary: result.taz.text,
-            sentiment: result.taz.sentiment,
-          },
-          faz: {
-            headline: result.faz.headline,
-            summary: result.faz.text,
-            sentiment: result.faz.sentiment,
-          },
+          bild: { headline: result.bild.headline, summary: result.bild.text, sentiment: result.bild.sentiment },
+          taz: { headline: result.taz.headline, summary: result.taz.text, sentiment: result.taz.sentiment },
+          faz: { headline: result.faz.headline, summary: result.faz.text, sentiment: result.faz.sentiment },
         },
         analystAssessment: {
           summary: result.analyst.summary,
-          publicImpact: result.impacts.publicApproval,
-          factionImpacts: result.impacts.factionImpacts,
+          interpretation: result.interpretation,
         },
       },
     };
@@ -212,11 +194,16 @@ export const GameDashboard = () => {
                 </Button>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                {state.campaign.pendingDilemma ? 'Eine politische Entscheidung wartet auf Sie. Wählen Sie einen Kurs, bevor Sie diesen Monat eine Karte spielen oder verstreichen lassen.' : gameState.phase === 'campaign' ? 'Die Wahl rückt näher. Verbinden Sie ein glaubwürdiges SPD-Profil mit dem Rückhalt Ihrer Partei und einer handlungsfähigen Koalition.' : 'Ihre Regierung ist im Amt. Setzen Sie den Koalitionsvertrag um, halten Sie die Partei zusammen und reagieren Sie auf politische Konflikte. Jede Karte verbraucht einen Monat.'}
+                {state.campaign.pendingDilemma ? 'Eine politische Entscheidung wartet auf Sie. Wählen Sie einen Kurs, bevor Sie diesen Monat eine Karte spielen oder verstreichen lassen.' : gameState.phase === 'campaign' ? 'Die Wahl rückt näher. Verbinden Sie ein glaubwürdiges SPD-Profil mit dem Rückhalt Ihrer Partei und einer handlungsfähigen Koalition.' : 'Ihre Regierung ist im Amt. Ändern Sie Gesetze und Programme, halten Sie Partei und Koalition zusammen und reagieren Sie auf Krisen und die Agenda der Union. Jede Karte verbraucht einen Monat; die Folgen berechnet das Weltmodell.'}
               </p>
             </section>
 
             <CampaignPanel state={state} onChoose={resolveDilemma} onDrawReform={(id) => drawCard('government', id)} />
+
+            {world && <div className="grid xl:grid-cols-2 gap-6 items-start">
+              <WhyPanel world={world} />
+              <WorldPanel world={world} onAssumption={setAssumption} />
+            </div>}
 
             {/* Decks - Draw cards */}
             <section>
@@ -248,6 +235,7 @@ export const GameDashboard = () => {
                 actions={handCards}
                 onPlayCard={handlePlayCard}
                 cardBlockReason={(card) => getCardBlockReason(state, card)}
+                cardEstimate={(card) => cardEstimates[card.id]}
               />
             </section>
 
@@ -307,8 +295,8 @@ export const GameDashboard = () => {
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">
         <div className="max-w-[1800px] mx-auto w-full px-6 flex items-center justify-between text-xs text-muted-foreground">
-          <span>Progressive Politics Sandbox · Kampagnen-Alpha</span>
-          <span>Fiktive Szenarien · transparente Spielregeln</span>
+          <span>Political Sandbox · Kampagnen-Alpha</span>
+          <span>Fiktive Szenarien · Modell mit ausgewiesenen Annahmen</span>
         </div>
       </footer>
     </div>

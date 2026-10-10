@@ -44,11 +44,7 @@ describe('PressReleaseModule Smoke Tests', () => {
                 weaknesses: 'Kurz',
                 recommendation: 'Nachlegen',
             },
-            impacts: {
-                publicApproval: 2,
-                factionImpacts: { jusos: 1 },
-                pollImpacts: { SPD: 0.4 },
-            },
+            interpretation: { issue: 'education', stance: 0.8, frame: 'achievement' as const },
         };
         const onComplete = vi.fn();
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({

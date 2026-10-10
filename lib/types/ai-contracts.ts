@@ -3,7 +3,7 @@
  * See docs/ai_context/data_model.md Section 5.
  */
 
-import type { Party, PolicyCluster, Ministry, SPDFaction } from './enums';
+import type { Party, PolicyCluster, Ministry } from './enums';
 import type { PartyIdentity, ElectionResult, ElectionManifesto } from './static-data';
 import type { MediaNarrative, PartyDynamicState } from './game-state';
 import type { NegotiationPrepData, NegotiationOffer } from './negotiation';
@@ -29,11 +29,21 @@ export interface MediaSimulationOutput {
     weaknesses: string;
     recommendation: string;
   };
-  impacts: {
-    publicApproval: number;
-    factionImpacts: Partial<Record<SPDFaction, number>>;
-    pollImpacts: Partial<Record<Party, number>>;
-  };
+  /**
+   * The Game Master's reading of the message: which issue, which position on
+   * that issue's scale and which framing. This is an interpretation of the
+   * player's own act, never a metric delta; the world computes the effects.
+   */
+  interpretation: PressInterpretation;
+}
+
+export type PressFrame = 'profile' | 'promise' | 'achievement' | 'conflict' | 'unity' | 'accountability' | 'listening';
+
+export interface PressInterpretation {
+  issue: string;
+  /** Position on the issue's scale, 0 (low pole) to 1 (high pole). */
+  stance: number;
+  frame: PressFrame;
 }
 
 export interface MediaPersonaOutput {
@@ -65,6 +75,4 @@ export interface NegotiationAIOutput {
       owningParty: Party;
     }>;
   };
-  mood: { satisfaction: number; aggression: number };
-  trustChange: number;
 }

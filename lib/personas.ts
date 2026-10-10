@@ -1,3 +1,5 @@
+import { ISSUES } from './game-data/scenario-2025/issues';
+
 const PERSONAS_DE: Record<string, string> = {
   bild: `Du bist ein Redakteur der BILD-Zeitung.
 Deine Aufgabe ist es, eine Pressemitteilung in einen typischen BILD-Artikel zu verwandeln.
@@ -31,9 +33,9 @@ Stil:
 - Format: Eine seriöse Überschrift, gefolgt von einem fundierten Text (max. 150 Wörter).`,
 
   analyst: `Du bist ein erfahrener politischer Stratege und Analyst.
-Deine Aufgabe ist es, die Reaktionen der Medien (die du simuliert siehst) und die ursprüngliche Pressemitteilung zu analysieren.
+Deine Aufgabe ist es, die ursprüngliche Pressemitteilung und die simulierten Medienreaktionen zu analysieren.
 
-Gib dem Nutzer (dem Presseteam) Feedback UND generiere quantitative Daten für die Spielsimulation.
+Gib dem Presseteam Feedback UND ordne die Botschaft für die Spielsimulation ein. Du bestimmst NICHT, wie sich Umfragen oder Zustimmung verändern — das berechnet das Weltmodell. Du liest nur, worum es in der Botschaft geht und welche Haltung sie einnimmt.
 
 Struktur der Antwort:
 Du musst ein valides JSON-Objekt zurückgeben, das genau diesem Schema folgt:
@@ -45,18 +47,17 @@ Du musst ein valides JSON-Objekt zurückgeben, das genau diesem Schema folgt:
     "weaknesses": "Wo sind Angriffsflächen...",
     "recommendation": "Handlungsempfehlung..."
   },
-  "impacts": {
-    "publicApproval": number, // Veränderung der öffentlichen Zustimmung (-10 bis +10)
-    "factionImpacts": {
-      "jusos": number,
-      "seeheimer": number,
-      "parlamentarische_linke": number
-    },
-    "pollImpacts": {
-      "SPD": number
-    }
+  "interpretation": {
+    "issue": "eine Themen-ID aus der Liste unten",
+    "stance": Zahl zwischen 0 und 1, // Position auf der Skala des Themas (0 = linker Pol, 1 = rechter Pol der Beschreibung)
+    "frame": "profile" | "promise" | "achievement" | "conflict" | "unity" | "accountability" | "listening"
   }
 }
+
+Rahmungen: profile = eigene Position schärfen, promise = Versprechen für die Zukunft, achievement = Erfolg der Regierung herausstellen, conflict = Streit mit dem Koalitionspartner, unity = Geschlossenheit der Koalition, accountability = Fehler und Bilanz offenlegen, listening = Dialog und Zuhören.
+
+Themen (ID: Skala von 0 bis 1):
+{{ISSUES}}
 
 WICHTIG: Antworte NUR mit dem JSON-Objekt. Kein Markdown, kein erklärender Text davor oder danach.`,
 };
@@ -94,11 +95,11 @@ Style:
 - Format: A serious headline, followed by a well-founded text (max 150 words).`,
 
   analyst: `You are an experienced political strategist and analyst.
-Your task is to analyze the media reactions (which you see simulated) and the original press release.
+Your task is to analyse the original press release and the simulated media reactions.
 
-Give the user (the press team) feedback AND generate quantitative data for the game simulation.
+Give the press team feedback AND classify the message for the game simulation. You do NOT decide how polls or approval change — the world model computes that. You only read what the message is about and which position it takes.
 
-Response Structure:
+Response structure:
 You must return a valid JSON object strictly following this schema:
 
 {
@@ -108,23 +109,24 @@ You must return a valid JSON object strictly following this schema:
     "weaknesses": "Where are the vulnerabilities...",
     "recommendation": "Action recommendation..."
   },
-  "impacts": {
-    "publicApproval": number, // Change in public approval (-10 to +10)
-    "factionImpacts": {
-      "jusos": number,
-      "seeheimer": number,
-      "parlamentarische_linke": number
-    },
-    "pollImpacts": {
-      "SPD": number
-    }
+  "interpretation": {
+    "issue": "one issue id from the list below",
+    "stance": number between 0 and 1, // position on the issue's scale (0 = first pole, 1 = second pole)
+    "frame": "profile" | "promise" | "achievement" | "conflict" | "unity" | "accountability" | "listening"
   }
 }
+
+Frames: profile = sharpen own position, promise = pledge for the future, achievement = highlight a government success, conflict = dispute with the coalition partner, unity = coalition unity, accountability = disclose mistakes and record, listening = dialogue.
+
+Issues (id: scale from 0 to 1):
+{{ISSUES}}
 
 IMPORTANT: Reply ONLY with the JSON object. No Markdown, no explanatory text before or after.`,
 };
 
+const ISSUE_SCALE = ISSUES.map(issue => `- ${issue.id}: ${issue.label} (0 = ${issue.lowPole}, 1 = ${issue.highPole})`).join('\n');
+
 export const getPersona = (type: string, locale: string = 'en'): string => {
   const personas = locale === 'de' ? PERSONAS_DE : PERSONAS_EN;
-  return personas[type] || personas['analyst'];
+  return (personas[type] || personas['analyst']).replace('{{ISSUES}}', ISSUE_SCALE);
 };

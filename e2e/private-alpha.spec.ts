@@ -4,6 +4,9 @@ import { DILEMMAS_BY_ID } from '../lib/game-data/campaign-events';
 import { getAvailableCards } from '../lib/game-engine/action-availability';
 import type { ActionDeckId } from '../lib/game-data/action-cards';
 
+// A fixed seed makes the world (shocks, initiatives) reproducible in every run.
+const SEED = 42;
+
 // Read the browser's actual saved game; never seed state or bypass the UI flow.
 async function savedGame(page: Page): Promise<GameState> {
   return page.evaluate(() => {
@@ -16,7 +19,7 @@ async function savedGame(page: Page): Promise<GameState> {
 }
 
 async function prepareNegotiations(page: Page) {
-  await page.goto('/de');
+  await page.goto(`/de?seed=${SEED}`);
   await page.getByRole('button', { name: 'SIMULATION STARTEN', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Das Wahlergebnis liegt vor.' })).toBeVisible();
   await page.getByRole('button', { name: 'Koalitionsoptionen prüfen' }).click();
@@ -89,24 +92,30 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(new Set(government.cabinet.map(member => member.politicianId)).size).toBe(7);
   expect(government.cabinet.find(member => member.ministry === 'Finanzen')?.politicianId).toBe('spd-klingbeil');
 
-  await test.step('Play a card and see its political effects', async () => {
+  expect(government.world?.meta.seed).toBe(SEED);
+  expect(government.world?.meta.round).toBe(2);
+
+  await test.step('Play a card: it changes a rule, the world computes the consequences', async () => {
     await page.getByRole('button', { name: /Regierungsgeschäfte/ }).click();
-    await page.getByRole('button', { name: /Mindestlohn-Paket einbringen/ }).click();
+    const card = page.getByRole('region', { name: 'Kartenhand' }).getByRole('button', { name: /Mindestlohn-Paket einbringen/ });
+    await expect(card).toContainText('Beraterprognose');
+    await card.click();
     await expect(page.getByRole('heading', { name: 'SPD legt Mindestlohn-Paket vor' })).toBeVisible();
     await expect(page.getByRole('complementary')).toContainText('April 2025');
-    await expect(page.getByRole('complementary')).toContainText('19.8%');
     await expect(page.getByRole('button', { name: /Mindestlohn-Paket einbringen/ })).toHaveCount(0);
     const afterAction = await savedGame(page);
     expect(afterAction.round.number).toBe(3);
-    expect(afterAction.publicApproval).toBe(government.publicApproval + 1);
-    expect(afterAction.memberApproval).toBe(government.memberApproval + 2);
-    expect(afterAction.coalition?.stability).toBe(government.coalition!.stability - 3);
-    expect(afterAction.polls.SPD).toBeCloseTo(government.polls.SPD + 0.8);
+    expect(afterAction.world!.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(13.82);
+    expect(afterAction.world!.variables['policy.labour']).toBeGreaterThan(government.world!.variables['policy.labour']);
     expect(afterAction.discardedActionIds).toEqual(['gov-minimum-wage']);
-    expect(afterAction.events).toHaveLength(2);
-    expect(afterAction.events[0]).toMatchObject({ sourceActionId: 'gov-minimum-wage', round: 2 });
+    const played = afterAction.events.find(event => event.sourceActionId === 'gov-minimum-wage');
+    expect(played).toMatchObject({ round: 2 });
+    expect(played?.facts?.join(' ')).toContain('Mindestlohn');
     expect(afterAction.pollHistory).toHaveLength(3);
     expect(afterAction.pollHistory[2].results).toEqual(afterAction.polls);
+    expect(afterAction.publicApproval).toBe(Math.round(afterAction.world!.variables['gov.approval']));
+    await expect(page.getByRole('region', { name: 'Warum hat sich das verändert?' })).toContainText('Runde 3');
+    await expect(page.getByRole('region', { name: 'Lagebild' })).toContainText('Drängendste Themen');
     await page.getByRole('button', { name: /Regierungsgeschäfte/ }).click();
     await expect(page.getByRole('button', { name: /Infrastruktur-Kompromiss schließen/ })).toBeVisible();
   });
@@ -216,34 +225,30 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect((await savedGame(page)).campaign.pendingDilemma).toEqual(state.campaign.pendingDilemma);
   await page.screenshot({ path: testInfo.outputPath('dilemma.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Anstehende Folgen' })).toContainText('Mitgliederforen zeigen Wirkung');
+  await expect(page.getByRole('region', { name: 'In Umsetzung' })).toContainText('Startchancen- und Bildungsprogramm');
   const chosen = await savedGame(page);
+  expect(chosen.world!.actors.jusos.memory.at(-1)).toMatchObject({ kind: 'consultation', from: 'SPD' });
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Anstehende Folgen' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'In Umsetzung' })).toBeVisible();
   expect((await savedGame(page)).campaign).toEqual(chosen.campaign);
+  expect((await savedGame(page)).world).toEqual(chosen.world);
 
   const labels: Record<ActionDeckId, string> = { government: 'Regierungsgeschäfte', party: 'Parteiinternes', media: 'Medien & Öffentlichkeit', economy: 'Wirtschaftspolitik' };
-  // Drive every remaining month through real controls; choose a viable strategy
-  // from the visible/saved game, without injecting state or calling the store.
+  // A cooperative strategy, chosen from the visible/saved game through real controls only.
+  const prefer = ['agreement', 'build', 'retraining', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'];
   for (let turns = 0; turns < 60; turns++) {
     state = await savedGame(page);
     if (state.campaign.result) break;
     const pending = state.campaign.pendingDilemma;
     if (pending) {
       const options = DILEMMAS_BY_ID[pending.dilemmaId].choices;
-      const score = (choice: typeof options[number]) => choice.effects.reduce((total, effect) => {
-        const weight = effect.type === 'adjust_member_approval' ? 100 / state.memberApproval
-          : effect.type === 'adjust_coalition_stability' ? 100 / state.coalition!.stability
-          : effect.type === 'adjust_public_approval' ? 30 / Math.max(1, state.publicApproval) : 1;
-        return total + effect.delta * weight;
-      }, 0);
-      const choice = [...options].sort((a, b) => score(b) - score(a))[0];
+      const choice = options.find(option => prefer.includes(option.id)) ?? options[0];
       await page.getByRole('button', { name: `Wählen: ${choice.title}`, exact: true }).click();
       state = await savedGame(page);
     }
     const decks: ActionDeckId[] = state.memberApproval < 45 ? ['party', 'government', 'economy', 'media']
       : state.coalition!.stability < 45 ? ['economy', 'party', 'government', 'media']
-      : ['media', 'government', 'party', 'economy'];
+      : ['economy', 'government', 'media', 'party'];
     const next = decks.map(deck => ({ deck, card: getAvailableCards(state, deck)[0] })).find(entry => entry.card?.execution.kind === 'immediate');
     if (next?.card) {
       await page.getByRole('button', { name: new RegExp(labels[next.deck]) }).click();
@@ -255,9 +260,10 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   const ended = await savedGame(page);
   expect(ended.round).toEqual({ number: 56, month: 9, year: 2029 });
   expect(ended.campaign.result?.reason).toBe('election');
-  expect(ended.campaign.decisions.length).toBeGreaterThan(15);
-  expect(ended.events.filter(event => event.title === 'Mitgliederforen zeigen Wirkung')).toHaveLength(1);
+  expect(ended.campaign.decisions.length).toBeGreaterThan(12);
+  expect(ended.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Veränderte Regeln' })).toContainText('Startchancen- und Bildungsprogramm');
   await expect(page.getByRole('button', { name: 'Nächste Runde' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();

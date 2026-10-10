@@ -1,25 +1,27 @@
-import type { GameEffect, RoundInfo } from './game-state';
+import type { RoundInfo } from './game-state';
 import type { Party } from './enums';
-
-export interface DelayedConsequence {
-  afterRounds: number;
-  title: string;
-  description: string;
-  effects: GameEffect[];
-}
+import type { ActorAct } from './world';
 
 export interface DilemmaChoice {
   id: string;
   title: string;
   description: string;
-  effects: GameEffect[];
-  delayed?: DelayedConsequence;
+  /** Facts the choice creates; consequences are computed by the world. */
+  acts: ActorAct[];
 }
+
+/** When a situation arises — from the calendar, the state of the world, or another actor. */
+export type DilemmaTrigger =
+  | { kind: 'calendar'; round: number }
+  | { kind: 'issue'; issue: string }
+  | { kind: 'metric_below'; metric: 'stability' | 'members'; threshold: number; cooldown: number }
+  | { kind: 'initiative'; actor: Party; item: string };
 
 export interface CampaignDilemma {
   id: string;
   title: string;
   description: string;
+  trigger: DilemmaTrigger;
   choices: DilemmaChoice[];
 }
 
@@ -38,14 +40,6 @@ export interface CampaignDecision {
   choiceTitle: string;
 }
 
-export interface ScheduledConsequence {
-  id: string;
-  dueRound: number;
-  title: string;
-  description: string;
-  effects: GameEffect[];
-}
-
 export interface CampaignResult {
   reason: 'election' | 'coalition_collapse' | 'party_revolt';
   won: boolean;
@@ -56,6 +50,5 @@ export interface CampaignResult {
 export interface CampaignState {
   pendingDilemma: PendingDilemma | null;
   decisions: CampaignDecision[];
-  scheduledConsequences: ScheduledConsequence[];
   result: CampaignResult | null;
 }

@@ -17,9 +17,12 @@ describe('getPersona', () => {
         expect(analystPrompt).toContain('strengths');
         expect(analystPrompt).toContain('weaknesses');
         expect(analystPrompt).toContain('recommendation');
-        expect(analystPrompt).toContain('publicApproval');
-        expect(analystPrompt).toContain('factionImpacts');
-        expect(analystPrompt).toContain('pollImpacts');
+        expect(analystPrompt).toContain('interpretation');
+        expect(analystPrompt).toContain('housing: Wohnen & Mieten');
+        // The model interprets; it never sets metrics (vision 11.2, shortcut 2).
+        expect(analystPrompt).not.toContain('publicApproval');
+        expect(analystPrompt).not.toContain('pollImpacts');
+        expect(analystPrompt).not.toContain('{{ISSUES}}');
     });
 
     it('should contain format instructions in analyst persona (English)', () => {

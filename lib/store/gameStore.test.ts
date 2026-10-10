@@ -3,6 +3,7 @@ import { migratePersistedState, useGameStore } from './gameStore';
 import { createInitialState } from '../game-engine/GameState';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import type { CoalitionAgreement, CoalitionState } from '@/lib/types/game-state';
+import { governmentState } from '../game-engine/test-helpers';
 
 // Mock persist middleware to behave like a simple store
 vi.mock('zustand/middleware', () => ({
@@ -56,6 +57,9 @@ describe('GameStore', () => {
         expect(useGameStore.getState().state.coalition).toEqual(coalition);
         expect(useGameStore.getState().state.agreement).toEqual(agreement);
         expect(useGameStore.getState().state.cabinet).toEqual(cabinet);
+        const world = useGameStore.getState().state.world!;
+        expect(world.meta.partner).toBe('CDU');
+        expect(world.variables['coalition.stability']).toBeCloseTo(70, 6);
     });
 
     it('should set hand', () => {
@@ -108,17 +112,26 @@ describe('GameStore', () => {
     });
 
     it('should resolve a card and advance the round atomically', () => {
+        useGameStore.setState({ state: governmentState(2) });
         const action = ACTION_DECKS.government[0];
         useGameStore.getState().setHand([action]);
 
         useGameStore.getState().playAction(action);
 
         const state = useGameStore.getState().state;
-        expect(state.round.number).toBe(2);
-        expect(state.publicApproval).toBe(42);
+        expect(state.round.number).toBe(3);
+        expect(state.world!.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(13.82);
         expect(state.hand).toHaveLength(0);
-        expect(state.events[0].sourceActionId).toBe(action.id);
+        expect(state.events.find(event => event.sourceActionId === action.id)).toBeDefined();
         expect(state.actionPlayed).toBe(false);
+    });
+
+    it('should let the player change a contested assumption of the world', () => {
+        useGameStore.setState({ state: governmentState(2) });
+        useGameStore.getState().setAssumption('rent_control_supply', 'strong');
+        expect(useGameStore.getState().state.world!.assumptions.rent_control_supply.current).toBe('strong');
+        useGameStore.getState().setAssumption('rent_control_supply', 'not-an-option');
+        expect(useGameStore.getState().state.world!.assumptions.rent_control_supply.current).toBe('strong');
     });
 
     it('draws only available cards and enforces the hand limit', () => {
@@ -136,13 +149,15 @@ describe('GameStore', () => {
         expect(useGameStore.getState().state.hand).toHaveLength(5);
     });
 
-    it('will not accept forged card effects or spend a month for a rejected action', () => {
+    it('will not accept forged card acts or spend a month for a rejected action', () => {
+        useGameStore.setState({ state: governmentState(2) });
         const action = ACTION_DECKS.party[0];
         const store = useGameStore.getState();
         store.drawCard('party');
         store.playAction({ ...action, execution: ACTION_DECKS.media[0].execution });
-        expect(useGameStore.getState().state.memberApproval).toBe(70);
         const after = useGameStore.getState().state;
+        expect(after.round.number).toBe(3);
+        expect(after.events.find(event => event.sourceActionId === action.id)?.title).toBe('Parteitag fordert sichtbares SPD-Profil');
         store.playAction(action);
         expect(useGameStore.getState().state).toBe(after);
     });

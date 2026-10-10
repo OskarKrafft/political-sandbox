@@ -3,11 +3,14 @@
 import { cn } from '@/lib/utils';
 import type { ActionCard as ActionCardType } from '@/lib/types/game-state';
 import { FileText, Radio, Users, Coins } from 'lucide-react';
+import { ForecastChips } from './ForecastChips';
 
 interface ActionCardProps {
   action: ActionCardType;
   onClick?: () => void;
   disabledReason?: string | null;
+  /** Adviser forecast computed by the world model, e.g. "Zustimmung +0,8". */
+  estimate?: string[];
   className?: string;
 }
 
@@ -18,7 +21,7 @@ const categoryConfig: Record<string, { icon: React.ElementType; color: string; b
   economic: { icon: Coins, color: 'text-info', bgColor: 'bg-info/10' },
 };
 
-export const ActionCard = ({ action, onClick, className, disabledReason }: ActionCardProps) => {
+export const ActionCard = ({ action, onClick, className, disabledReason, estimate }: ActionCardProps) => {
   const config = categoryConfig[action.category] || categoryConfig.legislative;
   const Icon = config.icon;
 
@@ -51,18 +54,19 @@ export const ActionCard = ({ action, onClick, className, disabledReason }: Actio
       </p>
       {disabledReason && <p className="text-xs text-warning mt-2">{disabledReason}</p>}
 
-      {/* Player-facing effect preview */}
+      {/* What the card does (facts), not what it achieves */}
       {action.preview.length > 0 && (
         <div className="mt-3 pt-3 border-t border-border">
           <div className="flex items-center flex-wrap gap-2">
-            {action.preview.map((effect, i) => (
+            {action.preview.map((fact, i) => (
               <span key={i} className="text-xs bg-muted px-2 py-1 rounded-full text-muted-foreground">
-                {effect}
+                {fact}
               </span>
             ))}
           </div>
         </div>
       )}
+      {estimate && <ForecastChips items={estimate} className="mt-3" />}
     </button>
   );
 };

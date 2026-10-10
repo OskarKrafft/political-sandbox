@@ -28,7 +28,7 @@ export const Documentation: React.FC<DocumentationProps> = ({ onBack }) => {
         <div className="space-y-12">
           {/* Hero */}
           <section className="space-y-4">
-            <h2 className="font-display text-4xl text-foreground">Progressive Politics Sandbox</h2>
+            <h2 className="font-display text-4xl text-foreground">Political Sandbox</h2>
             <p className="text-lg text-muted-foreground">
               Design system and visual guidelines for the political simulation game.
             </p>

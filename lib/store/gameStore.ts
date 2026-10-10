@@ -9,10 +9,12 @@ import type {
   GameState,
 } from '../types/game-state';
 import { createInitialState } from '../game-engine/GameState';
-import { GameLoop } from '../game-engine/GameLoop';
+import { GameLoop, syncProjections } from '../game-engine/GameLoop';
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availability';
 import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/Campaign';
+import { startWorld } from '../game-engine/world/start';
+import { setAssumption } from '../game-engine/world/engine';
 
 export interface GameStore {
   state: GameState;
@@ -23,36 +25,72 @@ export interface GameStore {
     coalition: CoalitionState,
     agreement: CoalitionAgreement,
     cabinet: CabinetAssignment[],
+    seed?: number,
   ) => void;
   setHand: (hand: ActionCard[]) => void;
   drawCard: (deck: ActionDeckId, cardId?: string) => void;
   resolveDilemma: (instanceId: string, choiceId: string) => void;
   playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
+  setAssumption: (id: string, option: string) => void;
   devSkipToDashboard: () => void;
 }
 
 const gameLoop = new GameLoop();
 
+export const STORAGE_KEY = 'political-sandbox-v5';
+export const SCHEMA_VERSION = 3;
+
+/**
+ * Seed for a new world. A `?seed=` URL parameter makes a game reproducible
+ * (tests, shared scenarios); otherwise every government gets a fresh one.
+ * Randomness lives here in the UI layer, never in the engine.
+ */
+export function chooseSeed(): number {
+  if (typeof window !== 'undefined') {
+    const fromUrl = Number(new URLSearchParams(window.location.search).get('seed'));
+    if (Number.isInteger(fromUrl) && fromUrl > 0) return fromUrl;
+  }
+  return Math.floor(Math.random() * 2 ** 31);
+}
+
+/** Builds the world for a government and copies its starting projections into the state. */
+function withWorld(state: GameState, coalition: CoalitionState, agreement: CoalitionAgreement | null, seed: number): GameState {
+  const withGovernment = { ...state, coalition, agreement };
+  const synced = syncProjections({ ...withGovernment, world: startWorld(withGovernment, coalition, agreement, seed) });
+  // The world normalises polls to 100 %; keep this month's snapshot consistent with it.
+  return {
+    ...synced,
+    pollHistory: synced.pollHistory.map(snapshot => snapshot.round === synced.round.number ? { ...snapshot, results: { ...synced.polls } } : snapshot),
+  };
+}
+
 export const migratePersistedState = (persistedState: unknown) => {
   const defaults = createInitialState();
   const persisted = persistedState && typeof persistedState === 'object' && 'state' in persistedState
     && persistedState.state && typeof persistedState.state === 'object'
-    ? persistedState.state as Partial<GameState> : {};
+    ? persistedState.state as Partial<GameState> & { campaign?: Partial<GameState['campaign']> & { scheduledConsequences?: unknown } } : {};
   const round = Number.isFinite(persisted.round?.number)
     ? Math.max(1, Math.min(CAMPAIGN_END_ROUND, Math.floor(persisted.round!.number))) : 1;
   const authoredCards = Object.values(ACTION_DECKS).flat();
   const handIds = new Set(Array.isArray(persisted.hand) ? persisted.hand.map(card => card?.id) : []);
-  const migrated: GameState = {
+  const { scheduledConsequences: _dropped, ...campaign } = persisted.campaign ?? {};
+  void _dropped;
+  let migrated: GameState = {
     ...defaults, ...persisted,
     round: roundDate(round),
     polls: { ...defaults.polls, ...persisted.polls },
     factionApproval: { ...defaults.factionApproval, ...persisted.factionApproval },
     partyRelationships: { ...defaults.partyRelationships, ...persisted.partyRelationships },
     hand: authoredCards.filter(card => handIds.has(card.id)).slice(0, HAND_LIMIT),
-    events: Array.isArray(persisted.events) ? persisted.events : [],
+    events: Array.isArray(persisted.events) ? persisted.events.map(({ effects: _effects, ...event }: GameState['events'][number] & { effects?: unknown }) => { void _effects; return event; }) : [],
     discardedActionIds: Array.isArray(persisted.discardedActionIds) ? [...new Set(persisted.discardedActionIds)] : [],
-    campaign: { ...defaults.campaign, ...persisted.campaign },
+    campaign: { ...defaults.campaign, ...campaign },
+    world: persisted.world ?? null,
   };
+  // Saves from before the causal core get a world calibrated to their current standing.
+  if (!migrated.world && migrated.coalition && !migrated.campaign.result) {
+    migrated = withWorld(migrated, migrated.coalition, migrated.agreement, chooseSeed());
+  }
   return { state: concludeCampaign(migrated) };
 };
 
@@ -68,26 +106,19 @@ export const useGameStore = create<GameStore>()(
         },
       })),
 
-      advanceRound: () => set((store) => {
-        return {
-          state: gameLoop.advanceRound(store.state),
-        };
-      }),
+      advanceRound: () => set((store) => ({
+        state: gameLoop.advanceRound(store.state),
+      })),
 
       resetGame: () => {
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('political-sandbox-v5');
+          localStorage.removeItem(STORAGE_KEY);
         }
         return set({ state: createInitialState() });
       },
 
-      formGovernment: (coalition, agreement, cabinet) => set((store) => store.state.campaign.result ? {} : ({
-        state: {
-          ...store.state,
-          coalition,
-          agreement,
-          cabinet,
-        },
+      formGovernment: (coalition, agreement, cabinet, seed) => set((store) => store.state.campaign.result ? {} : ({
+        state: { ...withWorld(store.state, coalition, agreement, seed ?? chooseSeed()), cabinet },
       })),
 
       setHand: (hand) => set((store) => store.state.campaign.result ? {} : ({
@@ -116,27 +147,26 @@ export const useGameStore = create<GameStore>()(
         };
       }),
 
+      setAssumption: (id, option) => set((store) => store.state.world ? ({
+        state: { ...store.state, world: setAssumption(store.state.world, id, option) },
+      }) : {}),
+
       devSkipToDashboard: () => set(() => {
-        const initialState = createInitialState();
-        return {
-          state: {
-            ...initialState,
-            gameStarted: true,
-            coalition: {
-              isActive: true,
-              partners: ['SPD', 'CDU'],
-              leadingParty: 'CDU',
-              playerRole: 'vice-chancellor',
-              ministryAllocation: {},
-              stability: 80,
-            },
-          },
+        const initialState = { ...createInitialState(), gameStarted: true };
+        const coalition: CoalitionState = {
+          isActive: true,
+          partners: ['SPD', 'CDU'],
+          leadingParty: 'CDU',
+          playerRole: 'vice-chancellor',
+          ministryAllocation: {},
+          stability: 80,
         };
+        return { state: withWorld(initialState, coalition, null, chooseSeed()) };
       }),
     }),
     {
-      name: 'political-sandbox-v5',
-      version: 2,
+      name: STORAGE_KEY,
+      version: SCHEMA_VERSION,
       migrate: migratePersistedState,
     },
   ),

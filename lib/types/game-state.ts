@@ -8,6 +8,7 @@ import type { Party, Ministry, PolicyCluster, PolicyField, SPDFaction } from './
 import type { ElectionResult, PoliticianProfile } from './static-data';
 import type { NegotiationState } from './negotiation';
 import type { CampaignState } from './campaign';
+import type { ActorAct, World } from './world';
 
 // ==========================================
 // TOP-LEVEL GAME STATE
@@ -18,13 +19,16 @@ export interface GameState {
   gameStarted: boolean;
   campaign: CampaignState;
 
+  // --- The world (Level 1 causal core). Null until a government is formed. ---
+  world: World | null;
+
   // --- Time ---
   round: RoundInfo;
 
   // --- Player Agency ---
   actionPlayed: boolean;
 
-  // --- Public Standing ---
+  // --- Projections of the world, written only by the engine (see GameLoop.syncProjections) ---
   publicApproval: number;
   polls: Record<Party, number>;
   pollHistory: PollSnapshot[];
@@ -85,8 +89,8 @@ export interface MediaNarrative {
   };
   analystAssessment: {
     summary: string;
-    publicImpact: number;
-    factionImpacts: Partial<Record<SPDFaction, number>>;
+    /** How the Game Master read the message; the engine computes the consequences. */
+    interpretation?: { issue: string; stance: number; frame: string };
   };
 }
 
@@ -156,22 +160,6 @@ export interface CampaignPromise {
   fulfilled: boolean;
 }
 
-/**
- * Atomic, serializable state transition produced by an action.
- *
- * Keeping effects as a discriminated union gives the engine one place to
- * enforce bounds and makes card/module interactions inspectable in the event
- * history. New mechanics should add a new effect variant instead of mutating
- * GameState directly from a component.
- */
-export type GameEffect =
-  | { type: 'adjust_public_approval'; delta: number }
-  | { type: 'adjust_member_approval'; delta: number }
-  | { type: 'adjust_faction_approval'; faction: SPDFaction; delta: number }
-  | { type: 'adjust_party_relationship'; party: Party; delta: number }
-  | { type: 'adjust_coalition_stability'; delta: number }
-  | { type: 'adjust_poll'; party: Party; delta: number };
-
 export interface ActionEventTemplate {
   title: string;
   description: string;
@@ -179,8 +167,13 @@ export interface ActionEventTemplate {
   policyField?: PolicyField;
 }
 
+/**
+ * What a card does when played: acts of the player's party (facts such as
+ * parameter changes, messages, interactions). Consequences are computed by
+ * the world's mechanics; a card never carries metric deltas.
+ */
 export interface ActionOutcome {
-  effects: GameEffect[];
+  acts: ActorAct[];
   event: ActionEventTemplate;
   mediaNarrative?: Omit<MediaNarrative, 'id' | 'round'>;
 }
@@ -188,7 +181,7 @@ export interface ActionOutcome {
 export type ActionModuleId = 'press_release';
 
 export type ActionExecution =
-  | { kind: 'immediate'; outcome: ActionOutcome }
+  | { kind: 'immediate'; outcome: Omit<ActionOutcome, 'mediaNarrative'> }
   | { kind: 'module'; moduleId: ActionModuleId };
 
 export interface ActionCard {
@@ -197,7 +190,7 @@ export interface ActionCard {
   category: 'legislative' | 'media' | 'coalition' | 'economic';
   description: string;
   policyField?: PolicyField;
-  /** Short player-facing summaries; the engine never interprets these. */
+  /** Player-facing summary of what the card does (facts, not effects); the engine never interprets these. */
   preview: string[];
   /** Reforms can be played once; other cards return after four rounds. */
   once?: boolean;
@@ -215,7 +208,8 @@ export interface GameEvent {
   type: 'crisis' | 'opportunity' | 'neutral' | 'wildcard';
   policyField?: PolicyField;
   sourceActionId?: string;
-  effects?: GameEffect[];
+  /** What happened, as recorded by the world engine (parameter changes, messages, interactions). */
+  facts?: string[];
 }
 
 // Re-export PoliticianProfile for convenience (used in cabinet context)

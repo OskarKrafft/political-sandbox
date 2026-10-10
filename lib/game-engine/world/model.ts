@@ -1,0 +1,245 @@
+/**
+ * Pure model functions shared by mechanics, calibration, forecasts and
+ * explanations. They read state through a getter so the mechanic context can
+ * enforce declared reads.
+ */
+
+import type { Actor, MediaChannel, Narrative, NarrativeFrame, VariableDefinition, World } from '@/lib/types/world';
+import type { Party } from '@/lib/types/enums';
+import { MODEL } from './constants';
+import { clamp, decayFactor, normalise } from './math';
+
+export type Getter = (id: string) => number;
+
+/** Finds a variable's definition: exact id first, then the longest matching family ('prefix.*'). */
+const definitionCache = new WeakMap<object, Map<string, VariableDefinition | undefined>>();
+
+export function definitionFor(world: World, id: string): VariableDefinition | undefined {
+  let cache = definitionCache.get(world.variableDefinitions);
+  if (!cache) { cache = new Map(); definitionCache.set(world.variableDefinitions, cache); }
+  if (cache.has(id)) return cache.get(id);
+  const found = findDefinition(world, id);
+  cache.set(id, found);
+  return found;
+}
+
+function findDefinition(world: World, id: string): VariableDefinition | undefined {
+  const exact = world.variableDefinitions[id];
+  if (exact) return exact;
+  let best: VariableDefinition | undefined;
+  let bestLength = -1;
+  for (const [key, definition] of Object.entries(world.variableDefinitions)) {
+    if (key.endsWith('.*') && id.startsWith(key.slice(0, -1)) && key.length > bestLength) {
+      best = definition;
+      bestLength = key.length;
+    }
+  }
+  return best;
+}
+
+const issueCache = new WeakMap<object, string[]>();
+export const issueIds = (world: World): string[] => {
+  let ids = issueCache.get(world.issues);
+  if (!ids) { ids = Object.keys(world.issues); issueCache.set(world.issues, ids); }
+  return ids;
+};
+export const actorsOfKind = (world: World, kind: Actor['kind']): Actor[] =>
+  Object.values(world.actors).filter(actor => actor.kind === kind);
+export const partyIds = (world: World): Party[] => actorsOfKind(world, 'party').map(actor => actor.id as Party);
+export const wingsOf = (world: World, party: Party): Actor[] =>
+  actorsOfKind(world, 'wing').filter(actor => actor.party === party);
+
+/** Share of responsibility a party bears for an issue (0 for opposition parties). */
+export function issueResponsibility(world: World, party: Party, issue: string): number {
+  const governing = world.meta.governingParties;
+  if (!governing.includes(party)) return 0;
+  if (governing.length === 1) return 1;
+  const holder = world.meta.ministries[world.issues[issue].ministry];
+  if (holder && governing.includes(holder)) {
+    return holder === party ? MODEL.ministryResponsibility : (1 - MODEL.ministryResponsibility) / (governing.length - 1);
+  }
+  return overallResponsibility(world, party);
+}
+
+/** Share of responsibility for the government's overall record. */
+export function overallResponsibility(world: World, party: Party): number {
+  const governing = world.meta.governingParties;
+  if (!governing.includes(party)) return 0;
+  if (governing.length === 1) return 1;
+  return party === world.meta.chancellorParty ? 0.6 : 0.4 / (governing.length - 1);
+}
+
+const CHANNEL_WEIGHTS: Record<MediaChannel, Record<string, number>> = {
+  press: {},
+  tv: { oer: 1.3, bild: 1.1, social: 0.8, faz: 0.8, taz: 0.8 },
+  social: { social: 2, oer: 0.5, bild: 0.6, faz: 0.4, taz: 0.5 },
+  party: { oer: 0.7, bild: 0.7, social: 0.7, faz: 0.7, taz: 0.7 },
+};
+
+const coverage = (outlet: Actor, frame: NarrativeFrame): number =>
+  frame === 'conflict' || frame === 'crisis' ? 1 + (outlet.traits.engagement ?? 0) : 1;
+
+const channelWeight = (channel: MediaChannel, outlet: string): number => CHANNEL_WEIGHTS[channel][outlet] ?? 1;
+
+/** How an outlet covers a story, −1 (hostile) to 1 (favourable) towards its subject. */
+export function outletTone(outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame'>): number {
+  const agreement = narrative.issue && narrative.stance !== null
+    ? 1 - 2 * Math.abs((outlet.preferences.ideal[narrative.issue] ?? 0.5) - narrative.stance)
+    : 0;
+  const engagement = outlet.traits.engagement ?? 0;
+  switch (narrative.frame) {
+    case 'profile':
+    case 'mobilisation': return clamp(agreement, -1, 1);
+    case 'promise': return clamp(agreement - 0.3 * (outlet.traits.skepticism ?? 0), -1, 1);
+    case 'achievement': return clamp(0.8 * agreement + 0.2, -1, 1);
+    case 'conflict': return clamp(-0.3 - 0.2 * engagement + 0.3 * agreement, -1, 1);
+    case 'unity': return clamp(0.15 + 0.1 * (1 - engagement), -1, 1);
+    case 'accountability': return clamp(outlet.traits.candour ?? 0, -1, 1);
+    case 'listening': return clamp(0.1 + 0.1 * agreement, -1, 1);
+    case 'crisis': return -0.6;
+  }
+}
+
+export interface Exposure {
+  /** Media attention per issue reaching this segment. */
+  issues: Record<string, number>;
+  /** Experienced tone per subject ('government' or party id). */
+  tone: Record<string, number>;
+  /** Experienced tone per subject and issue (for competence). */
+  issueTone: Record<string, number>;
+}
+
+export function segmentExposure(world: World, segment: Actor): Exposure {
+  const exposure: Exposure = { issues: {}, tone: {}, issueTone: {} };
+  const diet = segment.mediaDiet ?? {};
+  for (const narrative of world.narratives) {
+    let reach = 0;
+    let tone = 0;
+    for (const [outletId, share] of Object.entries(diet)) {
+      const outlet = world.actors[outletId];
+      if (!outlet) continue;
+      const weight = share * channelWeight(narrative.channel, outletId) * coverage(outlet, narrative.frame);
+      reach += weight;
+      tone += weight * (narrative.tones[outletId] ?? 0);
+    }
+    if (narrative.issue) exposure.issues[narrative.issue] = (exposure.issues[narrative.issue] ?? 0) + narrative.intensity * reach;
+    exposure.tone[narrative.subject] = (exposure.tone[narrative.subject] ?? 0) + narrative.intensity * tone;
+    if (narrative.issue) {
+      const key = `${narrative.subject}:${narrative.issue}`;
+      exposure.issueTone[key] = (exposure.issueTone[key] ?? 0) + narrative.intensity * tone;
+    }
+  }
+  return exposure;
+}
+
+/** Salience weights of a segment (sum to 1): base interest × problem pressure × media attention. */
+export function segmentSalience(world: World, get: Getter, segment: Actor, exposure: Exposure): Record<string, number> {
+  const issues = issueIds(world);
+  const raw: Record<string, number> = {};
+  for (const issue of issues) {
+    raw[issue] = (segment.preferences.salience[issue] ?? 0)
+      * (MODEL.salienceProblemBase + get(`problem.${issue}`))
+      * (1 + MODEL.salienceMediaBoost * (exposure.issues[issue] ?? 0));
+  }
+  return normalise(raw, issues);
+}
+
+/**
+ * Declared stance of a party: its platform pulled towards what it has
+ * recently said. For governing parties the pull weakens with the distance
+ * between message and government record (credibility gap).
+ */
+export function declaredStance(world: World, get: Getter, party: Party, issue: string): number {
+  const platform = world.actors[party].preferences.ideal[issue];
+  const profile = get(`profile.${party}.${issue}`);
+  let strength = get(`profileStrength.${party}.${issue}`);
+  if (world.meta.governingParties.includes(party)) {
+    const gap = Math.abs(profile - get(`policy.${issue}`));
+    strength *= Math.max(MODEL.minimumCredibility, 1 - MODEL.credibilityGap * gap);
+  }
+  return platform + strength * (profile - platform);
+}
+
+/** Perceived stance: declared stance blended with the government record the party is responsible for. */
+export function perceivedStance(world: World, get: Getter, party: Party, issue: string): number {
+  const accountability = MODEL.accountability * issueResponsibility(world, party, issue);
+  return clamp((1 - accountability) * declaredStance(world, get, party, issue) + accountability * get(`policy.${issue}`));
+}
+
+/** Governing-party tone a segment experiences about the government as a whole. */
+export function governmentTone(world: World, exposure: Exposure): number {
+  const parties = world.meta.governingParties;
+  return (exposure.tone.government ?? 0) + 0.5 * parties.reduce((sum, party) => sum + (exposure.tone[party] ?? 0), 0);
+}
+
+export const memoryWeight = (age: number): number => Math.pow(decayFactor(MODEL.memoryHalfLife), Math.max(0, age));
+
+export interface OpinionParams {
+  months: number;
+  costOfRuling: number;
+  retrospective: number;
+}
+
+/** Logit components of a segment's approval of the government (without the calibration constant). */
+export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number): Record<string, number> {
+  const groups: Record<string, number> = {};
+  for (const issue of issueIds(world)) {
+    const ideal = segment.preferences.ideal[issue];
+    const base = get(`reference.policy.${issue}`);
+    groups[`pos:${issue}`] = MODEL.approvalPositionWeight * salience[issue] * ((ideal - base) ** 2 - (ideal - get(`policy.${issue}`)) ** 2);
+    groups[`prob:${issue}`] = MODEL.approvalProblemWeight * salience[issue] * (get(`reference.problem.${issue}`) - get(`problem.${issue}`));
+  }
+  groups.media = MODEL.approvalMediaWeight * governmentTone(world, exposure);
+  groups.attrition = -MODEL.approvalAttrition * months;
+  return groups;
+}
+
+/** A party as voters see it this month; computed once and shared across segments. */
+export interface PartyView {
+  stance: Record<string, number>;
+  competence: Record<string, number>;
+  mobilisation: number;
+  governing: boolean;
+  responsibility: number;
+}
+
+export function partyView(world: World, get: Getter, party: Party): PartyView {
+  const stance: Record<string, number> = {};
+  const competence: Record<string, number> = {};
+  for (const issue of issueIds(world)) {
+    stance[issue] = get(`stance.${party}.${issue}`);
+    competence[issue] = get(`competence.${party}.${issue}`);
+  }
+  return {
+    stance, competence, mobilisation: get(`mobilisation.${party}`),
+    governing: world.meta.governingParties.includes(party), responsibility: overallResponsibility(world, party),
+  };
+}
+
+const keyCache = new Map<string, string>();
+const groupKey = (prefix: string, issue: string): string => {
+  const id = `${prefix}\u0000${issue}`;
+  let key = keyCache.get(id);
+  if (!key) { key = `${prefix}:${issue}`; keyCache.set(id, key); }
+  return key;
+};
+
+/** Utility components of a party for a segment (without affinity and calibration intercept). */
+export function partyUtilityGroups(
+  world: World, get: Getter, segment: Actor, party: Party, salience: Record<string, number>,
+  exposure: Exposure, segmentApproval: number, params: OpinionParams, view: PartyView = partyView(world, get, party),
+): Record<string, number> {
+  const groups: Record<string, number> = {};
+  for (const issue of issueIds(world)) {
+    const ideal = segment.preferences.ideal[issue];
+    groups[groupKey('prox', issue)] = -MODEL.proximityWeight * salience[issue] * (ideal - view.stance[issue]) ** 2;
+    groups[groupKey('comp', issue)] = MODEL.competenceWeight * salience[issue] * (view.competence[issue] - 0.5);
+  }
+  groups.retro = view.governing ? params.retrospective * view.responsibility * (segmentApproval - get(`reference.approval.${segment.id}`)) : 0;
+  groups.ruling = view.governing ? -params.costOfRuling * params.months : 0;
+  groups.media = MODEL.partyMediaWeight * (exposure.tone[party] ?? 0);
+  groups.mobil = MODEL.mobilisationWeight * view.mobilisation * Math.max(0, segment.affinity?.[party] ?? 0);
+  return groups;
+}
+
+export const sumValues = (record: Record<string, number>): number => Object.values(record).reduce((sum, value) => sum + value, 0);

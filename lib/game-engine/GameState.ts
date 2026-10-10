@@ -31,9 +31,9 @@ export function createInitialState(): GameState {
     campaign: {
       pendingDilemma: null,
       decisions: [],
-      scheduledConsequences: [],
       result: null,
     },
+    world: null,
 
     round: {
       number: 1,

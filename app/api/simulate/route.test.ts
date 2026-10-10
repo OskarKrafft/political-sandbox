@@ -70,11 +70,7 @@ describe('POST /api/simulate', () => {
                 weaknesses: 'Test weaknesses',
                 recommendation: 'Test recommendation'
             },
-            gameState: {
-                publicSentiment: 5,
-                partyCohesion: 3,
-                budgetImpact: 100
-            }
+            interpretation: { issue: 'housing', stance: 0.8, frame: 'promise' }
         };
 
         mockCreate.mockImplementation(async (params) => {
@@ -106,22 +102,15 @@ describe('POST /api/simulate', () => {
         expect(data.bild.headline).toBe('Media Response');
         expect(data.bild.text).toBe('# Media Response');
         expect(data.analyst.summary).toBe('Test summary');
-        expect(data.impacts.publicApproval).toBe(5);
+        expect(data.interpretation).toEqual({ issue: 'housing', stance: 0.8, frame: 'promise' });
+        expect(data).not.toHaveProperty('impacts');
     });
 
-    it('should clamp canonical AI impacts and discard unknown metric keys', async () => {
+    it('validates the interpretation and never passes on metric deltas from the model', async () => {
         const analystResponse = {
-            analysis: {
-                summary: 'Test summary',
-                strengths: 'Test strengths',
-                weaknesses: 'Test weaknesses',
-                recommendation: 'Test recommendation'
-            },
-            impacts: {
-                publicApproval: 99,
-                factionImpacts: { jusos: -99, unknownFaction: 4 },
-                pollImpacts: { SPD: 12, UNKNOWN: 3 }
-            }
+            analysis: { summary: 'Test summary', strengths: '', weaknesses: '', recommendation: '' },
+            interpretation: { issue: 'not_an_issue', stance: 7, frame: 'revolution' },
+            impacts: { publicApproval: 99, pollImpacts: { SPD: 12 } },
         };
 
         mockCreate.mockImplementation(async (params) => ({
@@ -140,11 +129,8 @@ describe('POST /api/simulate', () => {
         }));
         const data = await response.json();
 
-        expect(data.impacts).toEqual({
-            publicApproval: 10,
-            factionImpacts: { jusos: -10 },
-            pollImpacts: { SPD: 5 }
-        });
+        expect(data.interpretation).toEqual({ issue: 'democracy_society', stance: 1, frame: 'profile' });
+        expect(data).not.toHaveProperty('impacts');
     });
 
     it('should handle analyst JSON parse error', async () => {
