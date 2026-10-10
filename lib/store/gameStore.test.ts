@@ -75,13 +75,13 @@ describe('GameStore', () => {
         useGameStore.setState({
             state: {
                 ...createInitialState(),
-                round: { number: 55, month: 9, year: 2029 },
+                round: { number: 56, month: 9, year: 2029 },
             },
         });
 
         useGameStore.getState().advanceRound();
 
-        expect(useGameStore.getState().state.round.number).toBe(55);
+        expect(useGameStore.getState().state.round.number).toBe(56);
     });
 
     it('should add new canonical defaults to an older persisted state', () => {
@@ -119,5 +119,31 @@ describe('GameStore', () => {
         expect(state.hand).toHaveLength(0);
         expect(state.events[0].sourceActionId).toBe(action.id);
         expect(state.actionPlayed).toBe(false);
+    });
+
+    it('draws only available cards and enforces the hand limit', () => {
+        const store = useGameStore.getState();
+        store.drawCard('media');
+        store.drawCard('media', ACTION_DECKS.media[0].id);
+        expect(useGameStore.getState().state.hand).toHaveLength(1);
+        store.drawCard('government', 'reform-fair-tax');
+        expect(useGameStore.getState().state.hand).toHaveLength(1);
+        store.drawCard('media');
+        store.drawCard('media');
+        store.drawCard('party');
+        store.drawCard('party');
+        store.drawCard('economy');
+        expect(useGameStore.getState().state.hand).toHaveLength(5);
+    });
+
+    it('will not accept forged card effects or spend a month for a rejected action', () => {
+        const action = ACTION_DECKS.party[0];
+        const store = useGameStore.getState();
+        store.drawCard('party');
+        store.playAction({ ...action, execution: ACTION_DECKS.media[0].execution });
+        expect(useGameStore.getState().state.memberApproval).toBe(70);
+        const after = useGameStore.getState().state;
+        store.playAction(action);
+        expect(useGameStore.getState().state).toBe(after);
     });
 });

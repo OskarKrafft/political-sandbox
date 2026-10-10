@@ -1,4 +1,5 @@
 import type { ActionCard } from '@/lib/types/game-state';
+import { REFORM_CARDS } from './reforms';
 
 export type ActionDeckId = 'government' | 'party' | 'media' | 'economy';
 
@@ -64,6 +65,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
         },
       },
     },
+    ...REFORM_CARDS,
   ],
   party: [
     {

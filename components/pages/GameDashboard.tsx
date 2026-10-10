@@ -8,8 +8,11 @@ import { HandPanel } from '@/components/game/HandPanel';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
-import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import type { ActionDeckId } from '@/lib/game-data/action-cards';
+import { CAMPAIGN_END_ROUND, campaignPhase } from '@/lib/game-engine/Campaign';
+import { getAvailableCards, getCardBlockReason, HAND_LIMIT } from '@/lib/game-engine/action-availability';
+import { CampaignPanel } from '@/components/game/CampaignPanel';
+import { CampaignSummary } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
 import { RotateCcw } from 'lucide-react';
 import type {
@@ -30,9 +33,8 @@ export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const tDecks = useTranslations('ActionDecks');
   const format = useFormatter();
-  const { state, resetGame, setHand, playAction, advanceRound } = useGameStore();
+  const { state, resetGame, drawCard, playAction, advanceRound, resolveDilemma } = useGameStore();
   const handCards = state.hand || [];
-  const discardedActionIds = state.discardedActionIds || [];
   const [showPolls, setShowPolls] = useState(false);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
 
@@ -55,9 +57,9 @@ export const GameDashboard = () => {
   // Transform engine GameState to DashboardViewModel
   const gameState: DashboardViewModel = {
     currentRound: state.round.number,
-    maxRounds: 55,
+    maxRounds: CAMPAIGN_END_ROUND,
     formattedDate: format.dateTime(currentDate, { month: 'long', year: 'numeric' }),
-    phase: state.coalition ? 'governance' as const : 'coalition' as const,
+    phase: campaignPhase(state),
     publicApproval: state.publicApproval,
     latestPolls,
     factionApproval: state.factionApproval,
@@ -65,22 +67,15 @@ export const GameDashboard = () => {
     coalitionStability: state.coalition?.stability ?? null,
     partnerTrust: null,
     hand: state.hand || [],
-    recentEvents: (state.events || []).slice(-5),
+    recentEvents: (state.events || []).slice(-5).reverse(),
   };
 
   const handleDrawCard = (deckType: ActionDeckId) => {
-    const nextCard = ACTION_DECKS[deckType].find(
-      (candidate) => (
-        !handCards.some((card) => card.id === candidate.id)
-        && !discardedActionIds.includes(candidate.id)
-      ),
-    );
-    if (nextCard) {
-      setHand([...handCards, nextCard]);
-    }
+    drawCard(deckType);
   };
 
   const handlePlayCard = (action: ActionCardType) => {
+    if (getCardBlockReason(state, action)) return;
     if (action.execution.kind === 'module' && action.execution.moduleId === 'press_release') {
       setActiveModuleCard(action);
       return;
@@ -152,6 +147,8 @@ export const GameDashboard = () => {
     setActiveModuleCard(null);
   };
 
+  if (state.campaign.result) return <CampaignSummary state={state} onRestart={resetGame} />;
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Top bar with party accent */}
@@ -183,7 +180,7 @@ export const GameDashboard = () => {
       </header>
 
       {/* News ticker */}
-      <NewsTicker />
+      <NewsTicker headlines={state.events.length ? state.events.slice(-5).reverse().map(event => event.title) : ['Neue Regierung vereidigt · Ihr Koalitionsvertrag bestimmt die verfügbaren Reformen.']} />
 
       {/* Main content */}
       <main className="flex-1 w-full px-6 py-6">
@@ -202,10 +199,11 @@ export const GameDashboard = () => {
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-display text-2xl font-semibold">
                   {/* Dynamic Phase Title - could be from state or i18n */}
-                  {gameState.phase === 'coalition' ? 'Koalitionsbildung' : 'Die ersten 100 Tage'}
+                  {gameState.phase === 'campaign' ? 'Wahlkampf um die nächste Legislatur' : state.round.number <= 4 ? 'Die ersten 100 Tage' : state.round.number < 24 ? 'Regieren und Vertrauen gewinnen' : 'Ihre Reformbilanz wächst'}
                 </h2>
                 <Button
                   onClick={advanceRound}
+                  disabled={!!state.campaign.pendingDilemma}
                   variant="outline"
                   size="sm"
                   className="gap-2 hover:bg-primary hover:text-primary-foreground transition-all"
@@ -214,9 +212,11 @@ export const GameDashboard = () => {
                 </Button>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                {t('narrative_text')}
+                {state.campaign.pendingDilemma ? 'Eine politische Entscheidung wartet auf Sie. Wählen Sie einen Kurs, bevor Sie diesen Monat eine Karte spielen oder verstreichen lassen.' : gameState.phase === 'campaign' ? 'Die Wahl rückt näher. Verbinden Sie ein glaubwürdiges SPD-Profil mit dem Rückhalt Ihrer Partei und einer handlungsfähigen Koalition.' : 'Ihre Regierung ist im Amt. Setzen Sie den Koalitionsvertrag um, halten Sie die Partei zusammen und reagieren Sie auf politische Konflikte. Jede Karte verbraucht einen Monat.'}
               </p>
             </section>
+
+            <CampaignPanel state={state} onChoose={resolveDilemma} onDrawReform={(id) => drawCard('government', id)} />
 
             {/* Decks - Draw cards */}
             <section>
@@ -224,6 +224,7 @@ export const GameDashboard = () => {
                 <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   {t('decks')}
                 </h3>
+                <span className="text-xs text-muted-foreground ml-auto">{handCards.length}/{HAND_LIMIT} Karten auf der Hand</span>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {(Object.entries(deckConfig) as [keyof typeof deckConfig, typeof deckConfig[keyof typeof deckConfig]][]).map(([key, config]) => (
@@ -233,11 +234,12 @@ export const GameDashboard = () => {
                     description={tDecks(`${key}.description`)}
                     icon={config.icon}
                     color={config.color}
-                    cardsCount={ACTION_DECKS[key as ActionDeckId]?.length || 0}
+                    cardsCount={getAvailableCards(state, key as ActionDeckId).length}
                     onClick={() => handleDrawCard(key as ActionDeckId)}
                   />
                 ))}
               </div>
+              <p className="text-xs text-muted-foreground mt-3">{state.campaign.pendingDilemma ? 'Zuerst die politische Entscheidung treffen.' : handCards.length >= HAND_LIMIT ? 'Ihre Hand ist voll. Spielen Sie eine Karte, um Platz zu schaffen.' : 'Die Zahl zeigt die aktuell verfügbaren Karten. Gespielte Standardkarten kehren nach vier Runden zurück.'}</p>
             </section>
 
             {/* Hand - Your cards */}
@@ -245,6 +247,7 @@ export const GameDashboard = () => {
               <HandPanel
                 actions={handCards}
                 onPlayCard={handlePlayCard}
+                cardBlockReason={(card) => getCardBlockReason(state, card)}
               />
             </section>
 
@@ -304,8 +307,8 @@ export const GameDashboard = () => {
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">
         <div className="max-w-[1800px] mx-auto w-full px-6 flex items-center justify-between text-xs text-muted-foreground">
-          <span>Progressive Politics Sandbox v0.1</span>
-          <span>Powered by Agent-Based Simulation</span>
+          <span>Progressive Politics Sandbox · Kampagnen-Alpha</span>
+          <span>Fiktive Szenarien · transparente Spielregeln</span>
         </div>
       </footer>
     </div>

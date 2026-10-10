@@ -1,5 +1,5 @@
 
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameDashboard } from './GameDashboard';
 import { useGameStore } from '@/lib/store/gameStore';
@@ -61,16 +61,17 @@ describe('GameDashboard Integration', () => {
         hand: [ACTION_DECKS.party[0]],
     };
     const playAction = vi.fn();
-    const setHand = vi.fn();
+    const drawCard = vi.fn();
     const mockUseGameStore = useGameStore as unknown as Mock;
 
     beforeEach(() => {
         playAction.mockReset();
-        setHand.mockReset();
+        drawCard.mockReset();
         mockUseGameStore.mockReturnValue({
             state: mockState,
             resetGame: vi.fn(),
-            setHand,
+            drawCard,
+            resolveDilemma: vi.fn(),
             playAction,
             advanceRound: vi.fn(),
         });
@@ -86,17 +87,18 @@ describe('GameDashboard Integration', () => {
 
     it('renders metrics from state', () => {
         renderWithI18n(<GameDashboard />);
+        const metrics = within(screen.getByRole('complementary'));
         // Public Approval (Zustimmung): 61
-        expect(screen.getByText('61')).toBeDefined();
-        expect(screen.getByText(/Zustimmung/i)).toBeDefined();
+        expect(metrics.getByText('61')).toBeDefined();
+        expect(metrics.getByText('Zustimmung', { exact: true })).toBeDefined();
 
         // Member Approval (Mitglieder): 77
-        expect(screen.getByText('77')).toBeDefined();
-        expect(screen.getByText('Mitglieder', { exact: true })).toBeDefined();
+        expect(metrics.getByText('77')).toBeDefined();
+        expect(metrics.getByText('Mitglieder', { exact: true })).toBeDefined();
 
         // Coalition Stability (Stabilität): 65
-        expect(screen.getByText('65')).toBeDefined();
-        expect(screen.getByText(/Stabilität/i)).toBeDefined();
+        expect(metrics.getByText('65')).toBeDefined();
+        expect(metrics.getByText('Stabilität', { exact: true })).toBeDefined();
     });
 
     it('displays correct phase based on coalition state', () => {
@@ -126,7 +128,7 @@ describe('GameDashboard Integration', () => {
         expect(playAction).toHaveBeenCalledWith(ACTION_DECKS.party[0]);
     });
 
-    it('draws the next unplayed card instead of repeating the discard pile', () => {
+    it('asks the engine to draw from the selected deck', () => {
         mockUseGameStore.mockReturnValue({
             state: {
                 ...mockState,
@@ -134,7 +136,8 @@ describe('GameDashboard Integration', () => {
                 discardedActionIds: [ACTION_DECKS.media[0].id],
             },
             resetGame: vi.fn(),
-            setHand,
+            drawCard,
+            resolveDilemma: vi.fn(),
             playAction,
             advanceRound: vi.fn(),
         });
@@ -142,7 +145,7 @@ describe('GameDashboard Integration', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /Media & Public/i }));
 
-        expect(setHand).toHaveBeenCalledWith([ACTION_DECKS.media[1]]);
+        expect(drawCard).toHaveBeenCalledWith('media');
     });
 
     describe('GameDashboard Action Cards', () => {

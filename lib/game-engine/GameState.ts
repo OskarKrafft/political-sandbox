@@ -28,6 +28,12 @@ export type { GameState };
 export function createInitialState(): GameState {
   return {
     gameStarted: false,
+    campaign: {
+      pendingDilemma: null,
+      decisions: [],
+      scheduledConsequences: [],
+      result: null,
+    },
 
     round: {
       number: 1,

@@ -7,6 +7,7 @@
 import type { Party, Ministry, PolicyCluster, PolicyField, SPDFaction } from './enums';
 import type { ElectionResult, PoliticianProfile } from './static-data';
 import type { NegotiationState } from './negotiation';
+import type { CampaignState } from './campaign';
 
 // ==========================================
 // TOP-LEVEL GAME STATE
@@ -15,6 +16,7 @@ import type { NegotiationState } from './negotiation';
 export interface GameState {
   // --- Lifecycle ---
   gameStarted: boolean;
+  campaign: CampaignState;
 
   // --- Time ---
   round: RoundInfo;
@@ -60,7 +62,7 @@ export interface GameState {
 // ==========================================
 
 export interface RoundInfo {
-  number: number;  // 1-55
+  number: number;  // 1-56 (February 2025 through September 2029)
   month: number;   // 1-12
   year: number;    // 2025-2029
 }
@@ -197,6 +199,10 @@ export interface ActionCard {
   policyField?: PolicyField;
   /** Short player-facing summaries; the engine never interprets these. */
   preview: string[];
+  /** Reforms can be played once; other cards return after four rounds. */
+  once?: boolean;
+  /** Either a ministry OR a negotiated policy priority can unlock a reform. */
+  requirement?: { ministry: Ministry; policyCluster: PolicyCluster };
   /** Machine-readable route from card to an immediate outcome or game module. */
   execution: ActionExecution;
 }

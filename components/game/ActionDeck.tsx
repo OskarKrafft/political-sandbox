@@ -11,6 +11,7 @@ interface ActionDeckProps {
   icon: React.ElementType;
   color: string;
   onClick?: () => void;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export const ActionDeck = ({
   icon: Icon,
   color,
   onClick,
+  disabled,
   className
 }: ActionDeckProps) => {
   const t = useTranslations('ActionDecks');
@@ -28,11 +30,12 @@ export const ActionDeck = ({
   return (
     <button
       onClick={onClick}
+      disabled={disabled || cardsCount === 0}
       className={cn(
         "group relative flex flex-col items-center p-6 rounded-xl",
         "bg-card border-2 border-border hover:border-primary/40",
         "transition-all duration-300 hover:shadow-lg hover:-translate-y-1",
-        "text-center w-full",
+        "text-center w-full disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0",
         className
       )}
     >

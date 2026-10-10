@@ -5,6 +5,7 @@ import { Play, Info, ChevronRight, RotateCcw } from 'lucide-react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useTranslations } from 'next-intl';
+import { CAMPAIGN_END_ROUND } from '@/lib/game-engine/Campaign';
 
 interface LandingPageProps {
   onStartGame: () => void;
@@ -111,7 +112,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
               {/* Stats */}
               <div className="flex items-center gap-8 pt-8 border-t border-border">
                 <div>
-                  <p className="font-display text-3xl text-foreground">55</p>
+                  <p className="font-display text-3xl text-foreground">{CAMPAIGN_END_ROUND}</p>
                   <p className="text-sm text-muted-foreground">Rounds</p>
                 </div>
                 <div>

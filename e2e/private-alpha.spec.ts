@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameState } from '../lib/types/game-state';
+import { DILEMMAS_BY_ID } from '../lib/game-data/campaign-events';
+import { getAvailableCards } from '../lib/game-engine/action-availability';
+import type { ActionDeckId } from '../lib/game-data/action-cards';
 
 // Read the browser's actual saved game; never seed state or bypass the UI flow.
 async function savedGame(page: Page): Promise<GameState> {
@@ -95,12 +98,12 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(page.getByRole('button', { name: /Mindestlohn-Paket einbringen/ })).toHaveCount(0);
     const afterAction = await savedGame(page);
     expect(afterAction.round.number).toBe(3);
-    expect(afterAction.publicApproval).toBe(government.publicApproval + 2);
-    expect(afterAction.memberApproval).toBe(government.memberApproval + 3);
-    expect(afterAction.coalition?.stability).toBe(government.coalition!.stability - 2);
+    expect(afterAction.publicApproval).toBe(government.publicApproval + 1);
+    expect(afterAction.memberApproval).toBe(government.memberApproval + 2);
+    expect(afterAction.coalition?.stability).toBe(government.coalition!.stability - 3);
     expect(afterAction.polls.SPD).toBeCloseTo(government.polls.SPD + 0.8);
     expect(afterAction.discardedActionIds).toEqual(['gov-minimum-wage']);
-    expect(afterAction.events).toHaveLength(1);
+    expect(afterAction.events).toHaveLength(2);
     expect(afterAction.events[0]).toMatchObject({ sourceActionId: 'gov-minimum-wage', round: 2 });
     expect(afterAction.pollHistory).toHaveLength(3);
     expect(afterAction.pollHistory[2].results).toEqual(afterAction.polls);
@@ -173,4 +176,96 @@ test('negotiation preparation enforces the budget and minimum ministry count', a
   await expect(page.getByRole('textbox', { name: 'Übergeordnete Strategie' })).toHaveValue('Sozialen Fortschritt sichern.');
   await expect(start).toBeEnabled();
   expect((await savedGame(page)).coalition).toBeNull();
+});
+
+test('a complete campaign preserves dilemmas and consequences and reaches the election review', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  const requests: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.route('**/api/**', route => { requests.push(route.request().url()); return route.abort(); });
+  await prepareNegotiations(page);
+  await page.getByRole('button', { name: 'Verhandlungen starten' }).click();
+  await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
+  await page.getByRole('button', { name: 'Kabinett bilden' }).click();
+  const ministries = page.getByRole('group');
+  await expect(ministries).toHaveCount(6);
+  for (let i = 0; i < await ministries.count(); i++) {
+    await ministries.nth(i).getByRole('button', { disabled: false }).first().click();
+  }
+  await page.getByRole('button', { name: 'Regierung vereidigen' }).click();
+  await expect(page.getByRole('region', { name: 'Kampagnenziel' })).toBeVisible();
+
+  await test.step('The contract unlocks a reform and a completed reform stays consumed', async () => {
+    await page.getByText(/Regierungsauftrag & Reformen/).click();
+    await expect(page.getByRole('button', { name: 'Steuergerechtigkeitsreform auf die Hand nehmen' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Bildungschancen-Gesetz auf die Hand nehmen' }).click();
+    await page.getByRole('region', { name: 'Kartenhand' }).getByRole('button', { name: /^Bildungschancen-Gesetz / }).click();
+    expect((await savedGame(page)).discardedActionIds).toContain('reform-education');
+    await expect(page.getByRole('button', { name: 'Bildungschancen-Gesetz auf die Hand nehmen' })).toHaveCount(0);
+  });
+
+  await page.getByRole('button', { name: 'Nächste Runde' }).click();
+  let state = await savedGame(page);
+  expect(state.round.number).toBe(4);
+  await expect(page.getByRole('button', { name: 'Nächste Runde' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Regierungsgeschäfte/ })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeVisible();
+  expect((await savedGame(page)).campaign.pendingDilemma).toEqual(state.campaign.pendingDilemma);
+  await page.screenshot({ path: testInfo.outputPath('dilemma.png'), fullPage: true, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Anstehende Folgen' })).toContainText('Mitgliederforen zeigen Wirkung');
+  const chosen = await savedGame(page);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Anstehende Folgen' })).toBeVisible();
+  expect((await savedGame(page)).campaign).toEqual(chosen.campaign);
+
+  const labels: Record<ActionDeckId, string> = { government: 'Regierungsgeschäfte', party: 'Parteiinternes', media: 'Medien & Öffentlichkeit', economy: 'Wirtschaftspolitik' };
+  // Drive every remaining month through real controls; choose a viable strategy
+  // from the visible/saved game, without injecting state or calling the store.
+  for (let turns = 0; turns < 60; turns++) {
+    state = await savedGame(page);
+    if (state.campaign.result) break;
+    const pending = state.campaign.pendingDilemma;
+    if (pending) {
+      const options = DILEMMAS_BY_ID[pending.dilemmaId].choices;
+      const score = (choice: typeof options[number]) => choice.effects.reduce((total, effect) => {
+        const weight = effect.type === 'adjust_member_approval' ? 100 / state.memberApproval
+          : effect.type === 'adjust_coalition_stability' ? 100 / state.coalition!.stability
+          : effect.type === 'adjust_public_approval' ? 30 / Math.max(1, state.publicApproval) : 1;
+        return total + effect.delta * weight;
+      }, 0);
+      const choice = [...options].sort((a, b) => score(b) - score(a))[0];
+      await page.getByRole('button', { name: `Wählen: ${choice.title}`, exact: true }).click();
+      state = await savedGame(page);
+    }
+    const decks: ActionDeckId[] = state.memberApproval < 45 ? ['party', 'government', 'economy', 'media']
+      : state.coalition!.stability < 45 ? ['economy', 'party', 'government', 'media']
+      : ['media', 'government', 'party', 'economy'];
+    const next = decks.map(deck => ({ deck, card: getAvailableCards(state, deck)[0] })).find(entry => entry.card?.execution.kind === 'immediate');
+    if (next?.card) {
+      await page.getByRole('button', { name: new RegExp(labels[next.deck]) }).click();
+      await page.getByRole('region', { name: 'Kartenhand' }).getByRole('button', { name: new RegExp(`^${next.card.name} `) }).click();
+    } else {
+      await page.getByRole('button', { name: 'Nächste Runde' }).click();
+    }
+  }
+  const ended = await savedGame(page);
+  expect(ended.round).toEqual({ number: 56, month: 9, year: 2029 });
+  expect(ended.campaign.result?.reason).toBe('election');
+  expect(ended.campaign.decisions.length).toBeGreaterThan(15);
+  expect(ended.events.filter(event => event.title === 'Mitgliederforen zeigen Wirkung')).toHaveLength(1);
+  await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nächste Runde' })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
+  expect((await savedGame(page)).campaign.result).toEqual(ended.campaign.result);
+  await page.screenshot({ path: testInfo.outputPath('campaign-finale.png'), fullPage: true, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Neue Kampagne starten' }).click();
+  await expect(page.getByRole('button', { name: 'SIMULATION STARTEN' })).toBeVisible();
+  expect((await savedGame(page)).campaign.result).toBeNull();
+  expect(errors).toEqual([]);
+  expect(requests).toEqual([]);
 });

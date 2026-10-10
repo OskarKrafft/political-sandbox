@@ -8,15 +8,16 @@ import { useTranslations } from 'next-intl';
 interface HandPanelProps {
   actions: ActionCardType[];
   onPlayCard?: (action: ActionCardType) => void;
+  cardBlockReason?: (action: ActionCardType) => string | null;
   className?: string;
 }
 
-export const HandPanel = ({ actions, onPlayCard, className }: HandPanelProps) => {
+export const HandPanel = ({ actions, onPlayCard, cardBlockReason, className }: HandPanelProps) => {
   const t = useTranslations('HandPanel');
 
   if (actions.length === 0) {
     return (
-      <div className={cn("glass-card rounded-xl p-6", className)}>
+      <div role="region" aria-label="Kartenhand" className={cn("glass-card rounded-xl p-6", className)}>
         <div className="flex items-center gap-2 mb-4">
           <Hand className="w-5 h-5 text-muted-foreground" />
           <h3 className="font-display font-semibold">{t('title')}</h3>
@@ -29,7 +30,7 @@ export const HandPanel = ({ actions, onPlayCard, className }: HandPanelProps) =>
   }
 
   return (
-    <div className={cn("glass-card rounded-xl p-6", className)}>
+    <div role="region" aria-label="Kartenhand" className={cn("glass-card rounded-xl p-6", className)}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Hand className="w-5 h-5 text-primary" />
@@ -52,7 +53,7 @@ export const HandPanel = ({ actions, onPlayCard, className }: HandPanelProps) =>
               className="animate-scale-in opacity-0"
               style={{ animationDelay: `${index * 100}ms` }}
             >
-              <ActionCard action={action} onClick={() => onPlayCard?.(action)} />
+              <ActionCard action={action} onClick={() => onPlayCard?.(action)} disabledReason={cardBlockReason?.(action)} />
             </div>
           ))}
         </div>

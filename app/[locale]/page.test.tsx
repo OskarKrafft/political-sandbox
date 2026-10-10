@@ -31,6 +31,8 @@ describe('Landing Page UI', () => {
             formGovernment: mockFormGovernment,
             advanceRound: mockAdvanceRound,
             setHand: vi.fn(),
+            drawCard: vi.fn(),
+            resolveDilemma: vi.fn(),
             playAction: vi.fn(),
             devSkipToDashboard: vi.fn(),
         };

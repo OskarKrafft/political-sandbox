@@ -7,6 +7,7 @@ import { FileText, Radio, Users, Coins } from 'lucide-react';
 interface ActionCardProps {
   action: ActionCardType;
   onClick?: () => void;
+  disabledReason?: string | null;
   className?: string;
 }
 
@@ -17,18 +18,20 @@ const categoryConfig: Record<string, { icon: React.ElementType; color: string; b
   economic: { icon: Coins, color: 'text-info', bgColor: 'bg-info/10' },
 };
 
-export const ActionCard = ({ action, onClick, className }: ActionCardProps) => {
+export const ActionCard = ({ action, onClick, className, disabledReason }: ActionCardProps) => {
   const config = categoryConfig[action.category] || categoryConfig.legislative;
   const Icon = config.icon;
 
   return (
     <button
       onClick={onClick}
+      disabled={!!disabledReason}
+      title={disabledReason ?? undefined}
       className={cn(
         "group relative flex flex-col p-4 rounded-xl w-48 min-h-[220px]",
         "bg-card-elevated border border-border shadow-sm",
         "hover:shadow-lg hover:border-primary/30 hover:-translate-y-1",
-        "transition-all duration-300 text-left",
+        "transition-all duration-300 text-left disabled:opacity-50 disabled:cursor-not-allowed",
         className
       )}
     >
@@ -46,6 +49,7 @@ export const ActionCard = ({ action, onClick, className }: ActionCardProps) => {
       <p className="text-xs text-muted-foreground mt-2 line-clamp-3 flex-1">
         {action.description}
       </p>
+      {disabledReason && <p className="text-xs text-warning mt-2">{disabledReason}</p>}
 
       {/* Player-facing effect preview */}
       {action.preview.length > 0 && (

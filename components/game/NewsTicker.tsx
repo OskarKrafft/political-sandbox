@@ -5,11 +5,12 @@ import { cn } from '@/lib/utils';
 
 interface NewsTickerProps {
   className?: string;
+  headlines?: string[];
 }
 
-export const NewsTicker = ({ className }: NewsTickerProps) => {
+export const NewsTicker = ({ className, headlines }: NewsTickerProps) => {
   const t = useTranslations('NewsTicker');
-  const newsItems = [
+  const newsItems = headlines ?? [
     t('items.0'),
     t('items.1'),
     t('items.2'),
