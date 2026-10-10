@@ -6,7 +6,7 @@
 
 import type { Party, Ministry, PolicyCluster, PolicyField, SPDFaction } from './enums';
 import type { ElectionResult, PoliticianProfile } from './static-data';
-import type { NegotiationState } from './negotiation';
+import type { AgreementAssessment, MemberVote, NegotiationTurn } from './negotiation';
 import type { CampaignState } from './campaign';
 import type { ActorAct, World } from './world';
 
@@ -40,7 +40,6 @@ export interface GameState {
 
   // --- Coalition Standing ---
   partyRelationships: Record<Party, number>;
-  partyStates: Record<Party, PartyDynamicState>;
 
   // --- Coalition & Government ---
   election: ElectionResult;
@@ -50,9 +49,6 @@ export interface GameState {
 
   // --- Budget (placeholder for Budget Module) ---
   budget: BudgetState;
-
-  // --- Active Module State ---
-  negotiation: NegotiationState | null;
 
   // --- Events & Actions ---
   events: GameEvent[];
@@ -100,21 +96,6 @@ export interface MediaReaction {
   summary: string;
 }
 
-export interface PartyDynamicState {
-  partyId: Party;
-  relationshipScore: number;            // 0-100
-  aggressionModifier: number;
-  patience: number;
-  negotiationHistory: NegotiationEvent[];
-}
-
-export interface NegotiationEvent {
-  round: number;
-  action: 'concession' | 'conflict' | 'betrayal';
-  intensity: number;                    // 0-100
-  topic?: string;
-}
-
 export interface CoalitionState {
   isActive: boolean;
   partners: Party[];
@@ -134,7 +115,12 @@ export interface CoalitionAgreement {
   }>;
   ministryAllocation: Partial<Record<Ministry, Party>>;
   negotiationRounds: number;
+  /** Derived from the partner's and the members' judgement of the deal (see `assessment`). */
   stabilityAtSigning: number;
+  /** How the deal starts the government; absent in saves from before the negotiation model. */
+  assessment?: AgreementAssessment;
+  memberVote?: MemberVote;
+  protocol?: NegotiationTurn[];
 }
 
 export interface CabinetAssignment {

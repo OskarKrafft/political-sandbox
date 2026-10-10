@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore, migratePersistedState, SCHEMA_VERSION, STORAGE_KEY } from './gameStore';
+import { governmentState } from '../game-engine/test-helpers';
 import { createInitialState } from '../game-engine/GameState';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { roundDate } from '../game-engine/Campaign';
@@ -75,6 +76,18 @@ describe('campaign save compatibility with real persistence', () => {
     useGameStore.getState().drawCard('party');
     useGameStore.getState().setHand([ACTION_DECKS.party[0]]);
     expect(useGameStore.getState().state).toBe(ended);
+  });
+
+  it('drops the pre-world party moods and negotiation state from version-three saves and keeps the world', async () => {
+    const government = governmentState(5);
+    const saved = { ...government, partyStates: { CDU: { partyId: 'CDU', relationshipScore: 50, aggressionModifier: 0, patience: 50, negotiationHistory: [] } }, negotiation: null };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 3, state: { state: saved } }));
+    await useGameStore.persist.rehydrate();
+    const loaded = useGameStore.getState().state;
+    expect(loaded).not.toHaveProperty('partyStates');
+    expect(loaded).not.toHaveProperty('negotiation');
+    expect(loaded.world).toEqual(government.world);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).version).toBe(SCHEMA_VERSION);
   });
 
   it('handles missing legacy fields and removes unknown or duplicate saved hand cards', () => {

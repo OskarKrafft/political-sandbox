@@ -10,7 +10,8 @@ import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import { INITIAL_SPD_PROMISES, INITIAL_CDU_PROMISES } from '@/lib/game-data/campaign-promises';
 import { SPD_POLITICIANS } from '@/lib/game-data/politicians';
 import { cn } from '@/lib/utils';
-import { ALL_MINISTRIES_DATA } from '@/lib/game-engine/modules/CoalitionLogic';
+import { DEFAULT_MANDATE, OFFICES } from '@/lib/game-data/scenario-2025/negotiation';
+import { negotiationContext, partyName } from '@/lib/game-engine/negotiation';
 
 // Constants
 const POLICY_BUDGET = 350;
@@ -22,7 +23,7 @@ const POLICY_CLUSTERS: PolicyCluster[] = [
     'aussen_europa_verteidigung',
 ];
 
-const AVAILABLE_MINISTRIES = ALL_MINISTRIES_DATA;
+const AVAILABLE_MINISTRIES = OFFICES;
 
 interface NegotiationPrepViewProps {
     onStartNegotiation: (data: NegotiationPrepData) => void;
@@ -31,32 +32,18 @@ interface NegotiationPrepViewProps {
 
 export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationPrepViewProps) => {
     // State 1: Ministry Priorities (Simple Array for Ordering)
-    const [ministryPriority, setMinistryPriority] = useState<Ministry[]>([
-        'Arbeit & Soziales',
-        'Umwelt',
-        'Gesundheit',
-    ]);
+    const [ministryPriority, setMinistryPriority] = useState<Ministry[]>(DEFAULT_MANDATE.ministryPriority);
 
     // State 2: Policy Sliders & Guidelines [UPDATED]
-    const [policies, setPolicies] = useState<Record<PolicyCluster, { value: number; guideline: string }>>({
-        'wirtschaft_arbeit_finanzen': { value: 70, guideline: '' },
-        'klima_umwelt_infrastruktur': { value: 70, guideline: '' },
-        'staat_gesellschaft_recht': { value: 70, guideline: '' },
-        'bildung_zukunft_innovation': { value: 70, guideline: '' },
-        'aussen_europa_verteidigung': { value: 70, guideline: '' },
-    });
+    const [policies, setPolicies] = useState<Record<PolicyCluster, { value: number; guideline: string }>>(() => Object.fromEntries(
+        POLICY_CLUSTERS.map(cluster => [cluster, { value: DEFAULT_MANDATE.clusterPositions[cluster].ambition, guideline: '' }]),
+    ) as Record<PolicyCluster, { value: number; guideline: string }>);
 
     // State 4: General Strategy [NEW]
     const [generalStrategy, setGeneralStrategy] = useState('');
 
     // State 3: Negotiators 
-    const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>({
-        'wirtschaft_arbeit_finanzen': 'spd-klingbeil',
-        'klima_umwelt_infrastruktur': 'spd-esken',
-        'staat_gesellschaft_recht': 'spd-heil',
-        'bildung_zukunft_innovation': 'spd-scholz',
-        'aussen_europa_verteidigung': 'spd-kuhnert',
-    });
+    const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>(DEFAULT_MANDATE.leadNegotiators);
 
     // Derived State: Policy Budget
     const currentBudgetUsage = Object.values(policies).reduce((a, b) => a + b.value, 0);
@@ -117,7 +104,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
     const SPD_PROMISES = INITIAL_SPD_PROMISES;
     const CDU_PROMISES = INITIAL_CDU_PROMISES;
 
-    const TRUST_SCORE = 65;
+    const situation = negotiationContext(null);
 
     return (
         <div className="space-y-12 animate-fade-in pb-20">
@@ -134,22 +121,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
                 {/* LEFT COLUMN: Context (Promises & Trust) */}
                 <div className="lg:col-span-3 space-y-6 top-8 sticky">
-                    {/* Trust Meter */}
-                    <div className="glass-card p-6 rounded-xl border border-white/5 shadow-lg backdrop-blur-md">
-                        <h3 className="font-display font-bold text-lg mb-4 text-muted-foreground uppercase tracking-wider text-xs">Beziehung zur Union</h3>
-                        <div className="space-y-2">
-                            <div className="flex justify-between items-end">
-                                <span className={cn("text-2xl font-bold", TRUST_SCORE > 50 ? "text-emerald-400" : "text-amber-400")}>{TRUST_SCORE}/100</span>
-                                <span className="text-xs text-muted-foreground">Konstruktiv</span>
-                            </div>
-                            <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                                <div className="h-full bg-gradient-to-r from-red-500 via-amber-500 to-emerald-500" style={{ width: `${TRUST_SCORE}%` }} />
-                            </div>
-                            <p className="text-xs text-muted-foreground pt-2 leading-relaxed">
-                                Eine solide Basis für Verhandlungen, aber erwarten Sie harte Bandagen bei Finanzthemen.
-                            </p>
-                        </div>
-                    </div>
+                    {/* Bargaining situation, from the scenario's actors */}
+                    <BargainingSituation ctx={situation} />
 
                     {/* Promises */}
                     <div className="glass-card p-6 rounded-xl border border-white/5 shadow-lg backdrop-blur-md">
@@ -249,13 +222,13 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                     <div className="mt-6 pt-6 border-t border-white/5 border-dashed">
                                         <p className="text-xs font-medium text-muted-foreground mb-3 tracking-wide uppercase">Hinzufügen</p>
                                         <div className="flex flex-wrap gap-2">
-                                            {AVAILABLE_MINISTRIES.filter(m => !ministryPriority.includes(m.name)).map(m => (
+                                            {AVAILABLE_MINISTRIES.filter(m => !ministryPriority.includes(m.ministry)).map(m => (
                                                 <button
-                                                    key={m.name}
-                                                    onClick={() => handleAddMinistry(m.name)}
+                                                    key={m.ministry}
+                                                    onClick={() => handleAddMinistry(m.ministry)}
                                                     className="px-3 py-1.5 bg-secondary/30 hover:bg-party-spd/20 hover:text-party-spd border border-white/5 hover:border-party-spd/30 rounded-lg text-xs transition-all duration-200"
                                                 >
-                                                    + {m.name}
+                                                    + {m.ministry}
                                                 </button>
                                             ))}
                                         </div>
@@ -414,3 +387,36 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
         </div>
     );
 };
+
+/** What the delegation is up against: seats, the partner's priorities and red lines, the member vote. */
+function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContext> }) {
+    const partner = ctx.scenario.actors.find(actor => actor.id === ctx.partner)!;
+    const salience = partner.preferences.salience;
+    const priorities = [...ctx.scenario.issues].sort((a, b) => salience[b.id] - salience[a.id]).slice(0, 3);
+    const { seats, memberVote } = ctx.scenario.params;
+    return (
+        <div className="glass-card p-6 rounded-xl border border-white/5 shadow-lg backdrop-blur-md space-y-4" role="region" aria-label="Verhandlungslage">
+            <h3 className="font-display font-bold text-muted-foreground uppercase tracking-wider text-xs">Verhandlungslage</h3>
+            <div className="text-sm">
+                <p><strong>{seats[ctx.player]}</strong> SPD-Sitze, <strong>{seats[ctx.partner]}</strong> der Union.</p>
+                <p className="text-muted-foreground">Verhandlungsgewicht der SPD: {Math.round(ctx.weights.player * 100)} %. Ein fairer Kompromiss teilt Ämter und Kurs ungefähr in diesem Verhältnis.</p>
+            </div>
+            <div className="text-sm">
+                <p className="font-semibold">Wichtig für die {partyName(ctx, ctx.partner)}</p>
+                <ul className="list-disc pl-4 text-muted-foreground">
+                    {priorities.map(issue => <li key={issue.id}>{issue.label}</li>)}
+                </ul>
+            </div>
+            <div className="text-sm">
+                <p className="font-semibold">Rote Linien der Union</p>
+                <ul className="list-disc pl-4 text-muted-foreground">
+                    {(partner.redLines ?? []).map(line => <li key={line.label}>{line.label}</li>)}
+                </ul>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+                Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum ({memberVote.source}). Die Union kennt diese Hürde.
+                Ressort-Prioritäten und Schwerpunkte bestimmen Ihr Mandat; Leitlinien, Strategie und Team wertet erst der Spielleiter aus (Meilenstein 3).
+            </p>
+        </div>
+    );
+}

@@ -3,6 +3,10 @@ import { createInitialState } from './GameState';
 import { roundDate } from './Campaign';
 import { syncProjections } from './GameLoop';
 import { startWorld } from './world/start';
+import { formGovernment } from './government';
+import { negotiationContext, runDelegation, toAgreement } from './negotiation';
+import { DEFAULT_MANDATE } from '../game-data/scenario-2025/negotiation';
+import type { NegotiationPrepData } from '../types/negotiation';
 
 /** A CDU-led coalition with a typical SPD ministry share, as the quick negotiation produces it. */
 export function testCoalition(stability = 70): { coalition: CoalitionState; agreement: CoalitionAgreement } {
@@ -29,4 +33,16 @@ export function governmentState(round = 2, seed = 7, stability = 70): GameState 
   const { coalition, agreement } = testCoalition(stability);
   const base: GameState = { ...createInitialState(), gameStarted: true, round: roundDate(round), coalition, agreement };
   return syncProjections({ ...base, world: startWorld(base, coalition, agreement, seed) });
+}
+
+/** A government formed through the quick negotiation (the delegation acting on a mandate). */
+export function negotiatedState(seed = 7, mandate: NegotiationPrepData = DEFAULT_MANDATE): GameState {
+  const ctx = negotiationContext(mandate);
+  const initial: GameState = { ...createInitialState(), gameStarted: true };
+  const agreement = toAgreement(ctx, runDelegation(ctx), { wings: initial.factionApproval }, roundDate(1));
+  const coalition: CoalitionState = {
+    isActive: true, partners: ['CDU', 'SPD'], leadingParty: 'CDU', playerRole: 'vice-chancellor',
+    ministryAllocation: agreement.ministryAllocation, stability: agreement.stabilityAtSigning,
+  };
+  return formGovernment(initial, coalition, agreement, [], seed);
 }

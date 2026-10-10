@@ -3,6 +3,9 @@ import type { GameState } from '../lib/types/game-state';
 import { DILEMMAS_BY_ID } from '../lib/game-data/campaign-events';
 import { getAvailableCards } from '../lib/game-engine/action-availability';
 import type { ActionDeckId } from '../lib/game-data/action-cards';
+import type { NegotiationPrepData } from '../lib/types/negotiation';
+import { negotiationContext, runDelegation } from '../lib/game-engine/negotiation';
+import { DEFAULT_MANDATE } from '../lib/game-data/scenario-2025/negotiation';
 
 // A fixed seed makes the world (shocks, initiatives) reproducible in every run.
 const SEED = 42;
@@ -17,6 +20,19 @@ async function savedGame(page: Page): Promise<GameState> {
     return JSON.parse(saved).state.state;
   });
 }
+
+// The talks are deterministic: the delegation and the partner are computed agents,
+// so a test knows the agreement a mandate leads to.
+function agreementFor(mandate: NegotiationPrepData) {
+  const pkg = runDelegation(negotiationContext(mandate)).onTable;
+  return { pkg, spdMinistries: Object.entries(pkg.ministryAllocation).filter(([, party]) => party === 'SPD').map(([ministry]) => ministry) };
+}
+
+const FINANCE_MANDATE: NegotiationPrepData = {
+  ...DEFAULT_MANDATE,
+  ministryPriority: ['Finanzen', 'Arbeit & Soziales', 'Umwelt', 'Gesundheit'],
+  clusterPositions: { ...DEFAULT_MANDATE.clusterPositions, wirtschaft_arbeit_finanzen: { ambition: 60, guideline: '' } },
+};
 
 async function prepareNegotiations(page: Page) {
   await page.goto(`/de?seed=${SEED}`);
@@ -56,17 +72,22 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await economicPolicy.press('ArrowLeft');
     await expect(economicPolicy).toHaveValue('60');
     await page.getByRole('button', { name: 'Verhandlungen starten' }).click();
-    await expect(page.getByRole('button', { name: /KI-Verhandlung.*Experimentell/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Selbst verhandeln/ })).toBeVisible();
     await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
-    await expect(page.getByRole('heading', { name: 'Koalitionsvertrag unterzeichnet' })).toBeVisible();
+    await expect(page.getByText(/Eröffnungsangebot der SPD-Delegation/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Koalitionsvertrag unterzeichnet' })).toBeVisible({ timeout: 10_000 });
+    // The declared ministry is respected by the partner.
     await expect(page.getByText('Finanzen', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Startbedingungen' }).getByRole('group', { name: 'Mitgliedervotum' })).toContainText('% Ja');
   });
 
+  const negotiated = agreementFor(FINANCE_MANDATE);
   await test.step('Fill every ministry with a distinct politician', async () => {
     await page.getByRole('button', { name: 'Kabinett bilden' }).click();
     const swearIn = page.getByRole('button', { name: 'Regierung vereidigen' });
     await expect(swearIn).toBeDisabled();
-    const ministries = ['Finanzen', 'Arbeit & Soziales', 'Gesundheit', 'Umwelt', 'Verteidigung', 'Justiz', 'Entwicklung'];
+    const ministries = ['Finanzen', ...negotiated.spdMinistries.filter(ministry => ministry !== 'Finanzen')];
+    await expect(page.getByRole('group')).toHaveCount(ministries.length);
     const politicians = ['Lars Klingbeil', 'Saskia Esken', 'Olaf Scholz', 'Hubertus Heil', 'Kevin Kühnert', 'Boris Pistorius', 'Klara Geywitz'];
     for (let index = 0; index < ministries.length; index++) {
       const ministry = page.getByRole('group', { name: ministries[index], exact: true });
@@ -86,10 +107,13 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   const government = await savedGame(page);
   expect(government.round).toEqual({ number: 2, month: 3, year: 2025 });
   expect(government.coalition).toMatchObject({ isActive: true, partners: ['CDU', 'SPD'], playerRole: 'vice-chancellor' });
-  expect(government.agreement?.ministryAllocation.Finanzen).toBe('SPD');
-  expect(government.agreement?.policyPriorities.wirtschaft_arbeit_finanzen.level).toBe('high');
-  expect(government.cabinet).toHaveLength(7);
-  expect(new Set(government.cabinet.map(member => member.politicianId)).size).toBe(7);
+  expect(government.agreement?.ministryAllocation).toEqual(negotiated.pkg.ministryAllocation);
+  expect(government.agreement?.policyPriorities).toEqual(negotiated.pkg.policyPriorities);
+  expect(government.agreement?.memberVote?.passed).toBe(true);
+  // The world starts from the agreement's assessment (first history entry, before the first month ran).
+  expect(government.world!.history['satisfaction.CDU'][0]).toBeCloseTo(government.agreement!.assessment!.partnerSatisfaction, 6);
+  expect(government.cabinet).toHaveLength(negotiated.spdMinistries.length);
+  expect(new Set(government.cabinet.map(member => member.politicianId)).size).toBe(negotiated.spdMinistries.length);
   expect(government.cabinet.find(member => member.ministry === 'Finanzen')?.politicianId).toBe('spd-klingbeil');
 
   expect(government.world?.meta.seed).toBe(SEED);
@@ -197,9 +221,9 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   await prepareNegotiations(page);
   await page.getByRole('button', { name: 'Verhandlungen starten' }).click();
   await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
-  await page.getByRole('button', { name: 'Kabinett bilden' }).click();
+  await page.getByRole('button', { name: 'Kabinett bilden' }).click({ timeout: 10_000 });
   const ministries = page.getByRole('group');
-  await expect(ministries).toHaveCount(6);
+  await expect(ministries).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length);
   for (let i = 0; i < await ministries.count(); i++) {
     await ministries.nth(i).getByRole('button', { disabled: false }).first().click();
   }

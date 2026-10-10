@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ChevronRight, RotateCcw, BrainCircuit } from 'lucide-react';
@@ -8,14 +8,17 @@ import ElectionBarChart from '@/components/game/ElectionBarChart';
 import CoalitionOption from '@/components/game/CoalitionOption';
 import type { ElectionResult } from '@/lib/types/static-data';
 import type { CabinetAssignment, CoalitionState, CoalitionAgreement } from '@/lib/types/game-state';
-import type { Ministry, Party, PolicyCluster } from '@/lib/types/enums';
+import type { Ministry, PolicyCluster } from '@/lib/types/enums';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
-import type { NegotiationPrepData } from '@/lib/types/negotiation';
+import type { NegotiationPrepData, NegotiationSession } from '@/lib/types/negotiation';
+import { negotiationContext, partyName, runDelegation, toAgreement, turnStatement } from '@/lib/game-engine/negotiation';
+import { roundDate } from '@/lib/game-engine/Campaign';
+import { createInitialState } from '@/lib/game-engine/GameState';
 
 import { NegotiationPrepView } from './NegotiationPrepView';
 import { NegotiationView } from './NegotiationView';
 import { CabinetSelectionView } from './CabinetSelectionView';
-import { calculateNegotiationPower } from '@/lib/game-engine/modules/CoalitionLogic';
+import { LEVEL_LABEL, NegotiationProtocol, VoteSummary } from './NegotiationParts';
 
 // Helper Logic for Coalitions
 const calculateViableCoalitions = (election: ElectionResult, playerParty: string) => {
@@ -64,6 +67,8 @@ const calculateViableCoalitions = (election: ElectionResult, playerParty: string
 
 interface CoalitionFormationProps {
   election: ElectionResult;
+  /** Wing moods before the talks; the agreement shifts them. */
+  moods?: Record<string, number>;
   onCoalitionFormed: (
     coalition: CoalitionState,
     agreement: CoalitionAgreement,
@@ -71,21 +76,23 @@ interface CoalitionFormationProps {
   ) => void;
 }
 
-const negotiationTopics = ['Haushalt', 'Klima', 'Soziales', 'Sicherheit', 'Europa'];
+const INITIAL_MOODS = createInitialState().factionApproval;
 
 type Step = 'results' | 'options' | 'confirm' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
 
 
 export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   election,
+  moods = INITIAL_MOODS,
   onCoalitionFormed
 }) => {
   const [step, setStep] = useState<Step>('results');
   const [negotiationProgress, setNegotiationProgress] = useState(0);
-  const [currentTopic, setCurrentTopic] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
   const [negotiationResult, setNegotiationResult] = useState<CoalitionAgreement | null>(null);
   const [prepData, setPrepData] = useState<NegotiationPrepData | null>(null);
+  const [delegationSession, setDelegationSession] = useState<NegotiationSession | null>(null);
+  const displayCtx = useMemo(() => negotiationContext(prepData), [prepData]);
 
   // New AI Module state
   const [mode, setMode] = useState<'simulated' | 'interactive'>('simulated');
@@ -102,6 +109,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     setNegotiationProgress(0);
     setNegotiationResult(null);
     setPrepData(null);
+    setDelegationSession(null);
     setShowModeSelection(false);
   };
 
@@ -173,117 +181,35 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const proceedToNegotiation = (selectedMode: 'simulated' | 'interactive') => {
     setMode(selectedMode);
     setShowModeSelection(false);
+    setNegotiationProgress(0);
+    setNegotiationResult(null);
     setStep('negotiating');
 
-    if (selectedMode === 'simulated') {
-      // Trigger the simulation effect
-      // We can't call explicit function easily if relying on existing useEffect structure,
-      // OR we can move the simulation logic to a function and call it here, 
-      // OR we just rely on the existing useEffect that watches `step === 'negotiating'`
-      // For now, let's allow the useEffect to handle the simulation if mode is 'simulated'
+    if (selectedMode === 'simulated' && prepData) {
+      // The delegation negotiates on its own, guided by the mandate. The
+      // progress animation only replays the computed protocol.
+      const ctx = negotiationContext(prepData);
+      const session = runDelegation(ctx);
+      setDelegationSession(session);
+      if (session.status === 'agreed') setNegotiationResult(toAgreement(ctx, session, { wings: moods }, roundDate(1)));
     }
   };
 
-
-  // Negotiation Progress Simulation (Legacy logic, now conditional on mode)
+  // Replay of the delegation's talks.
   useEffect(() => {
-    if (step !== 'negotiating') return;
-    if (mode === 'interactive') return; // Skip simulation in interactive mode
-
-    const runNegotiation = async () => {
-      // Use Prep Data if available, otherwise defaults
-      const clusterPositions = prepData?.clusterPositions || {
-        'wirtschaft_arbeit_finanzen': { ambition: 70, guideline: '' },
-        'klima_umwelt_infrastruktur': { ambition: 70, guideline: '' },
-        'staat_gesellschaft_recht': { ambition: 70, guideline: '' },
-        'bildung_zukunft_innovation': { ambition: 70, guideline: '' },
-        'aussen_europa_verteidigung': { ambition: 70, guideline: '' }
-      };
-
-      const ministryPriorities = prepData?.ministryPriority || [];
-
-      // 1. Calculate Negotiation Power
-      const avgNegotiatorStrength = 80;
-      const trust = 65;
-      const coalitionShare = 0.365; // 120/328
-
-      const power = calculateNegotiationPower(coalitionShare, avgNegotiatorStrength, trust);
-
-      // 2. Determine Agreement Outcome
-      const agreementMinistries: Partial<Record<Ministry, Party>> = {
-        'Kanzleramt': 'CDU',
-        'Finanzen': 'CDU',
-        'Inneres': 'CDU',
-        'Auswärtiges': 'CDU',
-        'Wirtschaft': 'CDU',
-        'Verkehr': 'CDU',
-        'Bildung': 'CDU',
-        'Landwirtschaft': 'CDU',
-        'Wohnen': 'CDU',
-        'Forschung': 'CDU',
-        'Digitales': 'CDU',
-        'Arbeit & Soziales': 'SPD',
-        'Gesundheit': 'SPD',
-        'Umwelt': 'SPD',
-        'Verteidigung': 'SPD',
-        'Justiz': 'SPD',
-        'Entwicklung': 'SPD'
-      };
-
-      // Apply Priorities
-      if (ministryPriorities.length > 0) agreementMinistries[ministryPriorities[0]] = 'SPD';
-      if (ministryPriorities.length > 1 && power > 55) agreementMinistries[ministryPriorities[1]] = 'SPD';
-      if (ministryPriorities[0] === 'Finanzen') {
-        agreementMinistries['Finanzen'] = 'SPD';
-        agreementMinistries['Wirtschaft'] = 'CDU';
-        agreementMinistries['Verkehr'] = 'CDU';
-      }
-
-      setNegotiationResult({
-        id: 'agreement-simulated-2025',
-        parties: ['CDU', 'SPD'],
-        signedAt: { number: 1, month: 2, year: 2025 },
-        policyPriorities: {
-          wirtschaft_arbeit_finanzen: {
-            level: clusterPositions.wirtschaft_arbeit_finanzen.ambition > 60 ? 'medium' : 'high',
-            owningParty: 'CDU',
-          },
-          klima_umwelt_infrastruktur: {
-            level: clusterPositions.klima_umwelt_infrastruktur.ambition > 70 ? 'medium' : 'low',
-            owningParty: 'SPD',
-          },
-          staat_gesellschaft_recht: { level: 'high', owningParty: 'CDU' },
-          bildung_zukunft_innovation: { level: 'high', owningParty: 'SPD' },
-          aussen_europa_verteidigung: { level: 'medium', owningParty: 'CDU' },
-        },
-        ministryAllocation: agreementMinistries,
-        negotiationRounds: 1,
-        stabilityAtSigning: Math.round(power + 15),
-      });
-    };
-
-    runNegotiation();
-
+    if (step !== 'negotiating' || mode === 'interactive') return;
     const progressInterval = setInterval(() => {
       setNegotiationProgress(prev => {
         if (prev >= 100) {
           clearInterval(progressInterval);
-          setStep('agreement');
+          setStep(negotiationResult ? 'agreement' : 'prep');
           return 100;
         }
         return prev + 2;
       });
     }, 100);
-
-    const topicInterval = setInterval(() => {
-      setCurrentTopic(prev => (prev + 1) % negotiationTopics.length);
-    }, 1500);
-
-    return () => {
-      clearInterval(progressInterval);
-      clearInterval(topicInterval);
-    };
-  }, [step, prepData, mode]);
+    return () => clearInterval(progressInterval);
+  }, [step, mode, negotiationResult]);
 
   // Helper to finish interactive negotiation (called by NegotiationView)
   const handleInteractiveCompletion = (agreement: CoalitionAgreement) => {
@@ -365,10 +291,9 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                   >
                     <div className="flex items-center gap-2 font-bold mb-1 text-primary group-hover:text-primary-glow">
                       <BrainCircuit className="w-5 h-5" />
-                      KI-Verhandlung (Ausführlich)
-                      <span className="rounded bg-warning/15 px-2 py-0.5 text-xs text-warning">Experimentell</span>
+                      Selbst verhandeln (Ausführlich)
                     </div>
-                    <p className="text-sm text-muted-foreground">Führen Sie die Gespräche selbst. Leitlinien und Gegenvorschläge beeinflussen das Ergebnis noch nicht vollständig.</p>
+                    <p className="text-sm text-muted-foreground">Sie führen die Gespräche: Angebote prüfen, Gegenangebote machen, annehmen. Die Union antwortet nach ihren Präferenzen und roten Linien, die SPD-Mitglieder stimmen ab.</p>
                   </button>
 
                   <button
@@ -379,7 +304,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                       <RotateCcw className="w-5 h-5" />
                       Simulation (Schnell)
                     </div>
-                    <p className="text-sm text-muted-foreground">Empfohlen für die Private Alpha. Lassen Sie die Verhandlungen basierend auf Ihren Voreinstellungen automatisch berechnen.</p>
+                    <p className="text-sm text-muted-foreground">Ihre Delegation verhandelt nach Ihrem Mandat mit der Union. Danach sehen Sie den Verlauf, das Mitgliedervotum und die Startbedingungen.</p>
                   </button>
                 </div>
 
@@ -516,6 +441,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                 {mode === 'interactive' && prepData ? (
                   <NegotiationView
                     prepData={prepData}
+                    moods={moods}
                     onNegotiationComplete={handleInteractiveCompletion}
                     onBack={() => setStep('prep')}
                   />
@@ -533,12 +459,19 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                         <p className="text-sm text-muted-foreground">{negotiationProgress}%</p>
                       </div>
 
-                      <div className="py-4">
-                        <p className="text-sm text-muted-foreground mb-2">Verhandlungsthema:</p>
-                        <p className="font-display text-xl font-semibold animate-pulse">
-                          {negotiationTopics[currentTopic]}
-                        </p>
-                      </div>
+                      {delegationSession && (() => {
+                        const turns = delegationSession.turns;
+                        const shown = turns[Math.min(turns.length - 1, Math.floor(negotiationProgress / 100 * turns.length))];
+                        return (
+                          <div className="py-4" aria-live="polite">
+                            <p className="text-sm text-muted-foreground mb-2">Runde {shown.round} · {partyName(displayCtx, shown.by)}</p>
+                            <p className="font-display text-base font-semibold">{turnStatement(displayCtx, shown)}</p>
+                          </div>
+                        );
+                      })()}
+                      {delegationSession?.status === 'vote_failed' && (
+                        <p className="text-sm text-destructive">Die Mitglieder lehnen jeden erreichbaren Vertrag ab. Bereiten Sie die Verhandlungen neu vor.</p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -580,6 +513,29 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     </div>
                   </div>
 
+                  {/* How the deal starts the government (computed by the negotiation engine) */}
+                  {negotiationResult.assessment && (
+                    <div className="grid gap-4 md:grid-cols-3" role="region" aria-label="Startbedingungen">
+                      <div className="rounded-xl border border-white/10 bg-secondary/10 p-3 text-sm">
+                        <p className="text-muted-foreground">Zufriedenheit der Union</p>
+                        <p className="font-display text-xl font-bold">{Math.round(negotiationResult.assessment.partnerSatisfaction)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {negotiationResult.assessment.partnerUtility >= negotiationResult.assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für die Union.
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-secondary/10 p-3 text-sm">
+                        <p className="text-muted-foreground">Stimmung der SPD-Mitglieder</p>
+                        <p className="font-display text-xl font-bold">{Math.round(negotiationResult.assessment.memberApproval)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {negotiationResult.assessment.playerUtility >= negotiationResult.assessment.playerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für die SPD.
+                        </p>
+                      </div>
+                      {negotiationResult.memberVote && (
+                        <VoteSummary ctx={displayCtx} vote={negotiationResult.memberVote} title="Mitgliedervotum" />
+                      )}
+                    </div>
+                  )}
+
                   {/* Government structure */}
                   <div className="grid md:grid-cols-2 gap-6">
                     <div>
@@ -604,13 +560,10 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                       <h3 className="font-display font-semibold mb-3">Politische Schwerpunkte</h3>
                       <div className="space-y-2 text-sm">
                         {Object.entries(negotiationResult.policyPriorities).map(([area, priority]) => (
-                          <div key={area} className="flex justify-between">
+                          <div key={area} className="flex justify-between gap-3">
                             <span>{POLICY_CLUSTER_DISPLAY_NAMES[area as PolicyCluster]}</span>
-                            <span className={`font-medium ${priority.level === 'high' ? 'text-success' :
-                              priority.level === 'medium' ? 'text-warning' :
-                                'text-muted-foreground'
-                              }`}>
-                              {priority.level === 'high' ? 'Hoch' : priority.level === 'medium' ? 'Mittel' : 'Niedrig'}
+                            <span className={`shrink-0 font-medium ${priority.owningParty === 'SPD' ? 'text-party-spd' : 'text-foreground'}`}>
+                              {priority.owningParty === 'CDU' ? 'Union' : priority.owningParty} · {LEVEL_LABEL[priority.level]}
                             </span>
                           </div>
                         ))}
@@ -642,6 +595,15 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     </div>
                   </div>
                 </div>
+
+                {negotiationResult.protocol && (
+                  <details className="glass-card rounded-xl p-6">
+                    <summary className="cursor-pointer font-display font-semibold">
+                      Verhandlungsverlauf ({negotiationResult.negotiationRounds} {negotiationResult.negotiationRounds === 1 ? 'Runde' : 'Runden'})
+                    </summary>
+                    <div className="mt-4"><NegotiationProtocol ctx={displayCtx} turns={negotiationResult.protocol} /></div>
+                  </details>
+                )}
 
                 <div className="flex justify-center">
                   <Button variant="default" size="lg" onClick={() => setStep('cabinet')} className="group">

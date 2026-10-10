@@ -9,12 +9,12 @@ import type {
   GameState,
 } from '../types/game-state';
 import { createInitialState } from '../game-engine/GameState';
-import { GameLoop, syncProjections } from '../game-engine/GameLoop';
+import { GameLoop } from '../game-engine/GameLoop';
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availability';
 import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/Campaign';
-import { startWorld } from '../game-engine/world/start';
 import { setAssumption } from '../game-engine/world/engine';
+import { formGovernment, withWorld } from '../game-engine/government';
 
 export interface GameStore {
   state: GameState;
@@ -38,7 +38,7 @@ export interface GameStore {
 const gameLoop = new GameLoop();
 
 export const STORAGE_KEY = 'political-sandbox-v5';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /**
  * Seed for a new world. A `?seed=` URL parameter makes a game reproducible
@@ -53,17 +53,6 @@ export function chooseSeed(): number {
   return Math.floor(Math.random() * 2 ** 31);
 }
 
-/** Builds the world for a government and copies its starting projections into the state. */
-function withWorld(state: GameState, coalition: CoalitionState, agreement: CoalitionAgreement | null, seed: number): GameState {
-  const withGovernment = { ...state, coalition, agreement };
-  const synced = syncProjections({ ...withGovernment, world: startWorld(withGovernment, coalition, agreement, seed) });
-  // The world normalises polls to 100 %; keep this month's snapshot consistent with it.
-  return {
-    ...synced,
-    pollHistory: synced.pollHistory.map(snapshot => snapshot.round === synced.round.number ? { ...snapshot, results: { ...synced.polls } } : snapshot),
-  };
-}
-
 export const migratePersistedState = (persistedState: unknown) => {
   const defaults = createInitialState();
   const persisted = persistedState && typeof persistedState === 'object' && 'state' in persistedState
@@ -75,8 +64,11 @@ export const migratePersistedState = (persistedState: unknown) => {
   const handIds = new Set(Array.isArray(persisted.hand) ? persisted.hand.map(card => card?.id) : []);
   const { scheduledConsequences: _dropped, ...campaign } = persisted.campaign ?? {};
   void _dropped;
+  // Pre-world party moods (aggression, patience) and the old negotiation state are gone.
+  const { partyStates: _moods, negotiation: _negotiation, ...rest } = persisted as Partial<GameState> & { partyStates?: unknown; negotiation?: unknown };
+  void _moods; void _negotiation;
   let migrated: GameState = {
-    ...defaults, ...persisted,
+    ...defaults, ...rest,
     round: roundDate(round),
     polls: { ...defaults.polls, ...persisted.polls },
     factionApproval: { ...defaults.factionApproval, ...persisted.factionApproval },
@@ -118,7 +110,7 @@ export const useGameStore = create<GameStore>()(
       },
 
       formGovernment: (coalition, agreement, cabinet, seed) => set((store) => store.state.campaign.result ? {} : ({
-        state: { ...withWorld(store.state, coalition, agreement, seed ?? chooseSeed()), cabinet },
+        state: formGovernment(store.state, coalition, agreement, cabinet, seed ?? chooseSeed()),
       })),
 
       setHand: (hand) => set((store) => store.state.campaign.result ? {} : ({

@@ -6,7 +6,8 @@ import { createWorld } from './engine';
 /**
  * Builds the world when a government is formed. The calibration reproduces
  * the game's current standing (polls, approval, members, wings, stability)
- * exactly, so the switch from coalition talks to governing is seamless.
+ * exactly, so the switch from coalition talks to governing is seamless. A
+ * negotiated agreement also sets the partner's starting satisfaction.
  */
 export function startWorld(
   state: GameState,
@@ -25,6 +26,7 @@ export function startWorld(
       members: state.memberApproval,
       wings: state.factionApproval,
       stability: coalition.stability,
+      partnerSatisfaction: agreement?.assessment?.partnerSatisfaction,
     },
   });
 }

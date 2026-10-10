@@ -4,7 +4,8 @@ import type { ActionDeckId } from '@/lib/game-data/action-cards';
 import { DILEMMAS_BY_ID } from '@/lib/game-data/campaign-events';
 import { GameLoop } from '../GameLoop';
 import { getAvailableCards, HAND_LIMIT } from '../action-availability';
-import { governmentState } from '../test-helpers';
+import { governmentState, negotiatedState } from '../test-helpers';
+import { ELECTION_TARGETS } from '../Campaign';
 
 /*
  * Seeded long-run campaigns (testing strategy: simulation runs). They check
@@ -21,8 +22,8 @@ const PASSIVE: Strategy = { decks: [], prefer: ['agreement', 'defer', 'local', '
 const CONFRONT: Strategy = { decks: ['government', 'party', 'media'], prefer: ['profile', 'cap', 'conditions', 'ticket', 'targeted', 'campaign', 'staff', 'wealth', 'restart', 'contrast', 'social', 'confront', 'participate', 'block'] };
 const COOPERATE: Strategy = { decks: ['economy', 'government', 'media'], prefer: ['agreement', 'build', 'retraining', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'] };
 
-function play(strategy: Strategy, seed: number): GameState {
-  let state = loop.advanceRound(governmentState(1, seed));
+function play(strategy: Strategy, seed: number, start: GameState = governmentState(1, seed)): GameState {
+  let state = loop.advanceRound(start);
   for (let turn = 0; turn < 90 && !state.campaign.result; turn++) {
     const pending = state.campaign.pendingDilemma;
     if (pending) {
@@ -78,5 +79,17 @@ describe('seeded campaigns', () => {
       expect(cooperative.campaign.decisions.length).toBeGreaterThan(12);
       expect(cooperative.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
     }
+  }, 60000);
+
+  it('starts a negotiated government from its agreement and keeps it playable', () => {
+    const start = negotiatedState(3);
+    const assessment = start.agreement!.assessment!;
+    expect(start.agreement!.memberVote!.passed).toBe(true);
+    expect(start.world!.variables['satisfaction.CDU']).toBeCloseTo(assessment.partnerSatisfaction, 6);
+    expect(start.coalition!.stability).toBe(start.agreement!.stabilityAtSigning);
+    const end = play(COOPERATE, 3, start);
+    expect(end.campaign.result?.reason).toBe('election');
+    expect(end.memberApproval).toBeGreaterThan(ELECTION_TARGETS.members);
+    expect(end.coalition!.stability).toBeGreaterThan(30);
   }, 60000);
 });

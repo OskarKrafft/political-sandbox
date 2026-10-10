@@ -4,24 +4,8 @@
  * This file creates the initial state for a new game.
  */
 
-import type { GameState, PartyDynamicState } from '../types/game-state';
-import type { Party } from '../types/enums';
-import { PARTY_IDS } from '../types/enums';
+import type { GameState } from '../types/game-state';
 import { ELECTION_2025 } from '../game-data/election-2025';
-
-function createInitialPartyStates(): Record<Party, PartyDynamicState> {
-  const states = {} as Record<Party, PartyDynamicState>;
-  for (const id of PARTY_IDS) {
-    states[id] = {
-      partyId: id,
-      relationshipScore: 50,
-      aggressionModifier: 0,
-      patience: 50,
-      negotiationHistory: [],
-    };
-  }
-  return states;
-}
 
 export type { GameState };
 
@@ -92,7 +76,6 @@ export function createInitialState(): GameState {
       BSW: 30,
       SSW: 60,
     },
-    partyStates: createInitialPartyStates(),
 
     // Coalition & Government
     election: ELECTION_2025,
@@ -106,9 +89,6 @@ export function createInitialState(): GameState {
       schuldenbremseActive: true,
       sondervermoegen: 100, // Infrastructure fund
     },
-
-    // Active Module State
-    negotiation: null,
 
     // Events & Actions
     events: [],

@@ -35,6 +35,7 @@ export default function Home() {
     return (
       <CoalitionFormationLoveable
         election={state.election}
+        moods={state.factionApproval}
         onCoalitionFormed={(coalition, agreement, cabinet) => {
           formGovernment(coalition, agreement, cabinet);
           advanceRound();

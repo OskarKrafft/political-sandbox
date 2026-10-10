@@ -4,6 +4,8 @@ import { createInitialState } from '../game-engine/GameState';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import type { CoalitionAgreement, CoalitionState } from '@/lib/types/game-state';
 import { governmentState } from '../game-engine/test-helpers';
+import { negotiationContext, runDelegation, toAgreement } from '../game-engine/negotiation';
+import { roundDate } from '../game-engine/Campaign';
 
 // Mock persist middleware to behave like a simple store
 vi.mock('zustand/middleware', () => ({
@@ -60,6 +62,26 @@ describe('GameStore', () => {
         const world = useGameStore.getState().state.world!;
         expect(world.meta.partner).toBe('CDU');
         expect(world.variables['coalition.stability']).toBeCloseTo(70, 6);
+    });
+
+    it('starts the government with the moods the negotiated agreement implies, not numbers passed in by the UI', () => {
+        const ctx = negotiationContext(null);
+        const session = runDelegation(ctx);
+        const moods = createInitialState().factionApproval;
+        const agreement = toAgreement(ctx, session, { wings: moods }, roundDate(1));
+        const tampered = { ...agreement, stabilityAtSigning: 99, assessment: { ...agreement.assessment!, partnerSatisfaction: 99, memberApproval: 99 } };
+        const coalition: CoalitionState = {
+            isActive: true, partners: ['CDU', 'SPD'], leadingParty: 'CDU', playerRole: 'vice-chancellor',
+            ministryAllocation: agreement.ministryAllocation, stability: 99,
+        };
+        useGameStore.getState().formGovernment(coalition, tampered, [], 5);
+        const state = useGameStore.getState().state;
+        expect(state.agreement!.assessment).toEqual(agreement.assessment);
+        expect(state.coalition!.stability).toBe(agreement.stabilityAtSigning);
+        expect(state.world!.variables['satisfaction.CDU']).toBeCloseTo(agreement.assessment!.partnerSatisfaction, 6);
+        expect(state.world!.variables['members.SPD']).toBeCloseTo(agreement.assessment!.memberApproval, 6);
+        expect(state.world!.variables['coalition.stability']).toBeCloseTo(agreement.stabilityAtSigning, 6);
+        expect(state.memberApproval).toBe(Math.round(agreement.assessment!.memberApproval));
     });
 
     it('should set hand', () => {

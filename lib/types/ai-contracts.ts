@@ -3,10 +3,9 @@
  * See docs/ai_context/data_model.md Section 5.
  */
 
-import type { Party, PolicyCluster, Ministry } from './enums';
-import type { PartyIdentity, ElectionResult, ElectionManifesto } from './static-data';
-import type { MediaNarrative, PartyDynamicState } from './game-state';
-import type { NegotiationPrepData, NegotiationOffer } from './negotiation';
+import type { PartyIdentity } from './static-data';
+import type { MediaNarrative } from './game-state';
+import type { NegotiationTurn } from './negotiation';
 
 // ==========================================
 // MEDIA SIMULATION
@@ -53,26 +52,20 @@ export interface MediaPersonaOutput {
 }
 
 // ==========================================
-// COALITION NEGOTIATION AI
+// COALITION NEGOTIATION VOICE (not wired yet)
 // ==========================================
 
-export interface NegotiationAIInput {
+/**
+ * A model may voice the partner's move in the talks. The engine has already
+ * decided the move, the package and the reasons; the model only writes the
+ * partner's words. It returns no decision, no package and no numbers.
+ */
+export interface NegotiationVoiceInput {
   partnerPersona: PartyIdentity;
-  partnerState: PartyDynamicState;
-  playerPrep: NegotiationPrepData;
-  currentOffer: NegotiationOffer;
-  electionResult: ElectionResult;
-  partnerManifesto: ElectionManifesto;
+  turn: NegotiationTurn;
+  locale: 'de' | 'en';
 }
 
-export interface NegotiationAIOutput {
-  narrativeText: string;
-  decision: 'accept' | 'counter' | 'walk_away';
-  counterOffer?: {
-    ministryAllocation: Partial<Record<Ministry, Party>>;
-    policyPriorities: Record<PolicyCluster, {
-      level: 'high' | 'medium' | 'low';
-      owningParty: Party;
-    }>;
-  };
+export interface NegotiationVoiceOutput {
+  text: string;
 }

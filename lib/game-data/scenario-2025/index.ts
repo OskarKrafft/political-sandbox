@@ -1,7 +1,9 @@
 import type { ScenarioDefinition } from '@/lib/game-engine/world/engine';
+import type { NegotiationScenario } from '@/lib/game-engine/negotiation/model';
 import { scenarioAssumptions } from './assumptions';
 import { scenarioInstitutions } from './institutions';
 import { BASE_POLICY, INITIAL_PROBLEMS, ISSUES } from './issues';
+import { NEGOTIATION_2025, OFFICES } from './negotiation';
 import { COMPETENCE, partyActors } from './parties';
 import { SHOCKS } from './shocks';
 import { outletActors, segmentActors, wingActors } from './society';
@@ -18,4 +20,15 @@ export const SCENARIO_2025: ScenarioDefinition = {
   institutions: scenarioInstitutions,
   assumptions: scenarioAssumptions,
   shocks: SHOCKS,
+};
+
+/** Coalition talks between the CDU/CSU and the SPD, on the same actors the world uses. */
+export const NEGOTIATION_SCENARIO_2025: NegotiationScenario = {
+  issues: ISSUES,
+  basePolicy: BASE_POLICY,
+  offices: OFFICES,
+  params: NEGOTIATION_2025,
+  actors: [...partyActors(), ...wingActors()],
+  player: 'SPD',
+  partner: 'CDU',
 };
