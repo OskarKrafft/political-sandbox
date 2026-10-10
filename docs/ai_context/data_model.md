@@ -66,6 +66,8 @@ Anyone who decides: parties, wings and factions, politicians, media outlets, int
 - `actionSpace`: the actions this actor may take *right now*, derived from the institutions in force (e.g., only the government can introduce a budget bill; only the ECB — or whoever holds the power — can set the policy rate)
 - `controller`: a player seat, an AI agent, or a behavioural rule (for mass actors such as markets and voter segments)
 
+*Implemented:* Länder governments are actors of kind `land_government` with `weight` = their Bundesrat votes and `government` = the parties that form them; a Land votes yes or no only if its coalition agrees and abstains otherwise.
+
 Politicians are actors with a few extra fields (roles, career, ambitions, popularity). Teams, cabinets and negotiation delegations are relations between actors and offices, not separate kinds.
 
 ### 2.3 Institution
@@ -75,7 +77,7 @@ A rule that politics can change: the ECB's mandate and independence, the debt br
 - `legalLevel`: `party_statute` | `agreement` | `regulation` | `statute` | `constitution` | `eu_secondary_law` | `eu_treaty` | `convention`
 - `parameters`: the adjustable numbers and options of the rule (a tax rate, a deficit limit, an exemption threshold)
 - `powers`: which actor may do what because of this rule (e.g., `ECB → set_policy_rate`; `Bundesrat → veto(consent_laws)`)
-- `amendment`: the procedure needed to change or repeal it
+- `amendment`: the procedure needed to change or repeal it, and `amendmentBasis`, the legal reason when it differs from the legal level's default (e.g., the wealth tax needs the Bundesrat's consent under Art. 105(3) GG). *Implemented.*
 - `mechanics`: mechanics that only run while this institution is in force
 - `history`: when and through which proposal it was created, amended or repealed
 
@@ -87,6 +89,8 @@ How a decision is made: a party conference vote, a coalition committee, cabinet,
 - `steps`: ordered or parallel stages, each with the deciding actors, decision rule (majority, qualified majority, unanimity, consent, judicial review) and typical duration
 - `vetoPlayers`, `exitPoints` (where a proposal can die)
 - procedures are institutions too, so they can themselves be changed (e.g., abolish the Bundesrat veto, introduce referendums)
+
+*Implemented (M2, first slice):* `Procedure { id, label, legalBasis, stages[] }`, each stage `{ kind, label, rule, months }`. Stage kinds: `coalition` (coalition committee), `cabinet`, `bundestag`, `bundesrat`, `party_conference`. Decision rules: `unanimity`, `formal`, `majority_cast`, `absolute_majority`, `two_thirds_members`, `objection` (the Bundesrat objects with an absolute majority; the Bundestag overrides with an absolute majority of its members), `consent`, `two_thirds_votes`. Veto players follow from the stage kinds; exit points are every stage. The 2025 scenario defines the federal law (objection), the consent law, the constitutional amendment, executive action (regulation or budget execution) and the party statute change (`lib/game-data/scenario-2025/parliament.ts`). Procedures cannot be amended yet; Constitutional Court review and EU procedures are not modelled.
 
 ### 2.5 Assumption
 A contested relationship in the world model.
@@ -154,6 +158,16 @@ A **`WorldChange`** is a structural change, never a metric delta:
 
 The consequences of a change — revenue, behaviour, polls, cohesion — are computed by mechanics in later phases. A proposal never carries "approval +3".
 
+*Implemented (M2, first slice):* `Proposal { id, title, author, changes, procedure, stage, stageStartedRound, status: pending | enacted | failed, createdRound, sourceLogId, agreedBy, record[] }` in `World.proposals`. A `propose` act creates one; the procedure is the strictest one among the changed institutions (executive < federal law < consent law < constitutional amendment). The `legislation` mechanic decides a stage once its months have passed and appends a `StageRecord { stage, kind, round, passed, note, votes? }`, where `votes` holds every deciding actor's `{ vote, weight, reason }`, the tally, the votes required and the body's size. How actors decide:
+
+- **Coalition committee:** each governing party that has not yet consented judges the change by its policy gain (salience-weighted distance to its ideal), a red line it would cross (veto), the coalition agreement (a field the agreement gives the author lowers the weight of the loss and binds the partner; a field the agreement gives the decider raises it), its satisfaction with the coalition, and its memory of the author (concessions, conflicts). A blocked bill leaves a dispute in the blocker's memory.
+- **Cabinet:** formal once the committee has agreed.
+- **Bundestag:** seats (`seats.*` variables, the 2025 result); governing parties vote with the coalition, opposition parties by their policy gain with some reluctance to hand the government a success.
+- **Bundesrat:** the Länder governments' votes (69); a Land votes yes or no only if all its governing parties agree, otherwise it abstains.
+- **Party conference:** the author party's wings by policy gain and mood.
+
+Only an enacted proposal changes institutions (`applyChange`, recorded in the institution's `history` with the proposal's source). `rawIntent`, `interpretation` and `extensions` (the GM) are M4; `costs` follow with the fiscal core.
+
 ## 4. Who may change the world
 
 The engine is the only writer. It accepts changes from exactly four sources:
@@ -183,7 +197,7 @@ Every model call is logged with its input hash and output. On replay the logged 
 
 ## 6. Determinism, persistence and versioning
 
-- A save is an initial world state plus an ordered log (decisions, enacted changes, shocks, generated artefacts), optionally with periodic snapshots. Today the save holds the current world together with `meta.start` and a log whose inputs (acts, assumption changes) rebuild it exactly; shocks and actor decisions in the log are outputs that a replay regenerates.
+- A save is an initial world state plus an ordered log (decisions, enacted changes, shocks, generated artefacts), optionally with periodic snapshots. Today the save holds the current world together with `meta.start` and a log whose inputs (acts, assumption changes) rebuild it exactly; shocks, actor decisions and every stage of every proposal are outputs that a replay regenerates. Worlds saved before the legislative process (no `procedures`) keep enacting proposals at once and cannot be replayed under the current rules.
 - All randomness comes from the seeded game RNG. Mechanics have no clock, network or file access.
 - Replaying a log with the same seed reproduces the world exactly, without calling a model for anything already generated.
 - The meta-model carries a schema version. Every change to it needs a migration and a test with an old save.
@@ -210,7 +224,10 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Kind / part | Where | Status |
 |---|---|---|
 | World, issues, variables (families), actors, institutions, assumptions, narratives, shocks, log, trace, history | `lib/types/world/` | Implemented |
-| Procedures, proposals as staged objects, generated mechanics | — | Not yet (M2–M5) |
+| Procedures, proposals as staged objects, Bundestag seats, Länder governments | `lib/types/world/procedures.ts`, `lib/game-engine/world/legislation.ts`, `lib/game-data/scenario-2025/parliament.ts` | Implemented (M2, first slice): Sections 2.4 and 3. Optional `World.procedures` and `World.proposals`; no schema bump (older worlds enact at once) |
+| Legislation mechanic | `mechanics.ts` (`legislation`, phase 8) | Reads `policy.*`, `seats.*`, `satisfaction.*`, `wing.*`; capabilities `proposals`, `institutions`, `log`, `memory` |
+| Procedure previews | `legislation.ts` (`previewActs`, `previewProcedure`) | Every card and choice shows the procedure it starts and how it would fare if every stage were decided today |
+| Generated mechanics | — | Not yet (M5) |
 | Goals: conditions over variables, institution parameters and `term_completed`; deadline is the end of the term | `lib/types/world/goals.ts`, `lib/game-engine/goals.ts` | Implemented; `World.goals` (schema 5). Old saves get the former win condition as a `legacy` goal |
 | Goal translation contract | `lib/modules/goal-interpretation.ts`, `app/api/goals/route.ts` | The model returns `{understood, summary, conditions[{ref, op, target}], note}`; validated against the measures the client sent, then again by the engine; raw answer stored with the goal. Without a model: suggestions |
 | Campaign result | `lib/types/campaign.ts` | `reason`, `voteShares` and `goals` (an evaluation per goal). The former `won` flag is gone |
@@ -234,7 +251,7 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Replay from the log | `lib/game-engine/world/counterfactual.ts` | `World.meta.start` plus logged inputs (acts, assumption changes) rebuild the exact world; the same replay with one assumption held at another option answers "which assumption made the difference?" |
 
 ### Acts (data model, Section 4, source 1)
-`ActorAct` = `propose` (world changes: `set_parameter`, `adjust_parameter`), `communicate` (issues, stance, frame, intensity, channel, subject), `interact` (target actor or the party's wings, interaction kind, size) or `mobilise`. Sizes and intensities are words or small integers; the receiving actor's traits decide what they mean.
+`ActorAct` = `propose` (world changes: `set_parameter`, `adjust_parameter`; optional `author` when the player backs another party's initiative, and `title`; it creates a proposal, see Section 3), `communicate` (issues, stance, frame, intensity, channel, subject), `interact` (target actor or the party's wings, interaction kind, size) or `mobilise`. Sizes and intensities are words or small integers; the receiving actor's traits decide what they mean.
 
 ### Variable families
 Definitions are stored per family (`poll.*`, `competence.*`, `reference.*`, …) to keep saves small; the longest matching family wins. Calibration constants (`calibration.*`) and starting references (`reference.*`) are variables of kind `calibration`.

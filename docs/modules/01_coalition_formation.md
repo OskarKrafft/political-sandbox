@@ -122,7 +122,7 @@ The talks run before the world exists, but on **the same actors**: the CDU/CSU a
 
 ## 7. Gaps to the target
 
-- Ministries do not grant powers, and commitments are not institutions; after formation the agreement shapes the partner's judgement and gates reforms (G12).
+- Ministries do not grant powers, and commitments are not institutions; after formation the agreement shapes the partner's judgement, gates reforms and decides bills in the coalition committee: a bill in a field the agreement gives its author is covered by the contract, a bill in the partner's field weighs heavier (G12; data model, Section 3).
 - The partner never walks away and there is no opposition path (G12, G13).
 - Guidelines, strategy and the negotiating team have no effect yet; free text needs the Game Master (G11).
 - The partner's words are assembled from computed reasons; a model voice (`NegotiationVoiceInput`) is specified but not wired (G16).

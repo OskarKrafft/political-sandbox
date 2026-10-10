@@ -8,6 +8,8 @@ Milestones are steps up the maturity ladder. Each one names the litmus scenarios
 
 **Level 1 (causal core), complete.** The coalition talks are bargaining between agents that judge packages with the same preferences they later govern with, ratified by an SPD member vote and calibrated to the 2025 outcome. After forming the government the player sets their own goals in free text; the model translates them into checkable conditions, and the term ends with a balance per goal instead of a fixed win condition. The game from there to cabinet and 56 monthly rounds runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.
 
+**Level 2 (world model and parametric policy), in progress.** First slice done: the legislative process. A card or choice no longer enacts anything; it introduces a bill that moves month by month through the procedure the changed institutions require – coalition committee, cabinet, Bundestag (seats of 2025), Bundesrat (the 16 Länder governments of 2025) or the party conference – and every actor decides by its own interests, red lines, the coalition agreement and its memory. Cards and choices preview the procedure and today's verdict; the dashboard follows each bill and shows who voted how and why.
+
 An observed playtest is now useful for **both** the interface and the model's plausibility: do the consequences feel right, and can players explain them?
 
 ## Planning rules
@@ -34,12 +36,16 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Litmus progress:** groundwork for L5 (wings as actors); L8 for the seven Level 1 assumptions (the replay names the assumption that made the difference); L9 for all Level 1 content (exact rebuild from start and log).
 
-## Milestone 2 — World model and parametric policy → Level 2
+## Milestone 2 — World model and parametric policy → Level 2 *(in progress)*
 
 **Goal:** policies are real instruments, and the world computes what they do.
 
+**Done:** procedures and proposals as world objects (data model 2.4 and 3): party conference, coalition committee, cabinet, Bundestag by seats, Bundesrat by Länder votes with objection and consent laws, two-thirds amendments; which procedure a change needs follows from the institution and its legal basis; previews on cards and choices; a legislation panel with stages, votes and reasons; failed bills can be reintroduced after a cooling-off period; the term's legislative record in the final balance.
+
+**Next:** the fiscal core (below), then the debt brake as a constitutional institution, so that L3 can be played through the procedures that now exist.
+
 - Stock-flow consistent macro and fiscal core: federal budget with line items, debt and interest costs, the debt brake as an institution with parameters, household groups for distribution, the ECB as an actor with a reaction function, a bond market.
-- Institutions and procedures, first version: party conference, coalition committee, cabinet, Bundestag, Bundesrat, two-thirds amendments, Constitutional Court review.
+- Institutions and procedures, first version: party conference, coalition committee, cabinet, Bundestag, Bundesrat, two-thirds amendments *(done)*, Constitutional Court review *(open)*.
 - Instruments the player can set through proposals: tax rates and bases, spending lines, transfers, regulation parameters.
 - Extend the assumptions panel (a first version with seven assumptions exists): fiscal multipliers, inflation expectations and central bank credibility; explanations that name the assumption behind a driver.
 - The annual budget cycle as a recurring event.

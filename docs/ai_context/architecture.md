@@ -1,14 +1,14 @@
 # Architecture — Political Sandbox
 
-**Status:** October 10, 2026. Part A describes what runs today (Level 1 on the maturity ladder). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
+**Status:** October 10, 2026. Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---
 
-## Part A — Current implementation (Level 1, branch `feature/m1-causal-core`)
+## Part A — Current implementation (Level 1, first Level 2 slice; branch `feature/m1-causal-core`)
 
 ### A.1 Stack
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict). One language for client, server and engine.
-- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 4 with migration from versions 1–3).
+- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 5 with migration from versions 1–4).
 - **OpenAI SDK** in server-side API routes; model selectable in settings. The provider sits behind a small interface and can be swapped.
 - **Tailwind CSS 4** with `@theme` tokens, **shadcn/ui**, **Recharts** and custom SVG (hemicycle). See [design_system.md](design_system.md).
 - **next-intl** for German and English UI.
@@ -25,20 +25,24 @@ components/
   pages/                       LandingPage, GoalSetup, GameDashboard, CampaignSummary (goal balance), Documentation
   modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
                                (in person or delegated; protocol, member vote) → cabinet
-  game/                        cards (with adviser forecasts), hand, decks, event feed, campaign panel with
-                               GoalsProgress,
+  game/                        cards (with adviser forecasts and procedure previews), hand, decks, event feed,
+                               campaign panel with GoalsProgress, LegislationPanel (bills, stages, votes),
                                WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
   ui/                          shadcn/ui primitives
 lib/
-  types/world/                 meta-model: World, issues, variables, actors, institutions, acts, narratives
+  types/world/                 meta-model: World, issues, variables, actors, institutions, acts, narratives,
+                               procedures and proposals
   types/                       game state, campaign, AI contracts, view models
   game-data/scenario-2025/     starting library: issues, parties, segments, wings, outlets,
-                               institutions, assumptions, shocks, negotiation (offices, seats, parameters)
+                               institutions, assumptions, shocks, negotiation (offices, seats, parameters),
+                               parliament (Bundestag seats, Länder governments, procedures, legal bases)
   game-data/                   cards, reforms, situations and the partner agenda (as acts)
   game-engine/world/
     engine.ts                  createWorld (calibration), applyActs, stepWorld, invariants, replay
     context.ts                 mechanic runtime: enforced reads/writes/assumptions/randomness
-    mechanics.ts               the twelve core mechanics (see A.3)
+    mechanics.ts               the thirteen core mechanics (see A.3)
+    legislation.ts             which procedure a change needs; how actors decide each stage; previews
+    changes.ts                 applyChange: the only way an enacted change reaches an institution
     model.ts                   shared formulas (salience, stances, utilities, media exposure)
     forecast.ts, explain.ts    adviser forecasts and "why?" explanations (with the assumptions behind each driver)
     counterfactual.ts          rebuild a world from meta.start + logged inputs; replay under another assumption
@@ -66,6 +70,7 @@ e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 | Phase | Mechanic | What it does |
 |---|---|---|
 | 5 | clock | months in office |
+| 8 | legislation | decides every bill whose stage is due: coalition committee (partner's policy gain, red lines, coalition agreement, mood, memory), cabinet, Bundestag (seats), Bundesrat (Länder votes), party conference (wings); enacts a bill that passed its last stage; a bill blocked by the partner leaves a dispute in its memory |
 | 10 | implementation | enacted parameters become effective over the institution's lag |
 | 20 | shocks | seeded draw of an exogenous event (always three draws, so forecasts stay aligned) |
 | 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + programme costs + shocks |
@@ -86,14 +91,15 @@ Calibration solves the constants so that the world reproduces the game's standin
 - The delegation maximises the mandate weighed against the members by the negotiating line the player chose (0, 50, 100). The scenario is calibrated to the 2025 outcome (7 SPD portfolios, 84.6 % member approval).
 
 ### A.5 The campaign around the world
-- 56 monthly rounds; one card or pass per month. Cards and situation choices are acts; the dashboard shows a 3-month adviser forecast for each (world with vs. without the act, same random draws).
+- 56 monthly rounds; one card or pass per month. Cards and situation choices are acts; the dashboard shows a 6-month adviser forecast for each (world with vs. without the act, same random draws) and, for proposals, the procedure they start and how it would fare if every stage were decided today.
+- Laws: a `propose` act introduces a bill; nothing changes until the bill has passed its procedure, typically two to five months. Reform cards stay blocked while their bill is pending or once it is enacted; a failed bill can be introduced again after four months. The partner's initiatives go through the same procedures (and can fail in the Bundesrat).
 - Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
 - Goals: after forming the government the player writes their own goals; the model translates each into conditions over world variables, enacted institution parameters or `term_completed`; the engine validates them and stores them in `World.goals` with the model's raw answer. Without a model, suggestions are offered. The dashboard shows each goal's current state.
 - Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election comes in round 56. Every ending draws a balance per goal (`CampaignResult.goals`); there is no fixed win condition.
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
 ### A.6 Where Level 1 still falls short
-Free text beyond the press release and goals, procedures, an economy, AI-driven actors and generated mechanics are not there yet; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+Free text beyond the press release and goals, an economy, AI-driven actors, amendable procedures, the Constitutional Court and generated mechanics are not there yet; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 
