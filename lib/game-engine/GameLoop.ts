@@ -1,10 +1,11 @@
 import type { ActionCard, ActionOutcome, GameEvent, GameState } from '../types/game-state';
-import type { Party, SPDFaction } from '../types/enums';
+import type { SPDFaction } from '../types/enums';
 import { CAMPAIGN_END_ROUND, concludeCampaign, nextDilemma } from './Campaign';
 import { DILEMMAS_BY_ID } from '../game-data/campaign-events';
 import { getCardBlockReason } from './action-availability';
 import { applyActs, stepWorld } from './world/engine';
 import { round1 } from './world/math';
+import { partyIds, wingsOf } from './world/model';
 
 /**
  * Copies the world's derived metrics into the game state the UI reads.
@@ -17,12 +18,13 @@ export function syncProjections(state: GameState): GameState {
   const player = world.meta.player;
   const partner = world.meta.partner;
   const polls = { ...state.polls };
-  for (const party of Object.keys(polls) as Party[]) {
+  // Every party and wing the world knows, including those that appear during play.
+  for (const party of partyIds(world)) {
     if (v[`poll.${party}`] !== undefined) polls[party] = round1(v[`poll.${party}`]);
   }
   const factionApproval = { ...state.factionApproval };
-  for (const faction of Object.keys(factionApproval) as SPDFaction[]) {
-    if (v[`wing.${faction}`] !== undefined) factionApproval[faction] = Math.round(v[`wing.${faction}`]);
+  for (const wing of wingsOf(world, player)) {
+    if (v[`wing.${wing.id}`] !== undefined) factionApproval[wing.id as SPDFaction] = Math.round(v[`wing.${wing.id}`]);
   }
   return {
     ...state,
@@ -103,12 +105,8 @@ export class GameLoop {
     if (state.world) {
       const world = stepWorld(state.world);
       const worldEvents: GameEvent[] = world.log
-        .filter(entry => entry.round === nextRound.number && entry.kind !== 'action')
-        .map(entry => ({
-          id: entry.id, round: nextRound.number, title: entry.title,
-          description: entry.kind === 'shock' || entry.kind === 'decision' ? entry.description : '',
-          type: 'crisis' as const,
-        }));
+        .filter((entry): entry is Extract<typeof entry, { kind: 'shock' | 'decision' }> => entry.round === nextRound.number && (entry.kind === 'shock' || entry.kind === 'decision'))
+        .map(entry => ({ id: entry.id, round: nextRound.number, title: entry.title, description: entry.description, type: 'crisis' as const }));
       next = syncProjections({ ...next, world, events: [...next.events, ...worldEvents] });
     }
     next = {

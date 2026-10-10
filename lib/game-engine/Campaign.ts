@@ -1,4 +1,3 @@
-import { PARTY_IDS } from '../types/enums';
 import type { GameState, RoundInfo } from '../types/game-state';
 import type { CampaignDecision, PendingDilemma } from '../types/campaign';
 import type { World } from '../types/world';
@@ -25,9 +24,11 @@ export function roundDate(number: number): RoundInfo {
 
 /** Largest remainders keep displayed tenths summing to exactly 100%. */
 export function normalizeVoteShares(polls: GameState['polls']): GameState['polls'] {
-  const total = PARTY_IDS.reduce((sum, party) => sum + Math.max(0, polls[party]), 0);
-  const shares = PARTY_IDS.map(party => {
-    const exact = total > 0 ? Math.max(0, polls[party]) / total * 1000 : 1000 / PARTY_IDS.length;
+  // Every party in the polls counts, including parties founded during play.
+  const parties = Object.keys(polls);
+  const total = parties.reduce((sum, party) => sum + Math.max(0, polls[party]), 0);
+  const shares = parties.map(party => {
+    const exact = total > 0 ? Math.max(0, polls[party]) / total * 1000 : 1000 / parties.length;
     return { party, units: Math.floor(exact), remainder: exact % 1 };
   });
   const remainder = 1000 - shares.reduce((sum, share) => sum + share.units, 0);

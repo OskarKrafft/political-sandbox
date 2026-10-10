@@ -4,10 +4,10 @@
  * (data model, Section 4); everything here is a pure function.
  */
 
-import type { Party, PolicyCluster } from '@/lib/types/enums';
+import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorAct, Assumption, InstitutionChange, IssueDefinition, LogEntry, MemoryEntry, Narrative,
-  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, Institution, MetricExplanation,
+  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { runMechanic } from './context';
@@ -32,22 +32,7 @@ export interface ScenarioDefinition {
   shocks: ShockTemplate[];
 }
 
-export interface WorldStart {
-  seed: number;
-  /** Game round at which the world starts. */
-  round: number;
-  coalition: { partners: Party[]; leadingParty: Party; ministryAllocation: Partial<Record<string, Party>> };
-  agreement?: { policyPriorities: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>> } | null;
-  /** Starting values the calibration reproduces exactly. */
-  targets: {
-    polls: Record<Party, number>;
-    approval: number;
-    members: number;
-    wings: Record<string, number>;
-    stability: number;
-    partnerSatisfaction?: number;
-  };
-}
+export type { WorldStart };
 
 /** Headline variables recorded every month for charts and trends. */
 export function headlineVariables(world: World): string[] {
@@ -89,6 +74,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
       schemaVersion: 1, scenarioId: scenario.id, seed: start.seed, rng: seedState(start.seed), round: start.round, startRound: start.round,
       player, partner, chancellorParty: start.coalition.leadingParty, governingParties: governing, ministries,
       agreement: start.agreement?.policyPriorities ?? {}, coalitionEndedBy: null,
+      start: structuredClone(start),
     },
     issues: Object.fromEntries(scenario.issues.map(issue => [issue.id, issue])),
     variables: {}, variableDefinitions: {},
@@ -369,11 +355,13 @@ export function logDecision(world: World, entry: Omit<Extract<LogEntry, { kind: 
   return next;
 }
 
+/** The player changes a contested assumption; the change is logged so that replays reproduce it. */
 export function setAssumption(world: World, id: string, option: string): World {
   const assumption = world.assumptions[id];
-  if (!assumption || !assumption.options.some(candidate => candidate.id === option)) return world;
+  if (!assumption || assumption.current === option || !assumption.options.some(candidate => candidate.id === option)) return world;
   const next = structuredClone(world);
   next.assumptions[id].current = option;
+  next.log.push({ id: `assumption:${next.meta.round}:${next.log.length}`, round: next.meta.round, kind: 'assumption', assumption: id, option });
   return next;
 }
 

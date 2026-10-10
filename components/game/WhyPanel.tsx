@@ -1,16 +1,29 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { World } from '@/lib/types/world';
 import { latestExplanation } from '@/lib/game-engine/world/explain';
+import { assumptionAlternatives, assumptionImpact, type AssumptionImpact } from '@/lib/game-engine/world/counterfactual';
+import { SCENARIOS } from '@/lib/game-data/scenarios';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const format = (value: number, digits = 1) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits })}`;
+const plain = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
+interface ImpactRun {
+  /** The world the run belongs to (round and number of inputs). */
+  key: string;
+  results: AssumptionImpact[];
+  done: number;
+  total: number;
+}
 
 /**
  * "Warum?" — the causal trace behind the last change of each headline
- * metric (vision pillar 8). Contributions are linearised estimates of the
- * model's own terms, so they add up to the change up to small interactions.
+ * metric (vision pillar 8), the assumptions each driver rests on, and on
+ * request a replay of the whole game under every alternative assumption
+ * (vision L8): which assumption made the difference?
  */
 export function WhyPanel({ world }: { world: World }) {
   const player = world.meta.player;
@@ -23,6 +36,37 @@ export function WhyPanel({ world }: { world: World }) {
   const [selected, setSelected] = useState(metrics[1].id);
   const explanation = latestExplanation(world, selected);
   const maximum = Math.max(0.01, ...(explanation?.drivers.map(driver => Math.abs(driver.value)) ?? [0]));
+
+  const worldKey = `${world.meta.round}:${world.log.length}`;
+  const [run, setRun] = useState<ImpactRun | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const scenario = SCENARIOS[world.meta.scenarioId];
+  const replayable = !!scenario && !!world.meta.start;
+  const current = run?.key === worldKey ? run : null;
+
+  const startRun = () => {
+    if (!scenario) return;
+    if (timer.current) clearTimeout(timer.current);
+    const alternatives = assumptionAlternatives(world);
+    const metricIds = metrics.map(metric => metric.id);
+    const results: AssumptionImpact[] = [];
+    let index = 0;
+    setRun({ key: worldKey, results: [], done: 0, total: alternatives.length });
+    // One replay per tick keeps the interface responsive.
+    const tick = () => {
+      const impact = assumptionImpact(world, scenario, alternatives[index], metricIds);
+      if (impact) results.push(impact);
+      index++;
+      setRun({ key: worldKey, results: [...results], done: index, total: alternatives.length });
+      if (index < alternatives.length) timer.current = setTimeout(tick, 0);
+    };
+    timer.current = setTimeout(tick, 0);
+  };
+
+  const ranked = current
+    ? [...current.results].filter(result => Number.isFinite(result.deltas[selected])).sort((a, b) => Math.abs(b.deltas[selected]) - Math.abs(a.deltas[selected]))
+    : [];
 
   return (
     <section className="glass-card rounded-xl p-5" aria-label="Warum hat sich das verändert?">
@@ -52,16 +96,51 @@ export function WhyPanel({ world }: { world: World }) {
           {explanation.drivers.length === 0
             ? <p className="text-sm text-muted-foreground">Keine nennenswerten Veränderungen.</p>
             : <ul className="space-y-2">{explanation.drivers.map(driver => (
-              <li key={driver.id} className="grid grid-cols-[1fr_120px_56px] items-center gap-3 text-sm">
-                <span className="truncate" title={driver.label}>{driver.label}</span>
-                <span className="h-2 rounded-full bg-muted relative overflow-hidden" aria-hidden="true">
-                  <span className={cn('absolute top-0 h-full', driver.value >= 0 ? 'left-1/2 bg-success' : 'right-1/2 bg-destructive')} style={{ width: `${Math.abs(driver.value) / maximum * 50}%` }} />
-                </span>
-                <span className={cn('text-right tabular-nums', driver.value >= 0 ? 'text-success' : 'text-destructive')}>{format(driver.value, 2)}</span>
+              <li key={driver.id} className="text-sm">
+                <div className="grid grid-cols-[1fr_120px_56px] items-center gap-3">
+                  <span className="truncate" title={driver.label}>{driver.label}</span>
+                  <span className="h-2 rounded-full bg-muted relative overflow-hidden" aria-hidden="true">
+                    <span className={cn('absolute top-0 h-full', driver.value >= 0 ? 'left-1/2 bg-success' : 'right-1/2 bg-destructive')} style={{ width: `${Math.abs(driver.value) / maximum * 50}%` }} />
+                  </span>
+                  <span className={cn('text-right tabular-nums', driver.value >= 0 ? 'text-success' : 'text-destructive')}>{format(driver.value, 2)}</span>
+                </div>
+                {driver.assumptions.length > 0 && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Beruht auf der Annahme: {driver.assumptions.map(assumption => `${assumption.question} → „${assumption.optionLabel}“`).join('; ')}
+                  </p>
+                )}
               </li>
             ))}</ul>}
           <p className="text-xs text-muted-foreground">Meinungen passen sich nur schrittweise an; „Nachwirkung“ zeigt, was aus früheren Monaten noch nachzieht. Die Beiträge sind eine lineare Zerlegung des Modells.</p>
         </div>}
+
+      <div className="mt-5 border-t border-border pt-4" role="region" aria-label="Welche Annahme macht den Unterschied?">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-display font-semibold">Welche Annahme macht den Unterschied?</h3>
+          <Button size="sm" variant="secondary" onClick={startRun} disabled={!replayable || (!!current && current.done < current.total)}>
+            {current && current.done < current.total ? `Spiele nach … ${current.done}/${current.total}` : current ? 'Erneut prüfen' : 'Ganze Legislatur unter anderen Annahmen nachspielen'}
+          </Button>
+        </div>
+        {!replayable && <p className="mt-2 text-xs text-muted-foreground">Für Spielstände aus älteren Versionen nicht verfügbar.</p>}
+        {replayable && !current && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Das Spiel wird mit denselben Entscheidungen und demselben Zufall nachgespielt, jeweils mit einer umstrittenen Annahme anders gesetzt. So sehen Sie, wie viel Ihres Ergebnisses an Ihrer Politik liegt und wie viel an Annahmen über die Welt.
+          </p>
+        )}
+        {current && ranked.length > 0 && (
+          <ol className="mt-3 space-y-1.5 text-sm">
+            {ranked.slice(0, 6).map((result, index) => (
+              <li key={`${result.assumption}:${result.option}`} className={cn('flex flex-wrap justify-between gap-2', index === 0 && 'font-medium')}>
+                <span>{result.question} → „{result.optionLabel}“</span>
+                <span className="tabular-nums text-muted-foreground">
+                  heute {plain(result.values[selected])} statt {plain(world.variables[selected])}{' '}
+                  <span className={cn(result.deltas[selected] >= 0 ? 'text-success' : 'text-destructive')}>({format(result.deltas[selected])})</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

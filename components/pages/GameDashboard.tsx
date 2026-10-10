@@ -21,7 +21,6 @@ import type {
 } from '@/lib/types/game-state';
 import type { DashboardViewModel } from '@/lib/types/ui-view-models';
 import type { Party } from '@/lib/types/enums';
-import { PARTY_IDS } from '@/lib/types/enums';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
 import { PressReleaseModule } from '@/components/game/PressReleaseModule';
@@ -60,7 +59,7 @@ export const GameDashboard = () => {
   const comparisonSnapshot = state.pollHistory.length > 1
     ? state.pollHistory[state.pollHistory.length - 2]
     : state.pollHistory[0];
-  const latestPolls: { party: Party; percentage: number; change: number }[] = PARTY_IDS
+  const latestPolls: { party: Party; percentage: number; change: number }[] = (Object.keys(state.polls) as Party[])
     .filter(p => state.polls[p] > 0)
     .map(p => ({
       party: p,

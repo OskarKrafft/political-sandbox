@@ -1,0 +1,98 @@
+/**
+ * Rebuilding a world from its start and its log, and replaying it under a
+ * different assumption (vision L8 and L9).
+ *
+ * The log records every input to the world: acts (cards, situation choices,
+ * press releases) and assumption changes, each with the round it happened in.
+ * Shocks and actor decisions are outputs; a replay regenerates them from the
+ * seed. Rebuilding therefore needs the start (`meta.start`), the scenario and
+ * the inputs, and nothing else — no model is asked again.
+ */
+
+import type { Party } from '@/lib/types/enums';
+import type { LogEntry, World } from '@/lib/types/world';
+import { applyActs, createWorld, setAssumption, stepWorld, type ScenarioDefinition } from './engine';
+
+type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' }>;
+
+function inputsByRound(world: World): Map<number, InputEntry[]> {
+  const byRound = new Map<number, InputEntry[]>();
+  for (const entry of world.log) {
+    if (entry.kind !== 'action' && entry.kind !== 'assumption') continue;
+    byRound.set(entry.round, [...(byRound.get(entry.round) ?? []), entry]);
+  }
+  return byRound;
+}
+
+export interface RebuildOptions {
+  /** Hold one assumption at an option for the whole game, ignoring the player's changes to it. */
+  fixAssumption?: { id: string; option: string };
+}
+
+/**
+ * Rebuilds the world from its start by replaying the logged inputs month by
+ * month. Returns null for worlds that do not know their start (old saves).
+ */
+export function rebuildWorld(world: World, scenario: ScenarioDefinition, options: RebuildOptions = {}): World | null {
+  const start = world.meta.start;
+  if (!start || scenario.id !== world.meta.scenarioId) return null;
+  const fixed = options.fixAssumption;
+  let current = createWorld(scenario, start);
+  if (fixed) {
+    if (!current.assumptions[fixed.id]?.options.some(option => option.id === fixed.option)) return null;
+    current = { ...current, assumptions: { ...current.assumptions, [fixed.id]: { ...current.assumptions[fixed.id], current: fixed.option } } };
+  }
+  const inputs = inputsByRound(world);
+  for (let round = start.round; round < world.meta.round; round++) {
+    for (const entry of inputs.get(round) ?? []) {
+      if (entry.kind === 'action') {
+        current = applyActs(current, entry.actor as Party, entry.acts, { id: entry.sourceId, title: entry.title }).world;
+      } else if (entry.assumption !== fixed?.id) {
+        current = setAssumption(current, entry.assumption, entry.option);
+      }
+    }
+    current = stepWorld(current, { recordHistory: false });
+  }
+  // Inputs of the current month that have not yet been followed by a step.
+  for (const entry of inputs.get(world.meta.round) ?? []) {
+    if (entry.kind === 'action') current = applyActs(current, entry.actor as Party, entry.acts, { id: entry.sourceId, title: entry.title }).world;
+    else if (entry.assumption !== fixed?.id) current = setAssumption(current, entry.assumption, entry.option);
+  }
+  return current;
+}
+
+export interface AssumptionImpact {
+  assumption: string;
+  question: string;
+  option: string;
+  optionLabel: string;
+  /** Metric values today if the assumption had held this option all along. */
+  values: Record<string, number>;
+  /** Difference to the actual values. */
+  deltas: Record<string, number>;
+}
+
+/** The alternatives worth replaying: every option the assumption did not have throughout the game. */
+export function assumptionAlternatives(world: World): { id: string; option: string }[] {
+  const alternatives: { id: string; option: string }[] = [];
+  for (const assumption of Object.values(world.assumptions)) {
+    const changed = world.log.some(entry => entry.kind === 'assumption' && entry.assumption === assumption.id);
+    for (const option of assumption.options) {
+      if (option.id !== assumption.current || changed) alternatives.push({ id: assumption.id, option: option.id });
+    }
+  }
+  return alternatives;
+}
+
+/** Replays the game with one assumption held at one option and compares the metrics with today's world. */
+export function assumptionImpact(world: World, scenario: ScenarioDefinition, alternative: { id: string; option: string }, metrics: string[]): AssumptionImpact | null {
+  const rebuilt = rebuildWorld(world, scenario, { fixAssumption: alternative });
+  if (!rebuilt) return null;
+  const assumption = world.assumptions[alternative.id];
+  const values = Object.fromEntries(metrics.map(metric => [metric, rebuilt.variables[metric]]));
+  return {
+    assumption: assumption.id, question: assumption.question, option: alternative.option,
+    optionLabel: assumption.options.find(option => option.id === alternative.option)?.label ?? alternative.option,
+    values, deltas: Object.fromEntries(metrics.map(metric => [metric, values[metric] - world.variables[metric]])),
+  };
+}

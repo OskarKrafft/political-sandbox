@@ -1,5 +1,5 @@
 import type { GameState } from '@/lib/types/game-state';
-import { PARTY_COLORS, PARTY_DISPLAY_NAMES } from '@/lib/types/enums';
+import { PARTY_COLORS, partyDisplayName } from '@/lib/types/enums';
 import type { Party } from '@/lib/types/enums';
 import { REFORM_CARDS } from '@/lib/game-data/reforms';
 import { Button } from '@/components/ui/button';
@@ -40,7 +40,7 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
     <section className="glass-card rounded-xl p-6" aria-label="Simulierte Stimmenverteilung">
       <h2 className="font-display text-xl font-semibold">{result.reason === 'election' ? 'Simuliertes Wahlergebnis' : 'Politische Ausgangslage am Ende'}</h2>
       <p className="text-xs text-muted-foreground mt-2 mb-5">Auf 100 % normierte Spielumfragen, keine Wahlprognose. Keine Sitzverteilung oder tatsächliche Regierungsbildung abgeleitet.</p>
-      <div className="space-y-3">{(Object.entries(result.voteShares) as [Party, number][]).sort((a, b) => b[1] - a[1]).map(([party, share]) => <div key={party} className="grid grid-cols-[160px_1fr_65px] items-center gap-3 text-sm"><span>{PARTY_DISPLAY_NAMES[party]}</span><div className="h-3 rounded-full bg-muted overflow-hidden"><div className="h-full" style={{ width: `${share}%`, backgroundColor: PARTY_COLORS[party] }} /></div><strong className="text-right">{share.toLocaleString('de-DE')} %</strong></div>)}</div>
+      <div className="space-y-3">{(Object.entries(result.voteShares) as [Party, number][]).sort((a, b) => b[1] - a[1]).map(([party, share]) => <div key={party} className="grid grid-cols-[160px_1fr_65px] items-center gap-3 text-sm"><span>{partyDisplayName(party)}</span><div className="h-3 rounded-full bg-muted overflow-hidden"><div className="h-full" style={{ width: `${share}%`, backgroundColor: PARTY_COLORS[party] ?? '#888' }} /></div><strong className="text-right">{share.toLocaleString('de-DE')} %</strong></div>)}</div>
     </section>
     <section className="glass-card rounded-xl p-6"><h2 className="font-display text-xl font-semibold">Was Sie verändert haben</h2><p className="text-muted-foreground text-sm mt-2">{state.campaign.decisions.length} politische Entscheidungen · {state.events.filter(event => event.sourceActionId).length} gespielte Aktionen · {reforms.length} {reforms.length === 1 ? 'Reform' : 'Reformen'}</p>
       {reforms.length ? <ul className="list-disc pl-5 mt-4 space-y-2">{reforms.map(card => <li key={card.id}>{card.name}</li>)}</ul> : <p className="text-sm text-muted-foreground mt-4">Keine der fünf großen Reformen wurde umgesetzt.</p>}

@@ -106,7 +106,7 @@ export const MetricsSidebar = ({ gameState, className, onNavigateToPolls }: Metr
               <div className="flex items-center gap-2">
                 <div
                   className="w-3 h-3 rounded-full"
-                  style={{ backgroundColor: PARTY_COLORS[poll.party] }}
+                  style={{ backgroundColor: PARTY_COLORS[poll.party] ?? '#888' }}
                 />
                 <span className="text-sm uppercase font-medium">{poll.party}</span>
               </div>

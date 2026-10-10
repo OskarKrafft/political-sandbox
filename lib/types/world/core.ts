@@ -146,7 +146,33 @@ export type LogEntry =
     actor: ActorId;
     title: string;
     description: string;
+  }
+  | {
+    /** The player changed a contested assumption (an input, replayed like an act). */
+    id: string;
+    round: number;
+    kind: 'assumption';
+    assumption: AssumptionId;
+    option: string;
   };
+
+/** How a world was started: enough to rebuild it from the scenario and replay its log. */
+export interface WorldStart {
+  seed: number;
+  /** Game round at which the world starts. */
+  round: number;
+  coalition: { partners: Party[]; leadingParty: Party; ministryAllocation: Partial<Record<string, Party>> };
+  agreement?: { policyPriorities: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>> } | null;
+  /** Starting values the calibration reproduces exactly. */
+  targets: {
+    polls: Record<Party, number>;
+    approval: number;
+    members: number;
+    wings: Record<string, number>;
+    stability: number;
+    partnerSatisfaction?: number;
+  };
+}
 
 /** An exogenous event the world can draw; consequences flow through the mechanics. */
 export interface ShockTemplate {
@@ -176,6 +202,8 @@ export interface WorldMeta {
   agreement: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>>;
   /** Set when an actor ends the coalition; read by the campaign rules. */
   coalitionEndedBy: Party | null;
+  /** The start the world was created from (absent in saves from before replay from the log). */
+  start?: WorldStart;
 }
 
 /** Per-metric bookkeeping needed to explain the next change. */

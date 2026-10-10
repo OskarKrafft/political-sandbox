@@ -4,6 +4,7 @@ import { createInitialState } from './GameState';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import type { ActionCard } from '@/lib/types/game-state';
 import { governmentState } from './test-helpers';
+import { normalizeVoteShares } from './Campaign';
 
 describe('GameLoop', () => {
   const gameLoop = new GameLoop();
@@ -73,6 +74,17 @@ describe('GameLoop', () => {
     expect(gameLoop.resolveAction(state, ACTION_DECKS.government[0])).toBe(state);
     const noWorld = { ...createInitialState(), hand: [ACTION_DECKS.government[0]] };
     expect(gameLoop.resolveAction(noWorld, noWorld.hand[0])).toBe(noWorld);
+  });
+
+  it('projects parties and wings the world knows, including ones that appear during play (open vocabulary)', () => {
+    const state = governmentState(2);
+    const world = structuredClone(state.world!);
+    world.actors.NEU = { ...world.actors.BSW, id: 'NEU', displayName: 'Neue Partei' };
+    world.variables['poll.NEU'] = 3.4;
+    const synced = syncProjections({ ...state, world });
+    expect(synced.polls.NEU).toBe(3.4);
+    expect(Object.values(normalizeVoteShares(synced.polls)).reduce((sum, share) => sum + share, 0)).toBeCloseTo(100, 6);
+    expect(normalizeVoteShares(synced.polls).NEU).toBeGreaterThan(0);
   });
 
   it('brings shocks and actor decisions of the month into the event feed', () => {

@@ -5,6 +5,47 @@
 
 import type { Driver, MetricExplanation, World } from '@/lib/types/world';
 
+/** Assumptions that scale a driver directly; the mechanics declare them in their contracts. */
+const DRIVER_ASSUMPTIONS: Record<string, string[]> = {
+  retro: ['retrospective_voting'],
+  ruling: ['cost_of_ruling'],
+  catch_up: ['opinion_inertia'],
+  partner_catch_up: ['opinion_inertia'],
+  media: ['news_half_life'],
+};
+
+/** Drivers that run through an issue's problem stock or competence. */
+const PROBLEM_DRIVERS = new Set(['prob', 'comp']);
+
+export interface DriverAssumption {
+  id: string;
+  question: string;
+  optionLabel: string;
+}
+
+/**
+ * The contested assumptions a driver rests on (vision L8): those that scale
+ * the driver's term, and for problem-related drivers those that scale the
+ * effects of rules currently in force on that issue.
+ */
+export function driverAssumptions(world: World, driverId: string): DriverAssumption[] {
+  const [prefix, issue] = driverId.split(':');
+  const ids = new Set(DRIVER_ASSUMPTIONS[driverId] ?? []);
+  if (issue && PROBLEM_DRIVERS.has(prefix)) {
+    for (const institution of Object.values(world.institutions)) {
+      for (const effect of institution.problemEffects) {
+        if (effect.issue !== issue || !effect.assumption) continue;
+        const active = Math.abs(institution.effective[effect.parameter] - institution.parameterDefinitions[effect.parameter].reference) > 1e-9;
+        if (active) ids.add(effect.assumption);
+      }
+    }
+  }
+  return [...ids].filter(id => world.assumptions[id]).map(id => {
+    const assumption = world.assumptions[id];
+    return { id, question: assumption.question, optionLabel: assumption.options.find(option => option.id === assumption.current)?.label ?? assumption.current };
+  });
+}
+
 const GENERAL: Record<string, string> = {
   media: 'Medienecho',
   attrition: 'Abnutzung im Amt',
@@ -44,7 +85,7 @@ export function driverLabel(world: World, metric: string, driverId: string): str
 
 export interface LabelledExplanation extends Omit<MetricExplanation, 'drivers'> {
   round: number;
-  drivers: Required<Driver>[];
+  drivers: (Required<Driver> & { assumptions: DriverAssumption[] })[];
 }
 
 /** The latest explanation of a metric, with labels. */
@@ -54,7 +95,9 @@ export function latestExplanation(world: World, metric: string): LabelledExplana
     if (entry) {
       return {
         ...entry, round: world.trace[index].round,
-        drivers: entry.drivers.map(driver => ({ ...driver, label: driver.label ?? driverLabel(world, metric, driver.id) })),
+        drivers: entry.drivers.map(driver => ({
+          ...driver, label: driver.label ?? driverLabel(world, metric, driver.id), assumptions: driverAssumptions(world, driver.id),
+        })),
       };
     }
   }
