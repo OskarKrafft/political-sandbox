@@ -183,7 +183,7 @@ Every model call is logged with its input hash and output. On replay the logged 
 
 ## 6. Determinism, persistence and versioning
 
-- A save is an initial world state plus an ordered log (decisions, enacted changes, shocks, generated artefacts), optionally with periodic snapshots.
+- A save is an initial world state plus an ordered log (decisions, enacted changes, shocks, generated artefacts), optionally with periodic snapshots. Today the save holds the current world together with `meta.start` and a log whose inputs (acts, assumption changes) rebuild it exactly; shocks and actor decisions in the log are outputs that a replay regenerates.
 - All randomness comes from the seeded game RNG. Mechanics have no clock, network or file access.
 - Replaying a log with the same seed reproduces the world exactly, without calling a model for anything already generated.
 - The meta-model carries a schema version. Every change to it needs a migration and a test with an old save.
@@ -217,7 +217,7 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Engine: creation and calibration, acts, monthly step, invariants, replay | `lib/game-engine/world/engine.ts` | Implemented |
 | Mechanic runtime with enforced reads, writes, assumptions, randomness and capabilities | `lib/game-engine/world/context.ts` | Implemented |
 | Core mechanics: clock, implementation lag, shocks, problems, policy, media cycle, message decay, perceived stances, competence, opinion, party wings, coalition | `lib/game-engine/world/mechanics.ts` | Implemented |
-| Forecasts and explanations | `forecast.ts`, `explain.ts` | Implemented |
+| Forecasts and explanations | `forecast.ts`, `explain.ts` | Implemented; each driver names the contested assumptions it rests on |
 | Starting library of the 2025 scenario | `lib/game-data/scenario-2025/` | Implemented (authored estimates) |
 | `GameState.world` | `lib/types/game-state.ts` | The world is part of the save |
 | Metrics in `GameState` (`publicApproval`, `polls`, `memberApproval`, `factionApproval`, `coalition.stability`, `partyRelationships`) | `GameLoop.syncProjections` | **Projections** of world variables, written only there |
@@ -230,7 +230,8 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Coalition negotiation logic | `lib/game-engine/negotiation/` | Bargaining on the scenario's actors: expected course, utilities, Nash reference, partner and delegation agents, member vote (module spec 01, Section 5) |
 | `CoalitionAgreement` | `lib/types/game-state.ts` | Package plus `protocol`, `memberVote` and `assessment`; the store recomputes the assessment (`lib/game-engine/government.ts`) and the world starts from it |
 | `GameState.partyStates`, `GameState.negotiation` | — | **Removed** (schema 4 migration drops them) |
-| `enums.ts` | `lib/types/enums.ts` | Still closed unions — gap G4 |
+| `enums.ts` | `lib/types/enums.ts` | Open vocabulary: `Party`, `Ministry`, `PolicyCluster`, `PolicyField`, `SPDFaction` are `Known… \| string`; the scenario's maps are checked with `satisfies`; polls, vote shares and wing moods follow the world's actors |
+| Replay from the log | `lib/game-engine/world/counterfactual.ts` | `World.meta.start` plus logged inputs (acts, assumption changes) rebuild the exact world; the same replay with one assumption held at another option answers "which assumption made the difference?" |
 
 ### Acts (data model, Section 4, source 1)
 `ActorAct` = `propose` (world changes: `set_parameter`, `adjust_parameter`), `communicate` (issues, stance, frame, intensity, channel, subject), `interact` (target actor or the party's wings, interaction kind, size) or `mobilise`. Sizes and intensities are words or small integers; the receiving actor's traits decide what they mean.

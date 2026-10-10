@@ -4,16 +4,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 19: Complete Playable Campaign (Oct 10, 2026)
-**Status**: ACTIVE
-**Goal**: Deliver a complete campaign with political dilemmas, delayed consequences, reusable actions, mandate-gated reforms and election/defeat endings.
-
-*   **Branch**: `codex/playable-campaign`, based on the verified private-alpha browser coverage.
-*   **Design**: campaign rules were recorded in `campaign_design.md`; since Session 20 they are summarised in `docs/ai_context/architecture.md`, Part A.3.
-*   **User direction**: Be more ambitious; prioritize a substantial playable milestone over additional alpha housekeeping.
-
----
-
 ## Session 20: Product Vision as Benchmark and Documentation Consolidation (Oct 10, 2026)
 **Status**: COMPLETED
 **Agent**: Claude
@@ -128,4 +118,27 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m1-causal-core`.
 *   **Owner decisions needed**: none blocking. Worth a look: the remaining negotiation parameters (changelog); whether stability ending near the exit threshold under cooperative play is the intended difficulty.
 *   **Next Step**: explanations that name the assumptions behind drivers (G10/L8), then open registries (G4); afterwards an observed playtest including goal setting with a real model.
+
+---
+
+## Session 24: Milestone 1 Closed — Assumptions in Explanations, Replay, Open Vocabulary (Oct 10, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Close the last M1 gaps (G10/L8, G4) before starting Milestone 2.
+
+### Work Log
+
+*   `explain.ts`: `driverAssumptions` names the assumptions behind each driver (term-level ones from the mechanic contracts; for problem and competence drivers the assumptions of rules in force on that issue).
+*   `counterfactual.ts`: `rebuildWorld` recreates the world from `meta.start` and the logged inputs (acts, assumption changes); `assumptionImpact` replays it with one assumption held at another option. `setAssumption` now logs. The Why panel replays all alternatives on request, one per tick.
+*   `enums.ts`: open vocabulary (`Known… | string`, maps checked with `satisfies`); polls, vote shares and wing moods follow the world's actors.
+*   Docs: data model (6, 8), architecture A.2, roadmap (M1 done), gap register (G4, G10 closed), testing strategy, changelog.
+
+### Verification
+
+*   tsc, lint clean; Vitest 136 tests, including an exact rebuild of a 20-month game and a counterfactual that moves the SPD poll in the expected direction.
+
+### Context Handoff
+
+*   **Branch**: `feature/m1-causal-core`.
+*   **Next Step**: Milestone 2 (macro-fiscal core, procedures, parametric policy).
 

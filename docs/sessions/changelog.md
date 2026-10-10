@@ -1,5 +1,12 @@
 # Changelog
 
+## Meilenstein 1 abgeschlossen: Annahmen in Erklärungen, Replay, offenes Vokabular (10. Okt. 2026)
+
+- „Warum?“ nennt bei jedem Treiber die umstrittenen Annahmen, auf denen er beruht (z. B. „Abnutzung im Amt“ → Annahme zu den Kosten des Regierens; Problemlage Wohnen → Annahme zum Angebotseffekt der Mietpreisbremse, wenn diese gilt).
+- „Welche Annahme macht den Unterschied?“: Das Spiel wird aus Startzustand und Protokoll mit denselben Entscheidungen und demselben Zufall nachgespielt, jeweils mit einer Annahme anders gesetzt; die Liste zeigt, welche Annahme die SPD-Umfrage, Zustimmung, Mitglieder oder Stabilität heute am stärksten verschoben hätte (Prüfszenario L8).
+- Die Welt kennt ihren Start (`meta.start`); Annahmeänderungen des Spielers werden protokolliert. Ein gespieltes Spiel lässt sich daraus exakt wiederherstellen, ohne erneuten Modellaufruf (L9).
+- Parteien, Ressorts, Politikfelder und Flügel sind offenes Vokabular statt geschlossener Typen; Umfragen und Stimmenanteile folgen den Parteien der Welt, auch neu gegründeten.
+
 ## Eigene Ziele, Verhandlungslinie, Kalibrierung auf 2025 (10. Okt. 2026)
 
 - **Eigene Ziele:** Nach der Regierungsbildung formuliert der Spieler seine Ziele frei. Die KI übersetzt sie in prüfbare Bedingungen über die Messgrößen der Welt (Umfragen, Zustimmung, Mitglieder, Stabilität, Problemdruck, Regierungskurs, Gesetze und Programme, „bis zur Wahl im Amt“); Spieler sehen und ändern die Zielwerte vor der Übernahme. Ohne API-Key gibt es Vorschläge. Die Engine prüft jede Bedingung gegen die Welt und speichert die Rohantwort des Modells mit dem Ziel.

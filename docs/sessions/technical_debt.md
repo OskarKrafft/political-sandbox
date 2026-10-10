@@ -8,10 +8,8 @@ Where the code falls short of the [product vision](../ai_context/product_vision.
 
 | ID | Gap | Where | Shortcut | Closes in |
 |---|---|---|---|---|
-| G4 | Parties, ministries, factions and policy fields are closed TypeScript unions | `lib/types/enums.ts` | 4 | M1–M3 |
 | G8 | No economy, public finances, markets or distribution; fiscal stress is a single problem stock fed by programme costs | `mechanics.ts` (problems) | — (pillar 4) | M2 |
 | G9 | No institutions-changing procedures: a proposal is enacted when the card is played; the partner can only react afterwards or through its own initiatives | `engine.ts` (applyActs) | 6 | M2 |
-| G10 | Explanations do not yet name the assumption behind a driver (L8) | `explain.ts` | 9 | M1–M2 |
 | G11 | No free-text policy input beyond the press release and goals, no Game Master; the negotiation mandate's guidelines, strategy and team are not interpreted | — | 5 | M3 |
 | G12 | Ministries do not grant powers; coalition commitments are not institutions; the partner never walks away from talks; no opposition path | coalition module, `lib/game-engine/negotiation/` | — | M2–M3 |
 | G13 | One legislative period, SPD only, CDU/CSU as the only partner; goals end with the term (no own deadlines) | `Campaign.ts`, `goals.ts`, `scenario-2025/negotiation.ts` | — | M5 |
@@ -21,7 +19,7 @@ Where the code falls short of the [product vision](../ai_context/product_vision.
 | G16 | Voices do not receive what the engine computed: media texts can diverge from the computed tone; the partner's negotiation statements are assembled from computed reasons, the model voice contract is not wired | `app/api/simulate/route.ts`, `negotiation/describe.ts` | — | M3 |
 | G17 | Other parties do not act; only the coalition partner has an agenda | — | — (pillar 6) | M3–M5 |
 
-Closed in Milestone 1: authored metric deltas in cards, reforms, dilemmas and the monthly pressure (former G1); model-chosen deltas in the press release (former G2); scripted situations with fixed effects (former G3, calendar situations remain but their effects are computed); directly written metrics without trace (former G5); missing seed, log and replay (former G6); the pre-world negotiation with `aggressionModifier`, `patience`, a fixed trust score and a hard-coded outcome (former G7, now a bargaining model on the scenario's actors); the fixed win condition (part of G13, now player-defined goals with a balance at the end).
+Closed in Milestone 1: authored metric deltas in cards, reforms, dilemmas and the monthly pressure (former G1); model-chosen deltas in the press release (former G2); scripted situations with fixed effects (former G3, calendar situations remain but their effects are computed); directly written metrics without trace (former G5); missing seed, log and replay (former G6); the pre-world negotiation with `aggressionModifier`, `patience`, a fixed trust score and a hard-coded outcome (former G7, now a bargaining model on the scenario's actors); the fixed win condition (part of G13, now player-defined goals with a balance at the end); closed unions for parties, ministries, clusters and wings (former G4, now open vocabulary); explanations without assumptions (former G10, now named per driver plus a replay under every alternative assumption).
 
 ## 2. Engineering debt
 

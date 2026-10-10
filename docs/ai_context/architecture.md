@@ -40,7 +40,8 @@ lib/
     context.ts                 mechanic runtime: enforced reads/writes/assumptions/randomness
     mechanics.ts               the twelve core mechanics (see A.3)
     model.ts                   shared formulas (salience, stances, utilities, media exposure)
-    forecast.ts, explain.ts    adviser forecasts and "why?" explanations
+    forecast.ts, explain.ts    adviser forecasts and "why?" explanations (with the assumptions behind each driver)
+    counterfactual.ts          rebuild a world from meta.start + logged inputs; replay under another assumption
     start.ts                   builds the 2025 world from the coalition agreement
   game-engine/negotiation/
     model.ts                   package → expected course → utilities; Nash reference; member vote; reasons
