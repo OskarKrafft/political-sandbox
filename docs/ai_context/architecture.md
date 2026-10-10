@@ -18,13 +18,15 @@
 
 ```
 app/
-  [locale]/page.tsx            entry; switches landing → coalition → dashboard → summary
+  [locale]/page.tsx            entry; switches landing → coalition → goals → dashboard → summary
   api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
+  api/goals/route.ts           translates a player's goal into conditions over the world's measures
 components/
-  pages/                       LandingPage, GameDashboard, CampaignSummary, Documentation
-  modules/coalition/           election → preparation (bargaining situation) → negotiation
+  pages/                       LandingPage, GoalSetup, GameDashboard, CampaignSummary (goal balance), Documentation
+  modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
                                (in person or delegated; protocol, member vote) → cabinet
-  game/                        cards (with adviser forecasts), hand, decks, event feed, campaign panel,
+  game/                        cards (with adviser forecasts), hand, decks, event feed, campaign panel with
+                               GoalsProgress,
                                WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
   ui/                          shadcn/ui primitives
 lib/
@@ -46,9 +48,11 @@ lib/
     describe.ts                statements for moves, assembled from computed reasons
   game-engine/
     government.ts              forming a government: settle the agreement, calibrate the world
+    goals.ts                   goal measures (vocabulary), validation, evaluation, suggestions, legacy goals
     GameLoop.ts                resolveAction / resolveDilemma / advanceRound; syncProjections
     Campaign.ts                calendar, situation triggers, partner initiatives, endings
   modules/press-interpretation parses the GM reading of a press release into acts
+  modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed)
 e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 ```
@@ -78,15 +82,17 @@ Calibration solves the constants so that the world reproduces the game's standin
 ### A.4 Coalition talks before the world
 - The negotiation runs on the scenario's actors before the world is created: the partner and the player's wings judge packages (portfolios, cluster leadership) with the preferences they later govern with. The fair reference is the asymmetric Nash bargaining solution by seat share; the partner concedes from above it in a Boulware curve; the player's party ratifies in a member vote. Details in [module spec 01](../modules/01_coalition_formation.md), Section 5.
 - The agreement sets the starting partner satisfaction, wing moods and stability (recomputed by `government.ts`, not taken from the UI); the world is calibrated to them.
+- The delegation maximises the mandate weighed against the members by the negotiating line the player chose (0, 50, 100). The scenario is calibrated to the 2025 outcome (7 SPD portfolios, 84.6 % member approval).
 
 ### A.5 The campaign around the world
 - 56 monthly rounds; one card or pass per month. Cards and situation choices are acts; the dashboard shows a 3-month adviser forecast for each (world with vs. without the act, same random draws).
 - Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
-- Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election in round 56 is won with ≥ 22 % normalised SPD share, ≥ 35 stability and ≥ 40 member approval.
+- Goals: after forming the government the player writes their own goals; the model translates each into conditions over world variables, enacted institution parameters or `term_completed`; the engine validates them and stores them in `World.goals` with the model's raw answer. Without a model, suggestions are offered. The dashboard shows each goal's current state.
+- Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election comes in round 56. Every ending draws a balance per goal (`CampaignResult.goals`); there is no fixed win condition.
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
 ### A.6 Where Level 1 still falls short
-Free text beyond the press release, procedures, an economy, AI-driven actors and generated mechanics are not there yet; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+Free text beyond the press release and goals, procedures, an economy, AI-driven actors and generated mechanics are not there yet; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 

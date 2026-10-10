@@ -6,7 +6,7 @@ Milestones are steps up the maturity ladder. Each one names the litmus scenarios
 
 ## Where we are
 
-**Level 1 (causal core), playable.** The coalition talks are bargaining between agents that judge packages with the same preferences they later govern with, ratified by an SPD member vote. The game from there to cabinet and 56 monthly rounds runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.
+**Level 1 (causal core), playable.** The coalition talks are bargaining between agents that judge packages with the same preferences they later govern with, ratified by an SPD member vote and calibrated to the 2025 outcome. After forming the government the player sets their own goals in free text; the model translates them into checkable conditions, and the term ends with a balance per goal instead of a fixed win condition. The game from there to cabinet and 56 monthly rounds runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.
 
 An observed playtest is now useful for **both** the interface and the model's plausibility: do the consequences feel right, and can players explain them?
 
@@ -22,7 +22,7 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Goal:** no metric is written directly any more. Approval, polls, member satisfaction and coalition stability are derived from actors and their states.
 
-**Done:** meta-model types, event log, seeded RNG, trace and replay; actors with identities and memory; derived metrics with explanations; cards, reforms and situations as acts; situations from world state and the partner's agenda; press release as interpretation; first assumptions panel; coalition talks as bargaining between agents on the scenario's actors (Nash reference by seat share, partner concession, member vote), with the agreement setting the government's starting moods. **Open:** explanations do not yet name the assumptions they used (L8, G10); open registries instead of closed unions (G4).
+**Done:** meta-model types, event log, seeded RNG, trace and replay; actors with identities and memory; derived metrics with explanations; cards, reforms and situations as acts; situations from world state and the partner's agenda; press release as interpretation; first assumptions panel; coalition talks as bargaining between agents on the scenario's actors (Nash reference by seat share, partner concession, member vote), with the agreement setting the government's starting moods; a negotiating line the player chooses; calibration of the talks to 2025; player-defined goals translated by the model, with a balance at the end (pulled forward from M5 by the owner's decision). **Open:** explanations do not yet name the assumptions they used (L8, G10); open registries instead of closed unions (G4).
 
 - Introduce the meta-model kinds from [data_model.md](data_model.md) in `lib/types/world/`, next to the current `GameState`, with an event log, seeded RNG and trace entries.
 - First actors with qualitative identities and memory: the SPD and its wings, the coalition partner, rival parties, a handful of media outlets, voter segments built on the household groups.
@@ -75,7 +75,7 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 - AI parties propose and enact institutional changes; courts, Länder, media and civil society act as checks.
 - Multiple legislative periods; elections derived from voter segments; parties founded, split and taken over during play.
-- Player-defined goals and an honest end-of-game account.
+- Player-defined goals and an honest end-of-game account. *(First version done in M1: free-text goals over the world's measures, balance at the end of one term. Open: goals with their own deadlines and across several terms, an account of what changed for whom and at what cost.)*
 - Any party playable; co-op; online versus with a server-authoritative world; workshop mode with debrief.
 - Scenarios: 2024/2025 start, later Weimar 1928 and custom worlds.
 

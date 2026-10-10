@@ -21,33 +21,34 @@ npm run dev -- -p 3100
 
 Dann [http://localhost:3100/de](http://localhost:3100/de) öffnen.
 
-Die Pressemitteilungs-Karte nutzt die OpenAI API. Dafür optional eine lokale, nicht eingecheckte Datei `.env.local` anlegen:
+Die Pressemitteilungs-Karte und die Übersetzung eigener Ziele nutzen die OpenAI API. Dafür optional eine lokale, nicht eingecheckte Datei `.env.local` anlegen:
 
 ```text
 OPENAI_API_KEY=...
 ```
 
-Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar; nur dieses KI-Modul liefert eine Fehlermeldung.
+Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar: Die Pressemitteilung liefert dann eine Fehlermeldung, und Ziele werden aus Vorschlägen gewählt statt frei übersetzt.
 
 ## Eine vollständige Kampagne spielen
 
 1. Simulation starten und Wahlergebnis ansehen.
 2. Große Koalition auswählen.
-3. Verhandlungsmandat definieren (Ressort-Prioritäten, das oberste gilt als unverhandelbar; Schwerpunkte je Politikfeld) und dann die Delegation verhandeln lassen („Simulation (Schnell)“) oder selbst verhandeln: Angebote der Union prüfen, Gegenangebote bauen, annehmen.
+3. Verhandlungsmandat definieren (Ressort-Prioritäten, das oberste gilt als unverhandelbar; Schwerpunkte je Politikfeld; Verhandlungslinie von „Mandat durchsetzen“ bis „Basis mitnehmen“) und dann die Delegation verhandeln lassen („Simulation (Schnell)“) oder selbst verhandeln: Angebote der Union prüfen, Gegenangebote bauen, annehmen.
 4. Koalitionsvertrag prüfen: Ressorts, Schwerpunkte, Mitgliedervotum der SPD, Startbedingungen und Verhandlungsverlauf. Dann SPD-Ministerien besetzen und Regierung bilden.
-5. Im Dashboard Karten ziehen und ausspielen; jede Karte zeigt, was sie tut, und eine Beraterprognose für die nächsten drei Monate.
-6. Im Bereich „Warum hat sich das verändert?“ nachvollziehen, was Zustimmung, SPD-Umfrage, Mitglieder und Stabilität bewegt hat; im „Lagebild“ drängende Themen, die Union und die Parteiflügel verfolgen und die umstrittenen Annahmen des Modells einstellen.
-7. Politische Entscheidungen treffen: Sie entstehen aus dem Kalender, aus Krisen, aus Problemdruck und aus der eigenen Agenda der Union.
-8. Freigeschaltete Reformen aus dem Koalitionsvertrag umsetzen, ihre Umsetzungszeit abwarten und den Wahlkampf bestehen.
-9. Die Wahl im September 2029 erreichen — oder bei Koalitionsbruch beziehungsweise Verlust des Parteimandats vorzeitig ausscheiden.
+5. Eigene Ziele für die Legislatur festlegen: frei formulieren und von der KI in prüfbare Bedingungen übersetzen lassen (Stimmenanteile, Zustimmung, Problemdruck, Regierungskurs, Gesetze und Programme, „bis zur Wahl im Amt“) oder Vorschläge übernehmen; Zielwerte lassen sich anpassen.
+6. Im Dashboard Karten ziehen und ausspielen; jede Karte zeigt, was sie tut, und eine Beraterprognose für die nächsten drei Monate.
+7. Im Bereich „Warum hat sich das verändert?“ nachvollziehen, was Zustimmung, SPD-Umfrage, Mitglieder und Stabilität bewegt hat; im „Lagebild“ drängende Themen, die Union und die Parteiflügel verfolgen und die umstrittenen Annahmen des Modells einstellen.
+8. Politische Entscheidungen treffen: Sie entstehen aus dem Kalender, aus Krisen, aus Problemdruck und aus der eigenen Agenda der Union.
+9. Freigeschaltete Reformen aus dem Koalitionsvertrag umsetzen, ihre Umsetzungszeit abwarten und den Wahlkampf bestehen.
+10. Die Wahl im September 2029 erreichen — oder bei Koalitionsbruch beziehungsweise Verlust des Parteimandats vorzeitig ausscheiden. Am Ende steht eine Bilanz pro Ziel, kein festes Gewonnen oder Verloren.
 
 Die Kampagne umfasst 56 Monatsrunden, neun wiederkehrende Aktionskarten, fünf einmalige Reformen, 13 politische Situationen und sechs Initiativen der Union. Reformen benötigen ein passendes SPD-Ministerium oder einen hohen SPD-Schwerpunkt im Vertrag. Normale Karten kehren nach vier Runden zurück; die Hand fasst fünf Karten.
 
-In der Koalitionsverhandlung bewerten die Union und die SPD-Flügel jedes Paket mit denselben Präferenzen und roten Linien, mit denen sie später regieren. Maßstab ist ein fairer Kompromiss nach Sitzanteilen; die Union fordert anfangs mehr und gibt erst spät nach. Die SPD-Mitglieder stimmen über den Vertrag ab. Ein Vertrag, der besser oder schlechter als der faire Kompromiss ist, verschiebt die Startzufriedenheit der Union, die Stimmung der Flügel und die Stabilität.
+In der Koalitionsverhandlung bewerten die Union und die SPD-Flügel jedes Paket mit denselben Präferenzen und roten Linien, mit denen sie später regieren. Maßstab ist ein fairer Kompromiss nach Sitzanteilen; die Union fordert anfangs mehr und gibt erst spät nach. Die SPD-Mitglieder stimmen über den Vertrag ab. Ein Vertrag, der besser oder schlechter als der faire Kompromiss ist, verschiebt die Startzufriedenheit der Union, die Stimmung der Flügel und die Stabilität. Die Verhandlung ist auf 2025 kalibriert: Im Standardspiel erhält die SPD sieben Ressorts, darunter Finanzen, Arbeit, Verteidigung und Wohnen, und rund 83 % der Mitglieder stimmen zu (real: 84,6 %).
 
-Das Weltmodell kennt zwölf Themen mit Regierungskurs und Problemdruck, acht Wählersegmente, drei SPD-Flügel, fünf Medien, die Union mit roten Linien und eigener Agenda, 26 Gesetze und Programme sowie sieben umstrittene Annahmen. Probleme wachsen, wenn niemand handelt; Programme wirken erst nach ihrer Umsetzungszeit. Fällt die Koalitionsstabilität unter 20, verlässt die Union die Regierung; bei einer Mitgliederzustimmung von 20 oder weniger verliert die Führung ihr Amt. Zum Wahlsieg müssen mindestens 22 % normierter SPD-Stimmenanteil, 35 Stabilität und 40 Mitgliederzustimmung erreicht werden. Das ist ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen, keine Wahlprognose.
+Das Weltmodell kennt zwölf Themen mit Regierungskurs und Problemdruck, acht Wählersegmente, drei SPD-Flügel, fünf Medien, die Union mit roten Linien und eigener Agenda, 26 Gesetze und Programme sowie sieben umstrittene Annahmen. Probleme wachsen, wenn niemand handelt; Programme wirken erst nach ihrer Umsetzungszeit. Fällt die Koalitionsstabilität unter 20, verlässt die Union die Regierung; bei einer Mitgliederzustimmung von 20 oder weniger verliert die Führung ihr Amt. Ein festes Wahlziel gibt es nicht mehr: Bewertet werden Ihre eigenen Ziele. Das ist ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen, keine Wahlprognose.
 
-Mit `?seed=<Zahl>` in der Adresse (zum Beispiel `/de?seed=42`) wird der Zufall der Welt reproduzierbar. Spielstand und Welt werden im Browser unter `political-sandbox-v5` gespeichert (Schema-Version 4; ältere Spielstände erhalten eine Welt, die auf ihren Stand kalibriert ist). Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
+Mit `?seed=<Zahl>` in der Adresse (zum Beispiel `/de?seed=42`) wird der Zufall der Welt reproduzierbar. Spielstand und Welt werden im Browser unter `political-sandbox-v5` gespeichert (Schema-Version 5; ältere Spielstände erhalten eine Welt, die auf ihren Stand kalibriert ist, und das frühere Wahlziel als eigenes Ziel). Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
 
 ## Qualitätschecks
 

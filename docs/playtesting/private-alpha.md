@@ -6,22 +6,22 @@
 
 - Lokal gemäß README starten; `/de` auf einem Desktop oder Laptop öffnen.
 - Einen frischen Browser-Spielstand verwenden. „Spiel zurücksetzen“ löscht den vorhandenen Spielstand dieses Browsers.
-- Die schnelle Simulation verwenden. Für die Aufgaben unten ist kein API-Key nötig.
+- Die schnelle Simulation verwenden. Für die Aufgaben unten ist kein API-Key nötig. Mit API-Key (`.env.local`) lässt sich zusätzlich die freie Übersetzung eigener Ziele testen; ohne Key werden Vorschläge angeboten.
 - Die Testperson laut denken lassen; erst helfen, wenn sie feststeckt. Eingriffe und unklare Stellen notieren.
 
 ## Aufgaben für die Testperson
 
 1. Starten Sie die Simulation. Erklären Sie anhand des Wahlergebnisses, welche Koalition für die SPD möglich ist.
-2. Nehmen Sie die Einladung der Union an. Legen Sie Ihre Ministerien und politischen Schwerpunkte fest. Was erwarten Sie vom Ergebnis?
+2. Nehmen Sie die Einladung der Union an. Legen Sie Ihre Ministerien, politischen Schwerpunkte und die Verhandlungslinie fest. Was erwarten Sie vom Ergebnis?
 3. Wählen Sie „Simulation (Schnell)“. Vergleichen Sie den Vertrag mit Ihren Erwartungen: Wer hat welche Ressorts und Schwerpunkte bekommen? Was sagen Mitgliedervotum, Startbedingungen und Verhandlungsverlauf? Besetzen Sie alle SPD-Ministerien mit unterschiedlichen Personen.
    *Optional:* Spielen Sie dieselbe Vorbereitung mit „Selbst verhandeln“. Können Sie die Union mit Gegenangeboten zu einem besseren Vertrag bewegen? Verstehen Sie ihre Begründungen?
-4. Vereidigen Sie die Regierung. Beschreiben Sie, was Zustimmung, Mitglieder und Stabilität für Ihre nächsten Entscheidungen bedeuten.
+4. Vereidigen Sie die Regierung. Formulieren Sie eigene Ziele für die Legislatur: frei (mit API-Key) oder über Vorschläge. Passt die Übersetzung in prüfbare Bedingungen zu dem, was Sie gemeint haben? Beschreiben Sie dann, was Zustimmung, Mitglieder und Stabilität für Ihre nächsten Entscheidungen bedeuten.
 5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie, was die Karte tut, und die Beraterprognose. Sagen Sie voraus, welche Gruppen darauf reagieren werden.
 6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis und den neuen Monat. Erklären Sie mithilfe von „Warum hat sich das verändert?“, woher die Veränderung der SPD-Umfrage kommt. Öffnen Sie „Details“.
 7. Ziehen Sie eine weitere Karte, laden Sie die Seite neu und prüfen Sie, ob Hand, Ereignis und Spielstand erhalten bleiben.
 8. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie, was die Optionen tun und was die Beraterprognose erwartet. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält. Ändern Sie im „Lagebild“ eine Annahme und beobachten Sie, wie sich die Prognosen ändern.
 9. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und setzen Sie eine verfügbare Reform um.
-10. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz und starten Sie eine neue Kampagne. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
+10. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz Ihrer Ziele und starten Sie eine neue Kampagne. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
 
 ## Beobachtungsbogen
 
@@ -29,6 +29,7 @@
 |---|---|---|---|
 | Koalitionswahl | | | |
 | Mandat und Vertrag | | | |
+| Eigene Ziele und ihre Übersetzung | | | |
 | Kabinettsbesetzung | | | |
 | Karte und sichtbare Wirkung | | | |
 | Umfragen und Rundenwechsel | | | |
@@ -47,6 +48,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Konnten Sie mit der Warum-Ansicht erklären, warum sich die Umfrage oder Koalitionsstabilität verändert hat?
 - Wirkten die Reaktionen von Wählergruppen, Flügeln und Union plausibel? Wo nicht?
 - War der Koalitionsvertrag aus Ihrer Sicht fair? Haben die Begründungen der Union und das Mitgliedervotum Ihre Entscheidungen verändert?
+- Haben Ihre eigenen Ziele Ihr Spiel gelenkt? Fehlte eine Messgröße, um ein Ziel so zu formulieren, wie Sie es meinten?
 - Welche Anzeige oder Formulierung war unklar?
 - Welche interessante Entscheidung hat Ihnen für die nächste Runde gefehlt?
 
@@ -57,7 +59,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
 - Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
 - Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.
-- Die Wahl nutzt normierte Umfragen des Weltmodells und explizite Zielwerte. Wählersegmente, Positionen und Effekte sind Schätzungen; eine Wirtschaftssimulation fehlt noch. Mit `?seed=<Zahl>` lassen sich Sessions wiederholen.
+- Es gibt keinen festen Sieg: Am Ende steht eine Bilanz der eigenen Ziele. Ziele können nur messen, was das Weltmodell kennt (Umfragen, Zustimmung, Problemdruck, Regierungskurs, Gesetze und Programme); Wirtschafts-, Armuts- oder Schuldenzahlen fehlen noch. Die Wahl nutzt normierte Umfragen des Weltmodells. Wählersegmente, Positionen und Effekte sind Schätzungen; eine Wirtschaftssimulation fehlt noch. Mit `?seed=<Zahl>` lassen sich Sessions wiederholen.
 - Version-1-Spielstände werden in die Kampagne übernommen. Beliebig beschädigte Spielstände, mobile Bedienung und Barrierefreiheit sind noch nicht umfassend geprüft.
 
 Nach der Session Blockaden und Verständnisprobleme beheben. Unplausible Reaktionen nicht durch feste Werte korrigieren, sondern im Modell (Akteursparameter, Annahmen) nachvollziehen und im Lückenregister festhalten.

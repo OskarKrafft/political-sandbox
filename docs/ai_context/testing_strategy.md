@@ -1,6 +1,6 @@
 # Testing Strategy — Political Sandbox
 
-**Status:** October 10, 2026. 100 Vitest tests (including seeded simulations and replay) and 3 Playwright tests pass on `feature/m1-causal-core`.
+**Status:** October 10, 2026. 129 Vitest tests (including seeded simulations and replay) and 3 Playwright tests pass on `feature/m1-causal-core`.
 
 Tests protect two things: that the game works, and that it stays true to the [product vision](product_vision.md). The second matters more as the game becomes AI-native, because a model that quietly returns metric deltas, or a mechanic that drifts over 200 rounds, will pass naive tests.
 
@@ -26,15 +26,15 @@ Browser tests block API calls and never seed or bypass game state. Failure scree
 
 | Layer | What it proves | Examples today | Required as the vision grows |
 |---|---|---|---|
-| **Unit** | pure functions behave | `GameLoop`, `Campaign`, world engine, negotiation engine (fair package, partner agent, member vote, assessment) | every mechanic, procedure rule and validator |
+| **Unit** | pure functions behave | `GameLoop`, `Campaign`, world engine, negotiation engine (fair package and its 2025 calibration, partner agent, negotiating line, member vote, assessment), goals (vocabulary, validation, evaluation, balance) | every mechanic, procedure rule and validator |
 | **Invariants** | the world never becomes impossible | every variable within its family bounds, polls sum to 100 %, 200-month mixed-act run (`world/engine.test.ts`) | budgets balance, stocks and flows reconcile |
 | **Mechanic contracts** | mechanics touch only what they declare | undeclared reads, writes, randomness and capabilities throw; only opinion/party/coalition write headline metrics | generated mechanics in the sandbox |
 | **Simulation runs** | the game holds up over time | seeded campaigns per strategy (`world/simulation.test.ts`): passivity is punished, confrontation breaks the coalition, cooperation keeps it, also from a negotiated start | many seeds and longer horizons; outcome distributions |
-| **Determinism and replay** | same seed + same log → same world | identical worlds from identical inputs, replay from start + inputs, identical negotiations from identical mandates, save migrations v1→v4 | replay with the artefact cache and zero model calls |
-| **Contracts** | model output fits the data model | press release interpretation is validated; numeric impacts are ignored | every AI role's output |
+| **Determinism and replay** | same seed + same log → same world | identical worlds from identical inputs, replay from start + inputs, identical negotiations from identical mandates, save migrations v1→v5 (legacy goals) | replay with the artefact cache and zero model calls |
+| **Contracts** | model output fits the data model | press release interpretation is validated; numeric impacts are ignored; goal translations may only use listed measures within their ranges (`goal-interpretation.test.ts`, `api/goals/route.test.ts`) | every AI role's output |
 | **Sandbox** | generated mechanics are safe | — | isolation (no network, file, clock), declared reads/writes enforced, generated tests executed before attachment |
 | **Litmus scenarios** | the vision works end to end | — | vision L1–L9 as scripted scenarios with recorded model outputs; run in CI |
-| **Component and browser** | players can use it | dashboard, coalition (quick and interactive talks), full alpha path in Chromium following the computed agreement | free-text input, "why?" panel, assumptions panel |
+| **Component and browser** | players can use it | dashboard, coalition (quick and interactive talks, negotiating line), goal setup (suggestions, model translation, no model), full alpha path in Chromium following the computed agreement and a stubbed goal translation | free-text input, "why?" panel, assumptions panel |
 
 ## 3. Testing model-backed features
 

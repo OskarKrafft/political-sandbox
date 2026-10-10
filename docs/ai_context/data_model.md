@@ -41,7 +41,7 @@ Nothing that affects play lives outside the `World`. The UI holds no game rules;
 ## 2. Kinds of things
 
 ### 2.0 Issue (policy dimension)
-*Added in Milestone 1 — awaiting the owner's confirmation as a kind of the meta-model.*
+*Added in Milestone 1; confirmed by the owner as a kind of the meta-model (October 10, 2026), together with the shock template (Section 2.9).*
 
 The coordinate system in which actors hold positions and problems accumulate: `id`, `label`, the meaning of the two poles (0 and 1), a problem label, the policy cluster, the ministry most associated with it (for responsibility), and the scenario's problem trend per month. Each issue owns the variables `policy.<issue>` (government course), `problem.<issue>` (pressure) and `salience.<issue>` (public attention). The 2025 scenario has twelve issues; the GM may add more.
 
@@ -123,8 +123,12 @@ Trace entries are *records* of what happened. They are the only place where delt
 ### 2.8 Goal
 A player's own aim, translated by the GM into checkable conditions over variables and institutions ("child poverty below 5 % by 2040", "ECB policy rate set by elected governments"). Goals have a deadline or are open-ended, and the game shows progress towards them.
 
+- `text` (the player's words, verbatim), `summary` (how it is measured, in plain language), `conditions` (all must hold), `deadline`, `source` (`model`, `suggestion`, `legacy`), `createdRound`, and `interpretation` (the model's raw answer and model id, reused on replay).
+- A condition is `measure op target` with `op` ∈ {`>=`, `<=`}. A measure is a world variable (`poll.SPD`, `problem.housing`, `policy.labour`, `members.SPD`, `coalition.stability`, …), an enacted institution parameter (`minimum_wage.hourlyEur`), or `term_completed` (the government is still in office at the deadline).
+- The engine validates every condition against the world (known measure, target within its range). At the deadline the game draws a balance per goal; there is no fixed win condition.
+
 ### 2.9 Shock template
-An exogenous event the world can draw each month with the seeded generator: `id`, `issue`, title, description, relative weight. A shock only raises a problem stock and starts a crisis story; everything else follows from the mechanics.
+*Confirmed by the owner (October 10, 2026).* An exogenous event the world can draw each month with the seeded generator: `id`, `issue`, title, description, relative weight. A shock only raises a problem stock and starts a crisis story; everything else follows from the mechanics.
 
 ## 3. Proposals and world changes
 
@@ -171,6 +175,7 @@ The UI dispatches actions and renders projections. Language models never write s
 | **Actor agent** | one actor's identity, memory, state and action space | a choice from the action space plus its reasoning | act outside its action space; set any metric |
 | **Voice** | actor state, situation (e.g. a negotiation move with its computed reasons) | text (headlines, speeches, adviser notes, a negotiator's words) | carry numbers that change the state |
 | **Explainer** | trace entries | plain-language explanation | speculate beyond the trace |
+| **Goal translator** (part of the GM, live) | the player's goal in free text, the world's measures with unit, range and current value | conditions over those measures plus a one-line summary, or "not measurable" with a reason and a measurable alternative | invent measures; judge the goal politically |
 
 Numbers in model output are allowed only as **parameters of rules** (a tax rate the player asked for, an estimate inside an assumption with a source) or as **actor choices** (a negotiator's counter-offer). A number that says how much a metric moves is a contract violation.
 
@@ -205,7 +210,10 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Kind / part | Where | Status |
 |---|---|---|
 | World, issues, variables (families), actors, institutions, assumptions, narratives, shocks, log, trace, history | `lib/types/world/` | Implemented |
-| Procedures, proposals as staged objects, goals, generated mechanics | — | Not yet (M2–M5) |
+| Procedures, proposals as staged objects, generated mechanics | — | Not yet (M2–M5) |
+| Goals: conditions over variables, institution parameters and `term_completed`; deadline is the end of the term | `lib/types/world/goals.ts`, `lib/game-engine/goals.ts` | Implemented; `World.goals` (schema 5). Old saves get the former win condition as a `legacy` goal |
+| Goal translation contract | `lib/modules/goal-interpretation.ts`, `app/api/goals/route.ts` | The model returns `{understood, summary, conditions[{ref, op, target}], note}`; validated against the measures the client sent, then again by the engine; raw answer stored with the goal. Without a model: suggestions |
+| Campaign result | `lib/types/campaign.ts` | `reason`, `voteShares` and `goals` (an evaluation per goal). The former `won` flag is gone |
 | Engine: creation and calibration, acts, monthly step, invariants, replay | `lib/game-engine/world/engine.ts` | Implemented |
 | Mechanic runtime with enforced reads, writes, assumptions, randomness and capabilities | `lib/game-engine/world/context.ts` | Implemented |
 | Core mechanics: clock, implementation lag, shocks, problems, policy, media cycle, message decay, perceived stances, competence, opinion, party wings, coalition | `lib/game-engine/world/mechanics.ts` | Implemented |
@@ -217,7 +225,7 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Cards, reforms | `lib/game-data/action-cards.ts`, `reforms.ts` | Acts (`ActorAct[]`); `preview` lists facts, the dashboard shows a computed forecast |
 | Situations (dilemmas) | `lib/game-data/campaign-events.ts`, `lib/types/campaign.ts` | Choices are acts; triggers are calendar, issue pressure, crisis metrics or the partner's agenda |
 | Media simulation contract | `lib/types/ai-contracts.ts` | Returns an `interpretation` (issue, stance, frame); no metric deltas |
-| Negotiation contracts | `lib/types/negotiation.ts` | `CoalitionPackage`, `NegotiationTurn` (move, package, computed reasons, vote), `NegotiationSession`, `MemberVote`, `AgreementAssessment`. No mood, trust or aggression numbers |
+| Negotiation contracts | `lib/types/negotiation.ts` | `CoalitionPackage`, `NegotiationTurn` (move, package, computed reasons, vote), `NegotiationSession`, `MemberVote`, `AgreementAssessment`; the mandate (`NegotiationPrepData`) carries the negotiating line `stance` (0, 50, 100). No mood, trust or aggression numbers |
 | Negotiation voice contract | `lib/types/ai-contracts.ts` | `NegotiationVoiceInput/Output`: a model may word a move the engine decided; returns text only. Not wired yet |
 | Coalition negotiation logic | `lib/game-engine/negotiation/` | Bargaining on the scenario's actors: expected course, utilities, Nash reference, partner and delegation agents, member vote (module spec 01, Section 5) |
 | `CoalitionAgreement` | `lib/types/game-state.ts` | Package plus `protocol`, `memberVote` and `assessment`; the store recomputes the assessment (`lib/game-engine/government.ts`) and the world starts from it |

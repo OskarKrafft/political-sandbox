@@ -4,36 +4,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 18: Private-Alpha Browser Coverage (Oct 10, 2026)
-**Status**: COMPLETED
-**Goal**: Automate the quick coalition → cabinet → dashboard → card → reload path and prepare the alpha for observed playtesting.
-
-### Work Log
-
-*   Added two Playwright tests against a fresh production build and isolated Chromium storage, with no live AI requests.
-*   Covered ministry priorities, policy budget guards, unique cabinet assignments, government formation, card effects, polls, reload, module cancellation, round advance and reset.
-*   Marked interactive negotiations as experimental and removed inactive Settings, Sound and Help controls.
-*   Added accessible labels for preparation controls, ministry groups and selected cabinet members; ministry controls now appear on keyboard focus too.
-*   Added `docs/playtesting/private-alpha.md` with a guided session and feedback questions; updated README, roadmap, testing strategy, changelog and technical debt.
-
-### Verification
-
-*   `npm run lint` and `npx tsc --noEmit` — passing.
-*   `npm run test:coverage -- --run` — 54/54 passing; global floors and core thresholds pass. Core engine line coverage remains 96.55%.
-*   `npm run test:e2e` — fresh production build and both Chromium tests passing; full flow reports zero browser errors and zero API requests.
-*   Inspected the captured dashboard screenshot after card play and reload.
-*   Browser tests are excluded from Vitest; generated reports and screenshots are ignored by Git and ESLint.
-*   In this sandbox, Chromium was installed under `/private/tmp/political-sandbox-browsers`; the verified browser command used `PLAYWRIGHT_BROWSERS_PATH=/private/tmp/political-sandbox-browsers npm run test:e2e`. Normal local setup is documented in README.
-
-### Context Handoff
-
-*   **Branch**: `codex/alpha-playtest-coverage`
-*   **Starting state**: clean; local `main`, `dev` and `feature/coalition-refactor-v2` already share the private-alpha handoff commit.
-*   **Scope**: P0 browser coverage and playtest clarity. Complex save migrations and long-game mechanics remain follow-up work.
-*   **Next step**: Add validated, versioned save migrations with old-save fixtures, then run an observed private playtest. Browser coverage currently targets German desktop Chromium; interactive negotiation, real AI responses and mobile layouts remain outside this suite.
-
----
-
 ## Session 19: Complete Playable Campaign (Oct 10, 2026)
 **Status**: ACTIVE
 **Goal**: Deliver a complete campaign with political dilemmas, delayed consequences, reusable actions, mandate-gated reforms and election/defeat endings.
@@ -130,4 +100,32 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m1-causal-core`.
 *   **Owner decisions needed**: the negotiation parameters (changelog entry); whether a default mandate that values small ministries should cost member approval at the start (it does now: ≈ −6).
 *   **Next Step**: explanations that name the assumptions behind drivers (G10/L8), then open registries (G4); afterwards an observed playtest.
+
+---
+
+## Session 23: Owner Decisions — Own Goals, Negotiating Line, 2025 Calibration (Oct 10, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Act on the owner's answers: confirm Issue and Shock template; bring player-defined goals forward with free-text translation and a balance instead of a win; let the player choose the delegation's negotiating line; calibrate the coalition talks to 2025.
+
+### Work Log
+
+*   Data model: Issue and Shock template confirmed as kinds; Goal (2.8) specified and implemented (`lib/types/world/goals.ts`): conditions over world variables, enacted institution parameters and `term_completed`, deadline at the end of the term, model answer stored for replay.
+*   `lib/game-engine/goals.ts`: vocabulary of measures, validation, evaluation, suggestions, legacy goals. `app/api/goals/route.ts` + `lib/modules/goal-interpretation.ts`: model translation, validated against the measures; 503 without a key → suggestions.
+*   UI: `GoalSetup` after forming the government (free text → translation with adjustable targets, suggestions), `GoalsProgress` on the dashboard and in the end-of-term balance. `CampaignResult.won` and `ELECTION_TARGETS` removed; every ending evaluates the goals. Schema 5: old saves get the former win condition as a legacy goal.
+*   Negotiation: negotiating line (`stance` 0/50/100) mixes mandate and members in the delegation's utility; the delegation's reference is the Nash solution for that utility, seeded by the pure mandate and pure members' solutions, searched with portfolio swaps. Three positions instead of a slider because the discrete package space makes small steps noisy.
+*   Calibration: office seeking SPD 0.5 / CDU 0.4, discretion 0.1, revealed portfolio interests (SPD Finance, Defence; CDU/CSU Economy, Foreign Office, Interior, Agriculture, Research). Fair package: 7 SPD portfolios, 44 % of office value, 5 of the real 7; default quick game: 7 portfolios, 83 % member approval (real 84.6 %). Default mandate = five of the SPD's 2025 portfolios, Finance first.
+*   Docs: data model (2.8, 5, 8), architecture A.2/A.4/A.5, module spec 01, roadmap, gap register (part of G13 closed, G18 new), testing strategy, README, playtest guide, changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 129 tests.
+*   Production build; Playwright 3/3 including a stubbed goal translation (in the sandbox only after filtering Google Fonts tunnel errors).
+*   Bot campaigns from the negotiated start: cooperative ≈ 19 % SPD, members ≈ 67, stability ≈ 25 (Finance in SPD hands lets the tax agenda strain the partner; the coalition holds).
+
+### Context Handoff
+
+*   **Branch**: `feature/m1-causal-core`.
+*   **Owner decisions needed**: none blocking. Worth a look: the remaining negotiation parameters (changelog); whether stability ending near the exit threshold under cooperative play is the intended difficulty.
+*   **Next Step**: explanations that name the assumptions behind drivers (G10/L8), then open registries (G4); afterwards an observed playtest including goal setting with a real model.
 
