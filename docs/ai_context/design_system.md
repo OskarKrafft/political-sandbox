@@ -174,6 +174,11 @@ The foundation of the UI. Every major content block is a card.
 - Colored by party using official party colors
 - Responsive sizing
 
+**Winners and losers** (`components/game/BudgetPanel.tsx`, region "Wer gewinnt, wer verliert"):
+- Diverging bars from a centre line, one row per household group, sorted from the biggest gain to the biggest loss
+- Gains in `primary/70`, losses in `foreground/40` – deliberately not green and red, because a loss for one group is often the point of a policy, not a failure
+- Euros per household and month first, the share of net income in muted text; the exact figures and the group's income in the row's `title`
+
 ### Status Indicators
 
 - **Positive changes**: Green `▲` + `text-success`

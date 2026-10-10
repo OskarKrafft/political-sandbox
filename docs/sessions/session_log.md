@@ -1,34 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–22 (vision as benchmark, Milestone 1 causal core, coalition talks) are in the history of this file.
-
----
-
-## Session 23: Owner Decisions — Own Goals, Negotiating Line, 2025 Calibration (Oct 10, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: Act on the owner's answers: confirm Issue and Shock template; bring player-defined goals forward with free-text translation and a balance instead of a win; let the player choose the delegation's negotiating line; calibrate the coalition talks to 2025.
-
-### Work Log
-
-*   Data model: Issue and Shock template confirmed as kinds; Goal (2.8) specified and implemented (`lib/types/world/goals.ts`): conditions over world variables, enacted institution parameters and `term_completed`, deadline at the end of the term, model answer stored for replay.
-*   `lib/game-engine/goals.ts`: vocabulary of measures, validation, evaluation, suggestions, legacy goals. `app/api/goals/route.ts` + `lib/modules/goal-interpretation.ts`: model translation, validated against the measures; 503 without a key → suggestions.
-*   UI: `GoalSetup` after forming the government (free text → translation with adjustable targets, suggestions), `GoalsProgress` on the dashboard and in the end-of-term balance. `CampaignResult.won` and `ELECTION_TARGETS` removed; every ending evaluates the goals. Schema 5: old saves get the former win condition as a legacy goal.
-*   Negotiation: negotiating line (`stance` 0/50/100) mixes mandate and members in the delegation's utility; the delegation's reference is the Nash solution for that utility, seeded by the pure mandate and pure members' solutions, searched with portfolio swaps. Three positions instead of a slider because the discrete package space makes small steps noisy.
-*   Calibration: office seeking SPD 0.5 / CDU 0.4, discretion 0.1, revealed portfolio interests (SPD Finance, Defence; CDU/CSU Economy, Foreign Office, Interior, Agriculture, Research). Fair package: 7 SPD portfolios, 44 % of office value, 5 of the real 7; default quick game: 7 portfolios, 83 % member approval (real 84.6 %). Default mandate = five of the SPD's 2025 portfolios, Finance first.
-*   Docs: data model (2.8, 5, 8), architecture A.2/A.4/A.5, module spec 01, roadmap, gap register (part of G13 closed, G18 new), testing strategy, README, playtest guide, changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 129 tests.
-*   Production build; Playwright 3/3 including a stubbed goal translation (in the sandbox only after filtering Google Fonts tunnel errors).
-*   Bot campaigns from the negotiated start: cooperative ≈ 19 % SPD, members ≈ 67, stability ≈ 25 (Finance in SPD hands lets the tax agenda strain the partner; the coalition holds).
-
-### Context Handoff
-
-*   **Branch**: `feature/m1-causal-core`.
-*   **Owner decisions needed**: none blocking. Worth a look: the remaining negotiation parameters (changelog); whether stability ending near the exit threshold under cooperative play is the intended difficulty.
-*   **Next Step**: explanations that name the assumptions behind drivers (G10/L8), then open registries (G4); afterwards an observed playtest including goal setting with a real model.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–23 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals) are in the history of this file.
 
 ---
 
@@ -108,4 +80,31 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m2-fiscal-core` (based on `feature/m1-causal-core`).
 *   **Owner decisions needed**: the parameters listed in the changelog entry; whether the budget table in `World.fiscal` is acceptable as a declarative mechanic rather than a new kind.
 *   **Next Step**: the ECB as an actor, distribution by household group (L2), Länder budgets, the Constitutional Court as a check (G19); an observed playtest of the budget cycle.
+
+---
+
+## Session 27: Milestone 2, Third Slice — Distribution, Constitutional Court, Interest Groups (Oct 11, 2026)
+**Status**: COMPLETED (slice C of M2)
+**Agent**: Claude
+**Goal**: Show who wins and who loses from every rule (vision Section 7, L2), give the wealth tax a design, add the Federal Constitutional Court as a check (G19) and let interest groups campaign on bills.
+
+### Work Log
+
+*   Meta-model (kinds awaiting confirmation, see changelog): actor kinds `court`, `interest_group`; `Actor.household`, `Actor.interests`; stage kind `court` with rule `judicial_review`; `Proposal.campaigns`; institutions' `incidence` and `review`, channels on costs and revenues, revenue `factors`.
+*   2025 library: household profiles for the eight segments, five interest groups (`society.ts`), the court and two review procedures (`parliament.ts`), channels and incidence on rules, wealth tax design parameters and review rules on wealth tax, basic income support and emergency credit (`institutions.ts`), assumption `pocketbook_voting`, 41.3 m households.
+*   Engine: `distribution.ts` (channel shares, household incomes, distribution impact, interest groups' stakes); mechanics `lobbying` (7) and `distribution` (75); court cases, applicants, rulings and constitutional risk in `legislation.ts`; lobby pressure in coalition, Bundestag and Bundesrat stances; pocketbook term in approval with its "why?" driver; household incomes as goal measures.
+*   UI: distribution and risk in card and choice previews, distribution and campaigns on pending bills, rulings in the legislation panel, "Wer gewinnt, wer verliert" in the budget panel, rulings and winners/losers in the final balance.
+*   Docs: data model (2.2–2.4, 2.6, 3, 7, 8), architecture A.2/A.3/A.5/A.6, roadmap, gap register (G8, G9, G18, G19 updated; G20, G21 new), testing strategy, README, playtest guide, changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 186 tests; `lib/game-engine` at about 98 % lines.
+*   Production build and Playwright 3/3 (the full campaign shows winners and losers and records campaigns).
+*   Bot campaigns (seeds 3, 8): cooperative ≈ 19.8 % SPD, stability ≈ 60, all budgets passed, about 40 campaigns; passive ≈ 15 %; confrontation collapses in month 17. From the negotiated start the 2029 budget fails in the coalition committee and the term ends on a provisional budget (left as emergent).
+
+### Context Handoff
+
+*   **Branch**: `feature/m2-distribution-court` (based on `feature/m2-fiscal-core`).
+*   **Owner decisions needed**: the new kinds and fields listed in the changelog; household profiles, incidences, pocketbook weights, lobby parameters; reading the three rulings as review rules.
+*   **Next Step**: the ECB as an actor with a reaction function, Länder budgets, EU procedures (L1); instruments set directly in a bill (wealth tax design) once the Game Master arrives; an observed playtest of the budget cycle and the distribution view.
 

@@ -1,6 +1,6 @@
 # Data Model — Political Sandbox
 
-**Status:** Canonical contract for engine, UI, AI and content. Last updated October 10, 2026.
+**Status:** Canonical contract for engine, UI, AI and content. Last updated October 11, 2026.
 **Governing document:** [product_vision.md](product_vision.md). Where this file and the vision disagree, the vision wins and this file is wrong.
 
 ## 0. The rule in one line
@@ -68,6 +68,11 @@ Anyone who decides: parties, wings and factions, politicians, media outlets, int
 
 *Implemented:* Länder governments are actors of kind `land_government` with `weight` = their Bundesrat votes and `government` = the parties that form them; a Land votes yes or no only if its coalition agrees and abstains otherwise.
 
+*Implemented (M2, third slice; kinds awaiting the owner's confirmation):*
+- Voter segments that are households carry `household { netIncomeEur, exposure }`: their net household income per month and how strongly they are exposed to each distribution channel (2.3), relative to the other segments.
+- Interest groups are actors of kind `interest_group` with `weight` (organisational strength), `interests` (how much each distribution channel matters to them, positive or negative) and `affinity` (how close they are to each party). The 2025 scenario has business associations, unions, social welfare associations, tenants' and owners' associations.
+- The Federal Constitutional Court is an actor of kind `court` (`bverfg`); it decides the `court` stage of review procedures (2.4).
+
 Politicians are actors with a few extra fields (roles, career, ambitions, popularity). Teams, cabinets and negotiation delegations are relations between actors and offices, not separate kinds.
 
 ### 2.3 Institution
@@ -78,6 +83,8 @@ A rule that politics can change: the ECB's mandate and independence, the debt br
 - `parameters`: the adjustable numbers and options of the rule (a tax rate, a deficit limit, an exemption threshold)
 - `powers`: which actor may do what because of this rule (e.g., `ECB → set_policy_rate`; `Bundesrat → veto(consent_laws)`)
 - `costs` and `revenues`: what the rule costs the federal budget and which level of government receives the revenue it raises (Art. 106 GG), as declarative mechanics (2.6). *Implemented.*
+- `incidence`: who gains or loses from the rule beyond the federal budget, as € per average household and year per unit of a parameter on a distribution channel (a higher minimum wage raises low wages; rent regulation moves money from owners to tenants). Costs and revenues can name a channel too, so that a VAT increase reaches households through consumption and a wealth tax through wealth. Channels are vocabulary: `consumption`, `top_income`, `wealth`, `business`, `low_wages`, `wages`, `pensions`, `transfers`, `per_capita`, `rent`, `families`, `public_services`. *Implemented.*
+- `review`: the constitutional limits the Federal Constitutional Court has drawn for the rule, as `ReviewRule { id, when (parameter conditions), unless ('recent_crisis'), basis, precedent, voids (parameters reset if the court voids the law), concrete (whether courts can refer it in an individual case) }`. *Implemented.*
 - `amendment`: the procedure needed to change or repeal it, and `amendmentBasis`, the legal reason when it differs from the legal level's default (e.g., the wealth tax needs the Bundesrat's consent under Art. 105(3) GG). *Implemented.*
 - `mechanics`: mechanics that only run while this institution is in force
 - `history`: when and through which proposal it was created, amended or repealed
@@ -91,7 +98,9 @@ How a decision is made: a party conference vote, a coalition committee, cabinet,
 - `vetoPlayers`, `exitPoints` (where a proposal can die)
 - procedures are institutions too, so they can themselves be changed (e.g., abolish the Bundesrat veto, introduce referendums)
 
-*Implemented (M2, first slice):* `Procedure { id, label, legalBasis, stages[] }`, each stage `{ kind, label, rule, months }`. Stage kinds: `coalition` (coalition committee), `cabinet`, `bundestag`, `bundesrat`, `party_conference`. Decision rules: `unanimity`, `formal`, `majority_cast`, `absolute_majority`, `two_thirds_members`, `objection` (the Bundesrat objects with an absolute majority; the Bundestag overrides with an absolute majority of its members), `consent`, `two_thirds_votes`. Veto players follow from the stage kinds; exit points are every stage. The 2025 scenario defines the federal law (objection), the consent law, the constitutional amendment, executive action (regulation or budget execution) and the party statute change (`lib/game-data/scenario-2025/parliament.ts`). Procedures cannot be amended yet; Constitutional Court review and EU procedures are not modelled.
+*Implemented (M2, first slice):* `Procedure { id, label, legalBasis, stages[] }`, each stage `{ kind, label, rule, months }`. Stage kinds: `coalition` (coalition committee), `cabinet`, `bundestag`, `bundesrat`, `party_conference`. Decision rules: `unanimity`, `formal`, `majority_cast`, `absolute_majority`, `two_thirds_members`, `objection` (the Bundesrat objects with an absolute majority; the Bundestag overrides with an absolute majority of its members), `consent`, `two_thirds_votes`. Veto players follow from the stage kinds; exit points are every stage. The 2025 scenario defines the federal law (objection), the consent law, the constitutional amendment, executive action (regulation or budget execution) and the party statute change (`lib/game-data/scenario-2025/parliament.ts`). Procedures cannot be amended yet; EU procedures are not modelled.
+
+*Implemented (M2, third slice):* stage kind `court` with decision rule `judicial_review`, and two procedures: abstract review (Art. 93 Abs. 1 Nr. 2 GG, nine months) and concrete review (Art. 100 GG, eighteen months). A case is a proposal whose author is the applicant and whose changes reset the voided parameters to their value before the law; "enacted" means the court voided the law. An enacted rule that meets a review rule's conditions becomes a case when an applicant wants it voided — opposition parties with a quarter of the Bundestag's members (they co-sign only with parties they would cooperate with; nobody co-signs with the AfD), or a Land government without the federal governing parties — or, for rules that affect individuals, when a court refers it. Without either, the law stands. Each law is reviewed once. The court voids the law if it still violates the rule when the case is decided (an emergency credit stands if a crisis occurred in the year before it).
 
 ### 2.5 Assumption
 A contested relationship in the world model.
@@ -116,7 +125,7 @@ Logic that moves the world forward each round: an inflation equation, a tax reve
 
 Prefer `declarative` over `generated`. A mechanic that writes outside its declared `writes`, or breaks an invariant, is rejected.
 
-*Implemented declarative tables:* institutions declare what they mean for the world — `positionEffects`, `problemEffects`, `costs` (€ bn per unit on a budget line, optionally per percent of GDP) and `revenues` (€ bn per unit for the Bund or the Länder, optionally scaled by an assumption). The federal budget is a table of lines in `World.fiscal.lines` (id, label, spending or revenue, start value, growth rate or "with GDP", whether the debt brake counts it or a special fund carries it, whether a provisional budget may raise it); the `public_finances` mechanic evaluates it. The debt brake's formula is a mechanic gated by the `debt_brake` institution, whose parameters (limit, defence threshold, investment rule, in force) decide what is allowed.
+*Implemented declarative tables:* institutions declare what they mean for the world — `positionEffects`, `problemEffects`, `costs` (€ bn per unit on a budget line, optionally per percent of GDP, optionally on a distribution channel), `revenues` (€ bn per unit for the Bund or the Länder, optionally scaled by an assumption, by `factors` — other parameters of the same rule that widen or narrow the base, such as the wealth tax's allowance, business relief and valuation — and on a channel) and `incidence` (2.3). The `distribution` mechanic turns them into each household segment's change in net income: a channel's amount per average household is shared among segments by their exposure relative to the population average, so that the shares add up to the total. The federal budget is a table of lines in `World.fiscal.lines` (id, label, spending or revenue, start value, growth rate or "with GDP", whether the debt brake counts it or a special fund carries it, whether a provisional budget may raise it); the `public_finances` mechanic evaluates it. The debt brake's formula is a mechanic gated by the `debt_brake` institution, whose parameters (limit, defence threshold, investment rule, in force) decide what is allowed.
 
 ### 2.7 Trace entry
 The answer to "why?":
@@ -169,7 +178,9 @@ The consequences of a change — revenue, behaviour, polls, cohesion — are com
 - **Bundesrat:** the Länder governments' votes (69); a Land votes yes or no only if all its governing parties agree, otherwise it abstains.
 - **Party conference:** the author party's wings by policy gain and mood.
 
-Only an enacted proposal changes institutions (`applyChange`, recorded in the institution's `history` with the proposal's source). `rawIntent`, `interpretation` and `extensions` (the GM) are M4; `costs` follow with the fiscal core.
+Only an enacted proposal changes institutions (`applyChange`, recorded in the institution's `history` with the proposal's source). `rawIntent`, `interpretation` and `extensions` (the GM) are M4; costs come from the institutions' declared costs and revenues (fiscal core).
+
+*Implemented (M2, third slice):* `Proposal.campaigns[] { actor, stance: for | against, strength, round }`. An interest group whose stake in a pending bill (the change on each distribution channel, weighted by its `interests`) passes a threshold campaigns once: in public (a story the media frame as conflict or mobilisation) and towards the parties it is close to, whose stance in the coalition committee, the Bundestag and the Bundesrat moves with the campaign's strength and their affinity ("Druck von …", "Rückenwind von …"). Court cases (Section 2.4) are proposals too.
 
 ## 4. Who may change the world
 
@@ -213,7 +224,7 @@ Authored content is the *starting vocabulary* of a scenario, not a closed list:
 - **Ministries:** the 17 federal ministries of 2025 — ministries can be merged, split or created.
 - **Policy clusters (5) and fields (16):** a navigation and prompting aid for the UI and the GM, not a boundary on what policies can exist.
 - **Factions:** SPD (Jusos, Seeheimer Kreis, Parlamentarische Linke), Grüne (Grüne Jugend, Realos, Linker Flügel), CDU/CSU (Junge Union, MIT, CDA), AfD (Junge Alternative, Flügel network, Alternative Mitte), Linke (Linksjugend, fds, AKL, Bewegungslinke). Wings can emerge, merge or split.
-- **Household groups:** low / middle / high income, pensioners, youth, families, rural, urban — refined as the distribution model grows.
+- **Household groups:** low / middle / high income, pensioners, youth, families, rural, urban — refined as the distribution model grows. *The 2025 scenario models its eight voter segments as households (authored net incomes and channel exposures).*
 - **Starting data:** the 2025 Bundestag result, the 2025 manifestos (`docs/assets/01_coalition_formation/`), qualitative party and politician profiles.
 
 In code, these become registered instances with string ids. TypeScript unions over them (e.g., `type Party = 'SPD' | …`) are a Level 0 convenience that blocks vision scenario L5 and must give way to registries.
@@ -235,6 +246,9 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Debt brake, emergency credit, budget law | `scenario-2025/institutions.ts` | Institutions `debt_brake` (constitution), `emergency_borrowing` (Art. 115 Abs. 2 GG, its own procedure), `budget_law` (Art. 110 GG; `enactedForYear`); new taxes `vat`, `solidarity_surcharge` |
 | Fiscal judgement of bills | `legislation.ts` (`fiscalJudgement`) | Party traits `fiscalDiscipline` and `taxAversion` weigh what a bill does under the debt brake; Länder governments weigh their revenue |
 | Budget situation | `lib/game-data/budget-events.ts`, `Campaign.budgetSituation` | Every summer the finance ministry's holder drafts next year's budget from the world's projection; `PendingDilemma.params` stores the projected amounts so the situation reads the same until it is resolved |
+| Distribution by household group | `lib/game-engine/world/distribution.ts`, `mechanics.ts` (`distribution`, phase 75), `scenario-2025/society.ts` | Implemented (M2, third slice): variables `income.<segment>` (€ per household and month, from the start) and `incomeShare.<segment>` (% of net income); the opinion mechanic lets a segment judge the government by its income (assumption `pocketbook_voting`); previews on cards, choices and pending bills show the biggest winner and loser |
+| Constitutional Court | `legislation.ts` (`newCourtCases`, `reviewApplicant`, `constitutionalRisk`), `scenario-2025/parliament.ts`, `scenario-2025/institutions.ts` | Implemented (M2, third slice): review rules on the wealth tax (equal valuation, 1995), basic income support (subsistence minimum, 2010/2019) and emergency credit (2023); previews warn when a bill is constitutionally vulnerable |
+| Interest groups and campaigns | `mechanics.ts` (`lobbying`, phase 7), `legislation.ts` (`lobbyPressure`), `scenario-2025/society.ts` | Implemented (M2, third slice): five groups, rule-based (stake over a threshold) |
 | Goals: conditions over variables, institution parameters and `term_completed`; deadline is the end of the term | `lib/types/world/goals.ts`, `lib/game-engine/goals.ts` | Implemented; `World.goals` (schema 5). Old saves get the former win condition as a `legacy` goal |
 | Goal translation contract | `lib/modules/goal-interpretation.ts`, `app/api/goals/route.ts` | The model returns `{understood, summary, conditions[{ref, op, target}], note}`; validated against the measures the client sent, then again by the engine; raw answer stored with the goal. Without a model: suggestions |
 | Campaign result | `lib/types/campaign.ts` | `reason`, `voteShares` and `goals` (an evaluation per goal). The former `won` flag is gone |
@@ -261,7 +275,7 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 `ActorAct` = `propose` (world changes: `set_parameter`, `adjust_parameter`; optional `author` when the player backs another party's initiative, and `title`; it creates a proposal, see Section 3), `communicate` (issues, stance, frame, intensity, channel, subject), `interact` (target actor or the party's wings, interaction kind, size) or `mobilise`. Sizes and intensities are words or small integers; the receiving actor's traits decide what they mean.
 
 ### Variable families
-Definitions are stored per family (`poll.*`, `competence.*`, `reference.*`, …) to keep saves small; the longest matching family wins. Calibration constants (`calibration.*`) and starting references (`reference.*`) are variables of kind `calibration`. The fiscal core defines exact ids with their own labels and units (`macro.gdp`, `line.social`, `budget.gap`, `debt.ratio`, `calibration.debtBrakeOther` — the residual allowance calibrated so that the 2025 budget complies).
+Definitions are stored per family (`poll.*`, `competence.*`, `reference.*`, …) to keep saves small; the longest matching family wins. Calibration constants (`calibration.*`) and starting references (`reference.*`) are variables of kind `calibration`. The fiscal core defines exact ids with their own labels and units (`macro.gdp`, `line.social`, `budget.gap`, `debt.ratio`, `calibration.debtBrakeOther` — the residual allowance calibrated so that the 2025 budget complies). Distribution defines the families `income.*` (€ per month) and `incomeShare.*` (% of net income).
 
 ## 9. Design questions resolved
 

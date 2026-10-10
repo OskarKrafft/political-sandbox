@@ -1,6 +1,6 @@
 # Testing Strategy — Political Sandbox
 
-**Status:** October 11, 2026. 170 Vitest tests (including seeded simulations, replay, the legislative process and the fiscal core) and 3 Playwright tests pass on `feature/m2-fiscal-core`.
+**Status:** October 11, 2026. 186 Vitest tests (including seeded simulations, replay, the legislative process, the fiscal core, distribution, the Constitutional Court and interest groups) and 3 Playwright tests pass on `feature/m2-distribution-court`.
 
 Tests protect two things: that the game works, and that it stays true to the [product vision](product_vision.md). The second matters more as the game becomes AI-native, because a model that quietly returns metric deltas, or a mechanic that drifts over 200 rounds, will pass naive tests.
 
@@ -26,15 +26,15 @@ Browser tests block API calls and never seed or bypass game state. Failure scree
 
 | Layer | What it proves | Examples today | Required as the vision grows |
 |---|---|---|---|
-| **Unit** | pure functions behave | `GameLoop`, `Campaign`, world engine, negotiation engine (fair package and its 2025 calibration, partner agent, negotiating line, member vote, assessment), goals (vocabulary, validation, evaluation, balance), legislation (procedure choice by legal basis, stage by stage enactment, seat and Länder counts, two-thirds rules, the partner's reasons, fiscal judgement, Länder revenue, emergencies, party statutes, partner initiatives, legacy worlds), fiscal core (2025 calibration, debt accumulation and refinancing, revenue by level of government, exemptions, debt brake parameters, provisional budget, multiplier assumption, projection), budget situations | every mechanic, procedure rule and validator |
+| **Unit** | pure functions behave | `GameLoop`, `Campaign`, world engine, negotiation engine (fair package and its 2025 calibration, partner agent, negotiating line, member vote, assessment), goals (vocabulary, validation, evaluation, balance), legislation (procedure choice by legal basis, stage by stage enactment, seat and Länder counts, two-thirds rules, the partner's reasons, fiscal judgement, Länder revenue, emergencies, party statutes, partner initiatives, legacy worlds), fiscal core (2025 calibration, debt accumulation and refinancing, revenue by level of government, exemptions, debt brake parameters, provisional budget, multiplier assumption, projection), budget situations, distribution (channel shares average one, totals match revenue, the wealth tax's design and avoidance, minimum wage incidence, pocketbook voting with its assumption), the Constitutional Court (concrete and abstract review, who applies, voiding and upholding, crisis exception, preview risk), interest groups (campaigns, stories, pressure on allies, once per bill) | every mechanic, procedure rule and validator |
 | **Invariants** | the world never becomes impossible | every variable within its family bounds, polls sum to 100 %, 200-month mixed-act run (`world/engine.test.ts`) | budgets balance, stocks and flows reconcile |
 | **Mechanic contracts** | mechanics touch only what they declare | undeclared reads, writes, randomness and capabilities throw; only opinion/party/coalition write headline metrics | generated mechanics in the sandbox |
-| **Simulation runs** | the game holds up over time | seeded campaigns per strategy (`world/simulation.test.ts`): passivity is punished, confrontation breaks the coalition (blocked bills escalate into disputes), cooperation keeps it and passes a budget every year with a plausible debt ratio, also from a negotiated start; every card and choice goes through the legislative process | many seeds and longer horizons; outcome distributions |
+| **Simulation runs** | the game holds up over time | seeded campaigns per strategy (`world/simulation.test.ts`): passivity is punished, confrontation breaks the coalition (blocked bills escalate into disputes), cooperation keeps it and passes a budget every year with a plausible debt ratio, interest groups campaign and household incomes move within plausible bounds, also from a negotiated start; every card and choice goes through the legislative process | many seeds and longer horizons; outcome distributions |
 | **Determinism and replay** | same seed + same log → same world | identical worlds from identical inputs, replay from start + inputs, a 20-month game with cards, choices and an assumption change rebuilt exactly from `meta.start` and the log (`world/counterfactual.test.ts`), identical negotiations from identical mandates, save migrations v1→v5 (legacy goals) | replay with the artefact cache and zero model calls |
 | **Contracts** | model output fits the data model | press release interpretation is validated; numeric impacts are ignored; goal translations may only use listed measures within their ranges (`goal-interpretation.test.ts`, `api/goals/route.test.ts`) | every AI role's output |
 | **Sandbox** | generated mechanics are safe | — | isolation (no network, file, clock), declared reads/writes enforced, generated tests executed before attachment |
 | **Litmus scenarios** | the vision works end to end | — | vision L1–L9 as scripted scenarios with recorded model outputs; run in CI |
-| **Component and browser** | players can use it | dashboard, coalition (quick and interactive talks, negotiating line), goal setup (suggestions, model translation, no model), legislation panel (stages, preview, votes and reasons), budget panel (economy, debt brake components, projection, lines), the budget situation, procedure lines on cards and choices, reform status and reintroduction, the legislative record in the final balance, full alpha path in Chromium following the computed agreement and a stubbed goal translation | free-text input, "why?" panel, assumptions panel |
+| **Component and browser** | players can use it | dashboard, coalition (quick and interactive talks, negotiating line), goal setup (suggestions, model translation, no model), legislation panel (stages, preview, votes and reasons), budget panel (economy, debt brake components, projection, who wins and who loses, lines), the budget situation, campaigns and rulings in the legislation panel, rulings and household incomes in the final balance, procedure lines on cards and choices, reform status and reintroduction, the legislative record in the final balance, full alpha path in Chromium following the computed agreement and a stubbed goal translation | free-text input, "why?" panel, assumptions panel |
 
 ## 3. Testing model-backed features
 
@@ -45,7 +45,7 @@ Browser tests block API calls and never seed or bypass game state. Failure scree
 
 ## 4. Coverage
 
-- Engine and mechanics: ≥ 90 % lines. Today `lib/game-engine` is at about 97 % lines.
+- Engine and mechanics: ≥ 90 % lines. Today `lib/game-engine` is at about 98 % lines.
 - API routes and AI layer: ≥ 80 %.
 - UI: critical paths through integration and browser tests rather than shallow render tests.
 - The global threshold in `vitest.config.ts` is a regression floor and only goes up.
