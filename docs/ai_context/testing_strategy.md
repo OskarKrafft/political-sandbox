@@ -26,15 +26,15 @@ Browser tests block API calls and never seed or bypass game state. Failure scree
 
 | Layer | What it proves | Examples today | Required as the vision grows |
 |---|---|---|---|
-| **Unit** | pure functions behave | `GameLoop`, `Campaign`, world engine, coalition logic | every mechanic, procedure rule and validator |
+| **Unit** | pure functions behave | `GameLoop`, `Campaign`, world engine, negotiation engine (fair package, partner agent, member vote, assessment) | every mechanic, procedure rule and validator |
 | **Invariants** | the world never becomes impossible | every variable within its family bounds, polls sum to 100 %, 200-month mixed-act run (`world/engine.test.ts`) | budgets balance, stocks and flows reconcile |
 | **Mechanic contracts** | mechanics touch only what they declare | undeclared reads, writes, randomness and capabilities throw; only opinion/party/coalition write headline metrics | generated mechanics in the sandbox |
-| **Simulation runs** | the game holds up over time | seeded campaigns per strategy (`world/simulation.test.ts`): passivity is punished, confrontation breaks the coalition, cooperation keeps it | many seeds and longer horizons; outcome distributions |
-| **Determinism and replay** | same seed + same log → same world | identical worlds from identical inputs, replay from start + inputs, save migrations v1→v3 | replay with the artefact cache and zero model calls |
+| **Simulation runs** | the game holds up over time | seeded campaigns per strategy (`world/simulation.test.ts`): passivity is punished, confrontation breaks the coalition, cooperation keeps it, also from a negotiated start | many seeds and longer horizons; outcome distributions |
+| **Determinism and replay** | same seed + same log → same world | identical worlds from identical inputs, replay from start + inputs, identical negotiations from identical mandates, save migrations v1→v4 | replay with the artefact cache and zero model calls |
 | **Contracts** | model output fits the data model | press release interpretation is validated; numeric impacts are ignored | every AI role's output |
 | **Sandbox** | generated mechanics are safe | — | isolation (no network, file, clock), declared reads/writes enforced, generated tests executed before attachment |
 | **Litmus scenarios** | the vision works end to end | — | vision L1–L9 as scripted scenarios with recorded model outputs; run in CI |
-| **Component and browser** | players can use it | dashboard, coalition, full alpha path in Chromium | free-text input, "why?" panel, assumptions panel |
+| **Component and browser** | players can use it | dashboard, coalition (quick and interactive talks), full alpha path in Chromium following the computed agreement | free-text input, "why?" panel, assumptions panel |
 
 ## 3. Testing model-backed features
 

@@ -6,7 +6,7 @@ Milestones are steps up the maturity ladder. Each one names the litmus scenarios
 
 ## Where we are
 
-**Level 1 (causal core), playable.** The game from election to coalition, cabinet and 56 monthly rounds now runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.
+**Level 1 (causal core), playable.** The coalition talks are bargaining between agents that judge packages with the same preferences they later govern with, ratified by an SPD member vote. The game from there to cabinet and 56 monthly rounds runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.
 
 An observed playtest is now useful for **both** the interface and the model's plausibility: do the consequences feel right, and can players explain them?
 
@@ -22,14 +22,14 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Goal:** no metric is written directly any more. Approval, polls, member satisfaction and coalition stability are derived from actors and their states.
 
-**Done:** meta-model types, event log, seeded RNG, trace and replay; actors with identities and memory; derived metrics with explanations; cards, reforms and situations as acts; situations from world state and the partner's agenda; press release as interpretation; first assumptions panel. **Open:** the coalition negotiation still runs on its own pre-world logic (G7); explanations do not yet name the assumptions they used (L8); open registries instead of closed unions (G4).
+**Done:** meta-model types, event log, seeded RNG, trace and replay; actors with identities and memory; derived metrics with explanations; cards, reforms and situations as acts; situations from world state and the partner's agenda; press release as interpretation; first assumptions panel; coalition talks as bargaining between agents on the scenario's actors (Nash reference by seat share, partner concession, member vote), with the agreement setting the government's starting moods. **Open:** explanations do not yet name the assumptions they used (L8, G10); open registries instead of closed unions (G4).
 
 - Introduce the meta-model kinds from [data_model.md](data_model.md) in `lib/types/world/`, next to the current `GameState`, with an event log, seeded RNG and trace entries.
 - First actors with qualitative identities and memory: the SPD and its wings, the coalition partner, rival parties, a handful of media outlets, voter segments built on the household groups.
 - Mechanics that derive opinion, party mood and coalition stability from actor states, relationships and narratives.
 - Convert the existing cards, reforms and dilemmas into actor actions and proposals that change parameters or institutions. Their consequences then flow through mechanics. Remove `GameEffect` deltas.
 - Press release: the model classifies and voices coverage (topic, frame, sentiment by outlet) into the narrative space; opinion mechanics compute the effect. Remove numeric `impacts`.
-- Negotiation: remove `trustChange` and mood numbers from model output; derive trust from the history of offers against priorities and red lines.
+- Negotiation: remove `trustChange` and mood numbers from model output; the partner judges offers against its priorities and red lines, and the result sets its starting satisfaction. *(Done.)*
 - "Why?" panel, first version.
 
 **Litmus progress:** groundwork for L5 (wings as actors); L9 for all Level 1 content.

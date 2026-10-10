@@ -1,6 +1,6 @@
 # Module 01 — Coalition Formation
 
-**Status:** Playable at Level 0 (quick simulation; interactive negotiation experimental). This spec describes the target behaviour in line with the [product vision](../ai_context/product_vision.md). Where the current code differs, the gap is listed in Section 6.
+**Status:** Level 1. Both modes (quick delegation and negotiating in person) run on a bargaining model built on the world's actors (Section 5). This spec describes the target behaviour in line with the [product vision](../ai_context/product_vision.md). Where the current code differs, the gap is listed in Section 6.
 
 ## 1. Vision and design principles
 
@@ -86,16 +86,40 @@ The player chooses between negotiating personally or delegating.
 
 **Outputs:** coalition agreement (priorities, commitments, ministries), cabinet, the player's role (government or opposition), new powers and proposals, and the partner's memory of the talks.
 
-## 5. Code
+## 5. Current implementation (Level 1)
 
-- UI: `components/modules/coalition/` (preparation, negotiation, cabinet).
-- Logic: `lib/game-engine/modules/` (coalition options, party logic, agentic negotiator); `lib/modules/CoalitionNegotiator.ts` (agreement text).
-- Types: `lib/types/negotiation.ts`.
-- Architecture and contracts: [architecture.md](../ai_context/architecture.md), [data_model.md](../ai_context/data_model.md).
+The talks run before the world exists, but on **the same actors**: the CDU/CSU and the three SPD wings judge a package with the ideal points, salience and red lines they later govern with (`lib/game-data/scenario-2025/parties.ts`, `society.ts`). Everything is pure and deterministic.
 
-## 6. Gaps to the target
+**Package.** Portfolios (16 negotiable ministries; the Chancellery goes to the larger party) and, per policy cluster, the leading party and its strength (high/medium/low).
 
-- The model returns `trustChange` and mood numbers that the code applies (forbidden shortcut 2). Trust should be derived.
-- Interactive negotiation does not yet use all mandate inputs and counter-offers; it is marked experimental.
-- Ministries do not yet grant powers, and commitments are not yet institutions; after formation, the agreement mainly gates reforms.
-- The opposition path is not yet playable.
+**Expected course.** A package becomes a course per issue: inherited course + priority shift × (leading party's position − inherited course) + ministerial discretion × (minister's party's position − inherited course). Shifts: high 0.45, medium 0.25, low 0.1; discretion 0.2 (authored, `scenario-2025/negotiation.ts`).
+
+**Utility.** (1 − office seeking) × policy score + office seeking × (office share)^0.5. The policy score is the weighted quadratic loss, normalised between "the counterpart gets everything" (0) and "we get everything" (1). Wings use their party's span so that their judgements share one currency. The concave office term reflects that the first portfolios matter most.
+
+**Fair reference.** The asymmetric Nash bargaining solution with seat shares as bargaining weights (SPD 120, CDU/CSU 208 → 37 %), found by deterministic local search. Where nothing can be traded it reproduces Gamson's law; where preferences differ the parties trade what matters little to them for what matters a lot.
+
+**Partner agent.** Aspiration starts 0.12 above its fair utility and falls to it by round 5 (Boulware curve, concedes late). It accepts an offer that reaches the aspiration and crosses none of its red lines. Otherwise it counters with the package that gives the SPD the most (by the SPD's public platform) while reaching its aspiration, staying close to the SPD's offer, respecting public red lines, the SPD's declared ministry and the member vote it expects. Its last offer is final.
+
+**Delegation (quick mode).** The same kind of agent, driven by the player's mandate: ministry priorities raise the office value of those ministries (×3 … ×1.4), the first one is declared non-negotiable; cluster ambitions scale the salience of the cluster's issues (70 = neutral). Guidelines, strategy and the team are not interpreted yet (Game Master, M3).
+
+**Member vote.** Each wing votes yes with probability sigmoid(logit(0.846) + 6 × (its utility − its utility of the fair package)); 0.846 is the 2025 result. If the deal fails, the partner renegotiates once (best package for itself that passes); if none passes, the talks fail.
+
+**Starting conditions.** Partner satisfaction = sigmoid(logit(0.55) + 6 × (partner utility − fair)); each wing's mood shifts the same way from its pre-talks level; stability follows from both with the coalition mechanic's weights and a fresh-coalition base of 0.55. The store recomputes this from the package (`lib/game-engine/government.ts`), so the UI cannot pass in its own numbers. The world is calibrated to these values.
+
+**Explanations.** Every move carries computed reasons: the changes against the previous package, valued by the mover; red lines touched; the member vote. The protocol is stored with the agreement.
+
+## 6. Code
+
+- UI: `components/modules/coalition/` (preparation with the bargaining situation, interactive negotiation, protocol and vote, cabinet).
+- Engine: `lib/game-engine/negotiation/` (model, protocol and agents, statements); `lib/game-engine/government.ts` (forming the government).
+- Scenario: `lib/game-data/scenario-2025/negotiation.ts` (offices, seats, parameters, default mandate).
+- Types: `lib/types/negotiation.ts`; the agreement in `lib/types/game-state.ts`.
+- Tests: `lib/game-engine/negotiation/negotiation.test.ts`, `components/modules/coalition/*.test.tsx`, a long-run campaign from a negotiated start in `lib/game-engine/world/simulation.test.ts`.
+
+## 7. Gaps to the target
+
+- Ministries do not grant powers, and commitments are not institutions; after formation the agreement shapes the partner's judgement and gates reforms (G12).
+- The partner never walks away and there is no opposition path (G12, G13).
+- Guidelines, strategy and the negotiating team have no effect yet; free text needs the Game Master (G11).
+- The partner's words are assembled from computed reasons; a model voice (`NegotiationVoiceInput`) is specified but not wired (G16).
+- Only CDU/CSU + SPD; parameters are authored estimates (G14).

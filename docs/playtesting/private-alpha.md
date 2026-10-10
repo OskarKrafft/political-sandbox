@@ -13,7 +13,8 @@
 
 1. Starten Sie die Simulation. Erklären Sie anhand des Wahlergebnisses, welche Koalition für die SPD möglich ist.
 2. Nehmen Sie die Einladung der Union an. Legen Sie Ihre Ministerien und politischen Schwerpunkte fest. Was erwarten Sie vom Ergebnis?
-3. Wählen Sie „Simulation (Schnell)“. Vergleichen Sie den Vertrag mit Ihren Erwartungen und besetzen Sie alle SPD-Ministerien mit unterschiedlichen Personen.
+3. Wählen Sie „Simulation (Schnell)“. Vergleichen Sie den Vertrag mit Ihren Erwartungen: Wer hat welche Ressorts und Schwerpunkte bekommen? Was sagen Mitgliedervotum, Startbedingungen und Verhandlungsverlauf? Besetzen Sie alle SPD-Ministerien mit unterschiedlichen Personen.
+   *Optional:* Spielen Sie dieselbe Vorbereitung mit „Selbst verhandeln“. Können Sie die Union mit Gegenangeboten zu einem besseren Vertrag bewegen? Verstehen Sie ihre Begründungen?
 4. Vereidigen Sie die Regierung. Beschreiben Sie, was Zustimmung, Mitglieder und Stabilität für Ihre nächsten Entscheidungen bedeuten.
 5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie, was die Karte tut, und die Beraterprognose. Sagen Sie voraus, welche Gruppen darauf reagieren werden.
 6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis und den neuen Monat. Erklären Sie mithilfe von „Warum hat sich das verändert?“, woher die Veränderung der SPD-Umfrage kommt. Öffnen Sie „Details“.
@@ -45,13 +46,14 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Wo wich das Ergebnis von Ihrer Erwartung ab?
 - Konnten Sie mit der Warum-Ansicht erklären, warum sich die Umfrage oder Koalitionsstabilität verändert hat?
 - Wirkten die Reaktionen von Wählergruppen, Flügeln und Union plausibel? Wo nicht?
+- War der Koalitionsvertrag aus Ihrer Sicht fair? Haben die Begründungen der Union und das Mitgliedervotum Ihre Entscheidungen verändert?
 - Welche Anzeige oder Formulierung war unklar?
 - Welche interessante Entscheidung hat Ihnen für die nächste Runde gefehlt?
 
 ## Bekannte Grenzen für die Moderation
 
 - Die lokale Kampagnen-Alpha enthält neun wiederkehrende Karten, fünf Reformen, 13 politische Situationen und sechs Initiativen der Union. Alle Wirkungen berechnet ein Weltmodell mit überwiegend geschätzten Annahmen. Ein kompletter Durchlauf dauert länger als die 20–30 Minuten des kurzen Tests; dafür eine eigene Session planen.
-- Interaktive Verhandlungen sind experimentell. Texteingaben und Gegenvorschläge wirken noch nicht vollständig auf das Ergebnis; auch die schnelle Simulation berücksichtigt nicht jede Eingabe des Mandats.
+- Beide Verhandlungsmodi rechnen mit denselben Präferenzen, die Union und SPD-Flügel später im Regierungsalltag haben. Ressort-Prioritäten und Schwerpunkte wirken; Leitlinien, Strategie und Verhandlungsteam werden noch nicht ausgewertet. Die Union bricht Verhandlungen nie ab, und eine Opposition ist noch nicht spielbar.
 - Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
 - Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
 - Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.

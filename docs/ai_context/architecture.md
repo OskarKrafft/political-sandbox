@@ -8,7 +8,7 @@
 
 ### A.1 Stack
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict). One language for client, server and engine.
-- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 3 with migration from versions 1 and 2).
+- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 4 with migration from versions 1–3).
 - **OpenAI SDK** in server-side API routes; model selectable in settings. The provider sits behind a small interface and can be swapped.
 - **Tailwind CSS 4** with `@theme` tokens, **shadcn/ui**, **Recharts** and custom SVG (hemicycle). See [design_system.md](design_system.md).
 - **next-intl** for German and English UI.
@@ -22,7 +22,8 @@ app/
   api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
 components/
   pages/                       LandingPage, GameDashboard, CampaignSummary, Documentation
-  modules/coalition/           election → preparation → negotiation → cabinet
+  modules/coalition/           election → preparation (bargaining situation) → negotiation
+                               (in person or delegated; protocol, member vote) → cabinet
   game/                        cards (with adviser forecasts), hand, decks, event feed, campaign panel,
                                WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
   ui/                          shadcn/ui primitives
@@ -30,7 +31,7 @@ lib/
   types/world/                 meta-model: World, issues, variables, actors, institutions, acts, narratives
   types/                       game state, campaign, AI contracts, view models
   game-data/scenario-2025/     starting library: issues, parties, segments, wings, outlets,
-                               institutions, assumptions, shocks
+                               institutions, assumptions, shocks, negotiation (offices, seats, parameters)
   game-data/                   cards, reforms, situations and the partner agenda (as acts)
   game-engine/world/
     engine.ts                  createWorld (calibration), applyActs, stepWorld, invariants, replay
@@ -39,7 +40,12 @@ lib/
     model.ts                   shared formulas (salience, stances, utilities, media exposure)
     forecast.ts, explain.ts    adviser forecasts and "why?" explanations
     start.ts                   builds the 2025 world from the coalition agreement
+  game-engine/negotiation/
+    model.ts                   package → expected course → utilities; Nash reference; member vote; reasons
+    session.ts                 alternating offers: partner and delegation agents, ratification, assessment
+    describe.ts                statements for moves, assembled from computed reasons
   game-engine/
+    government.ts              forming a government: settle the agreement, calibrate the world
     GameLoop.ts                resolveAction / resolveDilemma / advanceRound; syncProjections
     Campaign.ts                calendar, situation triggers, partner initiatives, endings
   modules/press-interpretation parses the GM reading of a press release into acts
@@ -69,14 +75,18 @@ e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 
 Calibration solves the constants so that the world reproduces the game's standing at government formation exactly (polls by iterative proportional fitting).
 
-### A.4 The campaign around the world
+### A.4 Coalition talks before the world
+- The negotiation runs on the scenario's actors before the world is created: the partner and the player's wings judge packages (portfolios, cluster leadership) with the preferences they later govern with. The fair reference is the asymmetric Nash bargaining solution by seat share; the partner concedes from above it in a Boulware curve; the player's party ratifies in a member vote. Details in [module spec 01](../modules/01_coalition_formation.md), Section 5.
+- The agreement sets the starting partner satisfaction, wing moods and stability (recomputed by `government.ts`, not taken from the UI); the world is calibrated to them.
+
+### A.5 The campaign around the world
 - 56 monthly rounds; one card or pass per month. Cards and situation choices are acts; the dashboard shows a 3-month adviser forecast for each (world with vs. without the act, same random draws).
 - Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
 - Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election in round 56 is won with ≥ 22 % normalised SPD share, ≥ 35 stability and ≥ 40 member approval.
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
-### A.5 Where Level 1 still falls short
-Free text beyond the press release, procedures, an economy, AI-driven actors and generated mechanics are not there yet; the coalition negotiation still uses its own pre-world logic. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+### A.6 Where Level 1 still falls short
+Free text beyond the press release, procedures, an economy, AI-driven actors and generated mechanics are not there yet; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 

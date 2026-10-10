@@ -33,8 +33,8 @@ Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar; nur dieses 
 
 1. Simulation starten und Wahlergebnis ansehen.
 2. Große Koalition auswählen.
-3. Verhandlungsmandat definieren und die schnelle Simulation nutzen.
-4. Koalitionsvertrag prüfen, SPD-Ministerien besetzen und Regierung bilden.
+3. Verhandlungsmandat definieren (Ressort-Prioritäten, das oberste gilt als unverhandelbar; Schwerpunkte je Politikfeld) und dann die Delegation verhandeln lassen („Simulation (Schnell)“) oder selbst verhandeln: Angebote der Union prüfen, Gegenangebote bauen, annehmen.
+4. Koalitionsvertrag prüfen: Ressorts, Schwerpunkte, Mitgliedervotum der SPD, Startbedingungen und Verhandlungsverlauf. Dann SPD-Ministerien besetzen und Regierung bilden.
 5. Im Dashboard Karten ziehen und ausspielen; jede Karte zeigt, was sie tut, und eine Beraterprognose für die nächsten drei Monate.
 6. Im Bereich „Warum hat sich das verändert?“ nachvollziehen, was Zustimmung, SPD-Umfrage, Mitglieder und Stabilität bewegt hat; im „Lagebild“ drängende Themen, die Union und die Parteiflügel verfolgen und die umstrittenen Annahmen des Modells einstellen.
 7. Politische Entscheidungen treffen: Sie entstehen aus dem Kalender, aus Krisen, aus Problemdruck und aus der eigenen Agenda der Union.
@@ -43,9 +43,11 @@ Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar; nur dieses 
 
 Die Kampagne umfasst 56 Monatsrunden, neun wiederkehrende Aktionskarten, fünf einmalige Reformen, 13 politische Situationen und sechs Initiativen der Union. Reformen benötigen ein passendes SPD-Ministerium oder einen hohen SPD-Schwerpunkt im Vertrag. Normale Karten kehren nach vier Runden zurück; die Hand fasst fünf Karten.
 
+In der Koalitionsverhandlung bewerten die Union und die SPD-Flügel jedes Paket mit denselben Präferenzen und roten Linien, mit denen sie später regieren. Maßstab ist ein fairer Kompromiss nach Sitzanteilen; die Union fordert anfangs mehr und gibt erst spät nach. Die SPD-Mitglieder stimmen über den Vertrag ab. Ein Vertrag, der besser oder schlechter als der faire Kompromiss ist, verschiebt die Startzufriedenheit der Union, die Stimmung der Flügel und die Stabilität.
+
 Das Weltmodell kennt zwölf Themen mit Regierungskurs und Problemdruck, acht Wählersegmente, drei SPD-Flügel, fünf Medien, die Union mit roten Linien und eigener Agenda, 26 Gesetze und Programme sowie sieben umstrittene Annahmen. Probleme wachsen, wenn niemand handelt; Programme wirken erst nach ihrer Umsetzungszeit. Fällt die Koalitionsstabilität unter 20, verlässt die Union die Regierung; bei einer Mitgliederzustimmung von 20 oder weniger verliert die Führung ihr Amt. Zum Wahlsieg müssen mindestens 22 % normierter SPD-Stimmenanteil, 35 Stabilität und 40 Mitgliederzustimmung erreicht werden. Das ist ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen, keine Wahlprognose.
 
-Mit `?seed=<Zahl>` in der Adresse (zum Beispiel `/de?seed=42`) wird der Zufall der Welt reproduzierbar. Spielstand und Welt werden im Browser unter `political-sandbox-v5` gespeichert (Schema-Version 3; ältere Spielstände erhalten eine Welt, die auf ihren Stand kalibriert ist). Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
+Mit `?seed=<Zahl>` in der Adresse (zum Beispiel `/de?seed=42`) wird der Zufall der Welt reproduzierbar. Spielstand und Welt werden im Browser unter `political-sandbox-v5` gespeichert (Schema-Version 4; ältere Spielstände erhalten eine Welt, die auf ihren Stand kalibriert ist). Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
 
 ## Qualitätschecks
 

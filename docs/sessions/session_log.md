@@ -4,38 +4,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 17: Private-Alpha Vertical Slice & Branch Stabilization (Aug 18, 2026)
-**Status**: COMPLETED
-**Goal**: Recover project context, finish the canonical data migration, create a causal gameplay loop, and prepare a shareable local alpha.
-
-### Work Log
-
-*   Consolidated the canonical type/data migration and removed obsolete compatibility shims.
-*   Added typed `GameEffect`, `ActionOutcome`, immediate/module execution and auditable action events.
-*   Added nine authored cards across government, party, media and economy decks plus a canonical discard pile.
-*   Connected card play, press-release outcomes, metrics, polls, event history and round progression through `GameLoop`.
-*   Persisted coalition agreement and cabinet assignments when government formation completes.
-*   Added request validation and bounded AI impacts to the media simulation API.
-*   Replaced the boilerplate README and refreshed roadmap, data model, testing strategy, changelog and technical debt.
-
-### Verification
-
-*   `npx tsc --noEmit` — passing
-*   `npm run lint` — passing without errors
-*   `npm run test:run` — 54/54 passing
-*   Core engine coverage — 93.93% statements / 96.55% lines
-*   `npm run build` — production build passing
-*   Browser smoke test — complete quick coalition flow, cabinet, cards, polls and press-module entry passing
-
-### Context Handoff
-
-*   **Status**: Vertical slice and verification complete; requested feature → dev → main integration remains.
-*   **Branch**: `feature/coalition-refactor-v2`
-*   **Recommended playtest path**: use the quick simulated negotiation; interactive negotiation remains experimental.
-*   **Next product step**: automated E2E coverage plus a small observed private playtest before adding more systems.
-
----
-
 ## Session 18: Private-Alpha Browser Coverage (Oct 10, 2026)
 **Status**: COMPLETED
 **Goal**: Automate the quick coalition → cabinet → dashboard → card → reload path and prepare the alpha for observed playtesting.
@@ -134,4 +102,32 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m1-causal-core` (based on `codex/playable-campaign`).
 *   **Owner decisions needed**: confirm the new meta-model kinds *Issue* and *Shock template*; confirm the election target of 22 %.
 *   **Next Step**: close the rest of M1 (negotiation module on world logic, explanations naming assumptions, open registries), then an observed playtest focused on plausibility; afterwards Milestone 2 (procedures, economy).
+
+---
+
+## Session 22: Coalition Talks on the World's Actors (Oct 10, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Close gap G7: replace the pre-world negotiation (aggression, patience, fixed trust, hard-coded outcome, `Math.random`) with a bargaining model on the scenario's actors.
+
+### Work Log
+
+*   `lib/game-engine/negotiation/`: package → expected course → utilities (policy loss + concave office share); asymmetric Nash bargaining solution by seat share as the fair reference; partner agent (Boulware aspiration, trade-off counteroffers, public red lines, declared ministry, member-vote anticipation, final offer); delegation agent driven by the mandate; SPD member vote by wing (anchor 84.6 %), one renegotiation after a failed vote; computed reasons and statements.
+*   `lib/game-engine/government.ts`: forming a government settles the agreement (partner satisfaction, wing moods, stability recomputed from the package) and calibrates the world to it.
+*   UI: bargaining situation in the preparation screen (seats, partner priorities and red lines, member vote); interactive talks with package view, counteroffer editor and vote forecast; quick mode replays the delegation's protocol; agreement view with starting conditions, vote and protocol.
+*   Removed `AgenticNegotiator`, `PartyLogic`, `CoalitionNegotiator`, `CoalitionModule`, the power formula, `partyStates` and `negotiation` in the save (schema 4). AI contract for negotiation is now voice-only (not wired).
+*   Tests: 10 engine tests, 3 interactive view tests, a quick-mode flow test, store settlement, v3 save migration, a long-run campaign from a negotiated start; e2e follows the computed agreement.
+*   Docs: module spec 01 (Section 5, current model), data model Section 8, architecture A.4, roadmap, gap register (G7 closed), changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 110 tests.
+*   Production build and Playwright: all functional assertions pass; only the sandbox's Google Fonts errors remain.
+*   Bot campaigns from a negotiated start (default mandate): members start ≈ 59 (was a fixed 65), stability ≈ 72; cooperative play reaches the election with ≈ 19 % SPD, members ≈ 63, stability ≈ 35.
+
+### Context Handoff
+
+*   **Branch**: `feature/m1-causal-core`.
+*   **Owner decisions needed**: the negotiation parameters (changelog entry); whether a default mandate that values small ministries should cost member approval at the start (it does now: ≈ −6).
+*   **Next Step**: explanations that name the assumptions behind drivers (G10/L8), then open registries (G4); afterwards an observed playtest.
 

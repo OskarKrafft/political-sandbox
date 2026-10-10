@@ -169,7 +169,7 @@ The UI dispatches actions and renders projections. Language models never write s
 | **GM Pathfinder** | proposal draft, institutions | procedure mapping, veto players, alternative routes | invent procedures that do not exist in the world |
 | **GM Rule smith** | proposal needing new mechanics | new variables, actors, institutions, declarative or generated mechanics, assumptions, tests | write directly to derived variables |
 | **Actor agent** | one actor's identity, memory, state and action space | a choice from the action space plus its reasoning | act outside its action space; set any metric |
-| **Voice** | actor state, situation | text (headlines, speeches, adviser notes) | carry numbers that change the state |
+| **Voice** | actor state, situation (e.g. a negotiation move with its computed reasons) | text (headlines, speeches, adviser notes, a negotiator's words) | carry numbers that change the state |
 | **Explainer** | trace entries | plain-language explanation | speculate beyond the trace |
 
 Numbers in model output are allowed only as **parameters of rules** (a tax rate the player asked for, an estimate inside an assumption with a source) or as **actor choices** (a negotiator's counter-offer). A number that says how much a metric moves is a contract violation.
@@ -217,9 +217,12 @@ What the code contains on `feature/m1-causal-core`. "Implemented" means used by 
 | Cards, reforms | `lib/game-data/action-cards.ts`, `reforms.ts` | Acts (`ActorAct[]`); `preview` lists facts, the dashboard shows a computed forecast |
 | Situations (dilemmas) | `lib/game-data/campaign-events.ts`, `lib/types/campaign.ts` | Choices are acts; triggers are calendar, issue pressure, crisis metrics or the partner's agenda |
 | Media simulation contract | `lib/types/ai-contracts.ts` | Returns an `interpretation` (issue, stance, frame); no metric deltas |
-| Negotiation contract | `lib/types/negotiation.ts`, `ai-contracts.ts` | `trustChange` and mood numbers removed from the contracts |
+| Negotiation contracts | `lib/types/negotiation.ts` | `CoalitionPackage`, `NegotiationTurn` (move, package, computed reasons, vote), `NegotiationSession`, `MemberVote`, `AgreementAssessment`. No mood, trust or aggression numbers |
+| Negotiation voice contract | `lib/types/ai-contracts.ts` | `NegotiationVoiceInput/Output`: a model may word a move the engine decided; returns text only. Not wired yet |
+| Coalition negotiation logic | `lib/game-engine/negotiation/` | Bargaining on the scenario's actors: expected course, utilities, Nash reference, partner and delegation agents, member vote (module spec 01, Section 5) |
+| `CoalitionAgreement` | `lib/types/game-state.ts` | Package plus `protocol`, `memberVote` and `assessment`; the store recomputes the assessment (`lib/game-engine/government.ts`) and the world starts from it |
+| `GameState.partyStates`, `GameState.negotiation` | — | **Removed** (schema 4 migration drops them) |
 | `enums.ts` | `lib/types/enums.ts` | Still closed unions — gap G4 |
-| Coalition negotiation logic | `lib/game-engine/modules/` | Still uses `aggressionModifier`/`patience` before the world exists — gap G7 |
 
 ### Acts (data model, Section 4, source 1)
 `ActorAct` = `propose` (world changes: `set_parameter`, `adjust_parameter`), `communicate` (issues, stance, frame, intensity, channel, subject), `interact` (target actor or the party's wings, interaction kind, size) or `mobilise`. Sizes and intensities are words or small integers; the receiving actor's traits decide what they mean.
@@ -239,7 +242,7 @@ Both are behaviour of media actors, writing into one narrative space:
 - Both produce or update `Narrative`s: topic, frame, involved actors, salience, sentiment by outlet, lifecycle (emerging, dominant, fading). Opinion mechanics read narratives; they never read a model-generated "impact" number.
 
 ### 9.2 `aggressionModifier` and `patience`
-Remove them. (Done for the governing world; the pre-government negotiation module still uses them — gap G7.) An actor's behaviour follows from its identity, relationships, memory of concrete interactions and current state. If an actor needs a disposition, it is part of its qualitative identity or a derived variable with a documented mechanic, never a free-floating modifier.
+Remove them. (Done, including the coalition negotiation: the partner's behaviour follows from its preferences, red lines, seat share and a concession curve, see module spec 01.) An actor's behaviour follows from its identity, relationships, memory of concrete interactions and current state. If an actor needs a disposition, it is part of its qualitative identity or a derived variable with a documented mechanic, never a free-floating modifier.
 
 ### 9.3 Government vs. opposition
 One model for both. Roles derive from institutions and offices: whoever holds the chancellery, ministries and a parliamentary majority has the powers to initiate bills, draft the budget and run ministries. The opposition has other powers: votes, Bundesrat majorities via Länder governments, court challenges, inquiries, agenda setting. Information visibility is per player seat: nobody sees another side's internal deliberations unless leaked or reported.

@@ -1,5 +1,15 @@
 # Changelog
 
+## Koalitionsverhandlung auf dem Weltmodell (10. Okt. 2026)
+
+- Verhandlung als Spiel zwischen Delegationen: CDU/CSU und SPD-Flügel bewerten Pakete aus Ministerien und Schwerpunkten mit denselben Präferenzen und roten Linien, mit denen sie später regieren. Fairer Bezugspunkt ist die Nash-Verhandlungslösung nach Sitzanteilen (Gamson-Gesetz als Spezialfall).
+- Die Union als Verhandlungsagentin: überhöhte Eröffnung, späte Zugeständnisse (Boulware), Gegenangebote als Tauschgeschäfte, letztes Angebot in Runde 5, berechnete Begründungen für jeden Zug. Sie respektiert das erklärte Ressort der SPD und rechnet mit dem Mitgliedervotum.
+- Schnellmodus: Die SPD-Delegation verhandelt selbst nach dem Mandat (Ressort-Prioritäten, Schwerpunkte). Interaktiver Modus („Selbst verhandeln“): Angebote prüfen, Gegenangebote bauen, annehmen; Prognose des Mitgliedervotums für jedes Paket.
+- SPD-Mitgliedervotum als Verfahren (Ankerwert 2025: 84,6 %); bei Ablehnung verhandelt die Union einmal nach.
+- Der Vertrag bestimmt den Start: Zufriedenheit der Union, Stimmung der Flügel und Stabilität folgen daraus, ob er besser oder schlechter als der faire Kompromiss ist. Die Werte berechnet die Engine, nicht die Oberfläche.
+- Entfernt: `aggressionModifier`, `patience`, fester Vertrauenswert 65, Verhandlungsmacht-Formel, zufällige Ministerienverteilung, fest verdrahteter Vertrag, `partyStates` und `negotiation` im Spielstand (Schema-Version 4).
+- **Entscheidungen, die der Bestätigung bedürfen:** Parameter der Verhandlung (Verschiebung nach Schwerpunkt 0,45/0,25/0,1, Ermessen der Ressorts 0,2, Ämterorientierung 0,4, Konkavität 0,5, Eröffnungsaufschlag 0,12, Empfindlichkeit 6, Startstabilität 0,55) sind geschätzt und mit Bot-Simulationen geprüft.
+
 ## Meilenstein 1: Kausaler Kern (10. Okt. 2026)
 
 - Weltmodell statt fester Werte: Karten, Reformen und Entscheidungen ändern Gesetze, Programme, Botschaften und Beziehungen; Zustimmung, Umfragen, Mitglieder und Stabilität werden aus Wählersegmenten, Parteiflügeln und der Union abgeleitet. `GameEffect` und verzögerte Festwert-Folgen entfernt.
