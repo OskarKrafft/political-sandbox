@@ -3,12 +3,13 @@ import type { GameState } from '@/lib/types/game-state';
 import type { World } from '@/lib/types/world';
 import { DILEMMAS_BY_ID } from '@/lib/game-data/campaign-events';
 import { REFORM_CARDS } from '@/lib/game-data/reforms';
-import { CAMPAIGN_END_ROUND, ELECTION_TARGETS, normalizeVoteShares, roundDate } from '@/lib/game-engine/Campaign';
+import { CAMPAIGN_END_ROUND, roundDate } from '@/lib/game-engine/Campaign';
 import { getCardBlockReason, HAND_LIMIT } from '@/lib/game-engine/action-availability';
 import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
 import { Button } from '@/components/ui/button';
 import { ALL_POLITICIANS } from '@/lib/game-data/politicians';
 import { ForecastChips } from './ForecastChips';
+import { GoalsProgress } from './GoalsProgress';
 
 interface ImplementationItem {
   id: string;
@@ -46,7 +47,6 @@ export function CampaignPanel({ state, onChoose, onDrawReform }: {
 }) {
   const pending = state.campaign.pendingDilemma;
   const dilemma = pending ? DILEMMAS_BY_ID[pending.dilemmaId] : null;
-  const shares = normalizeVoteShares(state.polls);
   const world = state.world;
   const choiceViews = useMemo(() => {
     if (!world || !dilemma) return null;
@@ -57,26 +57,17 @@ export function CampaignPanel({ state, onChoose, onDrawReform }: {
   const queue = world ? implementationQueue(world) : [];
 
   return <div className="space-y-6">
-    <section className="glass-card rounded-xl p-5" aria-label="Kampagnenziel">
+    <section className="glass-card rounded-xl p-5" aria-label="Ihre Ziele">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="font-display text-lg font-semibold">Ihr Auftrag bis September 2029</h2>
+        <h2 className="font-display text-lg font-semibold">Ihre Ziele bis September 2029</h2>
         <span className="text-xs text-muted-foreground">Noch {CAMPAIGN_END_ROUND - state.round.number} Monate · Runde {state.round.number}/{CAMPAIGN_END_ROUND}</span>
       </div>
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { label: 'SPD-Wahlziel (normiert)', value: shares.SPD, target: ELECTION_TARGETS.spd, suffix: '%' },
-          { label: 'Stabile Koalition', value: state.coalition?.stability ?? 0, target: ELECTION_TARGETS.stability, suffix: '' },
-          { label: 'Rückhalt der Basis', value: state.memberApproval, target: ELECTION_TARGETS.members, suffix: '' },
-        ].map(goal => <div key={goal.label} className="rounded-lg bg-muted/50 p-3">
-          <p className="text-xs text-muted-foreground">{goal.label}</p>
-          <p className={`font-display text-xl font-semibold mt-1 ${goal.value >= goal.target ? 'text-success' : 'text-foreground'}`}>{goal.value.toLocaleString('de-DE')}{goal.suffix} <span className="text-xs text-muted-foreground">/ {goal.target}{goal.suffix}</span></p>
-        </div>)}
-      </div>
+      <GoalsProgress state={state} />
       <details className="mt-4 text-sm text-muted-foreground">
-        <summary className="cursor-pointer font-medium text-foreground">Spielregeln & Erfolgsbedingungen</summary>
+        <summary className="cursor-pointer font-medium text-foreground">Spielregeln & Bilanz</summary>
         <p className="mt-2">Jede Karte oder „Nächste Runde“ verbraucht einen Monat. Karten und Entscheidungen setzen keine Werte: Sie ändern Gesetze, Programme, Botschaften und den Umgang mit anderen Akteuren. Wie Wählergruppen, Parteiflügel und die Union darauf reagieren, berechnet das Weltmodell. Die Beraterprognose auf jeder Option ist eine Schätzung unter den aktuellen Annahmen.</p>
         <p className="mt-2">Probleme wachsen, wenn niemand handelt, und Programme wirken erst nach ihrer Umsetzungszeit. Die Union verfolgt eine eigene Agenda und legt regelmäßig Vorhaben vor. Fällt die Koalitionsstabilität unter die Schmerzgrenze der Union, verlässt sie die Regierung; fällt die Mitgliederzustimmung auf 20 oder weniger, verliert die Führung ihr Amt.</p>
-        <p className="mt-2">Für einen Wahlsieg müssen am Ende alle drei Ziele erfüllt sein. Das Wahlziel nutzt auf 100 % normierte Umfragewerte. Das ist ein Modell mit ausgewiesenen Annahmen, keine Wahlprognose.</p>
+        <p className="mt-2">Es gibt keinen festen Sieg. Bei der Wahl im September 2029 zieht das Spiel Bilanz über Ihre eigenen Ziele: Welche Bedingungen sind erfüllt, welche nicht? Wahlergebnisse sind auf 100 % normierte Werte eines Modells mit ausgewiesenen Annahmen, keine Prognose.</p>
       </details>
     </section>
 

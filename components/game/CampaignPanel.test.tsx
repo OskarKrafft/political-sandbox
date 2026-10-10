@@ -7,6 +7,7 @@ import { governmentState } from '@/lib/game-engine/test-helpers';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { CampaignPanel } from './CampaignPanel';
 import { CampaignSummary } from '../pages/CampaignSummary';
+import { setGoals } from '@/lib/game-engine/goals';
 
 const loop = new GameLoop();
 
@@ -57,19 +58,27 @@ describe('campaign decisions and review', () => {
     state = concludeCampaign(state);
     const restart = vi.fn();
     renderWithI18n(<CampaignSummary state={state} onRestart={restart} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(reason === 'coalition_collapse' ? 'zerbrochen' : reason === 'party_revolt' ? 'Mandat' : 'verfehlt');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(reason === 'coalition_collapse' ? 'zerbrochen' : reason === 'party_revolt' ? 'Mandat' : 'Bilanz der Legislatur');
     fireEvent.click(screen.getByRole('button', { name: 'Neue Kampagne starten' }));
     expect(restart).toHaveBeenCalledOnce();
   });
 
-  it('shows a winning election with reforms, changed rules and the decision history', () => {
+  it('shows the balance of the player\'s goals with reforms, changed rules and the decision history', () => {
     const state = governmentState(4);
+    state.world = setGoals(state.world!, [
+      { text: 'Vermögensteuer einführen', summary: 'Vermögensteuer mindestens 1 %', conditions: [{ measure: { kind: 'parameter', institution: 'wealth_tax', parameter: 'ratePct' }, op: '>=', target: 1 }] },
+      { text: 'SPD über 45 %', summary: 'SPD mindestens 45 %', conditions: [{ measure: { kind: 'variable', variable: 'poll.SPD' }, op: '>=', target: 45 }] },
+    ], 4);
     const reform = ACTION_DECKS.government.find(card => card.id === 'reform-fair-tax')!;
     const resolved = loop.resolveAction({ ...state, hand: [reform] }, reform);
     resolved.campaign.decisions.push({ instanceId: 'test:4', dilemmaId: 'tax', choiceId: 'wealth', round: 4, title: 'Verteilungskonflikt', choiceTitle: 'Beiträge großer Vermögen' });
-    const final = { ...resolved, round: roundDate(56), polls: { ...resolved.polls, SPD: 45 } };
+    const final = { ...resolved, round: roundDate(56) };
     renderWithI18n(<CampaignSummary state={concludeCampaign(final)} onRestart={vi.fn()} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Regierungsauftrag erneuert');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
+    expect(screen.getByText(/1 von 2 Zielen erreicht/)).toBeInTheDocument();
+    const balance = screen.getByRole('region', { name: 'Bilanz Ihrer Ziele' });
+    expect(within(balance).getByRole('listitem', { name: 'Ziel: Vermögensteuer einführen' })).toHaveTextContent('erreicht');
+    expect(within(balance).getByRole('listitem', { name: 'Ziel: SPD über 45 %' })).toHaveTextContent('verfehlt');
     expect(screen.getByText('Steuergerechtigkeitsreform')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).toHaveTextContent('Vermögensteuer');
     fireEvent.click(screen.getByText('Ihr Entscheidungsweg'));

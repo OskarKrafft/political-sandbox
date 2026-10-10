@@ -14,17 +14,14 @@
 import type { RoundInfo } from '@/lib/types/game-state';
 import type { CoalitionAgreement } from '@/lib/types/game-state';
 import type {
-  AgreementAssessment, CoalitionPackage, MemberVote, NegotiationMove, NegotiationReason, NegotiationSession, NegotiationTurn,
+  AgreementAssessment, CoalitionPackage, NegotiationMove, NegotiationReason, NegotiationSession, NegotiationTurn,
 } from '@/lib/types/negotiation';
 import { MODEL } from '../world/constants';
 import { logit, sigmoid } from '../world/math';
 import {
-  CLUSTERS, clonePackage, crossedRedLines, expectedCourse, memberVote, proportionalPackage, reasonsAgainst, search, utility,
-  type Evaluator, type NegotiationContext,
+  CLUSTERS, clonePackage, crossedRedLines, delegationUtility, expectedCourse, memberVote, proportionalPackage, reasonsAgainst,
+  search, utility, violations, type Evaluator, type NegotiationContext,
 } from './model';
-
-/** Margin above the vote threshold a proposer keeps to be safe. */
-const VOTE_MARGIN = 0.05;
 /** Weight of staying close to the other side's last offer (a trade-off strategy, not a fresh proposal). */
 const SIMILARITY_WEIGHT = 0.1;
 const SHORTFALL_PENALTY = 10;
@@ -32,16 +29,22 @@ const HARD_PENALTY = 1000;
 
 export type Side = 'partner' | 'delegation';
 
-function evaluatorOf(ctx: NegotiationContext, side: Side): Evaluator {
-  return side === 'partner' ? ctx.partnerEval : ctx.mandateEval;
+/** What a side maximises: the partner its own utility, the delegation the mandate weighed against the members. */
+export function sideUtility(ctx: NegotiationContext, side: Side, pkg: CoalitionPackage, course = expectedCourse(ctx, pkg)): number {
+  return side === 'partner' ? utility(ctx, ctx.partnerEval, pkg, course) : delegationUtility(ctx, pkg, course);
 }
 
-/** Utility a side demands in a round: above its fair value at first, conceding late. */
-export function aspiration(ctx: NegotiationContext, side: Side, round: number): number {
+/** How far a side still holds out in a round: the full opening at first, nothing in the last round (Boulware). */
+function holdOut(ctx: NegotiationContext, round: number): number {
   const { rounds, concession } = ctx.scenario.params;
   const t = rounds > 1 ? Math.min(1, Math.max(0, (round - 1) / (rounds - 1))) : 1;
-  const fair = side === 'partner' ? ctx.fairUtility.partner : utility(ctx, ctx.mandateEval, ctx.mandateFair);
-  return fair + concession.opening * (1 - t ** (1 / concession.boulware)) - concession.closing * t;
+  return concession.opening * (1 - t ** (1 / concession.boulware)) - concession.closing * t;
+}
+
+/** Utility a side demands in a round: above its fair value (the delegation: its target) at first, conceding late. */
+export function aspiration(ctx: NegotiationContext, side: Side, round: number): number {
+  const fair = side === 'partner' ? ctx.fairUtility.partner : delegationUtility(ctx, ctx.mandateFair);
+  return fair + holdOut(ctx, round);
 }
 
 function similarity(a: CoalitionPackage, b: CoalitionPackage | null, ctx: NegotiationContext): number {
@@ -56,23 +59,14 @@ function similarity(a: CoalitionPackage, b: CoalitionPackage | null, ctx: Negoti
   return same / (ctx.ministries.length + CLUSTERS.length);
 }
 
-/** Size of the violations of public constraints: red lines, the declared ministry and the expected member vote. */
-export function violations(ctx: NegotiationContext, pkg: CoalitionPackage, course = expectedCourse(ctx, pkg), vote?: MemberVote): number {
-  let size = crossedRedLines(ctx.partnerEval.redLines, course).length + crossedRedLines(ctx.playerEval.redLines, course).length;
-  if (ctx.declaredMinistry && pkg.ministryAllocation[ctx.declaredMinistry] !== ctx.player) size += 1;
-  const { threshold } = ctx.scenario.params.memberVote;
-  const yes = (vote ?? memberVote(ctx, pkg, course)).yes;
-  if (yes < threshold + VOTE_MARGIN) size += 1 + (threshold + VOTE_MARGIN - yes);
-  return size;
-}
-
 /**
  * The best package for the other side that the proposer can live with:
  * it reaches the proposer's aspiration, keeps all public constraints and
- * stays close to the other side's last offer.
+ * stays close to the other side's last offer (a trade-off strategy). Both
+ * sides use it; the delegation judges its own side by the mandate weighed
+ * against the members.
  */
 export function proposal(ctx: NegotiationContext, side: Side, round: number, lastOffer: CoalitionPackage | null, own: CoalitionPackage | null): CoalitionPackage {
-  const self = evaluatorOf(ctx, side);
   const other = side === 'partner' ? ctx.playerEval : ctx.partnerEval;
   const target = aspiration(ctx, side, round);
   const starts = [lastOffer, own, side === 'partner' ? ctx.fair : ctx.mandateFair, proportionalPackage(ctx)]
@@ -81,7 +75,7 @@ export function proposal(ctx: NegotiationContext, side: Side, round: number, las
     const course = expectedCourse(ctx, pkg);
     return utility(ctx, other, pkg, course)
       + SIMILARITY_WEIGHT * similarity(pkg, lastOffer, ctx)
-      - SHORTFALL_PENALTY * Math.max(0, target - utility(ctx, self, pkg, course))
+      - SHORTFALL_PENALTY * Math.max(0, target - sideUtility(ctx, side, pkg, course))
       - HARD_PENALTY * violations(ctx, pkg, course);
   });
 }
@@ -182,7 +176,7 @@ export function runDelegation(ctx: NegotiationContext): NegotiationSession {
       continue;
     }
     const nextRound = session.round + 1;
-    if (utility(ctx, ctx.mandateEval, session.onTable) >= aspiration(ctx, 'delegation', nextRound) - 1e-9) {
+    if (delegationUtility(ctx, session.onTable) >= aspiration(ctx, 'delegation', nextRound) - 1e-9) {
       session = acceptOffer(ctx, session);
     } else {
       const ownLast = [...session.turns].reverse().find(entry => entry.by === ctx.player && entry.move === 'offer')?.package ?? null;

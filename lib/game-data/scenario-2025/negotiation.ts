@@ -48,15 +48,32 @@ export interface NegotiationParameters {
   freshCoalitionStability: number;
   /** Multipliers of the office value for the delegation's ranked ministry priorities. */
   priorityBoost: number[];
+  /** Party-specific interest in portfolios (multiplier on the office value; 1 = only the portfolio's general weight). */
+  officeInterest: Partial<Record<Party, Partial<Record<Ministry, number>>>>;
 }
 
+/*
+ * Calibration (October 2026): office seeking, ministerial discretion and the
+ * portfolio interests were grid-searched so that the 2025 talks land near the
+ * real outcome. Targets: the SPD held 7 of the 16 negotiable portfolios
+ * (Finanzen, Arbeit & Soziales, Verteidigung, Umwelt, Wohnen, Justiz,
+ * Entwicklung; 44 % of the office value at 37 % of the coalition's seats) and
+ * 84.6 % of its members approved the agreement. Result: the fair package gives
+ * the SPD 7 portfolios worth 44 % of the office value, 5 of them the real ones
+ * (Verkehr and Gesundheit instead of Umwelt and Entwicklung); the default quick
+ * game ends with 7 SPD portfolios and 83 % approval. The portfolio interests
+ * stand for what the parties revealed in 2025 (the SPD's claim to the Finance
+ * Ministry, Pistorius in Defence; the CDU's return to the Foreign Office and
+ * Economy, the CSU's Interior, Agriculture and Research). Because the scenario
+ * is calibrated to this outcome, reproducing it is not evidence for the model.
+ */
 export const NEGOTIATION_2025: NegotiationParameters = {
   // Bundeswahlleiterin, final result of 23 February 2025.
   seats: { CDU: 208, SPD: 120 },
   rounds: 5,
   priorityShift: { high: 0.45, medium: 0.25, low: 0.1 },
-  ministerialDiscretion: 0.2,
-  officeSeeking: { CDU: 0.4, SPD: 0.4 },
+  ministerialDiscretion: 0.1,
+  officeSeeking: { CDU: 0.4, SPD: 0.5 },
   officeConcavity: 0.5,
   concession: { opening: 0.12, closing: 0, boulware: 0.5 },
   sensitivity: 6,
@@ -65,11 +82,18 @@ export const NEGOTIATION_2025: NegotiationParameters = {
   fairPartnerSatisfaction: 55,
   freshCoalitionStability: 0.55,
   priorityBoost: [3, 2.5, 2, 1.7, 1.4],
+  officeInterest: {
+    SPD: { Finanzen: 3, Verteidigung: 2 },
+    CDU: { Wirtschaft: 2, Auswärtiges: 2, Inneres: 2, Landwirtschaft: 1.5, Forschung: 1.5 },
+  },
 };
 
-/** The preparation screen's starting mandate (also used by tests and simulations). */
+/**
+ * The preparation screen's starting mandate (also used by tests and simulations):
+ * five of the portfolios the SPD held after the 2025 talks, Finance first.
+ */
 export const DEFAULT_MANDATE: NegotiationPrepData = {
-  ministryPriority: ['Arbeit & Soziales', 'Umwelt', 'Gesundheit'],
+  ministryPriority: ['Finanzen', 'Arbeit & Soziales', 'Verteidigung', 'Wohnen', 'Umwelt'],
   clusterPositions: {
     wirtschaft_arbeit_finanzen: { ambition: 70, guideline: '' },
     klima_umwelt_infrastruktur: { ambition: 70, guideline: '' },
@@ -85,4 +109,5 @@ export const DEFAULT_MANDATE: NegotiationPrepData = {
     aussen_europa_verteidigung: 'spd-kuhnert',
   },
   generalStrategy: '',
+  stance: 50,
 };

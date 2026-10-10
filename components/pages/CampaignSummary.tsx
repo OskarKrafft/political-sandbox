@@ -1,10 +1,10 @@
 import type { GameState } from '@/lib/types/game-state';
 import { PARTY_COLORS, PARTY_DISPLAY_NAMES } from '@/lib/types/enums';
 import type { Party } from '@/lib/types/enums';
-import { ELECTION_TARGETS } from '@/lib/game-engine/Campaign';
 import { REFORM_CARDS } from '@/lib/game-data/reforms';
 import { Button } from '@/components/ui/button';
 import { EventFeed } from '@/components/game/EventFeed';
+import { GoalsProgress } from '@/components/game/GoalsProgress';
 
 export function CampaignSummary({ state, onRestart }: { state: GameState; onRestart: () => void }) {
   const result = state.campaign.result!;
@@ -17,26 +17,25 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
         const definition = institution.parameterDefinitions[parameter];
         return { id: `${institution.id}.${parameter}`, label: institution.label, text: `${definition.label}: ${format(definition.reference)} → ${format(institution.parameters[parameter])} ${definition.unit}` };
       })) : [];
+  const goals = result.goals ?? [];
+  const reached = goals.filter(goal => goal.met).length;
   const title = result.reason === 'coalition_collapse' ? 'Die Koalition ist zerbrochen'
     : result.reason === 'party_revolt' ? 'Die Basis entzieht Ihnen das Mandat'
-    : result.won ? 'Regierungsauftrag erneuert' : 'Das Wahlziel wurde verfehlt';
-  const description = result.reason === 'coalition_collapse' ? 'Die Stabilität ist auf null gefallen. Ihre Regierungszeit endet vorzeitig.'
-    : result.reason === 'party_revolt' ? 'Die Mitgliederzustimmung ist auf zehn oder weniger gefallen. Die Partei verlangt eine neue Führung.'
-    : result.won ? 'Sie haben das Wahlziel erreicht und zugleich Koalition und Parteibasis zusammengehalten.'
-    : 'Die Legislatur ist beendet. Mindestens eines Ihrer drei Kampagnenziele blieb unerreicht.';
+    : 'Bilanz der Legislatur';
+  const description = result.reason === 'coalition_collapse' ? 'Der Koalitionspartner hat die Regierung verlassen. Ihre Regierungszeit endet vorzeitig.'
+    : result.reason === 'party_revolt' ? 'Die Mitgliederzustimmung ist unter die Schmerzgrenze der Partei gefallen. Sie verlangt eine neue Führung.'
+    : 'Die Legislatur ist mit der Wahl im September 2029 beendet.';
+  const balance = goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht.` : 'Für diese Regierung waren keine eigenen Ziele erfasst.';
   return <main className="min-h-screen bg-background px-6 py-12"><div className="max-w-5xl mx-auto space-y-8">
     <header className="space-y-4 border-b border-border pb-8">
       <p className="text-xs uppercase tracking-widest text-muted-foreground">Ihre Regierungsbilanz · {result.endedAt.month.toString().padStart(2, '0')}/{result.endedAt.year}</p>
       <h1 className="font-display text-4xl font-semibold">{title}</h1>
-      <p className="text-muted-foreground max-w-3xl">{description}</p>
+      <p className="text-muted-foreground max-w-3xl">{description} {balance}</p>
       <Button onClick={onRestart}>Neue Kampagne starten</Button>
     </header>
-    <section className="grid md:grid-cols-3 gap-4" aria-label="Ergebnis der Kampagne">
-      {[
-        { label: result.reason === 'election' ? 'SPD-Wahlergebnis' : 'SPD-Umfragestand', value: result.voteShares.SPD, target: ELECTION_TARGETS.spd, suffix: '%' },
-        { label: 'Koalitionsstabilität', value: state.coalition?.stability ?? 0, target: ELECTION_TARGETS.stability, suffix: '' },
-        { label: 'Mitgliederzustimmung', value: state.memberApproval, target: ELECTION_TARGETS.members, suffix: '' },
-      ].map(goal => <div key={goal.label} className="glass-card rounded-xl p-5"><h2 className="text-sm text-muted-foreground">{goal.label}</h2><p className="text-3xl font-display mt-2">{goal.value.toLocaleString('de-DE')}{goal.suffix}</p><p className={`text-sm mt-2 ${goal.value >= goal.target ? 'text-success' : 'text-destructive'}`}>{goal.value >= goal.target ? 'Ziel erreicht' : 'Ziel verfehlt'} · mindestens {goal.target}{goal.suffix}</p></div>)}
+    <section className="glass-card rounded-xl p-6" aria-label="Bilanz Ihrer Ziele">
+      <h2 className="font-display text-xl font-semibold mb-4">Ihre Ziele</h2>
+      <GoalsProgress state={state} evaluations={goals} final />
     </section>
     <section className="glass-card rounded-xl p-6" aria-label="Simulierte Stimmenverteilung">
       <h2 className="font-display text-xl font-semibold">{result.reason === 'election' ? 'Simuliertes Wahlergebnis' : 'Politische Ausgangslage am Ende'}</h2>

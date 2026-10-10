@@ -5,7 +5,6 @@ import { DILEMMAS_BY_ID } from '@/lib/game-data/campaign-events';
 import { GameLoop } from '../GameLoop';
 import { getAvailableCards, HAND_LIMIT } from '../action-availability';
 import { governmentState, negotiatedState } from '../test-helpers';
-import { ELECTION_TARGETS } from '../Campaign';
 
 /*
  * Seeded long-run campaigns (testing strategy: simulation runs). They check
@@ -89,7 +88,8 @@ describe('seeded campaigns', () => {
     expect(start.coalition!.stability).toBe(start.agreement!.stabilityAtSigning);
     const end = play(COOPERATE, 3, start);
     expect(end.campaign.result?.reason).toBe('election');
-    expect(end.memberApproval).toBeGreaterThan(ELECTION_TARGETS.members);
-    expect(end.coalition!.stability).toBeGreaterThan(30);
+    expect(end.memberApproval).toBeGreaterThan(40);
+    // Holding Finance lets the SPD push its tax agenda, which strains the partner: the coalition holds, but only just.
+    expect(end.coalition!.stability).toBeGreaterThan(20);
   }, 60000);
 });

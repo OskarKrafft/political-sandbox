@@ -28,10 +28,12 @@ function agreementFor(mandate: NegotiationPrepData) {
   return { pkg, spdMinistries: Object.entries(pkg.ministryAllocation).filter(([, party]) => party === 'SPD').map(([ministry]) => ministry) };
 }
 
-const FINANCE_MANDATE: NegotiationPrepData = {
+// The mandate the first test sets through the preparation screen.
+const E2E_MANDATE: NegotiationPrepData = {
   ...DEFAULT_MANDATE,
-  ministryPriority: ['Finanzen', 'Arbeit & Soziales', 'Umwelt', 'Gesundheit'],
+  ministryPriority: ['Finanzen', 'Justiz', 'Arbeit & Soziales', 'Verteidigung', 'Wohnen'],
   clusterPositions: { ...DEFAULT_MANDATE.clusterPositions, wirtschaft_arbeit_finanzen: { ambition: 60, guideline: '' } },
+  stance: 100,
 };
 
 async function prepareNegotiations(page: Page) {
@@ -59,14 +61,21 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 
   await test.step('Set a mandate and choose the recommended simulation', async () => {
     await prepareNegotiations(page);
-    await page.getByRole('button', { name: '+ Finanzen', exact: true }).click();
+    // The default mandate holds five ministries (Finance first); swap Environment for Justice.
+    await expect(page.getByRole('button', { name: 'Finanzen höher priorisieren', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Umwelt entfernen', exact: true }).click();
+    await page.getByRole('button', { name: '+ Justiz', exact: true }).click();
     // Keyboard activation also checks that the priority controls are accessible.
-    const moveFinanceUp = page.getByRole('button', { name: 'Finanzen höher priorisieren', exact: true });
+    const moveJusticeUp = page.getByRole('button', { name: 'Justiz höher priorisieren', exact: true });
     for (let move = 0; move < 3; move++) {
-      await moveFinanceUp.focus();
-      await moveFinanceUp.press('Enter');
+      await moveJusticeUp.focus();
+      await moveJusticeUp.press('Enter');
     }
-    await expect(moveFinanceUp).toBeDisabled();
+    await expect(page.getByRole('button', { name: '+ Umwelt', exact: true })).toHaveCount(0);
+    const line = page.getByRole('radiogroup', { name: 'Verhandlungslinie' });
+    await expect(line.getByRole('radio', { name: 'Ausgewogen' })).toHaveAttribute('aria-checked', 'true');
+    await line.getByRole('radio', { name: 'Basis mitnehmen' }).click();
+    await expect(line.getByRole('radio', { name: 'Basis mitnehmen' })).toHaveAttribute('aria-checked', 'true');
     const economicPolicy = page.getByRole('slider', { name: 'Wirtschaft, Arbeit & Finanzen', exact: true });
     await economicPolicy.focus();
     await economicPolicy.press('ArrowLeft');
@@ -81,14 +90,14 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(page.getByRole('region', { name: 'Startbedingungen' }).getByRole('group', { name: 'Mitgliedervotum' })).toContainText('% Ja');
   });
 
-  const negotiated = agreementFor(FINANCE_MANDATE);
+  const negotiated = agreementFor(E2E_MANDATE);
   await test.step('Fill every ministry with a distinct politician', async () => {
     await page.getByRole('button', { name: 'Kabinett bilden' }).click();
     const swearIn = page.getByRole('button', { name: 'Regierung vereidigen' });
     await expect(swearIn).toBeDisabled();
     const ministries = ['Finanzen', ...negotiated.spdMinistries.filter(ministry => ministry !== 'Finanzen')];
     await expect(page.getByRole('group')).toHaveCount(ministries.length);
-    const politicians = ['Lars Klingbeil', 'Saskia Esken', 'Olaf Scholz', 'Hubertus Heil', 'Kevin Kühnert', 'Boris Pistorius', 'Klara Geywitz'];
+    const politicians = ['Lars Klingbeil', 'Saskia Esken', 'Olaf Scholz', 'Hubertus Heil', 'Kevin Kühnert', 'Boris Pistorius', 'Klara Geywitz', 'Rolf Mützenich'];
     for (let index = 0; index < ministries.length; index++) {
       const ministry = page.getByRole('group', { name: ministries[index], exact: true });
       if (index > 0) {
@@ -101,7 +110,30 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     }
     await expect(swearIn).toBeEnabled();
     await swearIn.click();
+  });
+
+  await test.step('Set own goals: one translated from free text, one suggestion', async () => {
+    await expect(page.getByRole('heading', { name: 'Ihre Ziele bis zur Wahl 2029' })).toBeVisible();
+    const begin = page.getByRole('button', { name: 'Regierungsarbeit beginnen' });
+    await expect(begin).toBeDisabled();
+    // The model is stubbed: the browser receives a translation exactly as the API route returns it.
+    const raw = JSON.stringify({ understood: true, summary: 'Mietdruck höchstens 0,5', conditions: [{ ref: 'problem.housing', op: '<=', target: 0.5 }], note: '' });
+    await page.route('**/api/goals', async route => {
+      expect(route.request().postDataJSON().vocabulary.some((item: { ref: string }) => item.ref === 'problem.housing')).toBe(true);
+      await route.fulfill({ json: { ok: true, summary: 'Mietdruck höchstens 0,5', note: '', conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: 0.5 }], interpretation: { model: 'stub', raw } } });
+    });
+    await page.getByRole('textbox', { name: 'Eigenes Ziel' }).fill('Wohnen muss wieder bezahlbar werden');
+    await page.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }).click();
+    const proposal = page.getByRole('region', { name: 'Übersetzung der KI' });
+    await expect(proposal).toContainText('Mietdruck höchstens 0,5');
+    await proposal.getByLabel(/Zielwert: Problemdruck/).fill('0.55');
+    await proposal.getByRole('button', { name: 'Ziel übernehmen' }).click();
+    await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
+    await expect(begin).toBeEnabled();
+    await begin.click();
     await expect(page.getByRole('heading', { name: 'Die ersten 100 Tage' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Ihre Ziele' })).toContainText('Wohnen muss wieder bezahlbar werden');
+    await page.unroute('**/api/goals');
   });
 
   const government = await savedGame(page);
@@ -116,6 +148,11 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(new Set(government.cabinet.map(member => member.politicianId)).size).toBe(negotiated.spdMinistries.length);
   expect(government.cabinet.find(member => member.ministry === 'Finanzen')?.politicianId).toBe('spd-klingbeil');
 
+  expect(government.world!.goals).toEqual([
+    expect.objectContaining({ text: 'Wohnen muss wieder bezahlbar werden', source: 'model', interpretation: { model: 'stub', raw: expect.any(String) },
+      conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: 0.55 }] }),
+    expect.objectContaining({ text: 'Die Koalition hält bis zur Wahl.', source: 'suggestion' }),
+  ]);
   expect(government.world?.meta.seed).toBe(SEED);
   expect(government.world?.meta.round).toBe(2);
 
@@ -187,6 +224,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(reset.events).toEqual([]);
   });
 
+  // Only the stubbed goal translation, which the player asked for, went to the API.
   expect(unexpectedApiCalls).toEqual([]);
   expect(browserErrors).toEqual([]);
 });
@@ -198,8 +236,13 @@ test('negotiation preparation enforces the budget and minimum ministry count', a
   await economicPolicy.focus();
   await economicPolicy.press('ArrowRight');
   await expect(economicPolicy).toHaveValue('70');
-  await page.getByRole('button', { name: 'Umwelt entfernen', exact: true }).focus();
-  await page.getByRole('button', { name: 'Umwelt entfernen', exact: true }).press('Enter');
+  // Five ministries by default; the mandate needs at least three.
+  for (const ministry of ['Umwelt', 'Wohnen']) {
+    await page.getByRole('button', { name: `${ministry} entfernen`, exact: true }).focus();
+    await page.getByRole('button', { name: `${ministry} entfernen`, exact: true }).press('Enter');
+  }
+  await expect(start).toBeEnabled();
+  await page.getByRole('button', { name: 'Verteidigung entfernen', exact: true }).click();
   await expect(start).toBeDisabled();
   await page.getByRole('button', { name: '+ Umwelt', exact: true }).click();
   await expect(start).toBeEnabled();
@@ -228,11 +271,15 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
     await ministries.nth(i).getByRole('button', { disabled: false }).first().click();
   }
   await page.getByRole('button', { name: 'Regierung vereidigen' }).click();
-  await expect(page.getByRole('region', { name: 'Kampagnenziel' })).toBeVisible();
+  await page.getByRole('button', { name: 'Vorschlag übernehmen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }).click();
+  await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
+  await page.getByRole('button', { name: 'Regierungsarbeit beginnen' }).click();
+  await expect(page.getByRole('region', { name: 'Ihre Ziele' })).toBeVisible();
 
   await test.step('The contract unlocks a reform and a completed reform stays consumed', async () => {
     await page.getByText(/Regierungsauftrag & Reformen/).click();
-    await expect(page.getByRole('button', { name: 'Steuergerechtigkeitsreform auf die Hand nehmen' })).toBeDisabled();
+    // The default mandate leaves the Environment Ministry to the Union: the climate fund stays locked.
+    await expect(page.getByRole('button', { name: 'Sozialer Klimafonds auf die Hand nehmen' })).toBeDisabled();
     await page.getByRole('button', { name: 'Bildungschancen-Gesetz auf die Hand nehmen' }).click();
     await page.getByRole('region', { name: 'Kartenhand' }).getByRole('button', { name: /^Bildungschancen-Gesetz / }).click();
     expect((await savedGame(page)).discardedActionIds).toContain('reform-education');
@@ -287,6 +334,10 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect(ended.campaign.decisions.length).toBeGreaterThan(12);
   expect(ended.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bilanz der Legislatur');
+  expect(ended.campaign.result!.goals).toHaveLength(2);
+  expect(ended.campaign.result!.goals[1].met).toBe(true);
+  await expect(page.getByRole('region', { name: 'Bilanz Ihrer Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
   await expect(page.getByRole('region', { name: 'Veränderte Regeln' })).toContainText('Startchancen- und Bildungsprogramm');
   await expect(page.getByRole('button', { name: 'Nächste Runde' })).toHaveCount(0);
   await page.reload();

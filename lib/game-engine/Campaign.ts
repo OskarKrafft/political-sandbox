@@ -3,10 +3,10 @@ import type { GameState, RoundInfo } from '../types/game-state';
 import type { CampaignDecision, PendingDilemma } from '../types/campaign';
 import type { World } from '../types/world';
 import { CAMPAIGN_DILEMMAS, PARTNER_AGENDA, type AgendaItem } from '../game-data/campaign-events';
+import { evaluateGoal } from './goals';
 
 export const CAMPAIGN_END_ROUND = 56;
 export const CAMPAIGN_START_ROUND = 48;
-export const ELECTION_TARGETS = { spd: 22, stability: 35, members: 40 } as const;
 
 /** Issue pressure (public salience × problem) above which an issue situation arises. */
 export const ISSUE_PRESSURE_THRESHOLD = 0.07;
@@ -37,7 +37,8 @@ export function normalizeVoteShares(polls: GameState['polls']): GameState['polls
 
 /**
  * Ends the campaign when an actor ends the coalition, when the party statute
- * removes the leadership, or at the election.
+ * removes the leadership, or at the election, and draws the balance of the
+ * player's goals.
  */
 export function concludeCampaign(state: GameState): GameState {
   if (state.campaign.result || !state.coalition) return state;
@@ -48,15 +49,13 @@ export function concludeCampaign(state: GameState): GameState {
     : state.round.number >= CAMPAIGN_END_ROUND ? 'election' : null;
   if (!reason) return state;
   const voteShares = normalizeVoteShares(state.polls);
-  const won = reason === 'election' && voteShares.SPD >= ELECTION_TARGETS.spd
-    && state.coalition.stability >= ELECTION_TARGETS.stability && state.memberApproval >= ELECTION_TARGETS.members;
-  return {
+  const ended: GameState = {
     ...state,
-    campaign: {
-      ...state.campaign, pendingDilemma: null,
-      result: { reason, won, endedAt: { ...state.round }, voteShares },
-    },
+    campaign: { ...state.campaign, pendingDilemma: null, result: { reason, endedAt: { ...state.round }, voteShares, goals: [] } },
   };
+  // The balance of the player's own goals, measured at the end of the term.
+  const goals = (world?.goals ?? []).map(goal => evaluateGoal(ended, goal));
+  return { ...ended, campaign: { ...ended.campaign, result: { ...ended.campaign.result!, goals } } };
 }
 
 const lastDecisionRound = (decisions: CampaignDecision[], predicate: (decision: CampaignDecision) => boolean): number =>

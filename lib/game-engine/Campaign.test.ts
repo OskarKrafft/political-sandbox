@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import {
-  agendaGain, CAMPAIGN_END_ROUND, choosePartnerInitiative, concludeCampaign, ELECTION_TARGETS, INITIATIVE_START,
+  agendaGain, CAMPAIGN_END_ROUND, choosePartnerInitiative, concludeCampaign, INITIATIVE_START,
   ISSUE_PRESSURE_THRESHOLD, issuePressure, nextDilemma, normalizeVoteShares, roundDate,
 } from './Campaign';
 import { getAvailableCards, getCardBlockReason } from './action-availability';
@@ -9,6 +9,7 @@ import { ACTION_DECKS } from '../game-data/action-cards';
 import { CAMPAIGN_DILEMMAS, DILEMMAS_BY_ID, PARTNER_AGENDA } from '../game-data/campaign-events';
 import type { GameState } from '../types/game-state';
 import { governmentState } from './test-helpers';
+import { setGoals } from './goals';
 
 describe('campaign rules', () => {
   const loop = new GameLoop();
@@ -124,14 +125,17 @@ describe('campaign rules', () => {
     expect(Object.values(normalizeVoteShares(empty)).reduce((a, b) => a + b, 0)).toBe(100);
   });
 
-  it('only wins the election when all published criteria are met', () => {
+  it("ends with a balance of the player's own goals instead of a fixed win condition", () => {
     const state = governmentState(56);
-    state.polls.SPD = 45;
-    expect(concludeCampaign(state).campaign.result?.won).toBe(true);
-    expect(concludeCampaign({ ...state, memberApproval: ELECTION_TARGETS.members - 1 }).campaign.result?.won).toBe(false);
-    expect(concludeCampaign({ ...state, coalition: { ...state.coalition!, stability: ELECTION_TARGETS.stability - 1 } }).campaign.result?.won).toBe(false);
-    state.polls.SPD = 10;
-    expect(concludeCampaign(state).campaign.result?.won).toBe(false);
+    state.world = setGoals(state.world!, [
+      { text: 'SPD über 45 %', summary: '', conditions: [{ measure: { kind: 'variable', variable: 'poll.SPD' }, op: '>=', target: 45 }] },
+      { text: 'Bis zur Wahl regieren', summary: '', conditions: [{ measure: { kind: 'term_completed' }, op: '>=', target: 1 }] },
+    ], 2);
+    const result = concludeCampaign(state).campaign.result!;
+    expect(result.reason).toBe('election');
+    expect(result.goals.map(goal => goal.met)).toEqual([false, true]);
+    expect(result).not.toHaveProperty('won');
+    expect(concludeCampaign({ ...state, world: { ...state.world, goals: undefined } }).campaign.result!.goals).toEqual([]);
   });
 
   it('rejects a locked reform even when it is present in a stale saved hand', () => {

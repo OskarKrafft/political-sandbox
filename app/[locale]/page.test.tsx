@@ -36,6 +36,7 @@ describe('Landing Page UI', () => {
             playAction: vi.fn(),
             devSkipToDashboard: vi.fn(),
             setAssumption: vi.fn(),
+            setGoals: vi.fn(),
         };
         vi.mocked(useGameStore).mockReturnValue(store);
 

@@ -5,8 +5,8 @@ import type { Ministry, Party, PolicyCluster } from '@/lib/types/enums';
 import type { CoalitionAgreement } from '@/lib/types/game-state';
 import type { CoalitionPackage, NegotiationPrepData, NegotiationSession, PriorityLevel } from '@/lib/types/negotiation';
 import {
-  acceptOffer, clonePackage, CLUSTERS, clusterLabel, makeOffer, memberVote, negotiationContext, partyName, samePackage, startSession,
-  toAgreement, turnStatement, utility,
+  acceptOffer, clonePackage, CLUSTERS, clusterLabel, delegationUtility, makeOffer, memberVote, negotiationContext, partyName, samePackage,
+  startSession, toAgreement, turnStatement,
 } from '@/lib/game-engine/negotiation';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { cn } from '@/lib/utils';
@@ -41,7 +41,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
   const partner = partyName(ctx, ctx.partner);
   const player = partyName(ctx, ctx.player);
   const onTable = session.onTable;
-  const mandateFair = utility(ctx, ctx.mandateEval, ctx.mandateFair);
+  const mandateFair = delegationUtility(ctx, ctx.mandateFair);
   const shown = draft ?? onTable;
   const shownVote = memberVote(ctx, shown);
   const canCounter = session.status === 'open';
@@ -87,7 +87,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
           Runde {session.round} <span className="text-xl font-normal text-muted-foreground">von {session.maxRounds}</span>
         </h1>
         <p className="text-sm text-muted-foreground">
-          Wert für Ihr Mandat: <strong className="text-foreground">{points(utility(ctx, ctx.mandateEval, shown))}</strong> (fairer Kompromiss: {points(mandateFair)})
+          Wert für Ihr Mandat: <strong className="text-foreground">{points(delegationUtility(ctx, shown))}</strong> (fairer Kompromiss: {points(mandateFair)})
         </p>
       </div>
 

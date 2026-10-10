@@ -1,6 +1,6 @@
 import type { RoundInfo } from './game-state';
 import type { Party } from './enums';
-import type { ActorAct } from './world';
+import type { ActorAct, GoalEvaluation } from './world';
 
 export interface DilemmaChoice {
   id: string;
@@ -40,11 +40,12 @@ export interface CampaignDecision {
   choiceTitle: string;
 }
 
+/** How the legislative period ended, and the balance of the player's own goals (no win or loss). */
 export interface CampaignResult {
   reason: 'election' | 'coalition_collapse' | 'party_revolt';
-  won: boolean;
   endedAt: RoundInfo;
   voteShares: Record<Party, number>;
+  goals: GoalEvaluation[];
 }
 
 export interface CampaignState {

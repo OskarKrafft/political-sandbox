@@ -3,17 +3,19 @@ import { describe, expect, it } from 'vitest';
 import type { Ministry, PolicyCluster } from '@/lib/types/enums';
 import type { CoalitionPackage, NegotiationPrepData } from '@/lib/types/negotiation';
 import { roundDate } from '../Campaign';
+import { OFFICES } from '@/lib/game-data/scenario-2025/negotiation';
 import {
   acceptOffer, agreementPackage, aspiration, assessAgreement, CLUSTERS, crossedRedLines, expectedCourse, makeOffer, memberVote,
-  negotiationContext, officeShare, partnerAccepts, runDelegation, settleAgreement, startSession, toAgreement, utility,
+  membersUtility, negotiationContext, officeShare, partnerAccepts, runDelegation, settleAgreement, startSession, toAgreement, utility,
 } from './index';
 
-function mandate(ministries: Ministry[], ambitions: number[] = [70, 70, 70, 70, 70]): NegotiationPrepData {
+function mandate(ministries: Ministry[], ambitions: number[] = [70, 70, 70, 70, 70], stance = 50): NegotiationPrepData {
   return {
     ministryPriority: ministries,
     clusterPositions: Object.fromEntries(CLUSTERS.map((cluster, index) => [cluster, { ambition: ambitions[index], guideline: '' }])) as NegotiationPrepData['clusterPositions'],
     leadNegotiators: {} as NegotiationPrepData['leadNegotiators'],
     generalStrategy: '',
+    stance,
   };
 }
 
@@ -36,9 +38,16 @@ describe('coalition bargaining model', () => {
     expect(ctx.weights.player).toBeCloseTo(120 / 328);
     expect(ctx.fair.ministryAllocation.Kanzleramt).toBe('CDU');
     for (const ministry of ctx.ministries) expect(['SPD', 'CDU']).toContain(ctx.fair.ministryAllocation[ministry]);
-    // Gamson's law holds roughly: the SPD's share of office value is near its seat share.
-    expect(officeShare(ctx.playerEval, ctx.fair)).toBeGreaterThan(0.2);
-    expect(officeShare(ctx.playerEval, ctx.fair)).toBeLessThan(0.5);
+    // Gamson's law holds roughly: the SPD's share of the general office value is near its seat share
+    // (calibrated to 2025: 7 portfolios worth 44 % at 37 % of the seats).
+    const total = OFFICES.reduce((sum, office) => sum + office.weight, 0);
+    const spd = OFFICES.filter(office => ctx.fair.ministryAllocation[office.ministry] === 'SPD');
+    expect(spd.reduce((sum, office) => sum + office.weight, 0) / total).toBeGreaterThan(0.35);
+    expect(spd.reduce((sum, office) => sum + office.weight, 0) / total).toBeLessThan(0.5);
+    expect(spd).toHaveLength(7);
+    // At least five of the portfolios the SPD actually got in 2025.
+    const real = ['Finanzen', 'Arbeit & Soziales', 'Verteidigung', 'Umwelt', 'Wohnen', 'Justiz', 'Entwicklung'];
+    expect(spd.filter(office => real.includes(office.ministry)).length).toBeGreaterThanOrEqual(5);
     // A fair deal gets the member vote the 2025 deal got.
     expect(memberVote(ctx, ctx.fair).yes).toBeCloseTo(0.846, 3);
     expect(crossedRedLines(ctx.partnerEval.redLines, expectedCourse(ctx, ctx.fair))).toEqual([]);
@@ -131,6 +140,23 @@ describe('the delegation in quick mode', () => {
     expect(socialCourse.labour + socialCourse.pensions_social + socialCourse.housing)
       .toBeGreaterThan(officeCourse.labour + officeCourse.pensions_social + officeCourse.housing);
     expect(officeShare(offices.playerEval, officeDeal)).toBeGreaterThan(officeShare(social.playerEval, socialDeal));
+  });
+
+  it('lets the negotiating line trade the mandate against the members', () => {
+    // An office mandate the wings care little about: the line decides who wins.
+    const ministries: Ministry[] = ['Finanzen', 'Inneres', 'Auswärtiges', 'Verteidigung', 'Wirtschaft'];
+    const hard = negotiationContext(mandate(ministries, undefined, 0));
+    const soft = negotiationContext(mandate(ministries, undefined, 100));
+    expect(hard.stance).toBe(0);
+    expect(soft.stance).toBe(1);
+    const hardDeal = runDelegation(hard);
+    const softDeal = runDelegation(soft);
+    expect(hardDeal.status).toBe('agreed');
+    expect(softDeal.status).toBe('agreed');
+    // Bringing the members along wins more of them; pushing the mandate wins more of the mandate.
+    expect(membersUtility(soft, softDeal.onTable)).toBeGreaterThan(membersUtility(hard, hardDeal.onTable));
+    expect(utility(hard, hard.mandateEval, hardDeal.onTable)).toBeGreaterThan(utility(soft, soft.mandateEval, softDeal.onTable));
+    expect(softDeal.vote!.yes).toBeGreaterThan(hardDeal.vote!.yes);
   });
 });
 

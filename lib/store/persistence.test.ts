@@ -86,8 +86,19 @@ describe('campaign save compatibility with real persistence', () => {
     const loaded = useGameStore.getState().state;
     expect(loaded).not.toHaveProperty('partyStates');
     expect(loaded).not.toHaveProperty('negotiation');
-    expect(loaded.world).toEqual(government.world);
+    // The world is kept; saves from before player-defined goals keep the former win condition as their goal.
+    expect({ ...loaded.world, goals: undefined }).toEqual({ ...government.world, goals: undefined });
+    expect(loaded.world!.goals).toEqual([expect.objectContaining({ source: 'legacy', conditions: expect.arrayContaining([
+      { measure: { kind: 'variable', variable: 'poll.SPD' }, op: '>=', target: 22 },
+    ]) })]);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).version).toBe(SCHEMA_VERSION);
+  });
+
+  it('turns a finished version-four result with a win flag into a goal balance', () => {
+    const ended = { ...governmentState(56), campaign: { pendingDilemma: null, decisions: [], result: { reason: 'election', won: true, endedAt: roundDate(56), voteShares: governmentState(56).polls } } };
+    const migrated = migratePersistedState({ state: ended }).state;
+    expect(migrated.campaign.result).not.toHaveProperty('won');
+    expect(migrated.campaign.result!.goals).toEqual([]);
   });
 
   it('handles missing legacy fields and removes unknown or duplicate saved hand cards', () => {

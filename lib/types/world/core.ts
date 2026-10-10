@@ -9,6 +9,7 @@ import type { Party, PolicyCluster } from '../enums';
 import type { Actor } from './actors';
 import type { Institution } from './institutions';
 import type { ActorAct } from './acts';
+import type { Goal } from './goals';
 
 export type IssueId = string;
 export type ActorId = string;
@@ -195,4 +196,6 @@ export interface World {
   trace: TraceRound[];
   history: Record<VariableId, number[]>;
   termCache: TermCache;
+  /** The player's own goals (Section 2.8 of the data model); undefined until the player has set them. */
+  goals?: Goal[];
 }

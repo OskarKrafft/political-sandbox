@@ -11,6 +11,7 @@ const PREP: NegotiationPrepData = {
   clusterPositions: Object.fromEntries(CLUSTERS.map(cluster => [cluster, { ambition: 70, guideline: '' }])) as NegotiationPrepData['clusterPositions'],
   leadNegotiators: {} as NegotiationPrepData['leadNegotiators'],
   generalStrategy: '',
+  stance: 50,
 };
 const MOODS = { jusos: 70, seeheimer: 60, parlamentarische_linke: 65 };
 

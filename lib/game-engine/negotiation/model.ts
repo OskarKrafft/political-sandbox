@@ -76,7 +76,13 @@ export interface NegotiationContext {
   weights: { player: number; partner: number };
   /** Ministry the player declared non-negotiable. */
   declaredMinistry: Ministry | null;
-  /** Fair package by the parties' public preferences, and by the delegation's mandate. */
+  /** Negotiating line, 0–1: weight of the members' judgement against the mandate in the delegation's utility. */
+  stance: number;
+  /**
+   * Fair package by the parties' public preferences, and the delegation's
+   * target: the best package for its objective that still gives the partner
+   * its fair value.
+   */
   fair: CoalitionPackage;
   mandateFair: CoalitionPackage;
   fairUtility: { partner: number; player: number; wings: Record<string, number> };
@@ -128,6 +134,22 @@ export function proportionalPackage(ctx: Pick<NegotiationContext, 'ministries' |
     level: 'medium', owningParty: index % 2 === 0 ? ctx.leading : (ctx.leading === ctx.player ? ctx.partner : ctx.player),
   }])) as Record<PolicyCluster, ClusterPriority>;
   return { ministryAllocation: allocation, policyPriorities: priorities };
+}
+
+/** Every package that swaps one portfolio of each party: a trade that keeps the number of portfolios. */
+export function swaps(ctx: NegotiationContext, pkg: CoalitionPackage): CoalitionPackage[] {
+  const result: CoalitionPackage[] = [];
+  const mine = ctx.ministries.filter(ministry => pkg.ministryAllocation[ministry] === ctx.player);
+  const theirs = ctx.ministries.filter(ministry => pkg.ministryAllocation[ministry] !== ctx.player);
+  for (const give of mine) {
+    for (const take of theirs) {
+      const next = clonePackage(pkg);
+      next.ministryAllocation[give] = ctx.partner;
+      next.ministryAllocation[take] = ctx.player;
+      result.push(next);
+    }
+  }
+  return result;
 }
 
 /** Every package that differs in exactly one portfolio or one cluster. */
@@ -248,15 +270,15 @@ function makeEvaluator(
 }
 
 /** The delegation's utility: the party's preferences weighted by the player's mandate. */
-function mandateSpec(party: Actor, mandate: NegotiationPrepData | null, issues: IssueDefinition[], boosts: number[]) {
+function mandateSpec(party: Actor, mandate: NegotiationPrepData | null, issues: IssueDefinition[], boosts: number[], interest: Partial<Record<Ministry, number>>) {
   const salience = { ...party.preferences.salience };
-  const officeBoost: Partial<Record<Ministry, number>> = {};
+  const officeBoost: Partial<Record<Ministry, number>> = { ...interest };
   if (mandate) {
     for (const issue of issues) {
       const ambition = mandate.clusterPositions[issue.cluster]?.ambition;
       if (ambition !== undefined) salience[issue.id] = salience[issue.id] * Math.max(0, ambition) / 70;
     }
-    mandate.ministryPriority.forEach((ministry, index) => { officeBoost[ministry] = boosts[index] ?? 1; });
+    mandate.ministryPriority.forEach((ministry, index) => { officeBoost[ministry] = (interest[ministry] ?? 1) * (boosts[index] ?? 1); });
   }
   return { salience, officeBoost };
 }
@@ -265,14 +287,19 @@ function mandateSpec(party: Actor, mandate: NegotiationPrepData | null, issues: 
 // Search
 // ------------------------------------------------------------------
 
-/** Steepest-ascent search over single changes; deterministic, returns a local optimum. */
-export function climb(ctx: NegotiationContext, start: CoalitionPackage, objective: (pkg: CoalitionPackage) => number, maxSteps = 200): CoalitionPackage {
+/**
+ * Steepest-ascent search over single changes (and, with `trades`, portfolio
+ * swaps, which cross a constraint that single changes cannot); deterministic,
+ * returns a local optimum.
+ */
+export function climb(ctx: NegotiationContext, start: CoalitionPackage, objective: (pkg: CoalitionPackage) => number, maxSteps = 200, trades = false): CoalitionPackage {
   let current = clonePackage(start);
   let value = objective(current);
   for (let step = 0; step < maxSteps; step++) {
     let best: CoalitionPackage | null = null;
     let bestValue = value;
-    for (const candidate of neighbours(ctx, current)) {
+    const candidates = trades ? [...neighbours(ctx, current), ...swaps(ctx, current)] : neighbours(ctx, current);
+    for (const candidate of candidates) {
       const candidateValue = objective(candidate);
       if (candidateValue > bestValue + 1e-12) { best = candidate; bestValue = candidateValue; }
     }
@@ -284,27 +311,76 @@ export function climb(ctx: NegotiationContext, start: CoalitionPackage, objectiv
 }
 
 /** Best of several climbs from different starting packages. */
-export function search(ctx: NegotiationContext, starts: CoalitionPackage[], objective: (pkg: CoalitionPackage) => number): CoalitionPackage {
+export function search(ctx: NegotiationContext, starts: CoalitionPackage[], objective: (pkg: CoalitionPackage) => number, trades = false): CoalitionPackage {
   let best: CoalitionPackage | null = null;
   let bestValue = -Infinity;
   for (const start of starts) {
-    const result = climb(ctx, start, objective);
+    const result = climb(ctx, start, objective, 200, trades);
     const value = objective(result);
     if (value > bestValue + 1e-12) { best = result; bestValue = value; }
   }
   return best!;
 }
 
-/** Asymmetric Nash bargaining solution for two evaluators. */
-export function nashPackage(ctx: NegotiationContext, playerEval: Evaluator, starts: CoalitionPackage[]): CoalitionPackage {
+type PackageUtility = (pkg: CoalitionPackage, course: Record<string, number>) => number;
+
+/**
+ * Asymmetric Nash bargaining solution between the partner and the player's
+ * side. `constrained` keeps the public constraints of the talks (red lines,
+ * the declared ministry, the member vote); `trades` adds portfolio swaps to the search.
+ */
+export function nashPackage(
+  ctx: NegotiationContext, playerUtility: PackageUtility, starts: CoalitionPackage[],
+  options: { trades?: boolean; constrained?: boolean } = {},
+): CoalitionPackage {
   const { player, partner } = ctx.weights;
   return search(ctx, starts, pkg => {
     const course = expectedCourse(ctx, pkg);
-    const up = utility(ctx, playerEval, pkg, course);
+    const up = playerUtility(pkg, course);
     const uq = utility(ctx, ctx.partnerEval, pkg, course);
     if (up <= 1e-6 || uq <= 1e-6) return -1e6;
-    return player * Math.log(up) + partner * Math.log(uq);
-  });
+    return player * Math.log(up) + partner * Math.log(uq) - (options.constrained ? 1000 * violations(ctx, pkg, course) : 0);
+  }, options.trades);
+}
+
+/** The members' judgement of a package: the wings' utilities weighted by their size. */
+export function membersUtility(ctx: NegotiationContext, pkg: CoalitionPackage, course = expectedCourse(ctx, pkg)): number {
+  return ctx.wings.reduce((sum, wing) => sum + wing.share * utility(ctx, wing.evaluator, pkg, course), 0);
+}
+
+/**
+ * What the delegation maximises: the mandate, weighed against the members'
+ * judgement by the negotiating line the player chose.
+ */
+export function delegationUtility(ctx: NegotiationContext, pkg: CoalitionPackage, course = expectedCourse(ctx, pkg)): number {
+  return (1 - ctx.stance) * utility(ctx, ctx.mandateEval, pkg, course) + ctx.stance * membersUtility(ctx, pkg, course);
+}
+
+/** Margin above the vote threshold every proposer keeps to be safe. */
+export const VOTE_MARGIN = 0.05;
+
+/** Size of the violations of public constraints: red lines, the declared ministry and the expected member vote. */
+export function violations(ctx: NegotiationContext, pkg: CoalitionPackage, course = expectedCourse(ctx, pkg), vote?: MemberVote): number {
+  let size = crossedRedLines(ctx.partnerEval.redLines, course).length + crossedRedLines(ctx.playerEval.redLines, course).length;
+  if (ctx.declaredMinistry && pkg.ministryAllocation[ctx.declaredMinistry] !== ctx.player) size += 1;
+  const { threshold } = ctx.scenario.params.memberVote;
+  const yes = (vote ?? memberVote(ctx, pkg, course)).yes;
+  if (yes < threshold + VOTE_MARGIN) size += 1 + (threshold + VOTE_MARGIN - yes);
+  return size;
+}
+
+/**
+ * The delegation's reference package: the Nash bargaining solution between
+ * the partner and the delegation's objective (mandate weighed against the
+ * members). The solutions for the pure mandate and the pure members' view
+ * seed the mixed one, so that moving the negotiating line moves the result
+ * along the trade-off rather than between local optima.
+ */
+function delegationTarget(ctx: NegotiationContext, starts: CoalitionPackage[]): CoalitionPackage {
+  const options = { trades: true, constrained: true };
+  const forMandate = nashPackage(ctx, (pkg, course) => utility(ctx, ctx.mandateEval, pkg, course), starts, options);
+  const forMembers = nashPackage(ctx, (pkg, course) => membersUtility(ctx, pkg, course), [forMandate, ...starts], options);
+  return nashPackage(ctx, (pkg, course) => delegationUtility(ctx, pkg, course), [forMandate, forMembers], options);
 }
 
 // ------------------------------------------------------------------
@@ -332,16 +408,19 @@ export function createContext({ scenario, mandate }: ContextInput): NegotiationC
   const ideals = { [player]: playerActor.preferences.ideal, [partner]: partnerActor.preferences.ideal } as Partial<Record<Party, Record<string, number>>>;
   const base = { scenario, ideals, leading, ministries };
   const officeSeeking = (party: Party) => params.officeSeeking[party] ?? 0.4;
+  const interest = (party: Party) => params.officeInterest[party] ?? {};
 
   const partnerEval = makeEvaluator(base, {
     id: partner, label: partnerActor.displayName, party: partner, other: player,
-    ideal: partnerActor.preferences.ideal, salience: partnerActor.preferences.salience, officeSeeking: officeSeeking(partner), redLines: partnerActor.redLines,
+    ideal: partnerActor.preferences.ideal, salience: partnerActor.preferences.salience, officeSeeking: officeSeeking(partner),
+    officeBoost: interest(partner), redLines: partnerActor.redLines,
   });
   const playerEval = makeEvaluator(base, {
     id: player, label: playerActor.displayName, party: player, other: partner,
-    ideal: playerActor.preferences.ideal, salience: playerActor.preferences.salience, officeSeeking: officeSeeking(player), redLines: playerActor.redLines,
+    ideal: playerActor.preferences.ideal, salience: playerActor.preferences.salience, officeSeeking: officeSeeking(player),
+    officeBoost: interest(player), redLines: playerActor.redLines,
   });
-  const mandated = mandateSpec(playerActor, mandate, scenario.issues, params.priorityBoost);
+  const mandated = mandateSpec(playerActor, mandate, scenario.issues, params.priorityBoost, interest(player));
   const mandateEval = makeEvaluator(base, {
     id: `${player}:mandate`, label: `${playerActor.displayName}-Delegation`, party: player, other: partner,
     ideal: playerActor.preferences.ideal, salience: mandated.salience, officeSeeking: officeSeeking(player), officeBoost: mandated.officeBoost, redLines: playerActor.redLines,
@@ -353,7 +432,7 @@ export function createContext({ scenario, mandate }: ContextInput): NegotiationC
     evaluator: makeEvaluator(base, {
       id: wing.id, label: wing.displayName, party: player, other: partner,
       ideal: wing.preferences.ideal, salience: wing.preferences.salience, officeSeeking: officeSeeking(player),
-      span: playerEval.worstLoss - playerEval.bestLoss,
+      officeBoost: interest(player), span: playerEval.worstLoss - playerEval.bestLoss,
     }),
   }));
 
@@ -361,18 +440,20 @@ export function createContext({ scenario, mandate }: ContextInput): NegotiationC
     scenario, player, partner, leading, ministries, ideals, partnerEval, playerEval, mandateEval, wings,
     weights: { player: seatsPlayer / (seatsPlayer + seatsPartner), partner: seatsPartner / (seatsPlayer + seatsPartner) },
     declaredMinistry: mandate?.ministryPriority[0] ?? null,
+    stance: clamp((mandate?.stance ?? 50) / 100),
     fair: null as unknown as CoalitionPackage, mandateFair: null as unknown as CoalitionPackage,
     fairUtility: { partner: 0, player: 0, wings: {} },
   };
   const starts = [proportionalPackage(ctx), extremePackage(ctx, player), extremePackage(ctx, partner)];
-  ctx.fair = nashPackage(ctx, playerEval, starts);
-  ctx.mandateFair = nashPackage(ctx, mandateEval, [ctx.fair, ...starts]);
+  ctx.fair = nashPackage(ctx, (pkg, course) => utility(ctx, playerEval, pkg, course), starts);
   const fairCourse = expectedCourse(ctx, ctx.fair);
   ctx.fairUtility = {
     partner: utility(ctx, partnerEval, ctx.fair, fairCourse),
     player: utility(ctx, playerEval, ctx.fair, fairCourse),
     wings: Object.fromEntries(wings.map(wing => [wing.actor.id, utility(ctx, wing.evaluator, ctx.fair, fairCourse)])),
   };
+  // The partner's fair value is set by seats; within it, mandate and line decide what the SPD takes.
+  ctx.mandateFair = delegationTarget(ctx, [ctx.fair, ...starts]);
   return ctx;
 }
 

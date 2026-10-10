@@ -15,6 +15,7 @@ import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availabilit
 import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/Campaign';
 import { setAssumption } from '../game-engine/world/engine';
 import { formGovernment, withWorld } from '../game-engine/government';
+import { goalSuggestions, legacyGoals, setGoals, validateGoal, type GoalDraft } from '../game-engine/goals';
 
 export interface GameStore {
   state: GameState;
@@ -32,13 +33,15 @@ export interface GameStore {
   resolveDilemma: (instanceId: string, choiceId: string) => void;
   playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
   setAssumption: (id: string, option: string) => void;
+  /** Stores the player's goals; invalid drafts are rejected as a whole. */
+  setGoals: (goals: GoalDraft[]) => void;
   devSkipToDashboard: () => void;
 }
 
 const gameLoop = new GameLoop();
 
 export const STORAGE_KEY = 'political-sandbox-v5';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /**
  * Seed for a new world. A `?seed=` URL parameter makes a game reproducible
@@ -82,6 +85,16 @@ export const migratePersistedState = (persistedState: unknown) => {
   // Saves from before the causal core get a world calibrated to their current standing.
   if (!migrated.world && migrated.coalition && !migrated.campaign.result) {
     migrated = withWorld(migrated, migrated.coalition, migrated.agreement, chooseSeed());
+  }
+  // Saves from before player-defined goals keep the former win condition as their goal.
+  if (migrated.world && !migrated.world.goals && !migrated.campaign.result) {
+    migrated = { ...migrated, world: setGoals(migrated.world, legacyGoals(migrated.world).map(goal => ({ ...goal, source: 'legacy' as const })), migrated.round.number) };
+  }
+  // Results from before the goal balance carry no evaluations; the former win flag is gone.
+  if (migrated.campaign.result) {
+    const { won: _won, ...result } = migrated.campaign.result as GameState['campaign']['result'] & { won?: boolean };
+    void _won;
+    migrated = { ...migrated, campaign: { ...migrated.campaign, result: { ...result!, goals: result!.goals ?? [] } } };
   }
   return { state: concludeCampaign(migrated) };
 };
@@ -143,6 +156,13 @@ export const useGameStore = create<GameStore>()(
         state: { ...store.state, world: setAssumption(store.state.world, id, option) },
       }) : {}),
 
+      setGoals: (goals) => set((store) => {
+        const world = store.state.world;
+        if (!world || store.state.campaign.result || !goals.length) return {};
+        if (goals.some(goal => validateGoal(world, goal).length > 0)) return {};
+        return { state: { ...store.state, world: setGoals(world, goals, store.state.round.number) } };
+      }),
+
       devSkipToDashboard: () => set(() => {
         const initialState = { ...createInitialState(), gameStarted: true };
         const coalition: CoalitionState = {
@@ -153,7 +173,8 @@ export const useGameStore = create<GameStore>()(
           ministryAllocation: {},
           stability: 80,
         };
-        return { state: withWorld(initialState, coalition, null, chooseSeed()) };
+        const governed = withWorld(initialState, coalition, null, chooseSeed());
+        return { state: { ...governed, world: setGoals(governed.world!, goalSuggestions(governed.world!).slice(0, 2), governed.round.number) } };
       }),
     }),
     {

@@ -42,6 +42,9 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
     // State 4: General Strategy [NEW]
     const [generalStrategy, setGeneralStrategy] = useState('');
 
+    // Negotiating line: mandate against the members' judgement
+    const [stance, setStance] = useState(DEFAULT_MANDATE.stance);
+
     // State 3: Negotiators 
     const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>(DEFAULT_MANDATE.leadNegotiators);
 
@@ -177,6 +180,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                             onChange={(e) => setGeneralStrategy(e.target.value)}
                         />
                     </div>
+
+                    <NegotiatingLine value={stance} onChange={setStance} />
 
 
                     <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
@@ -374,6 +379,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 ) as Record<PolicyCluster, { ambition: number; guideline: string }>,
                                 leadNegotiators: negotiators,
                                 generalStrategy,
+                                stance,
                             })}
                             disabled={!isValid}
                             className="group shadow-lg shadow-primary/20"
@@ -387,6 +393,39 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
         </div>
     );
 };
+
+const NEGOTIATING_LINES = [
+    { value: 0, label: 'Mandat durchsetzen', hint: 'Die Delegation holt das Maximum für Ihre Prioritäten heraus, auch wenn die Basis murrt.' },
+    { value: 50, label: 'Ausgewogen', hint: 'Die Delegation wägt Ihre Prioritäten gegen die Zustimmung der Flügel ab.' },
+    { value: 100, label: 'Basis mitnehmen', hint: 'Die Delegation achtet vor allem darauf, dass die Flügel den Vertrag mittragen, auch auf Kosten Ihrer Prioritäten.' },
+];
+
+/** How hard the delegation pushes the mandate against what the members will accept. */
+function NegotiatingLine({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+    const current = NEGOTIATING_LINES.find(line => line.value === value) ?? NEGOTIATING_LINES[1];
+    return (
+        <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md">
+            <h3 className="font-display font-bold text-lg mb-1" id="negotiating-line">Verhandlungslinie</h3>
+            <p className="text-sm text-muted-foreground mb-4">Steuert Ihre Delegation im Schnellmodus und den „Wert für Ihr Mandat“, wenn Sie selbst verhandeln. Sie wirkt dort, wo Ihr Mandat und die Flügel Verschiedenes wollen.</p>
+            <div role="radiogroup" aria-labelledby="negotiating-line" className="grid grid-cols-3 gap-2">
+                {NEGOTIATING_LINES.map(line => (
+                    <button
+                        key={line.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={line.value === current.value}
+                        onClick={() => onChange(line.value)}
+                        className={cn('rounded-lg border px-2 py-2 text-xs font-medium transition-colors',
+                            line.value === current.value ? 'border-party-spd bg-party-spd text-white' : 'border-white/10 bg-secondary/30 text-muted-foreground hover:text-foreground')}
+                    >
+                        {line.label}
+                    </button>
+                ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-3 leading-relaxed">{current.hint}</p>
+        </div>
+    );
+}
 
 /** What the delegation is up against: seats, the partner's priorities and red lines, the member vote. */
 function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContext> }) {

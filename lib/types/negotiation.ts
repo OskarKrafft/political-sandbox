@@ -36,6 +36,12 @@ export interface NegotiationPrepData {
   }>;
   leadNegotiators: Record<PolicyCluster, string>;
   generalStrategy: string;
+  /**
+   * Negotiating line, 0–100: how the delegation weighs the mandate against the
+   * members' judgement of the deal (0 = push the mandate, 50 = balanced,
+   * 100 = bring the members along; the preparation screen offers these three).
+   */
+  stance: number;
 }
 
 /** One computed reason behind a judgement, with its weight in utility points. */

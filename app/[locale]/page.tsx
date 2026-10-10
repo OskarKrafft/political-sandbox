@@ -6,11 +6,12 @@ import { CoalitionFormationLoveable } from '@/components/modules/coalition/Coali
 import { LandingPage } from '@/components/pages/LandingPage';
 import { GameDashboard } from '@/components/pages/GameDashboard';
 import { Documentation } from '@/components/pages/Documentation';
+import { GoalSetup } from '@/components/pages/GoalSetup';
 
 type View = 'landing' | 'docs' | 'game';
 
 export default function Home() {
-  const { state, startGame, advanceRound, formGovernment } = useGameStore();
+  const { state, startGame, advanceRound, formGovernment, setGoals } = useGameStore();
   const isClient = useSyncExternalStore(
     () => () => undefined,
     () => true,
@@ -44,6 +45,11 @@ export default function Home() {
     );
   }
 
-  // STATE 3: Round 2+ - Game Dashboard
+  // STATE 3: Government formed - the player sets their own goals for the legislative period
+  if (state.world && !state.world.goals && !state.campaign.result) {
+    return <GoalSetup world={state.world} onConfirm={setGoals} />;
+  }
+
+  // STATE 4: Round 2+ - Game Dashboard
   return <GameDashboard />;
 }
