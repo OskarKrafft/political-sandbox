@@ -62,8 +62,8 @@
 ## Active Issues
 
 ### ⚠️ Coverage Gap
-**Issue**: Am 18. August 2026 liegen die globalen Werte bei rund 55% Statements, 40% Branches, 44% Functions und 58% Lines. Der zentrale `lib/game-engine` liegt dagegen bei über 90% Statements und Lines. Die größte Lücke ist die verzweigte Koalitions-UI.
-**Plan**: Zuerst einen End-to-End-Test des schnellen Koalitionspfads und gezielte Interaktionstests für Verhandlung und Kabinett ergänzen; danach die globale Mindestschwelle schrittweise erhöhen.
+**Issue**: Am 10. Oktober 2026 liegen die globalen Vitest-Werte bei 56,4% Statements, 41,05% Branches, 45,11% Functions und 58,71% Lines. Der zentrale `lib/game-engine` liegt dagegen bei 93,93% Statements und 96,55% Lines. Die größte Lücke ist die verzweigte Koalitions-UI.
+**Plan**: Der schnelle Koalitionspfad einschließlich Kabinett, Kartenwirkungen und Persistenz wird jetzt durch separate Playwright-Browser-Tests abgedeckt. Als Nächstes gezielte Interaktionstests für die experimentelle Verhandlung und Migrationsfälle ergänzen; die globale Mindestschwelle bei zusätzlicher Vitest-Abdeckung schrittweise erhöhen.
 
 ### ✅ Low Test Coverage - RESOLVED
 
@@ -73,8 +73,8 @@
 **Resolved By**: Antigravity
 
 - [ ] **Data Persistence**: `localStorage` hat eine einfache Schema-Migration; Save-Slots, Validierung und explizite komplexe Migrationen fehlen.
-- [ ] **Interactive Negotiation**: Leitlinien und Gegenvorschläge verändern die Partnerlogik noch nicht vollständig; Modus ist experimentell.
-- [ ] **Inactive Controls**: Settings, Sound und Help sind visuell vorhanden, aber ohne Funktion.
+- [ ] **Interactive Negotiation**: Leitlinien und Gegenvorschläge verändern die Partnerlogik noch nicht vollständig; im Auswahlmenü als experimentell gekennzeichnet. Auch die schnelle Simulation berücksichtigt nicht alle Texteingaben und Team-Einstellungen.
+- [x] **Inactive Controls**: Funktionslose Settings-, Sound- und Help-Schaltflächen am 10. Oktober 2026 entfernt.
 - [ ] **Long Game**: Endbedingungen, Ereignisdichte, Wirtschaft und Balancing für 55 Runden fehlen.
 - Build system: Fully compatible with Turbopack
 - No special configuration needed beyond `@theme` directive

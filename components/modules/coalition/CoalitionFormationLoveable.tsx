@@ -366,8 +366,9 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                     <div className="flex items-center gap-2 font-bold mb-1 text-primary group-hover:text-primary-glow">
                       <BrainCircuit className="w-5 h-5" />
                       KI-Verhandlung (Ausführlich)
+                      <span className="rounded bg-warning/15 px-2 py-0.5 text-xs text-warning">Experimentell</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">Führen Sie die Gespräche selbst. Diskutieren Sie Positionen und ringen Sie um jeden Punkt in einem interaktiven Dialog.</p>
+                    <p className="text-sm text-muted-foreground">Führen Sie die Gespräche selbst. Leitlinien und Gegenvorschläge beeinflussen das Ergebnis noch nicht vollständig.</p>
                   </button>
 
                   <button
@@ -378,7 +379,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                       <RotateCcw className="w-5 h-5" />
                       Simulation (Schnell)
                     </div>
-                    <p className="text-sm text-muted-foreground">Lassen Sie die Verhandlungen basierend auf Ihren Voreinstellungen automatisch berechnen.</p>
+                    <p className="text-sm text-muted-foreground">Empfohlen für die Private Alpha. Lassen Sie die Verhandlungen basierend auf Ihren Voreinstellungen automatisch berechnen.</p>
                   </button>
                 </div>
 

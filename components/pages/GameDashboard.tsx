@@ -11,7 +11,7 @@ import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import type { ActionDeckId } from '@/lib/game-data/action-cards';
 import { Button } from '@/components/ui/button';
-import { Settings, HelpCircle, Volume2, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type {
   ActionCard as ActionCardType,
   ActionOutcome,
@@ -174,17 +174,8 @@ export const GameDashboard = () => {
 
 
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')}>
+              <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')} aria-label={t('reset')}>
                 <RotateCcw className="w-4 h-4" />
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-lg" title={t('sound')}>
-                <Volume2 className="w-4 h-4" />
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-lg" title={t('help')}>
-                <HelpCircle className="w-4 h-4" />
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-lg" title={t('settings')}>
-                <Settings className="w-4 h-4" />
               </Button>
             </div>
           </div>

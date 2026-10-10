@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
     "docs/archive/**",
   ]),
   // Generated shadcn primitives are kept close to upstream. Application code

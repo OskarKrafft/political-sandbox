@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from '@/components/ui/button';
-import { Play, Info, Settings, ChevronRight, RotateCcw } from 'lucide-react';
+import { Play, Info, ChevronRight, RotateCcw } from 'lucide-react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useTranslations } from 'next-intl';
@@ -61,10 +61,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
                 </Button>
               )}
               <LanguageSwitcher />
-              <Button variant="outline" size="sm">
-                <Settings className="w-4 h-4 mr-2" />
-                Settings
-              </Button>
             </nav>
           </div>
         </header>

@@ -1,0 +1,53 @@
+# Begleiteter Private-Alpha-Playtest
+
+**Dauer:** 20–30 Minuten · **Stand:** 10. Oktober 2026
+
+## Vorbereitung
+
+- Lokal gemäß README starten; `/de` auf einem Desktop oder Laptop öffnen.
+- Einen frischen Browser-Spielstand verwenden. „Spiel zurücksetzen“ löscht den vorhandenen Spielstand dieses Browsers.
+- Die schnelle Simulation verwenden. Für die Aufgaben unten ist kein API-Key nötig.
+- Die Testperson laut denken lassen; erst helfen, wenn sie feststeckt. Eingriffe und unklare Stellen notieren.
+
+## Aufgaben für die Testperson
+
+1. Starten Sie die Simulation. Erklären Sie anhand des Wahlergebnisses, welche Koalition für die SPD möglich ist.
+2. Nehmen Sie die Einladung der Union an. Legen Sie Ihre Ministerien und politischen Schwerpunkte fest. Was erwarten Sie vom Ergebnis?
+3. Wählen Sie „Simulation (Schnell)“. Vergleichen Sie den Vertrag mit Ihren Erwartungen und besetzen Sie alle SPD-Ministerien mit unterschiedlichen Personen.
+4. Vereidigen Sie die Regierung. Beschreiben Sie, was Zustimmung, Mitglieder und Stabilität für Ihre nächsten Entscheidungen bedeuten.
+5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie vor dem Ausspielen die angekündigten Wirkungen und sagen Sie voraus, welche Werte sich ändern werden.
+6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis, den neuen Monat und die Veränderungen in den Umfragen. Öffnen Sie „Details“.
+7. Ziehen Sie eine weitere Karte, laden Sie die Seite neu und prüfen Sie, ob Hand, Ereignis und Spielstand erhalten bleiben.
+8. Spielen Sie noch zwei weitere Runden nach eigener Wahl. Nutzen Sie zum Abschluss „Spiel zurücksetzen“ und prüfen Sie den Neustart.
+
+## Beobachtungsbogen
+
+| Aufgabe | Ohne Hilfe geschafft? | Erwartung und tatsächliches Ergebnis | Unklare Stelle / Zitat |
+|---|---|---|---|
+| Koalitionswahl | | | |
+| Mandat und Vertrag | | | |
+| Kabinettsbesetzung | | | |
+| Karte und sichtbare Wirkung | | | |
+| Umfragen und Rundenwechsel | | | |
+| Reload und Reset | | | |
+
+Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser und sichtbare Fehlermeldung festhalten. Nach Möglichkeit vor dem Reset einen Screenshot machen.
+
+## Abschlussfragen
+
+- Welche Entscheidung hatte für Sie die deutlichsten Konsequenzen?
+- Wo wich das Ergebnis von Ihrer Erwartung ab?
+- Konnten Sie erklären, warum sich die Umfrage oder Koalitionsstabilität verändert hat?
+- Welche Anzeige oder Formulierung war unklar?
+- Welche interessante Entscheidung hat Ihnen für die nächste Runde gefehlt?
+
+## Bekannte Grenzen für die Moderation
+
+- Dies ist eine lokale Private Alpha mit neun Karten, ohne vollständige Langzeitmechanik oder Sieg-/Niederlagenbedingungen.
+- Interaktive Verhandlungen sind experimentell. Texteingaben und Gegenvorschläge wirken noch nicht vollständig auf das Ergebnis; auch die schnelle Simulation berücksichtigt nicht jede Eingabe des Mandats.
+- Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
+- Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
+- Die Nachrichtenleiste enthält illustrative Meldungen. Sie ist kein Live-Nachrichtenfeed und bildet Kartenwirkungen nicht ab; dafür das Ereignisprotokoll nutzen.
+- Explizite Migrationen komplexer alter Spielstände, mobile Bedienung und Barrierefreiheit sind noch nicht umfassend geprüft.
+
+Nach der Session zuerst Blockaden und missverständliche Rückmeldungen beheben. Kartenwerte erst auf Basis der beobachteten Entscheidungen verändern.

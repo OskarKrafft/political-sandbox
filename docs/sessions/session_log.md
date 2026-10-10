@@ -1512,3 +1512,31 @@ import { DashboardGameState } from '@/types/game';            // UI view model (
 *   **Next product step**: automated E2E coverage plus a small observed private playtest before adding more systems.
 
 ---
+
+## Session 18: Private-Alpha Browser Coverage (Oct 10, 2026)
+**Status**: COMPLETED
+**Goal**: Automate the quick coalition → cabinet → dashboard → card → reload path and prepare the alpha for observed playtesting.
+
+### Work Log
+
+*   Added two Playwright tests against a fresh production build and isolated Chromium storage, with no live AI requests.
+*   Covered ministry priorities, policy budget guards, unique cabinet assignments, government formation, card effects, polls, reload, module cancellation, round advance and reset.
+*   Marked interactive negotiations as experimental and removed inactive Settings, Sound and Help controls.
+*   Added accessible labels for preparation controls, ministry groups and selected cabinet members; ministry controls now appear on keyboard focus too.
+*   Added `docs/playtesting/private-alpha.md` with a guided session and feedback questions; updated README, roadmap, testing strategy, changelog and technical debt.
+
+### Verification
+
+*   `npm run lint` and `npx tsc --noEmit` — passing.
+*   `npm run test:coverage -- --run` — 54/54 passing; global floors and core thresholds pass. Core engine line coverage remains 96.55%.
+*   `npm run test:e2e` — fresh production build and both Chromium tests passing; full flow reports zero browser errors and zero API requests.
+*   Inspected the captured dashboard screenshot after card play and reload.
+*   Browser tests are excluded from Vitest; generated reports and screenshots are ignored by Git and ESLint.
+*   In this sandbox, Chromium was installed under `/private/tmp/political-sandbox-browsers`; the verified browser command used `PLAYWRIGHT_BROWSERS_PATH=/private/tmp/political-sandbox-browsers npm run test:e2e`. Normal local setup is documented in README.
+
+### Context Handoff
+
+*   **Branch**: `codex/alpha-playtest-coverage`
+*   **Starting state**: clean; local `main`, `dev` and `feature/coalition-refactor-v2` already share the private-alpha handoff commit.
+*   **Scope**: P0 browser coverage and playtest clarity. Complex save migrations and long-game mechanics remain follow-up work.
+*   **Next step**: Add validated, versioned save migrations with old-save fixtures, then run an observed private playtest. Browser coverage currently targets German desktop Chromium; interactive negotiation, real AI responses and mobile layouts remain outside this suite.

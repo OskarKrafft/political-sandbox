@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
@@ -8,6 +8,7 @@ export default defineConfig({
         globals: true,
         environment: 'jsdom',
         setupFiles: './vitest.setup.ts',
+        exclude: [...configDefaults.exclude, 'e2e/**'],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'html', 'lcov'],
@@ -16,6 +17,7 @@ export default defineConfig({
                 '**/*.config.ts',
                 '**/*.d.ts',
                 '__tests__/',
+                'e2e/**',
             ],
             thresholds: {
                 // Private-alpha regression floor. Raise these as critical-path

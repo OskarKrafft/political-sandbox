@@ -197,6 +197,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                         </h3>
                         <p className="text-sm text-muted-foreground mb-4">Ihre übergeordnete Vision für diese Koalition.</p>
                         <textarea
+                            aria-label="Übergeordnete Strategie"
                             className="w-full bg-secondary/20 border border-white/5 rounded-xl p-3 text-sm min-h-[100px] outline-none focus:ring-1 focus:ring-german-gold/50"
                             placeholder="z.B. Sozialen Fortschritt sichern, aber keine neuen Schulden..."
                             value={generalStrategy}
@@ -230,14 +231,14 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                             )}>{idx + 1}</span>
                                             <span className={cn("font-medium", idx === 0 && "text-foreground font-bold")}>{m}</span>
                                         </div>
-                                        <div className="flex gap-1 opacity-0 group-hover/item:opacity-100 transition-opacity">
-                                            <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-white/10 rounded-full" onClick={() => handleMoveMinistry(idx, -1)} disabled={idx === 0}>
+                                        <div className="flex gap-1 opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 transition-opacity">
+                                            <Button size="icon" variant="ghost" aria-label={`${m} höher priorisieren`} className="h-8 w-8 hover:bg-white/10 rounded-full" onClick={() => handleMoveMinistry(idx, -1)} disabled={idx === 0}>
                                                 <ArrowUp className="w-4 h-4" />
                                             </Button>
-                                            <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-white/10 rounded-full" onClick={() => handleMoveMinistry(idx, 1)} disabled={idx === ministryPriority.length - 1}>
+                                            <Button size="icon" variant="ghost" aria-label={`${m} niedriger priorisieren`} className="h-8 w-8 hover:bg-white/10 rounded-full" onClick={() => handleMoveMinistry(idx, 1)} disabled={idx === ministryPriority.length - 1}>
                                                 <ArrowDown className="w-4 h-4" />
                                             </Button>
-                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleRemoveMinistry(idx)}>
+                                            <Button size="icon" variant="ghost" aria-label={`${m} entfernen`} className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleRemoveMinistry(idx)}>
                                                 <X className="w-4 h-4" />
                                             </Button>
                                         </div>
@@ -306,6 +307,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                             />
                                             <input
                                                 type="range"
+                                                aria-label={POLICY_CLUSTER_DISPLAY_NAMES[domain]}
                                                 min="0" max="100" step="10"
                                                 value={policies[domain].value}
                                                 onChange={(e) => handlePolicyChange(domain, parseInt(e.target.value))}
@@ -315,6 +317,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                         {/* Guideline Input */}
                                         <input
                                             type="text"
+                                            aria-label={`Leitlinie: ${POLICY_CLUSTER_DISPLAY_NAMES[domain]}`}
                                             placeholder={`Spezifische Anweisung für ${POLICY_CLUSTER_DISPLAY_NAMES[domain]}... (z.B. "Kein Limit")`}
                                             className="w-full bg-black/20 border border-white/5 rounded-lg px-3 py-2 text-xs text-secondary-foreground placeholder:text-muted-foreground/50 outline-none focus:border-german-gold/50 transition-colors"
                                             value={policies[domain].guideline}
@@ -352,6 +355,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
                                                     <div className="relative group/select">
                                                         <select
+                                                            aria-label={`Verhandlungsführung: ${POLICY_CLUSTER_DISPLAY_NAMES[domain as PolicyCluster]}`}
                                                             className="appearance-none bg-transparent font-medium text-sm text-foreground pr-6 cursor-pointer outline-none hover:text-primary transition-colors py-0 w-full truncate"
                                                             value={currentId}
                                                             onChange={(e) => handleNegotiatorChange(domain as PolicyCluster, e.target.value)}

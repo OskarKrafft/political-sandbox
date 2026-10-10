@@ -1,9 +1,11 @@
 # Testing Strategy
 
-**Version**: 1.2
-**Date**: August 18, 2026 (Updated)
+**Version**: 1.3
+**Date**: October 10, 2026 (Updated)
 **Purpose**: Guide for implementing tests across the entire game
-**Current Tests**: 54 passing across engine, store, API and UI
+**Current Tests**: 54 Vitest tests and 2 Chromium browser tests passing
+
+**Browser coverage**: Playwright tests in `e2e/private-alpha.spec.ts`, separate from Vitest and its coverage calculation. The Chromium suite exercises the real production build in German, including custom ministry priorities, policy budget guards, unique cabinet assignments, card effects, poll history, save reload, module cancellation and reset. It uses fresh browser storage, never seeds or bypasses game state, and blocks API calls in the full-flow test.
 
 ---
 
@@ -586,6 +588,15 @@ npm run test:run
 
 # Coverage report
 npm run test:coverage
+
+# One-time browser installation
+npx playwright install chromium
+
+# Build and test the production app on an isolated local server (port 3100)
+npm run test:e2e
+
+# Inspect the most recent browser report (failure screenshots and traces)
+npm run test:e2e:report
 ```
 
 ### Pre-Commit Hook (Future)
@@ -659,26 +670,16 @@ it('should handle errors gracefully', async () => {
 
 ## Next Steps
 
-### Current Priority: Technical Debt Cleanup (Phase 2.5)
+### Current Priority: Observed Private Playtest
 
-**Testing Requirements for GameDashboard Integration**:
-1. [ ] Test GameDashboard renders with real game state (not mockData)
-2. [ ] Test state updates flow through: coalition → game state → dashboard
-3. [ ] Test round progression updates dashboard metrics
-4. [ ] Verify full game loop: Landing → Coalition → Dashboard → Rounds
-5. [ ] Maintain 90%+ coverage after integration
+- [x] Dashboard integration tests for real state fields and card drawing/playing.
+- [x] Browser coverage of Landing → Coalition → Cabinet → Dashboard → Rounds.
+- [x] Browser assertions for saved government, cabinet, card effects, polls, reload and reset.
+- [ ] Add explicit old-save fixtures when complex schema migrations are implemented.
+- [ ] Expand coverage for interactive negotiation and live AI integration once their behavior is defined.
+- [ ] Add mobile and other-browser coverage based on observed playtest issues.
 
-**Component Cleanup Testing**:
-- [ ] After removing unused components, verify all tests still pass
-- [ ] No reduction in coverage allowed
-- [ ] Update component tests if dependencies change
-
-### Immediate (Next Features)
-
-1. ✅ Testing infrastructure complete (Vitest, Testing Library, MSW)
-2. ✅ Current coverage: 90%+ (17/17 tests passing)
-3. [ ] Add tests for new game state fields (mediaAttention, partyUnity, etc.)
-4. [ ] Test action card execution flow (Press Release integration)
+The browser suite intentionally does not change the Vitest coverage thresholds. `vitest.config.ts` is the source of truth for the active regression floors; the examples above describe patterns, not the current schema or required configuration.
 
 ### Ongoing
 

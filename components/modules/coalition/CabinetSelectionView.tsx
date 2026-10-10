@@ -54,7 +54,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                 {/* LEFT: Ministry List */}
                 <div className="lg:col-span-2 space-y-6">
                     {obtainedMinistries.map(ministry => (
-                        <div key={ministry} className="glass-card p-6 rounded-xl border border-white/10">
+                        <div key={ministry} role="group" aria-label={ministry} className="glass-card p-6 rounded-xl border border-white/10">
                             <h3 className="font-display font-semibold text-lg mb-4 flex items-center gap-2">
                                 <span className="text-party-spd">🏛</span> {ministry}
                             </h3>
@@ -69,6 +69,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                             key={politician.id}
                                             onClick={() => !isAssignedElsewhere && handleAssign(ministry, politician.id)}
                                             disabled={isAssignedElsewhere}
+                                            aria-pressed={isSelected}
                                             className={cn(
                                                 "relative p-3 rounded-lg border text-left transition-all",
                                                 isSelected

@@ -1,6 +1,6 @@
 # Roadmap
 
-**Stand:** 18. August 2026
+**Stand:** 10. Oktober 2026
 **Ziel des aktuellen Meilensteins:** Eine stabile Private Alpha, die lokal mit anderen Personen geteilt und beobachtet getestet werden kann.
 
 ## Aktueller Produktstand
@@ -31,11 +31,13 @@ Die Private Alpha ist ausdrücklich noch keine Veröffentlichung: Sie ist für w
 
 ### P0 – Vor dem ersten externen Playtest
 
-1. Einen automatisierten End-to-End-Test für den kompletten schnellen Koalitionspfad ergänzen.
-2. Den interaktiven Verhandlungsmodus entweder voll kausal machen oder im Alpha-UI als experimentell kennzeichnen.
-3. Die einfache `localStorage`-Migration mit expliziten Migrationen für komplexe künftige Schemawechsel ausbauen.
-4. Inaktive UI-Schaltflächen (Settings, Sound, Help) entfernen, deaktivieren oder implementieren.
-5. Eine kurze Playtest-Anleitung und Feedback-Fragen vorbereiten.
+- [x] Automatisierte Browser-Tests für den schnellen Koalitionspfad einschließlich Kabinett, Kartenwirkungen, Umfragen, Reload und Reset ergänzen.
+- [x] Interaktive Verhandlungen im Alpha-UI als experimentell kennzeichnen; schnelle Simulation empfehlen.
+- [ ] Die einfache `localStorage`-Migration mit expliziten Migrationen für komplexe künftige Schemawechsel ausbauen.
+- [x] Inaktive UI-Schaltflächen (Settings, Sound, Help) entfernen.
+- [x] Eine [kurze Playtest-Anleitung und Feedback-Fragen](../playtesting/private-alpha.md) vorbereiten.
+
+Die Browser-Abdeckung läuft gegen einen frischen Produktions-Build auf Deutsch in Chromium. Mobile Layouts, der interaktive Verhandlungsmodus und echte KI-Antworten sind noch nicht abgedeckt.
 
 ### P1 – Nach dem ersten Playtest
 
