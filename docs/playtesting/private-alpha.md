@@ -15,10 +15,10 @@
 2. Nehmen Sie die Einladung der Union an. Legen Sie Ihre Ministerien und politischen Schwerpunkte fest. Was erwarten Sie vom Ergebnis?
 3. Wählen Sie „Simulation (Schnell)“. Vergleichen Sie den Vertrag mit Ihren Erwartungen und besetzen Sie alle SPD-Ministerien mit unterschiedlichen Personen.
 4. Vereidigen Sie die Regierung. Beschreiben Sie, was Zustimmung, Mitglieder und Stabilität für Ihre nächsten Entscheidungen bedeuten.
-5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie vor dem Ausspielen die angekündigten Wirkungen und sagen Sie voraus, welche Werte sich ändern werden.
-6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis, den neuen Monat und die Veränderungen in den Umfragen. Öffnen Sie „Details“.
+5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie, was die Karte tut, und die Beraterprognose. Sagen Sie voraus, welche Gruppen darauf reagieren werden.
+6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis und den neuen Monat. Erklären Sie mithilfe von „Warum hat sich das verändert?“, woher die Veränderung der SPD-Umfrage kommt. Öffnen Sie „Details“.
 7. Ziehen Sie eine weitere Karte, laden Sie die Seite neu und prüfen Sie, ob Hand, Ereignis und Spielstand erhalten bleiben.
-8. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie Sofortwirkungen und spätere Folgen. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält.
+8. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie, was die Optionen tun und was die Beraterprognose erwartet. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält. Ändern Sie im „Lagebild“ eine Annahme und beobachten Sie, wie sich die Prognosen ändern.
 9. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und setzen Sie eine verfügbare Reform um.
 10. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz und starten Sie eine neue Kampagne. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
 
@@ -32,7 +32,8 @@
 | Karte und sichtbare Wirkung | | | |
 | Umfragen und Rundenwechsel | | | |
 | Reload und Reset | | | |
-| Dilemma und verzögerte Folgen | | | |
+| Entscheidung, Prognose und Annahmen | | | |
+| Initiative der Union | | | |
 | Freigeschaltete Reform | | | |
 | Wahl oder vorzeitige Niederlage | | | |
 
@@ -42,18 +43,19 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 
 - Welche Entscheidung hatte für Sie die deutlichsten Konsequenzen?
 - Wo wich das Ergebnis von Ihrer Erwartung ab?
-- Konnten Sie erklären, warum sich die Umfrage oder Koalitionsstabilität verändert hat?
+- Konnten Sie mit der Warum-Ansicht erklären, warum sich die Umfrage oder Koalitionsstabilität verändert hat?
+- Wirkten die Reaktionen von Wählergruppen, Flügeln und Union plausibel? Wo nicht?
 - Welche Anzeige oder Formulierung war unklar?
 - Welche interessante Entscheidung hat Ihnen für die nächste Runde gefehlt?
 
 ## Bekannte Grenzen für die Moderation
 
-- Die lokale Kampagnen-Alpha enthält neun wiederkehrende Karten, fünf Reformen und 13 Dilemmata. Ein kompletter Durchlauf dauert länger als die 20–30 Minuten des kurzen Tests; dafür eine eigene Session planen.
+- Die lokale Kampagnen-Alpha enthält neun wiederkehrende Karten, fünf Reformen, 13 politische Situationen und sechs Initiativen der Union. Alle Wirkungen berechnet ein Weltmodell mit überwiegend geschätzten Annahmen. Ein kompletter Durchlauf dauert länger als die 20–30 Minuten des kurzen Tests; dafür eine eigene Session planen.
 - Interaktive Verhandlungen sind experimentell. Texteingaben und Gegenvorschläge wirken noch nicht vollständig auf das Ergebnis; auch die schnelle Simulation berücksichtigt nicht jede Eingabe des Mandats.
 - Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
 - Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
 - Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.
-- Die Wahl nutzt normierte Spielumfragen und explizite Zielwerte. Es gibt noch keine realistische Wirtschafts- oder Wählersimulation; das Balancing ist vorläufig.
+- Die Wahl nutzt normierte Umfragen des Weltmodells und explizite Zielwerte. Wählersegmente, Positionen und Effekte sind Schätzungen; eine Wirtschaftssimulation fehlt noch. Mit `?seed=<Zahl>` lassen sich Sessions wiederholen.
 - Version-1-Spielstände werden in die Kampagne übernommen. Beliebig beschädigte Spielstände, mobile Bedienung und Barrierefreiheit sind noch nicht umfassend geprüft.
 
-Nach der Session Blockaden und Verständnisprobleme in Oberfläche und Ablauf beheben. Kartenwerte nicht weiter feinjustieren: Sie sind ein Gerüst der Stufe 0 und werden in Meilenstein 1 durch abgeleitete Wirkungen ersetzt (siehe [Roadmap](../ai_context/roadmap.md)).
+Nach der Session Blockaden und Verständnisprobleme beheben. Unplausible Reaktionen nicht durch feste Werte korrigieren, sondern im Modell (Akteursparameter, Annahmen) nachvollziehen und im Lückenregister festhalten.

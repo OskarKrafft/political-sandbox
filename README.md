@@ -2,7 +2,7 @@
 
 Eine rundenbasierte politische Simulation: Die Spielerin führt die SPD nach der Bundestagswahl 2025 durch Koalitionsbildung und Regierungsalltag. Der aktuelle Stand ist eine **lokale Private Alpha**, kein veröffentlichungsreifes Spiel.
 
-Ziel ist ein KI-natives Politikspiel, in dem jede politische Idee vorgeschlagen, erkämpft und umgesetzt werden kann und danach die Spielwelt tatsächlich verändert – bis hin zu den Spielregeln selbst. Das Ziel und der Maßstab für alle Arbeit stehen in der [Produktvision](docs/ai_context/product_vision.md). Die Alpha steht auf Stufe 0 der dort beschriebenen Reifegrad-Leiter: Karten und Ereignisse wirken noch über fest eingetragene Werte.
+Ziel ist ein KI-natives Politikspiel, in dem jede politische Idee vorgeschlagen, erkämpft und umgesetzt werden kann und danach die Spielwelt tatsächlich verändert – bis hin zu den Spielregeln selbst. Das Ziel und der Maßstab für alle Arbeit stehen in der [Produktvision](docs/ai_context/product_vision.md). Auf dem Branch `feature/m1-causal-core` steht das Spiel auf Stufe 1 der dort beschriebenen Reifegrad-Leiter: Karten und Entscheidungen ändern Gesetze, Programme, Botschaften und Beziehungen; Zustimmung, Umfragen, Mitgliederzustimmung und Stabilität berechnet ein Weltmodell.
 
 ## Spiel starten
 
@@ -35,17 +35,17 @@ Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar; nur dieses 
 2. Große Koalition auswählen.
 3. Verhandlungsmandat definieren und die schnelle Simulation nutzen.
 4. Koalitionsvertrag prüfen, SPD-Ministerien besetzen und Regierung bilden.
-5. Im Dashboard Karten ziehen und ausspielen.
-6. Effekte auf Zustimmung, Parteiflügel, Umfragen und Koalitionsstabilität verfolgen.
-7. Politische Dilemmata entscheiden und die sofortigen sowie späteren Folgen abwägen.
-8. Freigeschaltete Reformen aus dem Koalitionsvertrag umsetzen und den Wahlkampf bestehen.
+5. Im Dashboard Karten ziehen und ausspielen; jede Karte zeigt, was sie tut, und eine Beraterprognose für die nächsten drei Monate.
+6. Im Bereich „Warum hat sich das verändert?“ nachvollziehen, was Zustimmung, SPD-Umfrage, Mitglieder und Stabilität bewegt hat; im „Lagebild“ drängende Themen, die Union und die Parteiflügel verfolgen und die umstrittenen Annahmen des Modells einstellen.
+7. Politische Entscheidungen treffen: Sie entstehen aus dem Kalender, aus Krisen, aus Problemdruck und aus der eigenen Agenda der Union.
+8. Freigeschaltete Reformen aus dem Koalitionsvertrag umsetzen, ihre Umsetzungszeit abwarten und den Wahlkampf bestehen.
 9. Die Wahl im September 2029 erreichen — oder bei Koalitionsbruch beziehungsweise Verlust des Parteimandats vorzeitig ausscheiden.
 
-Die Kampagne umfasst 56 Monatsrunden, neun wiederkehrende Aktionskarten, fünf einmalige Reformen und 13 Dilemmata mit 39 Entscheidungen. Reformen benötigen ein passendes SPD-Ministerium oder einen hohen SPD-Schwerpunkt im Vertrag. Normale Karten kehren nach vier Runden zurück; die Hand fasst fünf Karten.
+Die Kampagne umfasst 56 Monatsrunden, neun wiederkehrende Aktionskarten, fünf einmalige Reformen, 13 politische Situationen und sechs Initiativen der Union. Reformen benötigen ein passendes SPD-Ministerium oder einen hohen SPD-Schwerpunkt im Vertrag. Normale Karten kehren nach vier Runden zurück; die Hand fasst fünf Karten.
 
-Jeder Regierungsmonat kostet einen Punkt Zustimmung, Mitgliederzustimmung und Stabilität. Zum Wahlsieg müssen mindestens 25 % normierter SPD-Stimmenanteil, 35 Stabilität und 40 Mitgliederzustimmung erreicht werden. Diese transparenten Spielregeln sind keine Wahlprognose; das Balancing ist vorläufig. Regeln, anstehende Folgen und freigeschaltete Reformen stehen direkt im Dashboard.
+Das Weltmodell kennt zwölf Themen mit Regierungskurs und Problemdruck, acht Wählersegmente, drei SPD-Flügel, fünf Medien, die Union mit roten Linien und eigener Agenda, 26 Gesetze und Programme sowie sieben umstrittene Annahmen. Probleme wachsen, wenn niemand handelt; Programme wirken erst nach ihrer Umsetzungszeit. Fällt die Koalitionsstabilität unter 20, verlässt die Union die Regierung; bei einer Mitgliederzustimmung von 20 oder weniger verliert die Führung ihr Amt. Zum Wahlsieg müssen mindestens 22 % normierter SPD-Stimmenanteil, 35 Stabilität und 40 Mitgliederzustimmung erreicht werden. Das ist ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen, keine Wahlprognose.
 
-Koalitionsvertrag, Kabinett, Kartenwirkungen, Entscheidungen, verzögerte Folgen und Ergebnis werden im Browser unter `political-sandbox-v5` gespeichert. Schema-Version 2 übernimmt bestehende Alpha-Spielstände und aktualisiert Karteninhalte sowie die Rundendaten. Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
+Mit `?seed=<Zahl>` in der Adresse (zum Beispiel `/de?seed=42`) wird der Zufall der Welt reproduzierbar. Spielstand und Welt werden im Browser unter `political-sandbox-v5` gespeichert (Schema-Version 3; ältere Spielstände erhalten eine Welt, die auf ihren Stand kalibriert ist). Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
 
 ## Qualitätschecks
 

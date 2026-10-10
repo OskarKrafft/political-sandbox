@@ -11,7 +11,7 @@ The *meta-model* — the kinds of things that exist (variables, actors, institut
 
 Agents must not invent new *kinds* or ad-hoc fields on existing kinds. They are expected to create new *instances* whenever the game needs them.
 
-Sections 1–7 describe the target model. Section 8 describes what the code implements today (Level 0 on the maturity ladder). Section 9 answers the open design questions that used to be TODOs in this file.
+Sections 1–7 describe the target model. Section 8 describes what the code implements today (Level 1 on the maturity ladder, branch `feature/m1-causal-core`). Section 9 answers the open design questions that used to be TODOs in this file.
 
 ---
 
@@ -21,7 +21,8 @@ A saved game is one `World`:
 
 | Part | Content |
 |---|---|
-| `meta` | schema version, scenario id, RNG seed, current round and date, player seats (who controls which actor) |
+| `meta` | schema version, scenario id, RNG seed and state, current round, player seats (who controls which actor), governing parties, ministries, coalition agreement |
+| `issues` | the policy dimensions of the scenario (Section 2.0) |
 | `variables` | every quantity in the world (Section 2.1) |
 | `actors` | everyone who decides anything (Section 2.2) |
 | `institutions` | every rule that politics can change (Section 2.3) |
@@ -31,12 +32,18 @@ A saved game is one `World`:
 | `proposals` | ideas moving through the political process (Section 3) |
 | `narratives` | the media and public story space (Section 9.1) |
 | `goals` | the player's own vision, as checkable conditions (Section 2.8) |
+| `shocks` | exogenous events the world can draw (Section 2.9) |
 | `log` | the ordered record of decisions, changes, shocks and generated artefacts that makes replay possible (Section 6) |
 | `trace` | the causal record behind every change, used to answer "why?" (Section 2.7) |
 
 Nothing that affects play lives outside the `World`. The UI holds no game rules; the AI holds no hidden state.
 
 ## 2. Kinds of things
+
+### 2.0 Issue (policy dimension)
+*Added in Milestone 1 — awaiting the owner's confirmation as a kind of the meta-model.*
+
+The coordinate system in which actors hold positions and problems accumulate: `id`, `label`, the meaning of the two poles (0 and 1), a problem label, the policy cluster, the ministry most associated with it (for responsibility), and the scenario's problem trend per month. Each issue owns the variables `policy.<issue>` (government course), `problem.<issue>` (pressure) and `salience.<issue>` (public attention). The 2025 scenario has twelve issues; the GM may add more.
 
 ### 2.1 Variable
 A quantity in the world: GDP, the policy rate, a Bund yield, a household group's disposable income, a faction's satisfaction, a voter segment's trust in a party.
@@ -116,6 +123,9 @@ Trace entries are *records* of what happened. They are the only place where delt
 ### 2.8 Goal
 A player's own aim, translated by the GM into checkable conditions over variables and institutions ("child poverty below 5 % by 2040", "ECB policy rate set by elected governments"). Goals have a deadline or are open-ended, and the game shows progress towards them.
 
+### 2.9 Shock template
+An exogenous event the world can draw each month with the seeded generator: `id`, `issue`, title, description, relative weight. A shock only raises a problem stock and starts a crisis story; everything else follows from the mechanics.
+
 ## 3. Proposals and world changes
 
 A **proposal** is how anything new enters the world:
@@ -188,22 +198,34 @@ In code, these become registered instances with string ids. TypeScript unions ov
 
 ---
 
-## 8. Current implementation (Level 0)
+## 8. Current implementation (Level 1)
 
-What `lib/types/` contains today. This is scaffolding; do not extend the delta-based parts.
+What the code contains on `feature/m1-causal-core`. "Implemented" means used by the running game; the rest of Sections 1–7 is target.
 
-| File | Content | Status against the target |
+| Kind / part | Where | Status |
 |---|---|---|
-| `enums.ts` | closed unions: `Party`, `Ministry`, `PolicyCluster`, `PolicyField`, `SPDFaction` | Must become open registries (Section 7) |
-| `static-data.ts` | `PartyIdentity` (philosophy, rhetoric, red lines, preferred ministries), `PoliticianProfile` (qualitative profile, popularity, relationships), `MinistryDefinition`, `PolicyFieldDefinition`, `ElectionResult`, `ElectionManifesto` | Good seeds for `Actor.identity`; keep the qualitative approach |
-| `game-state.ts` | `GameState` with directly stored metrics (`publicApproval`, `polls`, `factionApproval`, `memberApproval`, `partyRelationships`, coalition `stability`), `CoalitionAgreement`, `CabinetAssignment`, placeholder `BudgetState`, `ActionCard`, `GameEvent` | Metrics must become derived variables |
-| `game-state.ts` → `GameEffect` | six variants that adjust metrics by a delta (`adjust_public_approval`, `adjust_member_approval`, `adjust_faction_approval`, `adjust_party_relationship`, `adjust_coalition_stability`, `adjust_poll`) | **Forbidden shortcut 1** — to be replaced by `WorldChange` + mechanics |
-| `campaign.ts` | authored dilemmas with immediate and delayed `GameEffect`s, scheduled consequences, campaign result | Forbidden shortcuts 1 and 3 |
-| `negotiation.ts` | `NegotiationState`, `NegotiationOffer`, `NegotiationPrepData` | The offer structure is useful; `trustChange` and mood numbers from the model are not |
-| `ai-contracts.ts` | media simulation returns `impacts` (approval, faction and poll deltas); negotiation returns `trustChange` and mood numbers | **Forbidden shortcut 2** |
-| `ui-view-models.ts` | `DashboardViewModel`: read-only projection of engine state for the dashboard, computed on the fly and never stored | Keep the pattern (see 9.4) |
+| World, issues, variables (families), actors, institutions, assumptions, narratives, shocks, log, trace, history | `lib/types/world/` | Implemented |
+| Procedures, proposals as staged objects, goals, generated mechanics | — | Not yet (M2–M5) |
+| Engine: creation and calibration, acts, monthly step, invariants, replay | `lib/game-engine/world/engine.ts` | Implemented |
+| Mechanic runtime with enforced reads, writes, assumptions, randomness and capabilities | `lib/game-engine/world/context.ts` | Implemented |
+| Core mechanics: clock, implementation lag, shocks, problems, policy, media cycle, message decay, perceived stances, competence, opinion, party wings, coalition | `lib/game-engine/world/mechanics.ts` | Implemented |
+| Forecasts and explanations | `forecast.ts`, `explain.ts` | Implemented |
+| Starting library of the 2025 scenario | `lib/game-data/scenario-2025/` | Implemented (authored estimates) |
+| `GameState.world` | `lib/types/game-state.ts` | The world is part of the save |
+| Metrics in `GameState` (`publicApproval`, `polls`, `memberApproval`, `factionApproval`, `coalition.stability`, `partyRelationships`) | `GameLoop.syncProjections` | **Projections** of world variables, written only there |
+| `GameEffect` (metric deltas) | — | **Removed** |
+| Cards, reforms | `lib/game-data/action-cards.ts`, `reforms.ts` | Acts (`ActorAct[]`); `preview` lists facts, the dashboard shows a computed forecast |
+| Situations (dilemmas) | `lib/game-data/campaign-events.ts`, `lib/types/campaign.ts` | Choices are acts; triggers are calendar, issue pressure, crisis metrics or the partner's agenda |
+| Media simulation contract | `lib/types/ai-contracts.ts` | Returns an `interpretation` (issue, stance, frame); no metric deltas |
+| Negotiation contract | `lib/types/negotiation.ts`, `ai-contracts.ts` | `trustChange` and mood numbers removed from the contracts |
+| `enums.ts` | `lib/types/enums.ts` | Still closed unions — gap G4 |
+| Coalition negotiation logic | `lib/game-engine/modules/` | Still uses `aggressionModifier`/`patience` before the world exists — gap G7 |
 
-What already points the right way: all mutations go through `GameLoop`; components never mutate state; effects and events are logged; saves are versioned and migrated; party and politician profiles are qualitative.
+### Acts (data model, Section 4, source 1)
+`ActorAct` = `propose` (world changes: `set_parameter`, `adjust_parameter`), `communicate` (issues, stance, frame, intensity, channel, subject), `interact` (target actor or the party's wings, interaction kind, size) or `mobilise`. Sizes and intensities are words or small integers; the receiving actor's traits decide what they mean.
+
+### Variable families
+Definitions are stored per family (`poll.*`, `competence.*`, `reference.*`, …) to keep saves small; the longest matching family wins. Calibration constants (`calibration.*`) and starting references (`reference.*`) are variables of kind `calibration`.
 
 ## 9. Design questions resolved
 
@@ -217,7 +239,7 @@ Both are behaviour of media actors, writing into one narrative space:
 - Both produce or update `Narrative`s: topic, frame, involved actors, salience, sentiment by outlet, lifecycle (emerging, dominant, fading). Opinion mechanics read narratives; they never read a model-generated "impact" number.
 
 ### 9.2 `aggressionModifier` and `patience`
-Remove them. An actor's behaviour follows from its identity, relationships, memory of concrete interactions and current state. If an actor needs a disposition, it is part of its qualitative identity or a derived variable with a documented mechanic, never a free-floating modifier.
+Remove them. (Done for the governing world; the pre-government negotiation module still uses them — gap G7.) An actor's behaviour follows from its identity, relationships, memory of concrete interactions and current state. If an actor needs a disposition, it is part of its qualitative identity or a derived variable with a documented mechanic, never a free-floating modifier.
 
 ### 9.3 Government vs. opposition
 One model for both. Roles derive from institutions and offices: whoever holds the chancellery, ministries and a parliamentary majority has the powers to initiate bills, draft the budget and run ministries. The opposition has other powers: votes, Bundesrat majorities via Länder governments, court challenges, inquiries, agenda setting. Information visibility is per player seat: nobody sees another side's internal deliberations unless leaked or reported.

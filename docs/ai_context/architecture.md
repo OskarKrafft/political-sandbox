@@ -1,58 +1,82 @@
 # Architecture — Political Sandbox
 
-**Status:** October 10, 2026. Part A describes what runs today (Level 0 on the maturity ladder). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
+**Status:** October 10, 2026. Part A describes what runs today (Level 1 on the maturity ladder). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---
 
-## Part A — Current implementation (Level 0)
+## Part A — Current implementation (Level 1, branch `feature/m1-causal-core`)
 
 ### A.1 Stack
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict). One language for client, server and engine.
-- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 2 with migration).
+- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 3 with migration from versions 1 and 2).
 - **OpenAI SDK** in server-side API routes; model selectable in settings. The provider sits behind a small interface and can be swapped.
 - **Tailwind CSS 4** with `@theme` tokens, **shadcn/ui**, **Recharts** and custom SVG (hemicycle). See [design_system.md](design_system.md).
 - **next-intl** for German and English UI.
-- **Vitest** + Testing Library for unit and component tests, **Playwright** for browser tests. See [testing_strategy.md](testing_strategy.md).
+- **Vitest** + Testing Library for unit, simulation and component tests, **Playwright** for browser tests. See [testing_strategy.md](testing_strategy.md).
 
 ### A.2 Layers and files
 
 ```
 app/
   [locale]/page.tsx            entry; switches landing → coalition → dashboard → summary
-  api/simulate/route.ts        media simulation (BILD, taz, FAZ personas + analyst)
+  api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
 components/
   pages/                       LandingPage, GameDashboard, CampaignSummary, Documentation
   modules/coalition/           election → preparation → negotiation → cabinet
-  game/                        cards, hand, decks, event feed, ticker, polls, hemicycle, press release
+  game/                        cards (with adviser forecasts), hand, decks, event feed, campaign panel,
+                               WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
   ui/                          shadcn/ui primitives
 lib/
-  types/                       canonical types (see data_model.md, Section 8)
-  game-data/                   authored content: parties, politicians, ministries, policy fields,
-                               2025 election, campaign promises, action cards, reforms, dilemmas
+  types/world/                 meta-model: World, issues, variables, actors, institutions, acts, narratives
+  types/                       game state, campaign, AI contracts, view models
+  game-data/scenario-2025/     starting library: issues, parties, segments, wings, outlets,
+                               institutions, assumptions, shocks
+  game-data/                   cards, reforms, situations and the partner agenda (as acts)
+  game-engine/world/
+    engine.ts                  createWorld (calibration), applyActs, stepWorld, invariants, replay
+    context.ts                 mechanic runtime: enforced reads/writes/assumptions/randomness
+    mechanics.ts               the twelve core mechanics (see A.3)
+    model.ts                   shared formulas (salience, stances, utilities, media exposure)
+    forecast.ts, explain.ts    adviser forecasts and "why?" explanations
+    start.ts                   builds the 2025 world from the coalition agreement
   game-engine/
-    GameState.ts               initial state
-    GameLoop.ts                resolveAction, resolveDilemma, advanceRound (pure functions)
-    Campaign.ts                calendar, election and defeat checks, dilemma scheduling
-    action-availability.ts     shared rules for which cards can be played
-    modules/                   coalition options, party logic, agentic negotiator
-  modules/CoalitionNegotiator  model-generated negotiation text
-  personas.ts                  media and analyst personas (German)
-  store/                       gameStore (dispatches to GameLoop, persists), settingsStore
-e2e/private-alpha.spec.ts      full browser path on a production build
+    GameLoop.ts                resolveAction / resolveDilemma / advanceRound; syncProjections
+    Campaign.ts                calendar, situation triggers, partner initiatives, endings
+  modules/press-interpretation parses the GM reading of a press release into acts
+  store/                       gameStore (dispatches to GameLoop, persists, picks the seed)
+e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 ```
 
-The one discipline that already matches the target: **every state change goes through `GameLoop`**, components never mutate state, and every applied effect is logged as an event.
+**The world is the only source of the metrics.** `GameLoop.syncProjections` copies approval, polls, member approval, wings, stability and partner trust into `GameState` for the UI; nothing else writes them.
 
-### A.3 The current campaign (private alpha)
-- 56 monthly rounds: round 1 is February 2025 (coalition formation), round 56 is September 2029 (election). Round 48 starts the campaign phase.
-- One action per round: play a card or pass. Ordinary cards return after four rounds; reforms are one-off and need a matching SPD ministry or an agreed policy priority; the hand holds five cards.
-- Every governing month costs one point of public approval, member approval and coalition stability.
-- 13 authored dilemmas with 39 choices appear regularly and at milestones; choices have immediate and scheduled effects that resolve once and survive reloads.
-- Coalition stability at 0 ends the government; member approval at 10 or below removes the leadership. The election is won with ≥ 25 % normalised SPD share, ≥ 35 stability and ≥ 40 member approval.
-- The press-release card calls the media simulation; the analyst's numeric "impacts" are bounded and applied as effects.
+### A.3 One month in the world
+`stepWorld` runs the mechanics in phase order; each declares what it reads and writes, and the runtime enforces it.
 
-### A.4 Where Level 0 falls short of the vision
-All effects are authored deltas (`GameEffect`) or deltas chosen by a language model. There is no world model, no economy, no actors acting on their own, no institutions, no procedures, no free-text policy, no causal trace and no determinism guarantee for AI output. These are tracked in the gap register in [technical_debt.md](../sessions/technical_debt.md).
+| Phase | Mechanic | What it does |
+|---|---|---|
+| 5 | clock | months in office |
+| 10 | implementation | enacted parameters become effective over the institution's lag |
+| 20 | shocks | seeded draw of an exogenous event (always three draws, so forecasts stay aligned) |
+| 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + programme costs + shocks |
+| 40 | policy | government course per issue from enacted rules |
+| 50 | media | stories lose attention (news half-life assumption) |
+| 55 | profiles | messages and mobilisation fade |
+| 60 | stances | perceived party positions: platform, recent messages (discounted by the credibility gap) and the government record they are responsible for |
+| 70 | competence | governing parties gain or lose issue competence with problem trends and coverage |
+| 80 | opinion | per voter segment: salience (interest × problem × media), approval of the government (course, problems, media, honeymoon), party utilities (proximity, competence, retrospective voting, cost of ruling, media, mobilisation) → polls by multinomial logit with opinion inertia |
+| 90 | party | SPD wings: course of the party, profile against the partner, how the leadership treats the partner, inclusion, polls → member approval |
+| 100 | coalition | partner satisfaction (gains/losses vs. the start, loss aversion, legitimacy from the agreement, red lines, memory, its own polls, SPD profiling) → stability; below the partner's exit threshold the partner ends the coalition |
+
+Calibration solves the constants so that the world reproduces the game's standing at government formation exactly (polls by iterative proportional fitting).
+
+### A.4 The campaign around the world
+- 56 monthly rounds; one card or pass per month. Cards and situation choices are acts; the dashboard shows a 3-month adviser forecast for each (world with vs. without the act, same random draws).
+- Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
+- Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election in round 56 is won with ≥ 22 % normalised SPD share, ≥ 35 stability and ≥ 40 member approval.
+- `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
+
+### A.5 Where Level 1 still falls short
+Free text beyond the press release, procedures, an economy, AI-driven actors and generated mechanics are not there yet; the coalition negotiation still uses its own pre-world logic. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 
@@ -120,6 +144,6 @@ Record each decision in the changelog when made.
 |---|---|---|
 | Sandbox runtime | QuickJS/WASM in a worker · restricted DSL + WASM · other | Level 4 |
 | Macro core design | own SFC model · adapt an existing open model · hybrid | Level 1–2 |
-| Declarative mechanic format | equations as data · causal graph · table-driven | Level 1 |
+| Declarative mechanic format | equations as data · causal graph · table-driven | Level 1 — *interim: linear position and problem effects per institution parameter (data), core mechanics in code* |
 | Authoritative world location | client (single player) · server (multiplayer) · both | Level 5 |
 | Model provider strategy | single provider · provider-agnostic with per-role models | Level 3 |

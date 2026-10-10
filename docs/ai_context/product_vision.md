@@ -212,7 +212,7 @@ An implementation that does any of the following does not meet this vision, no m
 | 4 | Growing world | The GM creates new variables, actors, institutions and sandboxed mechanics that persist and replay deterministically. |
 | 5 | Mutable institutions everywhere | Any actor can change any institution through due process; multiplayer and AI parties operate on the same footing; all litmus scenarios pass. |
 
-**Status, October 2026: Level 0.** The private alpha (56 rounds, 9 recurring cards, 5 reforms, 13 dilemmas) applies authored deltas, and the press-release module lets the language model choose deltas. That is a legitimate scaffold for UI and flow. The next milestones should climb the ladder rather than add more Level 0 content.
+**Current status:** see [roadmap.md](roadmap.md) — the roadmap records which level the code has reached and which gaps remain.
 
 ### 11.4 Definition of done for any new mechanic
 A mechanic is done when:

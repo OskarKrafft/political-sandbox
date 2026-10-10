@@ -86,10 +86,12 @@ npm run build
 npm run test:e2e       # Playwright on a production build (port 3100)
 ```
 
-Model-backed features need `OPENAI_API_KEY` in `.env.local` (never committed). The rest of the game runs without it.
+Model-backed features need `OPENAI_API_KEY` in `.env.local` (never committed). The rest of the game runs without it. Append `?seed=<number>` to the URL to make a game's world reproducible.
+
+Where the world lives: meta-model types in `lib/types/world/`, the engine and mechanics in `lib/game-engine/world/`, the 2025 starting library in `lib/game-data/scenario-2025/`. To add a mechanic, declare its reads, writes and assumptions; the runtime rejects anything else.
 
 ## 8. German political context
 
-- In-game AI voices write in German and keep an authentic register. Media personas live in `lib/personas.ts`: **BILD** (tabloid, emotional, all-caps headlines), **taz** (left-alternative, ironic, social justice), **FAZ** (conservative-liberal, sober, economic). The **analyst** currently returns numeric impacts — a Level 0 shortcut scheduled for removal in Milestone 1.
+- In-game AI voices write in German and keep an authentic register. Media personas live in `lib/personas.ts`: **BILD** (tabloid, emotional, all-caps headlines), **taz** (left-alternative, ironic, social justice), **FAZ** (conservative-liberal, sober, economic). The **analyst** returns feedback text and an *interpretation* (issue, stance, frame) — never metric changes; the world computes the effects.
 - Real parties, institutions and politicians appear as they were at the scenario's start date. What they do in the game is fiction and must be presented as such.
 - The world model is ideologically open: no party line is built in. Contested assumptions are player settings.

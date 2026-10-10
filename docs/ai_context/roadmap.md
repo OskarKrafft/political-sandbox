@@ -1,14 +1,14 @@
 # Roadmap — Political Sandbox
 
-**Status:** October 10, 2026. **Current maturity: Level 0** (see [product_vision.md](product_vision.md), Section 11.3).
+**Status:** October 10, 2026. **Current maturity: Level 1** on branch `feature/m1-causal-core` (see [product_vision.md](product_vision.md), Section 11.3); `main` is still at Level 0 until the branch is merged.
 
 Milestones are steps up the maturity ladder. Each one names the litmus scenarios (vision Section 11.1) it moves forward and ends with the definition of done (Section 11.4) plus an updated gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ## Where we are
 
-A playable **private alpha at Level 0**: election result → coalition formation (quick simulation; interactive negotiation experimental) → cabinet → 56 monthly rounds with cards, 13 dilemmas, 5 mandate-gated reforms, delayed consequences, election or early defeat, versioned local saves, Chromium browser tests. Rules are summarised in [architecture.md](architecture.md), Part A.3.
+**Level 1 (causal core), playable.** The game from election to coalition, cabinet and 56 monthly rounds now runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.
 
-An observed playtest of this alpha is still useful for **interface, flow and comprehension**. It is not useful for tuning card values: those numbers are scaffolding that Milestone 1 removes.
+An observed playtest is now useful for **both** the interface and the model's plausibility: do the consequences feel right, and can players explain them?
 
 ## Planning rules
 
@@ -18,9 +18,11 @@ An observed playtest of this alpha is still useful for **interface, flow and com
 
 ---
 
-## Milestone 1 — Causal core → Level 1
+## Milestone 1 — Causal core → Level 1 *(largely done)*
 
 **Goal:** no metric is written directly any more. Approval, polls, member satisfaction and coalition stability are derived from actors and their states.
+
+**Done:** meta-model types, event log, seeded RNG, trace and replay; actors with identities and memory; derived metrics with explanations; cards, reforms and situations as acts; situations from world state and the partner's agenda; press release as interpretation; first assumptions panel. **Open:** the coalition negotiation still runs on its own pre-world logic (G7); explanations do not yet name the assumptions they used (L8); open registries instead of closed unions (G4).
 
 - Introduce the meta-model kinds from [data_model.md](data_model.md) in `lib/types/world/`, next to the current `GameState`, with an event log, seeded RNG and trace entries.
 - First actors with qualitative identities and memory: the SPD and its wings, the coalition partner, rival parties, a handful of media outlets, voter segments built on the household groups.
@@ -39,7 +41,7 @@ An observed playtest of this alpha is still useful for **interface, flow and com
 - Stock-flow consistent macro and fiscal core: federal budget with line items, debt and interest costs, the debt brake as an institution with parameters, household groups for distribution, the ECB as an actor with a reaction function, a bond market.
 - Institutions and procedures, first version: party conference, coalition committee, cabinet, Bundestag, Bundesrat, two-thirds amendments, Constitutional Court review.
 - Instruments the player can set through proposals: tax rates and bases, spending lines, transfers, regulation parameters.
-- Assumptions panel with the first contested assumptions (fiscal multipliers, wealth-tax responses, inflation expectations and central bank credibility, employment effects of minimum wages).
+- Extend the assumptions panel (a first version with seven assumptions exists): fiscal multipliers, inflation expectations and central bank credibility; explanations that name the assumption behind a driver.
 - The annual budget cycle as a recurring event.
 - Calibration data for the 2025 start.
 
@@ -87,4 +89,4 @@ An observed playtest of this alpha is still useful for **interface, flow and com
 - **Data:** start-date data per scenario, sources documented next to the data.
 - **Quality:** determinism, invariants and long-run tests grow with every milestone ([testing_strategy.md](testing_strategy.md)).
 - **Infrastructure:** server-side saves, cost limits and logging for model calls, privacy, deployment.
-- **Naming:** rename "Progressive Politics Sandbox" to "Political Sandbox" in UI, metadata and tests.
+- **Calibration:** replace authored platform, segment and competence estimates with survey and expert data; check opinion inertia against poll time series.

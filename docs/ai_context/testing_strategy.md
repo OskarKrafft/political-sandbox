@@ -1,6 +1,6 @@
 # Testing Strategy — Political Sandbox
 
-**Status:** October 10, 2026. 54 Vitest tests and 2 Playwright tests pass on the private alpha.
+**Status:** October 10, 2026. 100 Vitest tests (including seeded simulations and replay) and 3 Playwright tests pass on `feature/m1-causal-core`.
 
 Tests protect two things: that the game works, and that it stays true to the [product vision](product_vision.md). The second matters more as the game becomes AI-native, because a model that quietly returns metric deltas, or a mechanic that drifts over 200 rounds, will pass naive tests.
 
@@ -26,11 +26,12 @@ Browser tests block API calls and never seed or bypass game state. Failure scree
 
 | Layer | What it proves | Examples today | Required as the vision grows |
 |---|---|---|---|
-| **Unit** | pure functions behave | `GameLoop`, `Campaign`, coalition logic | every mechanic, procedure rule and validator |
-| **Invariants** | the world never becomes impossible | bounds on metrics | budgets balance, stocks and flows reconcile, shares sum to 100 %, no NaN or explosion |
-| **Simulation runs** | the game holds up over time | complete simulated campaigns | many seeded runs of 50–500 rounds; distributions of outcomes stay plausible; no actor or variable runs away |
-| **Determinism and replay** | same seed + same log → same world | save migration tests | replay from log with the artefact cache and zero model calls; old saves load after schema changes |
-| **Contracts** | model output fits the data model | API validation and bounds | every AI role's output is schema-validated; outputs carrying metric deltas are rejected |
+| **Unit** | pure functions behave | `GameLoop`, `Campaign`, world engine, coalition logic | every mechanic, procedure rule and validator |
+| **Invariants** | the world never becomes impossible | every variable within its family bounds, polls sum to 100 %, 200-month mixed-act run (`world/engine.test.ts`) | budgets balance, stocks and flows reconcile |
+| **Mechanic contracts** | mechanics touch only what they declare | undeclared reads, writes, randomness and capabilities throw; only opinion/party/coalition write headline metrics | generated mechanics in the sandbox |
+| **Simulation runs** | the game holds up over time | seeded campaigns per strategy (`world/simulation.test.ts`): passivity is punished, confrontation breaks the coalition, cooperation keeps it | many seeds and longer horizons; outcome distributions |
+| **Determinism and replay** | same seed + same log → same world | identical worlds from identical inputs, replay from start + inputs, save migrations v1→v3 | replay with the artefact cache and zero model calls |
+| **Contracts** | model output fits the data model | press release interpretation is validated; numeric impacts are ignored | every AI role's output |
 | **Sandbox** | generated mechanics are safe | — | isolation (no network, file, clock), declared reads/writes enforced, generated tests executed before attachment |
 | **Litmus scenarios** | the vision works end to end | — | vision L1–L9 as scripted scenarios with recorded model outputs; run in CI |
 | **Component and browser** | players can use it | dashboard, coalition, full alpha path in Chromium | free-text input, "why?" panel, assumptions panel |

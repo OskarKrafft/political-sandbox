@@ -1,5 +1,14 @@
 # Changelog
 
+## Meilenstein 1: Kausaler Kern (10. Okt. 2026)
+
+- Weltmodell statt fester Werte: Karten, Reformen und Entscheidungen ändern Gesetze, Programme, Botschaften und Beziehungen; Zustimmung, Umfragen, Mitglieder und Stabilität werden aus Wählersegmenten, Parteiflügeln und der Union abgeleitet. `GameEffect` und verzögerte Festwert-Folgen entfernt.
+- Zwölf Themen mit Regierungskurs und Problemdruck, 26 Institutionen mit Umsetzungszeiten, sieben umstrittene Annahmen mit Quellen, exogene Schocks mit festem Seed, Wiederholbarkeit (Replay).
+- Entscheidungen entstehen aus Kalender, Krisen, Problemdruck und der Agenda der Union (zustimmen, abschwächen, blockieren). Die Union verlässt die Koalition, wenn die Stabilität unter 20 fällt.
+- Pressemitteilung: Die KI liefert nur noch eine Deutung (Thema, Haltung, Rahmung), keine Zahlen.
+- Oberfläche: Beraterprognosen auf Karten und Entscheidungen, „Warum hat sich das verändert?“, Lagebild mit Annahmen, Umsetzungsstand, veränderte Regeln in der Bilanz.
+- Spielstände Schema-Version 3 mit Migration; Wahlziel auf 22 % normiert gesetzt; Projektname in der Oberfläche auf „Political Sandbox“ umgestellt.
+
 ## Produktvision als Benchmark und Doku-Konsolidierung (10. Okt. 2026)
 
 - `product_vision.md` neu: offenes, KI-natives Politikspiel statt progressivem Workshop-Tool; veränderbare Institutionen, einstellbare Weltmodell-Annahmen, KI-generierte Mechaniken, mehrere Legislaturen; Benchmark mit neun Prüfszenarien, verbotenen Abkürzungen, Reifegrad-Leiter (aktuell Stufe 0) und Definition of Done.

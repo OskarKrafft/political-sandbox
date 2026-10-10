@@ -103,3 +103,35 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `codex/playable-campaign` (nothing committed in this session; Session 19's uncommitted code is untouched).
 *   **Current State**: Docs consistent with the vision; code is Level 0.
 *   **Next Step**: Milestone 1 (causal core): plan the `lib/types/world/` meta-model and the migration of cards and dilemmas from deltas to actions and mechanics; get owner approval before implementing.
+
+---
+
+## Session 21: Milestone 1 — Causal Core (Oct 10, 2026)
+**Status**: COMPLETED (Milestone 1 largely done; open items below)
+**Agent**: Claude
+**Goal**: Replace authored metric deltas with a world model whose consequences emerge, and reach Level 1 of the maturity ladder.
+
+### Work Log
+
+*   Meta-model types in `lib/types/world/` (issues, variable families, actors with memory, institutions with implementation ramps, acts, narratives, shocks, log, trace).
+*   World engine in `lib/game-engine/world/`: calibration to the current standing, acts, twelve mechanics with enforced reads/writes/assumptions/randomness, invariants, seeded RNG, replay, adviser forecasts and "why?" explanations.
+*   2025 starting library in `lib/game-data/scenario-2025/`: 12 issues, 8 parties, 8 voter segments, 3 SPD wings, 5 outlets, 26 institutions, 7 contested assumptions with sources, 11 shock templates.
+*   Cards, reforms and all 13 situations rewritten as acts; situations triggered by calendar, crises, issue pressure and a rule-based CDU agenda (6 initiatives: agree / soften / block). `GameEffect` and scheduled consequences removed.
+*   Press release: the analyst returns an interpretation (issue, stance, frame), validated in `lib/modules/press-interpretation.ts`; no numeric impacts.
+*   UI: adviser forecasts on cards and choices, "Warum hat sich das verändert?", "Lagebild" with red lines, wings and an assumptions selector, implementation queue, changed rules in the final review.
+*   Saves: schema version 3; v1/v2 saves get a world calibrated to their standing. `?seed=` makes worlds reproducible.
+*   Balancing with seeded bot campaigns: passive ≈ 16 %, cooperative ≈ 19–20 %, forecast-greedy ≈ 22 % SPD; confrontation ends the coalition around month 30. Election target set to 22 %.
+*   Docs updated: data model (Section 8, new kinds Issue and Shock template flagged for owner confirmation), architecture Part A, roadmap (Level 1), gap register, testing strategy, README, playtest guide, AGENTS.md.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean.
+*   Vitest: 100 tests, including determinism, replay, mechanic contracts, a 200-month invariant run and seeded strategy campaigns.
+*   Production build and Playwright (3 tests, seeded): all functional assertions pass; in the cloud sandbox only Google Fonts loading errors remain (no font access there).
+
+### Context Handoff
+
+*   **Branch**: `feature/m1-causal-core` (based on `codex/playable-campaign`).
+*   **Owner decisions needed**: confirm the new meta-model kinds *Issue* and *Shock template*; confirm the election target of 22 %.
+*   **Next Step**: close the rest of M1 (negotiation module on world logic, explanations naming assumptions, open registries), then an observed playtest focused on plausibility; afterwards Milestone 2 (procedures, economy).
+
