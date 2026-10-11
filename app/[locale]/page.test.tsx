@@ -34,6 +34,7 @@ describe('Landing Page UI', () => {
             drawCard: vi.fn(),
             resolveDilemma: vi.fn(),
             playAction: vi.fn(),
+            introduceBill: vi.fn(),
             devSkipToDashboard: vi.fn(),
             setAssumption: vi.fn(),
             setGoals: vi.fn(),

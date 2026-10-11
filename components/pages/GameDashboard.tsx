@@ -28,21 +28,25 @@ import { ArrowRight } from 'lucide-react';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 import { pressReleaseActs } from '@/lib/modules/press-interpretation';
 import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
-import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { asSentence, formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { LegislationPanel } from '@/components/game/LegislationPanel';
 import { BudgetPanel } from '@/components/game/BudgetPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
 import { WorldPanel } from '@/components/game/WorldPanel';
+import { BillWorkshop } from '@/components/game/BillWorkshop';
+import { workshopBlockReason } from '@/lib/game-engine/bills';
+import { FilePen } from 'lucide-react';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const tDecks = useTranslations('ActionDecks');
   const format = useFormatter();
-  const { state, resetGame, drawCard, playAction, advanceRound, resolveDilemma, setAssumption } = useGameStore();
+  const { state, resetGame, drawCard, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption } = useGameStore();
   const handCards = state.hand || [];
   const [showPolls, setShowPolls] = useState(false);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
 
   // Adviser forecasts for the cards in hand: the world with and without each card.
   const world = state.world;
@@ -61,7 +65,7 @@ export const GameDashboard = () => {
     return Object.fromEntries(handCards.flatMap(card => card.execution.kind === 'immediate'
       ? [[card.id, previewActs(world, world.meta.player, card.execution.outcome.acts).map(preview => {
         const distribution = formatDistribution(preview.distribution);
-        return { short: formatPreview(preview, true), long: distribution ? `${formatPreview(preview)}. ${distribution}.` : formatPreview(preview), passes: preview.passes && !preview.risks.length };
+        return { short: formatPreview(preview, true), long: distribution ? `${asSentence(formatPreview(preview))} ${distribution}.` : formatPreview(preview), passes: preview.passes && !preview.risks.length };
       })]]
       : []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,6 +227,25 @@ export const GameDashboard = () => {
               <WorldPanel world={world} onAssumption={setAssumption} />
             </div>}
 
+            {/* Bill workshop: the player sets the instruments (maturity level 2) */}
+            {world?.procedures && (
+              <section className="glass-card rounded-xl p-5 flex flex-wrap items-center justify-between gap-4" aria-label="Gesetzeswerkstatt">
+                <div className="max-w-2xl">
+                  <h3 className="font-display text-lg font-semibold flex items-center gap-2"><FilePen className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzeswerkstatt</h3>
+                  <p className="text-sm text-muted-foreground mt-1">Eigene Gesetzentwürfe: Stellen Sie Steuersätze, Programme und Regeln selbst ein und sehen Sie vorher Verfahren, Kosten, Gewinner und Verlierer.</p>
+                </div>
+                {(() => {
+                  const unavailable = workshopBlockReason(state);
+                  return (
+                    <div className="flex flex-col items-end gap-1">
+                      <Button onClick={() => setWorkshopOpen(true)} disabled={!!unavailable} className="gap-2"><FilePen className="w-4 h-4" aria-hidden="true" />Gesetzentwurf schreiben</Button>
+                      {unavailable && <span className="text-xs text-muted-foreground max-w-xs text-right">{unavailable}</span>}
+                    </div>
+                  );
+                })()}
+              </section>
+            )}
+
             {/* Decks - Draw cards */}
             <section>
               <div className="flex items-center gap-2 mb-4">
@@ -310,6 +333,8 @@ export const GameDashboard = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      <BillWorkshop state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={introduceBill} />
 
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">

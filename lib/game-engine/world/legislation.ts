@@ -13,7 +13,7 @@ import type {
   Actor, ActorId, ActorVote, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageRecord, Vote, World, WorldChange,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
-import { fiscalImpact, type FiscalImpact } from './fiscal';
+import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
 import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 
@@ -89,6 +89,32 @@ export function crossedRedLine(world: World, actor: Actor, impact: ChangeImpact,
     if (line.direction === 'below' && delta < 0 && after < line.threshold) return line;
   }
   return null;
+}
+
+/**
+ * A tax increase beyond what the party accepts in a single bill (trait
+ * `taxIncreaseLimitPct`, percent of GDP of additional revenue at all levels):
+ * the fiscal side of a red line such as "no tax increases".
+ */
+export function taxLimitCrossed(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): string | null {
+  const limit = actor.traits.taxIncreaseLimitPct;
+  if (limit === undefined || !world.fiscal || !impact.parameters.length) return null;
+  // Revenue from higher taxes at all levels; better enforcement of existing law does not count.
+  const assumption = worldAssumptions(world);
+  const changed: Record<string, Record<string, number>> = {};
+  for (const change of impact.parameters) {
+    changed[change.institution] = { ...(changed[change.institution] ?? world.institutions[change.institution].parameters), [change.parameter]: change.to };
+  }
+  let revenue = 0;
+  for (const [id, after] of Object.entries(changed)) {
+    const institution = world.institutions[id];
+    for (const effect of institution.revenues ?? []) {
+      if (effect.enforcement) continue;
+      revenue += revenueAmount(institution, effect, after, assumption) - revenueAmount(institution, effect, institution.parameters, assumption);
+    }
+  }
+  if (revenue <= limit / 100 * get('macro.gdp') + 1e-9) return null;
+  return `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr)`;
 }
 
 /** The procedure a set of changes needs: the strictest among the institutions they change. */
@@ -276,15 +302,21 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
   const actor = world.actors[decider];
   const line = crossedRedLine(world, actor, impact, get);
   if (line) return { vote: 'no', weight: 1, reason: `Rote Linie: ${line.label}` };
+  const taxLine = taxLimitCrossed(world, actor, impact, get);
+  if (taxLine) return { vote: 'no', weight: 1, reason: taxLine };
   let policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
   const agreement = agreementOn(world, impact);
   let agreementNote = '';
   let commitment = 0;
-  if (agreement?.owningParty === author) {
+  const covered = !!agreement && Math.abs(impact.course[agreement.issue] ?? 0) <= MODEL.legislation.agreementBand[agreement.level] + 1e-9;
+  if (agreement?.owningParty === author && covered) {
     // The contract gives the author this field: losses weigh less and the partner is bound by what it signed.
     if (policy < 0) policy *= LEGITIMACY.author[agreement.level];
     commitment = MODEL.legislation.commitment[agreement.level];
     agreementNote = ' · im Koalitionsvertrag vereinbart';
+  } else if (agreement?.owningParty === author) {
+    // A bill far beyond what the field's reforms do is not what the partner signed.
+    agreementNote = ' · geht über den Koalitionsvertrag hinaus';
   } else if (agreement?.owningParty === decider && policy < 0) {
     policy *= LEGITIMACY.decider[agreement.level];
     agreementNote = ' · greift in ihr Vertragsfeld ein';
@@ -316,6 +348,8 @@ export function oppositionStance(world: World, party: Party, impact: ChangeImpac
   const actor = world.actors[party];
   const line = crossedRedLine(world, actor, impact, get);
   if (line) return { vote: 'no', weight: 0, reason: `Rote Linie: ${line.label}` };
+  const taxLine = taxLimitCrossed(world, actor, impact, get);
+  if (taxLine) return { vote: 'no', weight: 0, reason: taxLine };
   const policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
   const fiscal = fiscalJudgement(world, actor, impact, get);
   const score = policy + fiscal.score + landInterest + lobby.value - MODEL.legislation.oppositionReluctance;
@@ -594,6 +628,9 @@ export function previewActs(world: World, actor: ActorId, acts: { kind: string; 
   }
   return previews;
 }
+
+/** Ends a line with a full stop unless it already ends with one. */
+export const asSentence = (text: string): string => /[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
 
 /** One line for a preview; `short` for cards, the long form names the reason. */
 export function formatPreview(preview: ProcedurePreview, short = false): string {

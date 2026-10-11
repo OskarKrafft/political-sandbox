@@ -14,7 +14,7 @@ import {
   outletTone, partyView, perceivedStance, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
 import { changeImpact, decideStage, isCourtCase, newCourtCases } from './legislation';
-import { channelImpact, groupStake, householdIncomes, householdSegments } from './distribution';
+import { campaignStances, householdIncomes, householdSegments } from './distribution';
 import {
   calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
 } from './fiscal';
@@ -774,14 +774,11 @@ const lobbying: MechanicDefinition = {
     const proposals = (world.proposals ?? []).map(proposal => {
       if (!pending.includes(proposal)) return proposal;
       const impact = changeImpact(world, proposal.changes);
-      const channels = channelImpact(world, impact.parameters, id => ctx.assumption(id));
       const campaigns = [...(proposal.campaigns ?? [])];
       const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-      for (const group of groups) {
+      for (const { group: groupId, stance } of campaignStances(world, impact.parameters, id => ctx.assumption(id))) {
+        const group = world.actors[groupId];
         if (campaigns.some(campaign => campaign.actor === group.id)) continue;
-        const stake = groupStake(group, channels);
-        if (Math.abs(stake) < MODEL.lobby.threshold) continue;
-        const stance = stake > 0 ? 'for' : 'against';
         campaigns.push({ actor: group.id, stance, strength: group.weight, round });
         const id = `campaign:${proposal.id}:${group.id}`;
         ctx.appendLog({

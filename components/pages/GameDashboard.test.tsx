@@ -135,6 +135,20 @@ describe('GameDashboard Integration', () => {
         expect(setAssumption).toHaveBeenCalledWith('rent_control_supply', 'strong');
     });
 
+    it('opens the bill workshop and hands a draft to the engine', () => {
+        const introduceBill = vi.fn();
+        const state = governmentState(4);
+        mockUseGameStore.mockReturnValue({ state, resetGame: vi.fn(), drawCard, resolveDilemma: vi.fn(), playAction, introduceBill, advanceRound: vi.fn(), setAssumption: vi.fn() });
+        renderWithI18n(<GameDashboard />);
+        fireEvent.click(within(screen.getByRole('region', { name: 'Gesetzeswerkstatt' })).getByRole('button', { name: 'Gesetzentwurf schreiben' }));
+        const workshop = screen.getByRole('dialog', { name: 'Gesetzeswerkstatt' });
+        fireEvent.change(within(workshop).getByLabelText('Regel hinzufügen'), { target: { value: 'rail_investment' } });
+        fireEvent.click(within(workshop).getByRole('button', { name: 'Hinzufügen' }));
+        fireEvent.change(within(workshop).getByLabelText('Schieneninvestitionen: Zusätzliche Mittel'), { target: { value: '3' } });
+        fireEvent.click(within(workshop).getByRole('button', { name: 'Gesetzentwurf einbringen' }));
+        expect(introduceBill).toHaveBeenCalledWith({ title: '', changes: [{ institution: 'rail_investment', parameter: 'bnPerYear', value: 3 }] });
+    });
+
     it('renders hand cards', () => {
         renderWithI18n(<GameDashboard />);
         expect(screen.getByText(/Grundsatzrede auf dem Parteitag/i)).toBeDefined();

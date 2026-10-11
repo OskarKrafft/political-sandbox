@@ -69,6 +69,14 @@ const TAX_AVERSION: Partial<Record<Party, number>> = {
   CDU: 0.75, FDP: 1, AFD: 0.7, SPD: 0, GRUNE: 0, LINKE: 0, BSW: 0.2, SSW: 0.2,
 };
 
+/**
+ * Additional tax revenue (all levels, percent of GDP per year) beyond which a
+ * party rejects a single bill outright (authored from the 2025 manifestos: the
+ * Union, the FDP and the AfD promised no tax increases; small adjustments such
+ * as closing loopholes stay negotiable). Parties without an entry have no such limit.
+ */
+const TAX_INCREASE_LIMIT: Partial<Record<Party, number>> = { CDU: 0.2, FDP: 0.05, AFD: 0.2 };
+
 const FISCAL_DISCIPLINE: Partial<Record<Party, number>> = {
   CDU: 1, FDP: 1.3, AFD: 0.6, SPD: 0.4, GRUNE: 0.25, LINKE: 0, BSW: 0.3, SSW: 0.3,
 };
@@ -103,6 +111,7 @@ export function partyActors(): Actor[] {
       fiscalDiscipline: FISCAL_DISCIPLINE[id] ?? 0.5,
       /** How little the party values consolidation through higher taxes rather than cuts (0 = indifferent, 1 = only cuts count). */
       taxAversion: TAX_AVERSION[id] ?? 0.3,
+      ...(TAX_INCREASE_LIMIT[id] !== undefined ? { taxIncreaseLimitPct: TAX_INCREASE_LIMIT[id] } : {}),
     },
     reactions: PARTNER_REACTIONS,
     redLines: RED_LINES[id] ?? [],

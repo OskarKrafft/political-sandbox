@@ -9,6 +9,7 @@
 
 import type { Actor, Institution, World } from '@/lib/types/world';
 import { actorsOfKind } from './model';
+import { MODEL } from './constants';
 import { revenueAmount, type AssumptionReader, worldAssumptions } from './fiscal';
 
 const DEFAULT_HOUSEHOLDS_MILLION = 41.3;
@@ -128,3 +129,22 @@ export function channelImpact(world: World, parameters: { institution: string; p
 export function groupStake(group: Actor, impact: Record<string, number>): number {
   return Object.entries(group.interests ?? {}).reduce((sum, [channel, weight]) => sum + weight * (impact[channel] ?? 0), 0);
 }
+
+export interface CampaignStance {
+  group: string;
+  label: string;
+  stance: 'for' | 'against';
+  /** Weighted € per average household and month at stake for the group's clientele. */
+  stake: number;
+}
+
+/** The interest groups whose stake in a set of parameter changes is large enough to campaign, and on which side. */
+export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number }[], assumption: AssumptionReader = worldAssumptions(world)): CampaignStance[] {
+  if (!world.fiscal || !parameters.length) return [];
+  const channels = channelImpact(world, parameters, assumption);
+  return actorsOfKind(world, 'interest_group').flatMap(group => {
+    const stake = groupStake(group, channels);
+    return Math.abs(stake) >= MODEL.lobby.threshold ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake }] : [];
+  });
+}
+

@@ -207,7 +207,7 @@ const SPECS: Spec[] = [
     parameters: { strength: p('Vollzugsstärke', 'Index 0–1', 0.3, 0, 1) },
     positions: [{ issue: 'budget_taxes', parameter: 'strength', perUnit: 0.05 }],
     // Full enforcement strength (0 → 1) closes roughly 13 bn € of the tax gap (authored estimate).
-    revenues: [{ parameter: 'strength', bnPerUnit: 6, level: 'federal', channel: 'top_income' }, { parameter: 'strength', bnPerUnit: 7, level: 'laender', channel: 'top_income' }],
+    revenues: [{ parameter: 'strength', bnPerUnit: 6, level: 'federal', channel: 'top_income', enforcement: true }, { parameter: 'strength', bnPerUnit: 7, level: 'laender', channel: 'top_income', enforcement: true }],
   },
   {
     id: 'spending_restraint', label: 'Haushaltskonsolidierung', legalLevel: 'statute', issue: 'budget_taxes', lag: 3,

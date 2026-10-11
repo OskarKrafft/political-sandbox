@@ -208,9 +208,25 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(page.getByRole('dialog', { name: 'Press Office / Pressestelle' })).toBeVisible();
     await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
     expect(await savedGame(page)).toEqual(beforeModule);
-    await page.getByRole('button', { name: 'Nächste Runde' }).click();
+  });
+
+  await test.step('Draft a bill in the workshop: set an instrument, read the preview, introduce it', async () => {
+    await page.getByRole('button', { name: 'Gesetzentwurf schreiben' }).click();
+    const workshop = page.getByRole('dialog', { name: 'Gesetzeswerkstatt' });
+    await workshop.getByLabel('Regel hinzufügen').selectOption('rail_investment');
+    await workshop.getByRole('button', { name: 'Hinzufügen' }).click();
+    await workshop.getByLabel('Schieneninvestitionen: Zusätzliche Mittel').fill('3');
+    const preview = workshop.getByRole('region', { name: 'Vorschau des Entwurfs' });
+    await expect(preview).toContainText('Einspruchsgesetz');
+    await expect(preview).toContainText('Bund:');
+    await workshop.getByRole('button', { name: 'Gesetzentwurf einbringen' }).click();
+    await expect(workshop).toHaveCount(0);
+    // Like a card, the bill uses the month.
     await expect(page.getByRole('complementary')).toContainText('Mai 2025');
-    expect((await savedGame(page)).round.number).toBe(4);
+    const drafted = await savedGame(page);
+    expect(drafted.round.number).toBe(4);
+    expect(drafted.world!.proposals!.at(-1)).toMatchObject({ title: 'Gesetz zur Änderung: Schieneninvestitionen', author: 'SPD', procedure: 'federal_law' });
+    await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gesetz zur Änderung: Schieneninvestitionen');
   });
 
   await test.step('Reset and verify the old government stays cleared after reload', async () => {

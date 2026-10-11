@@ -165,4 +165,18 @@ describe('the legislative process (vision pillar 7)', () => {
     expect(passed.institutions.budget_law.parameters.enactedForYear).toBe(2026);
     expect(passed.variables['budget.provisional']).toBe(0);
   });
+
+  it('binds the partner only to moderate bills in the author\'s field, and lets it reject large tax increases outright', () => {
+    const world = base();
+    world.meta.agreement = { ...world.meta.agreement, klima_umwelt_infrastruktur: { level: 'medium', owningParty: 'SPD' } };
+    const small = changeImpact(world, [set('rail_investment', 'bnPerYear', 2)]);
+    const large = changeImpact(world, [set('rail_investment', 'bnPerYear', 20)]);
+    expect(Math.abs(large.course.infrastructure)).toBeGreaterThan(0.12);
+    expect(coalitionStance(world, 'CDU', 'SPD', small).reason).toContain('im Koalitionsvertrag vereinbart');
+    expect(coalitionStance(world, 'CDU', 'SPD', large).reason).toContain('geht über den Koalitionsvertrag hinaus');
+    // "No tax increases": a large one is a red line; better enforcement of existing law is not a tax increase.
+    expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('vat', 'ratePct', 25)]))).toMatchObject({ vote: 'no', reason: 'Rote Linie: keine Steuererhöhung dieser Größenordnung (78 Mrd. € pro Jahr)' });
+    expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('tax_enforcement', 'strength', 1)])).reason).not.toContain('Steuererhöhung');
+  });
 });
+

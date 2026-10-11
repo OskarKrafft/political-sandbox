@@ -81,6 +81,8 @@ export interface RevenueEffect {
   factors?: EffectFactor[];
   /** Households who bear the tax (a distribution channel). */
   channel?: string;
+  /** Revenue from enforcing existing law rather than from a higher tax (parties do not count it as a tax increase). */
+  enforcement?: boolean;
 }
 
 /**

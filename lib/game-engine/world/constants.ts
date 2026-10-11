@@ -99,6 +99,12 @@ export const MODEL = {
      * not record a direction, so this approximates "what we agreed on").
      */
     commitment: { high: 0.3, medium: 0.15, low: 0.05 },
+    /**
+     * How far a single bill may move the field's main issue and still count as
+     * covered by the agreement (the size of the reforms a priority unlocks).
+     * Beyond it the partner is not bound (authored; narrows gap G12).
+     */
+    agreementBand: { high: 0.2, medium: 0.12, low: 0.06 },
     /** Opposition parties are reluctant to hand the government a success. */
     oppositionReluctance: 0.05,
     /** Scores within ± this band mean abstention. */

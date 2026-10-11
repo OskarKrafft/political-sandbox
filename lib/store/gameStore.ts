@@ -16,6 +16,7 @@ import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/
 import { setAssumption } from '../game-engine/world/engine';
 import { formGovernment, withWorld } from '../game-engine/government';
 import { goalSuggestions, legacyGoals, setGoals, validateGoal, type GoalDraft } from '../game-engine/goals';
+import type { BillDraft } from '../game-engine/bills';
 
 export interface GameStore {
   state: GameState;
@@ -32,6 +33,8 @@ export interface GameStore {
   drawCard: (deck: ActionDeckId, cardId?: string) => void;
   resolveDilemma: (instanceId: string, choiceId: string) => void;
   playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
+  /** Introduces a bill drafted in the workshop; like a card it uses the month. */
+  introduceBill: (draft: BillDraft) => void;
   setAssumption: (id: string, option: string) => void;
   /** Stores the player's goals; invalid drafts are rejected as a whole. */
   setGoals: (goals: GoalDraft[]) => void;
@@ -150,6 +153,12 @@ export const useGameStore = create<GameStore>()(
         return {
           state: gameLoop.advanceRound(resolvedState),
         };
+      }),
+
+      introduceBill: (draft) => set((store) => {
+        const introduced = gameLoop.introduceBill(store.state, draft);
+        if (introduced === store.state) return {};
+        return { state: gameLoop.advanceRound(introduced) };
       }),
 
       setAssumption: (id, option) => set((store) => store.state.world ? ({
