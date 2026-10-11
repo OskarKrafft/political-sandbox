@@ -2,7 +2,8 @@
  * Behaviour that depends on the situation (owner's design rule, October 2026:
  * "every behavioural parameter is a disposition times the situation").
  *
- * A party's fiscal discipline, the tax increase it tolerates, how far a
+ * A party's fiscal discipline, the tax increase it tolerates, how firmly it
+ * holds a red line, how far a
  * coalition agreement binds, how strongly voters judge by their own wallet and
  * how much a government can push through at once are not constants: a
  * disposition (from manifestos, the agreement, a contested assumption) is
@@ -11,7 +12,7 @@
  * returned with a label, so that the game can show why a value is what it is.
  */
 
-import type { Actor, World, WorldChange } from '@/lib/types/world';
+import type { Actor, RedLine, World, WorldChange } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { clamp } from './math';
 import type { Getter } from './model';
@@ -79,6 +80,12 @@ export function fiscalDisciplineNow(world: World, actor: Actor, get: Getter): Si
   return combine(base, factors);
 }
 
+/** The gap under the debt brake (the stricter of this year and next), percent of GDP; 0 without one. */
+export function budgetGapShare(world: World, get: Getter): number {
+  if (!world.fiscal || !has(world, 'budget.plannedRoom')) return 0;
+  return Math.max(0, -Math.min(get('budget.room'), get('budget.plannedRoom'))) / get('macro.gdp') * 100;
+}
+
 /**
  * The tax increase a party still tolerates in one bill (percent of GDP): its
  * disposition, widened by a gap under the debt brake and in a crisis,
@@ -89,10 +96,8 @@ export function taxIncreaseLimitNow(world: World, actor: Actor, get: Getter): Si
   const base = actor.traits.taxIncreaseLimitPct;
   if (base === undefined) return null;
   const factors: Factor[] = [];
-  if (world.fiscal && has(world, 'budget.plannedRoom')) {
-    const gap = Math.max(0, -Math.min(get('budget.room'), get('budget.plannedRoom'))) / get('macro.gdp') * 100;
-    if (gap > 0.01) factors.push({ label: 'Lücke unter der Schuldenbremse', value: 1 + s.gapTolerance * gap });
-  }
+  const gap = budgetGapShare(world, get);
+  if (gap > 0.01) factors.push({ label: 'Lücke unter der Schuldenbremse', value: 1 + s.gapTolerance * gap });
   if (world.fiscal && recentCrisis(world, get)) factors.push({ label: 'Krise', value: s.crisisTaxTolerance });
   const closeness = electionCloseness(world);
   if (closeness > 0) factors.push({ label: 'Wahl naht', value: 1 - s.electionTaxTolerance * closeness });
@@ -112,6 +117,50 @@ export function agreementBandNow(world: World, level: 'high' | 'medium' | 'low',
   const closeness = electionCloseness(world);
   if (closeness > 0) factors.push({ label: 'Wahl naht', value: 1 - s.electionBand * closeness });
   return combine(MODEL.legislation.agreementBand[level], factors);
+}
+
+/** A red line on the budget: on the budget issue, or on a rule of that issue or with revenue. */
+export function fiscalRedLine(world: World, line: RedLine): boolean {
+  if (line.issue) return line.issue === 'budget_taxes';
+  const institution = line.institution ? world.institutions[line.institution] : undefined;
+  return !!institution && (institution.issue === 'budget_taxes' || !!institution.revenues?.length);
+}
+
+/**
+ * How firmly a party holds a red line now (1 = as firm as its promise):
+ * softer in a crisis and, for lines on the budget, under a gap in the debt
+ * brake; harder as the election comes closer. The coalition climate is not a
+ * factor here: it already makes the partner more willing in general, and
+ * counting it twice would let goodwill alone buy any line. `line` is null for
+ * the limit on tax increases, whose threshold already widens with the gap and
+ * the crisis. A crossed line rankles less if the party carried the law itself.
+ */
+export function redLineFirmness(world: World, line: RedLine | null, get: Getter, consented = false): Situational {
+  const s = MODEL.situation;
+  const factors: Factor[] = [];
+  if (consented) factors.push({ label: 'selbst mitgetragen', value: s.consentedResentment });
+  if (line && world.fiscal && recentCrisis(world, get)) factors.push({ label: 'Krise', value: s.crisisFirmness });
+  if (line && fiscalRedLine(world, line)) {
+    const gap = budgetGapShare(world, get);
+    if (gap > 0.01) factors.push({ label: 'Lücke unter der Schuldenbremse', value: 1 / (1 + s.gapFirmness * gap) });
+  }
+  const closeness = electionCloseness(world);
+  if (closeness > 0) factors.push({ label: 'Wahl naht', value: 1 + s.electionFirmness * closeness });
+  return combine(1, factors);
+}
+
+/**
+ * Whether the party itself carried the law that put a rule beyond its red
+ * line (it authored it or consented in the coalition committee). Lines on an
+ * issue's course have no single law to attribute and count as not consented.
+ */
+export function consentedCrossing(world: World, party: string, line: RedLine): boolean {
+  if (!line.institution || !line.parameter) return false;
+  const law = [...(world.proposals ?? [])].reverse().find(proposal => proposal.status === 'enacted'
+    && proposal.changes.some(change => 'institution' in change && change.institution === line.institution && 'parameter' in change && change.parameter === line.parameter));
+  if (!law) return false;
+  return law.author === party || (law.agreedBy ?? []).includes(party)
+    || law.record.some(record => record.kind === 'coalition' && record.votes?.byActor[party]?.vote === 'yes');
 }
 
 /** Average net household income of the household segments, weighted by population. */

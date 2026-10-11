@@ -16,7 +16,7 @@ import { MODEL } from './constants';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
 import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
-import { agreementBandNow, fiscalDisciplineNow, formatFactors, recentCrisis, taxIncreaseLimitNow } from './situation';
+import { agreementBandNow, fiscalDisciplineNow, formatFactors, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
 const direct = (world: World): Getter => id => {
@@ -82,22 +82,28 @@ export function policyGain(world: World, actor: Actor, impact: ChangeImpact, get
 
 /** A red line the change would cross (moving towards it and ending beyond it). */
 export function crossedRedLine(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): RedLine | null {
+  return crossedRedLines(world, actor, impact, get)[0] ?? null;
+}
+
+/** Every red line the change would cross. */
+export function crossedRedLines(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): RedLine[] {
+  const crossed: RedLine[] = [];
   for (const line of actor.redLines ?? []) {
     if (line.institution && line.parameter) {
       const change = [...impact.parameters].reverse().find(entry => entry.institution === line.institution && entry.parameter === line.parameter);
       if (!change || Math.abs(change.to - change.from) < 1e-9) continue;
       const towards = line.direction === 'above' ? change.to > change.from : change.to < change.from;
-      if (towards && beyondRedLine(line, change.to)) return line;
+      if (towards && beyondRedLine(line, change.to)) crossed.push(line);
       continue;
     }
     if (!line.issue) continue;
     const delta = impact.course[line.issue] ?? 0;
     if (Math.abs(delta) < 1e-9) continue;
     const after = get(`policy.${line.issue}`) + delta;
-    if (line.direction === 'above' && delta > 0 && after > line.threshold) return line;
-    if (line.direction === 'below' && delta < 0 && after < line.threshold) return line;
+    if (line.direction === 'above' && delta > 0 && after > line.threshold) crossed.push(line);
+    if (line.direction === 'below' && delta < 0 && after < line.threshold) crossed.push(line);
   }
-  return null;
+  return crossed;
 }
 
 /**
@@ -106,6 +112,11 @@ export function crossedRedLine(world: World, actor: Actor, impact: ChangeImpact,
  * the fiscal side of a red line such as "no tax increases".
  */
 export function taxLimitCrossed(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): string | null {
+  return taxLimitExcess(world, actor, impact, get)?.reason ?? null;
+}
+
+/** The tax increase beyond the party's tolerance: the reason and how far beyond (revenue ÷ tolerated). */
+export function taxLimitExcess(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): { reason: string; overshoot: number } | null {
   if (!world.fiscal || !impact.parameters.length) return null;
   const limit = taxIncreaseLimitNow(world, actor, get);
   if (!limit) return null;
@@ -127,8 +138,51 @@ export function taxLimitCrossed(world: World, actor: Actor, impact: ChangeImpact
   if (revenue <= tolerated + 1e-9) return null;
   // The situation that set the tolerance is part of the reason (owner's rule: transparent where it shapes play).
   const situation = limit.factors.length ? ` – ${formatFactors(limit.factors)}` : '';
-  return `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr, toleriert ${fmtBn(tolerated)}${situation})`;
+  return {
+    reason: `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr, toleriert ${fmtBn(tolerated)}${situation})`,
+    overshoot: tolerated > 0 ? revenue / tolerated : Infinity,
+  };
 }
+
+/** A red line a bill crosses, with what crossing it costs the party now. */
+export interface LineCrossing {
+  label: string;
+  /** "Rote Linie: …" with the firmness if the situation moved it. */
+  reason: string;
+  firmness: Situational;
+  /** Decision units: the red line's cost × firmness (× overshoot for the tax limit). */
+  cost: number;
+}
+
+const firmnessNote = (firmness: Situational) =>
+  firmness.factors.length ? ` · Festigkeit ${firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} (${formatFactors(firmness.factors)})` : '';
+
+/**
+ * The red lines a bill crosses (on issues, on rules and the limit on tax
+ * increases) and what crossing each costs the party now. Red lines are firm,
+ * not absolute: the situation moves their firmness (situation.ts), and a bill
+ * passes a line only if what the party gains outweighs it.
+ */
+export function lineCrossings(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): LineCrossing[] {
+  const cost = MODEL.situation.redLineCost;
+  const crossings: LineCrossing[] = crossedRedLines(world, actor, impact, get).map(line => {
+    const firmness = redLineFirmness(world, line, get);
+    return { label: line.label, reason: `Rote Linie: ${line.label}${firmnessNote(firmness)}`, firmness, cost: cost * firmness.value };
+  });
+  const tax = taxLimitExcess(world, actor, impact, get);
+  if (tax) {
+    const firmness = redLineFirmness(world, null, get);
+    crossings.push({
+      label: 'keine größeren Steuererhöhungen', reason: `${tax.reason}${firmnessNote(firmness)}`, firmness,
+      cost: cost * firmness.value * Math.min(MODEL.situation.taxOvershootCap, tax.overshoot),
+    });
+  }
+  return crossings;
+}
+
+/** "trägt die rote Linie „…“ dennoch mit (Festigkeit 0,4 …)" for a party that accepts crossing it. */
+const acceptedLines = (crossings: LineCrossing[]) =>
+  crossings.length ? `überschreitet ${crossings.length === 1 ? 'ihre rote Linie' : 'ihre roten Linien'} ${crossings.map(entry => `„${entry.label}“`).join(', ')}, trägt es aber mit${crossings.map(entry => firmnessNote(entry.firmness)).find(Boolean) ?? ''}` : '';
 
 /** The procedure a set of changes needs: the strictest among the institutions they change. */
 export function procedureFor(world: World, changes: WorldChange[]): Procedure | null {
@@ -324,12 +378,9 @@ export function coalitionClimate(world: World, decider: ActorId, author: ActorId
 /** A governing party judging another governing party's proposal in the coalition committee. */
 export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY): ActorVote {
   const actor = world.actors[decider];
-  const line = crossedRedLine(world, actor, impact, get);
-  if (line) return { vote: 'no', weight: 1, reason: `Rote Linie: ${line.label}` };
-  const taxLine = taxLimitCrossed(world, actor, impact, get);
-  if (taxLine) return { vote: 'no', weight: 1, reason: taxLine };
   let policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
   const climate = coalitionClimate(world, decider, author, get);
+  const lines = lineCrossings(world, actor, impact, get);
   const goodwill = MODEL.legislation.goodwillWeight * climate.goodwill;
   const reciprocity = MODEL.legislation.memoryWeight * climate.remembered;
   const agreement = agreementOn(world, impact);
@@ -354,8 +405,11 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
   const fiscal = fiscalJudgement(world, actor, impact, get);
   // The agreement does not cover loosening the debt brake: the coalition committed to it (authored reading of the 2025 agreement).
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
-  const score = MODEL.legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score + lobby.value;
+  const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
+  const score = MODEL.legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
+  if (lines.length && score < 0) return { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') };
   const parts = [
+    acceptedLines(lines),
     policy >= 0 ? 'inhaltlich vertretbar' : 'gegen ihre Linie',
     fiscal.reason,
     lobby.reason,
@@ -368,13 +422,16 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
 /** A party outside the government judging a proposal on its merits, with some reluctance to help the government. */
 export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY): ActorVote {
   const actor = world.actors[party];
-  const line = crossedRedLine(world, actor, impact, get);
-  if (line) return { vote: 'no', weight: 0, reason: `Rote Linie: ${line.label}` };
-  const taxLine = taxLimitCrossed(world, actor, impact, get);
-  if (taxLine) return { vote: 'no', weight: 0, reason: taxLine };
+  const lines = lineCrossings(world, actor, impact, get);
   const policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
   const fiscal = fiscalJudgement(world, actor, impact, get);
-  const score = policy + fiscal.score + landInterest + lobby.value - MODEL.legislation.oppositionReluctance;
+  const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
+  const score = policy + fiscal.score + landInterest + lobby.value - MODEL.legislation.oppositionReluctance - lineCost;
+  if (lines.length) {
+    return score > 0
+      ? { vote: 'yes', weight: 0, reason: acceptedLines(lines) }
+      : { vote: 'no', weight: 0, reason: lines.map(entry => entry.reason).join('; ') };
+  }
   if (lobby.reason && Math.abs(lobby.value) > Math.max(Math.abs(policy), Math.abs(fiscal.score), Math.abs(landInterest)) && Math.abs(score) > MODEL.legislation.abstainBand) {
     return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: lobby.reason };
   }

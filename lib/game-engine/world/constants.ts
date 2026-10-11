@@ -223,6 +223,22 @@ export const MODEL = {
     },
     sizeCost: 100,
     sizeCostCap: 30,
+    /**
+     * Red lines are firm, not absolute (owner, October 2026: "parties are more
+     * flexible than one thinks"). Crossing one costs this many decision units
+     * times its firmness; a crisis and a budget gap (for fiscal lines) soften
+     * it, the coming election hardens it.
+     */
+    redLineCost: 1,
+    crisisFirmness: 0.6,
+    /** Firmness of a fiscal line divided by (1 + this × gap in percent of GDP). */
+    gapFirmness: 0.5,
+    /** Additional firmness in the election month. */
+    electionFirmness: 0.5,
+    /** A tax increase far beyond the tolerated one costs up to this multiple of a red line. */
+    taxOvershootCap: 2,
+    /** A crossed line rankles less if the party carried the law itself (it owns the decision; the cost falls on its standing with its voters). */
+    consentedResentment: 0.5,
   },
 
   /**

@@ -3,8 +3,7 @@
 import type { World } from '@/lib/types/world';
 import { issuePressure } from '@/lib/game-engine/Campaign';
 import { cn } from '@/lib/utils';
-import { beyondRedLine, redLineValue } from '@/lib/game-engine/world/model';
-import { situationReport } from '@/lib/game-engine/situation-report';
+import { redLineStatus, situationReport } from '@/lib/game-engine/situation-report';
 import { formatFactors } from '@/lib/game-engine/world/situation';
 
 const pct = (value: number) => `${Math.round(value * 100)}`;
@@ -42,10 +41,11 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
       {partner && <div>
         <h3 className="text-sm font-semibold mb-2">{partner.displayName}</h3>
         <p className="text-sm">Zufriedenheit {Math.round(v[`satisfaction.${partner.id}`])} · Vertrauen {Math.round(v[`trust.${partner.id}`])} · verlässt die Koalition unter Stabilität {partner.traits.exitThreshold}</p>
-        <ul className="mt-2 space-y-1 text-xs">{(partner.redLines ?? []).map(line => {
-          const crossed = beyondRedLine(line, redLineValue(world, line));
-          return <li key={line.label} className={crossed ? 'text-destructive' : 'text-muted-foreground'}>{crossed ? 'Überschritten: ' : 'Rote Linie: '}{line.label}</li>;
-        })}</ul>
+        <ul className="mt-2 space-y-1 text-xs">{redLineStatus(world, partner.id).map(line => (
+          <li key={line.label} className={line.crossed ? 'text-destructive' : 'text-muted-foreground'} title={formatFactors(line.firmness.factors)}>
+            {line.crossed ? 'Überschritten: ' : 'Rote Linie: '}{line.label} · Festigkeit {line.firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}
+          </li>
+        ))}</ul>
       </div>}
 
       <div>

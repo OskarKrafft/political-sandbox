@@ -9,13 +9,13 @@
  * when actors judge bills and voters judge the government.
  */
 
-import type { World } from '../types/world';
+import type { RedLine, World } from '../types/world';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
 import { capacity } from './bills';
 import { directGetter, assumptionValue } from './world/fiscal';
 import { coalitionClimate } from './world/legislation';
-import { partyIds } from './world/model';
-import { agreementBandNow, fiscalDisciplineNow, pocketbookWeight, taxIncreaseLimitNow, type Factor } from './world/situation';
+import { beyondRedLine, partyIds, redLineValue } from './world/model';
+import { agreementBandNow, consentedCrossing, fiscalDisciplineNow, pocketbookWeight, redLineFirmness, taxIncreaseLimitNow, type Factor, type Situational } from './world/situation';
 
 export interface SituationRow {
   subject: string;
@@ -27,7 +27,7 @@ export interface SituationRow {
 }
 
 export interface SituationSection {
-  id: 'capacity' | 'discipline' | 'tax_limit' | 'agreement' | 'pocketbook';
+  id: 'capacity' | 'discipline' | 'tax_limit' | 'red_lines' | 'agreement' | 'pocketbook';
   title: string;
   explanation: string;
   rows: SituationRow[];
@@ -36,6 +36,33 @@ export interface SituationSection {
 const num = (value: number, digits = 2) => value.toLocaleString('de-DE', { maximumFractionDigits: digits });
 const bn = (value: number) => `${num(value, 1)} Mrd. €`;
 const LEVEL = { high: 'hohe Priorität', medium: 'mittlere Priorität', low: 'niedrige Priorität' } as const;
+
+export interface RedLineStatus {
+  label: string;
+  /** Beyond the line now. */
+  crossed: boolean;
+  /**
+   * For a line not crossed: how firmly the party holds it against a bill.
+   * For a crossed line: how much it rankles (softer if the party carried the
+   * law itself).
+   */
+  firmness: Situational;
+}
+
+/** A party's red lines (and its limit on tax increases) with their firmness now. */
+export function redLineStatus(world: World, party: string): RedLineStatus[] {
+  const get = directGetter(world);
+  const actor = world.actors[party];
+  if (!actor) return [];
+  const status = (actor.redLines ?? []).map((line: RedLine) => {
+    const crossed = beyondRedLine(line, redLineValue(world, line));
+    return { label: line.label, crossed, firmness: redLineFirmness(world, line, get, crossed && consentedCrossing(world, party, line)) };
+  });
+  if (actor.traits.taxIncreaseLimitPct !== undefined && world.fiscal) {
+    status.push({ label: 'Keine größeren Steuererhöhungen', crossed: false, firmness: redLineFirmness(world, null, get) });
+  }
+  return status;
+}
 
 export function situationReport(world: World): SituationSection[] {
   const get = directGetter(world);
@@ -78,6 +105,16 @@ export function situationReport(world: World): SituationSection[] {
       })),
     });
   }
+
+  const lines = parties.filter(id => id !== world.meta.player).flatMap(id => redLineStatus(world, id).map(line => ({ id, line })));
+  if (lines.length) sections.push({
+    id: 'red_lines', title: 'Festigkeit roter Linien',
+    explanation: 'Rote Linien sind fest, aber nicht absolut: Eine Partei überschreitet eine nur, wenn das, was sie gewinnt, schwerer wiegt (Festigkeit 1 = so fest wie versprochen). Weicher in der Krise und bei einer Lücke unter der Schuldenbremse (Haushaltslinien), härter vor der Wahl; ein gutes Koalitionsklima macht die Union ohnehin williger. Eine überschrittene Linie schmerzt weniger, wenn die Partei das Gesetz selbst mitgetragen hat.',
+    rows: lines.map(({ id, line }) => ({
+      subject: `${name(id)}: ${line.label}${line.crossed ? ' (überschritten)' : ''}`,
+      base: num(line.firmness.base), now: num(line.firmness.value), factors: line.firmness.factors,
+    })),
+  });
 
   const partner = world.meta.partner;
   const priorities = Object.entries(world.meta.agreement ?? {}).flatMap(([cluster, priority]) => priority ? [{ cluster, priority }] : []);

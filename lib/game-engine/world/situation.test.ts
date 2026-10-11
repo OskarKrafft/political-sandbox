@@ -2,13 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import type { World, WorldChange } from '@/lib/types/world';
 import { governmentState } from '../test-helpers';
-import { situationReport } from '../situation-report';
+import { redLineStatus, situationReport } from '../situation-report';
 import { stepWorld } from './engine';
 import { directGetter } from './fiscal';
-import { changeImpact, coalitionStance, taxLimitCrossed } from './legislation';
+import { applyActs } from './engine';
+import { changeImpact, coalitionStance, oppositionStance, taxLimitCrossed } from './legislation';
 import {
-  agendaCapacity, agreementBandNow, billCost, electionCloseness, fiscalDisciplineNow, formatFactors,
-  monthsToElection, pocketbookWeight, recentCrisis, taxIncreaseLimitNow,
+  agendaCapacity, agreementBandNow, billCost, consentedCrossing, electionCloseness, fiscalDisciplineNow, fiscalRedLine, formatFactors,
+  monthsToElection, pocketbookWeight, recentCrisis, redLineFirmness, taxIncreaseLimitNow,
 } from './situation';
 
 const base = (round = 2): World => governmentState(round, 4).world!;
@@ -17,6 +18,13 @@ const withVariables = (world: World, variables: Record<string, number>): World =
 const electionIn = (world: World, months: number): World => ({ ...world, meta: { ...world.meta, electionRound: world.meta.round + months } });
 const crisis = (world: World): World => ({ ...world, log: [...world.log, { kind: 'shock', round: world.meta.round, magnitude: 0.3 } as World['log'][number]] });
 const labels = (factors: { label: string }[]) => factors.map(factor => factor.label);
+const gap = (world: World, bn: number): World => withVariables(world, { 'budget.room': -bn, 'budget.plannedRoom': -bn });
+/** No gap under the debt brake, so that only the factor under test moves a fiscal line. */
+const balanced = (world: World): World => withVariables(world, { 'budget.room': 10, 'budget.plannedRoom': 10 });
+const warm = (world: World): World => ({
+  ...withVariables(world, { 'satisfaction.CDU': 80 }),
+  actors: { ...world.actors, CDU: { ...world.actors.CDU, memory: [...world.actors.CDU.memory, { from: 'SPD', kind: 'concession', size: 2, round: world.meta.round } as World['actors'][string]['memory'][number]] } },
+});
 
 describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   it('knows how close the election is: nothing a year before, everything in its month', () => {
@@ -120,7 +128,7 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   it('shows every situational value with its disposition and factors (transparent where it shapes play)', () => {
     const world = crisis(electionIn(base(), 3));
     const report = situationReport(world);
-    expect(report.map(section => section.id)).toEqual(['capacity', 'discipline', 'tax_limit', 'agreement', 'pocketbook']);
+    expect(report.map(section => section.id)).toEqual(['capacity', 'discipline', 'tax_limit', 'red_lines', 'agreement', 'pocketbook']);
     const discipline = report.find(section => section.id === 'discipline')!;
     expect(discipline.rows.find(row => row.subject === 'SPD')).toMatchObject({ base: '0,4' });
     expect(labels(discipline.rows.find(row => row.subject === 'SPD')!.factors)).toEqual(expect.arrayContaining(['führt das Finanzministerium', 'Krise', 'Wahl naht']));
@@ -129,7 +137,8 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     expect(tax.rows[0].base).toMatch(/^0,2 % des BIP \([\d,]+ Mrd\. €\)$/);
     expect(report.find(section => section.id === 'agreement')!.rows[0].subject).toMatch(/\((hohe|mittlere|niedrige) Priorität, (SPD|CDU\/CSU)\)$/);
     expect(report.find(section => section.id === 'pocketbook')!.rows).toHaveLength(8);
-    expect(situationReport({ ...world, fiscal: undefined, assumptions: {}, procedures: undefined, meta: { ...world.meta, partner: null } } as World)).toEqual([]);
+    // Without fiscal core, procedures, partner and assumptions only the red lines remain.
+    expect(situationReport({ ...world, fiscal: undefined, assumptions: {}, procedures: undefined, meta: { ...world.meta, partner: null } } as World).map(section => section.id)).toEqual(['red_lines']);
   });
 
   it('turns the same tax increase from tolerated to a red line as the election comes closer, month by month', () => {
@@ -158,5 +167,65 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     let again = electionIn(base(), 14);
     for (let month = 0; month < 14; month++) again = stepWorld(again);
     expect(again.variables).toEqual(world.variables);
+  });
+
+  it('makes red lines firm, not absolute: crises and budget gaps soften them, the election hardens them', () => {
+    const world = balanced(base(4));
+    const get = directGetter(world);
+    const [, migration] = world.actors.CDU.redLines!;
+    const wealth = world.actors.CDU.redLines!.find(line => line.institution === 'wealth_tax')!;
+    expect(fiscalRedLine(world, wealth)).toBe(true);
+    expect(fiscalRedLine(world, migration)).toBe(false);
+    expect(redLineFirmness(world, migration, get)).toEqual({ base: 1, value: 1, factors: [] });
+    // A crisis softens every line, a budget gap only those on the budget; the tax limit's own threshold already moves with both.
+    const pressed = gap(crisis(world), 60);
+    const g = directGetter(pressed);
+    expect(labels(redLineFirmness(pressed, migration, g).factors)).toEqual(['Krise']);
+    expect(labels(redLineFirmness(pressed, wealth, g).factors)).toEqual(['Krise', 'Lücke unter der Schuldenbremse']);
+    expect(redLineFirmness(pressed, null, g).factors).toEqual([]);
+    // The election hardens a line by up to half; a law the party carried itself rankles half as much.
+    expect(redLineFirmness(electionIn(world, 0), migration, get).value).toBeCloseTo(1.5);
+    expect(redLineFirmness(world, wealth, get, true).factors).toEqual([{ label: 'selbst mitgetragen', value: 0.5 }]);
+  });
+
+  it('lets the Union swallow a wealth tax only when crisis, gap and a good coalition climate together outweigh its promise', () => {
+    const world = base(4);
+    const tax = [set('wealth_tax', 'ratePct', 0.5)];
+    const judge = (w: World) => coalitionStance(w, 'CDU', 'SPD', changeImpact(w, tax), directGetter(w));
+    expect(judge(world)).toMatchObject({ vote: 'no', reason: expect.stringMatching(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer/) });
+    // Crisis and gap soften the line, but without a good climate the Union still says no.
+    expect(judge(gap(crisis(world), 60))).toMatchObject({ vote: 'no', reason: expect.stringMatching(/Festigkeit 0,\d+ \(Krise ×0,6 · Lücke unter der Schuldenbremse ×0,6\)$/) });
+    // Goodwill and concessions alone do not buy the line either …
+    expect(judge(warm(balanced(world))).vote).toBe('no');
+    // … all together do.
+    const accepted = judge(warm(gap(crisis(world), 60)));
+    expect(accepted.vote).toBe('yes');
+    expect(accepted.reason).toMatch(/^überschreitet ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“, trägt es aber mit · Festigkeit 0,\d+ \(Krise ×0,6 · Lücke unter der Schuldenbremse ×0,6\), gegen ihre Linie, gutes Koalitionsklima, frühere Zugeständnisse/);
+    // On the eve of the election the line is half again as firm; without the crisis the deal is off.
+    expect(judge(electionIn(warm(gap(crisis(world), 60)), 0)).reason).toContain('Wahl naht ×1,5');
+    expect(judge(electionIn(warm(gap(world, 60)), 0))).toMatchObject({ vote: 'no', reason: expect.stringContaining('Wahl naht ×1,5') });
+    // The opposition weighs its lines the same way, without a coalition climate.
+    expect(oppositionStance(balanced(world), 'AFD', changeImpact(world, tax))).toMatchObject({ vote: 'no', reason: 'Rote Linie: Keine Vermögensteuer' });
+  });
+
+  it('remembers who carried the law that crossed a line, and shows every line with its firmness', () => {
+    const world = base(4);
+    expect(consentedCrossing(world, 'CDU', world.actors.CDU.redLines!.find(line => line.institution === 'wealth_tax')!)).toBe(false);
+    const enacted = applyActs(world, 'SPD', [{ kind: 'propose', title: 'Vermögensteuer', changes: [set('wealth_tax', 'ratePct', 0.5)] }], { id: 'x', title: 'x' }).world;
+    const law = enacted.proposals!.at(-1)!;
+    const carried: World = {
+      ...balanced(enacted),
+      institutions: { ...enacted.institutions, wealth_tax: { ...enacted.institutions.wealth_tax, parameters: { ...enacted.institutions.wealth_tax.parameters, ratePct: 0.5 } } },
+      proposals: [{ ...law, status: 'enacted', record: [{ stage: 0, kind: 'coalition', round: 4, passed: true, note: '', votes: { byActor: { CDU: { vote: 'yes', weight: 1, reason: '' } }, yes: 1, no: 0, abstain: 0, required: 1, total: 1 } }] }],
+    };
+    const wealth = carried.actors.CDU.redLines!.find(line => line.institution === 'wealth_tax')!;
+    expect(consentedCrossing(carried, 'CDU', wealth)).toBe(true);
+    expect(consentedCrossing(carried, 'FDP', wealth)).toBe(false);
+    const status = redLineStatus(carried, 'CDU');
+    expect(status.find(line => line.label === wealth.label)).toMatchObject({ crossed: true, firmness: { value: 0.5, factors: [{ label: 'selbst mitgetragen', value: 0.5 }] } });
+    expect(status.at(-1)).toMatchObject({ label: 'Keine größeren Steuererhöhungen', crossed: false });
+    const rows = situationReport(carried).find(section => section.id === 'red_lines')!.rows;
+    expect(rows.map(row => row.subject)).toEqual(expect.arrayContaining(['CDU/CSU: Keine Wiedereinführung der Vermögensteuer (überschritten)', 'AfD: Keine Vermögensteuer (überschritten)', 'FDP: Keine größeren Steuererhöhungen']));
+    expect(rows.some(row => row.subject.startsWith('SPD'))).toBe(false);
   });
 });

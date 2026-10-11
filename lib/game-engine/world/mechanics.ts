@@ -19,6 +19,7 @@ import {
   calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
 } from './fiscal';
 import { announced, credibilityLevel, formatRate, independenceThreat, mandateInForce, nextCredibility, nextExpectations, policyRateDecision } from './monetary';
+import { consentedCrossing, redLineFirmness } from './situation';
 
 const DRIVER_FLOOR = 0.005;
 const MAX_DRIVERS = 8;
@@ -657,7 +658,7 @@ const LEGITIMACY = {
 
 const coalition: MechanicDefinition = {
   id: 'coalition', label: 'Koalitionspartner und Stabilität', phase: 100,
-  reads: ['policy.*', 'stance.*', 'poll.*', 'members.*', 'reference.*', 'calibration.*'],
+  reads: ['policy.*', 'stance.*', 'poll.*', 'members.*', 'reference.*', 'calibration.*', 'macro.*', 'budget.*'],
   writes: ['satisfaction.*', 'trust.*', 'coalition.stability'],
   assumptions: ['opinion_inertia'], capabilities: ['trace', 'termCache', 'meta', 'log'],
   run(ctx) {
@@ -686,8 +687,9 @@ const coalition: MechanicDefinition = {
       groups[`pol:${issue}`] = MODEL.partnerPolicyWeight * gain;
       contrast += weight * Math.abs(ctx.get(`stance.${player}.${issue}`) - ideal);
     }
+    // A crossed line rankles as firmly as the party holds it now (softer after a crisis or under a budget gap).
     const crossed = (actor.redLines ?? []).filter(line => beyondRedLine(line, redLineValue(world, line, id => ctx.get(id))));
-    groups.redlines = -(actor.traits.redLinePenalty ?? 1) * crossed.length;
+    groups.redlines = -(actor.traits.redLinePenalty ?? 1) * crossed.reduce((sum, line) => sum + redLineFirmness(world, line, id => ctx.get(id), consentedCrossing(world, partner, line)).value, 0);
     let memory = 0;
     for (const entry of actor.memory) {
       if (entry.from !== player) continue;

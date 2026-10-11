@@ -16,7 +16,8 @@ describe('the situation panel', () => {
     expect(screen.getByRole('region', { name: 'Gestaltungskraft' })).toHaveTextContent(/Ihre Regierung100 → \d+ \(frei \d+\)\d+ % der Ministerien ×1,13/);
     expect(screen.getByRole('region', { name: 'Reichweite des Koalitionsvertrags' })).toHaveTextContent(/Priorität, (SPD|CDU\/CSU)\)±\d+/);
     expect(within(screen.getByRole('region', { name: 'Gewicht des eigenen Geldbeutels' })).getAllByRole('listitem')).toHaveLength(8);
+    expect(screen.getByRole('region', { name: 'Festigkeit roter Linien' })).toHaveTextContent(/CDU\/CSU: Keine Wiedereinführung der Vermögensteuer1 → 0,\d+Lücke unter der Schuldenbremse ×0,\d+/);
     // The red lines of the partner include rule-based ones.
-    expect(screen.getByText('Rote Linie: Keine Wiedereinführung der Vermögensteuer')).toBeInTheDocument();
+    expect(screen.getByText(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer · Festigkeit [\d,]+$/)).toBeInTheDocument();
   });
 });
