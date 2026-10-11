@@ -109,6 +109,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Context Handoff
 
 *   **Branch**: `feature/m2-money-europe` (based on `feature/m2-distribution-court`).
-*   **Owner decisions needed**: the kinds and the issue listed in the changelog; member state positions and the monetary parameters.
+*   **Owner decisions**: the kinds, the `money` issue, member state positions and the monetary parameters were confirmed on Oct 11, 2026. The owner asked to push the feature branches; this environment has no GitHub credentials, so the owner pushes from the Mac.
 *   **Next Step**: Länder budgets; EU legislation beyond treaty change (Commission, Council by qualified majority, Parliament); instruments set directly in a bill as the bridge to the Game Master (M3); an observed playtest.
 

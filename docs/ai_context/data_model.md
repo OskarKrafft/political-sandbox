@@ -73,7 +73,7 @@ Anyone who decides: parties, wings and factions, politicians, media outlets, int
 - Interest groups are actors of kind `interest_group` with `weight` (organisational strength), `interests` (how much each distribution channel matters to them, positive or negative) and `affinity` (how close they are to each party). The 2025 scenario has business associations, unions, social welfare associations, tenants' and owners' associations.
 - The Federal Constitutional Court is an actor of kind `court` (`bverfg`); it decides the `court` stage of review procedures (2.4).
 
-*Implemented (M2, fourth slice; kinds awaiting the owner's confirmation):*
+*Implemented (M2, fourth slice; kinds confirmed by the owner, October 11, 2026):*
 - The European Central Bank is an actor of kind `central_bank` (`ecb`). It has no free will in the model yet: its reaction function is the `monetary_policy` mechanic, whose weights come from the `ecb_mandate` institution (independence, weight of growth and employment). It speaks up when a bill threatens its independence.
 - The 26 other EU member states are actors of kind `member_state`, with `weight` = population (millions), preferences on EU-level issues (today `money`) and traits `euro` (member of the euro area), `treatyAversion` (the policy gain a treaty change must bring before a government agrees) and `ratificationRisk` (the extra hurdle at home: a parliament or a referendum).
 
