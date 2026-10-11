@@ -9,6 +9,13 @@
  * Everything shown before introducing it — procedure and today's verdict,
  * constitutional risk, cost, winners and losers, interest groups, the adviser
  * forecast — is computed by the world, never authored.
+ *
+ * What the player can push at once is limited by the government's capacity
+ * (Gestaltungskraft, situation.ts): every bill of the player's party still in
+ * its procedure binds part of it; when bills are decided, it is free again.
+ * The annual budget law stays with the summer budget situation; a
+ * supplementary budget with an emergency (Nachtragshaushalt) can be drafted
+ * for the current year.
  */
 
 import type { ActorAct, Institution, ParameterDefinition, World, WorldChange } from '../types/world';
@@ -18,9 +25,19 @@ import { changeImpact, previewActs, procedureFor, type ProcedurePreview } from '
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
 import { campaignStances, type CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
+import { calendarYear } from './world/fiscal';
+import { agendaCapacity, billCost, type Capacity } from './world/situation';
 
-/** Rules the annual budget situation governs; they are not drafted by hand. */
-const BUDGET_CYCLE = new Set(['budget_law', 'emergency_borrowing']);
+/** The annual budget law belongs to the summer budget situation; it is not drafted by hand. */
+const BUDGET_CYCLE = new Set(['budget_law']);
+/** Parameters the workshop sets itself: an emergency credit is always for the current budget year. */
+const AUTOMATIC: Record<string, Record<string, (world: World) => number>> = {
+  emergency_borrowing: { validForYear: world => calendarYear(world) },
+};
+
+/** The parameters of a rule the player sets by hand. */
+export const draftableParameters = (institution: Institution): string[] =>
+  Object.keys(institution.parameterDefinitions).filter(parameter => !AUTOMATIC[institution.id]?.[parameter]);
 
 export interface BillChange { institution: string; parameter: string; value: number }
 
@@ -54,10 +71,16 @@ export function draftChanges(world: World, draft: BillDraft): WorldChange[] {
   for (const change of draft.changes) {
     const institution = world.institutions[change.institution];
     const definition = institution?.parameterDefinitions[change.parameter];
-    if (!institution || !definition || BUDGET_CYCLE.has(institution.id) || !Number.isFinite(change.value)) continue;
+    if (!institution || !definition || BUDGET_CYCLE.has(institution.id) || AUTOMATIC[institution.id]?.[change.parameter] || !Number.isFinite(change.value)) continue;
     const value = clamp(change.value, definition.min, definition.max);
     if (Math.abs(value - institution.parameters[change.parameter]) < 1e-9) continue;
     changes.push({ kind: 'set_parameter', institution: institution.id, parameter: change.parameter, value });
+  }
+  // Parameters that follow from the draft (the year of an emergency credit).
+  for (const id of new Set(changes.map(change => change.institution))) {
+    for (const [parameter, value] of Object.entries(AUTOMATIC[id] ?? {})) {
+      if (Math.abs(value(world) - world.institutions[id].parameters[parameter]) > 1e-9) changes.push({ kind: 'set_parameter', institution: id, parameter, value: value(world) });
+    }
   }
   return changes;
 }
@@ -70,6 +93,7 @@ export function billTitle(world: World, changes: WorldChange[]): string {
   if (!labels.length) return 'Gesetzentwurf';
   const procedure = procedureFor(world, changes)?.id;
   const subject = join(labels);
+  if (procedure === 'emergency_budget') return `Nachtragshaushalt ${calendarYear(world)} mit Notlagenbeschluss`;
   if (procedure === 'constitutional_amendment') return `Gesetz zur Änderung des Grundgesetzes (${subject})`;
   if (procedure === 'eu_treaty') return `Initiative zur Änderung der EU-Verträge (${subject})`;
   if (procedure === 'executive') return `Verordnung zur Änderung: ${subject}`;
@@ -77,12 +101,27 @@ export function billTitle(world: World, changes: WorldChange[]): string {
   return `Gesetz zur Änderung: ${subject}`;
 }
 
+/** The government's capacity with what the player's pending bills bind (Gestaltungskraft). */
+export function capacity(world: World): Capacity {
+  return agendaCapacity(world, changes => ({ procedure: procedureFor(world, changes)?.id ?? null, course: changeImpact(world, changes).course }));
+}
+
+/** What a draft would bind of the capacity while it is in its procedure. */
+export function draftCost(world: World, changes: WorldChange[]): number {
+  return billCost(world, procedureFor(world, changes)?.id ?? null, changeImpact(world, changes).course);
+}
+
+const whole = (value: number) => Math.round(value).toLocaleString('de-DE');
+
+/** "1 laufendes Verfahren bindet" / "2 laufende Verfahren binden" */
+export const pendingPhrase = (count: number): string =>
+  count === 1 ? '1 laufendes Verfahren bindet' : `${count} laufende Verfahren binden`;
+
 /** Why the player cannot introduce any bill now (whatever it says), or null. */
 export function workshopBlockReason(state: GameState): string | null {
   if (!state.world?.procedures) return 'In diesem älteren Spielstand nicht verfügbar.';
   if (state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND) return 'Die Kampagne ist beendet.';
   if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
-  if (state.actionPlayed) return 'Diesen Monat haben Sie schon gehandelt. Ein Gesetzentwurf verbraucht wie eine Karte den Monat.';
   return null;
 }
 
@@ -97,6 +136,11 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   for (const change of changes) {
     const clash = pending.find(proposal => proposal.changes.some(other => other.institution === change.institution && other.parameter === change.parameter));
     if (clash) return `„${clash.title}“ ändert diese Regel bereits und ist noch im Verfahren.`;
+  }
+  const available = capacity(world);
+  const cost = draftCost(world, changes);
+  if (cost > available.free + 1e-9) {
+    return `Zu wenig Gestaltungskraft: Der Entwurf bindet ${whole(cost)}, frei sind ${whole(available.free)} von ${whole(available.total.value)} – ${pendingPhrase(available.pending.length)} den Rest.`;
   }
   return null;
 }
@@ -118,6 +162,9 @@ export function billActs(world: World, draft: BillDraft): ActorAct[] {
 export interface BillPreview {
   title: string;
   changes: WorldChange[];
+  /** What the draft would bind of the government's capacity, and the capacity now. */
+  cost: number;
+  capacity: Capacity;
   procedure: ProcedurePreview | null;
   fiscal: FiscalImpact | null;
   campaigns: CampaignStance[];
@@ -127,10 +174,11 @@ export interface BillPreview {
 export function previewBill(world: World, draft: BillDraft): BillPreview {
   const changes = draftChanges(world, draft);
   const title = draft.title?.trim() || billTitle(world, changes);
-  if (!changes.length) return { title, changes, procedure: null, fiscal: null, campaigns: [] };
+  const available = capacity(world);
+  if (!changes.length) return { title, changes, cost: 0, capacity: available, procedure: null, fiscal: null, campaigns: [] };
   const impact = changeImpact(world, changes);
   return {
-    title, changes,
+    title, changes, cost: draftCost(world, changes), capacity: available,
     procedure: previewActs(world, world.meta.player, [{ kind: 'propose', changes, title }])[0] ?? null,
     fiscal: fiscalImpact(world, impact.parameters),
     campaigns: campaignStances(world, impact.parameters),

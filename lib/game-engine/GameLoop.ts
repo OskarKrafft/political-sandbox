@@ -73,22 +73,22 @@ export class GameLoop {
 
   /**
    * Introduces a bill the player drafted in the workshop: any parameter of the
-   * rules in force, within its range. Like a card it uses the month; like any
-   * bill it must pass the procedure its institutions require.
+   * rules in force, within its range. It binds part of the government's
+   * capacity while it is in its procedure (it does not end the month); like
+   * any bill it must pass the procedure its institutions require.
    */
   introduceBill(state: GameState, draft: BillDraft): GameState {
     if (billBlockReason(state, draft) || !state.world) return state;
     const preview = previewBill(state.world, draft);
     const acts = billActs(state.world, draft);
     if (!acts.length) return state;
-    const sourceId = `bill:${state.round.number}`;
+    const sourceId = `bill:${state.round.number}:${(state.world.proposals ?? []).length}`;
     const applied = applyActs(state.world, state.world.meta.player, acts, { id: sourceId, title: preview.title });
     return concludeCampaign({
       ...state,
       world: applied.world,
-      actionPlayed: true,
       events: [...state.events, {
-        id: `${sourceId}-round-${state.round.number}`, round: state.round.number, title: `Gesetzentwurf eingebracht: ${preview.title}`,
+        id: `${sourceId}:${applied.world.log.length}`, round: state.round.number, title: `Gesetzentwurf eingebracht: ${preview.title}`,
         description: preview.procedure ? asSentence(formatPreview(preview.procedure)) : 'Ein eigener Gesetzentwurf der SPD.',
         type: 'neutral', facts: applied.facts,
       }],

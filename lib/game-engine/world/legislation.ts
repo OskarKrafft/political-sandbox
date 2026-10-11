@@ -15,7 +15,8 @@ import type {
 import { MODEL } from './constants';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
 import { distributionImpact, type DistributionEntry } from './distribution';
-import { actorsOfKind, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
+import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
+import { agreementBandNow, fiscalDisciplineNow, formatFactors, recentCrisis, taxIncreaseLimitNow } from './situation';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
 const direct = (world: World): Getter => id => {
@@ -82,6 +83,14 @@ export function policyGain(world: World, actor: Actor, impact: ChangeImpact, get
 /** A red line the change would cross (moving towards it and ending beyond it). */
 export function crossedRedLine(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): RedLine | null {
   for (const line of actor.redLines ?? []) {
+    if (line.institution && line.parameter) {
+      const change = [...impact.parameters].reverse().find(entry => entry.institution === line.institution && entry.parameter === line.parameter);
+      if (!change || Math.abs(change.to - change.from) < 1e-9) continue;
+      const towards = line.direction === 'above' ? change.to > change.from : change.to < change.from;
+      if (towards && beyondRedLine(line, change.to)) return line;
+      continue;
+    }
+    if (!line.issue) continue;
     const delta = impact.course[line.issue] ?? 0;
     if (Math.abs(delta) < 1e-9) continue;
     const after = get(`policy.${line.issue}`) + delta;
@@ -97,8 +106,9 @@ export function crossedRedLine(world: World, actor: Actor, impact: ChangeImpact,
  * the fiscal side of a red line such as "no tax increases".
  */
 export function taxLimitCrossed(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): string | null {
-  const limit = actor.traits.taxIncreaseLimitPct;
-  if (limit === undefined || !world.fiscal || !impact.parameters.length) return null;
+  if (!world.fiscal || !impact.parameters.length) return null;
+  const limit = taxIncreaseLimitNow(world, actor, get);
+  if (!limit) return null;
   // Revenue from higher taxes at all levels; better enforcement of existing law does not count.
   const assumption = worldAssumptions(world);
   const changed: Record<string, Record<string, number>> = {};
@@ -113,8 +123,11 @@ export function taxLimitCrossed(world: World, actor: Actor, impact: ChangeImpact
       revenue += revenueAmount(institution, effect, after, assumption) - revenueAmount(institution, effect, institution.parameters, assumption);
     }
   }
-  if (revenue <= limit / 100 * get('macro.gdp') + 1e-9) return null;
-  return `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr)`;
+  const tolerated = limit.value / 100 * get('macro.gdp');
+  if (revenue <= tolerated + 1e-9) return null;
+  // The situation that set the tolerance is part of the reason (owner's rule: transparent where it shapes play).
+  const situation = limit.factors.length ? ` – ${formatFactors(limit.factors)}` : '';
+  return `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr, toleriert ${fmtBn(tolerated)}${situation})`;
 }
 
 /** The procedure a set of changes needs: the strictest among the institutions they change. */
@@ -141,11 +154,6 @@ function agreementOn(world: World, impact: ChangeImpact) {
 
 const fmtBn = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. €`;
 
-/** A recent exogenous crisis (a large shock in the year before, or a deep recession) makes an emergency credible. */
-function recentCrisis(world: World, get: Getter, round = world.meta.round): boolean {
-  const shock = world.log.some(entry => entry.kind === 'shock' && entry.round <= round && round - entry.round <= 12 && entry.magnitude >= 0.1);
-  return shock || (world.fiscal ? get('macro.outputGap') <= -2.5 : false);
-}
 
 // ------------------------------------------------------------------
 // Constitutional review (data model 2.4: judicial review)
@@ -245,7 +253,7 @@ export function constitutionalRisk(world: World, changes: WorldChange[]): Review
  */
 export function fiscalJudgement(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): { score: number; reason: string; fiscal: FiscalImpact | null } {
   const fiscal = fiscalImpact(world, impact.parameters, get);
-  const discipline = actor.traits.fiscalDiscipline ?? 0;
+  const discipline = fiscal ? fiscalDisciplineNow(world, actor, get).value : 0;
   if (!fiscal || discipline <= 0) return { score: 0, reason: '', fiscal };
   const gdp = get('macro.gdp');
   // The stricter of this year's room and the room planned for the next budget year.
@@ -297,6 +305,22 @@ export function lobbyPressure(world: World, proposal: Pick<Proposal, 'campaigns'
   return { value, reason };
 }
 
+/**
+ * The climate in which a governing party judges its partner's bills: goodwill
+ * from its satisfaction (−1 to 1; neutral for parties other than the junior
+ * partner) and remembered concessions and slights from the author (−0.5 to 0.5).
+ */
+export function coalitionClimate(world: World, decider: ActorId, author: ActorId, get: Getter = direct(world)): { goodwill: number; remembered: number } {
+  const actor = world.actors[decider];
+  const satisfaction = world.meta.partner === decider ? get(`satisfaction.${decider}`) : 50;
+  let memory = 0;
+  for (const entry of actor?.memory ?? []) {
+    if (entry.from !== author) continue;
+    memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round) * (actor.reactions?.[entry.kind] ?? 0);
+  }
+  return { goodwill: (satisfaction - 50) / 50, remembered: Math.max(-0.5, Math.min(0.5, memory)) };
+}
+
 /** A governing party judging another governing party's proposal in the coalition committee. */
 export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY): ActorVote {
   const actor = world.actors[decider];
@@ -305,10 +329,15 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
   const taxLine = taxLimitCrossed(world, actor, impact, get);
   if (taxLine) return { vote: 'no', weight: 1, reason: taxLine };
   let policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
+  const climate = coalitionClimate(world, decider, author, get);
+  const goodwill = MODEL.legislation.goodwillWeight * climate.goodwill;
+  const reciprocity = MODEL.legislation.memoryWeight * climate.remembered;
   const agreement = agreementOn(world, impact);
   let agreementNote = '';
   let commitment = 0;
-  const covered = !!agreement && Math.abs(impact.course[agreement.issue] ?? 0) <= MODEL.legislation.agreementBand[agreement.level] + 1e-9;
+  // How far the agreement reaches depends on the climate between the partners and on the coming election.
+  const band = agreement ? agreementBandNow(world, agreement.level, { goodwill: climate.goodwill, reciprocity: 2 * climate.remembered }) : null;
+  const covered = !!agreement && !!band && Math.abs(impact.course[agreement.issue] ?? 0) <= band.value + 1e-9;
   if (agreement?.owningParty === author && covered) {
     // The contract gives the author this field: losses weigh less and the partner is bound by what it signed.
     if (policy < 0) policy *= LEGITIMACY.author[agreement.level];
@@ -316,19 +345,12 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
     agreementNote = ' · im Koalitionsvertrag vereinbart';
   } else if (agreement?.owningParty === author) {
     // A bill far beyond what the field's reforms do is not what the partner signed.
-    agreementNote = ' · geht über den Koalitionsvertrag hinaus';
+    const narrowed = (band?.factors ?? []).filter(factor => factor.value < 1);
+    agreementNote = ` · geht über den Koalitionsvertrag hinaus${narrowed.length ? ` (Spielraum enger: ${formatFactors(narrowed)})` : ''}`;
   } else if (agreement?.owningParty === decider && policy < 0) {
     policy *= LEGITIMACY.decider[agreement.level];
     agreementNote = ' · greift in ihr Vertragsfeld ein';
   }
-  const satisfaction = world.meta.partner === decider ? get(`satisfaction.${decider}`) : 50;
-  const goodwill = MODEL.legislation.goodwillWeight * (satisfaction - 50) / 50;
-  let memory = 0;
-  for (const entry of actor.memory) {
-    if (entry.from !== author) continue;
-    memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round) * (actor.reactions?.[entry.kind] ?? 0);
-  }
-  const reciprocity = MODEL.legislation.memoryWeight * Math.max(-0.5, Math.min(0.5, memory));
   const fiscal = fiscalJudgement(world, actor, impact, get);
   // The agreement does not cover loosening the debt brake: the coalition committed to it (authored reading of the 2025 agreement).
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
@@ -637,7 +659,8 @@ export function formatPreview(preview: ProcedurePreview, short = false): string 
   const risk = preview.risks[0];
   if (risk && preview.passes) return short ? `${preview.procedure}: mehrheitsfähig, aber verfassungsrechtlich angreifbar` : `${preview.procedure}: heute mehrheitsfähig, aber verfassungsrechtlich angreifbar (${risk.basis}; ${risk.precedent})`;
   if (preview.passes) return `${preview.procedure}: heute mehrheitsfähig · rund ${preview.months} Monate`;
-  return short ? `${preview.procedure}: scheitert heute ${preview.failsAtPhrase}` : `${preview.procedure}: scheitert nach heutigem Stand ${preview.failsAtPhrase} – ${preview.note}`;
+  const exposed = risk ? (short ? ' · zudem verfassungsrechtlich angreifbar' : ` Zudem verfassungsrechtlich angreifbar (${risk.basis}).`) : '';
+  return short ? `${preview.procedure}: scheitert heute ${preview.failsAtPhrase}${exposed}` : `${preview.procedure}: scheitert nach heutigem Stand ${preview.failsAtPhrase} – ${asSentence(preview.note ?? '')}${exposed}`;
 }
 
 /** Proposals introduced by a given source (a card or a choice), oldest first. */

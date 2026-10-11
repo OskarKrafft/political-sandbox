@@ -211,6 +211,8 @@ export interface WorldMeta {
   agreement: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>>;
   /** Set when an actor ends the coalition; read by the campaign rules. */
   coalitionEndedBy: Party | null;
+  /** Round of the next general election (situational behaviour before it); absent in older saves. */
+  electionRound?: number;
   /** The start the world was created from (absent in saves from before replay from the log). */
   start?: WorldStart;
 }

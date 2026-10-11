@@ -58,7 +58,11 @@ const RED_LINES: Partial<Record<Party, RedLine[]>> = {
     { issue: 'security_defence', direction: 'below', threshold: 0.45, label: 'Bündnis- und Verteidigungsfähigkeit sind nicht verhandelbar' },
     { issue: 'labour', direction: 'above', threshold: 0.75, label: 'Keine Lohnpolitik an der Mindestlohnkommission vorbei' },
     { issue: 'money', direction: 'above', threshold: 0.3, label: 'Keine Aufweichung von Unabhängigkeit und Stabilitätsauftrag der EZB' },
+    // Wahlprogramm 2025: "Die Wiedereinführung der Vermögensteuer lehnen wir ab."
+    { institution: 'wealth_tax', parameter: 'ratePct', direction: 'above', threshold: 0, label: 'Keine Wiedereinführung der Vermögensteuer' },
   ],
+  FDP: [{ institution: 'wealth_tax', parameter: 'ratePct', direction: 'above', threshold: 0, label: 'Keine Wiedereinführung der Vermögensteuer' }],
+  AFD: [{ institution: 'wealth_tax', parameter: 'ratePct', direction: 'above', threshold: 0, label: 'Keine Vermögensteuer' }],
   SPD: [
     { issue: 'pensions_social', direction: 'below', threshold: 0.45, label: 'Kein Abbau der sozialen Sicherung' },
     { issue: 'labour', direction: 'below', threshold: 0.4, label: 'Keine Schwächung der Beschäftigtenrechte' },

@@ -4,8 +4,9 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Institution } from '@/lib/types/world';
 import {
-  billActs, billBlockReason, draftableInstitutions, parameterStep, previewBill, type BillChange, type BillDraft,
+  billActs, billBlockReason, draftableInstitutions, draftableParameters, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
+import { formatFactors } from '@/lib/game-engine/world/situation';
 import { asSentence, formatPreview } from '@/lib/game-engine/world/legislation';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
@@ -89,12 +90,25 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce }: {
         <DialogHeader>
           <DialogTitle className="font-display text-xl flex items-center gap-2"><FilePen className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzeswerkstatt</DialogTitle>
           <DialogDescription>
-            Stellen Sie geltende Regeln selbst ein – Steuersätze, Programme, Verfassungs- und Vertragsregeln. Das Weltmodell zeigt vorher, welches Verfahren nötig ist, wie es heute ausginge und wen es trifft. Ein Gesetzentwurf verbraucht wie eine Karte den Monat.
+            Stellen Sie geltende Regeln selbst ein – Steuersätze, Programme, Verfassungs- und Vertragsregeln. Das Weltmodell zeigt vorher, welches Verfahren nötig ist, wie es heute ausginge und wen es trifft. Jeder Entwurf bindet Gestaltungskraft, solange er im Verfahren ist.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 py-2">
           <section aria-label="Entwurf" className="space-y-4">
+            {preview && (
+              <div className="rounded-lg bg-muted/40 p-3 text-xs" role="status" aria-label="Gestaltungskraft">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="font-medium">Gestaltungskraft</span>
+                  <span className="tabular-nums">{Math.round(preview.capacity.free)} von {Math.round(preview.capacity.total.value)} frei{preview.cost > 0 && <> · dieser Entwurf bindet <strong className={cn(preview.cost > preview.capacity.free && 'text-warning')}>{Math.round(preview.cost)}</strong></>}</span>
+                </div>
+                <div className="relative h-1.5 rounded-full bg-muted mt-1.5 overflow-hidden" aria-hidden="true">
+                  <div className="absolute inset-y-0 left-0 bg-foreground/30" style={{ width: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%` }} />
+                  {preview.cost > 0 && <div className={cn('absolute inset-y-0', preview.cost > preview.capacity.free ? 'bg-warning' : 'bg-primary')} style={{ left: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%`, width: `${Math.min(100, preview.cost / Math.max(1, preview.capacity.total.value) * 100)}%` }} />}
+                </div>
+                <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} Sie hängt von Ihren Ministerien und der Stabilität der Koalition ab: {Math.round(preview.capacity.total.base)} × {formatFactors(preview.capacity.total.factors)}.</p>
+              </div>
+            )}
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex-1 min-w-[14rem] text-xs text-muted-foreground">
                 Regel hinzufügen
@@ -129,7 +143,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce }: {
                     </div>
                     <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`${institution.label} entfernen`} onClick={() => remove(id)}><X className="w-4 h-4" /></Button>
                   </div>
-                  {Object.entries(institution.parameterDefinitions).map(([parameter, definition]) => {
+                  {draftableParameters(institution).map(parameter => [parameter, institution.parameterDefinitions[parameter]] as const).map(([parameter, definition]) => {
                     const value = valueOf(changes, institution, parameter);
                     const changed = Math.abs(value - institution.parameters[parameter]) > 1e-9;
                     return (

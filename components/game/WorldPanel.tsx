@@ -3,13 +3,17 @@
 import type { World } from '@/lib/types/world';
 import { issuePressure } from '@/lib/game-engine/Campaign';
 import { cn } from '@/lib/utils';
+import { beyondRedLine, redLineValue } from '@/lib/game-engine/world/model';
+import { situationReport } from '@/lib/game-engine/situation-report';
+import { formatFactors } from '@/lib/game-engine/world/situation';
 
 const pct = (value: number) => `${Math.round(value * 100)}`;
 
 /**
  * The state of the world as the player's advisers see it: pressing issues,
- * the coalition partner's mood and red lines, the party wings, and the
- * contested assumptions the model runs on (vision pillars 4 and 8).
+ * the coalition partner's mood and red lines, the party wings, how the
+ * situation shapes behaviour right now, and the contested assumptions the
+ * model runs on (vision pillars 4 and 8).
  */
 export function WorldPanel({ world, onAssumption }: { world: World; onAssumption?: (id: string, option: string) => void }) {
   const v = world.variables;
@@ -18,6 +22,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
     .sort((a, b) => b.pressure - a.pressure);
   const partner = world.meta.partner ? world.actors[world.meta.partner] : null;
   const wings = Object.values(world.actors).filter(actor => actor.kind === 'wing' && actor.party === world.meta.player);
+  const situation = situationReport(world);
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Lagebild">
@@ -38,8 +43,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
         <h3 className="text-sm font-semibold mb-2">{partner.displayName}</h3>
         <p className="text-sm">Zufriedenheit {Math.round(v[`satisfaction.${partner.id}`])} · Vertrauen {Math.round(v[`trust.${partner.id}`])} · verlässt die Koalition unter Stabilität {partner.traits.exitThreshold}</p>
         <ul className="mt-2 space-y-1 text-xs">{(partner.redLines ?? []).map(line => {
-          const value = v[`policy.${line.issue}`];
-          const crossed = line.direction === 'above' ? value > line.threshold : value < line.threshold;
+          const crossed = beyondRedLine(line, redLineValue(world, line));
           return <li key={line.label} className={crossed ? 'text-destructive' : 'text-muted-foreground'}>{crossed ? 'Überschritten: ' : 'Rote Linie: '}{line.label}</li>;
         })}</ul>
       </div>}
@@ -50,6 +54,23 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
           <li key={wing.id} className="rounded-lg bg-muted/50 p-2"><p className="text-muted-foreground">{wing.displayName}</p><p className="font-display text-lg">{Math.round(v[`wing.${wing.id}`])}</p></li>
         ))}</ul>
       </div>
+
+      {situation.length > 0 && <details>
+        <summary className="cursor-pointer text-sm font-semibold">Verhalten nach Lage</summary>
+        <p className="text-xs text-muted-foreground mt-2">Akteure handeln nach Grundhaltung × Lage. So verändert die aktuelle Lage ihr Verhalten – Grundhaltung → heute, mit den Faktoren dazwischen.</p>
+        <div className="mt-3 space-y-4">{situation.map(section => (
+          <section key={section.id} aria-label={section.title}>
+            <h4 className="text-sm font-medium">{section.title}</h4>
+            <p className="text-xs text-muted-foreground">{section.explanation}</p>
+            <ul className="mt-1.5 space-y-1 text-xs">{section.rows.map(row => (
+              <li key={row.subject} className="rounded-md bg-muted/40 px-2 py-1">
+                <div className="flex flex-wrap justify-between gap-x-2"><span>{row.subject}</span><span className="tabular-nums">{row.base === row.now ? row.now : <>{row.base} → <strong>{row.now}</strong></>}</span></div>
+                {row.factors.length > 0 && <p className="text-muted-foreground">{formatFactors(row.factors)}</p>}
+              </li>
+            ))}</ul>
+          </section>
+        ))}</div>
+      </details>}
 
       <details>
         <summary className="cursor-pointer text-sm font-semibold">Annahmen des Weltmodells</summary>

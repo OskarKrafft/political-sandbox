@@ -33,8 +33,14 @@ export interface IssuePreferences {
   salience: Record<IssueId, number>;
 }
 
+/**
+ * A line a party will not cross: drawn on an issue's government course (most
+ * lines) or on a rule's parameter (e.g. "no wealth tax at all").
+ */
 export interface RedLine {
-  issue: IssueId;
+  issue?: IssueId;
+  institution?: string;
+  parameter?: string;
   direction: 'above' | 'below';
   threshold: number;
   label: string;

@@ -11,7 +11,7 @@ import { MODEL } from './constants';
 import { clamp, decayFactor, sigmoid, sigmoidSlope, softmax } from './math';
 import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
-  outletTone, partyView, perceivedStance, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
+  outletTone, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
 import { changeImpact, decideStage, isCourtCase, newCourtCases } from './legislation';
 import { campaignStances, householdIncomes, householdSegments } from './distribution';
@@ -686,10 +686,7 @@ const coalition: MechanicDefinition = {
       groups[`pol:${issue}`] = MODEL.partnerPolicyWeight * gain;
       contrast += weight * Math.abs(ctx.get(`stance.${player}.${issue}`) - ideal);
     }
-    const crossed = (actor.redLines ?? []).filter(line => {
-      const value = ctx.get(`policy.${line.issue}`);
-      return line.direction === 'above' ? value > line.threshold : value < line.threshold;
-    });
+    const crossed = (actor.redLines ?? []).filter(line => beyondRedLine(line, redLineValue(world, line, id => ctx.get(id))));
     groups.redlines = -(actor.traits.redLinePenalty ?? 1) * crossed.length;
     let memory = 0;
     for (const entry of actor.memory) {
@@ -808,7 +805,7 @@ const lobbying: MechanicDefinition = {
 
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
-  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*'], writes: [], assumptions: [],
+  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*'], writes: [], assumptions: [],
   capabilities: ['proposals', 'institutions', 'log', 'memory', 'narratives'],
   run(ctx) {
     const world = ctx.world;

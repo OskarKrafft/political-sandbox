@@ -225,7 +225,8 @@ export function utility(ctx: NegotiationContext, evaluator: Evaluator, pkg: Coal
 }
 
 export function crossedRedLines(redLines: RedLine[], course: Record<string, number>): RedLine[] {
-  return redLines.filter(line => line.direction === 'above' ? course[line.issue] > line.threshold : course[line.issue] < line.threshold);
+  // A package moves issue courses, not rules: lines drawn on a rule's parameter are not at stake in the talks.
+  return redLines.filter(line => line.issue !== undefined && (line.direction === 'above' ? course[line.issue] > line.threshold : course[line.issue] < line.threshold));
 }
 
 /** Member vote of the player's party: each wing compares the deal with the fair one. */

@@ -26,6 +26,8 @@ export const SCENARIO_2025: ScenarioDefinition = {
   procedures: [...PROCEDURES_2025, ...EU_PROCEDURES],
   seats: BUNDESTAG_SEATS_2025,
   fiscal: FISCAL_2025,
+  // The 2029 Bundestag election in September (round 56).
+  electionRound: 56,
 };
 
 /** Coalition talks between the CDU/CSU and the SPD, on the same actors the world uses. */

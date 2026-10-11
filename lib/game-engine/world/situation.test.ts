@@ -1,0 +1,162 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import type { World, WorldChange } from '@/lib/types/world';
+import { governmentState } from '../test-helpers';
+import { situationReport } from '../situation-report';
+import { stepWorld } from './engine';
+import { directGetter } from './fiscal';
+import { changeImpact, coalitionStance, taxLimitCrossed } from './legislation';
+import {
+  agendaCapacity, agreementBandNow, billCost, electionCloseness, fiscalDisciplineNow, formatFactors,
+  monthsToElection, pocketbookWeight, recentCrisis, taxIncreaseLimitNow,
+} from './situation';
+
+const base = (round = 2): World => governmentState(round, 4).world!;
+const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
+const withVariables = (world: World, variables: Record<string, number>): World => ({ ...world, variables: { ...world.variables, ...variables } });
+const electionIn = (world: World, months: number): World => ({ ...world, meta: { ...world.meta, electionRound: world.meta.round + months } });
+const crisis = (world: World): World => ({ ...world, log: [...world.log, { kind: 'shock', round: world.meta.round, magnitude: 0.3 } as World['log'][number]] });
+const labels = (factors: { label: string }[]) => factors.map(factor => factor.label);
+
+describe('behaviour as disposition × situation (owner\'s design rule)', () => {
+  it('knows how close the election is: nothing a year before, everything in its month', () => {
+    const world = base();
+    expect(monthsToElection(world)).toBe(54);
+    expect(electionCloseness(world)).toBe(0);
+    expect(electionCloseness(electionIn(world, 12))).toBe(0);
+    expect(electionCloseness(electionIn(world, 6))).toBe(0.5);
+    expect(electionCloseness(electionIn(world, 0))).toBe(1);
+    const unknown = { ...world, meta: { ...world.meta, electionRound: undefined } };
+    expect(monthsToElection(unknown)).toBeNull();
+    expect(electionCloseness(unknown)).toBe(0);
+  });
+
+  it('makes fiscal discipline a disposition the situation moves: budget pressure, the finance ministry, a crisis, the election', () => {
+    const world = base();
+    const get = directGetter(world);
+    // The SPD holds the finance ministry: stricter than its programme alone.
+    const spd = fiscalDisciplineNow(world, world.actors.SPD, get);
+    expect(spd.base).toBe(0.4);
+    expect(labels(spd.factors)).toContain('führt das Finanzministerium');
+    expect(spd.value).toBeCloseTo(0.48, 1);
+    // Visible budget pressure makes everyone stricter; a crisis and the coming election make them looser.
+    const pressed = withVariables(world, { 'problem.budget_taxes': world.variables['reference.problem.budget_taxes'] + 0.3 });
+    const cdu = (w: World) => fiscalDisciplineNow(w, w.actors.CDU, directGetter(w));
+    expect(cdu(pressed).value).toBeCloseTo(1.3);
+    expect(labels(cdu(pressed).factors)).toEqual(['wachsender Haushaltsdruck']);
+    expect(cdu(crisis(world)).value).toBeCloseTo(0.6 * cdu(world).value);
+    expect(labels(cdu(crisis(world)).factors)).toContain('Krise');
+    expect(cdu(electionIn(world, 0)).value).toBeCloseTo(0.7 * cdu(world).value);
+    // Pressure is bounded: discipline never more than halves or grows by half from it.
+    expect(cdu(withVariables(world, { 'problem.budget_taxes': 5 })).value).toBeCloseTo(1.5 * cdu(world).base, 1);
+  });
+
+  it('lets a gap and a crisis widen the tolerance for tax increases, and the election narrow it', () => {
+    const world = base();
+    const get = directGetter(world);
+    expect(taxIncreaseLimitNow(world, world.actors.SPD, get)).toBeNull();
+    const now = taxIncreaseLimitNow(world, world.actors.CDU, get)!;
+    expect(now.base).toBe(0.2);
+    expect(labels(now.factors)).toEqual(['Lücke unter der Schuldenbremse']);
+    expect(now.value).toBeGreaterThan(now.base);
+    const inCrisis = taxIncreaseLimitNow(crisis(world), world.actors.CDU, get)!;
+    expect(inCrisis.value).toBeCloseTo(1.5 * now.value);
+    const beforeElection = taxIncreaseLimitNow(electionIn(world, 0), world.actors.CDU, get)!;
+    expect(beforeElection.value).toBeCloseTo(0.5 * now.value);
+    expect(formatFactors(beforeElection.factors)).toMatch(/^Lücke unter der Schuldenbremse ×1,\d+ · Wahl naht ×0,5$/);
+  });
+
+  it('lets the coalition climate and the election decide how far the agreement reaches', () => {
+    const world = base();
+    expect(agreementBandNow(world, 'medium', { goodwill: 0, reciprocity: 0 })).toEqual({ base: 0.12, value: 0.12, factors: [] });
+    expect(agreementBandNow(world, 'medium', { goodwill: 1, reciprocity: 1 })).toMatchObject({ value: 0.18, factors: [{ label: 'gutes Koalitionsklima', value: 1.5 }] });
+    expect(agreementBandNow(world, 'medium', { goodwill: -1, reciprocity: -1 })).toMatchObject({ value: 0.06, factors: [{ label: 'angespanntes Koalitionsklima', value: 0.5 }] });
+    expect(agreementBandNow(electionIn(world, 0), 'high', { goodwill: 0, reciprocity: 0 }).value).toBeCloseTo(0.2 * 0.6);
+    // A bill beyond the narrowed band names what narrowed it.
+    const tense = withVariables(electionIn(world, 2), { 'satisfaction.CDU': 20 });
+    tense.meta = { ...tense.meta, agreement: { ...tense.meta.agreement, klima_umwelt_infrastruktur: { level: 'medium', owningParty: 'SPD' } } };
+    const moderate = changeImpact(tense, [set('rail_investment', 'bnPerYear', 12)]);
+    expect(Math.abs(moderate.course.infrastructure)).toBeLessThan(0.12);
+    const calm = { ...world, meta: { ...world.meta, agreement: tense.meta.agreement } };
+    expect(coalitionStance(calm, 'CDU', 'SPD', changeImpact(calm, [set('rail_investment', 'bnPerYear', 12)])).reason).toContain('im Koalitionsvertrag vereinbart');
+    expect(coalitionStance(tense, 'CDU', 'SPD', moderate).reason).toMatch(/geht über den Koalitionsvertrag hinaus \(Spielraum enger: angespanntes Koalitionsklima ×0,\d+ · Wahl naht ×0,\d+\)/);
+  });
+
+  it('weighs the own wallet by the household budget, losses, the cost of living and the election', () => {
+    const world = base();
+    const get = directGetter(world);
+    const tight = pocketbookWeight(world, world.actors.precarious, 4, 1, get);
+    const cushioned = pocketbookWeight(world, world.actors.self_employed, 4, 1, get);
+    expect(tight.factors[0]).toMatchObject({ label: 'knappes Budget' });
+    expect(cushioned.factors[0]).toMatchObject({ label: 'finanzielles Polster' });
+    expect(tight.value).toBeGreaterThan(cushioned.value);
+    // Losses weigh twice as much as gains.
+    expect(pocketbookWeight(world, world.actors.precarious, 4, -1, get).value).toBeCloseTo(2 * tight.value);
+    // Rising prices make every euro count more, up to twice.
+    const dear = withVariables(world, { 'problem.money': world.variables['reference.problem.money'] + 0.25 });
+    expect(pocketbookWeight(dear, world.actors.precarious, 4, 1, directGetter(dear)).factors).toContainEqual({ label: 'Teuerung drückt', value: 1.5 });
+    expect(pocketbookWeight(electionIn(world, 0), world.actors.precarious, 4, 1, get).value).toBeCloseTo(1.5 * tight.value);
+    // Without the assumption there is nothing to weigh.
+    expect(pocketbookWeight(world, world.actors.precarious, 0, 1, get).value).toBe(0);
+  });
+
+  it('measures what a government can carry and what each bill binds', () => {
+    const world = base();
+    expect(billCost(world, 'executive', {})).toBe(15);
+    expect(billCost(world, 'federal_law', { labour: 0.1 })).toBe(35);
+    expect(billCost(world, 'constitutional_amendment', { budget_taxes: -0.9 })).toBe(80);
+    expect(billCost(world, null, {})).toBe(25);
+    const impactOf = () => ({ procedure: 'federal_law', course: {} });
+    const full = agendaCapacity(world, impactOf);
+    expect(full).toMatchObject({ bound: 0, pending: [] });
+    expect(full.total.value).toBeCloseTo(100 * (0.6 + 0.9 * 7 / 12), 0);
+    // Fewer ministries and a shaky coalition mean less to carry.
+    const junior = { ...world, meta: { ...world.meta, player: 'CDU' as const } };
+    expect(agendaCapacity(junior, impactOf).total.value).toBeLessThan(full.total.value);
+    const shaky = withVariables(world, { 'coalition.stability': 20 });
+    expect(agendaCapacity(shaky, impactOf).total.factors).toContainEqual({ label: 'Stabilität der Koalition', value: expect.closeTo(0.71, 2) });
+  });
+
+  it('shows every situational value with its disposition and factors (transparent where it shapes play)', () => {
+    const world = crisis(electionIn(base(), 3));
+    const report = situationReport(world);
+    expect(report.map(section => section.id)).toEqual(['capacity', 'discipline', 'tax_limit', 'agreement', 'pocketbook']);
+    const discipline = report.find(section => section.id === 'discipline')!;
+    expect(discipline.rows.find(row => row.subject === 'SPD')).toMatchObject({ base: '0,4' });
+    expect(labels(discipline.rows.find(row => row.subject === 'SPD')!.factors)).toEqual(expect.arrayContaining(['führt das Finanzministerium', 'Krise', 'Wahl naht']));
+    const tax = report.find(section => section.id === 'tax_limit')!;
+    expect(tax.rows.map(row => row.subject)).toEqual(['CDU/CSU', 'FDP', 'AfD']);
+    expect(tax.rows[0].base).toMatch(/^0,2 % des BIP \([\d,]+ Mrd\. €\)$/);
+    expect(report.find(section => section.id === 'agreement')!.rows[0].subject).toMatch(/\((hohe|mittlere|niedrige) Priorität, (SPD|CDU\/CSU)\)$/);
+    expect(report.find(section => section.id === 'pocketbook')!.rows).toHaveLength(8);
+    expect(situationReport({ ...world, fiscal: undefined, assumptions: {}, procedures: undefined, meta: { ...world.meta, partner: null } } as World)).toEqual([]);
+  });
+
+  it('turns the same tax increase from tolerated to a red line as the election comes closer, month by month', () => {
+    // Multi-round: the world runs on; only the calendar moves the Union's tolerance.
+    let world = electionIn(base(), 14);
+    const vat = [set('vat', 'ratePct', 19.7)];
+    const verdicts: (string | null)[] = [];
+    const tolerances: number[] = [];
+    const election: number[] = [];
+    for (let month = 0; month < 14; month++) {
+      world = stepWorld(world);
+      const get = directGetter(world);
+      const limit = taxIncreaseLimitNow(world, world.actors.CDU, get)!;
+      tolerances.push(limit.value);
+      election.push(limit.factors.find(factor => factor.label === 'Wahl naht')?.value ?? 1);
+      verdicts.push(taxLimitCrossed(world, world.actors.CDU, changeImpact(world, vat), get));
+      expect(recentCrisis(world, get)).toBe(false);
+    }
+    expect(verdicts[0]).toBeNull();
+    expect(verdicts.at(-1)).toMatch(/^Rote Linie: keine Steuererhöhung dieser Größenordnung \([\d,]+ Mrd\. € pro Jahr, toleriert [\d,]+ Mrd\. € – .*Wahl naht ×0,5\)$/);
+    // The calendar narrows the tolerance every month; a new budget year's gap can widen it again for a while.
+    expect(election.every((value, month) => month === 0 || value <= election[month - 1])).toBe(true);
+    expect(election.at(-1)).toBe(0.5);
+    expect(tolerances.at(-1)!).toBeLessThan(tolerances[0] * 0.75);
+    // Deterministic: the same months give the same values.
+    let again = electionIn(base(), 14);
+    for (let month = 0; month < 14; month++) again = stepWorld(again);
+    expect(again.variables).toEqual(world.variables);
+  });
+});

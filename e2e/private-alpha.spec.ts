@@ -221,12 +221,21 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(preview).toContainText('Bund:');
     await workshop.getByRole('button', { name: 'Gesetzentwurf einbringen' }).click();
     await expect(workshop).toHaveCount(0);
-    // Like a card, the bill uses the month.
-    await expect(page.getByRole('complementary')).toContainText('Mai 2025');
+    // A bill does not use the month: it binds part of the government's capacity until it is decided.
     const drafted = await savedGame(page);
-    expect(drafted.round.number).toBe(4);
+    expect(drafted.round.number).toBe(3);
     expect(drafted.world!.proposals!.at(-1)).toMatchObject({ title: 'Gesetz zur Änderung: Schieneninvestitionen', author: 'SPD', procedure: 'federal_law' });
     await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gesetz zur Änderung: Schieneninvestitionen');
+    await page.getByRole('button', { name: 'Gesetzentwurf schreiben' }).click();
+    await expect(workshop.getByRole('status', { name: 'Gestaltungskraft' })).toContainText('1 laufendes Verfahren bindet');
+    await page.keyboard.press('Escape');
+    await expect(workshop).toHaveCount(0);
+    // How the situation shapes behaviour is visible in the situation report.
+    await page.getByText('Verhalten nach Lage', { exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Haushaltsdisziplin' })).toContainText('führt das Finanzministerium');
+    await page.getByRole('button', { name: 'Nächste Runde' }).click();
+    await expect(page.getByRole('complementary')).toContainText('Mai 2025');
+    expect((await savedGame(page)).round.number).toBe(4);
   });
 
   await test.step('Reset and verify the old government stays cleared after reload', async () => {

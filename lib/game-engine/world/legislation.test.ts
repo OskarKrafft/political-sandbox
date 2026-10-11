@@ -175,7 +175,7 @@ describe('the legislative process (vision pillar 7)', () => {
     expect(coalitionStance(world, 'CDU', 'SPD', small).reason).toContain('im Koalitionsvertrag vereinbart');
     expect(coalitionStance(world, 'CDU', 'SPD', large).reason).toContain('geht über den Koalitionsvertrag hinaus');
     // "No tax increases": a large one is a red line; better enforcement of existing law is not a tax increase.
-    expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('vat', 'ratePct', 25)]))).toMatchObject({ vote: 'no', reason: 'Rote Linie: keine Steuererhöhung dieser Größenordnung (78 Mrd. € pro Jahr)' });
+    expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('vat', 'ratePct', 25)]))).toMatchObject({ vote: 'no', reason: 'Rote Linie: keine Steuererhöhung dieser Größenordnung (78 Mrd. € pro Jahr, toleriert 11,8 Mrd. € – Lücke unter der Schuldenbremse ×1,33)' });
     expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('tax_enforcement', 'strength', 1)])).reason).not.toContain('Steuererhöhung');
   });
 });

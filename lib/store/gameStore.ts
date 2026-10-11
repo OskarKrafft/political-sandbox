@@ -33,7 +33,7 @@ export interface GameStore {
   drawCard: (deck: ActionDeckId, cardId?: string) => void;
   resolveDilemma: (instanceId: string, choiceId: string) => void;
   playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
-  /** Introduces a bill drafted in the workshop; like a card it uses the month. */
+  /** Introduces a bill drafted in the workshop; it binds capacity, it does not end the month. */
   introduceBill: (draft: BillDraft) => void;
   setAssumption: (id: string, option: string) => void;
   /** Stores the player's goals; invalid drafts are rejected as a whole. */
@@ -157,8 +157,7 @@ export const useGameStore = create<GameStore>()(
 
       introduceBill: (draft) => set((store) => {
         const introduced = gameLoop.introduceBill(store.state, draft);
-        if (introduced === store.state) return {};
-        return { state: gameLoop.advanceRound(introduced) };
+        return introduced === store.state ? {} : { state: introduced };
       }),
 
       setAssumption: (id, option) => set((store) => store.state.world ? ({

@@ -39,6 +39,8 @@ export interface ScenarioDefinition {
   seats: Record<Party, number>;
   /** The federal budget and the economy at the start (vision Section 7). */
   fiscal?: FiscalSetup;
+  /** Round of the next general election. */
+  electionRound?: number;
 }
 
 export type { WorldStart };
@@ -85,6 +87,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
       schemaVersion: 1, scenarioId: scenario.id, seed: start.seed, rng: seedState(start.seed), round: start.round, startRound: start.round,
       player, partner, chancellorParty: start.coalition.leadingParty, governingParties: governing, ministries,
       agreement: start.agreement?.policyPriorities ?? {}, coalitionEndedBy: null,
+      ...(scenario.electionRound !== undefined ? { electionRound: scenario.electionRound } : {}),
       start: structuredClone(start),
     },
     issues: Object.fromEntries(scenario.issues.map(issue => [issue.id, issue])),

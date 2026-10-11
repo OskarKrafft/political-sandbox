@@ -1,0 +1,22 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { WorldPanel } from './WorldPanel';
+
+describe('the situation panel', () => {
+  it('shows how the situation shapes behaviour: disposition, value now and the factors in between', () => {
+    const world = governmentState(4).world!;
+    renderWithI18n(<WorldPanel world={world} onAssumption={vi.fn()} />);
+    fireEvent.click(screen.getByText('Verhalten nach Lage'));
+    const discipline = screen.getByRole('region', { name: 'Haushaltsdisziplin' });
+    expect(within(discipline).getByText('SPD').closest('li')).toHaveTextContent(/SPD0,4 → 0,\d+führt das Finanzministerium ×1,2/);
+    const tax = screen.getByRole('region', { name: 'Toleranz für Steuererhöhungen' });
+    expect(tax).toHaveTextContent(/CDU\/CSU0,2 % des BIP \([\d,]+ Mrd\. €\) → 0,\d+ % des BIP \([\d,]+ Mrd\. €\)Lücke unter der Schuldenbremse ×1,\d+/);
+    expect(screen.getByRole('region', { name: 'Gestaltungskraft' })).toHaveTextContent(/Ihre Regierung100 → \d+ \(frei \d+\)\d+ % der Ministerien ×1,13/);
+    expect(screen.getByRole('region', { name: 'Reichweite des Koalitionsvertrags' })).toHaveTextContent(/Priorität, (SPD|CDU\/CSU)\)±\d+/);
+    expect(within(screen.getByRole('region', { name: 'Gewicht des eigenen Geldbeutels' })).getAllByRole('listitem')).toHaveLength(8);
+    // The red lines of the partner include rule-based ones.
+    expect(screen.getByText('Rote Linie: Keine Wiedereinführung der Vermögensteuer')).toBeInTheDocument();
+  });
+});

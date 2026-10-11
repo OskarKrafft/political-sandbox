@@ -180,6 +180,52 @@ export const MODEL = {
   },
 
   /**
+   * Behaviour that depends on the situation (situation.ts): how far budget
+   * pressure, crises, the coming election and the coalition climate scale a
+   * disposition. Authored first estimates (owner's design rule, Oct 2026).
+   */
+  situation: {
+    /** The last months before an election count as "election near", rising to full weight in its month. */
+    electionWindow: 12,
+    /** Fiscal discipline per point of the budget problem above the start. */
+    budgetPressure: 1,
+    /** The party running the finance ministry insists more on financing. */
+    financeMinistry: 1.2,
+    /** In a crisis deficits are accepted ("whatever it takes"). */
+    crisisDiscipline: 0.6,
+    /** Share of fiscal discipline lost in the election month. */
+    electionDiscipline: 0.3,
+    /** Tolerated tax increase per percent of GDP of gap under the debt brake (multiplier increment). */
+    gapTolerance: 1,
+    crisisTaxTolerance: 1.5,
+    /** Share of the tolerated tax increase lost in the election month. */
+    electionTaxTolerance: 0.5,
+    /** Agreement band per unit of goodwill (satisfaction above 50, normalised) and of remembered concessions. */
+    bandClimate: 0.3,
+    bandReciprocity: 0.4,
+    /** Share of the agreement band lost in the election month. */
+    electionBand: 0.4,
+    /** Losses weigh about twice as much as gains (Kahneman & Tversky 1979; Soroka 2006). */
+    lossAversion: 2,
+    /** Pocketbook weight per point of the cost-of-living problem above the start. */
+    costOfLiving: 2,
+    /** Additional pocketbook weight in the election month. */
+    electionPocketbook: 0.5,
+    /** The government's capacity to carry bills at once (Gestaltungskraft), before the situation. */
+    capacity: 100,
+    ministryBase: 0.6,
+    ministryWeight: 0.9,
+    stabilityBase: 0.6,
+    stabilityReference: 70,
+    /** What a bill binds of the capacity, by procedure, plus its size (per unit of the largest course change, capped). */
+    procedureCost: {
+      executive: 15, party_statute: 15, federal_law: 25, budget_law: 25, emergency_budget: 30, consent_law: 35, constitutional_amendment: 50, eu_treaty: 60,
+    },
+    sizeCost: 100,
+    sizeCostCap: 30,
+  },
+
+  /**
    * The ECB and the euro area (monetary_policy mechanic, fiscal.ts). A Taylor
    * rule whose weights come from the `ecb_mandate` institution; credibility and
    * inflation expectations in the spirit of Barro–Gordon. Authored first

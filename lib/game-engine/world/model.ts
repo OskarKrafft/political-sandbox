@@ -4,10 +4,11 @@
  * enforce declared reads.
  */
 
-import type { Actor, MediaChannel, Narrative, NarrativeFrame, VariableDefinition, World } from '@/lib/types/world';
+import type { Actor, MediaChannel, Narrative, NarrativeFrame, RedLine, VariableDefinition, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { MODEL } from './constants';
 import { clamp, decayFactor, normalise } from './math';
+import { pocketbookWeight } from './situation';
 
 export type Getter = (id: string) => number;
 
@@ -191,8 +192,12 @@ export function approvalGroups(world: World, get: Getter, segment: Actor, salien
   }
   groups.media = MODEL.approvalMediaWeight * governmentTone(world, exposure);
   groups.attrition = -MODEL.approvalAttrition * months;
-  // Pocketbook: the change of the segment's own net household income (percent), as weighted by the assumption.
-  if (pocketbook && segment.household) groups.income = pocketbook * get(`incomeShare.${segment.id}`) / 100;
+  // Pocketbook: the change of the segment's own net household income (percent), weighted by the assumption's level
+  // and the situation (tight budgets, losses, the cost of living, the coming election).
+  if (pocketbook && segment.household) {
+    const share = get(`incomeShare.${segment.id}`);
+    groups.income = pocketbookWeight(world, segment, pocketbook, share, get).value * share / 100;
+  }
   return groups;
 }
 
@@ -245,3 +250,13 @@ export function partyUtilityGroups(
 }
 
 export const sumValues = (record: Record<string, number>): number => Object.values(record).reduce((sum, value) => sum + value, 0);
+
+/** The value a red line is drawn on: the issue's government course, or the rule's parameter as enacted. */
+export function redLineValue(world: World, line: RedLine, get: Getter = id => world.variables[id]): number | null {
+  if (line.institution && line.parameter) return world.institutions[line.institution]?.parameters[line.parameter] ?? null;
+  return line.issue ? get(`policy.${line.issue}`) : null;
+}
+
+export const beyondRedLine = (line: RedLine, value: number | null): boolean =>
+  value !== null && (line.direction === 'above' ? value > line.threshold + 1e-9 : value < line.threshold - 1e-9);
+
