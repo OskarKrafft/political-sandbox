@@ -19,10 +19,11 @@
 5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie, was die Karte tut, welches Gesetzgebungsverfahren sie auslöst und die Beraterprognose. Sagen Sie voraus, ob der Entwurf durchkommt und welche Gruppen darauf reagieren werden. Passt die Angabe, wer pro Haushalt und Monat am meisten gewinnt und verliert, zu Ihrer Erwartung?
 6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis, den neuen Monat und den Entwurf im Bereich „Gesetzgebung“: In welcher Stufe steckt er, wie stehen seine Chancen, und welche Verbände werben dafür oder machen dagegen mobil? Erklären Sie mithilfe von „Warum hat sich das verändert?“, woher die Veränderung der SPD-Umfrage kommt. Öffnen Sie „Details“.
 7. Ziehen Sie eine weitere Karte, laden Sie die Seite neu und prüfen Sie, ob Hand, Ereignis und Spielstand erhalten bleiben.
-8. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie, was die Optionen tun und was die Beraterprognose erwartet. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält. Ändern Sie im „Lagebild“ eine Annahme und beobachten Sie, wie sich die Prognosen ändern.
-9. Im Juni 2025 legt das Finanzministerium die Haushalte 2025 und 2026 vor. Lesen Sie im Bereich „Haushalt und Konjunktur“, wie groß die Lücke unter der Schuldenbremse ist, und entscheiden Sie sich für einen Weg. Was erwarten Sie von der Union, was vom Bundesrat? Verfolgen Sie danach unter „Wer gewinnt, wer verliert“, welche Haushalte Ihre Entscheidung spüren.
-10. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und bringen Sie eine verfügbare Reform ein. Verfolgen Sie sie über einige Monate: Wer hat zugestimmt, wer blockiert, und warum? Falls sie scheitert: Was müsste sich ändern?
-11. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz Ihrer Ziele, wer in Ihrer Regierungszeit gewonnen und verloren hat und ob Karlsruhe ein Gesetz gekippt hat, und starten Sie eine neue Kampagne.
+8. Öffnen Sie die „Gesetzeswerkstatt“ und schreiben Sie einen eigenen Entwurf, etwa eine Vermögensteuer mit selbst gewähltem Satz und Freibetrag. Verstehen Sie die Vorschau? Ändern Sie einen Regler und sagen Sie voraus, was sich an Verfahren, Kosten und Gewinnern ändert. Bringen Sie den Entwurf ein oder verwerfen Sie ihn.
+9. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie, was die Optionen tun und was die Beraterprognose erwartet. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält. Ändern Sie im „Lagebild“ eine Annahme und beobachten Sie, wie sich die Prognosen ändern.
+10. Im Juni 2025 legt das Finanzministerium die Haushalte 2025 und 2026 vor. Lesen Sie im Bereich „Haushalt und Konjunktur“, wie groß die Lücke unter der Schuldenbremse ist, und entscheiden Sie sich für einen Weg. Was erwarten Sie von der Union, was vom Bundesrat? Verfolgen Sie danach unter „Wer gewinnt, wer verliert“, welche Haushalte Ihre Entscheidung spüren.
+11. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und bringen Sie eine verfügbare Reform ein. Verfolgen Sie sie über einige Monate: Wer hat zugestimmt, wer blockiert, und warum? Falls sie scheitert: Was müsste sich ändern?
+12. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz Ihrer Ziele, wer in Ihrer Regierungszeit gewonnen und verloren hat und ob Karlsruhe ein Gesetz gekippt hat, und starten Sie eine neue Kampagne.
     *Optional:* Bringen Sie eine Vermögensteuer ein oder senken Sie das Bürgergeld deutlich. Was sagt die Vorschau über das Verfassungsrisiko, und was passiert Monate nach dem Beschluss?
     *Optional:* Spielen Sie unter „Wirtschaftspolitik“ einen Vorstoß zur EZB. Welches Verfahren zeigt die Karte? Was passiert mit Glaubwürdigkeit der EZB und Anleiherenditen im Bereich „Geldpolitik der EZB“, auch wenn der Entwurf scheitert? Stellen Sie im Lagebild die Annahme zur Glaubwürdigkeit der Zentralbank um und vergleichen Sie. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
 
@@ -35,6 +36,7 @@
 | Eigene Ziele und ihre Übersetzung | | | |
 | Kabinettsbesetzung | | | |
 | Karte und sichtbare Wirkung | | | |
+| Gesetzeswerkstatt: eigener Entwurf und Vorschau | | | |
 | Umfragen und Rundenwechsel | | | |
 | Reload und Reset | | | |
 | Entscheidung, Prognose und Annahmen | | | |
@@ -55,6 +57,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Wirkten die Reaktionen von Wählergruppen, Flügeln und Union plausibel? Wo nicht?
 - War der Koalitionsvertrag aus Ihrer Sicht fair? Haben die Begründungen der Union und das Mitgliedervotum Ihre Entscheidungen verändert?
 - Haben Ihre eigenen Ziele Ihr Spiel gelenkt? Fehlte eine Messgröße, um ein Ziel so zu formulieren, wie Sie es meinten?
+- Hat die Gesetzeswerkstatt Ihnen erlaubt, Ihre Idee so umzusetzen, wie Sie sie meinten? Welche Regel oder welcher Regler fehlte?
 - Welche Anzeige oder Formulierung war unklar?
 - Wirkten die Verfahren plausibel (Koalitionsausschuss, Bundestag, Bundesrat)? Haben Sie verstanden, warum ein Entwurf gescheitert ist?
 - War die Haushaltsentscheidung verständlich? Wirkten Lücke, Kürzungen, Steuern und Notlage plausibel, und hat die Schuldenbremse Ihr Spiel verändert?

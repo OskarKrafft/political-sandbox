@@ -1,34 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–24 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure) are in the history of this file.
-
----
-
-## Session 25: Milestone 2, First Slice — The Legislative Process (Oct 10, 2026)
-**Status**: COMPLETED (slice A of M2; the fiscal core follows)
-**Agent**: Claude
-**Goal**: Close the core of G9: no change is enacted because a card was played; every change is a proposal that must pass the procedure its institutions require, decided by the actors' own motives.
-
-### Work Log
-
-*   Meta-model (data model 2.4 and 3, existing kinds): `Procedure` with stages (`coalition`, `cabinet`, `bundestag`, `bundesrat`, `party_conference`) and decision rules; `Proposal` with status, stage, record and per-actor votes; institutions name their `amendment` procedure and legal basis; Länder governments as actors (`land_government`, weight = Bundesrat votes); `seats.*` variables.
-*   2025 library (`scenario-2025/parliament.ts`): 630 Bundestag seats, the 16 Länder governments of spring 2025 (69 votes), five procedures, legal bases (Art. 105(3), 104c, 104d, 84/91e, 143h GG).
-*   Engine: `propose` introduces a bill (strictest procedure wins); `legislation` mechanic (phase 8) decides due stages and enacts; `legislation.ts` holds the decision functions, previews and helpers. The coalition agreement now binds the partner in fields it gives the author; a blocked bill leaves a dispute in the blocker's memory.
-*   Game layer: card and choice previews (procedure and today's verdict with reason); reform cards blocked while pending or enacted, reintroducible four months after failing; bill titles on cards; partner initiatives go through the same procedures; 6-month forecasts.
-*   UI: `LegislationPanel` ("Gesetzgebung": stages, remaining months, preview, votes with seats and reasons), procedure lines on cards and choices, reform status in "Regierungsauftrag & Reformen", legislative record in the final balance. Replays of pre-legislation saves are refused with a note.
-*   Docs: data model (2.2–2.4, 3, 6, 8), architecture A.2/A.3/A.5/A.6, roadmap (M2 in progress), gap register (G9 partly closed, G12 sharpened), testing strategy, README, playtest guide, module spec 01, changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 151 tests; coverage thresholds met (`lib/game-engine` 95.7 % statements).
-*   Production build and Playwright 3/3 (sandbox: Google Fonts tunnel errors filtered in a temporary copy of the spec).
-*   Bot campaigns (seeds 3, 8): cooperative ≈ 19 % SPD with 26–28 laws enacted, passive ≈ 15 %, confrontation collapses in month 17 after 12–13 bills blocked; from the negotiated start the tax reform fails at the Union.
-
-### Context Handoff
-
-*   **Branch**: `feature/m1-causal-core`.
-*   **Owner decisions needed**: the legislative parameters listed in the changelog (stage durations, coalition-committee weights, procedure mapping, abstention rule, four-month cooling-off).
-*   **Next Step**: M2 slice B — fiscal core (federal budget lines, debt, interest, structural balance), the debt brake as a constitutional institution (two-thirds), the annual budget cycle; L3 playable through the existing procedures.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–25 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process) are in the history of this file.
 
 ---
 
@@ -111,4 +83,31 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m2-money-europe` (based on `feature/m2-distribution-court`).
 *   **Owner decisions**: the kinds, the `money` issue, member state positions and the monetary parameters were confirmed on Oct 11, 2026. The owner asked to push the feature branches; this environment has no GitHub credentials, so the owner pushes from the Mac.
 *   **Next Step**: Länder budgets; EU legislation beyond treaty change (Commission, Council by qualified majority, Parliament); instruments set directly in a bill as the bridge to the Game Master (M3); an observed playtest.
+
+---
+
+## Session 29: Milestone 2, Fifth Slice — The Bill Workshop (Oct 11, 2026)
+**Status**: COMPLETED (slice E of M2)
+**Agent**: Claude
+**Goal**: Deliver the defining capability of maturity level 2: players set real instruments themselves, and the world computes the consequences before and after.
+
+### Work Log
+
+*   Owner confirmed slice D (kinds, `money` issue, parameters) and asked to push the feature branches; no GitHub credentials here or in the Mac sandbox, so the owner pushes (command given).
+*   Engine: `lib/game-engine/bills.ts` (draftable rules, drafts, titles, block reasons, preview bundle), `GameLoop.introduceBill`, store action `introduceBill`; `campaignStances` shared by the lobbying mechanic and previews; `asSentence`.
+*   Coalition realism exposed by free instruments: agreement coverage limited to moderate bills (`MODEL.legislation.agreementBand`), fiscal red line `taxIncreaseLimitPct` (CDU/CSU, AfD 0.2 % of GDP; FDP 0.05 %), `RevenueEffect.enforcement` for tax enforcement.
+*   UI: `BillWorkshop` dialog (rule picker grouped by issue, sliders, own title, live preview: procedure, risk, budget, winners and losers, campaigns, forecast) and a "Gesetzeswerkstatt" section on the dashboard.
+*   Docs: data model (3, 4, 8), architecture, roadmap, gap register (G12 narrowed, G24 new), testing strategy, README, playtest guide, changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 203 tests.
+*   Production build and Playwright 3/3 (the quick path drafts and introduces a rail investment bill).
+*   Bot campaigns (seeds 3, 8): cooperative ≈ 20.5 % SPD, stability 50–55; passive ≈ 15 %; confrontation collapses in month 17; all budgets pass.
+
+### Context Handoff
+
+*   **Branch**: `feature/m2-bill-workshop` (based on `feature/m2-money-europe`).
+*   **Owner decisions needed**: agreement bands, tax limits, the workshop's exclusions and cost (changelog).
+*   **Next Step**: Länder budgets; EU legislation beyond treaty change; calibration; then the Game Master (M3) translating free text into workshop drafts. An observed playtest of the workshop is now the most valuable feedback.
 

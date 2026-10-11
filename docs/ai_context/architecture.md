@@ -26,7 +26,8 @@ components/
   modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
                                (in person or delegated; protocol, member vote) → cabinet
   game/                        cards (with adviser forecasts and procedure previews), hand, decks, event feed,
-                               campaign panel with GoalsProgress, LegislationPanel (bills, stages, votes,
+                               campaign panel with GoalsProgress, BillWorkshop (draft any rule's parameters
+                               with a computed preview), LegislationPanel (bills, stages, votes,
                                campaigns, rulings, member states' votes), BudgetPanel (economy, ECB policy,
                                debt brake, who wins and who loses, budget lines),
                                WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
@@ -63,7 +64,8 @@ lib/
   game-engine/
     government.ts              forming a government: settle the agreement, calibrate the world
     goals.ts                   goal measures (vocabulary), validation, evaluation, suggestions, legacy goals
-    GameLoop.ts                resolveAction / resolveDilemma / advanceRound; syncProjections
+    GameLoop.ts                resolveAction / introduceBill / resolveDilemma / advanceRound; syncProjections
+    bills.ts                   the bill workshop: draftable rules, drafts, titles, block reasons, previews
     Campaign.ts                calendar, situation triggers, partner initiatives, endings
   modules/press-interpretation parses the GM reading of a press release into acts
   modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
@@ -111,6 +113,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 - Interest groups campaign for or against pending bills that touch their interests; the campaigns appear on the bill, in the event feed and in the media, and move the stance of the parties close to them.
 - The ECB sets one rate for the euro area (it cuts to 2 % in June 2025, as it did); inflation, expectations and yields follow. Two cards in the economy deck — a dual mandate for the ECB and curtailing its independence — start an EU treaty change: coalition, cabinet, an intergovernmental conference of all member states, two-thirds majorities in Bundestag and Bundesrat, ratification everywhere. Markets react to the announcement, the ECB warns, and the doubts outlive a failed attempt.
 - Karlsruhe: an enacted law that breaks a review rule can reach the Constitutional Court; months later the court upholds or voids it, and a voided law is reset. Rulings appear in the legislation panel and the final balance.
+- The bill workshop ("Gesetzeswerkstatt"): instead of a card the player can draft a bill — any parameter of any rule within its range, several rules at once. Before introducing it the preview shows the procedure and today's verdict, constitutional risk, the effect on the federal and Länder budgets, winners and losers, which interest groups would campaign and the adviser forecast. A drafted bill uses the month like a card.
 - Laws: a `propose` act introduces a bill; nothing changes until the bill has passed its procedure, typically two to five months. Reform cards stay blocked while their bill is pending or once it is enacted; a failed bill can be introduced again after four months. The partner's initiatives go through the same procedures (and can fail in the Bundesrat).
 - Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
 - Goals: after forming the government the player writes their own goals; the model translates each into conditions over world variables, enacted institution parameters or `term_completed`; the engine validates them and stores them in `World.goals` with the model's raw answer. Without a model, suggestions are offered. The dashboard shows each goal's current state.

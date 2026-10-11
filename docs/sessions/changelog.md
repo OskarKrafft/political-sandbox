@@ -1,5 +1,20 @@
 # Changelog
 
+## Meilenstein 2, fünfter Schritt: Die Gesetzeswerkstatt – Instrumente selbst einstellen (11. Okt. 2026)
+
+- **Kern von Stufe 2 der Reifegrad-Leiter:** Spielerinnen stellen echte Instrumente selbst ein. In der „Gesetzeswerkstatt“ lässt sich jede geltende Regel in ihrem Spielraum ändern – Steuersätze und Bemessung, Programme, Mindestlohn, Mietregulierung, Schuldenbremse, Mandat der EZB, die eigene Parteisatzung –, auch mehrere Regeln in einem Entwurf. Ausgenommen sind Haushaltsgesetz und Notlagenkredite; sie laufen über den jährlichen Haushalt.
+- **Vorschau ohne Versprechen:** Vor dem Einbringen zeigt das Weltmodell das nötige Verfahren und wie es heute ausginge, ein Verfassungsrisiko, die Wirkung auf Bund und Länder, Gewinner und Verlierer pro Haushalt und Monat, welche Verbände Kampagne machen würden, und die Beraterprognose für sechs Monate. Alles wird berechnet, nichts ist vorgegeben.
+- **Ein Entwurf ist ein Gesetzentwurf wie jeder andere:** Er verbraucht wie eine Karte den Monat, bekommt einen Titel im Stil der Gesetzgebung („Gesetz zur Änderung des Grundgesetzes (Schuldenbremse)“, „Initiative zur Änderung der EU-Verträge (…)“) oder einen eigenen, kündigt den angestrebten Kurs öffentlich an und durchläuft dasselbe Verfahren. Ein zweiter Entwurf zu einer Regel, die schon im Verfahren ist, ist nicht möglich. Das Protokoll speichert ihn, das Spiel lässt sich exakt nachspielen.
+- **Der Koalitionsvertrag bindet nur bei maßvollen Vorhaben:** Freie Instrumente zeigten eine Lücke (G12). Der Vertrag deckte jedes Vorhaben im eigenen Feld. Jetzt bindet er die Union nur, wenn ein Entwurf das Hauptthema des Felds nicht weiter bewegt als die Reformen, die der Schwerpunkt freischaltet (hoch 0,2, mittel 0,12, niedrig 0,06). Darüber hinaus „geht er über den Koalitionsvertrag hinaus“.
+- **Keine größeren Steuererhöhungen:** Union und AfD lehnen Entwürfe ab, deren höhere Steuern mehr als 0,2 % des BIP im Jahr einbringen (alle Ebenen), die FDP schon ab 0,05 %. Ein besserer Steuervollzug zählt nicht als Steuererhöhung. Das trifft auch die Steuerbausteine des jährlichen Haushalts: Größere Steuerpakete scheitern an der Union, das Haushaltsgesetz selbst geht durch.
+- **Bot-Simulationen (Seeds 3 und 8):** Kooperativ etwa 20,5 % für die SPD bei einer Stabilität von 50–55 (vorher um 60, weil die Steuerpakete jetzt an der Union scheitern). Passiv etwa 15 %. Konfrontation lässt die Koalition in Monat 17 zerbrechen. Alle Haushalte werden beschlossen; ab dem verhandelten Start fehlt am Ende der Haushalt 2029 wie bisher.
+- **Entscheidungen, die der Bestätigung bedürfen:**
+  - Die Grenzen der Vertragsbindung (0,2 / 0,12 / 0,06).
+  - Die Steuer-Grenzen (CDU/CSU und AfD 0,2 % des BIP, FDP 0,05 %) und dass Vollzug nicht zählt.
+  - Haushaltsgesetz und Notlagenkredite sind von der Werkstatt ausgenommen.
+  - Ein Entwurf verbraucht den Monat wie eine Karte.
+  - Das neue Feld `enforcement` an Einnahmewirkungen und das Partei-Merkmal `taxIncreaseLimitPct`. Beides ist Vokabular, keine neue Art.
+
 ## Meilenstein 2, vierter Schritt: Geld und Europa – die EZB, Erwartungen und die Mitgliedstaaten (11. Okt. 2026)
 
 - **Die EZB als Akteur (Vision Abschnitt 7, Prüfszenario L1):** Ein Zins für den ganzen Euroraum, gesetzt nach einer Taylor-Regel: neutraler Realzins plus erwartete Inflation, plus Reaktion auf Inflation und Produktionslücke im Euroraum. Die Gewichte stehen im neuen Vertragsrecht `ecb_mandate` (Unabhängigkeit, Gewicht von Wachstum und Beschäftigung). Der übrige Euroraum ist eine zweite kleine Volkswirtschaft neben Deutschland; Deutschland hat rund 28 % Gewicht. Start im Frühjahr 2025 mit einem Einlagesatz von 2,25 %; die Regel senkt ihn im Juni 2025 auf 2 % – wie die EZB.
