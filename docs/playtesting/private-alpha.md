@@ -19,7 +19,8 @@
 5. Ziehen Sie eine Karte aus „Regierungsgeschäfte“. Lesen Sie, was die Karte tut, welches Gesetzgebungsverfahren sie auslöst und die Beraterprognose. Sagen Sie voraus, ob der Entwurf durchkommt und welche Gruppen darauf reagieren werden. Passt die Angabe, wer pro Haushalt und Monat am meisten gewinnt und verliert, zu Ihrer Erwartung?
 6. Spielen Sie die Karte aus. Finden Sie das dazugehörige Ereignis, den neuen Monat und den Entwurf im Bereich „Gesetzgebung“: In welcher Stufe steckt er, wie stehen seine Chancen, und welche Verbände werben dafür oder machen dagegen mobil? Erklären Sie mithilfe von „Warum hat sich das verändert?“, woher die Veränderung der SPD-Umfrage kommt. Öffnen Sie „Details“.
 7. Ziehen Sie eine weitere Karte, laden Sie die Seite neu und prüfen Sie, ob Hand, Ereignis und Spielstand erhalten bleiben.
-8. Öffnen Sie die „Gesetzeswerkstatt“ und schreiben Sie einen eigenen Entwurf, etwa eine Vermögensteuer mit selbst gewähltem Satz und Freibetrag. Verstehen Sie die Vorschau? Ändern Sie einen Regler und sagen Sie voraus, was sich an Verfahren, Kosten und Gewinnern ändert. Bringen Sie den Entwurf ein oder verwerfen Sie ihn.
+8. Öffnen Sie die „Gesetzeswerkstatt“ und schreiben Sie einen eigenen Entwurf, etwa eine Vermögensteuer mit selbst gewähltem Satz und Freibetrag. Verstehen Sie die Vorschau? Ändern Sie einen Regler und sagen Sie voraus, was sich an Verfahren, Kosten und Gewinnern ändert. Bringen Sie den Entwurf ein oder verwerfen Sie ihn. Schreiben Sie einen zweiten Entwurf im selben Monat: Wie viel Gestaltungskraft ist noch frei, und verstehen Sie, woher sie kommt?
+   *Optional:* Öffnen Sie im „Lagebild“ den Bereich „Verhalten nach Lage“. Können Sie erklären, warum die Union heute so viel Steuer mitträgt, wie dort steht? Was erwarten Sie kurz vor der Wahl?
 9. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie, was die Optionen tun und was die Beraterprognose erwartet. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält. Ändern Sie im „Lagebild“ eine Annahme und beobachten Sie, wie sich die Prognosen ändern.
 10. Im Juni 2025 legt das Finanzministerium die Haushalte 2025 und 2026 vor. Lesen Sie im Bereich „Haushalt und Konjunktur“, wie groß die Lücke unter der Schuldenbremse ist, und entscheiden Sie sich für einen Weg. Was erwarten Sie von der Union, was vom Bundesrat? Verfolgen Sie danach unter „Wer gewinnt, wer verliert“, welche Haushalte Ihre Entscheidung spüren.
 11. Öffnen Sie „Regierungsauftrag & Reformen“. Erklären Sie, welche Reform Ihr Koalitionsvertrag freischaltet, und bringen Sie eine verfügbare Reform ein. Verfolgen Sie sie über einige Monate: Wer hat zugestimmt, wer blockiert, und warum? Falls sie scheitert: Was müsste sich ändern?
@@ -37,6 +38,7 @@
 | Kabinettsbesetzung | | | |
 | Karte und sichtbare Wirkung | | | |
 | Gesetzeswerkstatt: eigener Entwurf und Vorschau | | | |
+| Gestaltungskraft und „Verhalten nach Lage“ verstehen | | | |
 | Umfragen und Rundenwechsel | | | |
 | Reload und Reset | | | |
 | Entscheidung, Prognose und Annahmen | | | |
@@ -58,6 +60,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - War der Koalitionsvertrag aus Ihrer Sicht fair? Haben die Begründungen der Union und das Mitgliedervotum Ihre Entscheidungen verändert?
 - Haben Ihre eigenen Ziele Ihr Spiel gelenkt? Fehlte eine Messgröße, um ein Ziel so zu formulieren, wie Sie es meinten?
 - Hat die Gesetzeswerkstatt Ihnen erlaubt, Ihre Idee so umzusetzen, wie Sie sie meinten? Welche Regel oder welcher Regler fehlte?
+- Fühlte sich das Verhalten der Union plausibel an – auch, dass es sich mit der Lage ändert? Welche Begründung war überraschend, welche fehlte?
 - Welche Anzeige oder Formulierung war unklar?
 - Wirkten die Verfahren plausibel (Koalitionsausschuss, Bundestag, Bundesrat)? Haben Sie verstanden, warum ein Entwurf gescheitert ist?
 - War die Haushaltsentscheidung verständlich? Wirkten Lücke, Kürzungen, Steuern und Notlage plausibel, und hat die Schuldenbremse Ihr Spiel verändert?

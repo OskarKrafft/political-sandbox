@@ -1,34 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–25 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process) are in the history of this file.
-
----
-
-## Session 26: Milestone 2, Second Slice — Budget, Economy and Debt Brake (Oct 11, 2026)
-**Status**: COMPLETED (slice B of M2)
-**Agent**: Claude
-**Goal**: Replace the single fiscal-stress stock (G8) with a federal budget, a small economy and the debt brake as a constitutional institution, so that the budget becomes the annual political drama of vision 4.2 and L3 can be played.
-
-### Work Log
-
-*   Meta-model (no new kinds): institutions declare `costs` per budget line and `revenues` per level of government; `World.fiscal` holds the budget lines as a declarative table; variable families `macro.*`, `line.*`, `budget.*`, `debtBrake.*`, `debt.*`.
-*   2025 library: `finances.ts` (budget 2025, economy, debt), new institutions `debt_brake`, `emergency_borrowing`, `budget_law`, `vat`, `solidarity_surcharge`; procedures `budget_law` and `emergency_budget`; assumptions `fiscal_multiplier`, `debt_yield_sensitivity`; party traits `fiscalDiscipline`, `taxAversion`.
-*   Engine: `fiscal.ts` (programme budget, budget evaluation, debt brake, macro step, projection, fiscal impact of a bill); mechanics `economy` (25) and `public_finances` (27); problems coupled to gap, interest burden, output gap and unemployment; provisional budget holds discretionary ramps (`delayRamp`).
-*   Politics: fiscal judgement in coalition and opposition stances, Länder revenue in the Bundesrat; annual budget situation (`budget-events.ts`, `Campaign.budgetSituation`, `dilemmaFor` with stored params); debt-brake reform card.
-*   UI: `BudgetPanel`, neutral fiscal forecast chip, macro and fiscal goal measures, "Haushalt und Wirtschaft" in the final balance; years formatted without thousands separators.
-*   Docs: data model, architecture, roadmap, gap register (G8, G18 partly closed; G19 new), testing strategy, README, playtest guide, changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 170 tests; coverage thresholds met.
-*   Production build and Playwright 3/3 (the full campaign passes five budgets).
-*   Bot campaigns: cooperative ≈ 19.5 % SPD with all budgets passed, passive ≈ 15 %, confrontation collapses in month 19.
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-fiscal-core` (based on `feature/m1-causal-core`).
-*   **Owner decisions needed**: the parameters listed in the changelog entry; whether the budget table in `World.fiscal` is acceptable as a declarative mechanic rather than a new kind.
-*   **Next Step**: the ECB as an actor, distribution by household group (L2), Länder budgets, the Constitutional Court as a check (G19); an observed playtest of the budget cycle.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–26 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core) are in the history of this file.
 
 ---
 
@@ -110,4 +82,31 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m2-bill-workshop` (based on `feature/m2-money-europe`).
 *   **Owner decisions needed**: agreement bands, tax limits, the workshop's exclusions and cost (changelog).
 *   **Next Step**: Länder budgets; EU legislation beyond treaty change; calibration; then the Game Master (M3) translating free text into workshop drafts. An observed playtest of the workshop is now the most valuable feedback.
+
+---
+
+## Session 30: Milestone 2, Sixth Slice — Disposition × Situation and Capacity (Oct 11, 2026)
+**Status**: COMPLETED (slice F of M2)
+**Agent**: Claude
+**Goal**: Apply the owner's new design rule — every behavioural parameter is a disposition times the situation, transparent where it shapes play — and replace "one bill per month" with the government's capacity.
+
+### Work Log
+
+*   Owner decisions taken through questions (recorded in the changelog): slice B confirmed with the demand that values be adjustable and transparent; slice C confirmed; fiscal discipline, the tax limit, the agreement's reach and the pocketbook weight become situational ("only the situation", no opportunism trait); bills bind capacity (Gestaltungskraft); annual budget stays with the summer situation, a supplementary budget with an emergency can be drafted. Ambition for the next slice: everything adjustable and clear, with detail levels.
+*   Engine: `world/situation.ts` (election closeness from `WorldMeta.electionRound`, `fiscalDisciplineNow`, `taxIncreaseLimitNow`, `agreementBandNow`, `pocketbookWeight`, `billCost`, `agendaCapacity`, `formatFactors`); `coalitionClimate` extracted in `legislation.ts`; reasons name the situational factors; rule-based red lines (`RedLine.institution/parameter`, `redLineValue`, `beyondRedLine`) with "no wealth tax" for CDU/CSU, FDP, AfD; `bills.ts` capacity and costs, supplementary budget (`validForYear` set automatically), `pendingPhrase`; `GameLoop.introduceBill` no longer uses the month.
+*   UI: capacity box in the workshop with its factors; "Verhalten nach Lage" in the situation panel (`situation-report.ts`); rules text.
+*   Tests: `situation.test.ts` (8, including a multi-round run), `WorldPanel.test.tsx`, bill and workshop tests for capacity and the supplementary budget, e2e (bill without month, capacity, situation panel).
+*   Docs: data model (3, 4, 8, 9.2), architecture, roadmap (incl. the agreed next slice), gap register (G12, new G25), testing strategy, README, playtest guide, changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 212 tests.
+*   Production build and Playwright 3/3.
+*   Bot campaigns (seeds 3, 8; same script run on the slice E commit for comparison): card strategies unchanged within a few tenths (cooperative ≈ 16.7 % SPD, passive ≈ 14.8 %, confrontation collapses in month 17). A bot that drafts three bills a month blindly is stopped by capacity 7–8 times and breaks the coalition in month 27 (SPD ≈ 26 %); one that drafts only what the preview says passes introduces 8–10 bills and ends at ≈ 17.3 %.
+
+### Context Handoff
+
+*   **Branch**: `feature/m2-situational` (based on `feature/m2-bill-workshop`).
+*   **Owner decisions needed**: the factor weights and capacity numbers, rule-based red lines and `WorldMeta.electionRound` as vocabulary (changelog).
+*   **Next Step**: the agreed slice G — every model value inspectable and adjustable by detail level (simple, advanced, expert), adjustments logged like assumptions for replay; then Länder budgets, EU legislation, the Game Master.
 

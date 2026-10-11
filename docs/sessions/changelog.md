@@ -1,5 +1,22 @@
 # Changelog
 
+## Meilenstein 2, sechster Schritt: Grundhaltung × Lage und Gestaltungskraft (11. Okt. 2026)
+
+- **Neue Designregel des Owners:** Jeder Verhaltensparameter ist Grundhaltung × Lage – und transparent, wo er das Spielgeschehen beeinflusst. Die Grundhaltung kommt aus Programmen, dem Koalitionsvertrag oder einer umstrittenen Annahme; die Lage skaliert sie jedes Mal neu. Jeder Faktor trägt einen Namen, damit das Spiel zeigen kann, warum ein Wert ist, wie er ist.
+- **Haushaltsdisziplin nach Lage:** strenger bei wachsendem Haushaltsdruck (Problemdruck Haushalt gegenüber dem Start, ×0,5–1,5) und für die Partei, die das Finanzministerium führt (×1,2); lockerer in einer Krise (×0,6) und je näher die Wahl (bis ×0,7). Ein Merkmal „Opportunismus“ gibt es nicht – nur die Lage wirkt.
+- **Toleranz für Steuererhöhungen nach Lage:** Die Grenze (CDU/CSU und AfD 0,2 % des BIP, FDP 0,05 %) weitet sich mit einer Lücke unter der Schuldenbremse (×(1 + Lücke in % des BIP)) und in der Krise (×1,5) und verengt sich vor der Wahl (bis ×0,5). Die Begründung nennt das: „keine Steuererhöhung dieser Größenordnung (78 Mrd. € pro Jahr, toleriert 11,8 Mrd. € – Lücke unter der Schuldenbremse ×1,33)“.
+- **Reichweite des Koalitionsvertrags nach Lage:** Das Band (hoch 0,2, mittel 0,12, niedrig 0,06) weitet sich im guten Koalitionsklima und nach Zugeständnissen und verengt sich nach Streit (×0,5–1,5) und vor der Wahl (bis ×0,6). Ein Entwurf darüber hinaus nennt, was den Spielraum verengt hat.
+- **Geldbeutel nach Lage:** Wie stark eine Wählergruppe die Regierung an ihrem Einkommen misst, folgt der Annahme, verstärkt bei knappem Budget (√(Durchschnittseinkommen ÷ eigenes Einkommen)), doppelt bei Verlusten, bei hoher Teuerung (×0,5–2) und vor der Wahl (bis ×1,5). Die Stufen der Annahme sind dafür neu gesetzt (1,5 / 4 / 7,5).
+- **Rote Linien auf Regeln:** Eine rote Linie kann jetzt auch an einer Regel hängen statt an einem Thema. CDU/CSU, FDP und AfD: „Keine (Wiedereinführung der) Vermögensteuer“. Damit kommt eine Vermögensteuer auch dann nicht durch, wenn die Lage die Steuer-Toleranz weitet.
+- **Gestaltungskraft statt „ein Entwurf pro Monat“:** Eigene Entwürfe aus der Werkstatt verbrauchen keinen Monat mehr. Jeder bindet Gestaltungskraft, bis er entschieden ist – je nach Verfahren (Verordnung 15, Gesetz 25, Zustimmungsgesetz 35, Grundgesetzänderung 50, EU-Vertrag 60) plus Größe (bis 30). Die Regierung trägt 100 × Ministerien (0,6 + 0,9 × Anteil der eigenen Ressorts) × Stabilität (0,6 + 0,4 × Stabilität ÷ 70); beim Start rund 112. Die Werkstatt zeigt frei, gebunden und die Faktoren; ein zu großer Entwurf wird mit Begründung abgelehnt.
+- **Nachtragshaushalt:** In der Werkstatt lässt sich ein Nachtragshaushalt mit Notlagenbeschluss für das laufende Jahr entwerfen (Notlagenkredite; das Jahr setzt die Werkstatt). Das jährliche Haushaltsgesetz bleibt bei der Haushaltsaufstellung im Sommer.
+- **Transparenz:** Im Lagebild zeigt „Verhalten nach Lage“ für Gestaltungskraft, Haushaltsdisziplin, Steuer-Toleranz, Reichweite des Vertrags und Geldbeutel je Akteur: Grundhaltung → heute, mit den Faktoren dazwischen.
+- **Bot-Simulationen (Seeds 3 und 8, dasselbe Skript zum Vergleich auch auf dem Stand des fünften Schritts):** Die Kartenstrategien ändern sich nur um Zehntel (kooperativ etwa 16,7 %, passiv etwa 14,8 %, Konfrontation zerbricht in Monat 17). Ein Bot, der blind drei Entwürfe pro Monat einbringt, stößt 7- bis 8-mal an die Gestaltungskraft und sprengt die Koalition in Monat 27 (SPD dabei um 26 %). Einer, der nur einbringt, was laut Vorschau durchgeht, bringt 8–10 Entwürfe ein und endet bei etwa 17,3 %.
+- **Entscheidungen, die der Bestätigung bedürfen:**
+  - Die Faktoren und ihre Größen (oben), das Wahlfenster von zwölf Monaten und die Zahlen der Gestaltungskraft.
+  - Rote Linien an Regeln (`RedLine.institution`/`parameter`) und das Feld `WorldMeta.electionRound` als Vokabular, keine neue Art.
+  - Die Vermögensteuer als rote Linie von CDU/CSU, FDP und AfD.
+
 ## Meilenstein 2, fünfter Schritt: Die Gesetzeswerkstatt – Instrumente selbst einstellen (11. Okt. 2026)
 
 - **Kern von Stufe 2 der Reifegrad-Leiter:** Spielerinnen stellen echte Instrumente selbst ein. In der „Gesetzeswerkstatt“ lässt sich jede geltende Regel in ihrem Spielraum ändern – Steuersätze und Bemessung, Programme, Mindestlohn, Mietregulierung, Schuldenbremse, Mandat der EZB, die eigene Parteisatzung –, auch mehrere Regeln in einem Entwurf. Ausgenommen sind Haushaltsgesetz und Notlagenkredite; sie laufen über den jährlichen Haushalt.
@@ -14,6 +31,11 @@
   - Haushaltsgesetz und Notlagenkredite sind von der Werkstatt ausgenommen.
   - Ein Entwurf verbraucht den Monat wie eine Karte.
   - Das neue Feld `enforcement` an Einnahmewirkungen und das Partei-Merkmal `taxIncreaseLimitPct`. Beides ist Vokabular, keine neue Art.
+- **Vom Owner entschieden (11. Okt. 2026):**
+  - Vertragsbindung und Steuer-Grenzen: ja, aber mit der Lage („Mit der Lage“, „Ja, mit der Lage“) – umgesetzt im sechsten Schritt.
+  - Kosten eines Entwurfs: Gestaltungskraft statt eines Monats („Gestaltungskraft“).
+  - Haushalt: Jahreshaushalt über die Haushaltsaufstellung, dazu ein Nachtragshaushalt mit Notlage in der Werkstatt („Jahreshaushalt plus Nachtragshaushalt“).
+  - Haushaltsdisziplin dynamisch, nur aus der Lage, ohne Opportunismus-Merkmal („Nur die Lage“); der Geldbeutel mit allen vier Faktoren.
 
 ## Meilenstein 2, vierter Schritt: Geld und Europa – die EZB, Erwartungen und die Mitgliedstaaten (11. Okt. 2026)
 
@@ -45,6 +67,7 @@
   - Geschätzt: Nettoeinkommen und Betroffenheit der acht Gruppen (z. B. Prekäre 1.900 €, Selbstständige 6.000 €), die Inzidenzen (Mindestlohn 170 € pro Jahr und Euro, Mietregulierung 240 €, Rentenniveau +290/−190 €, die Hälfte der Kürzungen erreicht Haushalte), die Faktoren der Vermögensteuer (Freibetrag −5 % je Mio. €, Verschonung −50 %, Bewertung +30 %).
   - Gewichte der Geldbeutel-Annahme (3, 8, 15) und der Verbände (Stärke 0,3–0,8; Schwelle 3 € pro Durchschnittshaushalt und Monat; Gewicht 0,15).
   - Die Lesart der Urteile als Prüfregeln und die Regel, dass niemand gemeinsam mit der AfD klagt.
+- **Vom Owner bestätigt (11. Okt. 2026):** alle Punkte oben („Bestätigen“). Die Gewichte der Geldbeutel-Annahme sind im sechsten Schritt neu gesetzt und situationsabhängig geworden.
 
 ## Meilenstein 2, zweiter Schritt: Haushalt, Konjunktur und Schuldenbremse (11. Okt. 2026)
 
@@ -63,6 +86,7 @@
   - Weitere Schätzungen: die Höchstwerte, bis zu denen das Finanzministerium Steuern erhöht (Vollzug 0,7, Spitzensteuersatz 48 %, Mehrwertsteuer 21 %), die Haushaltsdisziplin (CDU 1, FDP 1,3, AfD 0,6, SPD 0,4, Grüne 0,25, Linke 0) und die Steuerskepsis (CDU 0,75, FDP 1).
   - Ein vom Partner blockierter Entwurf zählt jetzt als Alleingang statt als öffentlicher Konflikt; die Streitspirale war zu stark.
   - Die Kürzungen sind bis 60 Mrd. € möglich, das Sondervermögen ist auf 25 Mrd. € zusätzlichen Abfluss pro Jahr begrenzt.
+- **Vom Owner bestätigt (11. Okt. 2026), mit Auflage:** „passt, aber dies sollte anpassbar sein … bzw. transparent, wenn es das Spielgeschehen beeinflusst“. Daraus folgen die Designregel Grundhaltung × Lage (sechster Schritt) und der vereinbarte nächste Schritt: Alle Werte werden einstellbar und übersichtlich, die Spielerin wählt die Detailstufe.
 
 ## Meilenstein 2, erster Schritt: Gesetzgebungsverfahren (10. Okt. 2026)
 
