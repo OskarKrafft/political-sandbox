@@ -111,6 +111,15 @@ describe('campaign rules', () => {
     }
   });
 
+  it('offers a card only for rules the world knows (older saves without the ECB)', () => {
+    const state = governmentState(4);
+    const card = ACTION_DECKS.economy.find(entry => entry.id === 'economy-ecb-independence')!;
+    expect(getCardBlockReason(state, card)).toBeNull();
+    const world = structuredClone(state.world!);
+    delete world.institutions.ecb_mandate;
+    expect(getCardBlockReason({ ...state, world }, card)).toBe('In diesem älteren Spielstand nicht verfügbar.');
+  });
+
   it('uses four-round cooldowns and unique reform requirements for card availability', () => {
     const state = governmentState(2);
     const action = ACTION_DECKS.party[0];

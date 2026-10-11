@@ -55,6 +55,7 @@ export function headlineVariables(world: World): string[] {
     ...issueIds(world).map(issue => `problem.${issue}`),
     ...issueIds(world).map(issue => `policy.${issue}`),
     'macro.growth', 'macro.unemployment', 'macro.inflation', 'budget.borrowing', 'budget.gap', 'debt.ratio',
+    'macro.bondYield', 'ecb.policyRate', 'macro.inflationExpectations',
   ].filter(id => world.variables[id] !== undefined);
 }
 
@@ -294,6 +295,35 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
   define(world, 'debt.ratio', setup.debtBn / gdp * 100);
   define(world, 'reference.debt.ratio', setup.debtBn / gdp * 100);
   define(world, 'debt.effectiveRate', setup.interestBn / setup.debtBn * 100);
+
+  // The ECB and the euro area (monetary_policy mechanic).
+  if (setup.monetary) {
+    const monetary = setup.monetary;
+    exact('ecb.policyRate', 'Einlagesatz der EZB', '%', -1, 20, 'state', 'monetary_policy');
+    exact('ecb.credibility', 'Glaubwürdigkeit der EZB', 'Anteil 0–1', 0, 1, 'state', 'monetary_policy');
+    exact('ecb.doubt', 'Zweifel der Märkte an der Unabhängigkeit der EZB', 'Anteil 0–1', 0, 1, 'state', 'monetary_policy');
+    exact('macro.inflationExpectations', 'Langfristige Inflationserwartungen', '%', -5, 50, 'state', 'monetary_policy');
+    exact('euro.inflation', 'Inflation im Euroraum', '%', -10, 50, 'derived', 'monetary_policy');
+    exact('euro.outputGap', 'Produktionslücke im Euroraum', '% des Potenzials', -30, 30, 'derived', 'monetary_policy');
+    exact('euro.restInflation', 'Inflation im übrigen Euroraum', '%', -10, 50, 'state', 'monetary_policy');
+    exact('euro.restOutputGap', 'Produktionslücke im übrigen Euroraum', '% des Potenzials', -30, 30, 'state', 'monetary_policy');
+    exact('calibration.neutralRate', 'Neutraler Realzins', '%', -5, 10, 'calibration');
+    exact('calibration.germanyShare', 'Anteil Deutschlands am BIP des Euroraums', 'Anteil 0–1', 0, 1, 'calibration');
+    const rest = (value: number, german: number) => (value - monetary.germanyShare * german) / (1 - monetary.germanyShare);
+    define(world, 'ecb.policyRate', monetary.policyRatePct);
+    define(world, 'ecb.credibility', monetary.credibility);
+    define(world, 'ecb.doubt', 0);
+    define(world, 'macro.inflationExpectations', monetary.expectationsPct);
+    define(world, 'euro.inflation', monetary.euroInflationPct);
+    define(world, 'euro.outputGap', monetary.euroOutputGapPct);
+    define(world, 'euro.restInflation', rest(monetary.euroInflationPct, setup.inflationPct));
+    define(world, 'euro.restOutputGap', rest(monetary.euroOutputGapPct, setup.outputGapPct));
+    define(world, 'calibration.neutralRate', monetary.neutralRealRatePct);
+    define(world, 'calibration.germanyShare', monetary.germanyShare);
+    define(world, 'reference.ecb.policyRate', monetary.policyRatePct);
+    define(world, 'reference.ecb.credibility', monetary.credibility);
+    define(world, 'reference.macro.inflationExpectations', monetary.expectationsPct);
+  }
 
   const programmes = programmeBudget(world, institution => institution.effective, gdp, worldAssumptions(world));
   const input = { round: world.meta.round, gdp, outputGap: setup.outputGapPct, debt: setup.debtBn, effectiveRate: setup.interestBn / setup.debtBn * 100, programmes };

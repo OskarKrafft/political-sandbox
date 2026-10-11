@@ -18,6 +18,9 @@ const FISCAL_SUMMARY: { id: string; label: string; format: (value: number) => st
   { id: 'budget.borrowing', label: 'Neuverschuldung des Bundes', format: value => `${de(value)} Mrd. €` },
   { id: 'debt.ratio', label: 'Schulden des Bundes', format: value => `${de(value)} % des BIP` },
   { id: 'budget.gap', label: 'Überschreitung der Schuldenbremse', format: value => `${de(value)} Mrd. €` },
+  { id: 'ecb.policyRate', label: 'Einlagesatz der EZB', format: value => `${value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %` },
+  { id: 'macro.inflationExpectations', label: 'Inflationserwartungen', format: value => `${de(value)} %` },
+  { id: 'macro.bondYield', label: 'Rendite zehnjähriger Bundesanleihen', format: value => `${de(value)} %` },
 ];
 
 export function CampaignSummary({ state, onRestart }: { state: GameState; onRestart: () => void }) {
@@ -91,7 +94,7 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
     {world?.fiscal && <section className="glass-card rounded-xl p-6" aria-label="Haushalt und Wirtschaft">
       <h2 className="font-display text-xl font-semibold">Haushalt und Wirtschaft</h2>
       <p className="text-sm text-muted-foreground mt-2">Vom Start der Regierung bis zum Ende – berechnet unter den gewählten Annahmen.</p>
-      <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4 text-sm">{FISCAL_SUMMARY.map(item => {
+      <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4 text-sm">{FISCAL_SUMMARY.filter(item => world.variables[item.id] !== undefined).map(item => {
         const start = world.history[item.id]?.[0];
         const end = world.variables[item.id];
         return <div key={item.id} className="rounded-lg bg-muted/50 p-3"><dt className="text-xs text-muted-foreground">{item.label}</dt><dd className="tabular-nums">{start === undefined ? '' : `${item.format(start)} → `}<strong>{item.format(end)}</strong></dd></div>;

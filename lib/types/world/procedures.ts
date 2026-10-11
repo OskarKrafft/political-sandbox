@@ -11,7 +11,9 @@
 import type { ActorId } from './core';
 import type { WorldChange } from './institutions';
 
-export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court';
+export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court'
+  /** The other EU member states (intergovernmental conference, ratification). */
+  | 'member_states';
 
 export type DecisionRule =
   /** Every governing party consents (coalition committee). */
@@ -31,7 +33,9 @@ export type DecisionRule =
   /** Two thirds of all votes in favour. */
   | 'two_thirds_votes'
   /** A court applies the constitution's review rules (data model 2.4: judicial review). */
-  | 'judicial_review';
+  | 'judicial_review'
+  /** Every member state ratifies in its own procedure (parliament, in some a referendum). */
+  | 'ratification';
 
 export interface ProcedureStage {
   kind: StageKind;

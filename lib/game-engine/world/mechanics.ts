@@ -16,8 +16,9 @@ import {
 import { changeImpact, decideStage, isCourtCase, newCourtCases } from './legislation';
 import { channelImpact, groupStake, householdIncomes, householdSegments } from './distribution';
 import {
-  calendarYear, evaluateBudget, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
+  calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
 } from './fiscal';
+import { announced, credibilityLevel, formatRate, independenceThreat, mandateInForce, nextCredibility, nextExpectations, policyRateDecision } from './monetary';
 
 const DRIVER_FLOOR = 0.005;
 const MAX_DRIVERS = 8;
@@ -72,7 +73,8 @@ const implementation: MechanicDefinition = {
  */
 const economy: MechanicDefinition = {
   id: 'economy', label: 'Konjunktur', phase: 25,
-  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'reference.*', 'calibration.*'], writes: ['macro.*'],
+  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*'],
+  writes: ['macro.gdp', 'macro.potential', 'macro.outputGap', 'macro.growth', 'macro.inflation', 'macro.unemployment', 'macro.bondYield'],
   assumptions: ['fiscal_multiplier', 'debt_yield_sensitivity', 'wealth_tax_yield'],
   run(ctx) {
     const world = ctx.world;
@@ -90,6 +92,7 @@ const economy: MechanicDefinition = {
       multiplier: ctx.assumption('fiscal_multiplier'),
       yieldSensitivity: ctx.assumption('debt_yield_sensitivity'),
       debtRatio: ctx.get('debt.ratio'),
+      monetary: monetaryConditions(world, id => ctx.get(id)),
     }, id => ctx.get(id));
     ctx.set('macro.potential', next.potential);
     ctx.set('macro.outputGap', next.outputGap);
@@ -101,6 +104,90 @@ const economy: MechanicDefinition = {
   },
 };
 
+const pct1 = (value: number) => `${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+/**
+ * The ECB (vision Section 7; L1): the rest of the euro area moves next to
+ * Germany; the bank sets one rate for both by the reaction function its
+ * mandate defines; its credibility and long-term inflation expectations follow
+ * its independence, doubts about it and its track record. Bills that threaten
+ * its independence move markets while they are pending and leave a memory.
+ */
+const monetaryPolicy: MechanicDefinition = {
+  id: 'monetary_policy', label: 'Geldpolitik', phase: 26,
+  reads: ['macro.*', 'euro.*', 'ecb.*', 'shock.*', 'policy.*', 'reference.*', 'calibration.*'],
+  writes: ['ecb.*', 'euro.*', 'macro.inflationExpectations'],
+  assumptions: ['central_bank_credibility'],
+  capabilities: ['log', 'narratives'],
+  run(ctx) {
+    const world = ctx.world;
+    if (!world.fiscal || world.variables['ecb.policyRate'] === undefined) return;
+    const fiscal = MODEL.fiscal;
+    const round = world.meta.round;
+    const mandate = mandateInForce(world);
+    const rate = ctx.get('ecb.policyRate');
+    const expectations = ctx.get('macro.inflationExpectations');
+    const neutral = ctx.get('calibration.neutralRate');
+    const share = ctx.get('calibration.germanyShare');
+    const shockEconomy = world.issues.economy_industry ? ctx.get('shock.economy_industry') : 0;
+    const shockEnergy = world.issues.climate_energy ? ctx.get('shock.climate_energy') : 0;
+
+    // The rest of the euro area: the same equations as Germany, without German fiscal policy.
+    const restGap = fiscal.gapPersistence * ctx.get('euro.restOutputGap') - MODEL.monetary.rateChannel * (rate - expectations - neutral)
+      - fiscal.shockOutput * MODEL.monetary.restShockShare * shockEconomy - fiscal.energyShockOutput * shockEnergy;
+    const restPrevious = ctx.get('euro.restInflation');
+    const restInflation = restPrevious + fiscal.inflationAdjustment * (expectations + fiscal.phillips * restGap - restPrevious) + fiscal.energyShockInflation * shockEnergy;
+    const euroInflation = share * ctx.get('macro.inflation') + (1 - share) * restInflation;
+    const euroGap = share * ctx.get('macro.outputGap') + (1 - share) * restGap;
+    ctx.set('euro.restOutputGap', restGap);
+    ctx.set('euro.restInflation', restInflation);
+    ctx.set('euro.inflation', euroInflation);
+    ctx.set('euro.outputGap', euroGap);
+
+    // Doubts: pending attacks on independence move markets now and stay in their memory.
+    const threat = independenceThreat(world);
+    const doubt = Math.max(threat, ctx.get('ecb.doubt') * MODEL.monetary.doubtDecay);
+    ctx.set('ecb.doubt', doubt);
+    const credibility = nextCredibility(ctx.get('ecb.credibility'),
+      credibilityLevel(ctx.get('reference.ecb.credibility'), mandate, doubt, euroInflation, ctx.assumption('central_bank_credibility')));
+    ctx.set('ecb.credibility', credibility);
+    const nextExpected = nextExpectations(expectations, credibility, euroInflation, mandate);
+    ctx.set('macro.inflationExpectations', nextExpected);
+
+    const decision = policyRateDecision(rate, mandate, { neutral, expectations: nextExpected, euroInflation, euroGap });
+    ctx.set('ecb.policyRate', decision.rate);
+    if (decision.rate !== rate) {
+      ctx.appendLog({
+        id: `ecb:${round}`, round, kind: 'decision', actor: 'ecb',
+        title: `EZB ${decision.rate > rate ? 'erhöht' : 'senkt'} den Einlagesatz auf ${formatRate(decision.rate)}`,
+        description: `Inflation im Euroraum ${pct1(euroInflation)} (Ziel 2 %), Produktionslücke ${pct1(euroGap)}, langfristige Inflationserwartungen ${pct1(nextExpected)}.${mandate.independence < 1 ? ' Die Regierungen bestimmen mit.' : ''}`,
+        tone: 'neutral',
+      });
+    }
+
+    // The bank speaks up once against every bill that threatens its independence or mandate.
+    const outlets = actorsOfKind(world, 'media_outlet');
+    const warnings: Narrative[] = [];
+    for (const proposal of world.proposals ?? []) {
+      if (!announced(world, proposal) || independenceThreat(world, [proposal]) <= 0) continue;
+      const id = `ecb-warning:${proposal.id}`;
+      if (world.log.some(entry => entry.id === id)) continue;
+      ctx.appendLog({
+        id, round, kind: 'decision', actor: 'ecb', title: 'EZB warnt vor Eingriff in ihre Unabhängigkeit',
+        description: `„Preisstabilität braucht eine unabhängige Zentralbank.“ Schon die Ankündigung von „${proposal.title}“ lässt Anleger höhere Inflationsaufschläge verlangen; die Zweifel halten an, auch wenn der Entwurf scheitert.`,
+        tone: 'negative',
+      });
+      const course = changeImpact(world, proposal.changes).course.money ?? 0;
+      const base = { issue: world.issues.money ? 'money' : null, stance: world.issues.money ? clamp(ctx.get('policy.money') + course) : null, frame: 'conflict' as const };
+      warnings.push({
+        id, round, title: `EZB warnt vor „${proposal.title}“`, subject: 'government', channel: 'press', intensity: 0.35, sourceLogId: id, ...base,
+        tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
+      });
+    }
+    if (warnings.length) ctx.setNarratives([...world.narratives, ...warnings]);
+  },
+};
+
 /**
  * The federal budget: lines from their baselines and the rules in force,
  * interest from the debt and its refinancing, the debt brake from its
@@ -108,7 +195,7 @@ const economy: MechanicDefinition = {
  */
 const publicFinances: MechanicDefinition = {
   id: 'public_finances', label: 'Bundeshaushalt', phase: 27,
-  reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'reference.*', 'calibration.*'],
+  reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'ecb.*', 'reference.*', 'calibration.*'],
   writes: ['line.*', 'budget.*', 'debt.*', 'debtBrake.*'],
   assumptions: ['wealth_tax_yield', 'debt_yield_sensitivity'],
   capabilities: ['log', 'narratives'],
@@ -220,6 +307,13 @@ const problems: MechanicDefinition = {
       if (world.issues.budget_taxes) change.budget_taxes += fiscal.gapPressure * pressure + fiscal.interestPressure * (interestShare - ctx.get('reference.budget.interestShare'));
       if (world.issues.economy_industry) change.economy_industry -= fiscal.outputGapRelief * (ctx.get('macro.outputGap') - ctx.get('reference.macro.outputGap'));
       if (world.issues.labour) change.labour += fiscal.unemploymentPressure * (ctx.get('macro.unemployment') - ctx.get('reference.macro.unemployment'));
+      // The cost of living: inflation above the start, and expectations that it will stay.
+      if (world.issues.money) {
+        change.money += fiscal.inflationPressure * (ctx.get('macro.inflation') - ctx.get('reference.macro.inflation'));
+        if (world.variables['macro.inflationExpectations'] !== undefined) {
+          change.money += fiscal.expectationsPressure * (ctx.get('macro.inflationExpectations') - ctx.get('reference.macro.inflationExpectations'));
+        }
+      }
     } else {
       // Saves from before the fiscal core: programme costs as a single source of fiscal stress.
       ctx.set('fiscal.programmeCosts', costs);
@@ -797,5 +891,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, lobbying, legislation, implementation, shocks, economy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition,
+  clock, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition,
 ].sort((a, b) => a.phase - b.phase);

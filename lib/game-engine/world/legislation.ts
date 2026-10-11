@@ -25,7 +25,7 @@ const direct = (world: World): Getter => id => {
 };
 
 /** How strongly the procedures bind: the stricter one wins when a proposal changes several institutions. */
-const STRICTNESS = ['executive', 'federal_law', 'budget_law', 'emergency_budget', 'consent_law', 'constitutional_amendment'];
+const STRICTNESS = ['executive', 'federal_law', 'budget_law', 'emergency_budget', 'consent_law', 'constitutional_amendment', 'eu_treaty'];
 
 export const BUNDESRAT_ABSOLUTE = (total: number) => Math.floor(total / 2) + 1;
 
@@ -332,6 +332,24 @@ export function oppositionStance(world: World, party: Party, impact: ChangeImpac
     : { vote: 'abstain', weight: 0, reason: 'kaum betroffen' };
 }
 
+/**
+ * Another EU member state judging a treaty change (Art. 48 TEU): its
+ * government by the policy gain on the issues the change moves, against the
+ * hurdle every treaty change must clear; in ratification also against the
+ * risk that it fails at home (parliament, referendum).
+ */
+export function memberStateStance(world: World, state: Actor, impact: ChangeImpact, get: Getter = direct(world), ratification = false): ActorVote {
+  const gain = MODEL.legislation.policyWeight * policyGain(world, state, impact, get);
+  const aversion = state.traits.treatyAversion ?? 0;
+  const risk = ratification ? state.traits.ratificationRisk ?? 0 : 0;
+  const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
+  const label = issue ? ` bei ${world.issues[issue]?.label ?? issue}` : '';
+  if (gain < 0) return { vote: 'no', weight: state.weight, reason: `gegen ihre Linie${label}` };
+  if (gain < aversion) return { vote: 'no', weight: state.weight, reason: 'keine Vertragsänderung ohne zwingenden Grund' };
+  if (gain < aversion + risk) return { vote: 'no', weight: state.weight, reason: risk >= 2 ? 'scheitert im Referendum' : 'scheitert im nationalen Parlament' };
+  return { vote: 'yes', weight: state.weight, reason: ratification ? 'ratifiziert' : `für ihre Linie${label}` };
+}
+
 /** How a party votes in parliament: governing parties follow the coalition decision. */
 function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY): ActorVote {
   return world.meta.governingParties.includes(party)
@@ -396,6 +414,25 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
 
   if (stage.kind === 'cabinet') {
     return { ...base, passed: true, note: 'Das Kabinett beschließt den Entwurf.' };
+  }
+
+  if (stage.kind === 'member_states') {
+    // Every other member state must agree: at the intergovernmental conference and again in ratification.
+    const ratification = stage.rule === 'ratification';
+    const byActor: Record<ActorId, ActorVote> = {};
+    for (const state of actorsOfKind(world, 'member_state')) byActor[state.id] = memberStateStance(world, state, impact, get, ratification);
+    const states = Object.keys(byActor);
+    const against = states.filter(id => byActor[id].vote !== 'yes');
+    const counts = tally(byActor);
+    const names = against.map(id => world.actors[id]?.displayName ?? id);
+    const listed = names.length > 4 ? `${names.slice(0, 4).join(', ')} und ${names.length - 4} weitere` : names.join(', ');
+    return {
+      ...base, passed: against.length === 0,
+      note: against.length === 0
+        ? (ratification ? `Alle ${states.length} Mitgliedstaaten haben ratifiziert.` : `Alle ${states.length} Mitgliedstaaten stimmen zu.`)
+        : `${states.length - against.length} von ${states.length} Mitgliedstaaten ${ratification ? 'ratifizieren' : 'stimmen zu'}; dagegen: ${listed}.`,
+      votes: { byActor, ...counts, required: counts.yes + counts.no + counts.abstain, total: counts.yes + counts.no + counts.abstain },
+    };
   }
 
   if (stage.kind === 'bundestag') {
@@ -574,7 +611,7 @@ export function proposalsFromSource(world: World, sourceId: string): Proposal[] 
 
 /** A stage with its preposition: "im Bundesrat", "auf dem Parteitag". */
 export const atStage = (stage: ProcedureStage | undefined): string =>
-  stage ? `${stage.kind === 'party_conference' ? 'auf dem' : 'im'} ${stage.label}` : '';
+  stage ? `${stage.kind === 'party_conference' ? 'auf dem' : stage.kind === 'member_states' ? (stage.rule === 'ratification' ? 'bei der' : 'in der') : 'im'} ${stage.label}` : '';
 
 function currentStage(world: World, proposal: Proposal): ProcedureStage | undefined {
   const stages = world.procedures?.[proposal.procedure]?.stages ?? [];

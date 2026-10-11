@@ -167,5 +167,59 @@ export const MODEL = {
     unemploymentPressure: 0.002,
     /** Weight of the Länder's additional revenue in relieving the budget problem (relative to the Bund). */
     laenderRevenueWeight: 0.5,
+    /** Monthly change of the money problem (cost of living) per point of inflation above the start. */
+    inflationPressure: 0.004,
+    /** Monthly change of the money problem per point of long-term inflation expectations above the start. */
+    expectationsPressure: 0.002,
+  },
+
+  /**
+   * The ECB and the euro area (monetary_policy mechanic, fiscal.ts). A Taylor
+   * rule whose weights come from the `ecb_mandate` institution; credibility and
+   * inflation expectations in the spirit of Barro–Gordon. Authored first
+   * estimates; how much credibility rests on independence is an assumption.
+   */
+  monetary: {
+    /** The ECB's target (strategy review 2021: 2 % over the medium term, symmetric). */
+    inflationTarget: 2,
+    /** Rate response to inflation above target by an independent bank (Taylor principle: above one). */
+    inflationResponse: 1.5,
+    /** Rate response a bank steered by governments keeps (below one: inflation is accommodated). */
+    dependentInflationResponse: 0.9,
+    /** Rate response to the euro-area output gap at full weight of growth and employment (× the mandate's output weight). */
+    outputResponse: 1,
+    /** Points by which a bank steered by governments keeps rates below its rule (cheap money before elections, cheap debt). */
+    politicalDiscount: 1.5,
+    /** Points of inflation people expect on top when the bank takes instructions (Barro–Gordon inflation bias). */
+    inflationBias: 2,
+    lowerBound: -0.5,
+    /** The ECB moves in steps of 25 basis points, up to 75 when the rule is far away. */
+    step: 0.25,
+    largeStepGap: 1.5,
+    largeSteps: 3,
+    /** Smallest distance to the rule that triggers a move (points). */
+    deadband: 0.2,
+    /** Output gap per point of real policy rate above neutral, per month (about −0.5 % after two years for a sustained point). */
+    rateChannel: 0.03,
+    /** Ten-year yield per point of the policy rate above the start (expected path of short rates). */
+    yieldPassThrough: 0.35,
+    /** Ten-year yield per point of long-term inflation expectations above the start. */
+    expectationsYield: 1,
+    /** Ten-year yield points per unit of credibility lost (inflation risk premium). */
+    credibilityPremium: 2,
+    /** Monthly adjustment of long-term expectations towards their anchor. */
+    expectationsAdjustment: 0.08,
+    /** Credibility is gained slowly and lost quickly (monthly adjustment towards its level). */
+    credibilityGain: 0.03,
+    credibilityLoss: 0.2,
+    /** Euro-area inflation may miss the target by this much before credibility suffers, and the loss per further point. */
+    trackRecordTolerance: 1,
+    trackRecordPenalty: 0.15,
+    /** Weight of doubts about independence (a pending or failed attack) relative to lost independence itself. */
+    doubtWeight: 0.5,
+    /** Monthly decay of the markets' memory of an attack on independence (half-life about a year). */
+    doubtDecay: 0.94,
+    /** Share of German economic shocks that hit the rest of the euro area as well (energy shocks hit everyone). */
+    restShockShare: 0.5,
   },
 } as const;

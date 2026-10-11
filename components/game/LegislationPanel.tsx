@@ -23,7 +23,7 @@ function Votes({ world, record }: { world: World; record: StageRecord }) {
     <ul className="mt-1 space-y-0.5">
       {rows.map(([actor, vote]) => (
         <li key={actor} className="grid grid-cols-[minmax(0,10rem)_3.5rem_minmax(0,1fr)] gap-2 text-xs">
-          <span className="truncate">{world.actors[actor]?.displayName ?? actor}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({vote.weight})</span>}</span>
+          <span className="truncate">{world.actors[actor]?.displayName ?? actor}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({record.kind === 'member_states' ? `${vote.weight.toLocaleString('de-DE')} Mio.` : vote.weight})</span>}</span>
           <span className={cn(vote.vote === 'yes' ? 'text-success' : vote.vote === 'no' ? 'text-destructive' : 'text-muted-foreground')}>{VOTE_LABELS[vote.vote]}</span>
           <span className="text-muted-foreground">{vote.reason}</span>
         </li>

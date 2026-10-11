@@ -19,6 +19,8 @@ export const ISSUES: IssueDefinition[] = [
   { id: 'education', label: 'Bildung', lowPole: 'Status quo, geringe Bundesrolle', highPole: 'große Bildungsoffensive', problemLabel: 'Lehrkräftemangel und ungleiche Chancen', cluster: 'bildung_zukunft_innovation', ministry: 'Bildung', problemTrend: 0.002 },
   { id: 'care_health', label: 'Gesundheit & Pflege', lowPole: 'Kostendämpfung, Markt', highPole: 'öffentliche Investitionen, Personalstandards', problemLabel: 'Pflegenotstand und Versorgungslücken', cluster: 'staat_gesellschaft_recht', ministry: 'Gesundheit', problemTrend: 0.003 },
   { id: 'democracy_society', label: 'Demokratie & Zusammenhalt', lowPole: 'traditionell, national-konservativ', highPole: 'progressiv, aktive Demokratieförderung', problemLabel: 'Polarisierung und Vertrauensverlust', cluster: 'staat_gesellschaft_recht', ministry: 'Bildung', problemTrend: 0.002 },
+  // Monetary policy is made in Frankfurt: only EU-level rules move the course; the problem follows inflation (M2, fourth slice).
+  { id: 'money', label: 'Geld & Preise', lowPole: 'Preisstabilität zuerst, unabhängige Zentralbank', highPole: 'Wachstum und Beschäftigung zuerst, politisch gesteuerte Geldpolitik', problemLabel: 'Teuerung und Kaufkraftverlust', cluster: 'wirtschaft_arbeit_finanzen', ministry: 'Finanzen', problemTrend: 0, level: 'eu' },
 ];
 
 export const ISSUE_IDS = ISSUES.map(issue => issue.id);
@@ -27,12 +29,16 @@ export const ISSUE_IDS = ISSUES.map(issue => issue.id);
 export const BASE_POLICY: Record<string, number> = {
   labour: 0.55, pensions_social: 0.6, housing: 0.45, climate_energy: 0.6, economy_industry: 0.45, budget_taxes: 0.4,
   infrastructure: 0.45, migration: 0.55, security_defence: 0.55, education: 0.45, care_health: 0.5, democracy_society: 0.6,
+  // An independent ECB committed first to price stability (Art. 127, 130 AEUV).
+  money: 0.2,
 };
 
 /** Problem pressure in February 2025 (authored estimates). */
 export const INITIAL_PROBLEMS: Record<string, number> = {
   labour: 0.45, pensions_social: 0.5, housing: 0.65, climate_energy: 0.55, economy_industry: 0.6, budget_taxes: 0.55,
   infrastructure: 0.65, migration: 0.6, security_defence: 0.55, education: 0.55, care_health: 0.6, democracy_society: 0.5,
+  // Prices are about a fifth above 2020 after the inflation of 2022–23; the cost of living remains a concern.
+  money: 0.45,
 };
 
 /** Builds a full issue record from a compact positional list (in ISSUES order). */

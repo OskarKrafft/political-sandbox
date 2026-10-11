@@ -5,7 +5,7 @@ import { byIssue } from './issues';
  * Voter segments, SPD wings and media outlets of the 2025 scenario.
  * Authored estimates, not survey data. Issue order: labour, pensions_social,
  * housing, climate_energy, economy_industry, budget_taxes, infrastructure,
- * migration, security_defence, education, care_health, democracy_society.
+ * migration, security_defence, education, care_health, democracy_society, money.
  */
 
 interface SegmentSpec {
@@ -19,64 +19,64 @@ const SEGMENTS: SegmentSpec[] = [
   {
     id: 'industrial_workers', name: 'Industriebeschäftigte & Gewerkschaftsmilieu', weight: 0.12,
     identity: 'Facharbeit, Tarifbindung und sichere Industriearbeitsplätze; skeptisch gegenüber schnellen Umbrüchen.',
-    ideal: [0.85, 0.75, 0.6, 0.4, 0.8, 0.55, 0.65, 0.35, 0.6, 0.55, 0.65, 0.4],
-    salience: [3, 2, 1.5, 1, 3, 1, 1, 2, 1, 0.8, 1, 0.5],
+    ideal: [0.85, 0.75, 0.6, 0.4, 0.8, 0.55, 0.65, 0.35, 0.6, 0.55, 0.65, 0.4, 0.3],
+    salience: [3, 2, 1.5, 1, 3, 1, 1, 2, 1, 0.8, 1, 0.5, 1.5],
     affinity: { SPD: 0.8, CDU: 0.2, GRUNE: -0.6, FDP: -0.6, LINKE: 0, AFD: 0.6, BSW: 0.2, SSW: -3 },
     diet: { bild: 0.35, oer: 0.35, social: 0.2, faz: 0.05, taz: 0.05 },
   },
   {
     id: 'precarious', name: 'Prekär Beschäftigte & Geringverdienende', weight: 0.12,
     identity: 'Knappe Budgets, unsichere Jobs, hohe Mietbelastung; wenig Vertrauen in „die da oben“.',
-    ideal: [0.9, 0.85, 0.85, 0.45, 0.65, 0.75, 0.55, 0.4, 0.55, 0.6, 0.8, 0.4],
-    salience: [3, 2.5, 3, 0.7, 1, 1, 0.7, 1.8, 1, 1, 1.5, 0.5],
+    ideal: [0.9, 0.85, 0.85, 0.45, 0.65, 0.75, 0.55, 0.4, 0.55, 0.6, 0.8, 0.4, 0.4],
+    salience: [3, 2.5, 3, 0.7, 1, 1, 0.7, 1.8, 1, 1, 1.5, 0.5, 2],
     affinity: { SPD: 0.3, CDU: -0.4, GRUNE: -0.5, FDP: -1, LINKE: 0.5, AFD: 0.7, BSW: 0.4, SSW: -3 },
     diet: { bild: 0.35, oer: 0.25, social: 0.35, taz: 0.03, faz: 0.02 },
   },
   {
     id: 'urban_academics', name: 'Akademische Großstadtmilieus', weight: 0.14,
     identity: 'Hochschulbildung, Großstadt, Klimaschutz und gesellschaftliche Offenheit als Werte.',
-    ideal: [0.6, 0.55, 0.75, 0.85, 0.55, 0.6, 0.75, 0.75, 0.5, 0.8, 0.65, 0.85],
-    salience: [1, 0.8, 2.5, 3, 1, 1, 1.5, 1.5, 1, 2, 1, 2.5],
+    ideal: [0.6, 0.55, 0.75, 0.85, 0.55, 0.6, 0.75, 0.75, 0.5, 0.8, 0.65, 0.85, 0.3],
+    salience: [1, 0.8, 2.5, 3, 1, 1, 1.5, 1.5, 1, 2, 1, 2.5, 0.8],
     affinity: { SPD: 0.1, CDU: -0.2, GRUNE: 1, FDP: 0.2, LINKE: 0.5, AFD: -1.2, BSW: -0.6, SSW: -3 },
     diet: { oer: 0.3, taz: 0.2, faz: 0.2, social: 0.25, bild: 0.05 },
   },
   {
     id: 'rural_middle', name: 'Ländliche Mitte', weight: 0.15,
     identity: 'Eigenheim, Auto, Verein und Mittelstand vor Ort; Misstrauen gegenüber Vorgaben aus Berlin.',
-    ideal: [0.45, 0.6, 0.35, 0.3, 0.45, 0.35, 0.6, 0.25, 0.75, 0.5, 0.6, 0.3],
-    salience: [1, 1.5, 0.8, 1.5, 2, 1.5, 1.5, 3, 2, 1, 1.2, 1],
+    ideal: [0.45, 0.6, 0.35, 0.3, 0.45, 0.35, 0.6, 0.25, 0.75, 0.5, 0.6, 0.3, 0.2],
+    salience: [1, 1.5, 0.8, 1.5, 2, 1.5, 1.5, 3, 2, 1, 1.2, 1, 1.5],
     affinity: { SPD: -0.1, CDU: 0.7, GRUNE: -0.8, FDP: -0.2, LINKE: -0.8, AFD: 0.6, BSW: 0, SSW: -2.5 },
     diet: { bild: 0.3, oer: 0.45, social: 0.15, faz: 0.08, taz: 0.02 },
   },
   {
     id: 'pensioners', name: 'Rentnerinnen & Rentner', weight: 0.2,
     identity: 'Sicherheit im Alter, verlässliche Rente und Pflege; hohe Wahlbeteiligung.',
-    ideal: [0.55, 0.85, 0.5, 0.45, 0.5, 0.45, 0.55, 0.35, 0.7, 0.45, 0.8, 0.45],
-    salience: [0.5, 3, 1, 1, 1.5, 1, 1, 2.5, 2, 0.6, 3, 1],
+    ideal: [0.55, 0.85, 0.5, 0.45, 0.5, 0.45, 0.55, 0.35, 0.7, 0.45, 0.8, 0.45, 0.15],
+    salience: [0.5, 3, 1, 1, 1.5, 1, 1, 2.5, 2, 0.6, 3, 1, 2.5],
     affinity: { SPD: 0.6, CDU: 0.9, GRUNE: -0.4, FDP: -0.3, LINKE: -0.2, AFD: 0, BSW: 0.2, SSW: -3 },
     diet: { oer: 0.55, bild: 0.3, faz: 0.1, social: 0.03, taz: 0.02 },
   },
   {
     id: 'young_adults', name: 'Junge Erwachsene', weight: 0.09,
     identity: 'Ausbildung, Studium, Berufseinstieg; Wohnungssuche und Klimakrise prägen den Blick auf Politik.',
-    ideal: [0.7, 0.45, 0.85, 0.8, 0.55, 0.6, 0.7, 0.65, 0.45, 0.85, 0.55, 0.75],
-    salience: [1.5, 0.8, 3, 2.5, 1, 0.8, 1, 1.2, 1, 2.5, 0.8, 1.5],
+    ideal: [0.7, 0.45, 0.85, 0.8, 0.55, 0.6, 0.7, 0.65, 0.45, 0.85, 0.55, 0.75, 0.4],
+    salience: [1.5, 0.8, 3, 2.5, 1, 0.8, 1, 1.2, 1, 2.5, 0.8, 1.5, 1],
     affinity: { SPD: -0.2, CDU: -0.5, GRUNE: 0.5, FDP: 0.2, LINKE: 0.9, AFD: 0.3, BSW: -0.4, SSW: -3 },
     diet: { social: 0.6, oer: 0.15, taz: 0.1, bild: 0.1, faz: 0.05 },
   },
   {
     id: 'self_employed', name: 'Selbstständige & Mittelstand', weight: 0.1,
     identity: 'Unternehmerische Freiheit, niedrige Abgaben und wenig Bürokratie.',
-    ideal: [0.25, 0.4, 0.3, 0.45, 0.3, 0.2, 0.6, 0.45, 0.65, 0.6, 0.45, 0.5],
-    salience: [1.5, 1, 0.8, 1, 3, 3, 1.5, 1.5, 1.2, 1, 0.8, 0.8],
+    ideal: [0.25, 0.4, 0.3, 0.45, 0.3, 0.2, 0.6, 0.45, 0.65, 0.6, 0.45, 0.5, 0.15],
+    salience: [1.5, 1, 0.8, 1, 3, 3, 1.5, 1.5, 1.2, 1, 0.8, 0.8, 1.5],
     affinity: { SPD: -0.4, CDU: 0.9, GRUNE: 0, FDP: 0.8, LINKE: -0.9, AFD: 0.3, BSW: -0.6, SSW: -3 },
     diet: { faz: 0.35, oer: 0.3, bild: 0.15, social: 0.15, taz: 0.05 },
   },
   {
     id: 'middle_families', name: 'Familien der gesellschaftlichen Mitte', weight: 0.08,
     identity: 'Kita, Schule und bezahlbares Wohnen; pragmatisch, zeitknapp, wechselbereit.',
-    ideal: [0.6, 0.55, 0.7, 0.55, 0.55, 0.5, 0.65, 0.45, 0.6, 0.8, 0.7, 0.55],
-    salience: [1.5, 1, 2.5, 1.2, 1.5, 1, 1.2, 1.5, 1.2, 3, 2, 1],
+    ideal: [0.6, 0.55, 0.7, 0.55, 0.55, 0.5, 0.65, 0.45, 0.6, 0.8, 0.7, 0.55, 0.3],
+    salience: [1.5, 1, 2.5, 1.2, 1.5, 1, 1.2, 1.5, 1.2, 3, 2, 1, 1.8],
     affinity: { SPD: 0.2, CDU: 0.5, GRUNE: 0.2, FDP: -0.2, LINKE: -0.2, AFD: 0.2, BSW: -0.2, SSW: -3 },
     diet: { oer: 0.4, bild: 0.2, social: 0.25, faz: 0.1, taz: 0.05 },
   },
@@ -119,8 +119,8 @@ export function wingActors(): Actor[] {
       id: 'jusos', kind: 'wing', party: 'SPD', displayName: 'Jusos', weight: 0.3,
       identity: 'Jung, links, bewegungsnah. Erwartet ein klares sozialdemokratisches Profil und misstraut Kompromissen mit der Union.',
       preferences: {
-        ideal: byIssue([0.95, 0.8, 0.95, 0.9, 0.75, 0.9, 0.85, 0.85, 0.3, 0.95, 0.85, 0.95]),
-        salience: byIssue([2, 1, 3, 2.5, 1, 2.5, 1, 2, 1, 2, 1, 2]),
+        ideal: byIssue([0.95, 0.8, 0.95, 0.9, 0.75, 0.9, 0.85, 0.85, 0.3, 0.95, 0.85, 0.95, 0.55]),
+        salience: byIssue([2, 1, 3, 2.5, 1, 2.5, 1, 2, 1, 2, 1, 2, 0.8]),
       },
       traits: { profileAppetite: 1.5, pollSensitivity: 0.6 },
       reactions: { consultation: 0.5, discipline: -1 },
@@ -131,8 +131,8 @@ export function wingActors(): Actor[] {
       id: 'seeheimer', kind: 'wing', party: 'SPD', displayName: 'Seeheimer Kreis', weight: 0.3,
       identity: 'Pragmatisch, wirtschafts- und sicherheitspolitisch in der Mitte. Will regieren und Wahlen gewinnen.',
       preferences: {
-        ideal: byIssue([0.65, 0.7, 0.55, 0.5, 0.6, 0.45, 0.75, 0.4, 0.8, 0.6, 0.65, 0.55]),
-        salience: byIssue([1.5, 1, 1, 1, 3, 2, 2, 1.5, 2.5, 1, 1, 1]),
+        ideal: byIssue([0.65, 0.7, 0.55, 0.5, 0.6, 0.45, 0.75, 0.4, 0.8, 0.6, 0.65, 0.55, 0.25]),
+        salience: byIssue([1.5, 1, 1, 1, 3, 2, 2, 1.5, 2.5, 1, 1, 1, 1]),
       },
       traits: { profileAppetite: 0.3, pollSensitivity: 1.2 },
       reactions: { consultation: 0.4, discipline: 0.2 },
@@ -143,8 +143,8 @@ export function wingActors(): Actor[] {
       id: 'parlamentarische_linke', kind: 'wing', party: 'SPD', displayName: 'Parlamentarische Linke', weight: 0.4,
       identity: 'Traditionell links, gewerkschaftsnah. Misst die Regierung an Rente, Löhnen und Pflege.',
       preferences: {
-        ideal: byIssue([0.9, 0.9, 0.85, 0.65, 0.75, 0.8, 0.75, 0.6, 0.5, 0.8, 0.85, 0.75]),
-        salience: byIssue([3, 3, 2, 1, 1, 2, 1, 1, 1, 1, 2, 1]),
+        ideal: byIssue([0.9, 0.9, 0.85, 0.65, 0.75, 0.8, 0.75, 0.6, 0.5, 0.8, 0.85, 0.75, 0.45]),
+        salience: byIssue([3, 3, 2, 1, 1, 2, 1, 1, 1, 1, 2, 1, 0.8]),
       },
       traits: { profileAppetite: 0.9, pollSensitivity: 0.9 },
       reactions: { consultation: 0.5, discipline: -0.6 },
@@ -157,17 +157,17 @@ export function wingActors(): Actor[] {
 interface OutletSpec { id: string; name: string; identity: string; ideal: number[]; engagement: number; skepticism: number; candour: number }
 
 const OUTLETS: OutletSpec[] = [
-  { id: 'bild', name: 'BILD', identity: 'Boulevard: emotional, populistisch, nah am „kleinen Mann“.', ideal: [0.6, 0.8, 0.6, 0.2, 0.5, 0.35, 0.55, 0.2, 0.8, 0.5, 0.7, 0.3], engagement: 0.8, skepticism: 0.6, candour: -0.2 },
-  { id: 'taz', name: 'taz', identity: 'Links-alternativ, ironisch, sozial- und klimapolitisch fordernd.', ideal: [0.9, 0.8, 0.9, 0.95, 0.7, 0.9, 0.8, 0.9, 0.2, 0.9, 0.85, 0.95], engagement: 0.4, skepticism: 0.5, candour: 0.1 },
-  { id: 'faz', name: 'FAZ', identity: 'Konservativ-liberal, ordnungspolitisch, nüchtern.', ideal: [0.3, 0.4, 0.3, 0.5, 0.3, 0.2, 0.6, 0.4, 0.7, 0.6, 0.4, 0.55], engagement: 0.2, skepticism: 0.7, candour: 0.2 },
-  { id: 'oer', name: 'ARD/ZDF', identity: 'Öffentlich-rechtlich, ausgewogen, Nachrichtenwert vor Zuspitzung.', ideal: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55], engagement: 0.1, skepticism: 0.3, candour: 0.4 },
-  { id: 'social', name: 'Soziale Medien', identity: 'Plattformlogik: Reichweite durch Zuspitzung, Konflikt und Emotion.', ideal: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], engagement: 1, skepticism: 0.5, candour: -0.1 },
+  { id: 'bild', name: 'BILD', identity: 'Boulevard: emotional, populistisch, nah am „kleinen Mann“.', ideal: [0.6, 0.8, 0.6, 0.2, 0.5, 0.35, 0.55, 0.2, 0.8, 0.5, 0.7, 0.3, 0.15], engagement: 0.8, skepticism: 0.6, candour: -0.2 },
+  { id: 'taz', name: 'taz', identity: 'Links-alternativ, ironisch, sozial- und klimapolitisch fordernd.', ideal: [0.9, 0.8, 0.9, 0.95, 0.7, 0.9, 0.8, 0.9, 0.2, 0.9, 0.85, 0.95, 0.55], engagement: 0.4, skepticism: 0.5, candour: 0.1 },
+  { id: 'faz', name: 'FAZ', identity: 'Konservativ-liberal, ordnungspolitisch, nüchtern.', ideal: [0.3, 0.4, 0.3, 0.5, 0.3, 0.2, 0.6, 0.4, 0.7, 0.6, 0.4, 0.55, 0.05], engagement: 0.2, skepticism: 0.7, candour: 0.2 },
+  { id: 'oer', name: 'ARD/ZDF', identity: 'Öffentlich-rechtlich, ausgewogen, Nachrichtenwert vor Zuspitzung.', ideal: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.3], engagement: 0.1, skepticism: 0.3, candour: 0.4 },
+  { id: 'social', name: 'Soziale Medien', identity: 'Plattformlogik: Reichweite durch Zuspitzung, Konflikt und Emotion.', ideal: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], engagement: 1, skepticism: 0.5, candour: -0.1 },
 ];
 
 export function outletActors(): Actor[] {
   return OUTLETS.map(spec => ({
     id: spec.id, kind: 'media_outlet', displayName: spec.name, identity: spec.identity, weight: 1,
-    preferences: { ideal: byIssue(spec.ideal), salience: byIssue(new Array(12).fill(1)) },
+    preferences: { ideal: byIssue(spec.ideal), salience: byIssue(new Array(13).fill(1)) },
     traits: { engagement: spec.engagement, skepticism: spec.skepticism, candour: spec.candour },
     memory: [],
   }));

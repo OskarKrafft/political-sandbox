@@ -40,6 +40,11 @@ export function driverAssumptions(world: World, driverId: string): DriverAssumpt
         if (active) ids.add(effect.assumption);
       }
     }
+    // The cost of living runs through inflation expectations, which rest on the ECB's credibility once it has moved.
+    const credibility = world.variables['ecb.credibility'];
+    if (issue === 'money' && credibility !== undefined && Math.abs(credibility - (world.variables['reference.ecb.credibility'] ?? credibility)) > 0.01) {
+      ids.add('central_bank_credibility');
+    }
   }
   return [...ids].filter(id => world.assumptions[id]).map(id => {
     const assumption = world.assumptions[id];

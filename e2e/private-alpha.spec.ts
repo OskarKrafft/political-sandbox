@@ -305,6 +305,8 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   // Spring 2025: no budget law yet, so the provisional budget applies until the coalition passes one.
   await expect(page.getByRole('region', { name: 'Haushalt und Konjunktur' })).toContainText('Vorläufige Haushaltsführung');
   await expect(page.getByRole('region', { name: 'Wer gewinnt, wer verliert' })).toContainText('pro Haushalt und Monat');
+  // The ECB's policy sits next to the budget: one rate for the whole euro area.
+  await expect(page.getByRole('region', { name: 'Geldpolitik der EZB' })).toContainText('Einlagesatz');
   const chosen = await savedGame(page);
   expect(chosen.world!.actors.jusos.memory.at(-1)).toMatchObject({ kind: 'consultation', from: 'SPD' });
   await page.reload();
@@ -328,7 +330,8 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
     const decks: ActionDeckId[] = state.memberApproval < 45 ? ['party', 'government', 'economy', 'media']
       : state.coalition!.stability < 45 ? ['economy', 'party', 'government', 'media']
       : ['economy', 'government', 'media', 'party'];
-    const next = decks.map(deck => ({ deck, card: getAvailableCards(state, deck)[0] })).find(entry => entry.card?.execution.kind === 'immediate');
+    // A cooperative government does not open a fight over the ECB's treaty mandate.
+    const next = decks.map(deck => ({ deck, card: getAvailableCards(state, deck).filter(card => !card.id.startsWith('economy-ecb-'))[0] })).find(entry => entry.card?.execution.kind === 'immediate');
     if (next?.card) {
       await page.getByRole('button', { name: new RegExp(labels[next.deck]) }).click();
       await page.getByRole('region', { name: 'Kartenhand' }).getByRole('button', { name: new RegExp(`^${next.card.name} `) }).click();
@@ -353,6 +356,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect(ended.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2029);
   await expect(page.getByRole('region', { name: 'Haushalt und Wirtschaft' })).toContainText('Schulden des Bundes');
   await expect(page.getByRole('region', { name: 'Haushalt und Wirtschaft' })).toContainText('Wer gewonnen, wer verloren hat');
+  await expect(page.getByRole('region', { name: 'Haushalt und Wirtschaft' })).toContainText('Einlagesatz der EZB');
   // Interest groups campaigned for and against bills along the way.
   expect(ended.world!.proposals!.some(proposal => (proposal.campaigns?.length ?? 0) > 0)).toBe(true);
   expect(ended.world!.proposals!.filter(proposal => proposal.status === 'enacted').length).toBeGreaterThan(5);

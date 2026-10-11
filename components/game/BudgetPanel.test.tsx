@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { governmentState } from '@/lib/game-engine/test-helpers';
-import { enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
+import { applyActs, enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
 import type { World } from '@/lib/types/world';
 import { BudgetPanel } from './BudgetPanel';
 
@@ -47,5 +47,21 @@ describe('the budget panel', () => {
     // Sorted from the biggest winner down: low-wage households gain most from a higher minimum wage.
     expect(rows[0]).toHaveTextContent(/^Prekär Beschäftigte & Geringverdienende\+\d+,\d €/);
     expect(rows[0]).toHaveAttribute('title', expect.stringMatching(/pro Monat \(\+[\d,]+ % des Nettoeinkommens von rund 1\.900 €\)/));
+  });
+
+  it('shows the ECB\'s policy, its mandate and doubts about its independence', () => {
+    const world = governmentState(4).world!;
+    const { unmount } = renderWithI18n(<BudgetPanel world={world} />);
+    const ecb = screen.getByRole('region', { name: 'Geldpolitik der EZB' });
+    expect(ecb).toHaveTextContent('unabhängig · Preisstabilität vorrangig');
+    expect(ecb).toHaveTextContent(/Einlagesatz\s*2,25 %/);
+    expect(ecb).toHaveTextContent('Glaubwürdigkeit der EZB90 %');
+    expect(ecb).not.toHaveTextContent('Zweifel an der Unabhängigkeit');
+    unmount();
+    const attacked = applyActs(world, 'SPD', [{ kind: 'propose', title: 'EZB-Gesetz', changes: [{ kind: 'set_parameter', institution: 'ecb_mandate', parameter: 'independence', value: 0.5 }] }], { id: 'x', title: 'x' }).world;
+    renderWithI18n(<BudgetPanel world={months(attacked, 2)} />);
+    const after = screen.getByRole('region', { name: 'Geldpolitik der EZB' });
+    expect(after).toHaveTextContent(/Einlagesatz\s*2,00 %\s*Start: 2,25 %/);
+    expect(after).toHaveTextContent(/Zweifel an der Unabhängigkeit der EZB: Anleger verlangen höhere Inflationsaufschläge/);
   });
 });

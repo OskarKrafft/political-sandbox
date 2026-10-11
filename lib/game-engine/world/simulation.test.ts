@@ -16,11 +16,12 @@ import { governmentState, negotiatedState } from '../test-helpers';
 
 const loop = new GameLoop();
 
-interface Strategy { decks: ActionDeckId[]; prefer: string[] }
+interface Strategy { decks: ActionDeckId[]; prefer: string[]; avoid?: string[] }
 
 const PASSIVE: Strategy = { decks: [], prefer: ['agreement', 'defer', 'local', 'mediation', 'unity', 'record', 'competence', 'agree', 'mediate', 'discipline'] };
 const CONFRONT: Strategy = { decks: ['government', 'party', 'media'], prefer: ['profile', 'cap', 'conditions', 'ticket', 'targeted', 'campaign', 'staff', 'wealth', 'restart', 'contrast', 'social', 'confront', 'participate', 'block'] };
-const COOPERATE: Strategy = { decks: ['economy', 'government', 'media'], prefer: ['agreement', 'build', 'retraining', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'] };
+// A cooperative government does not open a fight over the ECB's treaty mandate.
+const COOPERATE: Strategy = { decks: ['economy', 'government', 'media'], prefer: ['agreement', 'build', 'retraining', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'], avoid: ['economy-ecb-mandate', 'economy-ecb-independence'] };
 
 function play(strategy: Strategy, seed: number, start: GameState = governmentState(1, seed)): GameState {
   let state = loop.advanceRound(start);
@@ -33,7 +34,7 @@ function play(strategy: Strategy, seed: number, start: GameState = governmentSta
     }
     for (const deck of strategy.decks) {
       while (state.hand.length < HAND_LIMIT) {
-        const card = getAvailableCards(state, deck).find(candidate => candidate.execution.kind === 'immediate');
+        const card = getAvailableCards(state, deck).find(candidate => candidate.execution.kind === 'immediate' && !strategy.avoid?.includes(candidate.id));
         if (!card) break;
         state = { ...state, hand: [...state.hand, card] };
       }

@@ -107,6 +107,17 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      id: 'central_bank_credibility',
+      question: 'Wie stark hängt das Vertrauen in stabile Preise an der Unabhängigkeit der Zentralbank?',
+      usedBy: ['monetary_policy'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Wenig', value: 0.25, rationale: 'Preisstabilität ruht auf einer stabilitätsorientierten Gesellschaft und Politik; das Statut der Notenbank erklärt wenig.', sources: ['Posen (1995), NBER Macroeconomics Annual', 'Campillo & Miron (1997), in: Romer & Romer (Hrsg.), Reducing Inflation'] },
+        { id: 'medium', label: 'Spürbar', value: 0.5, rationale: 'Unabhängigkeit verankert die Erwartungen; wer sie beschneidet, verliert einen Teil des Vertrauens.', sources: ['Klomp & de Haan (2010), Journal of Economic Surveys (Meta-Regression)'] },
+        { id: 'strong', label: 'Entscheidend', value: 0.8, rationale: 'Ohne Unabhängigkeit erwarten Menschen und Märkte, dass Regierungen Inflation zulassen; die Erwartungen lösen sich vom Ziel.', sources: ['Alesina & Summers (1993), Journal of Money, Credit and Banking', 'Cukierman, Webb & Neyapti (1992), World Bank Economic Review'] },
+      ],
+    },
+    {
       id: 'news_half_life',
       question: 'Wie lange prägt ein Thema die Berichterstattung?',
       usedBy: ['narratives'],

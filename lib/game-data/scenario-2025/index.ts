@@ -9,6 +9,7 @@ import { SHOCKS } from './shocks';
 import { interestGroupActors, outletActors, segmentActors, wingActors } from './society';
 import { BUNDESTAG_SEATS_2025, courtActors, landActors, PROCEDURES_2025 } from './parliament';
 import { FISCAL_2025 } from './finances';
+import { ecbActor, EU_PROCEDURES, memberStateActors } from './europe';
 
 /** Germany after the February 2025 Bundestag election, played as the SPD. */
 export const SCENARIO_2025: ScenarioDefinition = {
@@ -18,18 +19,19 @@ export const SCENARIO_2025: ScenarioDefinition = {
   basePolicy: BASE_POLICY,
   initialProblems: INITIAL_PROBLEMS,
   competence: COMPETENCE,
-  actors: () => [...partyActors(), ...segmentActors(), ...wingActors(), ...outletActors(), ...landActors(), ...courtActors(), ...interestGroupActors()],
+  actors: () => [...partyActors(), ...segmentActors(), ...wingActors(), ...outletActors(), ...landActors(), ...courtActors(), ...interestGroupActors(), ecbActor(), ...memberStateActors()],
   institutions: scenarioInstitutions,
   assumptions: scenarioAssumptions,
   shocks: SHOCKS,
-  procedures: PROCEDURES_2025,
+  procedures: [...PROCEDURES_2025, ...EU_PROCEDURES],
   seats: BUNDESTAG_SEATS_2025,
   fiscal: FISCAL_2025,
 };
 
 /** Coalition talks between the CDU/CSU and the SPD, on the same actors the world uses. */
 export const NEGOTIATION_SCENARIO_2025: NegotiationScenario = {
-  issues: ISSUES,
+  // A coalition package cannot move what is decided at EU level.
+  issues: ISSUES.filter(issue => issue.level !== 'eu'),
   basePolicy: BASE_POLICY,
   offices: OFFICES,
   params: NEGOTIATION_2025,

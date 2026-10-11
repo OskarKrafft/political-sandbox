@@ -40,4 +40,11 @@ export const FISCAL_2025: FiscalSetup = {
     { id: 'taxes', label: 'Steuern (Anteil des Bundes)', kind: 'revenue', start: 386.8, growth: 'gdp' },
     { id: 'other_revenue', label: 'Sonstige Einnahmen', kind: 'revenue', start: 33.9, growth: 0 },
   ],
+  // The euro area in spring 2025: ECB deposit facility rate 2.25 % from 23 April 2025 (ECB key rates); euro-area
+  // HICP 2.2 % in April 2025 (Eurostat flash estimate, 2 May 2025); long-term expectations at the 2 % target (ECB Survey
+  // of Professional Forecasters). Germany's share of euro-area GDP about 28 % (Eurostat national accounts 2024).
+  // The neutral real rate follows ECB staff estimates around zero (range about −0.5 to 0.5 %); with it the ECB's rule
+  // calls for the cut to 2 % that the ECB made in June 2025. The euro-area output gap and the starting credibility are
+  // authored estimates.
+  monetary: { policyRatePct: 2.25, euroInflationPct: 2.2, euroOutputGapPct: -0.5, expectationsPct: 2, germanyShare: 0.28, credibility: 0.9, neutralRealRatePct: 0 },
 };

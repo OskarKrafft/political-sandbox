@@ -34,6 +34,11 @@ export interface IssueDefinition {
   ministry: string;
   /** Scenario trend: how much the problem grows per month if nothing changes. */
   problemTrend: number;
+  /**
+   * 'eu': the course is set by EU-level rules (e.g. monetary policy); a national
+   * government cannot move it by itself, so the coalition talks leave it out.
+   */
+  level?: 'national' | 'eu';
 }
 
 export type VariableKind = 'state' | 'derived' | 'calibration';

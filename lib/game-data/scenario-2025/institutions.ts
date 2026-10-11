@@ -367,6 +367,18 @@ const SPECS: Spec[] = [
     parameters: { enactedForYear: p('Beschlossen bis einschließlich', 'Jahr', 2024, 2024, 2040) },
   },
   {
+    id: 'ecb_mandate', label: 'Mandat und Unabhängigkeit der EZB', legalLevel: 'eu_treaty', issue: 'money', lag: 1,
+    description: 'Die EZB ist an keine Weisungen gebunden (Art. 130 AEUV, Art. 88 GG) und vorrangig der Preisstabilität verpflichtet; soweit diese nicht gefährdet ist, unterstützt sie die allgemeine Wirtschaftspolitik der Union (Art. 127 Abs. 1 AEUV).',
+    parameters: {
+      independence: p('Unabhängigkeit (1 = weisungsfrei, 0 = Weisungen der Regierungen)', 'Index 0–1', 1, 0, 1),
+      outputWeight: p('Gewicht von Wachstum und Beschäftigung (0,5 = Preisstabilität vorrangig, 1 = gleichrangig)', 'Index 0–1', 0.5, 0, 1),
+    },
+    positions: [
+      { issue: 'money', parameter: 'independence', perUnit: -0.5 },
+      { issue: 'money', parameter: 'outputWeight', perUnit: 0.3 },
+    ],
+  },
+  {
     id: 'spd_member_vote', label: 'SPD-Mitgliederentscheid über den Regierungskurs', legalLevel: 'party_statute', issue: 'democracy_society', lag: 1,
     description: 'Parteistatut: Die Mitglieder stimmen über zentrale Richtungsentscheidungen der Regierungsbeteiligung ab.',
     parameters: { enabled: p('Eingeführt', '0/1', 0, 0, 1) },

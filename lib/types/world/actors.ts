@@ -5,7 +5,7 @@
 import type { Party } from '../enums';
 import type { ActorId, IssueId } from './core';
 
-export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government' | 'court' | 'interest_group';
+export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government' | 'court' | 'interest_group' | 'central_bank' | 'member_state';
 
 export type InteractionKind =
   | 'concession'

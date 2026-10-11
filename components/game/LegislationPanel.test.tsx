@@ -8,7 +8,7 @@ import type { GameState } from '@/lib/types/game-state';
 import { LegislationPanel } from './LegislationPanel';
 import { ActionCard } from './ActionCard';
 import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
-import { enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
+import { applyActs, enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
 import type { World } from '@/lib/types/world';
 
 const loop = new GameLoop();
@@ -94,5 +94,15 @@ describe('the legislation panel', () => {
     expect(panel).toHaveTextContent('1 Urteil aus Karlsruhe');
     const ruling = within(panel).getByRole('listitem', { name: 'Urteil: Richtervorlage: Bürgergeld / Grundsicherung' });
     expect(ruling).toHaveTextContent('für nichtig erklärt');
+  });
+
+  it('shows how the other member states voted on a treaty change', () => {
+    let world: World = applyActs(governmentState(4).world!, 'CDU', [{ kind: 'propose', title: 'Doppelmandat für die EZB', changes: [{ kind: 'set_parameter', institution: 'ecb_mandate', parameter: 'outputWeight', value: 1 }] }], { id: 'x', title: 'x' }).world;
+    for (let step = 0; step < 8; step++) world = stepWorld(world);
+    renderWithI18n(<LegislationPanel world={world} />);
+    const failed = screen.getByRole('listitem', { name: 'Gescheitert: Doppelmandat für die EZB' });
+    expect(failed).toHaveTextContent('gescheitert in der Regierungskonferenz der Mitgliedstaaten');
+    fireEvent.click(within(failed).getByText('Abstimmungen'));
+    expect(failed).toHaveTextContent(/Niederlande \(17,9 Mio\.\)\s*Nein\s*gegen ihre Linie bei Geld & Preise/);
   });
 });

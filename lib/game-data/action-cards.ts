@@ -178,5 +178,44 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
         },
       },
     },
+    // Stepping stones for litmus scenario L1 until the Game Master turns free text into such proposals (M3).
+    {
+      id: 'economy-ecb-mandate',
+      name: 'EZB auf Beschäftigung verpflichten',
+      category: 'economic',
+      policyField: 'finanzpolitik',
+      description: 'Deutschland beantragt eine Änderung der EU-Verträge: Die EZB soll Vollbeschäftigung gleichrangig neben der Preisstabilität verfolgen – wie die US-Notenbank.',
+      requirement: { ministry: 'Finanzen', policyCluster: 'wirtschaft_arbeit_finanzen' },
+      preview: ['EZB-Mandat: Wachstum und Beschäftigung gleichrangig', 'Änderung der EU-Verträge'],
+      execution: {
+        kind: 'immediate',
+        outcome: {
+          acts: [
+            { kind: 'propose', title: 'Initiative zur Änderung von Art. 127 AEUV (Doppelmandat der EZB)', changes: [{ kind: 'set_parameter', institution: 'ecb_mandate', parameter: 'outputWeight', value: 1 }] },
+            { kind: 'communicate', issues: ['money', 'labour'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+          ],
+          event: { title: 'SPD will das Mandat der EZB erweitern', description: 'Eine Änderung der EU-Verträge braucht alle 27 Mitgliedstaaten und in Deutschland zwei Drittel in Bundestag und Bundesrat. Schon die Ankündigung bewegt die Märkte.', type: 'neutral', policyField: 'finanzpolitik' },
+        },
+      },
+    },
+    {
+      id: 'economy-ecb-independence',
+      name: 'Unabhängigkeit der EZB beschneiden',
+      category: 'economic',
+      policyField: 'finanzpolitik',
+      description: 'Die Regierungen des Euroraums sollen der EZB Vorgaben machen können: Geldpolitik in demokratische Verantwortung.',
+      requirement: { ministry: 'Finanzen', policyCluster: 'wirtschaft_arbeit_finanzen' },
+      preview: ['EZB: Weisungen der Regierungen möglich (Unabhängigkeit halbiert)', 'Änderung der EU-Verträge und von Art. 88 GG'],
+      execution: {
+        kind: 'immediate',
+        outcome: {
+          acts: [
+            { kind: 'propose', title: 'Initiative zur Änderung von Art. 130 AEUV und Art. 88 GG (Weisungsrecht gegenüber der EZB)', changes: [{ kind: 'set_parameter', institution: 'ecb_mandate', parameter: 'independence', value: 0.5 }] },
+            { kind: 'communicate', issues: ['money'], stance: 0.8, frame: 'conflict', intensity: 'high', channel: 'press' },
+          ],
+          event: { title: 'SPD will die Unabhängigkeit der EZB beschneiden', description: 'Eine Vertragsänderung nach Art. 48 EUV braucht alle Mitgliedstaaten, dazu eine Änderung von Art. 88 GG. Anleger, Bundesbank und Partner reagieren schon auf die Ankündigung.', type: 'neutral', policyField: 'finanzpolitik' },
+        },
+      },
+    },
   ],
 };

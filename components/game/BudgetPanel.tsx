@@ -5,6 +5,7 @@ import type { World } from '@/lib/types/world';
 import {
   calendarYear, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
 } from '@/lib/game-engine/world/fiscal';
+import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
 import { AlertTriangle, CheckCircle2, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -61,6 +62,8 @@ export function BudgetPanel({ world }: { world: World }) {
     .map(actor => ({ id: actor.id, label: actor.displayName, euros: v[`income.${actor.id}`], percent: v[`incomeShare.${actor.id}`], income: actor.household!.netIncomeEur }))
     .sort((a, b) => b.euros - a.euros);
   const maxIncomeChange = Math.max(5, ...households.map(entry => Math.abs(entry.euros)));
+  const ecb = v['ecb.policyRate'] !== undefined;
+  const mandate = mandateInForce(world);
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Haushalt und Konjunktur">
@@ -80,6 +83,26 @@ export function BudgetPanel({ world }: { world: World }) {
         <Tile label="Schulden des Bundes" value={`${de(v['debt.ratio'])} % des BIP`} start={`${de(first('debt.ratio'))} %`} />
         <Tile label="Zinsausgaben" value={bn(v['line.interest'])} hint={`Durchschnittszins ${de(v['debt.effectiveRate'], 2)} %, Rendite zehnjähriger Anleihen ${de(v['macro.bondYield'], 2)} %`} />
       </div>
+
+      {ecb && (
+        <div role="region" aria-label="Geldpolitik der EZB">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">Geldpolitik der EZB</h3>
+            <span className="text-xs text-muted-foreground">
+              {mandate.independence >= 0.999 ? 'unabhängig' : `Weisungen der Regierungen möglich (Unabhängigkeit ${de(mandate.independence * 100, 0)} %)`} · {mandate.outputWeight > 0.75 ? 'Wachstum und Beschäftigung gleichrangig' : mandate.outputWeight < 0.25 ? 'allein der Preisstabilität verpflichtet' : 'Preisstabilität vorrangig'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            <Tile label="Einlagesatz" value={formatRate(v['ecb.policyRate'])} start={formatRate(first('ecb.policyRate'))} hint="Leitzins des Euroraums; die EZB entscheidet nach Inflation und Konjunktur im ganzen Euroraum" />
+            <Tile label="Inflation im Euroraum" value={`${de(v['euro.inflation'])} %`} hint="Ziel der EZB: 2 % mittelfristig" />
+            <Tile label="Inflationserwartungen" value={`${de(v['macro.inflationExpectations'])} %`} start={`${de(first('macro.inflationExpectations'))} %`} hint="Langfristige Erwartungen; verankert, solange die EZB glaubwürdig ist" />
+            <Tile label="Glaubwürdigkeit der EZB" value={`${de(v['ecb.credibility'] * 100, 0)} %`} hint="Wie sehr Menschen und Märkte darauf vertrauen, dass die EZB ihr Ziel erreicht – eine umstrittene Annahme im Lagebild" />
+          </div>
+          {v['ecb.doubt'] > 0.05 && (
+            <p className="text-xs text-warning mt-2">Zweifel an der Unabhängigkeit der EZB: Anleger verlangen höhere Inflationsaufschläge; die Rendite zehnjähriger Bundesanleihen liegt bei {de(v['macro.bondYield'], 2)} %.</p>
+          )}
+        </div>
+      )}
 
       <div role="region" aria-label="Schuldenbremse">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

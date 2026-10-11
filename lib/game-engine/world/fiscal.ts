@@ -230,6 +230,16 @@ export interface MacroState {
   bondYield: number;
 }
 
+/** The euro area's monetary conditions as the German economy faces them (last month's ECB decision). */
+export interface MonetaryConditions {
+  /** ECB deposit facility rate, percent. */
+  policyRate: number;
+  /** Long-term inflation expectations, percent: the anchor of price setting. */
+  expectations: number;
+  /** Credibility of the central bank (0–1). */
+  credibility: number;
+}
+
 export interface MacroInput {
   /** Change in the rules' net deficit this month, percent of GDP. */
   impulse: number;
@@ -238,19 +248,32 @@ export interface MacroInput {
   multiplier: number;
   yieldSensitivity: number;
   debtRatio: number;
+  /** Absent in worlds without the ECB: inflation then returns to a fixed target and yields follow inflation. */
+  monetary?: MonetaryConditions;
+}
+
+/** The monetary conditions in a world that models the ECB, read through a getter. */
+export function monetaryConditions(world: World, get: Getter): MonetaryConditions | undefined {
+  if (world.variables['ecb.policyRate'] === undefined) return undefined;
+  return { policyRate: get('ecb.policyRate'), expectations: get('macro.inflationExpectations'), credibility: get('ecb.credibility') };
 }
 
 /**
  * One month of the economy: a demand gap that closes over time and responds
- * to fiscal impulses (the multiplier assumption) and shocks; growth, prices,
- * unemployment and bond yields follow from it.
+ * to fiscal impulses (the multiplier assumption), the real policy rate and
+ * shocks; prices move towards expected inflation (a Phillips curve anchored by
+ * expectations); growth, unemployment and bond yields follow.
  */
 export function stepMacro(previous: MacroState, input: MacroInput, get: Getter): MacroState & { gdp: number } {
   const model = MODEL.fiscal;
+  const monetary = input.monetary;
   const potentialGrowth = get('calibration.potentialGrowth');
+  // A real rate above neutral holds demand back.
+  const realRateGap = monetary ? monetary.policyRate - monetary.expectations - get('calibration.neutralRate') : 0;
   const outputGap = model.gapPersistence * previous.outputGap + input.multiplier * input.impulse
-    - model.shockOutput * input.shockEconomy - model.energyShockOutput * input.shockEnergy;
-  const inflation = previous.inflation + model.inflationAdjustment * (model.inflationTarget + model.phillips * outputGap - previous.inflation)
+    - model.shockOutput * input.shockEconomy - model.energyShockOutput * input.shockEnergy - MODEL.monetary.rateChannel * realRateGap;
+  const anchor = monetary ? monetary.expectations : model.inflationTarget;
+  const inflation = previous.inflation + model.inflationAdjustment * (anchor + model.phillips * outputGap - previous.inflation)
     + model.energyShockInflation * input.shockEnergy;
   const potential = previous.potential * Math.pow(1 + (potentialGrowth + inflation) / 100, 1 / 12);
   // Annualised real growth this month, smoothed towards a year-on-year rate.
@@ -258,8 +281,13 @@ export function stepMacro(previous: MacroState, input: MacroInput, get: Getter):
   const growth = previous.growth + (instant - previous.growth) / 6;
   const unemploymentTarget = get('calibration.naturalUnemployment') - model.okun * outputGap;
   const unemployment = previous.unemployment + model.unemploymentAdjustment * (unemploymentTarget - previous.unemployment);
-  const bondYield = get('reference.macro.bondYield') + input.yieldSensitivity * (input.debtRatio - get('reference.debt.ratio'))
-    + model.inflationYieldPassThrough * (inflation - get('reference.macro.inflation'));
+  // Ten-year yields: the expected path of the ECB's rate, expected inflation and an inflation risk premium when
+  // credibility is lost, plus the risk premium on federal debt (assumption). Without the ECB: actual inflation.
+  const bondYield = get('reference.macro.bondYield') + input.yieldSensitivity * (input.debtRatio - get('reference.debt.ratio')) + (monetary
+    ? MODEL.monetary.yieldPassThrough * (monetary.policyRate - get('reference.ecb.policyRate'))
+      + MODEL.monetary.expectationsYield * (monetary.expectations - get('reference.macro.inflationExpectations'))
+      + MODEL.monetary.credibilityPremium * (get('reference.ecb.credibility') - monetary.credibility)
+    : model.inflationYieldPassThrough * (inflation - get('reference.macro.inflation')));
   return { potential, outputGap, growth, inflation, unemployment, bondYield, gdp: potential * (1 + outputGap / 100) };
 }
 
@@ -284,10 +312,12 @@ export function projectBudget(world: World, monthsAhead: number, get: Getter = d
   let borrowing = get('budget.borrowing');
   let gdp = get('macro.gdp');
   let figures: BudgetFigures | null = null;
+  // The ministry assumes today's monetary conditions persist.
+  const monetary = monetaryConditions(world, get);
   for (let month = 1; month <= Math.max(1, monthsAhead); month++) {
     const next = stepMacro(macro, {
       impulse: 0, shockEconomy: 0, shockEnergy: 0, multiplier: 0,
-      yieldSensitivity: assumption('debt_yield_sensitivity'), debtRatio: debt / gdp * 100,
+      yieldSensitivity: assumption('debt_yield_sensitivity'), debtRatio: debt / gdp * 100, monetary,
     }, get);
     macro = next;
     gdp = next.gdp;

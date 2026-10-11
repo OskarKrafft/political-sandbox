@@ -45,4 +45,23 @@ export interface FiscalSetup {
   /** Private households, millions (to turn € bn into € per household). */
   householdsMillion: number;
   lines: BudgetLineDefinition[];
+  /** The euro area and its central bank at the start (optional: worlds without it keep a fixed inflation anchor). */
+  monetary?: MonetarySetup;
+}
+
+export interface MonetarySetup {
+  /** ECB deposit facility rate, percent. */
+  policyRatePct: number;
+  /** Euro-area inflation (HICP), percent. */
+  euroInflationPct: number;
+  /** Euro-area output gap, percent of potential. */
+  euroOutputGapPct: number;
+  /** Long-term inflation expectations in the euro area, percent. */
+  expectationsPct: number;
+  /** Germany's share of euro-area GDP: the weight of the German economy in the ECB's aggregates. */
+  germanyShare: number;
+  /** How far people trust the central bank to deliver its target (0–1). */
+  credibility: number;
+  /** Real policy rate that neither stimulates nor restrains demand, percent (an estimate, r*). */
+  neutralRealRatePct: number;
 }

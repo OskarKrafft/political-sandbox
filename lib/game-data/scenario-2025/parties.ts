@@ -13,41 +13,41 @@ import { byIssue } from './issues';
  *
  * Order of values: labour, pensions_social, housing, climate_energy,
  * economy_industry, budget_taxes, infrastructure, migration,
- * security_defence, education, care_health, democracy_society.
+ * security_defence, education, care_health, democracy_society, money.
  */
 export const PLATFORMS: Record<Party, Record<string, number>> = {
-  SPD: byIssue([0.85, 0.85, 0.8, 0.65, 0.7, 0.7, 0.8, 0.55, 0.6, 0.8, 0.8, 0.75]),
-  CDU: byIssue([0.35, 0.5, 0.35, 0.4, 0.35, 0.25, 0.55, 0.25, 0.8, 0.5, 0.5, 0.35]),
-  GRUNE: byIssue([0.7, 0.65, 0.75, 0.95, 0.65, 0.7, 0.8, 0.85, 0.6, 0.85, 0.75, 0.9]),
-  FDP: byIssue([0.15, 0.3, 0.15, 0.35, 0.15, 0.05, 0.45, 0.4, 0.6, 0.65, 0.35, 0.6]),
-  LINKE: byIssue([0.95, 0.95, 0.95, 0.8, 0.85, 0.95, 0.85, 0.85, 0.15, 0.9, 0.95, 0.85]),
-  AFD: byIssue([0.4, 0.6, 0.35, 0.05, 0.4, 0.2, 0.45, 0.02, 0.75, 0.3, 0.5, 0.05]),
-  BSW: byIssue([0.85, 0.9, 0.8, 0.3, 0.75, 0.8, 0.6, 0.2, 0.2, 0.6, 0.8, 0.3]),
-  SSW: byIssue([0.7, 0.7, 0.65, 0.65, 0.6, 0.6, 0.65, 0.6, 0.5, 0.7, 0.7, 0.7]),
+  SPD: byIssue([0.85, 0.85, 0.8, 0.65, 0.7, 0.7, 0.8, 0.55, 0.6, 0.8, 0.8, 0.75, 0.35]),
+  CDU: byIssue([0.35, 0.5, 0.35, 0.4, 0.35, 0.25, 0.55, 0.25, 0.8, 0.5, 0.5, 0.35, 0.15]),
+  GRUNE: byIssue([0.7, 0.65, 0.75, 0.95, 0.65, 0.7, 0.8, 0.85, 0.6, 0.85, 0.75, 0.9, 0.35]),
+  FDP: byIssue([0.15, 0.3, 0.15, 0.35, 0.15, 0.05, 0.45, 0.4, 0.6, 0.65, 0.35, 0.6, 0.05]),
+  LINKE: byIssue([0.95, 0.95, 0.95, 0.8, 0.85, 0.95, 0.85, 0.85, 0.15, 0.9, 0.95, 0.85, 0.7]),
+  AFD: byIssue([0.4, 0.6, 0.35, 0.05, 0.4, 0.2, 0.45, 0.02, 0.75, 0.3, 0.5, 0.05, 0.1]),
+  BSW: byIssue([0.85, 0.9, 0.8, 0.3, 0.75, 0.8, 0.6, 0.2, 0.2, 0.6, 0.8, 0.3, 0.5]),
+  SSW: byIssue([0.7, 0.7, 0.65, 0.65, 0.6, 0.6, 0.65, 0.6, 0.5, 0.7, 0.7, 0.7, 0.35]),
 };
 
 /** Perceived competence (issue ownership), 0.5 = neutral. Authored estimates. */
 export const COMPETENCE: Record<Party, Record<string, number>> = {
-  SPD: byIssue([0.68, 0.62, 0.55, 0.45, 0.45, 0.45, 0.5, 0.4, 0.45, 0.55, 0.58, 0.58]),
-  CDU: byIssue([0.45, 0.5, 0.45, 0.4, 0.66, 0.62, 0.52, 0.55, 0.64, 0.5, 0.48, 0.45]),
-  GRUNE: byIssue([0.4, 0.4, 0.45, 0.72, 0.35, 0.4, 0.48, 0.42, 0.42, 0.52, 0.45, 0.58]),
-  FDP: byIssue([0.35, 0.35, 0.35, 0.38, 0.55, 0.52, 0.42, 0.4, 0.45, 0.5, 0.38, 0.48]),
-  LINKE: byIssue([0.58, 0.58, 0.6, 0.45, 0.38, 0.4, 0.42, 0.38, 0.3, 0.45, 0.55, 0.45]),
-  AFD: byIssue([0.35, 0.35, 0.3, 0.25, 0.35, 0.32, 0.32, 0.55, 0.48, 0.3, 0.32, 0.25]),
-  BSW: byIssue([0.45, 0.48, 0.38, 0.32, 0.38, 0.36, 0.35, 0.42, 0.38, 0.35, 0.4, 0.32]),
-  SSW: byIssue([0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4]),
+  SPD: byIssue([0.68, 0.62, 0.55, 0.45, 0.45, 0.45, 0.5, 0.4, 0.45, 0.55, 0.58, 0.58, 0.45]),
+  CDU: byIssue([0.45, 0.5, 0.45, 0.4, 0.66, 0.62, 0.52, 0.55, 0.64, 0.5, 0.48, 0.45, 0.6]),
+  GRUNE: byIssue([0.4, 0.4, 0.45, 0.72, 0.35, 0.4, 0.48, 0.42, 0.42, 0.52, 0.45, 0.58, 0.38]),
+  FDP: byIssue([0.35, 0.35, 0.35, 0.38, 0.55, 0.52, 0.42, 0.4, 0.45, 0.5, 0.38, 0.48, 0.55]),
+  LINKE: byIssue([0.58, 0.58, 0.6, 0.45, 0.38, 0.4, 0.42, 0.38, 0.3, 0.45, 0.55, 0.45, 0.35]),
+  AFD: byIssue([0.35, 0.35, 0.3, 0.25, 0.35, 0.32, 0.32, 0.55, 0.48, 0.3, 0.32, 0.25, 0.35]),
+  BSW: byIssue([0.45, 0.48, 0.38, 0.32, 0.38, 0.36, 0.35, 0.42, 0.38, 0.35, 0.4, 0.32, 0.38]),
+  SSW: byIssue([0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4]),
 };
 
 /** What each party cares about when it judges government policy (relative weights). */
 const SALIENCE: Record<Party, Record<string, number>> = {
-  SPD: byIssue([3, 3, 2, 1.2, 1.5, 2, 1.5, 1, 1, 1.5, 2, 1.2]),
-  CDU: byIssue([1.2, 1.2, 1, 1.5, 3, 3, 1.5, 3, 2.5, 1, 1, 1]),
-  GRUNE: byIssue([1, 1, 1.5, 3, 1, 1, 1.5, 2, 1, 1.5, 1, 2]),
-  FDP: byIssue([1.5, 1, 1, 1, 2.5, 3, 1, 1, 1, 2, 1, 1]),
-  LINKE: byIssue([3, 3, 3, 1, 1, 2.5, 1, 1, 1, 1, 2, 1]),
-  AFD: byIssue([1, 1.5, 1, 2, 1.5, 1.5, 1, 3, 2, 1, 1, 2]),
-  BSW: byIssue([2, 2.5, 1.5, 1, 2, 1.5, 1, 2.5, 2.5, 1, 1.5, 1]),
-  SSW: byIssue([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+  SPD: byIssue([3, 3, 2, 1.2, 1.5, 2, 1.5, 1, 1, 1.5, 2, 1.2, 1]),
+  CDU: byIssue([1.2, 1.2, 1, 1.5, 3, 3, 1.5, 3, 2.5, 1, 1, 1, 1.5]),
+  GRUNE: byIssue([1, 1, 1.5, 3, 1, 1, 1.5, 2, 1, 1.5, 1, 2, 0.8]),
+  FDP: byIssue([1.5, 1, 1, 1, 2.5, 3, 1, 1, 1, 2, 1, 1, 2]),
+  LINKE: byIssue([3, 3, 3, 1, 1, 2.5, 1, 1, 1, 1, 2, 1, 1.2]),
+  AFD: byIssue([1, 1.5, 1, 2, 1.5, 1.5, 1, 3, 2, 1, 1, 2, 1.5]),
+  BSW: byIssue([2, 2.5, 1.5, 1, 2, 1.5, 1, 2.5, 2.5, 1, 1.5, 1, 1.5]),
+  SSW: byIssue([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
 };
 
 /** Red lines as positions on the issue scales, derived from the party identities. */
@@ -57,6 +57,7 @@ const RED_LINES: Partial<Record<Party, RedLine[]>> = {
     { issue: 'migration', direction: 'above', threshold: 0.65, label: 'Keine Lockerung der Migrationspolitik' },
     { issue: 'security_defence', direction: 'below', threshold: 0.45, label: 'Bündnis- und Verteidigungsfähigkeit sind nicht verhandelbar' },
     { issue: 'labour', direction: 'above', threshold: 0.75, label: 'Keine Lohnpolitik an der Mindestlohnkommission vorbei' },
+    { issue: 'money', direction: 'above', threshold: 0.3, label: 'Keine Aufweichung von Unabhängigkeit und Stabilitätsauftrag der EZB' },
   ],
   SPD: [
     { issue: 'pensions_social', direction: 'below', threshold: 0.45, label: 'Kein Abbau der sozialen Sicherung' },
