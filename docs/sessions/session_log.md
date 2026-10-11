@@ -94,19 +94,21 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 *   Owner decisions taken through questions (recorded in the changelog): slice B confirmed with the demand that values be adjustable and transparent; slice C confirmed; fiscal discipline, the tax limit, the agreement's reach and the pocketbook weight become situational ("only the situation", no opportunism trait); bills bind capacity (Gestaltungskraft); annual budget stays with the summer situation, a supplementary budget with an emergency can be drafted. Ambition for the next slice: everything adjustable and clear, with detail levels.
 *   Engine: `world/situation.ts` (election closeness from `WorldMeta.electionRound`, `fiscalDisciplineNow`, `taxIncreaseLimitNow`, `agreementBandNow`, `pocketbookWeight`, `billCost`, `agendaCapacity`, `formatFactors`); `coalitionClimate` extracted in `legislation.ts`; reasons name the situational factors; rule-based red lines (`RedLine.institution/parameter`, `redLineValue`, `beyondRedLine`) with "no wealth tax" for CDU/CSU, FDP, AfD; `bills.ts` capacity and costs, supplementary budget (`validForYear` set automatically), `pendingPhrase`; `GameLoop.introduceBill` no longer uses the month.
-*   UI: capacity box in the workshop with its factors; "Verhalten nach Lage" in the situation panel (`situation-report.ts`); rules text.
+*   Second round of owner answers: factors fine as starting values ("möglichst dynamisch und transparent"); red lines must be dynamic too ("Parteien sind flexibler als man denkt"); slice G: detail level changes display and adjustability only, values adjustable at any time and logged.
+*   Red lines firm, not absolute: `redLineFirmness` (crisis, budget gap for fiscal lines, election; no climate, to avoid counting goodwill twice), `lineCrossings` replaces the veto in coalition committee and Bundestag, the tax limit costs by overshoot, `consentedCrossing` halves the partner's resentment for laws it carried; `redLineStatus` and a "Festigkeit roter Linien" section.
+*   UI: capacity box in the workshop with its factors; "Verhalten nach Lage" in the situation panel (`situation-report.ts`); firmness next to the partner's red lines; rules text.
 *   Tests: `situation.test.ts` (8, including a multi-round run), `WorldPanel.test.tsx`, bill and workshop tests for capacity and the supplementary budget, e2e (bill without month, capacity, situation panel).
 *   Docs: data model (3, 4, 8, 9.2), architecture, roadmap (incl. the agreed next slice), gap register (G12, new G25), testing strategy, README, playtest guide, changelog.
 
 ### Verification
 
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 212 tests.
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 215 tests.
 *   Production build and Playwright 3/3.
+*   The seeded cooperative campaigns of `simulation.test.ts` end at the election with stability 62 and 39 (seed 8: in a crisis with a large gap the Union carries the wealth tax reform; the line rankles, halved).
 *   Bot campaigns (seeds 3, 8; same script run on the slice E commit for comparison): card strategies unchanged within a few tenths (cooperative ≈ 16.7 % SPD, passive ≈ 14.8 %, confrontation collapses in month 17). A bot that drafts three bills a month blindly is stopped by capacity 7–8 times and breaks the coalition in month 27 (SPD ≈ 26 %); one that drafts only what the preview says passes introduces 8–10 bills and ends at ≈ 17.3 %.
 
 ### Context Handoff
 
 *   **Branch**: `feature/m2-situational` (based on `feature/m2-bill-workshop`).
-*   **Owner decisions needed**: the factor weights and capacity numbers, rule-based red lines and `WorldMeta.electionRound` as vocabulary (changelog).
+*   **Owner decisions needed**: the firmness numbers; rule-based red lines and `WorldMeta.electionRound` as vocabulary (changelog). Factors and capacity are accepted as starting values.
 *   **Next Step**: the agreed slice G — every model value inspectable and adjustable by detail level (simple, advanced, expert), adjustments logged like assumptions for replay; then Länder budgets, EU legislation, the Game Master.
-
