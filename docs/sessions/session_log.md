@@ -1,29 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–23 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals) are in the history of this file.
-
----
-
-## Session 24: Milestone 1 Closed — Assumptions in Explanations, Replay, Open Vocabulary (Oct 10, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: Close the last M1 gaps (G10/L8, G4) before starting Milestone 2.
-
-### Work Log
-
-*   `explain.ts`: `driverAssumptions` names the assumptions behind each driver (term-level ones from the mechanic contracts; for problem and competence drivers the assumptions of rules in force on that issue).
-*   `counterfactual.ts`: `rebuildWorld` recreates the world from `meta.start` and the logged inputs (acts, assumption changes); `assumptionImpact` replays it with one assumption held at another option. `setAssumption` now logs. The Why panel replays all alternatives on request, one per tick.
-*   `enums.ts`: open vocabulary (`Known… | string`, maps checked with `satisfies`); polls, vote shares and wing moods follow the world's actors.
-*   Docs: data model (6, 8), architecture A.2, roadmap (M1 done), gap register (G4, G10 closed), testing strategy, changelog.
-
-### Verification
-
-*   tsc, lint clean; Vitest 136 tests, including an exact rebuild of a 20-month game and a counterfactual that moves the SPD poll in the expected direction.
-
-### Context Handoff
-
-*   **Branch**: `feature/m1-causal-core`.
-*   **Next Step**: Milestone 2 (macro-fiscal core, procedures, parametric policy).
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–24 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure) are in the history of this file.
 
 ---
 
@@ -107,4 +84,31 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m2-distribution-court` (based on `feature/m2-fiscal-core`).
 *   **Owner decisions needed**: the new kinds and fields listed in the changelog; household profiles, incidences, pocketbook weights, lobby parameters; reading the three rulings as review rules.
 *   **Next Step**: the ECB as an actor with a reaction function, Länder budgets, EU procedures (L1); instruments set directly in a bill (wealth tax design) once the Game Master arrives; an observed playtest of the budget cycle and the distribution view.
+
+---
+
+## Session 28: Milestone 2, Fourth Slice — Money and Europe (Oct 11, 2026)
+**Status**: COMPLETED (slice D of M2)
+**Agent**: Claude
+**Goal**: Make the ECB an actor whose reaction function its treaty mandate defines, anchor inflation in expectations and credibility, and model the EU treaty change with the 26 other member states, so that L1 can be played as far as cards allow.
+
+### Work Log
+
+*   Meta-model (awaiting confirmation, see changelog): actor kinds `central_bank`, `member_state`; stage kind `member_states` with rule `ratification`; `IssueDefinition.level`; `FiscalSetup.monetary`.
+*   2025 library: issue `money` (13th value in every per-issue table; negotiation leaves EU-level issues out), `europe.ts` (ECB, 26 member states, `eu_treaty` procedure), institution `ecb_mandate`, assumption `central_bank_credibility`, CDU red line, monetary start data (ECB rate 2.25 %, euro-area HICP 2.2 %), two economy cards.
+*   Engine: `monetary.ts` (rate decision, threats to independence, credibility, expectations); mechanic `monetary_policy` (26) with the rest of the euro area, doubts and market memory, ECB decisions and warnings; the economy takes the real rate, expectations and credibility; the money problem follows inflation; `memberStateStance` and the `member_states` stage; the credibility assumption named behind the cost-of-living driver.
+*   UI: "Geldpolitik der EZB" in the budget panel, member states' votes, monetary figures in the final balance.
+*   Docs: data model (2.0, 2.2–2.4, 2.6, 7, 8), architecture, roadmap, gap register (G8, G9 updated; G22, G23 new), testing strategy, README, playtest guide, changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 194 tests.
+*   Production build and Playwright 3/3.
+*   Bot campaigns (seeds 3, 8): cooperative ≈ 20 % SPD, stability ≈ 60; passive ≈ 15 %; confrontation collapses in month 17; a bot that plays the ECB cards whenever it can ends at ≈ 17 % with stability ≈ 40 and ECB credibility at 0.8.
+
+### Context Handoff
+
+*   **Branch**: `feature/m2-money-europe` (based on `feature/m2-distribution-court`).
+*   **Owner decisions needed**: the kinds and the issue listed in the changelog; member state positions and the monetary parameters.
+*   **Next Step**: Länder budgets; EU legislation beyond treaty change (Commission, Council by qualified majority, Parliament); instruments set directly in a bill as the bridge to the Game Master (M3); an observed playtest.
 

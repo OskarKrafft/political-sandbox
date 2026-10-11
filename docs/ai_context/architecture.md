@@ -27,8 +27,8 @@ components/
                                (in person or delegated; protocol, member vote) → cabinet
   game/                        cards (with adviser forecasts and procedure previews), hand, decks, event feed,
                                campaign panel with GoalsProgress, LegislationPanel (bills, stages, votes,
-                               campaigns, rulings), BudgetPanel (economy, debt brake, who wins and who loses,
-                               budget lines),
+                               campaigns, rulings, member states' votes), BudgetPanel (economy, ECB policy,
+                               debt brake, who wins and who loses, budget lines),
                                WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
   ui/                          shadcn/ui primitives
 lib/
@@ -39,16 +39,18 @@ lib/
                                institutions, assumptions, shocks, negotiation (offices, seats, parameters),
                                parliament (Bundestag seats, Länder governments, procedures, legal bases),
                                finances (2025 federal budget lines, economy at the start), society
-                               (segments as households, interest groups), the Constitutional Court and review procedures
+                               (segments as households, interest groups), the Constitutional Court and review procedures,
+                               europe (the ECB, the 26 other member states, the EU treaty procedure)
   game-data/                   cards, reforms, situations, the partner agenda and the annual budget (as acts)
   game-engine/world/
     engine.ts                  createWorld (calibration), applyActs, stepWorld, invariants, replay
     context.ts                 mechanic runtime: enforced reads/writes/assumptions/randomness
-    mechanics.ts               the seventeen core mechanics (see A.3)
+    mechanics.ts               the eighteen core mechanics (see A.3)
     legislation.ts             which procedure a change needs; how actors decide each stage (incl. fiscal judgement and
                                lobby pressure); court cases (who applies, what the court voids); previews with risks
     fiscal.ts                  economy step, budget evaluation, debt brake, projection, what a bill costs
     distribution.ts            who wins and who loses: channels, household shares, income changes, interest groups' stakes
+    monetary.ts                the ECB: reaction function from its mandate, credibility, expectations, threats to independence
     changes.ts                 applyChange: the only way an enacted change reaches an institution
     model.ts                   shared formulas (salience, stances, utilities, media exposure)
     forecast.ts, explain.ts    adviser forecasts and "why?" explanations (with the assumptions behind each driver)
@@ -81,9 +83,10 @@ e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 | 8 | legislation | files court cases against enacted rules that break a review rule (an applicant with a quarter of the Bundestag or a Land government, or a referring court); decides every bill whose stage is due: coalition committee (partner's policy gain, red lines, coalition agreement, fiscal discipline under the debt brake, lobby pressure, mood, memory), cabinet, Bundestag (seats, lobby pressure), Bundesrat (Länder votes and Länder revenue), party conference (wings), Constitutional Court (voids the law if it still breaks the rule); enacts a bill that passed its last stage; a bill blocked by the partner leaves a dispute in its memory; a voided law becomes a story |
 | 10 | implementation | enacted parameters become effective over the institution's lag; under a provisional budget new discretionary spending waits |
 | 20 | shocks | seeded draw of an exogenous event (always three draws, so forecasts stay aligned) |
-| 25 | economy | output gap from its persistence, fiscal impulses (multiplier assumption) and shocks; growth, inflation (Phillips curve), unemployment (Okun), nominal GDP, bond yield (debt sensitivity assumption) |
+| 25 | economy | output gap from its persistence, fiscal impulses (multiplier assumption), the real policy rate and shocks; growth, inflation (Phillips curve anchored by expected inflation), unemployment (Okun), nominal GDP, bond yield (expected policy rate, inflation expectations, inflation risk premium, debt sensitivity assumption) |
+| 26 | monetary_policy | the rest of the euro area next to Germany; doubts about the ECB's independence from announced bills and their memory; credibility and long-term expectations (credibility assumption); the ECB's rate by a Taylor rule whose weights the `ecb_mandate` institution sets; the ECB warns against bills that threaten its independence |
 | 27 | public_finances | budget lines from baselines and the rules' costs and revenues, interest from debt and refinancing, borrowing and debt, the debt brake's allowance and gap, the planned room for next year, provisional budget when no budget law covers the year |
-| 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + shocks; the budget problem follows the debt-brake gap and the interest burden, the economy problem the output gap, the labour problem unemployment |
+| 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + shocks; the budget problem follows the debt-brake gap and the interest burden, the economy problem the output gap, the labour problem unemployment, the cost of living inflation and expectations |
 | 40 | policy | government course per issue from enacted rules |
 | 50 | media | stories lose attention (news half-life assumption) |
 | 55 | profiles | messages and mobilisation fade |
@@ -106,6 +109,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 - The budget: every June the holder of the finance ministry drafts next year's budget from the world's projection of the debt-brake gap (or room); the player chooses consolidation (cuts, taxes, a mix), an emergency or how to use room, or — if the partner holds Finance — agrees, renegotiates or blocks. The draft is a bill (budget law; tax changes as separate bills). Without a budget law at the start of a year the provisional budget applies.
 - Who wins and who loses: every card, choice and pending bill names the household group that gains most and the one that loses most per month, and warns when the bill is constitutionally vulnerable; the budget panel shows each group's change in net income since the government took office, and the final balance lists it.
 - Interest groups campaign for or against pending bills that touch their interests; the campaigns appear on the bill, in the event feed and in the media, and move the stance of the parties close to them.
+- The ECB sets one rate for the euro area (it cuts to 2 % in June 2025, as it did); inflation, expectations and yields follow. Two cards in the economy deck — a dual mandate for the ECB and curtailing its independence — start an EU treaty change: coalition, cabinet, an intergovernmental conference of all member states, two-thirds majorities in Bundestag and Bundesrat, ratification everywhere. Markets react to the announcement, the ECB warns, and the doubts outlive a failed attempt.
 - Karlsruhe: an enacted law that breaks a review rule can reach the Constitutional Court; months later the court upholds or voids it, and a voided law is reset. Rulings appear in the legislation panel and the final balance.
 - Laws: a `propose` act introduces a bill; nothing changes until the bill has passed its procedure, typically two to five months. Reform cards stay blocked while their bill is pending or once it is enacted; a failed bill can be introduced again after four months. The partner's initiatives go through the same procedures (and can fail in the Bundesrat).
 - Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
@@ -114,7 +118,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
 ### A.6 Where Level 1 still falls short
-Free text beyond the press release and goals, the ECB as an actor, Länder budgets, EU procedures, AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+Free text beyond the press release and goals, Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 
