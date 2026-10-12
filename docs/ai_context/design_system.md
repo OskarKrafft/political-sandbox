@@ -15,6 +15,10 @@ The design is intentionally **neutral and institutional** - the player's chosen 
 ---
 
 ### Interface principles from the product vision
+
+- **Player experience is a design constraint.** Apply vision pillar 10 and Sections 9/11.5 to mechanics and flows: identify the intended player, meaningful choice, stakes, feedback and reason to engage. The patterns below are implementation tools; their success is judged in observed play.
+- **Decisions before detail.** Give the player a clear situation, relevant choices and feedback, with deeper data nearby. Guidance and detail levels serve different experience levels and play styles in the same world.
+- **Reward reflects the world.** Show real progress, relationships, discoveries and setbacks in relation to the player's goals; distinguish announcement, decision and implementation. Do not invent metric bonuses to make feedback feel satisfying.
 - **Cards are views, not rules.** A card presents an action in the world model. It never shows authored effect numbers as facts; expected consequences appear as adviser estimates from the model, labelled as estimates with their uncertainty.
 - **"Why?" on every number.** Any value that changes can be opened into its causal trace.
 - **Assumptions are visible.** Contested assumptions have a settings panel and are named wherever they drive an outcome.
@@ -28,10 +32,10 @@ The design is intentionally **neutral and institutional** - the player's chosen 
 The interface should feel like a well-designed government document or quality newspaper infographic. Clean, readable, authoritative. No unnecessary decoration.
 
 ### 2. Data-Forward
-Political data (polls, resources, timelines) should be the hero. Charts and visualizations take center stage with clear, immediate readability.
+Political data (polls, resources, timelines) should help players make decisions and understand consequences. Give relevant charts clear, immediate readability; place supporting detail behind progressive disclosure when it competes with the current choice.
 
 ### 3. Strategic Depth
-Like classic strategy games, information density is high but organized. Every panel serves a purpose. Players should feel empowered by information, not overwhelmed.
+Players choose how deeply to inspect the world. Every panel serves a player task; density follows that task and the chosen detail level. Support both adviser-led play and detailed experimentation without making expert knowledge a prerequisite.
 
 ### 4. Party-Neutral Foundation
 The base theme uses German national colors (gold, black, white) subtly and elegantly. Party colors appear only where contextually relevant (player's chosen faction accent).
@@ -265,6 +269,13 @@ Based on 4px grid (Tailwind defaults):
 - ARIA labels where needed
 - Alt text for all images/charts
 
+### Access across player needs
+
+- Never convey essential status or choices by colour alone
+- Preserve the critical path at enlarged text and browser zoom
+- Explain unfamiliar political terms in context, with deeper detail available
+- Verify these requirements with supported assistive technologies and observed play; the list is a target, not evidence that today's implementation passes
+
 ### Motion
 - Respects `prefers-reduced-motion`
 - Animations disabled for accessibility
@@ -396,5 +407,5 @@ A dark mode variant is defined in CSS but not currently active. Consider impleme
 
 ---
 
-**Last Updated**: October 10, 2026
+**Last Updated**: October 12, 2026
 **Status**: Active, comprehensive design system for all new components

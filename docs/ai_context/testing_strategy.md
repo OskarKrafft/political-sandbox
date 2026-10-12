@@ -1,6 +1,6 @@
 # Testing Strategy — Political Sandbox
 
-**Status:** October 11, 2026. 215 Vitest tests (including seeded simulations, replay, the legislative process, the fiscal core, distribution, the Constitutional Court, interest groups, the ECB, the bill workshop and situational behaviour) and 3 Playwright tests pass on `feature/m2-situational`.
+**Status:** Automated baseline from October 11, 2026: 215 Vitest tests (including seeded simulations, replay, the legislative process, the fiscal core, distribution, the Constitutional Court, interest groups, the ECB, the bill workshop and situational behaviour) and 3 Playwright tests pass on `feature/m2-situational`. Player-experience validation requirements added October 12; this addition does not claim new test results.
 
 Tests protect two things: that the game works, and that it stays true to the [product vision](product_vision.md). The second matters more as the game becomes AI-native, because a model that quietly returns metric deltas, or a mechanic that drifts over 200 rounds, will pass naive tests.
 
@@ -56,4 +56,16 @@ Browser tests block API calls and never seed or bypass game state. Failure scree
 2. Implement the minimum to pass (green).
 3. Refactor.
 4. For engine changes, add or extend a simulated multi-round run.
-5. Before handing off: `npm run lint`, `npx tsc --noEmit`, `npm run test:run`, `npm run build`, and `npm run test:e2e` when the UI path changed.
+5. Before handing off implementation changes: `npm run lint`, `npx tsc --noEmit`, `npm run test:run`, `npm run build`, and `npm run test:e2e` when the UI path changed. For documentation-only changes, check consistency, links and the diff; do not report earlier implementation checks as a new run.
+6. For materially changed player flows, observe the affected journey as described below. If observation is pending, record the experience gap and do not claim player-experience validation from automated checks.
+
+## 6. Observed player experience
+
+**Owner decision, October 12, 2026:** evaluate the player-experience scenarios in vision Section 11.5 alongside functional and causal correctness. Passing a browser script proves that a path can execute; it does not establish that people understand it or enjoy playing it.
+
+- Use the existing guide in `docs/playtesting/private-alpha.md`. Begin with a self-chosen goal and an unprompted next choice before introducing task instructions that teach where controls are. Record moderator assistance separately from unaided success.
+- Across milestone playtests, include different political knowledge, strategy-game experience, play motivations, session lengths and accessibility needs. Record which profiles and access paths were actually tested and which remain untested. Owner and agent playtests are useful initial evidence, not substitutes for this range.
+- Observe comprehension and agency: can the player explain the stakes, predict a plausible consequence, distinguish a forecast from a rule, understand a setback and choose a next move? Also observe pacing, repeated work, overload, meaningful accomplishments, curiosity and loss of interest. Ask what made a moment rewarding and whether they want to continue, without prescribing the answer.
+- Record the build/seed, player context, intended task, expectations, actions, assistance and direct feedback. Separate observed facts, interpretations and proposed fixes in `docs/reviews/`. Link findings to the affected journey and gap register; repeat that journey after changes before closing its experience gap.
+- Verify critical paths with keyboard, zoom, non-colour cues, reduced motion and supported screen readers. Automated checks can supplement observed use. State the actual scope; do not infer accessibility compliance from the design-system checklist.
+- For major flows, document dated category references and the specific player tasks used for comparison. Use these to form hypotheses, then test whether the chosen patterns serve this game's players. Avoid arbitrary completion-time or enjoyment targets before collecting a baseline.

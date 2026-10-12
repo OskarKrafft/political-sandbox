@@ -1,5 +1,12 @@
 # Changelog
 
+## Player experience as a product-vision pillar (October 12, 2026)
+
+- **Owner decision after playing:** pursue state-of-the-art player experience, user-centred game design and enjoyment for the category; include the player's perspective and diverse player needs in every design. The current version is not yet sufficiently playable in the owner's assessment.
+- Added pillar 10 to the product vision, expanded Section 9 and made player experience part of the definition of done and acceptance scenarios. Meaningful reward comes from agency, mastery and consequences in the causal world, with player-chosen goals and optional depth preserved.
+- Appended the owner's interim feedback to the existing M2 review, distinguished it from the agent's observations, and opened G27. Aligned design principles, the roadmap's cross-cutting track and observed-playtest guidance with the new benchmark.
+- Documentation only. No gameplay, model contracts, milestone completion claims or existing pending design approvals changed.
+
 ## Review and playtest of the current M2 alpha (October 12, 2026)
 
 - Reviewed `58dd7c6` against the updated vision and played a fresh seed-42 campaign from coalition formation through August 2025. The initial working tree was clean; slice F is handed off as complete, slice G is still planned.

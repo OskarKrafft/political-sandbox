@@ -4,6 +4,8 @@
 
 Milestones are steps up the maturity ladder. Each one names the litmus scenarios (vision Section 11.1) it moves forward and ends with the definition of done (Section 11.4) plus an updated gap register in [technical_debt.md](../sessions/technical_debt.md).
 
+**Player-experience amendment, October 12:** the owner's new vision pillar 10 and Section 11.5 apply across the existing milestones. See the cross-cutting track below; implementation status and the agreed milestone sequence are unchanged.
+
 ## Where we are
 
 **Level 1 (causal core), complete.** The coalition talks are bargaining between agents that judge packages with the same preferences they later govern with, ratified by an SPD member vote and calibrated to the 2025 outcome. After forming the government the player sets their own goals in free text; the model translates them into checkable conditions, and the term ends with a balance per goal instead of a fixed win condition. The game from there to cabinet and 56 monthly rounds runs on a world model: twelve issues with policy positions and problem stocks, eight voter segments, three SPD wings, five media outlets, the coalition partner with red lines and its own agenda, 26 institutions and seven contested assumptions. Cards and situations are acts; approval, polls, member approval and stability are derived and explained ("Warum?"); every option carries an adviser forecast. Details in [architecture.md](architecture.md), Part A.
@@ -103,7 +105,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 ## Cross-cutting tracks
 
-- **Interface:** briefing, "why?" panel, assumptions panel, institution history, cards as views, premium feel; English UI, mobile layout.
+- **Player experience and game design:** vision pillar 10 and Section 11.5 apply at every milestone. Design and observe the full decision loop for varied player knowledge, motivations and accessibility needs: onboarding, agency, feedback, pacing and enjoyment. G27 records the current shortfall. Pair the agreed detail-level work with evaluation of the player's actual choices and attention; new controls alone do not close this gap.
+- **Interface:** briefing, "why?" panel, assumptions panel, institution history, cards as views, premium feel; English UI, mobile layout. Judge these tools by the player experience they enable.
 - **Data:** start-date data per scenario, sources documented next to the data.
 - **Quality:** determinism, invariants and long-run tests grow with every milestone ([testing_strategy.md](testing_strategy.md)).
 - **Infrastructure:** server-side saves, cost limits and logging for model calls, privacy, deployment.

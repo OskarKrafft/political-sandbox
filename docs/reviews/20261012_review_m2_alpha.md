@@ -4,7 +4,7 @@
 **Reviewer:** Codex  
 **Reviewed revision:** `58dd7c6`, `feature/m2-situational`  
 **Review branch:** `codex/review-current-alpha`  
-**Scope:** updated vision and documentation, focused review of the workshop, procedures, fiscal timing and cabinet setup; existing automated suite; manual German desktop playtest. This is not an exhaustive audit of every change since `main`.
+**Scope:** updated vision and documentation, focused review of the workshop, procedures, fiscal timing and cabinet setup; existing automated suite; manual German desktop playtest. This is not an exhaustive audit of every change since `main`. Owner feedback and the resulting vision decision were appended on October 12 after the original review; gameplay is unchanged.
 
 ## Assessment
 
@@ -63,6 +63,21 @@ Used a fresh browser origin, German UI, seed 42, default mandate and delegated t
 
 **Usability observations (not additional correctness findings):** the dashboard stacks goals, legislation, fiscal statistics, explanations and the situation report above the workshop and cards. It offers considerable inspectability but little prioritisation of what the player should do this month. The planned detail levels will help most if paired with a short decision briefing and nearby drill-down. The workshop is a useful central interaction, but exact numeric entry alongside sliders would make deliberate tax and spending experiments easier. Strategy text and the negotiation team are explicitly marked as deferred, yet still look like actionable setup controls. Landing-page copy still uses the older progressive-governing framing.
 
+## Owner interim feedback and vision decision (October 12)
+
+**Source:** Oskar's follow-up after playing the current version himself. This is an owner report, not a moderated session observed by Codex or a study of a wider player population.
+
+- **Current experience:** the game is still not sufficiently playable from the player's perspective. Its growing simulation ambition has not yet translated into a comparably strong playing experience.
+- **Target:** player experience, user-centred design, game design and enjoyment should be ambitious and excellent — state of the art for this category. The player's view must be part of every design decision, with explicit attention to the diversity of people who might play.
+- **Desired quality:** mechanics should feel rewarding and make the game engaging to play. The owner left the precise reward design open; this feedback does not select a points system, progression currency or specific redesign.
+- **Decision:** extend the product vision with this ambition and retain the interim feedback alongside the existing review. This is now reflected in pillar 10, Section 9 and the acceptance criteria in Section 11.
+
+**Reviewer's interpretation:** the earlier description of a "playable causal simulation" refers to a functioning campaign path. The owner's feedback identifies a separate, still unmet quality bar: a satisfying experience of making political decisions. The observed dashboard hierarchy and weak prioritisation above are concrete starting points for investigation, but do not establish every cause of the owner's experience. Detail settings alone cannot establish that the decision loop is engaging.
+
+**Design implications to validate:** make the current political situation and worthwhile choices easy to grasp; make stakes, procedural progress and consequences legible; give players interesting responses to setbacks; support guided play and deeper inspection in the same world. Reward should arise from real agency, mastery, relationships and progress towards self-chosen goals, in line with the causal and ideologically open vision. These are criteria for the next design and playtest, not claims about features already implemented.
+
+**Next evidence:** observe the owner and additional players with varied political knowledge, strategy-game experience and play motivations. Include accessibility needs. Capture where they act unaided, feel overwhelmed, experience a meaningful achievement or lose interest. Track this as G27; repeat the affected journey after changes. Existing R1–R3 remain open.
+
 ## Verification and limits
 
 | Check | Result |
@@ -82,6 +97,6 @@ Temporary probes asserted the observed defects for diagnosis, not desired behavi
 ## Recommended order
 
 1. Correct the two workshop failures and label the cabinet's current limit. These can be handled without weakening the vision.
-2. Run the focused route in `docs/playtesting/private-alpha.md` with the owner thinking aloud. Assess whether consequences are understandable and whether there are interesting ways to respond to a blocked proposal.
+2. Use the owner's interim feedback above to guide an observed playtest of the route in `docs/playtesting/private-alpha.md`. Include an unguided choice before prescribed tasks and assess comprehension, agency, pacing and enjoyment. Extend observation to different player profiles; the owner's report is an initial signal, not validation for everyone.
 3. Continue the agreed detail-level/adjustability slice with a small, approved configuration contract and replay tests. Distinguish facts, political rules and contested assumptions; avoid turning configuration into an unstructured editor for arbitrary engine internals.
 4. Prove one policy chain deeply (wealth tax is a strong candidate): design → political coalition → procedure → Länder revenue → household incidence → response. Add the GM against those tested contracts. A longer list of actors or sliders alone is not evidence of a deeper simulation.

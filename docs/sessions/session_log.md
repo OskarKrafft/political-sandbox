@@ -132,3 +132,22 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `codex/review-current-alpha`, based on `58dd7c6`; documentation only, no merge or push.
 *   **Current State**: playable M2 alpha, with the three findings in `docs/reviews/20261012_review_m2_alpha.md`. Existing pending owner decisions from Session 30 remain unchanged. A local production review server was started on port 3001 with live AI calls disabled.
 *   **Next Step**: address R1/R2 and the R3 label, conduct the focused owner playtest, then continue the approved planning direction for slice G. Do not infer approval for a new procedure-composition or personnel model from this review.
+
+---
+
+## Session 32: Player Experience in the Product Vision (Oct 12, 2026)
+**Status**: COMPLETED
+**Agent**: Codex
+**Goal**: Incorporate the owner's explicit ambition for excellent, inclusive and enjoyable player experience, and retain their interim playtest feedback beside the existing review.
+
+### Work Log
+
+* Added vision pillar 10, expanded the player-experience and game-design section, and added experience acceptance scenarios and definition-of-done criteria. Preserve causal effects, ideological openness, optional depth and the same world across presentation levels.
+* Recorded the owner's report of insufficient current playability separately from Codex's observed usability issues in the existing M2 review. Added G27 and aligned the design system, cross-cutting roadmap track, testing strategy and playtest guide.
+* Documentation only; checked the diff, local links and document structure. No implementation tests rerun; earlier test results remain evidence for the unchanged reviewed build.
+
+### Context Handoff
+
+*   **Branch**: `codex/player-experience-vision`, based on the review commit `ff8fb7d`; no merge or push.
+*   **Current State**: owner-approved player-experience ambition is now part of the North Star. Current game behaviour and R1–R3 are unchanged; G27 is open. Session 30's pending model decisions remain pending.
+*   **Next Step**: use the new criteria in planning and observed playtests, starting with orientation, meaningful decisions and feedback. Benchmark major flows against relevant contemporary games, include varied player profiles, and validate proposed improvements before closing G27. Continue the agreed slice G direction with these experience requirements; this session does not approve a specific redesign.

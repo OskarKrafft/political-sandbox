@@ -15,6 +15,17 @@ The reviewed build is `feature/m2-situational` at `58dd7c6`; the review branch h
 
 Do not use a late-year **Notlagenkredite** draft as evidence that emergency borrowing works: current-year authority can expire before its procedure finishes (review R2). Full evidence and limits: [October 12 review](../reviews/20261012_review_m2_alpha.md).
 
+## Player-experience observation (owner decision, October 12)
+
+Use vision pillar 10 and Section 11.5 as the experience benchmark. The prescribed route above helps test features; add this observation to learn whether players can find their own way and enjoy doing so.
+
+- Record the player's political knowledge, strategy-game experience, preferred way of playing, available time and relevant access needs. Across sessions include newcomers and experienced players, and both narrative and analytical motivations. State which perspectives remain untested.
+- **Before showing the route:** ask what they want to achieve and let them choose a next action using only the game's guidance. Observe what they notice, where they search and when they need help. Then use the focused tasks to explore specific systems. Record every hint so prompted success is not counted as unaided discovery.
+- Across several rounds, ask what they expect, what changed and what they want to do next. Observe whether announcement, passage and implementation are distinguishable. After a setback, let them look for a response before suggesting one.
+- Ask which moment felt rewarding, tense, surprising, boring or exhausting, and why. What decision mattered to them? What would make them continue or stop? Record their account even when the campaign is technically functioning.
+- Include a return after a break and access checks appropriate to the participant (keyboard, zoom, reduced motion or assistive technology). A successful mouse-driven desktop session does not validate those paths.
+- Add findings to the existing review, separating player reports, observed behaviour and proposed explanations. Record build/seed, assistance, the affected journey and untested scope. Revisit the same journey after changes; G27 remains open while its experience gaps lack evidence of improvement.
+
 ## Vorbereitung
 
 - Lokal gemäß README starten; `/de` auf einem Desktop oder Laptop öffnen.

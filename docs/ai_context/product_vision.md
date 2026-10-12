@@ -2,7 +2,7 @@
 
 **Status:** North Star and benchmark. This document describes the target, not the current state.
 **Owner:** Oskar
-**Last updated:** October 10, 2026. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
+**Last updated:** October 12, 2026. Player-experience ambition added by owner decision. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
 
 > **To every AI agent working in this repository (Claude, Codex/ChatGPT, Gemini, others):**
 > This document is the bar your work is measured against. Do not lower it to match what is easy to build.
@@ -58,6 +58,13 @@ Maximal complexity underneath, clarity on the surface. The player can ask "why?"
 
 ### Pillar 9 — Reproducible and fair
 The same world, the same decisions and the same seed yield the same outcome. Everything the AI generates — interpretations, new rules, new code — becomes part of the saved world and is reused, not regenerated, on replay. This is what makes saves, multiplayer, debugging and benchmarking possible.
+
+### Pillar 10 — Excellent player experience and game design
+The ambition is **state of the art for its category** in player experience, user-centred design and enjoyment, with the same seriousness as the simulation's depth. Playing should feel purposeful, engaging and rewarding: players understand their options, make consequential choices, develop mastery and see their own political stories unfold. Every mechanic and interface is designed and reviewed from the player's point of view.
+
+Design for a diversity of players: different political knowledge, strategy-game experience, motivations, available time and accessibility needs. A newcomer following advisers, a role-player building a party and an expert exploring the model must each have a coherent way to play. Guidance, delegation and progressive disclosure give access to the same underlying world; presentation detail does not silently change its rules.
+
+Reward comes from agency, discovery, growing competence, relationships and meaningful progress towards the player's own goals. Setbacks can be compelling when their causes are legible and players can understand their remaining options. Enjoyment never licenses fabricated metric bonuses, guaranteed success or a preferred political ideology. The quality claim must be earned through observed playtests with varied players and explicit comparison with relevant contemporary games and interaction practices (Sections 9 and 11.5).
 
 ## 4. What the player manages
 
@@ -149,12 +156,31 @@ The model is calibrated on real data where data exists (election results, budget
 - **Scenarios:** curated starting points (collapse of the traffic-light coalition 2024 and the 2025 Bundestag election; later historical starts such as Weimar 1928) plus custom worlds. A scenario is a starting world state, not a script.
 - **Losing** is possible and interesting: you can lose the party leadership, the coalition, the majority — or democracy itself.
 
-## 9. Interface and interaction
+## 9. Player experience, game design and interaction
+
+### 9.1 The experience of playing
+
+The core experience is **orient → choose → act → experience consequences → reflect and adapt**. Every new system must strengthen this loop and explain what makes its decisions worth playing.
+
+- **Orientation and onboarding:** make the current situation, the player's aims and the next meaningful choices clear. Introduce concepts when they become relevant, in plain language, with optional deeper explanations. Players should be able to start making informed choices without studying the model or receiving developer coaching.
+- **Meaningful agency:** show the stakes, trade-offs, available levers and constraints before commitment. Distinguish forecasts and uncertainty from known rules. A blocked proposal explains who or what blocks it and what feasible responses remain, including changing course or accepting defeat; success is never promised.
+- **Feedback and reward:** connect the player's action to what changes in the world and to their own goals. Make announcement, political decision and implementation distinct and show progress during long processes. Achievements, compromises, relationships and losses deserve proportionate feedback grounded in actual events; small accomplishments and long-term ambitions both matter.
+- **Pacing and attention:** prioritise decisions over undifferentiated statistics. Vary the rhythm of choices, developments and reflection; give long projects visible milestones. Delegation and useful summaries should reduce repetitive administration while preserving strategic control. Waiting, scrolling and repeated confirmations need a purpose.
+- **Diverse ways to play:** support high-level direction, narrative role-play and detailed experimentation through layered information and optional assistance. Let players resume after a break with a useful recap. Respect different reading speeds and session lengths without requiring one optimal play style or political goal.
+- **Accessible and responsive interaction:** readable text and charts, keyboard operation with visible focus, screen-reader semantics, information that does not rely on colour alone, usable zoom and layouts, and reduced-motion support belong to the experience. Actions, loading, errors and recovery must give clear feedback and preserve player intent.
+
+### 9.2 Presentation and tools
 
 - **Cards are the surface, not the rules.** Cards are the most accessible way to present options, people and events, and they remain the primary visual grammar for now. But a card is a *view* onto an action in the world model, not a container of hardcoded effects. The GM can mint new cards from free text, and the player can always type "I want to…" instead of picking a card. The card metaphor may be replaced later if a better one emerges.
 - **Premium, tactile, never a spreadsheet:** collectible politician cards, living poll charts, the hemicycle, headlines, satisfying feedback on wins and losses.
 - **The briefing:** each round opens with an adviser-style summary of what matters, with drill-down into data, causal traces and assumptions.
 - **Transparency tools:** "why?" on every number; an assumptions panel; a history of institutional changes; a comparison between your world and the real one.
+
+### 9.3 The player's view in every design and review
+
+For each substantial mechanic or flow, state **who is playing, what they are trying to do, what they need to understand, what choice they can make, and why its consequences should be interesting or rewarding**. Review cognitive load, pacing, feedback and accessibility alongside the causal model. Test both guided and expert paths; the developer's familiarity cannot stand in for a player's understanding.
+
+Keep the category benchmark current: when designing a major flow, examine relevant contemporary strategy, political-simulation and management games and accessible interaction practices. Record the references, the specific experience they solve well and the reason a pattern fits this game. Compare by player task rather than copying a surface style. "State of the art" is an ongoing ambition to substantiate, not a claim that the current build already meets it.
 
 ## 10. Players and modes
 
@@ -200,6 +226,7 @@ An implementation that does any of the following does not meet this vision, no m
 8. Rules that the real world treats as political (central bank independence, debt brakes, electoral law) baked into the engine as constants.
 9. Any ideological truth — progressive, conservative or otherwise — built into the world model. Contested assumptions are player settings, not defaults hidden in code.
 10. Shrinking this document to match the code.
+11. Declaring a feature complete from technical correctness, feature count or visual polish alone while its intended players cannot make informed choices, understand feedback or find a reason to engage with it.
 
 ### 11.3 Maturity ladder
 
@@ -214,6 +241,8 @@ An implementation that does any of the following does not meet this vision, no m
 
 **Current status:** see [roadmap.md](roadmap.md) — the roadmap records which level the code has reached and which gaps remain.
 
+The ladder describes simulation capabilities. Player-experience quality is a requirement at **every level**, with the playable scope and remaining experience gaps stated explicitly; it is not postponed until Level 5.
+
 ### 11.4 Definition of done for any new mechanic
 A mechanic is done when:
 
@@ -222,7 +251,21 @@ A mechanic is done when:
 - the procedures and actors that would block or shape it in reality exist in the game;
 - its assumptions are named, and contested ones are adjustable;
 - it persists, replays deterministically, and is covered by tests, including at least one simulated multi-round run;
+- its intended player experience is stated, and the player can discover the choice, understand its stakes and follow its consequences through the relevant interface;
+- observed playtests of the affected flow provide evidence of comprehension, agency and engagement for the intended players; missing validation or unresolved friction is recorded as a gap rather than claimed as done;
 - it moves at least one litmus scenario closer to passing, and the remaining gap is written down.
+
+### 11.5 Player-experience acceptance scenarios
+
+Use these alongside the simulation litmus scenarios. Observe actual players on the supported scope, including different levels of political and gaming experience, play motivations and accessibility needs. Not every small change requires a new broad study; each milestone needs evidence across its intended player groups, and a materially changed flow needs renewed observation.
+
+1. **First meaningful decision:** a newcomer can start, identify a personal aim and make a deliberate choice using the game's guidance. They can explain the main trade-off without help from a developer.
+2. **Consequences and a next move:** after a proposal succeeds or fails, the player can distinguish the political decision from implementation, explain a relevant consequence and identify a feasible response. Uncertainty remains visible where the world is uncertain.
+3. **Depth by choice:** a player directing at a high level and an expert inspecting assumptions can both pursue their goals. Deeper inspection is available without becoming compulsory; switching presentation detail preserves the world and its history.
+4. **A rewarding stretch of play:** across several rounds, players can identify decisions they cared about, moments of progress, tension or discovery, and reasons to continue or change strategy. Record boredom, overload and frustration as carefully as enthusiasm; winning alone is not evidence of enjoyment.
+5. **Return and access:** a returning player can recover their aims, pending commitments and next choices. The critical path remains usable with the supported input and accessibility settings, including keyboard navigation, zoom and reduced motion.
+
+Record the build, player context, expectations, unaided actions, points of confusion, assistance and the player's own account of the experience. Separate observation from interpretation and proposed fixes. Automated tests establish functional behaviour; observed play establishes whether people can understand and enjoy it. Use [testing_strategy.md](testing_strategy.md) and the guides in `docs/playtesting/`; track unmet criteria in the gap register.
 
 ## 12. Boundaries
 
