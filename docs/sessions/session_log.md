@@ -112,3 +112,23 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m2-situational` (based on `feature/m2-bill-workshop`).
 *   **Owner decisions needed**: the firmness numbers; rule-based red lines and `WorldMeta.electionRound` as vocabulary (changelog). Factors and capacity are accepted as starting values.
 *   **Next Step**: the agreed slice G — every model value inspectable and adjustable by detail level (simple, advanced, expert), adjustments logged like assumptions for replay; then Länder budgets, EU legislation, the Game Master.
+
+---
+
+## Session 31: Review and Playtest of the M2 Alpha (Oct 12, 2026)
+**Status**: COMPLETED
+**Agent**: Codex
+**Goal**: Review Claude's latest work against the updated vision, check for interrupted edits, and playtest the current version.
+
+### Work Log
+
+* Reviewed clean revision `58dd7c6` on `feature/m2-situational`; no partial slice G implementation found. Read the vision, contracts, architecture and handoff before review.
+* Existing checks passed: 215 Vitest tests, lint, TypeScript, production build and 3 Playwright tests (including the full campaign). Build needed access to Google Fonts; missing Playwright Chromium was installed. No live model calls.
+* Manual seed-42 playtest: default delegated negotiation, seven ministers, two suggested goals, workshop, failed minimum-wage bill, first dilemma, reload, June budget and August enactment/partner initiative.
+* Reported R1: a party statute bundled with rail spending bypasses the party conference; R2: July emergency credit expires before becoming effective; R3: cabinet teams/chemistry do not affect the world despite the UI claim. Verified with three temporary multi-round probes, then removed them. Added the review, focused playtest route, G26 and engineering-debt entries. Gameplay unchanged.
+
+### Context Handoff
+
+*   **Branch**: `codex/review-current-alpha`, based on `58dd7c6`; documentation only, no merge or push.
+*   **Current State**: playable M2 alpha, with the three findings in `docs/reviews/20261012_review_m2_alpha.md`. Existing pending owner decisions from Session 30 remain unchanged. A local production review server was started on port 3001 with live AI calls disabled.
+*   **Next Step**: address R1/R2 and the R3 label, conduct the focused owner playtest, then continue the approved planning direction for slice G. Do not infer approval for a new procedure-composition or personnel model from this review.

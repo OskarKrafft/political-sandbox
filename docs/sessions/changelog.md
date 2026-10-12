@@ -1,5 +1,12 @@
 # Changelog
 
+## Review and playtest of the current M2 alpha (October 12, 2026)
+
+- Reviewed `58dd7c6` against the updated vision and played a fresh seed-42 campaign from coalition formation through August 2025. The initial working tree was clean; slice F is handed off as complete, slice G is still planned.
+- Existing checks passed: 215 Vitest tests, lint, TypeScript, production build and 3 Playwright tests including a complete campaign. Three temporary engine probes reproduced the additional findings; removed after recording results.
+- Recorded actionable findings: mixed party/public bills bypass the party conference; late-year emergency borrowing can expire before implementation; cabinet chemistry is advertised as consequential but does not enter the world. Added G26 and two engineering-debt entries, plus a focused owner playtest route.
+- Detailed report: `docs/reviews/20261012_review_m2_alpha.md`. Documentation only; no gameplay changes, design approvals, merge or push.
+
 ## Meilenstein 2, sechster Schritt: Grundhaltung × Lage und Gestaltungskraft (11. Okt. 2026)
 
 - **Neue Designregel des Owners:** Jeder Verhaltensparameter ist Grundhaltung × Lage – und transparent, wo er das Spielgeschehen beeinflusst. Die Grundhaltung kommt aus Programmen, dem Koalitionsvertrag oder einer umstrittenen Annahme; die Lage skaliert sie jedes Mal neu. Jeder Faktor trägt einen Namen, damit das Spiel zeigen kann, warum ein Wert ist, wie er ist.

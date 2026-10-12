@@ -1,6 +1,19 @@
 # Begleiteter Private-Alpha-Playtest
 
-**Dauer:** 20–30 Minuten · **Stand:** 11. Oktober 2026
+**Dauer:** 20–30 Minuten · **Stand:** 12. Oktober 2026
+
+## Focused owner playtest after slice F (October 12)
+
+The reviewed build is `feature/m2-situational` at `58dd7c6`; the review branch has the same gameplay. Use a fresh browser profile or origin and `/de?seed=42`. Start locally with `npm run dev -- --port 3001` if the normal port is occupied; choose another free port if a review server is still running. Start the server before opening the URL. No API key is needed for the following route.
+
+1. Keep the default mandate, choose **Simulation (Schnell)**, fill the cabinet and select two suggested goals. For this test, record the team choice but do not optimise chemistry: it has no effect on the world yet (review R3).
+2. Draw and play **Mindestlohn-Paket einbringen**. Before clicking, predict separately whether it passes, which households would gain if implemented, and how its announcement might affect politics. Find the actual vote and its reason under **Gesetzgebung**.
+3. Open **Gesetzeswerkstatt** and draft a modest change to **Schieneninvestitionen**. Read the forecast and capacity cost. Introduce it, verify that the month did not advance, and check the remaining capacity. For an ordinary playtest, use one institution per draft; mixed party/public proposals currently bypass a required decision (review R1).
+4. Resolve the first dilemma, continue to the June budget and compare the options. Pick one deliberately, then track the budget law and any separate tax bill. State which problem each choice solves and which it leaves open.
+5. Open **Verhalten nach Lage** and **Annahmen des Weltmodells**. Explain one factor behind the Union's current position. Change one contested assumption and inspect the forecast; reload and check persistence. Assumption changes affect subsequent simulation; existing history is not rewritten. The replay comparison in **Warum?** addresses the alternative historical path.
+6. Stop after roughly 20–30 minutes. Record one surprising consequence, one unexplained number and one political action you wanted but could not take. A complete 56-round term is a separate test.
+
+Do not use a late-year **Notlagenkredite** draft as evidence that emergency borrowing works: current-year authority can expire before its procedure finishes (review R2). Full evidence and limits: [October 12 review](../reviews/20261012_review_m2_alpha.md).
 
 ## Vorbereitung
 
