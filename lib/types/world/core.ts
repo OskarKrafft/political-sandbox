@@ -163,6 +163,16 @@ export type LogEntry =
     kind: 'assumption';
     assumption: AssumptionId;
     option: string;
+  }
+  | {
+    /** The player changed a model value (a coefficient or an actor's trait); an input, replayed like an assumption. */
+    id: string;
+    round: number;
+    kind: 'setting';
+    setting: string;
+    value: number;
+    /** The value before the change (the first entry for a setting holds the scenario's value). */
+    from: number;
   };
 
 /** How a world was started: enough to rebuild it from the scenario and replay its log. */
@@ -243,4 +253,11 @@ export interface World {
   proposals?: Proposal[];
   /** Public finances (Section 7): the federal budget's lines and calendar; absent in saves from before the fiscal core. */
   fiscal?: { calendarYear: number; lines: BudgetLineDefinition[]; householdsMillion?: number };
+  /**
+   * The player's own model values (owner, October 2026: "everything adjustable
+   * and clear"): overrides of the model's coefficients by path, e.g.
+   * `situation.crisisFirmness`. Actor traits are changed on the actors. Every
+   * change is a logged input (`kind: 'setting'`), replayed like an assumption.
+   */
+  settings?: Record<string, number>;
 }

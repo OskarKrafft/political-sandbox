@@ -13,7 +13,7 @@
  */
 
 import type { Actor, RedLine, World, WorldChange } from '@/lib/types/world';
-import { MODEL } from './constants';
+import { model } from './settings';
 import { clamp } from './math';
 import type { Getter } from './model';
 
@@ -49,7 +49,7 @@ export function monthsToElection(world: World, round = world.meta.round): number
 /** 0 more than a year before the election, rising to 1 in its month. */
 export function electionCloseness(world: World, round = world.meta.round): number {
   const months = monthsToElection(world, round);
-  return months === null ? 0 : clamp((MODEL.situation.electionWindow - months) / MODEL.situation.electionWindow);
+  return months === null ? 0 : clamp((model(world).situation.electionWindow - months) / model(world).situation.electionWindow);
 }
 
 /** A recent exogenous crisis (a large shock in the year before, or a deep recession). */
@@ -66,7 +66,7 @@ const has = (world: World, id: string) => world.variables[id] !== undefined;
  * the finance ministry, lowered in a crisis and as the election comes closer.
  */
 export function fiscalDisciplineNow(world: World, actor: Actor, get: Getter): Situational {
-  const s = MODEL.situation;
+  const s = model(world).situation;
   const base = actor.traits.fiscalDiscipline ?? 0;
   const factors: Factor[] = [];
   if (world.issues.budget_taxes && has(world, 'problem.budget_taxes') && has(world, 'reference.problem.budget_taxes')) {
@@ -92,7 +92,7 @@ export function budgetGapShare(world: World, get: Getter): number {
  * narrowed before an election. Null for parties without such a limit.
  */
 export function taxIncreaseLimitNow(world: World, actor: Actor, get: Getter): Situational | null {
-  const s = MODEL.situation;
+  const s = model(world).situation;
   const base = actor.traits.taxIncreaseLimitPct;
   if (base === undefined) return null;
   const factors: Factor[] = [];
@@ -110,13 +110,13 @@ export function taxIncreaseLimitNow(world: World, actor: Actor, get: Getter): Si
  * climate and after concessions, narrower after disputes and before an election.
  */
 export function agreementBandNow(world: World, level: 'high' | 'medium' | 'low', climate: { goodwill: number; reciprocity: number }): Situational {
-  const s = MODEL.situation;
+  const s = model(world).situation;
   const factors: Factor[] = [];
   const mood = clamp(1 + s.bandClimate * climate.goodwill + s.bandReciprocity * climate.reciprocity, 0.5, 1.5);
   factors.push({ label: mood >= 1 ? 'gutes Koalitionsklima' : 'angespanntes Koalitionsklima', value: mood });
   const closeness = electionCloseness(world);
   if (closeness > 0) factors.push({ label: 'Wahl naht', value: 1 - s.electionBand * closeness });
-  return combine(MODEL.legislation.agreementBand[level], factors);
+  return combine(model(world).legislation.agreementBand[level], factors);
 }
 
 /** A red line on the budget: on the budget issue, or on a rule of that issue or with revenue. */
@@ -136,7 +136,7 @@ export function fiscalRedLine(world: World, line: RedLine): boolean {
  * the crisis. A crossed line rankles less if the party carried the law itself.
  */
 export function redLineFirmness(world: World, line: RedLine | null, get: Getter, consented = false): Situational {
-  const s = MODEL.situation;
+  const s = model(world).situation;
   const factors: Factor[] = [];
   if (consented) factors.push({ label: 'selbst mitgetragen', value: s.consentedResentment });
   if (line && world.fiscal && recentCrisis(world, get)) factors.push({ label: 'Krise', value: s.crisisFirmness });
@@ -182,7 +182,7 @@ function averageIncome(world: World): number {
  * living is pressing and as the election comes closer.
  */
 export function pocketbookWeight(world: World, segment: Actor, level: number, share: number, get: Getter): Situational {
-  const s = MODEL.situation;
+  const s = model(world).situation;
   const factors: Factor[] = [];
   const average = averageIncome(world);
   if (segment.household && average > 0) {
@@ -205,7 +205,7 @@ export function pocketbookWeight(world: World, segment: Actor, level: number, sh
  * binds the weight of each.
  */
 export function billCost(world: World, procedure: string | null, course: Record<string, number>): number {
-  const s = MODEL.situation;
+  const s = model(world).situation;
   const size = Math.max(0, ...Object.values(course).map(Math.abs));
   const weight = (id: string) => s.procedureCost[id as keyof typeof s.procedureCost] ?? s.procedureCost.federal_law;
   const procedures = procedure ? procedure.split('+') : ['federal_law'];
@@ -228,7 +228,7 @@ export interface Capacity {
  * by every bill of the player's party still in its procedure.
  */
 export function agendaCapacity(world: World, impactOf: (changes: WorldChange[]) => { procedure: string | null; course: Record<string, number> }): Capacity {
-  const s = MODEL.situation;
+  const s = model(world).situation;
   const player = world.meta.player;
   const ministries = Object.values(world.meta.ministries);
   const share = ministries.length ? ministries.filter(party => party === player).length / ministries.length : 0.5;

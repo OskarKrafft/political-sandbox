@@ -14,6 +14,7 @@ import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availability';
 import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/Campaign';
 import { setAssumption } from '../game-engine/world/engine';
+import { setModelValue } from '../game-engine/world/settings';
 import { formGovernment, withWorld } from '../game-engine/government';
 import { goalSuggestions, legacyGoals, setGoals, validateGoal, type GoalDraft } from '../game-engine/goals';
 import type { BillDraft } from '../game-engine/bills';
@@ -36,6 +37,8 @@ export interface GameStore {
   /** Introduces a bill drafted in the workshop; it binds capacity, it does not end the month. */
   introduceBill: (draft: BillDraft) => void;
   setAssumption: (id: string, option: string) => void;
+  /** Sets one of the model's values (a coefficient or an actor's disposition); logged like an assumption. */
+  setModelValue: (id: string, value: number) => void;
   /** Stores the player's goals; invalid drafts are rejected as a whole. */
   setGoals: (goals: GoalDraft[]) => void;
   devSkipToDashboard: () => void;
@@ -162,6 +165,10 @@ export const useGameStore = create<GameStore>()(
 
       setAssumption: (id, option) => set((store) => store.state.world ? ({
         state: { ...store.state, world: setAssumption(store.state.world, id, option) },
+      }) : {}),
+
+      setModelValue: (id, value) => set((store) => store.state.world && !store.state.campaign.result ? ({
+        state: { ...store.state, world: setModelValue(store.state.world, id, value) },
       }) : {}),
 
       setGoals: (goals) => set((store) => {

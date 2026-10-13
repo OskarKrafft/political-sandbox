@@ -12,6 +12,7 @@
 import type { BudgetLineDefinition, EffectFactor, Institution, RevenueEffect, World } from '@/lib/types/world';
 import { MODEL } from './constants';
 import type { Getter } from './model';
+import { model, type ModelConstants } from './settings';
 
 export type AssumptionReader = (id: string) => number;
 
@@ -144,7 +145,7 @@ export function debtBrakeAllowance(world: World, get: Getter, lines: Record<stri
     return { inForce: false, structural: 0, cyclical: 0, defence: 0, specialFund, investment: 0, emergency, other: 0, total: 0 };
   }
   const structural = rule.structuralLimitPct / 100 * gdp;
-  const cyclical = -MODEL.fiscal.cyclicalSemiElasticity * outputGap / 100 * gdp;
+  const cyclical = -model(world).fiscal.cyclicalSemiElasticity * outputGap / 100 * gdp;
   const defence = Math.max(0, (lines[DEFENCE_LINE] ?? 0) - rule.defenceThresholdPct / 100 * gdp);
   const investment = rule.investmentShare * Math.max(0, lines[INVESTMENT_LINE] ?? 0);
   const other = get('calibration.debtBrakeOther');
@@ -214,8 +215,8 @@ export function evaluateBudget(world: World, get: Getter, input: BudgetInput): B
 }
 
 /** The average rate on federal debt moves towards the market yield as debt is refinanced and new debt is issued. */
-export function nextEffectiveRate(rate: number, bondYield: number, debt: number, borrowing: number): number {
-  const rollover = 1 / (12 * MODEL.fiscal.averageMaturityYears);
+export function nextEffectiveRate(rate: number, bondYield: number, debt: number, borrowing: number, coefficients: ModelConstants = MODEL): number {
+  const rollover = 1 / (12 * coefficients.fiscal.averageMaturityYears);
   const fresh = Math.max(0, borrowing / 12) / Math.max(1, debt);
   return rate + (bondYield - rate) * Math.min(1, rollover + fresh);
 }
@@ -264,30 +265,30 @@ export function monetaryConditions(world: World, get: Getter): MonetaryCondition
  * shocks; prices move towards expected inflation (a Phillips curve anchored by
  * expectations); growth, unemployment and bond yields follow.
  */
-export function stepMacro(previous: MacroState, input: MacroInput, get: Getter): MacroState & { gdp: number } {
-  const model = MODEL.fiscal;
+export function stepMacro(previous: MacroState, input: MacroInput, get: Getter, coefficients: ModelConstants = MODEL): MacroState & { gdp: number } {
+  const c = coefficients.fiscal;
   const monetary = input.monetary;
   const potentialGrowth = get('calibration.potentialGrowth');
   // A real rate above neutral holds demand back.
   const realRateGap = monetary ? monetary.policyRate - monetary.expectations - get('calibration.neutralRate') : 0;
-  const outputGap = model.gapPersistence * previous.outputGap + input.multiplier * input.impulse
-    - model.shockOutput * input.shockEconomy - model.energyShockOutput * input.shockEnergy - MODEL.monetary.rateChannel * realRateGap;
-  const anchor = monetary ? monetary.expectations : model.inflationTarget;
-  const inflation = previous.inflation + model.inflationAdjustment * (anchor + model.phillips * outputGap - previous.inflation)
-    + model.energyShockInflation * input.shockEnergy;
+  const outputGap = c.gapPersistence * previous.outputGap + input.multiplier * input.impulse
+    - c.shockOutput * input.shockEconomy - c.energyShockOutput * input.shockEnergy - coefficients.monetary.rateChannel * realRateGap;
+  const anchor = monetary ? monetary.expectations : c.inflationTarget;
+  const inflation = previous.inflation + c.inflationAdjustment * (anchor + c.phillips * outputGap - previous.inflation)
+    + c.energyShockInflation * input.shockEnergy;
   const potential = previous.potential * Math.pow(1 + (potentialGrowth + inflation) / 100, 1 / 12);
   // Annualised real growth this month, smoothed towards a year-on-year rate.
   const instant = potentialGrowth + 12 * (outputGap - previous.outputGap);
   const growth = previous.growth + (instant - previous.growth) / 6;
-  const unemploymentTarget = get('calibration.naturalUnemployment') - model.okun * outputGap;
-  const unemployment = previous.unemployment + model.unemploymentAdjustment * (unemploymentTarget - previous.unemployment);
+  const unemploymentTarget = get('calibration.naturalUnemployment') - c.okun * outputGap;
+  const unemployment = previous.unemployment + c.unemploymentAdjustment * (unemploymentTarget - previous.unemployment);
   // Ten-year yields: the expected path of the ECB's rate, expected inflation and an inflation risk premium when
   // credibility is lost, plus the risk premium on federal debt (assumption). Without the ECB: actual inflation.
   const bondYield = get('reference.macro.bondYield') + input.yieldSensitivity * (input.debtRatio - get('reference.debt.ratio')) + (monetary
-    ? MODEL.monetary.yieldPassThrough * (monetary.policyRate - get('reference.ecb.policyRate'))
-      + MODEL.monetary.expectationsYield * (monetary.expectations - get('reference.macro.inflationExpectations'))
-      + MODEL.monetary.credibilityPremium * (get('reference.ecb.credibility') - monetary.credibility)
-    : model.inflationYieldPassThrough * (inflation - get('reference.macro.inflation')));
+    ? coefficients.monetary.yieldPassThrough * (monetary.policyRate - get('reference.ecb.policyRate'))
+      + coefficients.monetary.expectationsYield * (monetary.expectations - get('reference.macro.inflationExpectations'))
+      + coefficients.monetary.credibilityPremium * (get('reference.ecb.credibility') - monetary.credibility)
+    : c.inflationYieldPassThrough * (inflation - get('reference.macro.inflation')));
   return { potential, outputGap, growth, inflation, unemployment, bondYield, gdp: potential * (1 + outputGap / 100) };
 }
 
@@ -318,10 +319,10 @@ export function projectBudget(world: World, monthsAhead: number, get: Getter = d
     const next = stepMacro(macro, {
       impulse: 0, shockEconomy: 0, shockEnergy: 0, multiplier: 0,
       yieldSensitivity: assumption('debt_yield_sensitivity'), debtRatio: debt / gdp * 100, monetary,
-    }, get);
+    }, get, model(world));
     macro = next;
     gdp = next.gdp;
-    rate = nextEffectiveRate(rate, macro.bondYield, debt, borrowing);
+    rate = nextEffectiveRate(rate, macro.bondYield, debt, borrowing, model(world));
     const programmes = programmeBudget(world, institution => institution.parameters, gdp, assumption);
     figures = evaluateBudget(world, get, { round: world.meta.round + month, gdp, outputGap: macro.outputGap, debt, effectiveRate: rate, programmes });
     borrowing = figures.borrowing;

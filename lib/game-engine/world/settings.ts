@@ -1,0 +1,403 @@
+/**
+ * The player's own model values (owner, October 2026: "everything adjustable
+ * and clear; the player chooses the level of detail").
+ *
+ * Two kinds of values can be set:
+ * - the model's coefficients (`MODEL` in constants.ts), stored as overrides in
+ *   `World.settings` by path (`situation.crisisFirmness`) and read by the
+ *   engine through `model(world)`;
+ * - actors' traits (dispositions such as a party's fiscal discipline), changed
+ *   on the actor itself (`trait.CDU.fiscalDiscipline`).
+ *
+ * Every change is an input logged like an assumption (`kind: 'setting'`), so
+ * that replay, forecasts and explanations follow it and the final balance can
+ * say that a game ran on the player's own values. Values are clamped to a
+ * range around the scenario's value; nothing outside the registry can be set.
+ */
+
+import type { Actor, World } from '@/lib/types/world';
+import { MODEL } from './constants';
+
+type Widen<T> = T extends number ? number : { readonly [K in keyof T]: Widen<T[K]> };
+/** The model's coefficients with plain numbers (a world may override any of them). */
+export type ModelConstants = Widen<typeof MODEL>;
+
+// ------------------------------------------------------------------
+// Reading the model through a world
+// ------------------------------------------------------------------
+
+const merged = new Map<string, ModelConstants>();
+/** The same overrides object is read many times per month: remember its merged model by identity. */
+const byObject = new WeakMap<Record<string, number>, ModelConstants>();
+
+/** The model's coefficients as this world uses them: the defaults with the player's overrides. */
+export function model(world?: { settings?: Record<string, number> } | null): ModelConstants {
+  const overrides = world?.settings;
+  if (!overrides) return MODEL;
+  const known = byObject.get(overrides);
+  if (known) return known;
+  const entries = Object.entries(overrides);
+  if (!entries.length) return MODEL;
+  const key = JSON.stringify(entries.sort(([a], [b]) => a.localeCompare(b)));
+  const cached = merged.get(key);
+  if (cached) { byObject.set(overrides, cached); return cached; }
+  const copy = structuredClone(MODEL) as unknown as Record<string, unknown>;
+  for (const [path, value] of entries) {
+    const parts = path.split('.');
+    let node = copy;
+    for (const part of parts.slice(0, -1)) node = node[part] as Record<string, unknown>;
+    node[parts.at(-1)!] = value;
+  }
+  if (merged.size > 8) merged.clear();
+  merged.set(key, copy as unknown as ModelConstants);
+  byObject.set(overrides, copy as unknown as ModelConstants);
+  return copy as unknown as ModelConstants;
+}
+
+/** Every numeric coefficient of the model by path ("legislation.commitment.high"). */
+export function modelPaths(node: unknown = MODEL, prefix = ''): { path: string; value: number }[] {
+  if (typeof node === 'number') return [{ path: prefix, value: node }];
+  if (!node || typeof node !== 'object') return [];
+  return Object.entries(node).flatMap(([key, child]) => modelPaths(child, prefix ? `${prefix}.${key}` : key));
+}
+
+function defaultAt(path: string): number | undefined {
+  let node: unknown = MODEL;
+  for (const part of path.split('.')) {
+    if (!node || typeof node !== 'object') return undefined;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === 'number' ? node : undefined;
+}
+
+// ------------------------------------------------------------------
+// The registry: labels, groups, ranges
+// ------------------------------------------------------------------
+
+const PRIORITY = { high: 'hohe', medium: 'mittlere', low: 'niedrige' } as const;
+const INTENSITY = { low: 'niedrig', medium: 'mittel', high: 'hoch' } as const;
+const PROCEDURE: Record<string, string> = {
+  executive: 'Verordnung', party_statute: 'Satzungsänderung', federal_law: 'Einspruchsgesetz', budget_law: 'Haushaltsgesetz',
+  emergency_budget: 'Nachtragshaushalt mit Notlage', consent_law: 'Zustimmungsgesetz', constitutional_amendment: 'Grundgesetzänderung', eu_treaty: 'EU-Vertragsänderung',
+};
+
+/** Groups of the model in the order the settings panel shows them, each with its German label. */
+export const SETTING_GROUPS = [
+  { id: 'situation', label: 'Grundhaltung × Lage' },
+  { id: 'legislation', label: 'Gesetzgebung' },
+  { id: 'coalition', label: 'Koalition und Partei' },
+  { id: 'voters', label: 'Wählerinnen und Wähler' },
+  { id: 'media', label: 'Medien und Botschaften' },
+  { id: 'problems', label: 'Probleme und Kompetenz' },
+  { id: 'lobby', label: 'Verbände' },
+  { id: 'fiscal', label: 'Konjunktur und Haushalt' },
+  { id: 'monetary', label: 'Geldpolitik der EZB' },
+  { id: 'shocks', label: 'Schocks' },
+  { id: 'parties', label: 'Parteien (Grundhaltungen)' },
+  { id: 'wings', label: 'Parteiflügel' },
+  { id: 'outlets', label: 'Medien (Akteure)' },
+  { id: 'member_states', label: 'EU-Mitgliedstaaten' },
+] as const;
+export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
+
+/** German labels of the model's coefficients, by path, with their group. */
+const LABELS: Record<string, [SettingGroup, string]> = {
+  proximityWeight: ['voters', 'Gewicht der inhaltlichen Nähe zu einer Partei'],
+  competenceWeight: ['voters', 'Gewicht der zugeschriebenen Kompetenz'],
+  partyMediaWeight: ['voters', 'Gewicht der Berichterstattung über Parteien'],
+  mobilisationWeight: ['voters', 'Gewicht der Mobilisierung'],
+  approvalPositionWeight: ['voters', 'Zustimmung: Gewicht des Regierungskurses'],
+  approvalProblemWeight: ['voters', 'Zustimmung: Gewicht der Problemlage'],
+  approvalMediaWeight: ['voters', 'Zustimmung: Gewicht der Medien'],
+  approvalAttrition: ['voters', 'Abnutzung im Amt pro Monat'],
+  accountability: ['voters', 'Anteil des Regierungshandelns am Bild einer Regierungspartei'],
+  ministryResponsibility: ['voters', 'Verantwortung des Ressorts für sein Thema'],
+  credibilityGap: ['voters', 'Abschlag für Worte ohne Taten'],
+  minimumCredibility: ['voters', 'Mindestglaubwürdigkeit einer Botschaft'],
+  salienceProblemBase: ['voters', 'Grundwichtigkeit eines Themas'],
+  salienceMediaBoost: ['voters', 'Wichtigkeit durch Medienpräsenz'],
+  fiscalCostPressure: ['problems', 'Haushaltsdruck je Mrd. € Programmkosten'],
+  problemTaper: ['problems', 'Abflachen nahe am Rand'],
+  competenceProblemSensitivity: ['problems', 'Kompetenz: Reaktion auf die Problemlage'],
+  competenceMediaSensitivity: ['problems', 'Kompetenz: Reaktion auf die Medien'],
+  competenceReversion: ['problems', 'Kompetenz: Rückkehr zum Startwert pro Monat'],
+  profileHalfLife: ['media', 'Halbwertszeit von Botschaften (Monate)'],
+  memoryHalfLife: ['coalition', 'Halbwertszeit des Gedächtnisses (Monate)'],
+  mobilisationDecay: ['media', 'Verbleib der Mobilisierung pro Monat'],
+  narrativeFloor: ['media', 'Aufmerksamkeit, unter der eine Geschichte endet'],
+  saturation: ['media', 'Sättigung bei wiederholten Geschichten'],
+  wingPositionWeight: ['coalition', 'Flügel: Gewicht des Parteikurses'],
+  wingProfileWeight: ['coalition', 'Flügel: Gewicht des Profils gegenüber dem Partner'],
+  wingPollWeight: ['coalition', 'Flügel: Gewicht der Umfragen'],
+  wingInertiaFactor: ['coalition', 'Flügel: Trägheit'],
+  partnerPolicyWeight: ['coalition', 'Partner: Gewicht der Politik'],
+  partnerInertiaFactor: ['coalition', 'Partner: Trägheit'],
+  stabilityPartnerWeight: ['coalition', 'Stabilität: Gewicht der Zufriedenheit des Partners'],
+  stabilityMembersWeight: ['coalition', 'Stabilität: Gewicht der Mitglieder'],
+  stabilityInertiaFactor: ['coalition', 'Stabilität: Trägheit'],
+  shockProbability: ['shocks', 'Wahrscheinlichkeit eines Schocks pro Monat'],
+  shockMin: ['shocks', 'Kleinste Stärke eines Schocks'],
+  shockMax: ['shocks', 'Größte Stärke eines Schocks'],
+  profileMaxStrength: ['media', 'Größte Stärke eines Profils'],
+  'legislation.policyWeight': ['legislation', 'Gewicht der Politik'],
+  'legislation.coalitionBase': ['legislation', 'Grundwohlwollen im Koalitionsausschuss'],
+  'legislation.goodwillWeight': ['legislation', 'Gewicht des Koalitionsklimas'],
+  'legislation.memoryWeight': ['legislation', 'Gewicht früherer Zugeständnisse und Konflikte'],
+  'legislation.oppositionReluctance': ['legislation', 'Zurückhaltung der Opposition'],
+  'legislation.abstainBand': ['legislation', 'Spanne, in der sich Akteure enthalten'],
+  'legislation.conferenceMoodWeight': ['legislation', 'Parteitag: Gewicht der Stimmung'],
+  'legislation.fiscalWeight': ['legislation', 'Gewicht der Haushaltsdisziplin'],
+  'legislation.fiscalBaseShare': ['legislation', 'Kosten zählen auch bei Spielraum (Anteil)'],
+  'legislation.laenderRevenueTolerance': ['legislation', 'Länder: tolerierter Einnahmeausfall (Mrd. €)'],
+  'legislation.laenderRevenueWeight': ['legislation', 'Länder: Gewicht der Einnahmen'],
+  'lobby.threshold': ['lobby', 'Schwelle für eine Kampagne (€ pro Haushalt und Monat)'],
+  'lobby.weight': ['lobby', 'Druck einer Kampagne auf nahe Parteien'],
+  'lobby.intensity': ['lobby', 'Aufmerksamkeit einer Kampagne'],
+  'lobby.intensityPerStrength': ['lobby', 'Zusätzliche Aufmerksamkeit je Stärke'],
+  'fiscal.gapPersistence': ['fiscal', 'Beharrung der Produktionslücke pro Monat'],
+  'fiscal.shockOutput': ['fiscal', 'Wirtschaftsschock: Wirkung auf die Produktionslücke'],
+  'fiscal.energyShockOutput': ['fiscal', 'Energieschock: Wirkung auf die Produktionslücke'],
+  'fiscal.energyShockInflation': ['fiscal', 'Energieschock: Wirkung auf die Inflation'],
+  'fiscal.inflationTarget': ['fiscal', 'Inflationsanker ohne EZB (%)'],
+  'fiscal.phillips': ['fiscal', 'Phillips-Kurve: Inflation je Punkt Produktionslücke'],
+  'fiscal.inflationAdjustment': ['fiscal', 'Anpassung der Inflation pro Monat'],
+  'fiscal.okun': ['fiscal', 'Okun: Arbeitslosigkeit je Punkt Produktionslücke'],
+  'fiscal.unemploymentAdjustment': ['fiscal', 'Anpassung der Arbeitslosigkeit pro Monat'],
+  'fiscal.inflationYieldPassThrough': ['fiscal', 'Rendite je Punkt Inflation (ohne EZB)'],
+  'fiscal.averageMaturityYears': ['fiscal', 'Mittlere Restlaufzeit der Bundesschulden (Jahre)'],
+  'fiscal.cyclicalSemiElasticity': ['fiscal', 'Budgetsemielastizität (Konjunkturkomponente)'],
+  'fiscal.gapPressure': ['fiscal', 'Problemdruck Haushalt je % des BIP über der Schuldenbremse'],
+  'fiscal.interestPressure': ['fiscal', 'Problemdruck Haushalt je Punkt Zinslast'],
+  'fiscal.outputGapRelief': ['fiscal', 'Entlastung Wirtschaft je Punkt Produktionslücke'],
+  'fiscal.unemploymentPressure': ['fiscal', 'Problemdruck Arbeit je Punkt Arbeitslosigkeit'],
+  'fiscal.laenderRevenueWeight': ['fiscal', 'Gewicht der Ländereinnahmen beim Haushaltsdruck'],
+  'fiscal.inflationPressure': ['fiscal', 'Problemdruck Teuerung je Punkt Inflation'],
+  'fiscal.expectationsPressure': ['fiscal', 'Problemdruck Teuerung je Punkt Inflationserwartung'],
+  'situation.electionWindow': ['situation', 'Wahlfenster (Monate vor der Wahl)'],
+  'situation.budgetPressure': ['situation', 'Haushaltsdisziplin je Punkt Haushaltsdruck'],
+  'situation.financeMinistry': ['situation', 'Haushaltsdisziplin: Faktor Finanzministerium'],
+  'situation.crisisDiscipline': ['situation', 'Haushaltsdisziplin: Faktor Krise'],
+  'situation.electionDiscipline': ['situation', 'Haushaltsdisziplin: Anteil, der bis zur Wahl verloren geht'],
+  'situation.gapTolerance': ['situation', 'Steuer-Toleranz je % des BIP Lücke'],
+  'situation.crisisTaxTolerance': ['situation', 'Steuer-Toleranz: Faktor Krise'],
+  'situation.electionTaxTolerance': ['situation', 'Steuer-Toleranz: Anteil, der bis zur Wahl verloren geht'],
+  'situation.bandClimate': ['situation', 'Vertragsreichweite je Einheit Koalitionsklima'],
+  'situation.bandReciprocity': ['situation', 'Vertragsreichweite je Einheit Zugeständnisse'],
+  'situation.electionBand': ['situation', 'Vertragsreichweite: Anteil, der bis zur Wahl verloren geht'],
+  'situation.lossAversion': ['situation', 'Geldbeutel: Faktor für Verluste'],
+  'situation.costOfLiving': ['situation', 'Geldbeutel je Punkt Teuerung'],
+  'situation.electionPocketbook': ['situation', 'Geldbeutel: Zusatzgewicht im Wahlmonat'],
+  'situation.capacity': ['situation', 'Gestaltungskraft: Grundwert'],
+  'situation.ministryBase': ['situation', 'Gestaltungskraft: Sockel ohne Ministerien'],
+  'situation.ministryWeight': ['situation', 'Gestaltungskraft: je Anteil der Ministerien'],
+  'situation.stabilityBase': ['situation', 'Gestaltungskraft: Sockel ohne Stabilität'],
+  'situation.stabilityReference': ['situation', 'Gestaltungskraft: Bezugsstabilität'],
+  'situation.sizeCost': ['situation', 'Gestaltungskraft: Kosten je Einheit Kursänderung'],
+  'situation.sizeCostCap': ['situation', 'Gestaltungskraft: höchste Kosten für die Größe'],
+  'situation.redLineCost': ['situation', 'Rote Linien: Kosten einer Überschreitung'],
+  'situation.crisisFirmness': ['situation', 'Rote Linien: Faktor Krise'],
+  'situation.gapFirmness': ['situation', 'Rote Linien: Aufweichung je % des BIP Lücke (Haushaltslinien)'],
+  'situation.electionFirmness': ['situation', 'Rote Linien: zusätzliche Festigkeit im Wahlmonat'],
+  'situation.taxOvershootCap': ['situation', 'Rote Linien: höchster Faktor bei überschrittener Steuer-Toleranz'],
+  'situation.consentedResentment': ['situation', 'Rote Linien: Unmut bei selbst mitgetragenem Gesetz (Faktor)'],
+  'monetary.inflationTarget': ['monetary', 'Inflationsziel (%)'],
+  'monetary.inflationResponse': ['monetary', 'Reaktion auf Inflation (unabhängige Bank)'],
+  'monetary.dependentInflationResponse': ['monetary', 'Reaktion auf Inflation (weisungsgebundene Bank)'],
+  'monetary.outputResponse': ['monetary', 'Reaktion auf die Produktionslücke bei vollem Gewicht'],
+  'monetary.politicalDiscount': ['monetary', 'Politischer Zinsabschlag (Punkte)'],
+  'monetary.inflationBias': ['monetary', 'Inflationsaufschlag einer weisungsgebundenen Bank (Punkte)'],
+  'monetary.lowerBound': ['monetary', 'Zinsuntergrenze (%)'],
+  'monetary.step': ['monetary', 'Zinsschritt (Punkte)'],
+  'monetary.largeStepGap': ['monetary', 'Abstand zur Regel für größere Schritte (Punkte)'],
+  'monetary.largeSteps': ['monetary', 'Höchstzahl an Schritten auf einmal'],
+  'monetary.deadband': ['monetary', 'Abstand zur Regel, ab dem die EZB handelt (Punkte)'],
+  'monetary.rateChannel': ['monetary', 'Zinskanal: Produktionslücke je Punkt Realzins pro Monat'],
+  'monetary.yieldPassThrough': ['monetary', 'Rendite je Punkt Leitzins'],
+  'monetary.expectationsYield': ['monetary', 'Rendite je Punkt Inflationserwartung'],
+  'monetary.credibilityPremium': ['monetary', 'Risikoaufschlag je verlorener Glaubwürdigkeit'],
+  'monetary.expectationsAdjustment': ['monetary', 'Anpassung der Erwartungen pro Monat'],
+  'monetary.credibilityGain': ['monetary', 'Aufbau von Glaubwürdigkeit pro Monat'],
+  'monetary.credibilityLoss': ['monetary', 'Verlust von Glaubwürdigkeit pro Monat'],
+  'monetary.trackRecordTolerance': ['monetary', 'Tolerierte Zielverfehlung (Punkte)'],
+  'monetary.trackRecordPenalty': ['monetary', 'Glaubwürdigkeitsverlust je weiterem Punkt'],
+  'monetary.doubtWeight': ['monetary', 'Gewicht von Zweifeln an der Unabhängigkeit'],
+  'monetary.doubtDecay': ['monetary', 'Verbleib der Zweifel pro Monat'],
+  'monetary.restShockShare': ['monetary', 'Anteil deutscher Schocks im übrigen Euroraum'],
+};
+for (const [level, label] of Object.entries(PRIORITY)) {
+  LABELS[`legislation.commitment.${level}`] = ['legislation', `Bindung durch den Koalitionsvertrag (${label} Priorität)`];
+  LABELS[`legislation.agreementBand.${level}`] = ['legislation', `Reichweite des Koalitionsvertrags (${label} Priorität)`];
+}
+for (const [level, label] of Object.entries(INTENSITY)) {
+  LABELS[`intensity.${level}`] = ['media', `Aufmerksamkeit einer Botschaft (${label})`];
+  LABELS[`profileShift.${level}`] = ['media', `Profilwirkung einer Botschaft (${label})`];
+  LABELS[`mobilisation.${level}`] = ['media', `Mobilisierung durch eine Kampagne (${label})`];
+}
+for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
+
+/** Coefficients that only take whole numbers. */
+const INTEGER = new Set(['situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference']);
+/** Coefficients that are shares or monthly persistence (0 to just below 1). */
+const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
+  'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare']);
+
+/** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
+const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {
+  fiscalDiscipline: { label: 'Haushaltsdisziplin (Grundhaltung)', max: 3 },
+  taxAversion: { label: 'Steuerskepsis', max: 2 },
+  taxIncreaseLimitPct: { label: 'Toleranz für Steuererhöhungen (% des BIP, Grundhaltung)', max: 2 },
+  redLinePenalty: { label: 'Unmut über überschrittene rote Linien', max: 4 },
+  lossAversion: { label: 'Verlustaversion', max: 4 },
+  exitThreshold: { label: 'Verlässt die Koalition unter dieser Stabilität', max: 60, integer: true },
+  pollSensitivity: { label: 'Reaktion auf Umfragen', max: 4 },
+  rivalryAversion: { label: 'Abneigung gegen Profilierung des Partners', max: 4 },
+  profileAppetite: { label: 'Wunsch nach eigenem Profil', max: 4 },
+  leadershipThreshold: { label: 'Stürzt die Führung unter dieser Mitgliederzustimmung', max: 60, integer: true },
+  engagement: { label: 'Engagement', max: 2 },
+  skepticism: { label: 'Skepsis', max: 2 },
+  candour: { label: 'Offenheit', max: 2 },
+  treatyAversion: { label: 'Hürde gegen Vertragsänderungen', max: 2 },
+  ratificationRisk: { label: 'Risiko bei der Ratifikation', max: 4 },
+};
+const TRAIT_GROUP: Partial<Record<Actor['kind'], SettingGroup>> = { party: 'parties', wing: 'wings', media_outlet: 'outlets', member_state: 'member_states' };
+
+/**
+ * What kind of value a setting is (review, October 2026: distinguish them):
+ * an actor's disposition, a situational factor of the owner's rule
+ * "disposition × situation", or a technical coefficient of the model's
+ * calibration. Contested assumptions are not settings; they have their own panel.
+ */
+export type SettingKind = 'disposition' | 'situation' | 'coefficient';
+
+export interface SettingDefinition {
+  id: string;
+  kind: SettingKind;
+  group: SettingGroup;
+  label: string;
+  /** For actor traits: the actor's name. */
+  actor?: string;
+  min: number;
+  max: number;
+  step: number;
+  /** The scenario's value. */
+  standard: number;
+  /** The value this world uses. */
+  value: number;
+  changed: boolean;
+}
+
+function niceStep(min: number, max: number, integer: boolean): number {
+  if (integer) return 1;
+  const raw = (max - min) / 200;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map(factor => factor * magnitude).find(step => step >= raw) ?? magnitude * 10;
+}
+
+function coefficientRange(path: string, standard: number): { min: number; max: number } {
+  if (path === 'monetary.lowerBound') return { min: -2, max: 2 };
+  if (path.endsWith('inflationTarget')) return { min: 0, max: 5 };
+  if (SHARE.has(path)) return { min: 0, max: 0.99 };
+  if (path === 'situation.electionWindow') return { min: 1, max: 36 };
+  if (standard > 0) return { min: 0, max: Math.max(1, 4 * standard) };
+  if (standard < 0) return { min: 4 * standard, max: 0 };
+  return { min: 0, max: 1 };
+}
+
+/** The scenario's value of a setting (before the player changed it), or undefined for unknown ids. */
+export function standardValue(world: World, id: string): number | undefined {
+  const first = world.log.find(entry => entry.kind === 'setting' && entry.setting === id);
+  if (first && first.kind === 'setting') return first.from;
+  if (id.startsWith('trait.')) {
+    const [, actor, trait] = id.split('.');
+    return world.actors[actor]?.traits[trait];
+  }
+  return defaultAt(id);
+}
+
+/** The value a world uses now. */
+export function settingValue(world: World, id: string): number | undefined {
+  if (id.startsWith('trait.')) {
+    const [, actor, trait] = id.split('.');
+    return world.actors[actor]?.traits[trait];
+  }
+  return world.settings?.[id] ?? defaultAt(id);
+}
+
+/** Every value the player can set in this world: the model's coefficients and the actors' traits. */
+export function settingDefinitions(world: World): SettingDefinition[] {
+  const definitions: SettingDefinition[] = [];
+  for (const { path, value: standard } of modelPaths()) {
+    const [group, label] = LABELS[path] ?? ['situation', path];
+    const integer = INTEGER.has(path);
+    const { min, max } = coefficientRange(path, standard);
+    const value = settingValue(world, path)!;
+    definitions.push({ id: path, kind: group === 'situation' ? 'situation' : 'coefficient', group, label, min, max, step: niceStep(min, max, integer), standard, value, changed: Math.abs(value - standard) > 1e-12 });
+  }
+  for (const actor of Object.values(world.actors)) {
+    const group = TRAIT_GROUP[actor.kind];
+    if (!group) continue;
+    for (const [trait, value] of Object.entries(actor.traits)) {
+      const spec = TRAITS[trait];
+      if (!spec) continue;
+      const id = `trait.${actor.id}.${trait}`;
+      const standard = standardValue(world, id) ?? value;
+      const max = Math.max(spec.max, standard);
+      const min = Math.min(0, 2 * standard);
+      definitions.push({
+        id, kind: 'disposition', group, label: spec.label, actor: actor.displayName, min, max, step: niceStep(min, max, !!spec.integer),
+        standard, value, changed: Math.abs(value - standard) > 1e-12,
+      });
+    }
+  }
+  return definitions;
+}
+
+/** The definition of one setting, or null if the world does not offer it. */
+export function settingDefinition(world: World, id: string): SettingDefinition | null {
+  if (id.startsWith('trait.')) return settingDefinitions(world).find(definition => definition.id === id) ?? null;
+  const standard = defaultAt(id);
+  if (standard === undefined) return null;
+  const integer = INTEGER.has(id);
+  const { min, max } = coefficientRange(id, standard);
+  const [group, label] = LABELS[id] ?? ['situation', id];
+  const value = settingValue(world, id)!;
+  return { id, kind: group === 'situation' ? 'situation' : 'coefficient', group, label, min, max, step: niceStep(min, max, integer), standard, value, changed: Math.abs(value - standard) > 1e-12 };
+}
+
+/**
+ * The player sets a model value. Clamped to its range (whole numbers where
+ * required); a value equal to the scenario's removes the override. Logged as
+ * an input so that replays reproduce it. Unknown ids and no-ops return the
+ * world unchanged.
+ */
+export function setModelValue(world: World, id: string, value: number): World {
+  const definition = settingDefinition(world, id);
+  if (!definition || !Number.isFinite(value)) return world;
+  let next = Math.min(definition.max, Math.max(definition.min, value));
+  if (definition.step === 1 && Number.isInteger(definition.standard)) next = Math.round(next);
+  if (Math.abs(next - definition.value) < 1e-12) return world;
+  const updated = structuredClone(world);
+  if (id.startsWith('trait.')) {
+    const [, actor, trait] = id.split('.');
+    updated.actors[actor].traits[trait] = next;
+  } else {
+    const settings = { ...(updated.settings ?? {}) };
+    if (Math.abs(next - definition.standard) < 1e-12) delete settings[id];
+    else settings[id] = next;
+    updated.settings = settings;
+  }
+  updated.log.push({ id: `setting:${updated.meta.round}:${updated.log.length}`, round: updated.meta.round, kind: 'setting', setting: id, value: next, from: definition.value });
+  return updated;
+}
+
+/** The values that differ from the scenario's, for the final balance and the explanations. */
+export function changedSettings(world: World): SettingDefinition[] {
+  const touched = new Set(world.log.flatMap(entry => entry.kind === 'setting' ? [entry.setting] : []));
+  return [...touched].map(id => settingDefinition(world, id)).filter((definition): definition is SettingDefinition => !!definition && definition.changed);
+}
+
+/** "Rote Linien: Faktor Krise 0,6 → 0,4" */
+export function formatSetting(definition: SettingDefinition): string {
+  const number = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 4 });
+  return `${definition.actor ? `${definition.actor}: ` : ''}${definition.label} ${number(definition.standard)} → ${number(definition.value)}`;
+}

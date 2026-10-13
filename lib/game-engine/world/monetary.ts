@@ -15,6 +15,7 @@
 
 import type { Proposal, World } from '@/lib/types/world';
 import { MODEL } from './constants';
+import type { ModelConstants } from './settings';
 
 export const ECB_MANDATE = 'ecb_mandate';
 
@@ -43,8 +44,8 @@ export interface RateDecision {
  * plus responses to euro-area inflation and the output gap. A bank steered by
  * governments responds less to inflation and keeps rates lower.
  */
-export function policyRateDecision(rate: number, mandate: Mandate, input: { neutral: number; expectations: number; euroInflation: number; euroGap: number }): RateDecision {
-  const m = MODEL.monetary;
+export function policyRateDecision(rate: number, mandate: Mandate, input: { neutral: number; expectations: number; euroInflation: number; euroGap: number }, coefficients: ModelConstants = MODEL): RateDecision {
+  const m = coefficients.monetary;
   const dependence = 1 - mandate.independence;
   const inflationResponse = mandate.independence * m.inflationResponse + dependence * m.dependentInflationResponse;
   const rule = input.neutral + input.expectations + inflationResponse * (input.euroInflation - m.inflationTarget)
@@ -88,16 +89,16 @@ export function independenceThreat(world: World, proposals: Proposal[] = world.p
  * independence and doubts about it (scaled by the assumption) and by a track
  * record of missing the target.
  */
-export function credibilityLevel(start: number, mandate: Mandate, doubt: number, euroInflation: number, strength: number): number {
-  const m = MODEL.monetary;
+export function credibilityLevel(start: number, mandate: Mandate, doubt: number, euroInflation: number, strength: number, coefficients: ModelConstants = MODEL): number {
+  const m = coefficients.monetary;
   const institutional = start * (1 - strength * Math.min(1, (1 - mandate.independence) + m.doubtWeight * doubt));
   const miss = Math.max(0, Math.abs(euroInflation - m.inflationTarget) - m.trackRecordTolerance);
   return Math.min(1, Math.max(0, institutional - m.trackRecordPenalty * miss));
 }
 
 /** Credibility is gained slowly and lost quickly. */
-export function nextCredibility(current: number, level: number): number {
-  const m = MODEL.monetary;
+export function nextCredibility(current: number, level: number, coefficients: ModelConstants = MODEL): number {
+  const m = coefficients.monetary;
   return current + (level < current ? m.credibilityLoss : m.credibilityGain) * (level - current);
 }
 
@@ -106,8 +107,8 @@ export function nextCredibility(current: number, level: number): number {
  * extent the bank is credible, otherwise current inflation plus the bias of a
  * bank that takes instructions.
  */
-export function nextExpectations(current: number, credibility: number, euroInflation: number, mandate: Mandate): number {
-  const m = MODEL.monetary;
+export function nextExpectations(current: number, credibility: number, euroInflation: number, mandate: Mandate, coefficients: ModelConstants = MODEL): number {
+  const m = coefficients.monetary;
   const anchor = credibility * m.inflationTarget + (1 - credibility) * (euroInflation + m.inflationBias * (1 - mandate.independence));
   return current + m.expectationsAdjustment * (anchor - current);
 }

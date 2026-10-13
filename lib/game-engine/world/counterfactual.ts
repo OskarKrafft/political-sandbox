@@ -12,13 +12,14 @@
 import type { Party } from '@/lib/types/enums';
 import type { LogEntry, World } from '@/lib/types/world';
 import { applyActs, createWorld, setAssumption, stepWorld, type ScenarioDefinition } from './engine';
+import { setModelValue } from './settings';
 
-type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' }>;
+type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' }>;
 
 function inputsByRound(world: World): Map<number, InputEntry[]> {
   const byRound = new Map<number, InputEntry[]>();
   for (const entry of world.log) {
-    if (entry.kind !== 'action' && entry.kind !== 'assumption') continue;
+    if (entry.kind !== 'action' && entry.kind !== 'assumption' && entry.kind !== 'setting') continue;
     byRound.set(entry.round, [...(byRound.get(entry.round) ?? []), entry]);
   }
   return byRound;
@@ -55,20 +56,20 @@ export function rebuildWorld(world: World, scenario: ScenarioDefinition, options
   const inputs = inputsByRound(world);
   for (let round = start.round; round < world.meta.round; round++) {
     for (const entry of inputs.get(round) ?? []) {
-      if (entry.kind === 'action') {
-        current = applyActs(current, entry.actor as Party, entry.acts, { id: entry.sourceId, title: entry.title }).world;
-      } else if (entry.assumption !== fixed?.id) {
-        current = setAssumption(current, entry.assumption, entry.option);
-      }
+      current = applyInput(current, entry, fixed);
     }
     current = stepWorld(current, { recordHistory: false });
   }
   // Inputs of the current month that have not yet been followed by a step.
-  for (const entry of inputs.get(world.meta.round) ?? []) {
-    if (entry.kind === 'action') current = applyActs(current, entry.actor as Party, entry.acts, { id: entry.sourceId, title: entry.title }).world;
-    else if (entry.assumption !== fixed?.id) current = setAssumption(current, entry.assumption, entry.option);
-  }
+  for (const entry of inputs.get(world.meta.round) ?? []) current = applyInput(current, entry, fixed);
   return current;
+}
+
+/** One logged input: an act, an assumption change (unless the replay holds that assumption fixed) or a model value. */
+function applyInput(world: World, entry: InputEntry, fixed?: { id: string; option: string }): World {
+  if (entry.kind === 'action') return applyActs(world, entry.actor as Party, entry.acts, { id: entry.sourceId, title: entry.title }).world;
+  if (entry.kind === 'setting') return setModelValue(world, entry.setting, entry.value);
+  return entry.assumption !== fixed?.id ? setAssumption(world, entry.assumption, entry.option) : world;
 }
 
 export interface AssumptionImpact {

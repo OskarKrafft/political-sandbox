@@ -7,6 +7,7 @@
 import type { Actor, MediaChannel, Narrative, NarrativeFrame, RedLine, VariableDefinition, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { MODEL } from './constants';
+import { model } from './settings';
 import { clamp, decayFactor, normalise } from './math';
 import { pocketbookWeight } from './situation';
 
@@ -57,7 +58,7 @@ export function issueResponsibility(world: World, party: Party, issue: string): 
   if (governing.length === 1) return 1;
   const holder = world.meta.ministries[world.issues[issue].ministry];
   if (holder && governing.includes(holder)) {
-    return holder === party ? MODEL.ministryResponsibility : (1 - MODEL.ministryResponsibility) / (governing.length - 1);
+    return holder === party ? model(world).ministryResponsibility : (1 - model(world).ministryResponsibility) / (governing.length - 1);
   }
   return overallResponsibility(world, party);
 }
@@ -139,8 +140,8 @@ export function segmentSalience(world: World, get: Getter, segment: Actor, expos
   const raw: Record<string, number> = {};
   for (const issue of issues) {
     raw[issue] = (segment.preferences.salience[issue] ?? 0)
-      * (MODEL.salienceProblemBase + get(`problem.${issue}`))
-      * (1 + MODEL.salienceMediaBoost * (exposure.issues[issue] ?? 0));
+      * (model(world).salienceProblemBase + get(`problem.${issue}`))
+      * (1 + model(world).salienceMediaBoost * (exposure.issues[issue] ?? 0));
   }
   return normalise(raw, issues);
 }
@@ -156,14 +157,14 @@ export function declaredStance(world: World, get: Getter, party: Party, issue: s
   let strength = get(`profileStrength.${party}.${issue}`);
   if (world.meta.governingParties.includes(party)) {
     const gap = Math.abs(profile - get(`policy.${issue}`));
-    strength *= Math.max(MODEL.minimumCredibility, 1 - MODEL.credibilityGap * gap);
+    strength *= Math.max(model(world).minimumCredibility, 1 - model(world).credibilityGap * gap);
   }
   return platform + strength * (profile - platform);
 }
 
 /** Perceived stance: declared stance blended with the government record the party is responsible for. */
 export function perceivedStance(world: World, get: Getter, party: Party, issue: string): number {
-  const accountability = MODEL.accountability * issueResponsibility(world, party, issue);
+  const accountability = model(world).accountability * issueResponsibility(world, party, issue);
   return clamp((1 - accountability) * declaredStance(world, get, party, issue) + accountability * get(`policy.${issue}`));
 }
 
@@ -173,7 +174,7 @@ export function governmentTone(world: World, exposure: Exposure): number {
   return (exposure.tone.government ?? 0) + 0.5 * parties.reduce((sum, party) => sum + (exposure.tone[party] ?? 0), 0);
 }
 
-export const memoryWeight = (age: number): number => Math.pow(decayFactor(MODEL.memoryHalfLife), Math.max(0, age));
+export const memoryWeight = (age: number, halfLife: number = MODEL.memoryHalfLife): number => Math.pow(decayFactor(halfLife), Math.max(0, age));
 
 export interface OpinionParams {
   months: number;
@@ -187,11 +188,11 @@ export function approvalGroups(world: World, get: Getter, segment: Actor, salien
   for (const issue of issueIds(world)) {
     const ideal = segment.preferences.ideal[issue];
     const base = get(`reference.policy.${issue}`);
-    groups[`pos:${issue}`] = MODEL.approvalPositionWeight * salience[issue] * ((ideal - base) ** 2 - (ideal - get(`policy.${issue}`)) ** 2);
-    groups[`prob:${issue}`] = MODEL.approvalProblemWeight * salience[issue] * (get(`reference.problem.${issue}`) - get(`problem.${issue}`));
+    groups[`pos:${issue}`] = model(world).approvalPositionWeight * salience[issue] * ((ideal - base) ** 2 - (ideal - get(`policy.${issue}`)) ** 2);
+    groups[`prob:${issue}`] = model(world).approvalProblemWeight * salience[issue] * (get(`reference.problem.${issue}`) - get(`problem.${issue}`));
   }
-  groups.media = MODEL.approvalMediaWeight * governmentTone(world, exposure);
-  groups.attrition = -MODEL.approvalAttrition * months;
+  groups.media = model(world).approvalMediaWeight * governmentTone(world, exposure);
+  groups.attrition = -model(world).approvalAttrition * months;
   // Pocketbook: the change of the segment's own net household income (percent), weighted by the assumption's level
   // and the situation (tight budgets, losses, the cost of living, the coming election).
   if (pocketbook && segment.household) {
@@ -239,13 +240,13 @@ export function partyUtilityGroups(
   const groups: Record<string, number> = {};
   for (const issue of issueIds(world)) {
     const ideal = segment.preferences.ideal[issue];
-    groups[groupKey('prox', issue)] = -MODEL.proximityWeight * salience[issue] * (ideal - view.stance[issue]) ** 2;
-    groups[groupKey('comp', issue)] = MODEL.competenceWeight * salience[issue] * (view.competence[issue] - 0.5);
+    groups[groupKey('prox', issue)] = -model(world).proximityWeight * salience[issue] * (ideal - view.stance[issue]) ** 2;
+    groups[groupKey('comp', issue)] = model(world).competenceWeight * salience[issue] * (view.competence[issue] - 0.5);
   }
   groups.retro = view.governing ? params.retrospective * view.responsibility * (segmentApproval - get(`reference.approval.${segment.id}`)) : 0;
   groups.ruling = view.governing ? -params.costOfRuling * params.months : 0;
-  groups.media = MODEL.partyMediaWeight * (exposure.tone[party] ?? 0);
-  groups.mobil = MODEL.mobilisationWeight * view.mobilisation * Math.max(0, segment.affinity?.[party] ?? 0);
+  groups.media = model(world).partyMediaWeight * (exposure.tone[party] ?? 0);
+  groups.mobil = model(world).mobilisationWeight * view.mobilisation * Math.max(0, segment.affinity?.[party] ?? 0);
   return groups;
 }
 

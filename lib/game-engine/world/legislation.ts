@@ -12,7 +12,7 @@ import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
 } from '@/lib/types/world';
-import { MODEL } from './constants';
+import { model } from './settings';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
 import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
@@ -168,7 +168,7 @@ const firmnessNote = (firmness: Situational) =>
  * passes a line only if what the party gains outweighs it.
  */
 export function lineCrossings(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): LineCrossing[] {
-  const cost = MODEL.situation.redLineCost;
+  const cost = model(world).situation.redLineCost;
   const crossings: LineCrossing[] = crossedRedLines(world, actor, impact, get).map(line => {
     const firmness = redLineFirmness(world, line, get);
     return { label: line.label, reason: `Rote Linie: ${line.label}${firmnessNote(firmness)}`, firmness, cost: cost * firmness.value };
@@ -178,7 +178,7 @@ export function lineCrossings(world: World, actor: Actor, impact: ChangeImpact, 
     const firmness = redLineFirmness(world, null, get);
     crossings.push({
       label: 'keine größeren Steuererhöhungen', reason: `${tax.reason}${firmnessNote(firmness)}`, firmness,
-      cost: cost * firmness.value * Math.min(MODEL.situation.taxOvershootCap, tax.overshoot),
+      cost: cost * firmness.value * Math.min(model(world).situation.taxOvershootCap, tax.overshoot),
     });
   }
   return crossings;
@@ -379,21 +379,21 @@ export function fiscalJudgement(world: World, actor: Actor, impact: ChangeImpact
   const gdp = get('macro.gdp');
   // The stricter of this year's room and the room planned for the next budget year.
   const room = Math.min(get('budget.room'), get('budget.plannedRoom'));
-  const weight = discipline * MODEL.legislation.fiscalWeight;
+  const weight = discipline * model(world).legislation.fiscalWeight;
   const share = (amount: number) => amount / gdp * 100;
   let score = 0;
   const reasons: string[] = [];
   const need = fiscal.counted;
   if (need > 0.05) {
     const uncovered = Math.max(0, need - Math.max(0, room));
-    score -= weight * (share(uncovered) + MODEL.legislation.fiscalBaseShare * share(need));
+    score -= weight * (share(uncovered) + model(world).legislation.fiscalBaseShare * share(need));
     if (uncovered > 0.5) reasons.push(`nicht gegenfinanziert (${fmtBn(uncovered)} über der Schuldenbremse)`);
   } else if (need < -0.05) {
     const closes = Math.min(-need, Math.max(0, -room));
     // Parties averse to tax increases value consolidation through revenue less than through cuts.
     const revenueShare = Math.min(1, Math.max(0, fiscal.federalRevenue) / -need);
     const value = 1 - revenueShare * Math.min(1, actor.traits.taxAversion ?? 0);
-    score += value * weight * (share(closes) + MODEL.legislation.fiscalBaseShare * share(-need));
+    score += value * weight * (share(closes) + model(world).legislation.fiscalBaseShare * share(-need));
     if (closes > 0.5 && value > 0.5) reasons.push('hilft, die Schuldenbremse einzuhalten');
   }
   if (fiscal.allowance > 0.05) {
@@ -418,7 +418,7 @@ export function lobbyPressure(world: World, proposal: Pick<Proposal, 'campaigns'
   for (const campaign of proposal.campaigns ?? []) {
     const group = world.actors[campaign.actor];
     const tie = Math.max(0, group?.affinity?.[party] ?? 0);
-    const amount = (campaign.stance === 'for' ? 1 : -1) * campaign.strength * tie * MODEL.lobby.weight;
+    const amount = (campaign.stance === 'for' ? 1 : -1) * campaign.strength * tie * model(world).lobby.weight;
     value += amount;
     if (amount && (!strongest || Math.abs(amount) > Math.abs(strongest.amount))) strongest = { name: group?.displayName ?? campaign.actor, amount };
   }
@@ -437,7 +437,7 @@ export function coalitionClimate(world: World, decider: ActorId, author: ActorId
   let memory = 0;
   for (const entry of actor?.memory ?? []) {
     if (entry.from !== author) continue;
-    memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round) * (actor.reactions?.[entry.kind] ?? 0);
+    memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, model(world).memoryHalfLife) * (actor.reactions?.[entry.kind] ?? 0);
   }
   return { goodwill: (satisfaction - 50) / 50, remembered: Math.max(-0.5, Math.min(0.5, memory)) };
 }
@@ -445,11 +445,11 @@ export function coalitionClimate(world: World, decider: ActorId, author: ActorId
 /** A governing party judging another governing party's proposal in the coalition committee. */
 export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY): ActorVote {
   const actor = world.actors[decider];
-  let policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
+  let policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
   const climate = coalitionClimate(world, decider, author, get);
   const lines = lineCrossings(world, actor, impact, get);
-  const goodwill = MODEL.legislation.goodwillWeight * climate.goodwill;
-  const reciprocity = MODEL.legislation.memoryWeight * climate.remembered;
+  const goodwill = model(world).legislation.goodwillWeight * climate.goodwill;
+  const reciprocity = model(world).legislation.memoryWeight * climate.remembered;
   const agreement = agreementOn(world, impact);
   let agreementNote = '';
   let commitment = 0;
@@ -459,7 +459,7 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
   if (agreement?.owningParty === author && covered) {
     // The contract gives the author this field: losses weigh less and the partner is bound by what it signed.
     if (policy < 0) policy *= LEGITIMACY.author[agreement.level];
-    commitment = MODEL.legislation.commitment[agreement.level];
+    commitment = model(world).legislation.commitment[agreement.level];
     agreementNote = ' · im Koalitionsvertrag vereinbart';
   } else if (agreement?.owningParty === author) {
     // A bill far beyond what the field's reforms do is not what the partner signed.
@@ -473,7 +473,7 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
   // The agreement does not cover loosening the debt brake: the coalition committed to it (authored reading of the 2025 agreement).
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
-  const score = MODEL.legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
+  const score = model(world).legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
   if (lines.length && score < 0) return { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') };
   const parts = [
     acceptedLines(lines),
@@ -490,22 +490,22 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
 export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY): ActorVote {
   const actor = world.actors[party];
   const lines = lineCrossings(world, actor, impact, get);
-  const policy = MODEL.legislation.policyWeight * policyGain(world, actor, impact, get);
+  const policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
   const fiscal = fiscalJudgement(world, actor, impact, get);
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
-  const score = policy + fiscal.score + landInterest + lobby.value - MODEL.legislation.oppositionReluctance - lineCost;
+  const score = policy + fiscal.score + landInterest + lobby.value - model(world).legislation.oppositionReluctance - lineCost;
   if (lines.length) {
     return score > 0
       ? { vote: 'yes', weight: 0, reason: acceptedLines(lines) }
       : { vote: 'no', weight: 0, reason: lines.map(entry => entry.reason).join('; ') };
   }
-  if (lobby.reason && Math.abs(lobby.value) > Math.max(Math.abs(policy), Math.abs(fiscal.score), Math.abs(landInterest)) && Math.abs(score) > MODEL.legislation.abstainBand) {
+  if (lobby.reason && Math.abs(lobby.value) > Math.max(Math.abs(policy), Math.abs(fiscal.score), Math.abs(landInterest)) && Math.abs(score) > model(world).legislation.abstainBand) {
     return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: lobby.reason };
   }
-  if (Math.abs(landInterest) > Math.max(Math.abs(policy), Math.abs(fiscal.score)) && Math.abs(score) > MODEL.legislation.abstainBand) {
+  if (Math.abs(landInterest) > Math.max(Math.abs(policy), Math.abs(fiscal.score)) && Math.abs(score) > model(world).legislation.abstainBand) {
     return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: landInterest > 0 ? 'Mehreinnahmen für die Länder' : 'Einnahmeausfälle der Länder' };
   }
-  const band = MODEL.legislation.abstainBand;
+  const band = model(world).legislation.abstainBand;
   const why = (base: string) => fiscal.reason && Math.abs(fiscal.score) >= Math.abs(policy) ? fiscal.reason : base;
   return score > band ? { vote: 'yes', weight: 0, reason: why('bringt die Politik in ihre Richtung') }
     : score < -band ? { vote: 'no', weight: 0, reason: why('gegen ihre Linie') }
@@ -519,7 +519,7 @@ export function oppositionStance(world: World, party: Party, impact: ChangeImpac
  * risk that it fails at home (parliament, referendum).
  */
 export function memberStateStance(world: World, state: Actor, impact: ChangeImpact, get: Getter = direct(world), ratification = false): ActorVote {
-  const gain = MODEL.legislation.policyWeight * policyGain(world, state, impact, get);
+  const gain = model(world).legislation.policyWeight * policyGain(world, state, impact, get);
   const aversion = state.traits.treatyAversion ?? 0;
   const risk = ratification ? state.traits.ratificationRisk ?? 0 : 0;
   const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
@@ -641,13 +641,13 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     // the federal coalition's parties; opposition parties in a Land government weigh the Land's revenue.
     const laenderRevenue = fiscalImpact(world, impact.parameters, get)?.laenderRevenue ?? 0;
     const lossNote = `Einnahmeausfälle der Länder (${fmtBn(laenderRevenue)} pro Jahr)`;
-    const landInterest = MODEL.legislation.laenderRevenueWeight * laenderRevenue;
+    const landInterest = model(world).legislation.laenderRevenueWeight * laenderRevenue;
     for (const land of actorsOfKind(world, 'land_government')) {
       total += land.weight;
       const stances = (land.government ?? []).map(party => {
         if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, lobbyPressure(world, proposal, party)) };
         const stance = parliamentaryStance(world, party, impact, get);
-        return { party, stance: -laenderRevenue > MODEL.legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
+        return { party, stance: -laenderRevenue > model(world).legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
       });
       const all = (vote: Vote) => stances.length > 0 && stances.every(entry => entry.stance.vote === vote);
       const vote: Vote = all('yes') ? 'yes' : all('no') ? 'no' : 'abstain';
@@ -683,7 +683,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
   const byActor: Record<ActorId, ActorVote> = {};
   for (const wing of wingsOf(world, party)) {
     const mood = get(`wing.${wing.id}`);
-    const score = MODEL.legislation.policyWeight * policyGain(world, wing, impact, get) + MODEL.legislation.conferenceMoodWeight * (mood - 50) / 50;
+    const score = model(world).legislation.policyWeight * policyGain(world, wing, impact, get) + model(world).legislation.conferenceMoodWeight * (mood - 50) / 50;
     byActor[wing.id] = { vote: score >= 0 ? 'yes' : 'no', weight: wing.weight, reason: score >= 0 ? 'folgt der Parteiführung' : 'verweigert der Parteiführung die Gefolgschaft' };
   }
   const counts = tally(byActor);

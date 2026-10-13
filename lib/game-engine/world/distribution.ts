@@ -9,7 +9,7 @@
 
 import type { Actor, Institution, World } from '@/lib/types/world';
 import { actorsOfKind } from './model';
-import { MODEL } from './constants';
+import { model } from './settings';
 import { revenueAmount, type AssumptionReader, worldAssumptions } from './fiscal';
 
 const DEFAULT_HOUSEHOLDS_MILLION = 41.3;
@@ -144,7 +144,7 @@ export function campaignStances(world: World, parameters: { institution: string;
   const channels = channelImpact(world, parameters, assumption);
   return actorsOfKind(world, 'interest_group').flatMap(group => {
     const stake = groupStake(group, channels);
-    return Math.abs(stake) >= MODEL.lobby.threshold ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake }] : [];
+    return Math.abs(stake) >= model(world).lobby.threshold ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake }] : [];
   });
 }
 

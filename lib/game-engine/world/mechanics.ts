@@ -7,7 +7,7 @@
 import type { Driver, Narrative, ProcedureStage, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
-import { MODEL } from './constants';
+import { model } from './settings';
 import { clamp, decayFactor, sigmoid, sigmoidSlope, softmax } from './math';
 import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
@@ -124,7 +124,7 @@ const monetaryPolicy: MechanicDefinition = {
   run(ctx) {
     const world = ctx.world;
     if (!world.fiscal || world.variables['ecb.policyRate'] === undefined) return;
-    const fiscal = MODEL.fiscal;
+    const fiscal = model(ctx.world).fiscal;
     const round = world.meta.round;
     const mandate = mandateInForce(world);
     const rate = ctx.get('ecb.policyRate');
@@ -135,8 +135,8 @@ const monetaryPolicy: MechanicDefinition = {
     const shockEnergy = world.issues.climate_energy ? ctx.get('shock.climate_energy') : 0;
 
     // The rest of the euro area: the same equations as Germany, without German fiscal policy.
-    const restGap = fiscal.gapPersistence * ctx.get('euro.restOutputGap') - MODEL.monetary.rateChannel * (rate - expectations - neutral)
-      - fiscal.shockOutput * MODEL.monetary.restShockShare * shockEconomy - fiscal.energyShockOutput * shockEnergy;
+    const restGap = fiscal.gapPersistence * ctx.get('euro.restOutputGap') - model(ctx.world).monetary.rateChannel * (rate - expectations - neutral)
+      - fiscal.shockOutput * model(ctx.world).monetary.restShockShare * shockEconomy - fiscal.energyShockOutput * shockEnergy;
     const restPrevious = ctx.get('euro.restInflation');
     const restInflation = restPrevious + fiscal.inflationAdjustment * (expectations + fiscal.phillips * restGap - restPrevious) + fiscal.energyShockInflation * shockEnergy;
     const euroInflation = share * ctx.get('macro.inflation') + (1 - share) * restInflation;
@@ -148,15 +148,15 @@ const monetaryPolicy: MechanicDefinition = {
 
     // Doubts: pending attacks on independence move markets now and stay in their memory.
     const threat = independenceThreat(world);
-    const doubt = Math.max(threat, ctx.get('ecb.doubt') * MODEL.monetary.doubtDecay);
+    const doubt = Math.max(threat, ctx.get('ecb.doubt') * model(ctx.world).monetary.doubtDecay);
     ctx.set('ecb.doubt', doubt);
     const credibility = nextCredibility(ctx.get('ecb.credibility'),
-      credibilityLevel(ctx.get('reference.ecb.credibility'), mandate, doubt, euroInflation, ctx.assumption('central_bank_credibility')));
+      credibilityLevel(ctx.get('reference.ecb.credibility'), mandate, doubt, euroInflation, ctx.assumption('central_bank_credibility'), model(ctx.world)), model(ctx.world));
     ctx.set('ecb.credibility', credibility);
-    const nextExpected = nextExpectations(expectations, credibility, euroInflation, mandate);
+    const nextExpected = nextExpectations(expectations, credibility, euroInflation, mandate, model(ctx.world));
     ctx.set('macro.inflationExpectations', nextExpected);
 
-    const decision = policyRateDecision(rate, mandate, { neutral, expectations: nextExpected, euroInflation, euroGap });
+    const decision = policyRateDecision(rate, mandate, { neutral, expectations: nextExpected, euroInflation, euroGap }, model(ctx.world));
     ctx.set('ecb.policyRate', decision.rate);
     if (decision.rate !== rate) {
       ctx.appendLog({
@@ -207,7 +207,7 @@ const publicFinances: MechanicDefinition = {
     const round = world.meta.round;
     const gdp = ctx.get('macro.gdp');
     const debt = ctx.get('debt.federal');
-    const rate = nextEffectiveRate(ctx.get('debt.effectiveRate'), ctx.get('macro.bondYield'), debt, ctx.get('budget.borrowing'));
+    const rate = nextEffectiveRate(ctx.get('debt.effectiveRate'), ctx.get('macro.bondYield'), debt, ctx.get('budget.borrowing'), model(ctx.world));
     const programmes = programmeBudget(world, institution => institution.effective, gdp, id => ctx.assumption(id));
     const figures = evaluateBudget(world, id => ctx.get(id), { round, gdp, outputGap: ctx.get('macro.outputGap'), debt, effectiveRate: rate, programmes });
     for (const line of world.fiscal.lines) ctx.set(`line.${line.id}`, figures.lines[line.id] ?? 0);
@@ -261,13 +261,13 @@ const shocks: MechanicDefinition = {
     const pick = ctx.random();
     const size = ctx.random();
     for (const issue of issueIds(ctx.world)) ctx.set(`shock.${issue}`, 0);
-    if (occurs >= MODEL.shockProbability) return;
+    if (occurs >= model(ctx.world).shockProbability) return;
     const library = ctx.world.shocks.filter(template => ctx.world.issues[template.issue]);
     if (!library.length) return;
     const total = library.reduce((sum, template) => sum + template.weight, 0);
     let cursor = pick * total;
     const template = library.find(candidate => (cursor -= candidate.weight) < 0) ?? library[library.length - 1];
-    const magnitude = MODEL.shockMin + (MODEL.shockMax - MODEL.shockMin) * size;
+    const magnitude = model(ctx.world).shockMin + (model(ctx.world).shockMax - model(ctx.world).shockMin) * size;
     ctx.set(`shock.${template.issue}`, magnitude);
     const round = ctx.world.meta.round;
     const id = `shock:${template.id}:${round}`;
@@ -302,7 +302,7 @@ const problems: MechanicDefinition = {
     }
     if (world.fiscal) {
       // The economy and the budget feed the problems people feel, measured from the start.
-      const fiscal = MODEL.fiscal;
+      const fiscal = model(ctx.world).fiscal;
       const gdp = ctx.get('macro.gdp');
       const pressure = (ctx.get('budget.gap') - fiscal.laenderRevenueWeight * ctx.get('budget.laenderRevenue')) / gdp * 100;
       const interestShare = ctx.get('line.interest') / Math.max(1, ctx.get('budget.revenue')) * 100;
@@ -319,12 +319,12 @@ const problems: MechanicDefinition = {
     } else {
       // Saves from before the fiscal core: programme costs as a single source of fiscal stress.
       ctx.set('fiscal.programmeCosts', costs);
-      if (world.issues.budget_taxes) change.budget_taxes += costs * MODEL.fiscalCostPressure;
+      if (world.issues.budget_taxes) change.budget_taxes += costs * model(ctx.world).fiscalCostPressure;
     }
     for (const issue of issueIds(world)) {
       const current = ctx.get(`problem.${issue}`);
       const raw = change[issue];
-      const taper = MODEL.problemTaper;
+      const taper = model(ctx.world).problemTaper;
       const tapered = raw < 0
         ? raw * (current / (current + taper)) * (1 + taper)
         : raw * ((1 - current) / (1 - current + taper)) * (1 + taper);
@@ -357,7 +357,7 @@ const media: MechanicDefinition = {
     const round = ctx.world.meta.round;
     ctx.setNarratives(ctx.world.narratives
       .map(narrative => narrative.round === round ? narrative : { ...narrative, intensity: narrative.intensity * factor })
-      .filter(narrative => narrative.intensity >= MODEL.narrativeFloor));
+      .filter(narrative => narrative.intensity >= model(ctx.world).narrativeFloor));
   },
 };
 
@@ -365,12 +365,12 @@ const profiles: MechanicDefinition = {
   id: 'profiles', label: 'Nachhall von Botschaften', phase: 55,
   reads: [], writes: ['profileStrength.*', 'mobilisation.*'], assumptions: [],
   run(ctx) {
-    const factor = decayFactor(MODEL.profileHalfLife);
+    const factor = decayFactor(model(ctx.world).profileHalfLife);
     for (const party of partyIds(ctx.world)) {
       for (const issue of issueIds(ctx.world)) {
         ctx.set(`profileStrength.${party}.${issue}`, ctx.get(`profileStrength.${party}.${issue}`) * factor);
       }
-      ctx.set(`mobilisation.${party}`, ctx.get(`mobilisation.${party}`) * MODEL.mobilisationDecay);
+      ctx.set(`mobilisation.${party}`, ctx.get(`mobilisation.${party}`) * model(ctx.world).mobilisationDecay);
     }
   },
 };
@@ -410,9 +410,9 @@ const competence: MechanicDefinition = {
         const responsibility = issueResponsibility(world, party, issue);
         const tone = storyTone(world, party, issue) + responsibility * storyTone(world, 'government', issue);
         const next = current
-          - MODEL.competenceProblemSensitivity * responsibility * ctx.get(`problemDelta.${issue}`)
-          + MODEL.competenceMediaSensitivity * tone
-          + MODEL.competenceReversion * (ctx.get(`reference.competence.${party}.${issue}`) - current);
+          - model(ctx.world).competenceProblemSensitivity * responsibility * ctx.get(`problemDelta.${issue}`)
+          + model(ctx.world).competenceMediaSensitivity * tone
+          + model(ctx.world).competenceReversion * (ctx.get(`reference.competence.${party}.${issue}`) - current);
         ctx.set(id, clamp(next, 0.05, 0.95));
       }
     }
@@ -576,12 +576,12 @@ function observedInteractions(world: World, wingParty: Party, partner: Party | n
   if (partner) {
     for (const entry of world.actors[partner].memory) {
       if (entry.from !== wingParty) continue;
-      partnerTerm += 0.15 * entry.size * memoryWeight(round - entry.round) * (wing.observedReactions?.[entry.kind] ?? 0);
+      partnerTerm += 0.15 * entry.size * memoryWeight(round - entry.round, model(world).memoryHalfLife) * (wing.observedReactions?.[entry.kind] ?? 0);
     }
   }
   let direct = 0;
   for (const entry of wing.memory) {
-    direct += 0.15 * entry.size * memoryWeight(round - entry.round) * (wing.reactions?.[entry.kind] ?? 0);
+    direct += 0.15 * entry.size * memoryWeight(round - entry.round, model(world).memoryHalfLife) * (wing.reactions?.[entry.kind] ?? 0);
   }
   return { partnerTerm, direct };
 }
@@ -594,7 +594,7 @@ const party: MechanicDefinition = {
     const world = ctx.world;
     const player = world.meta.player;
     const partner = world.meta.partner;
-    const inertia = Math.min(0.8, ctx.assumption('opinion_inertia') * MODEL.wingInertiaFactor);
+    const inertia = Math.min(0.8, ctx.assumption('opinion_inertia') * model(ctx.world).wingInertiaFactor);
     const wings = wingsOf(world, player);
     if (!wings.length) return;
     const issues = issueIds(world);
@@ -613,15 +613,15 @@ const party: MechanicDefinition = {
         const weight = wing.preferences.salience[issue] / salienceTotal;
         const ideal = wing.preferences.ideal[issue];
         const stance = ctx.get(`stance.${player}.${issue}`);
-        groups[`pos:${issue}`] = MODEL.wingPositionWeight * weight * ((ideal - ctx.get(`reference.stance.${player}.${issue}`)) ** 2 - (ideal - stance) ** 2);
+        groups[`pos:${issue}`] = model(ctx.world).wingPositionWeight * weight * ((ideal - ctx.get(`reference.stance.${player}.${issue}`)) ** 2 - (ideal - stance) ** 2);
         if (partner) contrast += weight * Math.abs(stance - ctx.get(`stance.${partner}.${issue}`));
       }
-      groups.profile = partner ? MODEL.wingProfileWeight * (wing.traits.profileAppetite ?? 0) * (contrast - ctx.get(`reference.contrast.${wing.id}`)) : 0;
+      groups.profile = partner ? model(ctx.world).wingProfileWeight * (wing.traits.profileAppetite ?? 0) * (contrast - ctx.get(`reference.contrast.${wing.id}`)) : 0;
       const interactions = observedInteractions(world, player, partner, wing.id);
       groups.partner = interactions.partnerTerm;
       groups.inclusion = interactions.direct + 0.3 * memberVote;
       const pollStart = ctx.get(`reference.poll.${player}`);
-      groups.poll = MODEL.wingPollWeight * (wing.traits.pollSensitivity ?? 0) * (ctx.get(`poll.${player}`) - pollStart) / pollStart;
+      groups.poll = model(ctx.world).wingPollWeight * (wing.traits.pollSensitivity ?? 0) * (ctx.get(`poll.${player}`) - pollStart) / pollStart;
       const z = ctx.get(`calibration.wing.${wing.id}`) + Object.values(groups).reduce((sum, value) => sum + value, 0);
       const prev = ctx.get(`wing.${wing.id}`);
       const next = prev + inertia * (100 * sigmoid(z) - prev);
@@ -670,8 +670,8 @@ const coalition: MechanicDefinition = {
     const actor = world.actors[partner];
     const issues = issueIds(world);
     const previous = world.termCache.coalition;
-    const inertia = Math.min(0.8, ctx.assumption('opinion_inertia') * MODEL.partnerInertiaFactor);
-    const stabilityInertia = Math.min(0.8, ctx.assumption('opinion_inertia') * MODEL.stabilityInertiaFactor);
+    const inertia = Math.min(0.8, ctx.assumption('opinion_inertia') * model(ctx.world).partnerInertiaFactor);
+    const stabilityInertia = Math.min(0.8, ctx.assumption('opinion_inertia') * model(ctx.world).stabilityInertiaFactor);
     const salienceTotal = issues.reduce((sum, issue) => sum + actor.preferences.salience[issue], 0);
     const groups: Record<string, number> = {};
     let contrast = 0;
@@ -685,7 +685,7 @@ const coalition: MechanicDefinition = {
         const legitimacy = !priority ? 1 : priority.owningParty === partner ? LEGITIMACY.partner[priority.level] : LEGITIMACY.player[priority.level];
         gain *= (actor.traits.lossAversion ?? 1) * legitimacy;
       }
-      groups[`pol:${issue}`] = MODEL.partnerPolicyWeight * gain;
+      groups[`pol:${issue}`] = model(ctx.world).partnerPolicyWeight * gain;
       contrast += weight * Math.abs(ctx.get(`stance.${player}.${issue}`) - ideal);
     }
     // A crossed line rankles as firmly as the party holds it now (softer after a crisis or under a budget gap).
@@ -694,7 +694,7 @@ const coalition: MechanicDefinition = {
     let memory = 0;
     for (const entry of actor.memory) {
       if (entry.from !== player) continue;
-      memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round) * (actor.reactions?.[entry.kind] ?? 0);
+      memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, model(ctx.world).memoryHalfLife) * (actor.reactions?.[entry.kind] ?? 0);
     }
     groups.memory = memory;
     const pollStart = ctx.get(`reference.poll.${partner}`);
@@ -708,8 +708,8 @@ const coalition: MechanicDefinition = {
 
     const members = ctx.get(`members.${player}`);
     const zStability = ctx.get('calibration.stability')
-      + MODEL.stabilityPartnerWeight * (satisfaction - 50) / 50
-      + MODEL.stabilityMembersWeight * (members - 50) / 50;
+      + model(ctx.world).stabilityPartnerWeight * (satisfaction - 50) / 50
+      + model(ctx.world).stabilityMembersWeight * (members - 50) / 50;
     const stabilityBefore = ctx.get('coalition.stability');
     const stability = stabilityBefore + stabilityInertia * (100 * sigmoid(zStability) - stabilityBefore);
     ctx.set('coalition.stability', stability);
@@ -722,7 +722,7 @@ const coalition: MechanicDefinition = {
       // Chain: partner groups → satisfaction → stability; members → stability.
       const satisfactionScale = inertia * 100 * sigmoidSlope((z + previous.z[0]) / 2);
       const stabilitySlope = stabilityInertia * 100 * sigmoidSlope((zStability + previous.zs[0]) / 2);
-      const perSatisfaction = stabilitySlope * MODEL.stabilityPartnerWeight / 50;
+      const perSatisfaction = stabilitySlope * model(ctx.world).stabilityPartnerWeight / 50;
       const drivers: Driver[] = [];
       for (const issue of issues) {
         drivers.push({ id: `pol:${issue}`, label: `${world.issues[issue].label}: Kurs aus Sicht des Partners`, value: perSatisfaction * satisfactionScale * (groups[`pol:${issue}`] - (previous[`pol:${issue}`]?.[0] ?? 0)) });
@@ -731,7 +731,7 @@ const coalition: MechanicDefinition = {
         drivers.push({ id: key, label, value: perSatisfaction * satisfactionScale * (groups[key] - (previous[key]?.[0] ?? 0)) });
       }
       drivers.push({ id: 'partner_catch_up', label: 'Nachwirkung beim Partner', value: perSatisfaction * inertia * (100 * sigmoid(previous.z[0]) - satisfactionBefore) });
-      drivers.push({ id: 'members', label: 'Rückhalt in der eigenen Partei', value: stabilitySlope * MODEL.stabilityMembersWeight / 50 * (members - previous.members[0]) });
+      drivers.push({ id: 'members', label: 'Rückhalt in der eigenen Partei', value: stabilitySlope * model(ctx.world).stabilityMembersWeight / 50 * (members - previous.members[0]) });
       drivers.push({ id: 'catch_up', label: 'Nachwirkung früherer Entwicklungen', value: stabilityInertia * (100 * sigmoid(previous.zs[0]) - stabilityBefore) });
       ctx.explain({ metric: 'coalition.stability', label: 'Koalitionsstabilität', before: stabilityBefore, after: stability, target: 100 * sigmoid(zStability), drivers: finishDrivers(drivers, stability - stabilityBefore) });
     }
@@ -792,7 +792,7 @@ const lobbying: MechanicDefinition = {
         const base = { issue, stance: position, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const };
         narratives.push({
           id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, subject: 'government', channel: 'press',
-          intensity: MODEL.lobby.intensity + MODEL.lobby.intensityPerStrength * group.weight, sourceLogId: id, ...base,
+          intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * group.weight, sourceLogId: id, ...base,
           tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
         });
         changed = true;

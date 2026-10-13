@@ -10,6 +10,7 @@ import type {
   ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
+import { model, setModelValue } from './settings';
 import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
 import { CORE_MECHANICS } from './mechanics';
@@ -231,7 +232,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, 'calibration.partner', logit(satisfaction / 100));
     const stability = clamp(start.targets.stability, 5, 95);
     define(world, 'coalition.stability', stability);
-    define(world, 'calibration.stability', logit(stability / 100) - MODEL.stabilityPartnerWeight * (satisfaction - 50) / 50 - MODEL.stabilityMembersWeight * (world.variables[`members.${player}`] - 50) / 50);
+    define(world, 'calibration.stability', logit(stability / 100) - model(world).stabilityPartnerWeight * (satisfaction - 50) / 50 - model(world).stabilityMembersWeight * (world.variables[`members.${player}`] - 50) / 50);
   }
 
   if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
@@ -292,7 +293,7 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
   define(world, 'reference.macro.inflation', setup.inflationPct);
   define(world, 'reference.macro.bondYield', setup.bondYieldPct);
   define(world, 'calibration.potentialGrowth', setup.potentialGrowthPct);
-  define(world, 'calibration.naturalUnemployment', setup.unemploymentPct + MODEL.fiscal.okun * setup.outputGapPct);
+  define(world, 'calibration.naturalUnemployment', setup.unemploymentPct + model(world).fiscal.okun * setup.outputGapPct);
   define(world, 'calibration.debtBrakeOther', 0);
   define(world, 'debt.federal', setup.debtBn);
   define(world, 'debt.ratio', setup.debtBn / gdp * 100);
@@ -422,7 +423,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
       facts.push(...introduceProposal(next, (act.author ?? actor) as Party, act.changes, act.title ?? source.title, logId, act.author ? [actor] : []));
     } else if (act.kind === 'communicate') {
       const issues = resolveIssues(next, actor, act.issues);
-      const weight = MODEL.profileShift[act.intensity];
+      const weight = model(next).profileShift[act.intensity];
       const subject = act.subject === 'government' ? 'government' : actor;
       const narrativeIssues = issues.length ? issues : [null];
       for (const issue of narrativeIssues) {
@@ -432,7 +433,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
           const profileId = `profile.${actor}.${issue}`;
           const strength = next.variables[strengthId];
           next.variables[profileId] = (next.variables[profileId] * strength + stance * weight) / (strength + weight);
-          next.variables[strengthId] = Math.min(MODEL.profileMaxStrength, strength + weight);
+          next.variables[strengthId] = Math.min(model(next).profileMaxStrength, strength + weight);
         }
         // News value falls when the same story is still running (saturation).
         const running = next.narratives
@@ -440,7 +441,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
           .reduce((sum, narrative) => sum + narrative.intensity, 0);
         next.narratives.push(makeNarrative(next, {
           id: `${logId}:${issue ?? 'general'}`, round, title: source.title, issue, subject, frame: act.frame, stance,
-          channel: act.channel, intensity: MODEL.intensity[act.intensity] / Math.sqrt(narrativeIssues.length) / (1 + MODEL.saturation * running),
+          channel: act.channel, intensity: model(next).intensity[act.intensity] / Math.sqrt(narrativeIssues.length) / (1 + model(next).saturation * running),
           sourceLogId: logId,
         }));
       }
@@ -468,7 +469,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
       }
     } else if (act.kind === 'mobilise') {
       const id = `mobilisation.${actor}`;
-      next.variables[id] = Math.min(1, next.variables[id] + MODEL.mobilisation[act.intensity]);
+      next.variables[id] = Math.min(1, next.variables[id] + model(next).mobilisation[act.intensity]);
       facts.push('Mobilisierung der Parteibasis');
     }
   }
@@ -576,7 +577,8 @@ export function forkForForecast(world: World): World {
 export type ReplayEntry =
   | { kind: 'acts'; round: number; actor: Party; acts: ActorAct[]; source: { id: string; title: string } }
   | { kind: 'step' }
-  | { kind: 'assumption'; id: string; option: string };
+  | { kind: 'assumption'; id: string; option: string }
+  | { kind: 'setting'; id: string; value: number };
 
 /** Rebuilds a world from its start and an ordered list of inputs. */
 export function replay(initial: World, entries: ReplayEntry[]): World {
@@ -584,6 +586,7 @@ export function replay(initial: World, entries: ReplayEntry[]): World {
   for (const entry of entries) {
     if (entry.kind === 'step') world = stepWorld(world);
     else if (entry.kind === 'assumption') world = setAssumption(world, entry.id, entry.option);
+    else if (entry.kind === 'setting') world = setModelValue(world, entry.id, entry.value);
     else world = applyActs(world, entry.actor, entry.acts, entry.source).world;
   }
   return world;
