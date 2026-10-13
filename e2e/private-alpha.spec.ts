@@ -6,6 +6,8 @@ import type { ActionDeckId } from '../lib/game-data/action-cards';
 import type { NegotiationPrepData } from '../lib/types/negotiation';
 import { negotiationContext, runDelegation } from '../lib/game-engine/negotiation';
 import { DEFAULT_MANDATE } from '../lib/game-data/scenario-2025/negotiation';
+import { draftProposal } from '../lib/game-engine/world/legislation';
+import { draftCrossings } from '../lib/game-engine/game-master';
 
 // A fixed seed makes the world (shocks, initiatives) reproducible in every run.
 const SEED = 42;
@@ -57,6 +59,28 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   await page.route('**/api/**', route => {
     unexpectedApiCalls.push(route.request().url());
     return route.abort();
+  });
+  // The Game Master is stubbed for the whole game: a model is "available", answers come exactly as the API route returns them.
+  const gmRequests: { task: string; crossings?: { actor: string; line: string }[] }[] = [];
+  // The rate the stubbed GM proposes.
+  const gmRate = 0.5;
+  await page.route('**/api/game-master', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { available: true } });
+    const body = route.request().postDataJSON();
+    gmRequests.push(body);
+    if (body.task === 'interpret') {
+      expect(body.vocabulary.rules.some((rule: { ref: string }) => rule.ref === 'rule:wealth_tax.ratePct')).toBe(true);
+      return route.fulfill({ json: {
+        ok: true,
+        reading: {
+          summary: 'Sie wollen große Vermögen wieder besteuern.', level: 'Zustimmungsgesetz', anchors: ['Art. 106 Abs. 2 Nr. 1 GG'],
+          moves: [{ kind: 'bill', label: 'Erster Schritt', rationale: 'Ein niedriger Satz mit hohem Freibetrag.', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: gmRate }] }],
+          gaps: ['Eine einmalige Vermögensabgabe kennt die Welt noch nicht.'], note: '',
+        },
+        provenance: { model: 'stub', hash: '0000aaaa', raw: '{}' },
+      } });
+    }
+    return route.fulfill({ json: { ok: true, judgements: body.crossings.map((crossing: { actor: string; line: string }) => ({ actor: crossing.actor, line: crossing.line, factor: 0.25, reason: 'Als befristete Abgabe kann die Union zustimmen.' })), provenance: { model: 'stub', hash: '0000bbbb', raw: '{}' } } });
   });
 
   await test.step('Set a mandate and choose the recommended simulation', async () => {
@@ -312,6 +336,46 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect((await savedGame(page)).round.number).toBe(4);
   });
 
+  await test.step('Ask the Game Master: an idea becomes routes the world previews; red lines are judged before the month ends', async () => {
+    // A decision waits this month; the player chooses a course first.
+    await page.getByRole('button', { name: 'Wählen: Einen gemeinsamen Fahrplan vereinbaren' }).click();
+    // In this world the Union would reject a wealth tax even if its line were soft: a judgement could not change the
+    // decision, so the game will not ask the model for one (owner: "wann es Sinn ergibt").
+    const now = (await savedGame(page)).world!;
+    const crossings = draftCrossings(now, draftProposal(now, 'SPD', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: gmRate }], 'Entwurf')!);
+    expect(crossings.find(crossing => crossing.actor === 'CDU')).toMatchObject({ softVote: 'no', matters: false });
+    const before = gmRequests.length;
+    const gm = page.getByRole('region', { name: 'Game Master' });
+    await gm.getByLabel('Ich möchte …').fill('die Vermögensteuer wieder einführen');
+    await gm.getByRole('button', { name: 'Übersetzen' }).click();
+    const reading = gm.getByRole('article', { name: 'Lesart des Game Masters' });
+    await expect(reading).toContainText('Sie wollen große Vermögen wieder besteuern.');
+    await expect(reading).toContainText('Was diese Welt noch nicht kennt');
+    const route = reading.getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Vermögensteuer/ });
+    await expect(route).toContainText('Zustimmungsgesetz');
+    await expect(route).toContainText(/CDU\/CSU: rote Linie „Keine Wiedereinführung der Vermögensteuer“/);
+    await expect(route).toContainText('Eine Einschätzung des Game Masters würde hier nach heutigem Stand nichts entscheiden.');
+    await expect(route.getByRole('button', { name: 'Game Master einschätzen lassen' })).toHaveCount(0);
+    await route.getByRole('button', { name: 'Einbringen' }).click();
+    await expect(route).toContainText('Eingebracht');
+    const asked = await savedGame(page);
+    const intent = asked.world!.log.find(entry => entry.kind === 'intent');
+    expect(intent).toMatchObject({ text: 'Ich möchte die Vermögensteuer wieder einführen', model: 'stub', hash: '0000aaaa' });
+    expect(asked.world!.proposals!.at(-1)).toMatchObject({ title: 'Gesetz zur Änderung: Vermögensteuer', intent: { id: intent!.id, text: 'Ich möchte die Vermögensteuer wieder einführen' } });
+    // The month ends without a judgement; the Union's line decides, and the report says what the player can still do.
+    await page.getByRole('banner').getByRole('button', { name: 'Monat beenden' }).click();
+    const report = page.getByRole('dialog', { name: /^Monatsbilanz / });
+    await expect(report.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gescheitert im Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer');
+    await expect(report.getByRole('region', { name: 'Gesetzgebung' })).toContainText('den Game Master nach einem Weg fragen');
+    await report.getByRole('button', { name: /^Weiter in den / }).click();
+    expect(gmRequests.slice(before).map(entry => entry.task)).toEqual(['interpret']);
+    const decided = await savedGame(page);
+    expect(decided.world!.log.some(entry => entry.kind === 'judgement')).toBe(false);
+    expect(decided.world!.proposals!.find(proposal => proposal.intent)).toMatchObject({ status: 'failed' });
+    // The idea and what the world could not represent stay in the history.
+    await expect(gm.getByText(/Frühere Ideen \(1\) · 1 Lücke der Welt vermerkt/)).toBeVisible();
+  });
+
   await test.step('Reset and verify the old government stays cleared after reload', async () => {
     await page.getByRole('button', { name: 'Spiel zurücksetzen', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
@@ -328,7 +392,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(reset.events).toEqual([]);
   });
 
-  // Only the stubbed goal translation, which the player asked for, went to the API.
+  // Only the stubbed goal translation and Game Master, which the player used, went to the API.
   expect(unexpectedApiCalls).toEqual([]);
   expect(browserErrors).toEqual([]);
 });
@@ -365,6 +429,13 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.route('**/api/**', route => { requests.push(route.request().url()); return route.abort(); });
+  // Without a model the game asks once whether one is configured, and never calls one (no paid request).
+  const modelCalls: string[] = [];
+  await page.route('**/api/game-master', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { available: false } });
+    modelCalls.push(route.request().postData() ?? '');
+    return route.fulfill({ status: 200, json: { ok: false, error: 'no_model' } });
+  });
   await prepareNegotiations(page);
   await page.getByRole('button', { name: 'Verhandlungen starten' }).click();
   await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
@@ -481,4 +552,5 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect((await savedGame(page)).campaign.result).toBeNull();
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);
+  expect(modelCalls).toEqual([]);
 });

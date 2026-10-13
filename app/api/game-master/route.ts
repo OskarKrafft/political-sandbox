@@ -52,3 +52,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'model_failed' }, { status: 502 });
   }
 }
+
+/** Whether a model is configured: the game asks once per session instead of probing with a paid call. */
+export async function GET() {
+  return NextResponse.json({ available: !!process.env.OPENAI_API_KEY });
+}

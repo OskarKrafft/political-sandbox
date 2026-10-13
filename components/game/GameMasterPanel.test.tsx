@@ -15,14 +15,17 @@ const handlers = (): GameMasterHandlers => ({
 });
 
 const respond = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+/** A fetch for the GM route: the availability check, then the answers. */
+const gmFetch = (available: boolean, answer: (body: { task: string; text?: string }) => Promise<Response>) =>
+  vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available }) : answer(JSON.parse(String(init?.body)))));
+const posts = (mock: ReturnType<typeof gmFetch>) => mock.mock.calls.filter(call => call[1]?.method === 'POST').map(call => JSON.parse(String(call[1]?.body)));
 
 describe('the Game Master panel', () => {
   beforeEach(() => resetGameMasterAvailability());
   afterEach(() => vi.unstubAllGlobals());
 
   it('turns "Ich möchte …" into routes the world previews, and introduces the chosen one with the player\'s words', async () => {
-    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body));
+    const fetchMock = gmFetch(true, body => {
       if (body.task === 'interpret') {
         return respond(200, {
           ok: true,
@@ -48,6 +51,7 @@ describe('the Game Master panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
     const reading = await screen.findByRole('article', { name: 'Lesart des Game Masters' });
     expect(fetchMock.mock.calls[0][0]).toBe('/api/game-master');
+    expect(posts(fetchMock)[0]).toMatchObject({ task: 'interpret', text: 'Ich möchte die Vermögensteuer wieder einführen' });
     expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte die Vermögensteuer wieder einführen', expect.objectContaining({ summary: 'Sie wollen die Vermögensteuer zurück.' }), expect.objectContaining({ model: 'gpt-5-mini' }));
     expect(reading).toHaveTextContent('Sie wollen die Vermögensteuer zurück.');
     expect(reading).toHaveTextContent('Rechtsgrundlagen laut Game Master: Art. 106 Abs. 2 GG');
@@ -63,7 +67,7 @@ describe('the Game Master panel', () => {
     // The GM judges the line for this draft; the preview follows the model with the judgement.
     fireEvent.click(within(bill).getByRole('button', { name: 'Game Master einschätzen lassen' }));
     expect(await within(bill).findByText(/Game Master: ×0,25 – Als befristete Solidarabgabe/)).toBeInTheDocument();
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toMatchObject({ task: 'judge', crossings: [{ actor: 'CDU' }] });
+    expect(posts(fetchMock)[1]).toMatchObject({ task: 'judge', crossings: [{ actor: 'CDU' }] });
 
     fireEvent.click(within(bill).getByRole('button', { name: 'Einbringen' }));
     expect(calls.onIntroduce).toHaveBeenCalledWith(
@@ -81,7 +85,8 @@ describe('the Game Master panel', () => {
   });
 
   it('falls back to the keyword search when no model is configured, and says so', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => respond(503, { error: 'no_model' })));
+    const fetchMock = gmFetch(false, () => respond(503, { error: 'no_model' }));
+    vi.stubGlobal('fetch', fetchMock);
     const calls = handlers();
     renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...calls} />);
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'den Mindestlohn auf 15 Euro anheben' } });
@@ -91,10 +96,12 @@ describe('the Game Master panel', () => {
     expect(within(reading).getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Gesetzlicher Mindestlohn/ })).toHaveTextContent(/Mindestlohn: .*12,82 → 15 €\/h/);
     expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte den Mindestlohn auf 15 Euro anheben', expect.anything(), expect.objectContaining({ model: 'local' }));
     await waitFor(() => expect(screen.getByText(/Ohne KI-Modell: Der Game Master sucht nach Stichworten/)).toBeInTheDocument());
+    // No model call was made: the session asked once whether a model is configured.
+    expect(posts(fetchMock)).toEqual([]);
   });
 
   it('asks back when the intent is ambiguous, and sends the answer with the intent', async () => {
-    const fetchMock = vi.fn(() => respond(200, {
+    const fetchMock = gmFetch(true, () => respond(200, {
       ok: true,
       reading: { summary: 'Mehr Geld für Familien.', level: '', anchors: [], question: { text: 'Über Steuern oder über Leistungen?', options: ['Über Steuern', 'Über Leistungen'] }, moves: [], gaps: [], note: '' },
       provenance: { model: 'gpt-5-mini', hash: '1' },
@@ -105,7 +112,7 @@ describe('the Game Master panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
     const question = await screen.findByRole('group', { name: 'Rückfrage des Game Masters' });
     fireEvent.click(within(question).getByRole('button', { name: 'Über Leistungen' }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(String((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body)).text).toBe('Ich möchte Familien entlasten – Über Steuern oder über Leistungen? Über Leistungen');
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(2));
+    expect(posts(fetchMock)[1].text).toBe('Ich möchte Familien entlasten – Über Steuern oder über Leistungen? Über Leistungen');
   });
 });

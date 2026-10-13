@@ -48,7 +48,7 @@ import { teamBlockReason } from '@/lib/game-engine/GameLoop';
 import type { AssignmentTask } from '@/lib/types/world';
 import { GameMasterPanel } from '@/components/game/GameMasterPanel';
 import { dueJudgements } from '@/lib/game-engine/game-master';
-import { gameMasterAvailable, judgeLines } from '@/lib/game-master-client';
+import { gameMasterAvailable, judgeDueBills } from '@/lib/game-master-client';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
@@ -82,8 +82,7 @@ export const GameDashboard = () => {
     if (due.length && world) {
       setJudging(true);
       try {
-        const results = await Promise.all(due.map(entry => judgeLines(world, entry.proposal, entry.crossings, entry.stages)));
-        results.forEach((result, index) => { if (result) recordJudgements(due[index].proposal.id, result.lines, result.ruleFirmness, result.provenance); });
+        await judgeDueBills(world, recordJudgements, due);
       } finally {
         setJudging(false);
       }
@@ -93,7 +92,9 @@ export const GameDashboard = () => {
   };
 
   // Convert game state to UI model
-  const currentDate = new Date(state.round.year, state.round.month - 1); // JS months are 0-indexed
+  // The middle of the game's month in UTC: the month is the same in every time zone of server and browser
+  // (the first of the month at local midnight read as March 31 in a UTC formatter).
+  const currentDate = new Date(Date.UTC(state.round.year, state.round.month - 1, 15, 12));
 
   // Build latest polls from engine state
   const comparisonSnapshot = state.pollHistory.length > 1

@@ -12,7 +12,7 @@
 import type { GameState } from './types/game-state';
 import type { GmProvenance, GmReading, ProcedureStage, Proposal, World } from './types/world';
 import type { JudgedLine } from './game-engine/world/gm-records';
-import { gmVocabulary, judgeRequest, localReading, ruleFirmnessOf, type CrossingInfo } from './game-engine/game-master';
+import { dueJudgements, gmVocabulary, judgeRequest, localReading, ruleFirmnessOf, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
 import { requestHash } from './modules/game-master';
 
 export type GmSource = 'model' | 'local';
@@ -27,9 +27,31 @@ export interface GmAnswer {
 
 /** Set when the server reports that no model is configured: the session stops asking. */
 let noModel = false;
+let checked: Promise<boolean> | null = null;
+/** What the session knows now: true until the server has said that no model is configured. */
 export const gameMasterAvailable = (): boolean => !noModel;
 /** For tests: forget what the session learned about the model. */
-export const resetGameMasterAvailability = (): void => { noModel = false; };
+export const resetGameMasterAvailability = (): void => { noModel = false; checked = null; };
+
+/**
+ * Asks the server once per session whether a model is configured (a free
+ * request, no model call). A failed check is not remembered: the next call
+ * asks again.
+ */
+export function checkGameMaster(fetcher: typeof fetch = fetch): Promise<boolean> {
+  if (noModel) return Promise.resolve(false);
+  if (!checked) {
+    checked = fetcher('/api/game-master', { method: 'GET' })
+      .then(response => (response.ok ? response.json() : null))
+      .then((data: { available?: boolean } | null) => {
+        if (data && data.available === false) noModel = true;
+        if (!data) checked = null;
+        return !!data?.available;
+      })
+      .catch(() => { checked = null; return false; });
+  }
+  return checked;
+}
 
 const TIMEOUT_MS = 60_000;
 
@@ -56,7 +78,7 @@ function local(state: GameState, text: string, fallback: string): GmAnswer {
 
 /** Asks the GM to read an intent; falls back to the keyword search. */
 export async function askGameMaster(state: GameState, text: string, fetcher: typeof fetch = fetch): Promise<GmAnswer> {
-  if (noModel) return local(state, text, 'kein KI-Modell eingerichtet');
+  if (!(await checkGameMaster(fetcher))) return local(state, text, noModel ? 'kein KI-Modell eingerichtet' : 'die KI war nicht erreichbar');
   const { status, data } = await post({ task: 'interpret', text, vocabulary: gmVocabulary(state) }, fetcher);
   if (status === 200 && data?.ok && data.reading && data.provenance) {
     return { reading: data.reading as GmReading, provenance: data.provenance as GmProvenance, source: 'model' };
@@ -69,9 +91,33 @@ export interface Judged { lines: JudgedLine[]; ruleFirmness: Record<string, numb
 
 /** Asks the GM to judge the red lines a bill crosses; null keeps the rule-based firmness. */
 export async function judgeLines(world: World, proposal: Proposal, crossings: CrossingInfo[], stages: ProcedureStage[], fetcher: typeof fetch = fetch): Promise<Judged | null> {
-  if (noModel || !crossings.length) return null;
+  if (!crossings.length || !(await checkGameMaster(fetcher))) return null;
   const { status, data } = await post(judgeRequest(world, proposal, crossings, stages), fetcher);
   if (status !== 200 || !data?.ok || !Array.isArray(data.judgements) || !data.provenance) return null;
   const lines = data.judgements as JudgedLine[];
   return lines.length ? { lines, ruleFirmness: ruleFirmnessOf(crossings), provenance: data.provenance as GmProvenance } : null;
+}
+
+/**
+ * Before the month ends (owner: "wann es Sinn ergibt"): asks the GM about the
+ * red lines of every bill decided in the coming step where a judgement could
+ * change the decision or the partner's resentment, and records the answers
+ * through `record` (a logged input). Returns how many bills were judged;
+ * without a model nothing is asked and the rule values hold.
+ */
+export async function judgeDueBills(
+  world: World,
+  record: (proposalId: string, lines: JudgedLine[], ruleFirmness: Record<string, number>, provenance: GmProvenance) => void,
+  due: DueJudgement[] = dueJudgements(world),
+  fetcher: typeof fetch = fetch,
+): Promise<number> {
+  if (!due.length || !(await checkGameMaster(fetcher))) return 0;
+  const results = await Promise.all(due.map(entry => judgeLines(world, entry.proposal, entry.crossings, entry.stages, fetcher)));
+  let judged = 0;
+  results.forEach((result, index) => {
+    if (!result) return;
+    record(due[index].proposal.id, result.lines, result.ruleFirmness, result.provenance);
+    judged++;
+  });
+  return judged;
 }

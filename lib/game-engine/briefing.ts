@@ -80,6 +80,8 @@ function lawLines(world: World, round: number): ReportLine[] {
     const procedure = world.procedures?.[proposal.procedure];
     const court = procedure?.stages.some(stage => stage.kind === 'court');
     const last = decided.at(-1)!;
+    // The Game Master's judgements that entered these decisions (made before the month ended).
+    const judged = [...new Map((proposal.judgements ?? []).filter(entry => entry.round === round - 1).map(entry => [`${entry.actor}:${entry.line}`, entry])).values()];
     if (court) {
       lines.push({ tone: last.passed ? 'negative' : 'positive', text: `Karlsruhe: ${proposal.title}`, detail: last.note });
     } else if (proposal.status === 'failed') {
@@ -98,6 +100,9 @@ function lawLines(world: World, round: number): ReportLine[] {
         detail: next ? `Als Nächstes ${atStage(next)}${months ? `, Entscheidung frühestens im ${monthLabel(world, world.meta.round + months)}` : ''}.` : undefined,
       });
     }
+    for (const entry of judged) {
+      lines.push({ tone: 'neutral', text: `Game Master zu ${world.actors[entry.actor]?.displayName ?? entry.actor}: „${entry.line}“`, detail: `Festigkeit ×${entry.factor.toLocaleString('de-DE')} – ${asSentence(entry.reason)}` });
+    }
   }
   return lines;
 }
@@ -110,7 +115,7 @@ function lawLines(world: World, round: number): ReportLine[] {
 export function nextMoves(stage: string, note: string): string {
   if (stage === 'coalition') {
     return /Rote Linie/.test(note)
-      ? 'Die Union hält hier eine rote Linie. Möglich: in der Werkstatt einen kleineren Schritt prüfen, auf eine Lage warten, in der die Linie weicher wird (Krise, Haushaltslücke), oder das Ziel anders erreichen.'
+      ? 'Die Union hält hier eine rote Linie. Möglich: in der Werkstatt einen kleineren Schritt prüfen, den Game Master nach einem Weg fragen, bei dem die Union ihr Gesicht wahren kann, auf eine Lage warten, in der die Linie weicher wird (Krise, Haushaltslücke), oder das Ziel anders erreichen.'
       : 'Möglich: beim nächsten Versuch vorher ein Gespräch mit der Union führen (Auftrag an Ihr Team) und ihren Preis erfahren, in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen oder es nach der Abkühlzeit erneut versuchen.';
   }
   if (stage === 'bundestag') return 'Im Bundestag fehlen Stimmen. Möglich: einen Schritt wählen, den die Koalition allein trägt, oder Teile der Opposition im Gespräch gewinnen.';

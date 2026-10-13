@@ -13,6 +13,7 @@ import { changeImpact, coalitionStance, decideStage, draftProposal } from './wor
 import { directGetter } from './world/fiscal';
 import { gmGaps, intents, nextIntentId } from './world/gm-records';
 import { rebuildWorld } from './world/counterfactual';
+import { monthReport } from './briefing';
 import { setModelValue } from './world/settings';
 
 const loop = new GameLoop();
@@ -149,6 +150,15 @@ describe('the Game Master as judge of red lines', () => {
     expect(dueJudgements(crisis(recorded.world!))[0]?.crossings[0]).toMatchObject({ stale: true, judged: expect.objectContaining({ factor: 0.6 }) });
     // The decision uses the judgement.
     expect(decideStage(recorded.world!, bill).votes!.byActor.CDU.reason).toContain('Einschätzung des Game Masters ×0,6');
+  });
+
+  it('reports the judgements that entered the month\'s decisions in the month report', () => {
+    const state = governmentState(4, 4);
+    const introduced = loop.introduceBill(state, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] });
+    const [due] = dueJudgements(introduced.world!);
+    const judgedState = loop.recordJudgements(introduced, due.proposal.id, [{ actor: 'CDU', line: WEALTH, factor: 0.25, reason: 'Als befristete Solidarabgabe trägt die Union es mit' }], ruleFirmnessOf(due.crossings), PROVENANCE);
+    const report = monthReport(loop.advanceRound(judgedState))!;
+    expect(report.laws).toContainEqual({ tone: 'neutral', text: `Game Master zu CDU/CSU: „${WEALTH}“`, detail: 'Festigkeit ×0,25 – Als befristete Solidarabgabe trägt die Union es mit.' });
   });
 
   it('builds the judge\'s request from the bill, the situation and each crossing', () => {

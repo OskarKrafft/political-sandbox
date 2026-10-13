@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { POST } from '@/app/api/game-master/route';
+import { GET, POST } from '@/app/api/game-master/route';
 
 const mockCreate = vi.fn();
 
@@ -38,6 +38,13 @@ describe('POST /api/game-master', () => {
     const response = await POST(request({ task: 'interpret', text: 'Vermögensteuer', vocabulary: VOCABULARY }));
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: 'no_model' });
+  });
+
+  it('tells the game whether a model is configured, without calling one', async () => {
+    expect(await (await GET()).json()).toEqual({ available: true });
+    delete process.env.OPENAI_API_KEY;
+    expect(await (await GET()).json()).toEqual({ available: false });
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it('rejects malformed requests', async () => {

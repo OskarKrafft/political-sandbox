@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
-import { askGameMaster, gameMasterAvailable, judgeLines, type GmAnswer, type Judged } from '@/lib/game-master-client';
+import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeLines, type GmAnswer, type Judged } from '@/lib/game-master-client';
 import { draftCrossings, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
 import { draftChanges, monthLabel, previewBill, type BillDraft } from '@/lib/game-engine/bills';
 import { findCard } from '@/lib/game-engine/action-availability';
@@ -52,7 +52,10 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
   const [busy, setBusy] = useState(false);
   const [current, setCurrent] = useState<{ text: string; answer: GmAnswer; intentId: string | null; round: number } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [available, setAvailable] = useState(gameMasterAvailable());
   const world = state.world;
+  // Whether a model answers is known once per session (no model call).
+  useEffect(() => { let live = true; void checkGameMaster().then(result => { if (live) setAvailable(result); }); return () => { live = false; }; }, []);
 
   // A reading belongs to its month: the moves it offered may no longer fit the next one.
   useEffect(() => {
@@ -105,7 +108,7 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
           </Button>
         </div>
         <p id="gm-hint" className="text-xs text-muted-foreground">
-          {gameMasterAvailable() ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: Der Game Master sucht nach Stichworten in Regeln, Aktionen und Personen.'}
+          {available ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: Der Game Master sucht nach Stichworten in Regeln, Aktionen und Personen.'}
         </p>
         {!text && !current && (
           <div className="flex flex-wrap gap-1.5" aria-label="Beispiele">
