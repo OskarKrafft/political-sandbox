@@ -52,6 +52,23 @@ Cross-cutting: **detail levels** (simple, advanced, expert) change what is shown
 
 What we deliberately do not copy: points, currencies or bonuses that the world does not compute (vision: reward reflects the world). Whether the loop is engaging is a question for observed play (G27), not for this list.
 
+### The Game Master (October 2026)
+
+Built for M3's first slice: the player says what they want, in their own words, at the top of "Ihr Zug" — the most direct path from an idea to a move (vision pillar 1, and for newcomers the shortest way past a menu of dozens of rules). The panel follows the loop rather than adding a chat:
+
+| Step | Pattern |
+|---|---|
+| Say it | A labelled textarea "Ich möchte …" with three example chips (they fill the field; nothing is sent until the player chooses "Übersetzen"); Ctrl/⌘ + Enter sends. The hint says whether a model answers or only the keyword search. |
+| Understand | **"So verstehe ich Sie"** (focus moves there when the answer arrives; a live region announces it): the GM's reading in one or two sentences; for advanced players the legal level and the anchors the GM names, marked as its statement ("Das Verfahren selbst bestimmt die Welt"). An ambiguous intent gets one **question with answers as buttons**. |
+| Choose | **Moves as cards**, the same grammar as the advisers' suggestions: kind and route ("Gesetzentwurf · Kompromiss"), title, the GM's reason, then what the **world** computes — the changes, the procedure's verdict today, who loses most, capacity and timetable; for a talk the decider's answer before and after; for a reshuffle its consequences. A move that cannot be taken now says why (the same block reasons as everywhere). "Annäherung" marks a route that only approximates the idea. |
+| Red lines | A quiet box under a bill: the line that can decide first, with its firmness by the rules; the rest in one line. Where a judgement could change a decision, "Game Master einschätzen lassen" — the answer shows the factor and the GM's reason, and the preview recomputes. Where it could not, the box says so: no button, no call. |
+| Act | "Einbringen" / "Spielen" / "Beauftragen" / "Umbesetzen …" (two steps) — the move is confirmed in place ("Eingebracht – das Dossier Gesetzgebung verfolgt den Entwurf"); "In der Werkstatt anpassen" opens the workshop with the route. |
+| Remember | "Was diese Welt noch nicht kennt" (a dashed box: gaps are kept for the world's growth); the footer names the model or "Ohne KI … Stichwortsuche" and that the reading is in the log; "Frühere Ideen" lists earlier readings with their gaps. |
+
+At month end the header button reads "Game Master wägt ab …" while due judgements are asked; the month report lists them under Gesetzgebung ("Game Master zu CDU/CSU: …"), and after a blocked bill "Was jetzt?" suggests asking the GM for a face-saving route.
+
+Category references (October 2026, patterns, not looks): *command palettes* (Raycast, VS Code) — intent in words, then concrete actions to choose from, never an action taken silently; *Into the Breach* — the consequence of a move is shown before it is taken; *Crusader Kings III* — a clear "why" next to every opinion, here the GM's reason next to its factor; *Suzerain* — politics in plain language, answers as choices. What we do not copy: a chat that narrates outcomes. The GM proposes; the world decides.
+
 ### The team (October 2026)
 
 Built for the owner's request of October 13: personnel "like a Football Manager game, but for politics", with "your people are your budget" between the cards. The pattern follows the loop above rather than adding a separate game.
@@ -436,6 +453,9 @@ Using Tailwind defaults:
 - **Added**: Custom fonts (Sora, DM Sans, JetBrains Mono)
 - **Updated**: Tailwind v4 with `@theme` directive
 - **Status**: Active design system
+
+### v0.5: The Game Master (Oct 13, 2026)
+- **Added**: the Game Master panel in "Ihr Zug" (intent, reading, clarifying question, moves with the world's previews, red lines with judgements, gaps, earlier ideas); "Game Master wägt ab …" at month end; two glossary terms (Game Master, Annäherung)
 
 ### v0.4: Lagezentrum, the team and "Mehrheiten" (Oct 13, 2026)
 - **Added**: the Lagezentrum loop (briefing, the player's move, month report, dossiers), detail levels, terms in context

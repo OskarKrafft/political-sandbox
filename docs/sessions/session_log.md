@@ -1,33 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–28 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe) are in the history of this file.
-
----
-
-## Session 29: Milestone 2, Fifth Slice — The Bill Workshop (Oct 11, 2026)
-**Status**: COMPLETED (slice E of M2)
-**Agent**: Claude
-**Goal**: Deliver the defining capability of maturity level 2: players set real instruments themselves, and the world computes the consequences before and after.
-
-### Work Log
-
-*   Owner confirmed slice D (kinds, `money` issue, parameters) and asked to push the feature branches; no GitHub credentials here or in the Mac sandbox, so the owner pushes (command given).
-*   Engine: `lib/game-engine/bills.ts` (draftable rules, drafts, titles, block reasons, preview bundle), `GameLoop.introduceBill`, store action `introduceBill`; `campaignStances` shared by the lobbying mechanic and previews; `asSentence`.
-*   Coalition realism exposed by free instruments: agreement coverage limited to moderate bills (`MODEL.legislation.agreementBand`), fiscal red line `taxIncreaseLimitPct` (CDU/CSU, AfD 0.2 % of GDP; FDP 0.05 %), `RevenueEffect.enforcement` for tax enforcement.
-*   UI: `BillWorkshop` dialog (rule picker grouped by issue, sliders, own title, live preview: procedure, risk, budget, winners and losers, campaigns, forecast) and a "Gesetzeswerkstatt" section on the dashboard.
-*   Docs: data model (3, 4, 8), architecture, roadmap, gap register (G12 narrowed, G24 new), testing strategy, README, playtest guide, changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 203 tests.
-*   Production build and Playwright 3/3 (the quick path drafts and introduces a rail investment bill).
-*   Bot campaigns (seeds 3, 8): cooperative ≈ 20.5 % SPD, stability 50–55; passive ≈ 15 %; confrontation collapses in month 17; all budgets pass.
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-bill-workshop` (based on `feature/m2-money-europe`).
-*   **Owner decisions needed**: agreement bands, tax limits, the workshop's exclusions and cost (changelog).
-*   **Next Step**: Länder budgets; EU legislation beyond treaty change; calibration; then the Game Master (M3) translating free text into workshop drafts. An observed playtest of the workshop is now the most valuable feedback.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–29 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop) are in the history of this file.
 
 ---
 
@@ -157,3 +130,32 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m2-people` (based on `feature/m2-player-experience`), pushed to origin; not merged.
 *   **Owner decisions** (end of session): Game Master next; the team's effect size and the skill estimates are fine; persons as actors "bald nachziehen" (soon, not a lasting stepping stone). Still open: formal confirmation of the new kinds; the plan for the first GM slice (to be presented before building, per AGENTS.md).
 *   **Next Step**: M3's first slice — free text "Ich möchte …" into workshop drafts (validated, previewed, logged, replayed without a model call) and the GM judging red-line firmness within bounds. Observed playtests of the loop, the team and the landing page (G27; route in the playtest guide).
+
+---
+
+## Session 35: Milestone 3, First Slice — The Game Master (Oct 13, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Build the agreed first GM slice: free text into moves the world previews, and the GM as judge of red-line firmness.
+
+### Work Log
+
+*   **Recovery:** the conversation's context was compacted at 23:16 and the summary restarted from slice G; the cloud workspace was reset. Everything up to `c9a8048` (17:28, pushed) was intact; work after it had not been pushed and was lost. The GitHub app now has access: cloned directly, branch `feature/m3-game-master` pushed after every step.
+*   Owner decisions re-asked (changelog): "Alles, was ein Zug sein kann"; judgements "wann es Sinn ergibt"; bounds ×0.25–×2; keyword search without a model.
+*   Contract `lib/modules/game-master.ts` (vocabulary, interpret and judge schemas, prompts, validation, request hash); route `app/api/game-master/route.ts` (GET availability, POST interpret/judge); types `lib/types/world/game-master.ts`, log entries `intent` and `judgement`, `Proposal.intent`/`judgements`, `propose.intent`; `world/gm-records.ts`; judgements in `redLineFirmness`, `lineCrossings`, the stances, `decideStage`, previews and the coalition's resentment; model values `gm.*`.
+*   Engine `lib/game-engine/game-master.ts`: vocabulary, `resolveMove`, `localReading`, `stageCrossings`, `judgementMatters`, `dueJudgements`, `draftCrossings`, `judgeRequest`. Client `lib/game-master-client.ts` (availability once per session, fallbacks, `judgeDueBills`). UI `GameMasterPanel` in "Ihr Zug", month end judges due bills, LegislationPanel shows the idea and judgements, month report lists them, glossary terms, press release takes the GM's draft.
+*   Fix: the header's month in a UTC server time zone (it showed the previous month).
+*   Docs: changelog, data model (3, 4, 5, 6, 8), architecture, roadmap (Level 3 begun, M3 next), gap register (G11 narrowed, G27 note, new G30, GM engineering debt), testing strategy, design system (GM pattern, v0.5), README, playtest guide (GM route), AGENTS.md map.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 275 tests (45 files).
+*   Production build and Playwright 3/3 in the sandbox (mocked fonts): the alpha path asks the stubbed GM for a wealth tax, introduces its route, sees that no judgement is requested where none could change the Union's no, and keeps the gap; the complete campaign makes no model call.
+*   Screenshots at 1440 px and 390 px of the panel with four moves and a gap; no horizontal scrolling.
+*   No live model evaluation (no key in this environment).
+
+### Context Handoff
+
+*   **Branch**: `feature/m3-game-master` (based on `feature/m2-people`), pushed; not merged.
+*   **Owner decisions needed** (changelog): the new kinds (`intent`, `judgement`, the GM's moves), the "matters" rule and its 25 % threshold, the keyword search's guesses; older open items unchanged.
+*   **Next Step**: an observed playtest of the GM with and without a key (route in the playtest guide) and a first live evaluation of the litmus intents; then persons as actors (G29) and procedural routes for the pathfinder.

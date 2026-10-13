@@ -1,6 +1,20 @@
 # Begleiteter Private-Alpha-Playtest
 
-**Dauer:** 20–30 Minuten · **Stand:** 13. Oktober 2026 (abends: Team und Startseite)
+**Dauer:** 20–30 Minuten · **Stand:** 13. Oktober 2026 (nachts: der Game Master)
+
+## Focused owner playtest of the Game Master (October 13, night)
+
+Build: `feature/m3-game-master`. Two runs if possible: one **with** `OPENAI_API_KEY` in `.env.local` (the GM's readings and judgements come from the model; each call takes a few seconds and costs a little) and one **without** (the keyword search). Fresh browser profile, `/de?seed=42`. The question of this round: can a player get from an idea in their own words to a move they understand — and do they trust what the GM proposes?
+
+1. After forming the government, before touching the menu, ask the player what they would like to do first politically. Have them type exactly that after **Ich möchte …** (not a prepared example). Record the wording.
+2. Read **So verstehe ich Sie**. Ask: did the GM understand you? If it asks back, let them answer.
+3. Look at the routes. For a bill: can they say which route they prefer and why — and why it would pass or fail today? If a red line is listed, have them press **Game Master einschätzen lassen** (if offered) and read the reason. Do they understand that the GM only estimates how firm the line is and the world still decides? If it says a judgement "würde hier nichts entscheiden", is that clear?
+4. Take one route (**Einbringen**), or adjust it in the workshop first. Then try an intent that is not a bill: "… Pistorius in eine Talkshow schicken", "… die Basis beruhigen", "… die Union bei der Rente gewinnen".
+5. Try an idea the world does not know (a citizens' chamber chosen by lot, a sovereign wealth fund). Read **Was diese Welt noch nicht kennt**. Is the approximation acceptable, or does it feel like a refusal?
+6. End the month (the button may say **Game Master wägt ab …** for a moment) and read the Monatsbilanz: is a judgement listed under Gesetzgebung? After a blocked bill, would they ask the GM for another route?
+7. Record: one intent the GM read well, one it misread, one move they wanted that it could not offer, and whether they would rather type or pick from the menu next time.
+
+Without a key, note how far the keyword search gets with the player's own words (it knows no synonyms: "Reichensteuer" finds nothing).
 
 ## Focused owner playtest of the team and the landing page (October 13, evening)
 
@@ -114,6 +128,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Das Team: Reale Personen erscheinen mit dem Amt, das sie Anfang 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und es gibt keine erfundenen Skandale. Talente aus der zweiten Reihe sind fiktiv. Personen handeln noch nicht auf eigene Faust (sie stimmen nicht gegen die Fraktion, wechseln nicht die Partei); Gespräche über Entwürfe wirken nur auf diesen Entwurf, und ein Kompromiss kann einen Entwurf nur abschwächen.
 - Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
 - Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
+- Der Game Master übersetzt nur in das, was die Welt schon kennt (Regeln mit ihrem Spielraum, Aktionen, das Team); neue Institutionen oder Steuern vermerkt er als Lücke und nähert sie an. Die Rechtsgrundlagen, die er nennt, sind seine Angabe; das Verfahren bestimmt die Welt. Er schätzt nur rote Linien ein, und nur dort, wo es eine Abstimmung entscheiden kann. Ohne API-Key gibt es nur die Stichwortsuche.
 - Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.
 - Es gibt keinen festen Sieg: Am Ende steht eine Bilanz der eigenen Ziele. Ziele können nur messen, was das Weltmodell kennt (Umfragen, Zustimmung, Problemdruck, Regierungskurs, Gesetze und Programme, Wachstum, Arbeitslosigkeit, Inflation, Schulden, das Nettoeinkommen der Wählergruppen); Armutsquoten und Ungleichheitsmaße fehlen noch.
 - Die Konjunktur ist ein kleines Modell mit geschätzten Kennzahlen; die EZB folgt einer festen Zinsregel, die anderen Mitgliedstaaten urteilen nach geschätzten Positionen von 2025, und Länderhaushalte fehlen. Die Verteilung beruht auf geschätzten Haushaltsprofilen der acht Wählergruppen, nicht auf einer Mikrosimulation; Verbände folgen einer festen Regel. Die Wahl nutzt normierte Umfragen des Weltmodells. Wählersegmente, Positionen und Effekte sind Schätzungen; eine Wirtschaftssimulation fehlt noch. Mit `?seed=<Zahl>` lassen sich Sessions wiederholen.

@@ -1,10 +1,10 @@
 # Architecture — Political Sandbox
 
-**Status:** October 13, 2026 (eighth slice of M2: the team). Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
+**Status:** October 13, 2026 (first slice of M3: the Game Master). Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress, Level 3 begun). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---
 
-## Part A — Current implementation (Level 1, Level 2 in progress)
+## Part A — Current implementation (Level 1, Level 2 in progress, Level 3 begun)
 
 ### A.1 Stack
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict). One language for client, server and engine.
@@ -21,6 +21,8 @@ app/
   [locale]/page.tsx            entry; switches landing → coalition → goals → dashboard → summary
   api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
   api/goals/route.ts           translates a player's goal into conditions over the world's measures
+  api/game-master/route.ts     the Game Master: GET whether a model is configured (no model call); POST `interpret`
+                               ("Ich möchte …" → a reading with moves) or `judge` (red lines → bounded factors)
 components/
   landing/                     MajorityHemicycle (the landing's live chamber: pick a coalition, see 316 reached or missed)
   pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the Lagezentrum: briefing, the
@@ -31,7 +33,9 @@ components/
   game/team/                   PersonCard (monogram, skills as pips, mood, growth), TeamMoves (who still has assignments,
                                this month's results), AssignmentDialog (who, what, preview, the answer and a talk's
                                price), TeamPanel (offices, history, reshuffles with their consequences, the bench)
-  game/                        MonthBriefing (Lagevortrag), AdviserPanel (suggested moves), ActionMenu (every
+  game/                        GameMasterPanel ("Ich möchte …": the reading, routes and moves with the world's
+                               previews, red lines with an optional judgement, gaps, earlier ideas),
+                               MonthBriefing (Lagevortrag), AdviserPanel (suggested moves), ActionMenu (every
                                action by theme with today's procedure; forecast on request), MonthReportDialog
                                (Monatsbilanz), DetailLevel (switch and welcome), GlossaryText (terms explained
                                on hover and focus), ModelSettingsPanel (expert: every model value), event feed,
@@ -43,7 +47,7 @@ components/
   ui/                          shadcn/ui primitives
 lib/
   types/world/                 meta-model: World, issues, variables, actors, institutions, acts, narratives,
-                               procedures and proposals
+                               procedures and proposals, people, the Game Master's records (moves, readings, judgements)
   types/                       game state, campaign, AI contracts, view models
   game-data/scenario-2025/     starting library: issues, parties, segments, wings, outlets,
                                institutions, assumptions, shocks, negotiation (offices, seats, parameters),
@@ -72,6 +76,7 @@ lib/
     model.ts                   shared formulas (salience, stances, utilities, media exposure)
     forecast.ts, explain.ts    adviser forecasts and "why?" explanations (with the assumptions behind each driver)
     counterfactual.ts          rebuild a world from meta.start + logged inputs; replay under another assumption
+    gm-records.ts              the GM's readings and judgements as logged inputs (record, apply on replay, gaps)
     start.ts                   builds the 2025 world from the coalition agreement
   game-engine/negotiation/
     model.ts                   package → expected course → utilities; Nash reference; member vote; reasons
@@ -87,10 +92,15 @@ lib/
     team.ts                    projections of the team: offices with free assignments, bench, warnings, moods,
                                growth, the advisers' suggested talk
     action-availability.ts     why a card cannot be played now; the action menu by theme
+    game-master.ts             the GM's vocabulary of the world, moves checked against the live game, the keyword
+                               search without a model, which red-line judgements are due and the judge's request
     situation-report.ts        "Verhalten nach Lage": every situational value with its disposition and factors
     Campaign.ts                calendar, situation triggers, partner initiatives, endings
   modules/press-interpretation parses the GM reading of a press release into acts
   modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
+  modules/game-master          the GM's contract: vocabulary and answer schemas, prompts, validation, request hash
+  game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
+                               before a month ends); network and time live here, never in the engine
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed); uiPreferences (detail
                                level and welcome, per browser, not part of the save)
 e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
@@ -145,10 +155,11 @@ Calibration solves the constants so that the world reproduces the game's standin
 - Goals: after forming the government the player writes their own goals; the model translates each into conditions over world variables, enacted institution parameters or `term_completed`; the engine validates them and stores them in `World.goals` with the model's raw answer. Without a model, suggestions are offered. The dashboard shows each goal's current state.
 - Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election comes in round 56. Every ending draws a balance per goal (`CampaignResult.goals`); there is no fixed win condition.
 - The team (vision pillar 5; owner: "Football Manager für die Politik", "deine Leute sind dein Budget"): forming the government ends with choosing who runs the SPD's ministries, the parliamentary group and the party headquarters — the real people of early 2025 and fictional talents, each with four skills, potential, ambition and loyalty (game estimates, adjustable). Between the cards each office holder has assignments per month: a talk with someone who decides one of the player's pending bills (it weighs in that decision, and the answer names the price — paying it amends the bill), one TV appearance per month for the party, base work with a wing or the members, ministry work that speeds up implementation. The ministers' expertise scales the government's capacity; reshuffles have consequences in the wings; people grow in office, the passed-over grow restless. The Team tab shows offices, development and history.
+- The Game Master (M3, first slice; vision Section 5): at the top of the player's move the player writes "Ich möchte …". The GM answers with its reading (what it understood, the legal level and anchors it names), asks back when the intent is ambiguous, and proposes moves of every kind the game has: bills as up to three routes, a card (a press release opens with its draft), assignments for the team, reshuffles. Each move is checked by the same rules as a hand-made one and previewed by the world (procedure and today's verdict, budget, winners and losers, capacity; for talks, the decider's answer; for reshuffles, the consequences). What the world cannot represent is shown as a gap and kept. Red lines a draft crosses are listed with their rule-based firmness; where a judgement could change a decision, the GM can be asked in the preview, and before a month ends the game asks it for every bill decided in the coming step (`judgeDueBills`). The GM's factor (×0.25–×2) enters the decision as one factor among the situation's; the vote is computed. Readings and judgements are logged inputs; a replay never asks again. Without a model the keyword search answers and says so, and the rule values hold.
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
 ### A.6 Where Level 1 still falls short
-Persons are not actors yet: they do not vote against the group, defect or pursue their own agenda (G29). Free text beyond the press release and goals, Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+Persons are not actors yet: they do not vote against the group, defect or pursue their own agenda (G29). The Game Master translates free text only into what the world already has (no rule smith yet: G11, G30); Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 
