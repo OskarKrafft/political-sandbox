@@ -11,7 +11,7 @@
 import type { ActorId } from './core';
 import type { WorldChange } from './institutions';
 import type { RedLineJudgement } from './game-master';
-import type { Amendment, Talk } from './people';
+import type { Amendment, Dissent, Talk, Voice } from './people';
 
 export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court'
   /** The other EU member states (intergovernmental conference, ratification). */
@@ -113,6 +113,10 @@ export interface Proposal {
   amendments?: Amendment[];
   /** The Game Master's judgements of red lines it crosses (the latest per actor and line counts). */
   judgements?: RedLineJudgement[];
+  /** Persons who spoke for or against it in public (G29). */
+  voices?: Voice[];
+  /** Members of parliament who break ranks at its next Bundestag vote (G29). */
+  dissent?: Dissent[];
   /** The player's idea in their own words, when the bill came from the Game Master. */
   intent?: { id: string; text: string };
 }

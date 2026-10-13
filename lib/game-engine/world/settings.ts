@@ -99,6 +99,7 @@ export const SETTING_GROUPS = [
   { id: 'member_states', label: 'EU-Mitgliedstaaten' },
   { id: 'people', label: 'Personal' },
   { id: 'persons', label: 'Personen (Fähigkeiten und Haltung)' },
+  { id: 'persons_agency', label: 'Personen als Akteure' },
   { id: 'game_master', label: 'Game Master' },
 ] as const;
 export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
@@ -253,6 +254,33 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'people.criticismThreshold': ['people', 'Öffentliche Kritik: unter dieser Zufriedenheit'],
   'people.criticismLoyalty': ['people', 'Öffentliche Kritik: bei Loyalität unter'],
   'people.criticismCooldown': ['people', 'Öffentliche Kritik: Monate bis zur nächsten'],
+  'persons.statementStake': ['persons_agency', 'Stellungnahme: nötiger Einsatz (Entscheidungseinheiten)'],
+  'persons.voiceWeight': ['persons_agency', 'Stellungnahme: Gewicht in der Entscheidung der eigenen Partei'],
+  'persons.statementsPerMonth': ['persons_agency', 'Stellungnahmen pro Monat (höchstens)'],
+  'persons.statementIntensity': ['persons_agency', 'Stellungnahme: Aufmerksamkeit der Geschichte'],
+  'persons.dissentStake': ['persons_agency', 'Abweichen: nötiger Einsatz gegen die Parteilinie'],
+  'persons.loyaltyCost': ['persons_agency', 'Kosten je Loyalitätspunkt über 10, wenn jemand gegen die Partei handelt'],
+  'persons.disciplineCost': ['persons_agency', 'Zusätzliche Kosten des Abweichens in einer Regierungspartei'],
+  'persons.criticiseMood': ['persons_agency', 'Kritik an der Führung: Flügelstimmung (oder Mitglieder) unter'],
+  'persons.criticismsPerMonth': ['persons_agency', 'Öffentliche Kritik an einer Führung pro Monat (höchstens)'],
+  'persons.voiceCooldown': ['persons_agency', 'Monate zwischen zwei Stellungnahmen derselben Person'],
+  'persons.resignSatisfaction': ['persons_agency', 'Rücktritt unter dieser Zufriedenheit'],
+  'persons.resignStake': ['persons_agency', 'Rücktritt über ein Gesetz mit diesem Verlust an Überzeugung'],
+  'persons.challengeAmbition': ['persons_agency', 'Kampfkandidatur: nötiger Ehrgeiz'],
+  'persons.challengePopularity': ['persons_agency', 'Kampfkandidatur: nötige Beliebtheit'],
+  'persons.challengeMargin': ['persons_agency', 'Kampfkandidatur: Mitgliederzustimmung höchstens so weit über der Schwelle'],
+  'persons.challengerWing': ['persons_agency', 'Kampfkandidatur: Neigung des eigenen Flügels zum Herausforderer'],
+  'persons.challengerPopularity': ['persons_agency', 'Kampfkandidatur: Gewicht der Beliebtheit des Herausforderers'],
+  'persons.pollDrop': ['persons_agency', 'Andere Parteien: Umfrageverlust für Machtkämpfe und Rücktritte (Anteil)'],
+  'persons.defectLoyalty': ['persons_agency', 'Parteiwechsel: Loyalität unter'],
+  'persons.defectSatisfaction': ['persons_agency', 'Parteiwechsel: Zufriedenheit unter'],
+  'persons.defectMargin': ['persons_agency', 'Parteiwechsel: so viel näher an der anderen Partei'],
+  'persons.defectMinPoll': ['persons_agency', 'Parteiwechsel nur zu Parteien mit mindestens diesem Umfragewert (%)'],
+  'persons.splitMood': ['persons_agency', 'Abspaltung: Flügelstimmung, unter der Abgeordnete folgen'],
+  'persons.cooldown': ['persons_agency', 'Monate zwischen zwei Handlungen derselben Person'],
+  'persons.dramaticPerMonth': ['persons_agency', 'Rücktritte, Kampfkandidaturen und Austritte pro Monat (höchstens)'],
+  'persons.talentsByGm': ['persons_agency', 'Überzeugungen von Talenten setzt der Game Master (1 = ja, 0 = die Regeln: Abweichungen vom Flügel)'],
+  'persons.talentSpread': ['persons_agency', 'Spielraum für Überzeugungen von Talenten (Abweichung vom Flügel)'],
   'gm.minFactor': ['game_master', 'Rote Linien: kleinster Faktor des Game Masters auf die Festigkeit'],
   'gm.maxFactor': ['game_master', 'Rote Linien: größter Faktor des Game Masters auf die Festigkeit'],
   'gm.rejudgeShift': ['game_master', 'Neue Einschätzung, wenn sich die Festigkeit nach Regel um diesen Anteil verschoben hat'],
@@ -270,11 +298,11 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['gm.judgeAll', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
+const INTEGER = new Set(['gm.judgeAll', 'persons.criticismsPerMonth', 'persons.voiceCooldown', 'persons.statementsPerMonth', 'persons.cooldown', 'persons.dramaticPerMonth', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.popularityDrift', 'gm.rejudgeShift']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {
@@ -333,7 +361,8 @@ function coefficientRange(path: string, standard: number): { min: number; max: n
   if (path.endsWith('inflationTarget')) return { min: 0, max: 5 };
   if (SHARE.has(path)) return { min: 0, max: 0.99 };
   if (path === 'situation.electionWindow') return { min: 1, max: 36 };
-  if (path === 'gm.judgeAll') return { min: 0, max: 1 };
+  if (path === 'gm.judgeAll' || path === 'persons.talentsByGm') return { min: 0, max: 1 };
+  if (path === 'persons.challengeAmbition' || path === 'persons.defectLoyalty') return { min: 1, max: 21 };
   if (standard > 0) return { min: 0, max: Math.max(1, 4 * standard) };
   if (standard < 0) return { min: 4 * standard, max: 0 };
   return { min: 0, max: 1 };

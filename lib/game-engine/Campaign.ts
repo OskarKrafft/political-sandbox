@@ -49,7 +49,7 @@ export function concludeCampaign(state: GameState): GameState {
   const world = state.world;
   const leadershipThreshold = world?.actors[world.meta.player]?.traits.leadershipThreshold ?? 20;
   const reason = world?.meta.coalitionEndedBy ? 'coalition_collapse'
-    : state.memberApproval <= leadershipThreshold ? 'party_revolt'
+    : state.memberApproval <= leadershipThreshold || world?.meta.leadershipLostTo ? 'party_revolt'
     : state.round.number >= CAMPAIGN_END_ROUND ? 'election' : null;
   if (!reason) return state;
   const voteShares = normalizeVoteShares(state.polls);

@@ -10,10 +10,10 @@
  */
 
 import type { Party, PolicyCluster } from '@/lib/types/enums';
-import type { ActorId, MemoryEntry, Narrative, Person, TalentPool, World } from '@/lib/types/world';
+import type { ActorId, Person, TalentPool, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import { model } from './settings';
-import { actorsOfKind, outletTone } from './model';
+import { actorsOfKind } from './model';
 import { OFFICE_SKILLS, SKILL_LABELS, SKILLS, officeOf, skillLevel } from './people-core';
 
 export * from './people-core';
@@ -23,7 +23,7 @@ export * from './people-core';
 // ------------------------------------------------------------------
 
 /** A deterministic hash for talents that come up (no draw from the world's random stream). */
-function hash(seed: number, round: number, salt: number): number {
+export function seededHash(seed: number, round: number, salt: number): number {
   let h = (seed ^ (round * 2654435761) ^ (salt * 40503)) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
@@ -35,7 +35,7 @@ const FIELDS: PolicyCluster[] = ['wirtschaft_arbeit_finanzen', 'klima_umwelt_inf
 /** A fictional talent who comes up in a January (from the seed and the round). */
 export function newTalent(world: World, pool: TalentPool, wings: ActorId[]): Person {
   const round = world.meta.round;
-  const h = (salt: number) => hash(world.meta.seed, round, salt);
+  const h = (salt: number) => seededHash(world.meta.seed, round, salt);
   const first = pool.first[h(1) % pool.first.length];
   const last = pool.last[h(2) % pool.last.length];
   const skill = (salt: number) => 6 + (h(salt) % 5);
@@ -67,12 +67,12 @@ const MAX_TALENTS = 12;
  * The squad's month (data model 2.10): office holders gain experience and the
  * skills their office trains, towards their potential; people without office
  * grow restless if they are ambitious; popularity drifts back; someone
- * passed over and not loyal criticises the leadership in public (a story and
- * a grievance in their wing); every January a new talent comes up.
+ * passed over may then criticise the leadership in public — their own choice,
+ * see persons.ts (G29); every January a new talent comes up.
  */
 export const personnel: MechanicDefinition = {
   id: 'personnel', label: 'Personal und Karrieren', phase: 95, reads: [], writes: [], assumptions: [],
-  capabilities: ['people', 'narratives', 'memory', 'log'],
+  capabilities: ['people', 'log'],
   run(ctx) {
     const world = ctx.world;
     if (!world.people) return;
@@ -80,7 +80,6 @@ export const personnel: MechanicDefinition = {
     const round = world.meta.round;
     const player = world.meta.player as Party;
     const people = structuredClone(world.people);
-    const narratives: Narrative[] = [];
     for (const person of Object.values(people.persons)) {
       const office = officeOf(people, person.id);
       if (office) {
@@ -96,24 +95,7 @@ export const personnel: MechanicDefinition = {
       }
       person.popularity += p.popularityDrift * (person.basePopularity - person.popularity);
 
-      const cooled = person.lastCriticism === undefined || round - person.lastCriticism >= p.criticismCooldown;
-      if (!office && person.satisfaction < p.criticismThreshold && person.loyalty < p.criticismLoyalty && cooled) {
-        person.lastCriticism = round;
-        person.satisfaction = Math.min(100, person.satisfaction + 8);
-        const title = `${person.name} kritisiert die Parteiführung`;
-        const description = `${person.name} fühlt sich übergangen und geht an die Öffentlichkeit${person.wing ? `; in der ${world.actors[person.wing]?.displayName ?? person.wing} wächst der Unmut` : ''}.`;
-        person.history.push({ round, text: 'Kritik an der Parteiführung in der Öffentlichkeit', tone: 'negative' });
-        const base: Omit<Narrative, 'tones'> = {
-          id: `personnel:${round}:${person.id}`, round, title, issue: null, subject: player, frame: 'conflict', stance: null, channel: 'press',
-          intensity: 0.12 + 0.2 * person.popularity / 100,
-        };
-        narratives.push({ ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)])) });
-        if (person.wing && world.actors[person.wing]) {
-          const entry: MemoryEntry = { id: `personnel:${round}:${person.id}:${person.wing}`, round, from: player, kind: 'unilateral', size: 1, note: title };
-          ctx.remember(person.wing, entry);
-        }
-        ctx.appendLog({ id: `personnel:${round}:${person.id}`, round, kind: 'decision', actor: player, title, description, tone: 'negative' });
-      }
+      // Public criticism of the leadership is now the person's own choice (persons.ts, G29).
     }
     // A new talent each January from the second year on.
     const talents = Object.values(people.persons).filter(person => !person.real).length;
@@ -128,7 +110,6 @@ export const personnel: MechanicDefinition = {
       }
     }
     ctx.setPeople(people);
-    if (narratives.length) ctx.setNarratives([...world.narratives, ...narratives]);
   },
 };
 

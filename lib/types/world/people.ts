@@ -60,6 +60,55 @@ export interface Person {
   /** Round the person last criticised the leadership in public, if ever. */
   lastCriticism?: number;
   history: PersonEvent[];
+  /**
+   * Persons as actors (G29; owner, October 2026): where the person stands on
+   * issues, as offsets from the ideal of their wing (or, without a wing, their
+   * party) on the issue's 0–1 scale. For real people a game estimate from
+   * their public profile ("Flügel + Schätzung"), labelled and adjustable; for
+   * talents who come up during play the Game Master decides (adjustable).
+   */
+  convictions?: Partial<Record<IssueId, number>>;
+  /** A public role outside the player's offices (party chair, group leader, minister-president): record at the start. */
+  role?: string;
+  /** Chairs their party: a challenge for the leadership is directed at them (for the player's party: at the player). */
+  leads?: boolean;
+  /** Holds a seat in the Bundestag (only then can they break ranks in a vote or take a seat with them). */
+  seat?: boolean;
+  /** Members of parliament who follow the person when they break ranks (game estimate). */
+  followers?: number;
+  /** Left a party during play. */
+  left?: { round: number; from: Party };
+  /** Round the person last acted on their own (statements excepted), for pacing. */
+  lastAct?: number;
+  /** Round of the person's last public statement on a bill. */
+  lastVoice?: number;
+}
+
+/**
+ * What a person can do on their own initiative in a month (G29). The engine
+ * offers only actions with a motive; a model or, without one, the rules
+ * choose among them; the world computes the consequences.
+ */
+export type PersonAction =
+  /** Speaks for or against a pending bill: weighs in the decisions of their party (or wing) and makes news. */
+  | { kind: 'statement'; proposal: string; stance: 'for' | 'against' }
+  /** Backs or criticises their party's leadership in public. */
+  | { kind: 'leadership'; stance: 'support' | 'criticise' }
+  /** Breaks ranks with their followers at a bill's next vote in the Bundestag. */
+  | { kind: 'dissent'; proposal: string }
+  /** Gives up their office or role. */
+  | { kind: 'resign' }
+  /** Challenges the party's chair; the wings decide (for the player's party: the player's leadership is at stake). */
+  | { kind: 'challenge' }
+  /** Leaves the party for another; a seat goes with them. */
+  | { kind: 'defect'; party: Party };
+
+export interface PersonChoice {
+  person: PersonId;
+  /** Null: the person does nothing this month. */
+  action: PersonAction | null;
+  /** Why, in the person's voice (German); shown to the player. */
+  reason: string;
 }
 
 export type OfficeKind = 'minister' | 'group_leader' | 'general_secretary';
@@ -104,7 +153,10 @@ export interface Assignment {
 }
 
 export interface PeopleState {
+  /** The player's party. */
   persons: Record<PersonId, Person>;
+  /** Leading figures of the other parties (G29): they act too, but hold none of the player's offices. */
+  figures?: Record<PersonId, Person>;
   offices: Record<string, Office>;
   assignments: Assignment[];
   /** Names from which fictional talents who come up during the game are drawn (from the scenario). */
@@ -118,7 +170,7 @@ export interface TalentPool {
 }
 
 /** A person as a scenario defines them, before the game starts. */
-export type PersonDefinition = Omit<Person, 'satisfaction' | 'monthsInOffice' | 'history' | 'basePopularity' | 'lastCriticism' | 'initialSkills'>;
+export type PersonDefinition = Omit<Person, 'satisfaction' | 'monthsInOffice' | 'history' | 'basePopularity' | 'lastCriticism' | 'initialSkills' | 'left' | 'lastAct' | 'lastVoice'>;
 
 /** A talk about a bill with one of its deciders: weighs in that actor's decision until the bill is decided. */
 export interface Talk {
@@ -138,4 +190,25 @@ export interface Amendment {
   /** Share of the original change that remains. */
   scale: number;
   before: WorldChange[];
+}
+
+/** A person's public stand on a pending bill: it weighs in the decisions of their party (or wing). */
+export interface Voice {
+  person: PersonId;
+  /** Whose decision it moves: the person's party or, at a party conference, their wing. */
+  actor: ActorId;
+  stance: 'for' | 'against';
+  /** Decision units (from the person's standing). */
+  weight: number;
+  round: number;
+}
+
+/** Members of parliament who break ranks with their group at a bill's Bundestag vote. */
+export interface Dissent {
+  person: PersonId;
+  party: Party;
+  seats: number;
+  /** How they vote. */
+  vote: 'yes' | 'no';
+  round: number;
 }

@@ -17,6 +17,7 @@ import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from
 import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
+import { dissentAt, voicePressure } from './persons';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
@@ -431,11 +432,13 @@ export function lobbyPressure(world: World, proposal: Pick<Proposal, 'campaigns'
 }
 
 /** Everything that presses on one decider of a bill: interest groups' campaigns and the player's talks. */
-export function pressure(world: World, proposal: Pick<Proposal, 'campaigns' | 'talks'>, actor: string): Lobby {
+export function pressure(world: World, proposal: Pick<Proposal, 'campaigns' | 'talks' | 'voices'>, actor: string): Lobby {
   const lobby = lobbyPressure(world, proposal, actor);
   const talk = talkPressure(world, proposal, actor);
-  if (!talk.value) return lobby;
-  return { value: lobby.value + talk.value, reason: [lobby.reason, talk.reason].filter(Boolean).join(', ') };
+  // Persons who spoke for or against the bill in public weigh in their own party's (or wing's) judgement (G29).
+  const voices = voicePressure(world, proposal, actor);
+  if (!talk.value && !voices.value) return lobby;
+  return { value: lobby.value + talk.value + voices.value, reason: [lobby.reason, talk.reason, voices.reason].filter(Boolean).join(', ') };
 }
 
 /**
@@ -585,7 +588,7 @@ export function judgeProposal(world: World, proposal: Proposal, actor: string, e
   const added = (lobby: Lobby): Lobby => (extra ? { value: lobby.value + extra, reason: lobby.reason } : lobby);
   const target = world.actors[actor];
   if (!target) return null;
-  if (target.kind === 'wing') return conferenceStance(world, actor, impact, direct(world), added(talkPressure(world, proposal, actor)));
+  if (target.kind === 'wing') return conferenceStance(world, actor, impact, direct(world), added(pressure(world, proposal, actor)));
   if (target.kind !== 'party') return null;
   if (world.meta.governingParties.includes(actor as Party)) {
     if (actor === proposal.author || proposal.agreedBy.includes(actor as Party)) return null;
@@ -675,11 +678,18 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
   if (stage.kind === 'bundestag') {
     const byActor: Record<ActorId, ActorVote> = {};
     let total = 0;
+    // Members who break ranks (G29) vote apart from their group.
+    const rebels = dissentAt(proposal) ?? [];
     for (const party of partyIds(world)) {
       const seats = get(`seats.${party}`);
       if (seats <= 0) continue;
       total += seats;
-      byActor[party] = { ...parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements), weight: seats };
+      const away = Math.min(seats, rebels.filter(entry => entry.party === party).reduce((sum, entry) => sum + entry.seats, 0));
+      byActor[party] = { ...parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements), weight: seats - away };
+      for (const entry of rebels.filter(rebel => rebel.party === party)) {
+        const name = world.people?.persons[entry.person]?.name ?? world.people?.figures?.[entry.person]?.name ?? entry.person;
+        byActor[`dissent:${entry.person}`] = { vote: entry.vote, weight: entry.seats, reason: `weichen von der ${world.actors[party]?.displayName ?? party} ab (um ${name})` };
+      }
     }
     const counts = tally(byActor);
     const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total);
@@ -739,7 +749,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
   const party = (world.actors[proposal.author]?.party ?? proposal.author) as Party;
   const byActor: Record<ActorId, ActorVote> = {};
   for (const wing of wingsOf(world, party)) {
-    byActor[wing.id] = conferenceStance(world, wing.id, impact, get, talkPressure(world, proposal, wing.id));
+    byActor[wing.id] = conferenceStance(world, wing.id, impact, get, pressure(world, proposal, wing.id));
   }
   const counts = tally(byActor);
   const passed = counts.yes > counts.no;

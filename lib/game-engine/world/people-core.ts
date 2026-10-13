@@ -103,7 +103,7 @@ export function recommendedTeam(persons: Pick<Person, 'id' | 'skills' | 'fields'
 }
 
 /** Builds the squad: persons from their definitions, offices from the ministries, holders from the chosen team. */
-export function createPeople(world: Pick<World, 'meta'>, definitions: PersonDefinition[], team?: Record<string, PersonId>, talentPool?: TalentPool): PeopleState | undefined {
+export function createPeople(world: Pick<World, 'meta'>, definitions: PersonDefinition[], team?: Record<string, PersonId>, talentPool?: TalentPool, figures: PersonDefinition[] = []): PeopleState | undefined {
   if (!definitions.length) return undefined;
   const offices = officesFor(world);
   const known = new Set(definitions.map(definition => definition.id));
@@ -124,11 +124,21 @@ export function createPeople(world: Pick<World, 'meta'>, definitions: PersonDefi
       history: office ? [{ round, text: `Amt bei Regierungsbildung: ${officeTitle(office)}`, tone: 'positive' }] : [],
     };
   }
+  // The other parties' leading figures act too (G29) but hold none of the player's offices.
+  const others: Record<PersonId, Person> = {};
+  for (const definition of figures) {
+    if (definition.party === world.meta.player) continue;
+    others[definition.id] = {
+      ...structuredClone(definition), initialSkills: { ...definition.skills }, basePopularity: definition.popularity,
+      satisfaction: 60, monthsInOffice: 0, history: [],
+    };
+  }
   return {
     persons,
     offices: Object.fromEntries(offices.map(office => [office.id, { ...office, holder: holders[office.id] ?? null }])),
     assignments: [],
     ...(talentPool ? { talentPool } : {}),
+    ...(Object.keys(others).length ? { figures: others } : {}),
   };
 }
 

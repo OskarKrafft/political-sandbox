@@ -341,6 +341,61 @@ export const MODEL = {
     criticismLoyalty: 12,
     criticismCooldown: 6,
   },
+  /**
+   * Persons as actors (G29): when people act on their own, and how much it
+   * weighs. Decision units as in the legislation (policy gain × policyWeight).
+   * Authored estimates, tuned by bot runs; every value adjustable.
+   */
+  persons: {
+    /** A person speaks on a bill when it moves their convictions by at least this many decision units. */
+    statementStake: 0.1,
+    /** Decision units a statement adds to (or takes from) their party's or wing's judgement, at popularity 50 (× 0.5 + popularity/100; chairs ×1.5). */
+    voiceWeight: 0.06,
+    /** At most this many statements per month across all persons, and months between two statements of one person. */
+    statementsPerMonth: 2,
+    voiceCooldown: 2,
+    /** Attention of a statement's story, at popularity 50. */
+    statementIntensity: 0.12,
+    /** Stake against the party's line (decision units) before a person breaks ranks in a vote. */
+    dissentStake: 0.25,
+    /** Each point of loyalty above 10 (of 20) costs this many decision units when going against the party. */
+    loyaltyCost: 0.02,
+    /** Breaking ranks in a governing party costs this much more (coalition discipline). */
+    disciplineCost: 0.15,
+    /** A wing below this mood (or, without a wing, the members) finds a voice against the leadership (being passed over: see people.criticism*); in a governing party, rebels in a vote need their wing below this mood + 10. */
+    criticiseMood: 40,
+    /** At most this many public criticisms of a leadership per month (one per wing or party). */
+    criticismsPerMonth: 2,
+    /** An office holder resigns below this satisfaction, or over a law that costs them more than this stake. */
+    resignSatisfaction: 12,
+    resignStake: 0.6,
+    /** A challenge for the chair: ambition and popularity needed, and member approval within this margin above the leadership threshold. */
+    challengeAmbition: 14,
+    challengePopularity: 35,
+    challengeMargin: 12,
+    /** At the vote on a challenge: how far the challenger's own wing leans to them (decision units). */
+    challengerWing: 0.3,
+    /** At the vote on a challenge: decision units per 100 points of the challenger's popularity above 30. */
+    challengerPopularity: 0.5,
+    /** Other parties: a challenge or a chair's resignation needs the party's poll this share below its start. */
+    pollDrop: 0.25,
+    /** Leaving the party: loyalty below this, satisfaction below the second value, and another party closer to the person's convictions by the third (salience-weighted distance). */
+    defectLoyalty: 8,
+    defectSatisfaction: 20,
+    defectMargin: 0.05,
+    /** A party one leaves for must poll at least this (%): it plays a role nationally. */
+    defectMinPoll: 2,
+    /** A wing below this mood follows a person who leaves, with the followers' seats (a split). */
+    splitMood: 25,
+    /** Months between two acts of the same person (statements excepted). */
+    cooldown: 4,
+    /** At most this many dramatic acts (resignation, challenge, leaving) per month. */
+    dramaticPerMonth: 1,
+    /** 1: the Game Master sets the convictions of talents who come up; 0 (or without a model): the rules, deterministic offsets from the wing (owner: "Game Master entscheidet für Nachwuchs (einstellbar)"). */
+    talentsByGm: 1,
+    /** How far a talent's conviction may lie from the wing's ideal (0–1 scale), for the Game Master and the rules. */
+    talentSpread: 0.2,
+  },
   /** The Game Master (M3): how far its judgements may move the model, and when it judges again. */
   gm: {
     /** Bounds of the GM's factor on a red line's rule-based firmness (owner, October 2026: ×0.25 to ×2). */

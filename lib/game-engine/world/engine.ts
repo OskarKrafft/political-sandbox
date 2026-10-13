@@ -46,6 +46,8 @@ export interface ScenarioDefinition {
   electionRound?: number;
   /** The player's party's people at the start (data model 2.10). */
   people?: PersonDefinition[];
+  /** Leading figures of the other parties (G29: persons as actors). */
+  figures?: PersonDefinition[];
   /** Names for fictional talents who come up during the game. */
   talentPool?: TalentPool;
 }
@@ -107,7 +109,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     proposals: [],
   };
   // The player's people in their offices (data model 2.10): the chosen team, or the recommended one.
-  const people = createPeople(world, scenario.people ?? [], start.team, scenario.talentPool);
+  const people = createPeople(world, scenario.people ?? [], start.team, scenario.talentPool, scenario.figures);
   if (people) world.people = people;
   const issues = issueIds(world);
   const parties = partyIds(world);

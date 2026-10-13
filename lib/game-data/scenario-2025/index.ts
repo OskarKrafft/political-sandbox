@@ -12,7 +12,7 @@ import { FISCAL_2025 } from './finances';
 import { ecbActor, EU_PROCEDURES, memberStateActors } from './europe';
 
 /** Germany after the February 2025 Bundestag election, played as the SPD. */
-import { PEOPLE_2025, TALENT_NAMES_2025 } from './people';
+import { FIGURES_2025, PEOPLE_2025, TALENT_NAMES_2025 } from './people';
 
 export const SCENARIO_2025: ScenarioDefinition = {
   id: 'germany-2025',
@@ -31,6 +31,7 @@ export const SCENARIO_2025: ScenarioDefinition = {
   // The 2029 Bundestag election in September (round 56).
   electionRound: 56,
   people: PEOPLE_2025,
+  figures: FIGURES_2025,
   talentPool: TALENT_NAMES_2025,
 };
 

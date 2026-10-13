@@ -1,14 +1,16 @@
 /**
  * The Game Master's records in a world (data model 3 and 5): readings of the
- * player's intents and judgements of red lines. Both are logged inputs, so a
- * replay applies them from the log and never asks a model again (pillar 9).
+ * player's intents, judgements of red lines and the persons' own choices
+ * (G29). All are logged inputs, so a replay applies them from the log and
+ * never asks a model again (pillar 9).
  */
 
-import type { GmProvenance, GmReading, LogEntry, RedLineJudgement, World } from '@/lib/types/world';
+import type { GmProvenance, GmReading, IssueId, LogEntry, PersonChoice, PersonId, RedLineJudgement, World } from '@/lib/types/world';
 import { gmFactor } from './situation';
 
 type IntentEntry = Extract<LogEntry, { kind: 'intent' }>;
 type JudgementEntry = Extract<LogEntry, { kind: 'judgement' }>;
+type PersonsEntry = Extract<LogEntry, { kind: 'persons' }>;
 
 /** A judgement as the model contract delivers it, before it is bounded and dated. */
 export interface JudgedLine { actor: string; line: string; factor: number; reason: string }
@@ -71,3 +73,25 @@ export function applyIntentEntry(world: World, entry: IntentEntry): World {
 }
 
 export const judgementKey = (actor: string, line: string): string => `${actor}\u0000${line}`;
+
+/**
+ * Logs what persons chose to do on their own this month (G29; owner: "immer
+ * KI"). The `persons` mechanic applies it in the next step, held to the
+ * actions the engine offers then and to the month's limits; convictions for
+ * talents are held to the configured spread.
+ */
+export function recordPersons(
+  world: World, choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance,
+): World {
+  const round = world.meta.round;
+  const entry: PersonsEntry = {
+    id: `persons:${round}:${world.log.length}`, round, kind: 'persons', choices,
+    ...(convictions && Object.keys(convictions).length ? { convictions } : {}), ...provenance,
+  };
+  return applyPersonsEntry(world, entry);
+}
+
+/** Applies a logged choice of persons (live and on replay): the mechanic reads it from the log. */
+export function applyPersonsEntry(world: World, entry: PersonsEntry): World {
+  return { ...world, log: [...world.log, entry] };
+}

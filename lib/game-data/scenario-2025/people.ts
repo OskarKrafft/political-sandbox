@@ -14,8 +14,33 @@
 
 import type { PersonDefinition, TalentPool } from '@/lib/types/world';
 
-const spd = (person: Omit<PersonDefinition, 'party' | 'real'>): PersonDefinition => ({ ...person, party: 'SPD', real: true });
-const talent = (person: Omit<PersonDefinition, 'party' | 'real'>): PersonDefinition => ({ ...person, party: 'SPD', real: false });
+/**
+ * Persons as actors (G29; owner, October 2026: "Flügel + Schätzung"): who
+ * holds a Bundestag seat (where known for 2025), how many members of
+ * parliament would follow them when they break ranks, and where their own
+ * convictions differ from their wing's (or the party's) ideal — on the
+ * issue's 0–1 scale. All game estimates from public profiles, adjustable;
+ * nothing private, nothing invented beyond political positions.
+ */
+const AGENCY: Record<string, Pick<PersonDefinition, 'seat' | 'followers' | 'convictions'>> = {
+  'spd-klingbeil': { seat: true },
+  'spd-esken': { seat: true, followers: 6, convictions: { budget_taxes: 0.05 } },
+  'spd-miersch': { seat: true, followers: 14, convictions: { climate_energy: 0.1 } },
+  'spd-pistorius': { convictions: { security_defence: 0.15, migration: -0.05 } },
+  'spd-heil': { seat: true, convictions: { labour: 0.05 } },
+  'spd-karl-lauterbach': { seat: true, convictions: { care_health: 0.05 } },
+  'spd-bas': { seat: true, followers: 4 },
+  'spd-schneider': { seat: true },
+  'spd-hubertz': { seat: true, convictions: { economy_industry: 0.05 } },
+  'spd-alabali-radovan': { seat: true, convictions: { migration: 0.1 } },
+  'spd-wiese': { seat: true, followers: 12, convictions: { migration: -0.05 } },
+  'spd-muetzenich': { seat: true, followers: 12, convictions: { security_defence: -0.2 } },
+  'spd-tuermer': { followers: 8, convictions: { budget_taxes: 0.05 } },
+  'talent-petersen': { seat: true },
+};
+
+const spd = (person: Omit<PersonDefinition, 'party' | 'real'>): PersonDefinition => ({ ...person, party: 'SPD', real: true, ...AGENCY[person.id] });
+const talent = (person: Omit<PersonDefinition, 'party' | 'real'>): PersonDefinition => ({ ...person, party: 'SPD', real: false, ...AGENCY[person.id] });
 
 export const PEOPLE_2025: PersonDefinition[] = [
   spd({
@@ -135,3 +160,34 @@ export const TALENT_NAMES_2025: TalentPool = {
   last: ['Albers', 'Bertram', 'Claasen', 'Dörr', 'Engel', 'Fuchs', 'Görres', 'Hoffmann', 'Ilić', 'Jansen', 'Kessler', 'Lorenz', 'Möller', 'Nowak', 'Ostermann', 'Pohl', 'Reuter', 'Sommer', 'Thiel', 'Winter'],
   backgrounds: ['aus den Jusos (fiktiv)', 'aus einem Landtag (fiktiv)', 'aus der Kommunalpolitik (fiktiv)', 'aus der Gewerkschaft (fiktiv)', 'aus dem Willy-Brandt-Haus (fiktiv)', 'aus einer Landesregierung (fiktiv)'],
 };
+
+const figure = (party: string, person: Omit<PersonDefinition, 'party' | 'real' | 'fields' | 'skills' | 'potential'> & Partial<Pick<PersonDefinition, 'fields' | 'skills'>>): PersonDefinition => ({
+  fields: [], skills: { negotiation: 12, media: 12, expertise: 12, organisation: 12 }, potential: 14, ...person, party, real: true,
+});
+
+/**
+ * Leading figures of the other parties at the start of 2025 (owner, October
+ * 2026: persons of all parties act). Roles are public record at the
+ * scenario's start; ambition, loyalty, popularity, followers and convictions
+ * are game estimates, adjustable. What they do in the game is fiction. The
+ * FDP and the BSW, outside the Bundestag, appear with one figure each where
+ * a figure clearly led the party; persons hold none of the player's offices.
+ */
+export const FIGURES_2025: PersonDefinition[] = [
+  figure('CDU', { id: 'cdu-merz', name: 'Friedrich Merz', background: 'CDU-Vorsitzender seit 2022, Kanzlerkandidat der Union 2025', role: 'Vorsitzender der CDU', leads: true, seat: true, ambition: 15, loyalty: 14, popularity: 35 }),
+  figure('CDU', { id: 'csu-soeder', name: 'Markus Söder', background: 'CSU-Vorsitzender seit 2019, Ministerpräsident von Bayern seit 2018', role: 'Vorsitzender der CSU', followers: 20, ambition: 16, loyalty: 11, popularity: 45, convictions: { migration: -0.1 } }),
+  figure('CDU', { id: 'cdu-spahn', name: 'Jens Spahn', background: 'Stellvertretender Vorsitzender der Unionsfraktion', role: 'Stellvertretender Fraktionsvorsitzender', seat: true, followers: 8, ambition: 15, loyalty: 12, popularity: 20, convictions: { migration: -0.05, budget_taxes: -0.05 } }),
+  figure('CDU', { id: 'cdu-linnemann', name: 'Carsten Linnemann', background: 'Generalsekretär der CDU seit 2023', role: 'Generalsekretär der CDU', seat: true, ambition: 12, loyalty: 14, popularity: 15, convictions: { labour: -0.05, budget_taxes: -0.05 } }),
+  figure('CDU', { id: 'csu-dobrindt', name: 'Alexander Dobrindt', background: 'Vorsitzender der CSU-Landesgruppe im Bundestag', role: 'Chef der CSU-Landesgruppe', seat: true, followers: 20, ambition: 12, loyalty: 14, popularity: 20, convictions: { migration: -0.1 } }),
+  figure('CDU', { id: 'cdu-wuest', name: 'Hendrik Wüst', background: 'Ministerpräsident von Nordrhein-Westfalen seit 2021', role: 'Ministerpräsident von Nordrhein-Westfalen', ambition: 14, loyalty: 13, popularity: 40 }),
+  figure('CDU', { id: 'cdu-guenther', name: 'Daniel Günther', background: 'Ministerpräsident von Schleswig-Holstein seit 2017', role: 'Ministerpräsident von Schleswig-Holstein', ambition: 11, loyalty: 13, popularity: 35, convictions: { migration: 0.1, democracy_society: 0.05 } }),
+  figure('GRUNE', { id: 'gruene-brantner', name: 'Franziska Brantner', background: 'Bundesvorsitzende von Bündnis 90/Die Grünen seit 2024', role: 'Bundesvorsitzende der Grünen', leads: true, seat: true, ambition: 13, loyalty: 14, popularity: 15 }),
+  figure('GRUNE', { id: 'gruene-banaszak', name: 'Felix Banaszak', background: 'Bundesvorsitzender von Bündnis 90/Die Grünen seit 2024', role: 'Bundesvorsitzender der Grünen', seat: true, followers: 6, ambition: 13, loyalty: 14, popularity: 15, convictions: { labour: 0.05, pensions_social: 0.05 } }),
+  figure('GRUNE', { id: 'gruene-droege', name: 'Katharina Dröge', background: 'Vorsitzende der Grünen-Bundestagsfraktion seit 2021', role: 'Fraktionsvorsitzende der Grünen', seat: true, ambition: 12, loyalty: 14, popularity: 15 }),
+  figure('LINKE', { id: 'linke-schwerdtner', name: 'Ines Schwerdtner', background: 'Vorsitzende der Partei Die Linke seit 2024', role: 'Vorsitzende der Linken', leads: true, seat: true, ambition: 12, loyalty: 14, popularity: 15 }),
+  figure('LINKE', { id: 'linke-van-aken', name: 'Jan van Aken', background: 'Vorsitzender der Partei Die Linke seit 2024', role: 'Vorsitzender der Linken', seat: true, ambition: 11, loyalty: 14, popularity: 20, convictions: { security_defence: -0.1 } }),
+  figure('LINKE', { id: 'linke-reichinnek', name: 'Heidi Reichinnek', background: 'Spitzenkandidatin der Linken 2025', role: 'Spitzenkandidatin der Linken', seat: true, followers: 6, ambition: 14, loyalty: 13, popularity: 30 }),
+  figure('AFD', { id: 'afd-weidel', name: 'Alice Weidel', background: 'Bundessprecherin der AfD seit 2022, Kanzlerkandidatin 2025', role: 'Bundessprecherin der AfD', leads: true, seat: true, ambition: 15, loyalty: 13, popularity: 25 }),
+  figure('AFD', { id: 'afd-chrupalla', name: 'Tino Chrupalla', background: 'Bundessprecher der AfD seit 2019', role: 'Bundessprecher der AfD', seat: true, ambition: 12, loyalty: 13, popularity: 15 }),
+  figure('BSW', { id: 'bsw-wagenknecht', name: 'Sahra Wagenknecht', background: 'Gründerin und Vorsitzende des BSW seit 2024', role: 'Vorsitzende des BSW', leads: true, ambition: 15, loyalty: 13, popularity: 30 }),
+];

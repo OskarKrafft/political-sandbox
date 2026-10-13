@@ -20,6 +20,7 @@ import {
 } from './fiscal';
 import { announced, credibilityLevel, formatRate, independenceThreat, mandateInForce, nextCredibility, nextExpectations, policyRateDecision } from './monetary';
 import { consentedCrossing, crossingLaw, judgementFor, redLineFirmness } from './situation';
+import { personsMechanic } from './persons';
 import { personnel } from './people-model';
 
 const DRIVER_FLOOR = 0.005;
@@ -899,5 +900,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition, personnel,
+  clock, personsMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition, personnel,
 ].sort((a, b) => a.phase - b.phase);

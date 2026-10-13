@@ -4,8 +4,8 @@
  *
  * The log records every input to the world: acts (cards, situation choices,
  * press releases), assumption changes, model values, the player's actions on
- * their people (assignments, appointments, amendments) and the Game Master's
- * readings and judgements, each with its round.
+ * their people (assignments, appointments, amendments), the Game Master's
+ * readings and judgements and the persons' own choices, each with its round.
  * Shocks and actor decisions are outputs; a replay regenerates them from the
  * seed. Rebuilding therefore needs the start (`meta.start`), the scenario and
  * the inputs, and nothing else — no model is asked again.
@@ -16,10 +16,10 @@ import type { LogEntry, World } from '@/lib/types/world';
 import { applyActs, createWorld, setAssumption, stepWorld, type ScenarioDefinition } from './engine';
 import { setModelValue } from './settings';
 import { amend, appoint, assign } from './people';
-import { applyIntentEntry, applyJudgementEntry } from './gm-records';
+import { applyIntentEntry, applyJudgementEntry, applyPersonsEntry } from './gm-records';
 
-type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' }>;
-const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement']);
+type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' | 'persons' }>;
+const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement', 'persons']);
 
 function inputsByRound(world: World): Map<number, InputEntry[]> {
   const byRound = new Map<number, InputEntry[]>();
@@ -82,6 +82,7 @@ function applyInput(world: World, entry: InputEntry, fixed?: { id: string; optio
   // The Game Master's answers come from the log: no model is asked again (pillar 9).
   if (entry.kind === 'intent') return applyIntentEntry(world, entry);
   if (entry.kind === 'judgement') return applyJudgementEntry(world, entry);
+  if (entry.kind === 'persons') return applyPersonsEntry(world, entry);
   return entry.assumption !== fixed?.id ? setAssumption(world, entry.assumption, entry.option) : world;
 }
 

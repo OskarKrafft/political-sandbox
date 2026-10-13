@@ -5,7 +5,7 @@
  * instances (issues, actors, institutions, assumptions), never new kinds.
  */
 
-import type { AssignmentTask, PeopleState, PersonId } from './people';
+import type { AssignmentTask, PeopleState, PersonChoice, PersonId } from './people';
 import type { Party, PolicyCluster } from '../enums';
 import type { Actor } from './actors';
 import type { Institution } from './institutions';
@@ -221,6 +221,20 @@ export type LogEntry =
   } & GmProvenance)
   | ({
     /**
+     * What persons chose to do on their own this month (G29; owner: "immer
+     * KI"): the choices of a model among the actions the engine offered, and
+     * the convictions it set for new talents. An input: the `persons`
+     * mechanic applies it at the start of the next step; without such an
+     * entry the rules choose.
+     */
+    id: string;
+    round: number;
+    kind: 'persons';
+    choices: PersonChoice[];
+    convictions?: Record<PersonId, Partial<Record<IssueId, number>>>;
+  } & GmProvenance)
+  | ({
+    /**
      * The Game Master judged how firm red lines are for a pending bill (an
      * input: its factors enter the bill's decisions, replayed without a model).
      */
@@ -279,6 +293,8 @@ export interface WorldMeta {
   agreement: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>>;
   /** Set when an actor ends the coalition; read by the campaign rules. */
   coalitionEndedBy: Party | null;
+  /** Set when a challenger wins the player's party's chair (G29); read by the campaign rules. */
+  leadershipLostTo?: { person: PersonId; round: number };
   /** Round of the next general election (situational behaviour before it); absent in older saves. */
   electionRound?: number;
   /** The start the world was created from (absent in saves from before replay from the log). */
