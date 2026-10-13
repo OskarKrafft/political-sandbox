@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeLines, type GmAnswer, type Judged } from '@/lib/game-master-client';
-import { draftCrossings, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
+import { draftCrossings, judgesAll, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
 import { draftChanges, monthLabel, previewBill, type BillDraft } from '@/lib/game-engine/bills';
 import { findCard } from '@/lib/game-engine/action-availability';
 import { asSentence, draftProposal, formatPreview } from '@/lib/game-engine/world/legislation';
@@ -243,12 +243,15 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
     || Number(b.actor === world.meta.partner) - Number(a.actor === world.meta.partner)), [crossings, world.meta.partner]);
   const shown = level === 'expert' ? ordered : ordered.slice(0, ordered.some(crossing => crossing.matters) ? Math.max(1, ordered.filter(crossing => crossing.matters).length) : 1).slice(0, 2);
   const rest = ordered.slice(shown.length);
+  // Every crossed line by default (owner: "öfter fragen"); only those that can decide when the model value says so.
+  const askable = judgesAll(world) ? crossings : crossings.filter(crossing => crossing.matters);
+  const decisive = crossings.some(crossing => crossing.matters);
   const judgements = useMemo(() => (judged && typeof judged === 'object' ? toJudgements(world, judged.lines, judged.ruleFirmness, judged.provenance.model) : undefined), [world, judged]);
   const preview = useMemo(() => (changes.length ? previewBill(world, draft, judgements) : null), [world, draft, changes.length, judgements]);
   const judge = async () => {
     if (!proposal) return;
     setJudged('asking');
-    const result = await judgeLines(world, proposal, crossings.filter(crossing => crossing.matters), world.procedures?.[proposal.procedure]?.stages ?? []);
+    const result = await judgeLines(world, proposal, askable, world.procedures?.[proposal.procedure]?.stages ?? []);
     setJudged(result ?? 'none');
   };
   if (done) return <Done text="Eingebracht – das Dossier Gesetzgebung verfolgt den Entwurf." />;
@@ -279,8 +282,8 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
             );
           })}
           {rest.length > 0 && <p className="text-muted-foreground pl-5">Außerdem: {rest.map(crossing => `${crossing.name} („${crossing.line}“)`).join(', ')}{rest.some(crossing => crossing.matters) ? '' : ' – ohne Einfluss auf die Mehrheit'}.</p>}
-          {judged === null && !crossings.some(crossing => crossing.matters) && <p className="text-muted-foreground">Eine Einschätzung des Game Masters würde hier nach heutigem Stand nichts entscheiden.</p>}
-          {judged === null && gameMasterAvailable() && crossings.some(crossing => crossing.matters) && <Button size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" onClick={() => void judge()}><Sparkles className="w-3.5 h-3.5" aria-hidden="true" />Game Master einschätzen lassen</Button>}
+          {judged === null && !decisive && <p className="text-muted-foreground">Eine Einschätzung des Game Masters würde die Abstimmung nach heutigem Stand nicht kippen{askable.length ? '; sie zeigt aber, wie fest die Linie hier ist' : ''}.</p>}
+          {judged === null && gameMasterAvailable() && askable.length > 0 && <Button size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" onClick={() => void judge()}><Sparkles className="w-3.5 h-3.5" aria-hidden="true" />Game Master einschätzen lassen</Button>}
           {judged === 'asking' && <p className="text-muted-foreground flex items-center gap-1.5" role="status"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />Der Game Master wägt ab …</p>}
           {judged === 'none' && <p className="text-muted-foreground">Keine Einschätzung erhalten; es gilt die Festigkeit nach Regel. Vor der Abstimmung fragt das Spiel erneut, wenn es darauf ankommt.</p>}
         </div>

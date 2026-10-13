@@ -67,7 +67,8 @@ describe('the Game Master panel', () => {
     // The GM judges the line for this draft; the preview follows the model with the judgement.
     fireEvent.click(within(bill).getByRole('button', { name: 'Game Master einschätzen lassen' }));
     expect(await within(bill).findByText(/Game Master: ×0,25 – Als befristete Solidarabgabe/)).toBeInTheDocument();
-    expect(posts(fetchMock)[1]).toMatchObject({ task: 'judge', crossings: [{ actor: 'CDU' }] });
+    // By default every line the draft crosses is judged (owner: "öfter fragen").
+    expect(posts(fetchMock)[1]).toMatchObject({ task: 'judge', crossings: expect.arrayContaining([expect.objectContaining({ actor: 'CDU' }), expect.objectContaining({ actor: 'AFD' })]) });
 
     fireEvent.click(within(bill).getByRole('button', { name: 'Einbringen' }));
     expect(calls.onIntroduce).toHaveBeenCalledWith(

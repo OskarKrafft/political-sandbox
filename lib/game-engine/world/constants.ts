@@ -348,5 +348,10 @@ export const MODEL = {
     maxFactor: 2,
     /** A judgement is renewed before a decision when the rule-based firmness has moved by more than this share since (or the bill was amended). */
     rejudgeShift: 0.25,
+    /**
+     * 1: the GM judges every red line a bill crosses at a stage that is decided, also where its judgement could not change
+     * the decision (owner, October 13: "öfter fragen" – more reasons, more calls); 0: only where it could matter.
+     */
+    judgeAll: 1,
   },
 } as const;

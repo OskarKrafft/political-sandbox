@@ -374,11 +374,15 @@ export interface DueJudgement {
   crossings: CrossingInfo[];
 }
 
+/** Whether the GM judges every crossed line (model value `gm.judgeAll`, the owner's "öfter fragen") or only where it can matter. */
+export const judgesAll = (world: World): boolean => model(world).gm.judgeAll >= 0.5;
+
 /**
  * The judgements worth asking for before the month ends: bills with a stage
- * decided in the next step, whose red-line crossings could change that
- * decision (or its aftermath in the coalition), and that have no judgement yet
- * or one the situation or an amendment has overtaken.
+ * decided in the next step whose red lines have no judgement yet, or one the
+ * situation or an amendment has overtaken. By default every crossed line
+ * (owner: "öfter fragen"); with `gm.judgeAll` at 0 only where a judgement
+ * could change the decision (or its aftermath in the coalition).
  */
 export function dueJudgements(world: World): DueJudgement[] {
   if (!world.procedures || world.meta.round >= CAMPAIGN_END_ROUND) return [];
@@ -393,10 +397,12 @@ export function dueJudgements(world: World): DueJudgement[] {
     // The due stage and any stage of 0 months that follows it in the same month.
     do { decided.push({ stage: stages[index], index }); index++; } while (stages[index] && stages[index].months === 0);
     const crossings: CrossingInfo[] = [];
+    const all = judgesAll(world);
     for (const { stage, index: stageIndex } of decided) {
       const atStage = stageCrossings(world, proposal, stage);
-      if (!judgementMatters(world, proposal, stageIndex, atStage)) continue;
-      for (const crossing of atStage) if (crossing.stale && !crossings.some(entry => entry.actor === crossing.actor && entry.line === crossing.line)) crossings.push(crossing);
+      const matters = judgementMatters(world, proposal, stageIndex, atStage);
+      if (!matters && !all) continue;
+      for (const crossing of atStage) if (crossing.stale && !crossings.some(entry => entry.actor === crossing.actor && entry.line === crossing.line)) crossings.push({ ...crossing, matters });
     }
     if (crossings.length) due.push({ proposal, stages: decided.map(entry => entry.stage), crossings });
   }

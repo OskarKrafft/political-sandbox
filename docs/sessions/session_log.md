@@ -141,7 +141,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Work Log
 
 *   **Recovery:** the conversation's context was compacted at 23:16 and the summary restarted from slice G; the cloud workspace was reset. Everything up to `c9a8048` (17:28, pushed) was intact; work after it had not been pushed and was lost. The GitHub app now has access: cloned directly, branch `feature/m3-game-master` pushed after every step.
-*   Owner decisions re-asked (changelog): "Alles, was ein Zug sein kann"; judgements "wann es Sinn ergibt"; bounds ×0.25–×2; keyword search without a model.
+*   Owner decisions re-asked (changelog): "Alles, was ein Zug sein kann"; judgements "wann es Sinn ergibt"; bounds ×0.25–×2; keyword search without a model. After the presentation: the new kinds confirmed ("so festschreiben"); "öfter fragen" — every crossed line at a decided stage is judged (model value `gm.judgeAll`, default 1); next: persons as actors (G29).
 *   Contract `lib/modules/game-master.ts` (vocabulary, interpret and judge schemas, prompts, validation, request hash); route `app/api/game-master/route.ts` (GET availability, POST interpret/judge); types `lib/types/world/game-master.ts`, log entries `intent` and `judgement`, `Proposal.intent`/`judgements`, `propose.intent`; `world/gm-records.ts`; judgements in `redLineFirmness`, `lineCrossings`, the stances, `decideStage`, previews and the coalition's resentment; model values `gm.*`.
 *   Engine `lib/game-engine/game-master.ts`: vocabulary, `resolveMove`, `localReading`, `stageCrossings`, `judgementMatters`, `dueJudgements`, `draftCrossings`, `judgeRequest`. Client `lib/game-master-client.ts` (availability once per session, fallbacks, `judgeDueBills`). UI `GameMasterPanel` in "Ihr Zug", month end judges due bills, LegislationPanel shows the idea and judgements, month report lists them, glossary terms, press release takes the GM's draft.
 *   Fix: the header's month in a UTC server time zone (it showed the previous month).
@@ -149,13 +149,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ### Verification
 
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 275 tests (45 files).
-*   Production build and Playwright 3/3 in the sandbox (mocked fonts): the alpha path asks the stubbed GM for a wealth tax, introduces its route, sees that no judgement is requested where none could change the Union's no, and keeps the gap; the complete campaign makes no model call.
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 276 tests (45 files).
+*   Production build and Playwright 3/3 in the sandbox (mocked fonts): the alpha path asks the stubbed GM for a wealth tax, introduces its route, sees the preview say a judgement would not tip the Union's no, gets the line judged before the month ends (the Union still says no, the record names the GM's factor) and keeps the gap; the complete campaign makes no model call.
 *   Screenshots at 1440 px and 390 px of the panel with four moves and a gap; no horizontal scrolling.
 *   No live model evaluation (no key in this environment).
 
 ### Context Handoff
 
 *   **Branch**: `feature/m3-game-master` (based on `feature/m2-people`), pushed; not merged.
-*   **Owner decisions needed** (changelog): the new kinds (`intent`, `judgement`, the GM's moves), the "matters" rule and its 25 % threshold, the keyword search's guesses; older open items unchanged.
-*   **Next Step**: an observed playtest of the GM with and without a key (route in the playtest guide) and a first live evaluation of the litmus intents; then persons as actors (G29) and procedural routes for the pathfinder.
+*   **Owner decisions needed** (changelog): the 25 % threshold for new judgements, the keyword search's guesses; older open items unchanged.
+*   **Next Step**: persons as actors (G29; owner's choice), with an observed playtest of the GM with and without a key (route in the playtest guide) and a first live evaluation of the litmus intents alongside; then procedural routes for the pathfinder.

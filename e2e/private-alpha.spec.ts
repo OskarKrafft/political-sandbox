@@ -339,8 +339,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   await test.step('Ask the Game Master: an idea becomes routes the world previews; red lines are judged before the month ends', async () => {
     // A decision waits this month; the player chooses a course first.
     await page.getByRole('button', { name: 'Wählen: Einen gemeinsamen Fahrplan vereinbaren' }).click();
-    // In this world the Union would reject a wealth tax even if its line were soft: a judgement could not change the
-    // decision, so the game will not ask the model for one (owner: "wann es Sinn ergibt").
+    // In this world the Union would reject a wealth tax even if its line were soft: a judgement cannot change the
+    // decision, but the GM still judges how firm the line is (owner: "öfter fragen").
     const now = (await savedGame(page)).world!;
     const crossings = draftCrossings(now, draftProposal(now, 'SPD', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: gmRate }], 'Entwurf')!);
     expect(crossings.find(crossing => crossing.actor === 'CDU')).toMatchObject({ softVote: 'no', matters: false });
@@ -354,24 +354,29 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const route = reading.getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Vermögensteuer/ });
     await expect(route).toContainText('Zustimmungsgesetz');
     await expect(route).toContainText(/CDU\/CSU: rote Linie „Keine Wiedereinführung der Vermögensteuer“/);
-    await expect(route).toContainText('Eine Einschätzung des Game Masters würde hier nach heutigem Stand nichts entscheiden.');
-    await expect(route.getByRole('button', { name: 'Game Master einschätzen lassen' })).toHaveCount(0);
+    await expect(route).toContainText('würde die Abstimmung nach heutigem Stand nicht kippen; sie zeigt aber, wie fest die Linie hier ist');
+    await expect(route.getByRole('button', { name: 'Game Master einschätzen lassen' })).toBeVisible();
     await route.getByRole('button', { name: 'Einbringen' }).click();
     await expect(route).toContainText('Eingebracht');
     const asked = await savedGame(page);
     const intent = asked.world!.log.find(entry => entry.kind === 'intent');
     expect(intent).toMatchObject({ text: 'Ich möchte die Vermögensteuer wieder einführen', model: 'stub', hash: '0000aaaa' });
     expect(asked.world!.proposals!.at(-1)).toMatchObject({ title: 'Gesetz zur Änderung: Vermögensteuer', intent: { id: intent!.id, text: 'Ich möchte die Vermögensteuer wieder einführen' } });
-    // The month ends without a judgement; the Union's line decides, and the report says what the player can still do.
+    // Ending the month asks the GM about the Union's line first; even judged soft, the Union says no – the model decides.
     await page.getByRole('banner').getByRole('button', { name: 'Monat beenden' }).click();
     const report = page.getByRole('dialog', { name: /^Monatsbilanz / });
-    await expect(report.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gescheitert im Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer');
-    await expect(report.getByRole('region', { name: 'Gesetzgebung' })).toContainText('den Game Master nach einem Weg fragen');
+    const laws = report.getByRole('region', { name: 'Gesetzgebung' });
+    await expect(laws).toContainText('Gescheitert im Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer');
+    await expect(laws).toContainText('Game Master zu CDU/CSU: „Keine Wiedereinführung der Vermögensteuer“');
+    await expect(laws).toContainText('den Game Master nach einem Weg fragen');
     await report.getByRole('button', { name: /^Weiter in den / }).click();
-    expect(gmRequests.slice(before).map(entry => entry.task)).toEqual(['interpret']);
+    expect(gmRequests.slice(before).map(entry => entry.task)).toEqual(['interpret', 'judge']);
+    expect(gmRequests.at(-1)!.crossings).toEqual([expect.objectContaining({ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer' })]);
     const decided = await savedGame(page);
-    expect(decided.world!.log.some(entry => entry.kind === 'judgement')).toBe(false);
-    expect(decided.world!.proposals!.find(proposal => proposal.intent)).toMatchObject({ status: 'failed' });
+    expect(decided.world!.log.filter(entry => entry.kind === 'judgement')).toEqual([expect.objectContaining({ model: 'stub', hash: '0000bbbb' })]);
+    const bill = decided.world!.proposals!.find(proposal => proposal.intent)!;
+    expect(bill).toMatchObject({ status: 'failed' });
+    expect(bill.record[0].votes!.byActor.CDU.reason).toContain('Einschätzung des Game Masters ×0,25');
     // The idea and what the world could not represent stay in the history.
     await expect(gm.getByText(/Frühere Ideen \(1\) · 1 Lücke der Welt vermerkt/)).toBeVisible();
   });

@@ -256,6 +256,7 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'gm.minFactor': ['game_master', 'Rote Linien: kleinster Faktor des Game Masters auf die Festigkeit'],
   'gm.maxFactor': ['game_master', 'Rote Linien: größter Faktor des Game Masters auf die Festigkeit'],
   'gm.rejudgeShift': ['game_master', 'Neue Einschätzung, wenn sich die Festigkeit nach Regel um diesen Anteil verschoben hat'],
+  'gm.judgeAll': ['game_master', 'Jede überschrittene rote Linie einschätzen, auch wo es nichts entscheidet (1 = ja, 0 = nur wo es entscheiden kann)'],
 };
 for (const [level, label] of Object.entries(PRIORITY)) {
   LABELS[`legislation.commitment.${level}`] = ['legislation', `Bindung durch den Koalitionsvertrag (${label} Priorität)`];
@@ -269,7 +270,7 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
+const INTEGER = new Set(['gm.judgeAll', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
@@ -332,6 +333,7 @@ function coefficientRange(path: string, standard: number): { min: number; max: n
   if (path.endsWith('inflationTarget')) return { min: 0, max: 5 };
   if (SHARE.has(path)) return { min: 0, max: 0.99 };
   if (path === 'situation.electionWindow') return { min: 1, max: 36 };
+  if (path === 'gm.judgeAll') return { min: 0, max: 1 };
   if (standard > 0) return { min: 0, max: Math.max(1, 4 * standard) };
   if (standard < 0) return { min: 4 * standard, max: 0 };
   return { min: 0, max: 1 };

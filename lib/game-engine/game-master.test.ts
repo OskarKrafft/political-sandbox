@@ -152,6 +152,16 @@ describe('the Game Master as judge of red lines', () => {
     expect(decideStage(recorded.world!, bill).votes!.byActor.CDU.reason).toContain('Einschätzung des Game Masters ×0,6');
   });
 
+  it('judges every crossed line by default, or only where it could decide when the player sets that', () => {
+    const state = governmentState(4, 4);
+    // At 1 % the Union says no even to a soft line: a judgement could not change the decision.
+    const introduced = loop.introduceBill(state, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
+    const [due] = dueJudgements(introduced.world!);
+    expect(due.crossings).toEqual([expect.objectContaining({ actor: 'CDU', line: WEALTH, softVote: 'no', matters: false })]);
+    const selective = { ...introduced, world: setModelValue(introduced.world!, 'gm.judgeAll', 0) };
+    expect(dueJudgements(selective.world!)).toEqual([]);
+  });
+
   it('reports the judgements that entered the month\'s decisions in the month report', () => {
     const state = governmentState(4, 4);
     const introduced = loop.introduceBill(state, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] });
