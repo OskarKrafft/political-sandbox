@@ -238,6 +238,11 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
   const changes = useMemo(() => draftChanges(world, draft), [world, draft]);
   const proposal = useMemo(() => (changes.length ? draftProposal(world, world.meta.player, changes, draft.title ?? 'Entwurf') : null), [world, changes, draft.title]);
   const crossings = useMemo(() => (proposal ? draftCrossings(world, proposal) : []), [world, proposal]);
+  // Lines that a judgement could matter for, then the partner's, then the rest; at most two in full (all for experts).
+  const ordered = useMemo(() => [...crossings].sort((a, b) => Number(!!b.matters) - Number(!!a.matters)
+    || Number(b.actor === world.meta.partner) - Number(a.actor === world.meta.partner)), [crossings, world.meta.partner]);
+  const shown = level === 'expert' ? ordered : ordered.slice(0, ordered.some(crossing => crossing.matters) ? Math.max(1, ordered.filter(crossing => crossing.matters).length) : 1).slice(0, 2);
+  const rest = ordered.slice(shown.length);
   const judgements = useMemo(() => (judged && typeof judged === 'object' ? toJudgements(world, judged.lines, judged.ruleFirmness, judged.provenance.model) : undefined), [world, judged]);
   const preview = useMemo(() => (changes.length ? previewBill(world, draft, judgements) : null), [world, draft, changes.length, judgements]);
   const judge = async () => {
@@ -260,18 +265,20 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
       {preview && preview.timing && <p className="text-muted-foreground">Bindet {Math.round(preview.cost)} Gestaltungskraft (frei {Math.round(preview.capacity.free)}) · Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound)}</p>}
       {crossings.length > 0 && (
         <div className="rounded-lg bg-muted/40 p-2 space-y-1" aria-label="Rote Linien">
-          {crossings.map(crossing => {
+          {/* The lines that can decide come first; the rest in one line, so the choice stays readable (on phones too). */}
+          {shown.map(crossing => {
             const own = judgements?.find(entry => entry.actor === crossing.actor && entry.line === crossing.line);
             return (
               <p key={`${crossing.actor}:${crossing.line}`} className="flex items-start gap-1.5">
                 <Scale className="w-3.5 h-3.5 mt-px shrink-0 text-warning" aria-hidden="true" />
                 <span>
-                  <GlossaryText text={`${crossing.name}: rote Linie „${crossing.line}“ · Festigkeit ${crossing.ruleFirmness.toLocaleString('de-DE', { maximumFractionDigits: 2 })} nach Regel${level !== 'simple' && crossing.factors ? ` (${crossing.factors})` : ''}`} />
+                  <GlossaryText text={`${crossing.name}: rote Linie „${crossing.line}“ · Festigkeit ${crossing.ruleFirmness.toLocaleString('de-DE', { maximumFractionDigits: 2 })} nach Regel${level === 'expert' && crossing.factors ? ` (${crossing.factors})` : ''}`} />
                   {own && <span className="block text-foreground">Game Master: ×{own.factor.toLocaleString('de-DE')} – {own.reason}</span>}
                 </span>
               </p>
             );
           })}
+          {rest.length > 0 && <p className="text-muted-foreground pl-5">Außerdem: {rest.map(crossing => `${crossing.name} („${crossing.line}“)`).join(', ')}{rest.some(crossing => crossing.matters) ? '' : ' – ohne Einfluss auf die Mehrheit'}.</p>}
           {judged === null && !crossings.some(crossing => crossing.matters) && <p className="text-muted-foreground">Eine Einschätzung des Game Masters würde hier nach heutigem Stand nichts entscheiden.</p>}
           {judged === null && gameMasterAvailable() && crossings.some(crossing => crossing.matters) && <Button size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" onClick={() => void judge()}><Sparkles className="w-3.5 h-3.5" aria-hidden="true" />Game Master einschätzen lassen</Button>}
           {judged === 'asking' && <p className="text-muted-foreground flex items-center gap-1.5" role="status"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />Der Game Master wägt ab …</p>}
