@@ -155,5 +155,5 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Context Handoff
 
 *   **Branch**: `feature/m2-people` (based on `feature/m2-player-experience`), pushed to origin; not merged.
-*   **Owner decisions needed** (changelog): the new kinds (person, office, assignment, talk, amendment, three log entries) and persons not yet being actors (G29); the skill estimates of real people; the team's effect sizes; starting the Game Master next.
-*   **Next Step**: if agreed, M3's first slice — free text "Ich möchte …" into workshop drafts (validated, previewed, logged, replayed without a model call) and the GM judging red-line firmness within bounds. Observed playtests of the loop, the team and the landing page (G27; route in the playtest guide).
+*   **Owner decisions** (end of session): Game Master next; the team's effect size and the skill estimates are fine; persons as actors "bald nachziehen" (soon, not a lasting stepping stone). Still open: formal confirmation of the new kinds; the plan for the first GM slice (to be presented before building, per AGENTS.md).
+*   **Next Step**: M3's first slice — free text "Ich möchte …" into workshop drafts (validated, previewed, logged, replayed without a model call) and the GM judging red-line firmness within bounds. Observed playtests of the loop, the team and the landing page (G27; route in the playtest guide).

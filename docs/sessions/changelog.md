@@ -23,11 +23,14 @@
 - **Aufgeräumt:** Die alte Politikerliste, das Kabinett mit „Chemie“ ohne Wirkung und die alte Koalitionslogik sind entfernt; das Verhandlungsteam besteht aus den realen Personen.
 - **Alles einstellbar:** 27 neue Modellwerte des Teams (Gewicht eines Gesprächs, Sendeplätze, Wachstum, Unruhe …) und sieben Werte je Person (Fähigkeiten, Potenzial, Ehrgeiz, Loyalität) – zusammen jetzt 500 Werte in 16 Gruppen. Jede Zuweisung, Umbesetzung und Änderung steht im Protokoll und wird beim Nachspielen wiederholt.
 - **Bot-Simulationen (Seeds 3 und 8, mit den neuen Startwerten):** passiv 13,7/13,9 % SPD, kooperativ 15,7/15,8 %, Konfrontation zerbricht in Monat 17, Berater-Bot 20,7/20,4 %. Ein Berater-Bot, der zusätzlich jeden Auftrag nutzt, endet bei 24,5/25,3 %, mit weniger gescheiterten Entwürfen (5/6 statt 8/11). Ohne Begrenzung der Sendeplätze kam derselbe Bot auf 33,6/32,9 % – Fernsehauftritte aller Leute jeden Monat wogen mehr als die Monatskarte. Deshalb gibt es einen Sendeplatz und einen Mitgliederaufruf pro Monat (beides einstellbar).
+- **Vom Owner bestätigt (13. Okt. 2026, nach der Vorstellung):**
+  - Der Game Master kommt als Nächstes („Game Master (Empfohlen)“).
+  - Die Wirkung des Teams passt so (rund 4–5 Punkte für ein gut genutztes Team).
+  - Die geschätzten Fähigkeiten realer Personen passen so.
+  - Personen als eigenständige Akteure: „Nein, bald nachziehen“ – kein Dauerzustand, in einem der nächsten Schritte.
 - **Noch zu bestätigen:**
   - **Neue Arten im Datenmodell:** Person, Amt und Auftrag (mit Gespräch und Änderung am Entwurf) und drei neue Protokolleinträge. Personen sind vorerst keine eigenständigen Akteure: Sie stimmen nicht gegen die Fraktion und wechseln nicht die Partei. Das wäre der nächste Schritt (G29).
-  - **Die Fähigkeiten der realen Personen** sind Schätzungen. Bitte einmal durchsehen; sie lassen sich unter „Modellwerte“ ändern.
-  - **Wie stark das Team wirkt:** Ein gut genutztes Team bringt im Bot rund 4–5 Punkte und weniger gescheiterte Gesetze. Ein Sendeplatz und ein Mitgliederaufruf pro Monat; Gestaltungskraft ×0,8 bis ×1,2 je nach Fachkenntnis.
-  - **Vorschlag zum Game Master:** als Nächstes beginnen, vor Länderhaushalten und EU-Gesetzgebung. Erster Schritt: freie Eingabe („Ich möchte …“) wird zu einem Entwurf wie aus der Werkstatt. Außerdem soll der Game Master die Festigkeit einer roten Linie in der konkreten Lage beurteilen – in Grenzen, mit sichtbarer Begründung, protokolliert und nachspielbar.
+  - **Der Plan für den ersten Game-Master-Schritt** (folgt als eigener Vorschlag vor dem Bauen).
   - Weiterhin offen aus dem siebten Schritt: zusammengesetzte Verfahren, Dauer des Eilverfahrens, `World.settings`, Gewichte der Empfehlungen, Zahlen der Festigkeit roter Linien, `WorldMeta.electionRound`.
 
 ## Meilenstein 2, siebter Schritt: Das Lagezentrum, eigene Modellwerte und die Befunde R1–R3 (13. Okt. 2026)
