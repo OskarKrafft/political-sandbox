@@ -1,14 +1,11 @@
 'use client';
 
 import { useGameStore } from '@/lib/store/gameStore';
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { CoalitionFormationLoveable } from '@/components/modules/coalition/CoalitionFormationLoveable';
 import { LandingPage } from '@/components/pages/LandingPage';
 import { GameDashboard } from '@/components/pages/GameDashboard';
-import { Documentation } from '@/components/pages/Documentation';
 import { GoalSetup } from '@/components/pages/GoalSetup';
-
-type View = 'landing' | 'docs' | 'game';
 
 export default function Home() {
   const { state, startGame, advanceRound, formGovernment, setGoals } = useGameStore();
@@ -17,18 +14,13 @@ export default function Home() {
     () => true,
     () => false,
   );
-  const [view, setView] = useState<View>('landing');
 
-  if (!isClient) return <div className="p-8 text-white bg-slate-900 min-h-screen">Loading Game Engine...</div>;
-
-  // Documentation view
-  if (view === 'docs') {
-    return <Documentation onBack={() => setView('landing')} />;
-  }
+  // The saved game lives in the browser: render once it can be read (no flash of a dark screen).
+  if (!isClient) return <div className="min-h-screen bg-background" aria-busy="true" />;
 
   // STATE 1: New Game - Show Landing Page
   if (!state.gameStarted) {
-    return <LandingPage onStartGame={startGame} onShowDocs={() => setView('docs')} />;
+    return <LandingPage onStartGame={startGame} />;
   }
 
   // STATE 2: Round 1 - Coalition Formation

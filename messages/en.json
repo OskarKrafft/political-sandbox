@@ -1,6 +1,6 @@
 {
     "GameDashboard": {
-        "title": "Political Sandbox",
+        "title": "Mehrheiten",
         "sub": "SPD • Germany 2025–2029",
         "reset": "Reset Game",
         "settings": "Settings",
@@ -38,18 +38,76 @@
         "label": "Switch Language"
     },
     "LandingPage": {
-        "tagline": "AI-Powered Political Strategy",
-        "titleLine1": "PROGRESSIVE",
-        "titleLine2": "POLITICS",
-        "titleLine3": "SANDBOX",
-        "subtitle": "The Digital Decision Room. Simulate policy rollouts, navigate coalition dynamics, and master the art of progressive governance.",
-        "startSimulation": "START SIMULATION",
-        "learnMore": "Learn More",
-        "rounds": "Rounds",
-        "timeline": "Timeline",
-        "agentTypes": "Agent Types",
-        "footer": "Political Sandbox • Campaign alpha • Germany 2025",
-        "poweredBy": "Powered by Agent-Based Simulation"
+        "name": "Mehrheiten",
+        "navMonth": "How a month plays",
+        "lead": "Governing means finding majorities: in your own party, in the coalition, in the Bundestag and in the Bundesrat.",
+        "sub": "Germany after the 2025 federal election. You lead the SPD through coalition talks and govern until the next election – in a world that computes every consequence and shows its assumptions.",
+        "start": "Form a government",
+        "how": "How a month plays",
+        "reassure": "No account, nothing to install: your game stays in your browser.",
+        "tryIt": "Which parties reach 316 seats?",
+        "hemicycle": {
+            "summary": "Bundestag 2025 with {total} seats, majority from {majority}. Selected: {coalition} with {seats} seats.",
+            "ofSeats": "of {total} seats",
+            "partiesLabel": "Parties in the 2025 Bundestag",
+            "pick": "Pick parties for a coalition.",
+            "majority": "{seats} seats – a majority on paper.",
+            "missing": "{missing} seats short of a majority.",
+            "note": "This is only arithmetic. Whether a coalition forms is up to the parties in the game – their programmes, red lines and experience.",
+            "chamber": "seats in the Bundestag"
+        },
+        "monthTitle": "How a month plays",
+        "monthIntro": "56 months until the next election. Each follows the same rhythm.",
+        "steps": {
+            "read": {
+                "title": "Read the situation",
+                "text": "The briefing tells you what is pressing: a missing budget, an issue coming to the boil, where your goals stand."
+            },
+            "move": {
+                "title": "Make your move",
+                "text": "One card as a matter for the top, plus drafts from the bill workshop: every rule can be changed within its range."
+            },
+            "majority": {
+                "title": "Find majorities",
+                "text": "Coalition committee, cabinet, Bundestag, Bundesrat: each stage decides by its own interests and red lines."
+            },
+            "consequences": {
+                "title": "See the consequences",
+                "text": "The month report shows what your moves did – and why the numbers moved."
+            }
+        },
+        "modelTitle": "Computed, not narrated",
+        "modelIntro": "No card hands out poll points. What happens follows from actors, procedures and a world model with open assumptions.",
+        "facts": {
+            "parliament": {
+                "term": "Parliament",
+                "text": "630 seats in the Bundestag, 69 votes of the Länder governments in the Bundesrat – as of 2025."
+            },
+            "process": {
+                "term": "Procedures",
+                "text": "Party conference, coalition committee, two-thirds majorities, Karlsruhe and the EU treaties."
+            },
+            "money": {
+                "term": "Money",
+                "text": "Federal budget, debt brake, the economy, interest and the European Central Bank."
+            },
+            "households": {
+                "term": "Households",
+                "text": "Eight groups of households: who wins and who loses, in euros per month."
+            },
+            "actors": {
+                "term": "Actors",
+                "text": "The Union, the SPD's wings, media, interest groups, the Länder and the 26 other EU states pursue their own aims."
+            },
+            "assumptions": {
+                "term": "Assumptions",
+                "text": "Where experts disagree, you choose which school the model follows – and see what made the difference."
+            }
+        },
+        "honest": "A model with stated, mostly estimated assumptions – not a forecast.",
+        "closing": "The votes are counted. The Union invites you to talks.",
+        "closingCta": "Start with the election result",
+        "footer": "Mehrheiten – campaign alpha. Real parties and people appear as at the start of 2025; what they do in the game is fiction."
     },
     "NewsTicker": {
         "items": {

@@ -357,7 +357,7 @@ export const GameDashboard = () => {
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">
         <div className="max-w-[1800px] mx-auto w-full px-6 flex items-center justify-between text-xs text-muted-foreground">
-          <span>Political Sandbox · Kampagnen-Alpha</span>
+          <span>Mehrheiten · Kampagnen-Alpha</span>
           <span>Fiktive Szenarien · Modell mit ausgewiesenen Annahmen</span>
         </div>
       </footer>

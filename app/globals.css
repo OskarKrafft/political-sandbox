@@ -79,6 +79,10 @@
   --color-german-gold-muted: hsl(45 50% 70%);
   --color-german-red: hsl(0 72% 50%);
   --color-german-dark: hsl(0 0% 12%);
+  /* The majority line on the landing page: gold dark enough for 3:1 against the background */
+  --color-majority: hsl(42 90% 42%);
+  --color-majority-ink: hsl(40 80% 28%);
+  --color-landing-idle: hsl(220 14% 87%);
 
   /* Sidebar */
   --color-sidebar: hsl(40 15% 96%);
@@ -379,10 +383,60 @@
     animation: ticker 30s linear infinite;
   }
 
+  /* Landing page: the Bundestag fills seat by seat, then the coalition sweeps in */
+  @keyframes seatIn {
+    from { opacity: 0; transform: scale(0.2); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .landing-seat {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: seatIn 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i) * 1.3ms);
+    transition: fill 420ms ease;
+    transition-delay: calc(var(--i) * 0.8ms);
+  }
+
+  .landing-majority-line {
+    stroke: var(--color-majority);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .landing-majority-label {
+    fill: var(--color-majority-ink);
+    font: 600 15px var(--font-display), system-ui, sans-serif;
+  }
+
+  .landing-count {
+    fill: var(--color-foreground);
+    font: 600 54px var(--font-display), system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .landing-count-label {
+    fill: var(--color-muted-foreground);
+    font: 500 17px var(--font-sans), system-ui, sans-serif;
+  }
+
   /* Staggered delays */
   .delay-100 { animation-delay: 100ms; }
   .delay-200 { animation-delay: 200ms; }
   .delay-300 { animation-delay: 300ms; }
   .delay-400 { animation-delay: 400ms; }
   .delay-500 { animation-delay: 500ms; }
+}
+
+/* Motion is decoration, never information: honour the player's system setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }

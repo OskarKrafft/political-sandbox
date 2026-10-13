@@ -1,6 +1,6 @@
 {
     "GameDashboard": {
-        "title": "Political Sandbox",
+        "title": "Mehrheiten",
         "sub": "SPD • Deutschland 2025–2029",
         "reset": "Spiel zurücksetzen",
         "settings": "Einstellungen",
@@ -38,18 +38,76 @@
         "label": "Sprache wechseln"
     },
     "LandingPage": {
-        "tagline": "KI-Gestützte Politische Strategie",
-        "titleLine1": "PROGRESSIVE",
-        "titleLine2": "POLITIK",
-        "titleLine3": "SANDBOX",
-        "subtitle": "Der digitale Entscheidungsraum. Simulieren Sie Reformen, steuern Sie Koalitionen und meistern Sie die Kunst des progressiven Regierens.",
-        "startSimulation": "SIMULATION STARTEN",
-        "learnMore": "Mehr erfahren",
-        "rounds": "Runden",
-        "timeline": "Zeitachse",
-        "agentTypes": "Agenten-Typen",
-        "footer": "Political Sandbox • Kampagnen-Alpha • Deutschland 2025",
-        "poweredBy": "Powered by Agent-Based Simulation"
+        "name": "Mehrheiten",
+        "navMonth": "So spielt sich ein Monat",
+        "lead": "Regieren heißt, Mehrheiten zu finden: in der eigenen Partei, in der Koalition, im Bundestag und im Bundesrat.",
+        "sub": "Deutschland nach der Bundestagswahl 2025. Sie führen die SPD durch die Koalitionsverhandlungen und regieren bis zur nächsten Wahl – in einer Welt, die jede Folge durchrechnet und ihre Annahmen offenlegt.",
+        "start": "Regierung bilden",
+        "how": "So spielt sich ein Monat",
+        "reassure": "Kein Konto, keine Installation: Der Spielstand bleibt in Ihrem Browser.",
+        "tryIt": "Welche Parteien kommen auf 316 Sitze?",
+        "hemicycle": {
+            "summary": "Bundestag 2025 mit {total} Sitzen, Mehrheit ab {majority}. Ausgewählt: {coalition} mit {seats} Sitzen.",
+            "ofSeats": "von {total} Sitzen",
+            "partiesLabel": "Parteien im Bundestag 2025",
+            "pick": "Wählen Sie Parteien für eine Koalition.",
+            "majority": "{seats} Sitze – eine rechnerische Mehrheit.",
+            "missing": "Es fehlen {missing} Sitze zur Mehrheit.",
+            "note": "Das ist nur die Arithmetik. Ob eine Koalition zustande kommt, entscheiden im Spiel die Parteien – nach Programmen, roten Linien und Erfahrungen.",
+            "chamber": "Sitze im Bundestag"
+        },
+        "monthTitle": "So spielt sich ein Monat",
+        "monthIntro": "56 Monate bis zur nächsten Wahl. Jeder folgt demselben Rhythmus.",
+        "steps": {
+            "read": {
+                "title": "Lage lesen",
+                "text": "Der Lagevortrag sagt, was drängt: ein fehlender Haushalt, ein Thema, das kocht, der Stand Ihrer Ziele."
+            },
+            "move": {
+                "title": "Zug machen",
+                "text": "Eine Karte als Chefsache, dazu Entwürfe aus der Gesetzeswerkstatt: Jede Regel lässt sich in ihrem Spielraum verändern."
+            },
+            "majority": {
+                "title": "Mehrheiten suchen",
+                "text": "Koalitionsausschuss, Kabinett, Bundestag, Bundesrat: Jede Stufe entscheidet nach eigenen Interessen und roten Linien."
+            },
+            "consequences": {
+                "title": "Folgen sehen",
+                "text": "Die Monatsbilanz zeigt, was Ihre Züge bewirkt haben – und warum sich die Zahlen bewegt haben."
+            }
+        },
+        "modelTitle": "Durchgerechnet, nicht erzählt",
+        "modelIntro": "Keine Karte schreibt Umfragewerte gut. Was geschieht, folgt aus Akteuren, Verfahren und einem Weltmodell mit offenen Annahmen.",
+        "facts": {
+            "parliament": {
+                "term": "Parlament",
+                "text": "630 Sitze im Bundestag, 69 Stimmen der Landesregierungen im Bundesrat – Stand 2025."
+            },
+            "process": {
+                "term": "Verfahren",
+                "text": "Parteitag, Koalitionsausschuss, Zweidrittelmehrheiten, Karlsruhe und die EU-Verträge."
+            },
+            "money": {
+                "term": "Geld",
+                "text": "Bundeshaushalt, Schuldenbremse, Konjunktur, Zinsen und die Europäische Zentralbank."
+            },
+            "households": {
+                "term": "Haushalte",
+                "text": "Acht Gruppen von Haushalten: wer gewinnt und wer verliert, in Euro pro Monat."
+            },
+            "actors": {
+                "term": "Akteure",
+                "text": "Union, SPD-Flügel, Medien, Verbände, Länder und die 26 anderen EU-Staaten verfolgen eigene Ziele."
+            },
+            "assumptions": {
+                "term": "Annahmen",
+                "text": "Wo Fachleute streiten, wählen Sie, welcher Schule das Modell folgt – und sehen, was den Unterschied macht."
+            }
+        },
+        "honest": "Ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen – keine Prognose.",
+        "closing": "Die Stimmen sind ausgezählt. Die Union lädt zu Gesprächen ein.",
+        "closingCta": "Mit dem Wahlergebnis beginnen",
+        "footer": "Mehrheiten – Kampagnen-Alpha. Reale Parteien und Personen erscheinen wie zu Beginn 2025; was sie im Spiel tun, ist Fiktion."
     },
     "NewsTicker": {
         "items": {

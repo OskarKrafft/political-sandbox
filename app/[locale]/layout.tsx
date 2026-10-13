@@ -23,8 +23,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Political Sandbox",
-  description: "AI-Powered Political Strategy Simulation",
+  title: "Mehrheiten",
+  description: "Ein Politik-Sandkasten: Deutschland nach der Bundestagswahl 2025, durchgerechnet von einem Weltmodell mit offenen Annahmen.",
 };
 
 export default async function LocaleLayout({

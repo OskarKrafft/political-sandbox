@@ -38,7 +38,7 @@ const E2E_MANDATE: NegotiationPrepData = {
 
 async function prepareNegotiations(page: Page) {
   await page.goto(`/de?seed=${SEED}`);
-  await page.getByRole('button', { name: 'SIMULATION STARTEN', exact: true }).click();
+  await page.getByRole('button', { name: 'Regierung bilden', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Das Wahlergebnis liegt vor.' })).toBeVisible();
   await page.getByRole('button', { name: 'Koalitionsoptionen prüfen' }).click();
   await expect(page.getByRole('button', { name: /SPD \+ GRUNE/ })).toBeDisabled();
@@ -286,9 +286,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 
   await test.step('Reset and verify the old government stays cleared after reload', async () => {
     await page.getByRole('button', { name: 'Spiel zurücksetzen', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'SIMULATION STARTEN', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('button', { name: 'SIMULATION STARTEN', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
     const reset = await savedGame(page);
     expect(reset.gameStarted).toBe(false);
     expect(reset.round.number).toBe(1);
@@ -451,7 +451,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect((await savedGame(page)).campaign.result).toEqual(ended.campaign.result);
   await page.screenshot({ path: testInfo.outputPath('campaign-finale.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Neue Kampagne starten' }).click();
-  await expect(page.getByRole('button', { name: 'SIMULATION STARTEN' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
   expect((await savedGame(page)).campaign.result).toBeNull();
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);

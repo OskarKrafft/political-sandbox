@@ -1,5 +1,5 @@
 
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import Home from './page';
 import { useGameStore } from '@/lib/store/gameStore';
@@ -46,23 +46,31 @@ describe('Landing Page UI', () => {
         window.HTMLElement.prototype.scrollIntoView = vi.fn();
     });
 
-    it('renders landing page title', () => {
+    it('introduces the game by its name and its core: majorities', () => {
         renderWithI18n(<Home />);
-        // Title is split into multiple spans
-        expect(screen.getByText('PROGRESSIVE')).toBeDefined();
-        expect(screen.getByText('POLITICS')).toBeDefined();
-        expect(screen.getByText('SANDBOX')).toBeDefined();
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mehrheiten');
+        expect(screen.getByText(/Governing means finding majorities/)).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'How a month plays' })).toBeDefined();
     });
 
-    it('renders start game button', () => {
+    it('starts the game from the hero and from the closing call', () => {
         renderWithI18n(<Home />);
-        expect(screen.getByRole('button', { name: /START SIMULATION/i })).toBeDefined();
+        fireEvent.click(screen.getByRole('button', { name: 'Form a government' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Start with the election result' }));
+        expect(mockStartGame).toHaveBeenCalledTimes(2);
     });
 
-    it('calls startGame when start button clicked', () => {
+    it('lets a visitor put a coalition together and counts the seats against the majority of 316', () => {
         renderWithI18n(<Home />);
-        const startButton = screen.getByRole('button', { name: /START SIMULATION/i });
-        fireEvent.click(startButton);
-        expect(mockStartGame).toHaveBeenCalled();
+        const parties = screen.getByRole('group', { name: 'Parties in the 2025 Bundestag' });
+        // Reduced motion is not set in jsdom: the chamber starts without a coalition.
+        fireEvent.click(within(parties).getByRole('button', { name: /CDU\/CSU/ }));
+        expect(screen.getByText('108 seats short of a majority.')).toBeDefined();
+        fireEvent.click(within(parties).getByRole('button', { name: /^SPD/ }));
+        expect(within(parties).getByRole('button', { name: /^SPD/ })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('328 seats – a majority on paper.')).toBeDefined();
+        expect(screen.getByRole('img', { name: /Selected: SPD \+ CDU\/CSU with 328 seats/ })).toBeDefined();
+        fireEvent.click(within(parties).getByRole('button', { name: /CDU\/CSU/ }));
+        expect(screen.getByText('196 seats short of a majority.')).toBeDefined();
     });
 });
