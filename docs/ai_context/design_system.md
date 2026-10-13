@@ -36,7 +36,7 @@ Built after the owner's playtest ("noch nicht ausreichend spielbar") and his cho
 | Choose | What could I do, and what would it do? | **Ihr Zug**: a pending decision first (it blocks the month's end, with the reason next to the button); up to three suggestions with reasons, risk and forecast (`AdviserPanel`); then **every action** by theme (`ActionMenu`) with the procedure it starts and how it would fare today; blocked actions say why. Forecasts are computed on request. |
 | Act | Did it work? | A status strip confirms the card played and each bill introduced, with the stage that decides next; once the card is played the menu folds away. |
 | See consequences | What did my month do, and why? | **Monat beenden** (header and end of the move) opens the **Monatsbilanz** (`MonthReportDialog`): laws, numbers with their largest drivers, events, rules now in force, goals; "Was jetzt?" after a setback. Focus starts on "Weiter", so Enter continues. |
-| Reflect | Where can I dig deeper? | Dossiers as tabs: Gesetzgebung, Haushalt & Wirtschaft, Lage & Akteure, Warum?, Chronik, Spielregeln, and for experts Modellwerte. |
+| Reflect | Where can I dig deeper? | Dossiers as tabs: Gesetzgebung, Team, Haushalt & Wirtschaft, Lage & Akteure, Warum?, Chronik, Spielregeln, and for experts Modellwerte. |
 
 Cross-cutting: **detail levels** (simple, advanced, expert) change what is shown and what can be set, never what the world computes; a welcome dialog asks once. **Terms** from the glossary (`lib/game-data/glossary.ts`) are explained on hover and keyboard focus (`GlossaryText`), the first time they appear in a text. On phones the header does not stick, and nothing scrolls sideways at 390 px.
 
@@ -51,6 +51,27 @@ Cross-cutting: **detail levels** (simple, advanced, expert) change what is shown
 - *Suzerain* — dense political text kept readable through a consistent register and term explanations; our briefing lines are one sentence plus one reason.
 
 What we deliberately do not copy: points, currencies or bonuses that the world does not compute (vision: reward reflects the world). Whether the loop is engaging is a question for observed play (G27), not for this list.
+
+### The team (October 2026)
+
+Built for the owner's request of October 13: personnel "like a Football Manager game, but for politics", with "your people are your budget" between the cards. The pattern follows the loop above rather than adding a separate game.
+
+| Where | Pattern |
+|---|---|
+| Forming the government (`CabinetSelectionView`) | One tile per office (ministries, Fraktionsvorsitz, Generalsekretariat) with a select whose options say "im Amt", "kennt das Fachgebiet" or "fachfremd", and the chosen person's card below. A **Teamcheck** beside it: offices filled, the ministers' expertise with the capacity factor it gives (×0,80–1,20), wings represented. "Team vorschlagen" fills only empty offices and keeps the player's choices. Skills stay visible on phones: they are what the choice is about. |
+| A person (`PersonCard`) | A monogram ring (party colour; a dashed outer ring and the label "fiktiv" for invented talents), name, office or "ohne Amt", background, then **four skills as five pips plus a word** (schwach, solide, stark, herausragend; experts also see the number and the growth since the start), then mood with a tone icon, popularity and months in office. No portraits of real people, no invented private matters. |
+| Between the cards (`TeamMoves` in "Ihr Zug") | A grid of buttons, one per office holder with assignments left ("Lars Klingbeil · Fraktionsvorsitz · 2 frei"), and this month's results with their tone; a talk's price can be paid from there ("Entwurf auf 60 % abschwächen"). |
+| The assignment (`AssignmentDialog`) | Who? (a select with free assignments) → What? (four radio cards; closed ones say why, e.g. "Die Sendeplätze dieses Monats sind vergeben") → the details (bill and decider, issue by salience, wing or members) → a **preview** computed from the world → the answer at once, with "Entwurf so ändern" when a decider names a price. Neutral lines use an info icon, never an empty circle (it read as a radio button). |
+| The dossier (`TeamPanel`, tab "Team") | Restlessness first (warnings), then the offices with each holder's card, history and **"Umbesetzen …"**: choose a person and read the consequences (who loses the office, which wing remembers, settling in) before confirming. Below, the bench ("Ohne Amt"). |
+
+Category references (October 2026, patterns, not looks): *Football Manager* — attributes on a fixed scale in words and pips, development over time, the squad's mood and players who go to the press when left out; *Crusader Kings III* — people with traits whose opinions follow how they are treated; *Suzerain* — politicians as people with records, not stats only. What we do not copy: overall ratings, star scores or a "chemistry" bonus the world does not compute.
+
+### The landing page: Mehrheiten (October 2026)
+
+The owner renamed the game "Mehrheiten" and asked for a landing page that is "viel ansprechender", state of the art and user-centred. The hero is the subject itself: the 2025 Bundestag as a hemicycle of 630 seats (`MajorityHemicycle`). After a short intro the seats of a coalition fill from the left; a gold line marks 316. Visitors pick parties (chips with `aria-pressed`), the count runs up and a live region says whether the majority holds. Below: how one month plays (four steps in order, so numbered), the honest facts about the model, a closing call to action ("Mit dem Wahlergebnis beginnen") and a note that real people appear in fiction.
+
+- Tokens: `--color-majority` (gold dark enough for 3:1 on the background), `--color-majority-ink` (its text), `--color-landing-idle` (empty seats).
+- One orchestrated moment (the chamber filling); no scroll-triggered fades. The headline scales with `clamp()` so it never overflows at 390 px.
 
 ## Core Principles
 
@@ -303,8 +324,8 @@ Based on 4px grid (Tailwind defaults):
 - Verify these requirements with supported assistive technologies and observed play; the list is a target, not evidence that today's implementation passes
 
 ### Motion
-- Respects `prefers-reduced-motion`
-- Animations disabled for accessibility
+- A global `prefers-reduced-motion: reduce` rule in `app/globals.css` shortens every animation and transition to near zero; the landing's chamber then shows its end state at once
+- Motion answers the player's action or marks one moment (the landing's chamber); no decorative loops in the game screen
 
 ---
 
@@ -348,7 +369,7 @@ Using Tailwind defaults:
 ### Game-Specific Components
 
 **Active**:
-- `MonthBriefing`, `AdviserPanel`, `ActionMenu`, `MonthReportDialog`, `DetailLevelSwitch`/`WelcomeDialog`, `GlossaryText`, `ReportList`/`ToneIcon`, `ModelSettingsPanel`, `BillWorkshop`, `LegislationPanel`, `BudgetPanel`, `WorldPanel`, `WhyPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `ElectionBarChart`, `Hemicycle`
+- `MajorityHemicycle` (landing), `PersonCard`/`Monogram`/`SkillMeter`, `TeamMoves`, `AssignmentDialog`, `TeamPanel`, `MonthBriefing`, `AdviserPanel`, `ActionMenu`, `MonthReportDialog`, `DetailLevelSwitch`/`WelcomeDialog`, `GlossaryText`, `ReportList`/`ToneIcon`, `ModelSettingsPanel`, `BillWorkshop`, `LegislationPanel`, `BudgetPanel`, `WorldPanel`, `WhyPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `ElectionBarChart`, `Hemicycle`
 
 **Reference**: `components/game/` folder
 
@@ -415,6 +436,12 @@ Using Tailwind defaults:
 - **Added**: Custom fonts (Sora, DM Sans, JetBrains Mono)
 - **Updated**: Tailwind v4 with `@theme` directive
 - **Status**: Active design system
+
+### v0.4: Lagezentrum, the team and "Mehrheiten" (Oct 13, 2026)
+- **Added**: the Lagezentrum loop (briefing, the player's move, month report, dossiers), detail levels, terms in context
+- **Added**: the team (person cards with skills as pips, assignments, reshuffles with previews)
+- **Renamed**: the game is "Mehrheiten"; a new landing page with a live majority hemicycle
+- **Added**: majority tokens, a global reduced-motion rule
 
 ---
 

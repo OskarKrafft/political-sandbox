@@ -1,12 +1,25 @@
 # Begleiteter Private-Alpha-Playtest
 
-**Dauer:** 20–30 Minuten · **Stand:** 13. Oktober 2026
+**Dauer:** 20–30 Minuten · **Stand:** 13. Oktober 2026 (abends: Team und Startseite)
+
+## Focused owner playtest of the team and the landing page (October 13, evening)
+
+Build: `feature/m2-people`. Fresh browser profile, `/de?seed=42`, no API key. Start unguided on the landing page: ask what the game is about and what they would click first.
+
+1. On the landing page, build a majority in the hemicycle (try CDU/CSU + SPD, then without the SPD). Is it clear what 316 means? Then **Regierung bilden**.
+2. After the coalition talks (**Simulation (Schnell)**), form the team. Fill one office by hand, then **Team vorschlagen**. Ask: whom would you put where, and why? Does the Teamcheck (Fachkenntnis → Gestaltungskraft, wings) change their mind?
+3. In the first month, before playing a card, look at **Aufträge an Ihr Team**. Give one assignment: an appearance (one TV slot a month — whom do they send?) or base work. Read the preview, then the answer.
+4. Introduce a bill the Union would reject today (e.g. a large rail investment in the workshop). Then send the negotiator with the best skill to talk to the CDU/CSU. Read the price. Pay it (**Entwurf so ändern**) or not, and follow the bill through the next decisions. Do they understand why it passed or failed?
+5. Open the **Team** tab. Who develops, who is restless without an office? Try **Umbesetzen …** and read the consequences before confirming. Would they do it?
+6. Play two or three more months. Record: did the team feel like their own? Which assignment felt worth it, which like busywork? One moment they wanted to do something with a person that the game did not offer.
+
+The abilities of real people are game estimates (adjustable under Modellwerte, expert level); the talents are fictional. Note any reaction to seeing real names.
 
 ## Focused owner playtest of the Lagezentrum (October 13)
 
 Build: `feature/m2-player-experience`. Use a fresh browser profile or origin and `/de?seed=42`; start locally with `npm run dev -- --port 3001` if the normal port is occupied. No API key is needed. The point of this round is the new monthly loop (orient → choose → act → consequences), so begin unguided: after "Regierungsarbeit beginnen" let the player choose a detail level and say what they would do first, before any task below.
 
-1. Keep the default mandate, choose **Simulation (Schnell)**, fill the cabinet (chemistry is a preview without effect) and select two suggested goals. In the welcome, choose a detail level. Record which one and why.
+1. Keep the default mandate, choose **Simulation (Schnell)**, form the team (**Team vorschlagen** fills it) and select two suggested goals. In the welcome, choose a detail level. Record which one and why.
 2. Read the **Lagevortrag**. Ask: what is the most important thing this month, and how do you know? Then compare with "Auf dem Tisch".
 3. Under **Ihr Zug**, read the advisers' suggestions. Pick a move — a suggestion or anything from the action menu, e.g. **Mindestlohn-Paket einbringen**. Before playing, predict whether it passes; use **Prognose** if wanted. Play it and read the confirmation.
 4. Open the **Gesetzeswerkstatt**, draft a modest change to **Schieneninvestitionen** (try the exact value field), read the timetable and capacity, introduce it. Optionally combine it with the party statute: the procedure now needs the party conference too.
@@ -36,9 +49,9 @@ Use vision pillar 10 and Section 11.5 as the experience benchmark. The prescribe
 
 ## Aufgaben für die Testperson
 
-1. Starten Sie die Simulation. Erklären Sie anhand des Wahlergebnisses, welche Koalition für die SPD möglich ist.
+1. Probieren Sie auf der Startseite Mehrheiten im Bundestag aus und wählen Sie „Regierung bilden“. Erklären Sie anhand des Wahlergebnisses, welche Koalition für die SPD möglich ist.
 2. Nehmen Sie die Einladung der Union an. Legen Sie Ihre Ministerien, politischen Schwerpunkte und die Verhandlungslinie fest. Was erwarten Sie vom Ergebnis?
-3. Wählen Sie „Simulation (Schnell)“. Vergleichen Sie den Vertrag mit Ihren Erwartungen: Wer hat welche Ressorts und Schwerpunkte bekommen? Was sagen Mitgliedervotum, Startbedingungen und Verhandlungsverlauf? Besetzen Sie alle SPD-Ministerien mit unterschiedlichen Personen.
+3. Wählen Sie „Simulation (Schnell)“. Vergleichen Sie den Vertrag mit Ihren Erwartungen: Wer hat welche Ressorts und Schwerpunkte bekommen? Was sagen Mitgliedervotum, Startbedingungen und Verhandlungsverlauf? Bilden Sie Ihr Team: Wer führt die SPD-Ministerien, die Fraktion und das Generalsekretariat? Nutzen Sie den Teamcheck und, wenn Sie möchten, „Team vorschlagen“.
    *Optional:* Spielen Sie dieselbe Vorbereitung mit „Selbst verhandeln“. Können Sie die Union mit Gegenangeboten zu einem besseren Vertrag bewegen? Verstehen Sie ihre Begründungen?
 4. Vereidigen Sie die Regierung. Formulieren Sie eigene Ziele für die Legislatur: frei (mit API-Key) oder über Vorschläge. Passt die Übersetzung in prüfbare Bedingungen zu dem, was Sie gemeint haben? Beschreiben Sie dann, was Zustimmung, Mitglieder und Stabilität für Ihre nächsten Entscheidungen bedeuten.
 5. Lesen Sie den Lagevortrag und die Empfehlungen der Berater. Wählen Sie im Aktionsmenü unter „Regierungsgeschäfte“ eine Aktion. Lesen Sie, was sie tut, welches Gesetzgebungsverfahren sie auslöst und die Beraterprognose. Sagen Sie voraus, ob der Entwurf durchkommt und welche Gruppen darauf reagieren werden. Passt die Angabe, wer pro Haushalt und Monat am meisten gewinnt und verliert, zu Ihrer Erwartung?
@@ -98,6 +111,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Die lokale Kampagnen-Alpha enthält zwölf wiederkehrende Karten, fünf Reformen, 13 politische Situationen und sechs Initiativen der Union. Alle Wirkungen berechnet ein Weltmodell mit überwiegend geschätzten Annahmen. Ein kompletter Durchlauf dauert länger als die 20–30 Minuten des kurzen Tests; dafür eine eigene Session planen.
 - Gesetze durchlaufen Koalitionsausschuss, Kabinett, Bundestag und Bundesrat (Dauer der Stufen geschätzt). Es gibt noch keinen Vermittlungsausschuss und keine Verhandlungen um Stimmen der Opposition; Länder stimmen nach ihren Regierungsparteien und ihren Steuereinnahmen ab. Das Bundesverfassungsgericht prüft nur drei Grenzen, die es tatsächlich gezogen hat (Bewertung bei der Vermögensteuer 1995, Existenzminimum 2010/2019, Notlagenkredite 2023), und nur, wenn jemand klagt oder ein Gericht vorlegt.
 - Beide Verhandlungsmodi rechnen mit denselben Präferenzen, die Union und SPD-Flügel später im Regierungsalltag haben. Ressort-Prioritäten und Schwerpunkte wirken; Leitlinien, Strategie und Verhandlungsteam werden noch nicht ausgewertet. Die Union bricht Verhandlungen nie ab, und eine Opposition ist noch nicht spielbar.
+- Das Team: Reale Personen erscheinen mit dem Amt, das sie Anfang 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und es gibt keine erfundenen Skandale. Talente aus der zweiten Reihe sind fiktiv. Personen handeln noch nicht auf eigene Faust (sie stimmen nicht gegen die Fraktion, wechseln nicht die Partei); Gespräche über Entwürfe wirken nur auf diesen Entwurf, und ein Kompromiss kann einen Entwurf nur abschwächen.
 - Der Spielstand wird nach der Regierungsbildung gespeichert. Ein Reload während der Koalitionsvorbereitung startet die Vorbereitung erneut.
 - Die Pressemitteilung benötigt einen API-Key für echte Medienreaktionen und gehört nicht zum obligatorischen Playtest. Das Öffnen und Abbrechen ist ohne API-Aufruf möglich.
 - Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.

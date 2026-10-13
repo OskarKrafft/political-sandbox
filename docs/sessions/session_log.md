@@ -126,3 +126,34 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m2-player-experience`, based on `codex/player-experience-vision` (`0056d98`); not merged, not pushed (the GitHub app cannot see the private repository yet).
 *   **Owner decisions needed** (changelog): composed procedures and `Procedure.addendum`; the expedited procedure's durations; `World.settings` and the `setting` log entry; the recommendation weights; still open from slice F: firmness numbers and `WorldMeta.electionRound`.
 *   **Next Step**: an observed playtest of the new loop (G27, route in the playtest guide); then the proposed next slice — what the player can do between cards (talks with the partner, wings, Länder and interest groups about pending bills; amendments and side payments, G24), the remaining adjustable values (stage durations, institution effects), Länder budgets.
+
+---
+
+## Session 34: Milestone 2, Eighth Slice — "Mehrheiten", the Team and the 2025 Start Values (Oct 13, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The owner's next slice — "zwischen den karten und personalpolitik … wie ein Football Manager Game aber halt für die Politik" — plus a landing page that is "viel ansprechender" under a new name, and a calibration fix found on the way.
+
+### Work Log
+
+*   Owner decisions through questions (changelog): real 2025 roster with fictional talents; "your people are your budget" (assignments per office and month); the name "Mehrheiten". The owner asked when the Game Master comes and would like it to judge red-line firmness; proposed to start M3 next.
+*   Landing: `components/landing/MajorityHemicycle.tsx` (630 seats, coalition chips, 316 line, count-up, live verdict, one orchestrated animation, reduced motion), `LandingPage` rewritten, messages, tokens `--color-majority*`, global reduced-motion rule; Documentation view removed; title "Mehrheiten".
+*   Calibration: the election data and first polls held seat shares; now the 2025 vote shares (G14 note on the missing "others").
+*   Squad engine (data model 2.10): `lib/types/world/people.ts`, `world/people-core.ts`, `people-model.ts` (`personnel` mechanic, phase 95), `people.ts` (assignments, talks with price, amendments, appointments), `scenario-2025/people.ts` (21 real, 6 fictional), `MODEL.people`, settings groups `people` and `persons`, capability `people`, log inputs and replay, capacity factor from ministers' expertise, `Proposal.talks`/`amendments`.
+*   UI: `components/game/team/` (PersonCard, TeamMoves, AssignmentDialog, TeamPanel), `CabinetSelectionView` rewritten (offices incl. party offices, team check, suggestion), `lib/game-engine/team.ts`, briefing/report/adviser integration, Team tab; legacy politicians, cabinet panel and coalition logic removed.
+*   Review at 390 px: skills shown on phones when forming the team, team buttons in a grid, an info icon for neutral lines (the empty circle read as a radio button); the suggestion now keeps incumbents (Miersch stays general secretary).
+*   Balance: a bot sending every office holder on TV monthly reached 33 % (from 20 %); capped at one TV slot and one members' mobilisation per month (model values).
+*   Docs: changelog, data model (2.2 note, new 2.10, Section 3 talks and amendments, 2.5 count, Section 8 row), architecture, roadmap (eighth slice done; GM proposed next), design system (team, landing, motion, v0.4), gap register (G26 largely closed, G24 and G25/G27 updated, G14 note, new G29, sandbox and greedy-suggestion debt), testing strategy, README, playtest guide (team route).
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 242 tests (40 files).
+*   Production build and Playwright 3/3 (sandbox run with mocked fonts): the alpha path forms the team by hand and by suggestion, gives an appearance and reshuffles in the browser.
+*   Bot campaigns (seeds 3 and 8): passive 13.7/13.9 % SPD, cooperative 15.7/15.8 %, confrontation collapses in month 17, adviser 20.7/20.4 %, adviser plus the whole team 24.5/25.3 % with fewer failed bills (5/6 instead of 8/11).
+*   Screenshots at 390 px reviewed (team formation, assignments in the move, dialog, Team tab; landing earlier in the session); no horizontal scrolling.
+
+### Context Handoff
+
+*   **Branch**: `feature/m2-people` (based on `feature/m2-player-experience`), pushed to origin; not merged.
+*   **Owner decisions needed** (changelog): the new kinds (person, office, assignment, talk, amendment, three log entries) and persons not yet being actors (G29); the skill estimates of real people; the team's effect sizes; starting the Game Master next.
+*   **Next Step**: if agreed, M3's first slice — free text "Ich möchte …" into workshop drafts (validated, previewed, logged, replayed without a model call) and the GM judging red-line firmness within bounds. Observed playtests of the loop, the team and the landing page (G27; route in the playtest guide).

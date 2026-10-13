@@ -1,6 +1,6 @@
 # Architecture — Political Sandbox
 
-**Status:** October 13, 2026. Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
+**Status:** October 13, 2026 (eighth slice of M2: the team). Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---
 
@@ -22,10 +22,15 @@ app/
   api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
   api/goals/route.ts           translates a player's goal into conditions over the world's measures
 components/
-  pages/                       LandingPage, GoalSetup, GameDashboard (the Lagezentrum: briefing, the player's move,
-                               dossiers as tabs), CampaignSummary (goal balance), Documentation
+  landing/                     MajorityHemicycle (the landing's live chamber: pick a coalition, see 316 reached or missed)
+  pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the Lagezentrum: briefing, the
+                               player's move with the team's assignments, dossiers as tabs), CampaignSummary (goal balance)
   modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
-                               (in person or delegated; protocol, member vote) → cabinet
+                               (in person or delegated; protocol, member vote) → the team (CabinetSelectionView:
+                               ministries and party offices, team check, suggestion)
+  game/team/                   PersonCard (monogram, skills as pips, mood, growth), TeamMoves (who still has assignments,
+                               this month's results), AssignmentDialog (who, what, preview, the answer and a talk's
+                               price), TeamPanel (offices, history, reshuffles with their consequences, the bench)
   game/                        MonthBriefing (Lagevortrag), AdviserPanel (suggested moves), ActionMenu (every
                                action by theme with today's procedure; forecast on request), MonthReportDialog
                                (Monatsbilanz), DetailLevel (switch and welcome), GlossaryText (terms explained
@@ -48,9 +53,13 @@ lib/
                                europe (the ECB, the 26 other member states, the EU treaty procedure)
   game-data/                   cards, reforms, situations, the partner agenda and the annual budget (as acts)
   game-engine/world/
+    people-core.ts             offices from the ministries, fit, the suggested team, the ministers' capacity factor, talk weight
+    people-model.ts            the `personnel` mechanic (growth, satisfaction, public criticism, new talent)
+    people.ts                  assignments (talks with their price, appearances, base work, ministry work), appointments,
+                               amendments, block reasons and previews
     engine.ts                  createWorld (calibration), applyActs, stepWorld, invariants, replay
     context.ts                 mechanic runtime: enforced reads/writes/assumptions/randomness
-    mechanics.ts               the eighteen core mechanics (see A.3)
+    mechanics.ts               the core mechanics (see A.3; nineteen with `personnel` from people-model.ts)
     legislation.ts             which procedure a change needs; how actors decide each stage (incl. fiscal judgement and
                                lobby pressure); court cases (who applies, what the court voids); previews with risks
     fiscal.ts                  economy step, budget evaluation, debt brake, projection, what a bill costs
@@ -71,9 +80,12 @@ lib/
   game-engine/
     government.ts              forming a government: settle the agreement, calibrate the world
     goals.ts                   goal measures (vocabulary), validation, evaluation, suggestions, legacy goals
-    GameLoop.ts                resolveAction / introduceBill / resolveDilemma / advanceRound; syncProjections
+    GameLoop.ts                resolveAction / introduceBill / resolveDilemma / assignTask / appoint / amendBill /
+                               advanceRound; syncProjections
     bills.ts                   the bill workshop: draftable rules, drafts, titles, capacity, timing, block reasons, previews
     briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
+    team.ts                    projections of the team: offices with free assignments, bench, warnings, moods,
+                               growth, the advisers' suggested talk
     action-availability.ts     why a card cannot be played now; the action menu by theme
     situation-report.ts        "Verhalten nach Lage": every situational value with its disposition and factors
     Campaign.ts                calendar, situation triggers, partner initiatives, endings
@@ -108,6 +120,7 @@ e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 | 75 | distribution | each household segment's change in net income per month from the rules in force (costs, revenues and incidence on channels, shared by exposure) |
 | 80 | opinion | per voter segment: salience (interest × problem × media), approval of the government (course, problems, media, honeymoon, household income by the pocketbook assumption × the situation: tight budget, losses, cost of living, the coming election), party utilities (proximity, competence, retrospective voting, cost of ruling, media, mobilisation) → polls by multinomial logit with opinion inertia |
 | 90 | party | SPD wings: course of the party, profile against the partner, how the leadership treats the partner, inclusion, polls → member approval |
+| 95 | personnel | the player's people: office holders grow in the skills their office trains and settle; ambitious people without office grow restless and, if disloyal, criticise the leadership in public (a story; their wing remembers); a fictional talent each January from the second year; popularity drifts back to its base |
 | 100 | coalition | partner satisfaction (gains/losses vs. the start, loss aversion, legitimacy from the agreement, crossed red lines by their firmness (halved if the partner carried the law), memory, its own polls, SPD profiling) → stability; below the partner's exit threshold the partner ends the coalition |
 
 Calibration solves the constants so that the world reproduces the game's standing at government formation exactly (polls by iterative proportional fitting).
@@ -118,6 +131,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 - The delegation maximises the mandate weighed against the members by the negotiating line the player chose (0, 50, 100). The scenario is calibrated to the 2025 outcome (7 SPD portfolios, 84.6 % member approval).
 
 ### A.5 The campaign around the world
+- The product is called **Mehrheiten** (owner, October 13). The landing page starts with what the game is about: a live Bundestag of 2025 in which the visitor picks a coalition and sees whether it reaches 316 seats; one orchestrated animation, respecting reduced motion.
 - 56 monthly rounds. The game screen follows the loop of vision 9.1: the briefing (what is on the desk, what to watch, the goals), the player's move (a pending decision first, up to three suggested moves, the action menu, the workshop), "Monat beenden", then the month report. One card per month from the menu (no drawing); playing it does not end the month. Detail levels (simple, advanced, expert) change what is shown and what can be set, never what the world computes. Cards and situation choices are acts; the dashboard shows a 6-month adviser forecast for each (world with vs. without the act, same random draws) and, for proposals, the procedure they start and how it would fare if every stage were decided today.
 - The budget: every June the holder of the finance ministry drafts next year's budget from the world's projection of the debt-brake gap (or room); the player chooses consolidation (cuts, taxes, a mix), an emergency or how to use room, or — if the partner holds Finance — agrees, renegotiates or blocks. The draft is a bill (budget law; tax changes as separate bills). Without a budget law at the start of a year the provisional budget applies.
 - Who wins and who loses: every card, choice and pending bill names the household group that gains most and the one that loses most per month, and warns when the bill is constitutionally vulnerable; the budget panel shows each group's change in net income since the government took office, and the final balance lists it.
@@ -130,10 +144,11 @@ Calibration solves the constants so that the world reproduces the game's standin
 - Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from the partner's agenda (the item that gains the partner most, every six months at the earliest) and from issue pressure (salience × problem above a threshold, with cooldowns).
 - Goals: after forming the government the player writes their own goals; the model translates each into conditions over world variables, enacted institution parameters or `term_completed`; the engine validates them and stores them in `World.goals` with the model's raw answer. Without a model, suggestions are offered. The dashboard shows each goal's current state.
 - Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election comes in round 56. Every ending draws a balance per goal (`CampaignResult.goals`); there is no fixed win condition.
+- The team (vision pillar 5; owner: "Football Manager für die Politik", "deine Leute sind dein Budget"): forming the government ends with choosing who runs the SPD's ministries, the parliamentary group and the party headquarters — the real people of early 2025 and fictional talents, each with four skills, potential, ambition and loyalty (game estimates, adjustable). Between the cards each office holder has assignments per month: a talk with someone who decides one of the player's pending bills (it weighs in that decision, and the answer names the price — paying it amends the bill), one TV appearance per month for the party, base work with a wing or the members, ministry work that speeds up implementation. The ministers' expertise scales the government's capacity; reshuffles have consequences in the wings; people grow in office, the passed-over grow restless. The Team tab shows offices, development and history.
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
 ### A.6 Where Level 1 still falls short
-Free text beyond the press release and goals, Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+Persons are not actors yet: they do not vote against the group, defect or pursue their own agenda (G29). Free text beyond the press release and goals, Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 
