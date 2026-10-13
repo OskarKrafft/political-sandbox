@@ -6,6 +6,14 @@
 **Review branch:** `codex/review-current-alpha`  
 **Scope:** updated vision and documentation, focused review of the workshop, procedures, fiscal timing and cabinet setup; existing automated suite; manual German desktop playtest. This is not an exhaustive audit of every change since `main`. Owner feedback and the resulting vision decision were appended on October 12 after the original review; gameplay is unchanged.
 
+## Status update (October 13, 2026, Claude, `feature/m2-player-experience`)
+
+- **R1 resolved:** procedures are composed when a bill needs independent decisions; the mixed bill of the reproduction now needs "Einspruchsgesetz mit Satzungsänderung auf dem Parteitag" and fails without the conference (multi-round regression test in `legislation.test.ts`).
+- **R2 resolved (owner chose an expedited route):** the supplementary budget with an emergency resolution is decided within two months and effective at once; the workshop shows each draft's timetable and refuses one that would only pass in the next year. The July 2025 reproduction is now decided in September 2025; if it passes, the credit counts for 2025 at once.
+- **R3 resolved as suggested:** chemistry is labelled a preview without effect; G26 stays open for causal personnel.
+- **Usability observations:** the dashboard was rebuilt around a briefing and the player's move, with the statistics in dossier tabs; exact numeric entry sits next to every workshop slider. The deferred strategy text and negotiation team and the landing page's progressive framing remain.
+- **Owner feedback (G27):** addressed by design, not yet by evidence; the next observed playtest should use the route in `docs/playtesting/private-alpha.md`.
+
 ## Assessment
 
 The recent work substantially advances the vision. Structural policy changes now pass through actors and procedures, implementation takes time, households and interest groups react, and monetary expectations can respond to announcements. The workshop exposes the existing instruments directly. Separating model arithmetic from model-generated prose, keeping a seeded world and logging inputs are sound foundations for the future Game Master.

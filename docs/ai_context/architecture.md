@@ -1,6 +1,6 @@
 # Architecture — Political Sandbox
 
-**Status:** October 11, 2026. Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
+**Status:** October 13, 2026. Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---
 
@@ -22,11 +22,15 @@ app/
   api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
   api/goals/route.ts           translates a player's goal into conditions over the world's measures
 components/
-  pages/                       LandingPage, GoalSetup, GameDashboard, CampaignSummary (goal balance), Documentation
+  pages/                       LandingPage, GoalSetup, GameDashboard (the Lagezentrum: briefing, the player's move,
+                               dossiers as tabs), CampaignSummary (goal balance), Documentation
   modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
                                (in person or delegated; protocol, member vote) → cabinet
-  game/                        cards (with adviser forecasts and procedure previews), hand, decks, event feed,
-                               campaign panel with GoalsProgress, BillWorkshop (draft any rule's parameters
+  game/                        MonthBriefing (Lagevortrag), AdviserPanel (suggested moves), ActionMenu (every
+                               action by theme with today's procedure; forecast on request), MonthReportDialog
+                               (Monatsbilanz), DetailLevel (switch and welcome), GlossaryText (terms explained
+                               on hover and focus), ModelSettingsPanel (expert: every model value), event feed,
+                               campaign panel (DilemmaPanel, ImplementationQueue, GameRules, GoalsProgress), BillWorkshop (draft any rule's parameters
                                with a computed preview), LegislationPanel (bills, stages, votes,
                                campaigns, rulings, member states' votes), BudgetPanel (economy, ECB policy,
                                debt brake, who wins and who loses, budget lines),
@@ -52,6 +56,7 @@ lib/
     fiscal.ts                  economy step, budget evaluation, debt brake, projection, what a bill costs
     distribution.ts            who wins and who loses: channels, household shares, income changes, interest groups' stakes
     monetary.ts                the ECB: reaction function from its mandate, credibility, expectations, threats to independence
+    settings.ts                the model values the player can see and set: definitions, `model(world)`, setModelValue
     situation.ts               disposition × situation: fiscal discipline, tax limit, red-line firmness, the agreement's reach, pocketbook weight,
                                the election's closeness, what a bill binds and the government's capacity (each with its factors)
     changes.ts                 applyChange: the only way an enacted change reaches an institution
@@ -67,12 +72,15 @@ lib/
     government.ts              forming a government: settle the agreement, calibrate the world
     goals.ts                   goal measures (vocabulary), validation, evaluation, suggestions, legacy goals
     GameLoop.ts                resolveAction / introduceBill / resolveDilemma / advanceRound; syncProjections
-    bills.ts                   the bill workshop: draftable rules, drafts, titles, capacity, block reasons, previews
+    bills.ts                   the bill workshop: draftable rules, drafts, titles, capacity, timing, block reasons, previews
+    briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
+    action-availability.ts     why a card cannot be played now; the action menu by theme
     situation-report.ts        "Verhalten nach Lage": every situational value with its disposition and factors
     Campaign.ts                calendar, situation triggers, partner initiatives, endings
   modules/press-interpretation parses the GM reading of a press release into acts
   modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
-  store/                       gameStore (dispatches to GameLoop, persists, picks the seed)
+  store/                       gameStore (dispatches to GameLoop, persists, picks the seed); uiPreferences (detail
+                               level and welcome, per browser, not part of the save)
 e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 ```
 
@@ -110,7 +118,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 - The delegation maximises the mandate weighed against the members by the negotiating line the player chose (0, 50, 100). The scenario is calibrated to the 2025 outcome (7 SPD portfolios, 84.6 % member approval).
 
 ### A.5 The campaign around the world
-- 56 monthly rounds; one card or pass per month. Cards and situation choices are acts; the dashboard shows a 6-month adviser forecast for each (world with vs. without the act, same random draws) and, for proposals, the procedure they start and how it would fare if every stage were decided today.
+- 56 monthly rounds. The game screen follows the loop of vision 9.1: the briefing (what is on the desk, what to watch, the goals), the player's move (a pending decision first, up to three suggested moves, the action menu, the workshop), "Monat beenden", then the month report. One card per month from the menu (no drawing); playing it does not end the month. Detail levels (simple, advanced, expert) change what is shown and what can be set, never what the world computes. Cards and situation choices are acts; the dashboard shows a 6-month adviser forecast for each (world with vs. without the act, same random draws) and, for proposals, the procedure they start and how it would fare if every stage were decided today.
 - The budget: every June the holder of the finance ministry drafts next year's budget from the world's projection of the debt-brake gap (or room); the player chooses consolidation (cuts, taxes, a mix), an emergency or how to use room, or — if the partner holds Finance — agrees, renegotiates or blocks. The draft is a bill (budget law; tax changes as separate bills). Without a budget law at the start of a year the provisional budget applies.
 - Who wins and who loses: every card, choice and pending bill names the household group that gains most and the one that loses most per month, and warns when the bill is constitutionally vulnerable; the budget panel shows each group's change in net income since the government took office, and the final balance lists it.
 - Interest groups campaign for or against pending bills that touch their interests; the campaigns appear on the bill, in the event feed and in the media, and move the stance of the parties close to them.

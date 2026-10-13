@@ -1,60 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–26 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core) are in the history of this file.
-
----
-
-## Session 27: Milestone 2, Third Slice — Distribution, Constitutional Court, Interest Groups (Oct 11, 2026)
-**Status**: COMPLETED (slice C of M2)
-**Agent**: Claude
-**Goal**: Show who wins and who loses from every rule (vision Section 7, L2), give the wealth tax a design, add the Federal Constitutional Court as a check (G19) and let interest groups campaign on bills.
-
-### Work Log
-
-*   Meta-model (kinds awaiting confirmation, see changelog): actor kinds `court`, `interest_group`; `Actor.household`, `Actor.interests`; stage kind `court` with rule `judicial_review`; `Proposal.campaigns`; institutions' `incidence` and `review`, channels on costs and revenues, revenue `factors`.
-*   2025 library: household profiles for the eight segments, five interest groups (`society.ts`), the court and two review procedures (`parliament.ts`), channels and incidence on rules, wealth tax design parameters and review rules on wealth tax, basic income support and emergency credit (`institutions.ts`), assumption `pocketbook_voting`, 41.3 m households.
-*   Engine: `distribution.ts` (channel shares, household incomes, distribution impact, interest groups' stakes); mechanics `lobbying` (7) and `distribution` (75); court cases, applicants, rulings and constitutional risk in `legislation.ts`; lobby pressure in coalition, Bundestag and Bundesrat stances; pocketbook term in approval with its "why?" driver; household incomes as goal measures.
-*   UI: distribution and risk in card and choice previews, distribution and campaigns on pending bills, rulings in the legislation panel, "Wer gewinnt, wer verliert" in the budget panel, rulings and winners/losers in the final balance.
-*   Docs: data model (2.2–2.4, 2.6, 3, 7, 8), architecture A.2/A.3/A.5/A.6, roadmap, gap register (G8, G9, G18, G19 updated; G20, G21 new), testing strategy, README, playtest guide, changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 186 tests; `lib/game-engine` at about 98 % lines.
-*   Production build and Playwright 3/3 (the full campaign shows winners and losers and records campaigns).
-*   Bot campaigns (seeds 3, 8): cooperative ≈ 19.8 % SPD, stability ≈ 60, all budgets passed, about 40 campaigns; passive ≈ 15 %; confrontation collapses in month 17. From the negotiated start the 2029 budget fails in the coalition committee and the term ends on a provisional budget (left as emergent).
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-distribution-court` (based on `feature/m2-fiscal-core`).
-*   **Owner decisions needed**: the new kinds and fields listed in the changelog; household profiles, incidences, pocketbook weights, lobby parameters; reading the three rulings as review rules.
-*   **Next Step**: the ECB as an actor with a reaction function, Länder budgets, EU procedures (L1); instruments set directly in a bill (wealth tax design) once the Game Master arrives; an observed playtest of the budget cycle and the distribution view.
-
----
-
-## Session 28: Milestone 2, Fourth Slice — Money and Europe (Oct 11, 2026)
-**Status**: COMPLETED (slice D of M2)
-**Agent**: Claude
-**Goal**: Make the ECB an actor whose reaction function its treaty mandate defines, anchor inflation in expectations and credibility, and model the EU treaty change with the 26 other member states, so that L1 can be played as far as cards allow.
-
-### Work Log
-
-*   Meta-model (awaiting confirmation, see changelog): actor kinds `central_bank`, `member_state`; stage kind `member_states` with rule `ratification`; `IssueDefinition.level`; `FiscalSetup.monetary`.
-*   2025 library: issue `money` (13th value in every per-issue table; negotiation leaves EU-level issues out), `europe.ts` (ECB, 26 member states, `eu_treaty` procedure), institution `ecb_mandate`, assumption `central_bank_credibility`, CDU red line, monetary start data (ECB rate 2.25 %, euro-area HICP 2.2 %), two economy cards.
-*   Engine: `monetary.ts` (rate decision, threats to independence, credibility, expectations); mechanic `monetary_policy` (26) with the rest of the euro area, doubts and market memory, ECB decisions and warnings; the economy takes the real rate, expectations and credibility; the money problem follows inflation; `memberStateStance` and the `member_states` stage; the credibility assumption named behind the cost-of-living driver.
-*   UI: "Geldpolitik der EZB" in the budget panel, member states' votes, monetary figures in the final balance.
-*   Docs: data model (2.0, 2.2–2.4, 2.6, 7, 8), architecture, roadmap, gap register (G8, G9 updated; G22, G23 new), testing strategy, README, playtest guide, changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 194 tests.
-*   Production build and Playwright 3/3.
-*   Bot campaigns (seeds 3, 8): cooperative ≈ 20 % SPD, stability ≈ 60; passive ≈ 15 %; confrontation collapses in month 17; a bot that plays the ECB cards whenever it can ends at ≈ 17 % with stability ≈ 40 and ECB credibility at 0.8.
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-money-europe` (based on `feature/m2-distribution-court`).
-*   **Owner decisions**: the kinds, the `money` issue, member state positions and the monetary parameters were confirmed on Oct 11, 2026. The owner asked to push the feature branches; this environment has no GitHub credentials, so the owner pushes from the Mac.
-*   **Next Step**: Länder budgets; EU legislation beyond treaty change (Commission, Council by qualified majority, Parliament); instruments set directly in a bill as the bridge to the Game Master (M3); an observed playtest.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–28 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe) are in the history of this file.
 
 ---
 
@@ -151,3 +97,32 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `codex/player-experience-vision`, based on the review commit `ff8fb7d`; no merge or push.
 *   **Current State**: owner-approved player-experience ambition is now part of the North Star. Current game behaviour and R1–R3 are unchanged; G27 is open. Session 30's pending model decisions remain pending.
 *   **Next Step**: use the new criteria in planning and observed playtests, starting with orientation, meaningful decisions and feedback. Benchmark major flows against relevant contemporary games, include varied player profiles, and validate proposed improvements before closing G27. Continue the agreed slice G direction with these experience requirements; this session does not approve a specific redesign.
+
+---
+
+## Session 33: Milestone 2, Seventh Slice — The Lagezentrum, Model Values and Review R1–R3 (Oct 13, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Answer the owner's playtest ("noch nicht ausreichend spielbar") and vision pillar 10 with a rebuilt monthly loop; fix the review's findings; build the core of slice G (every model value inspectable and adjustable).
+
+### Work Log
+
+*   Owner decisions through questions (changelog): Lagezentrum layout (briefing, the player's move, dossiers as tabs; "dem SOTA … 1 klingt erstmal ganz gut"), a month report after "Monat beenden", an action menu instead of drawing cards, an expedited supplementary budget for R2. Earlier answers for slice G applied: detail level changes display and adjustability only; values settable at any time and logged.
+*   R1–R3: composed procedures (`composeProcedures`, `procedureFor`, `Procedure.addendum`, registration on introduction), 0-month stages decided in the same month (`decideDueStage` in `mechanics.ts`), emergency credit without lag, `billTiming` and the too-late block, cabinet chemistry labelled a preview, exact value inputs in the workshop.
+*   Model values: `world/settings.ts` (284 definitions in 14 groups, `model(world)`, `setModelValue`, `changedSettings`, `formatSetting`), `World.settings`, log entry and replay input `setting`, store action; expert tab `ModelSettingsPanel`; the final balance marks a campaign played with own values.
+*   Player experience: `briefing.ts` (briefing, month report with "Was jetzt?", recommendations), `MonthBriefing`, `AdviserPanel`, `ActionMenu` (`actionMenu`, `findCard`), `MonthReportDialog` (focus on "Weiter"), `DetailLevel` (switch, welcome; `uiPreferences` store per browser), `GlossaryText` with 17 terms, `ReportList`; `GameDashboard` rebuilt (dossier tabs controlled, introduced bills confirmed, the menu folds after the card); `HandPanel`/`ActionDeck` removed; playing a card no longer ends the month. Detail gating in World, Budget, Legislation, Why and Workshop panels.
+*   Mobile pass: no horizontal scrolling at 390 px on landing, coalition preparation and game screen; header not sticky on phones; "Gesamtstrategie".
+*   Docs: changelog, data model (2.4, 2.5, 3, 6, 8), architecture, roadmap, design system (Lagezentrum and dated category references), gap register (G25–G27 updated, new G28; R1/R2 debt removed; hand and composite-procedure debt added), testing strategy, README, playtest guide (focused route for the new loop), review status note.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 227 tests (37 files).
+*   Production build and Playwright 3/3 (the alpha path through welcome, briefing, menu, month report, simple and expert levels and a model value set in the browser; the full campaign ending every month through the report).
+*   Bot campaigns (seeds 3 and 8): passive 14.7–14.8 % SPD, cooperative 16.6–16.8 %, confrontation collapses in month 17 — unchanged from slice F; a bot that always follows the first recommendation ends at 21.6–22 % with the coalition intact (stability 23 and 61).
+*   Screenshots at 1440 px and 390 px reviewed (briefing, played state, month report, model values, phone).
+
+### Context Handoff
+
+*   **Branch**: `feature/m2-player-experience`, based on `codex/player-experience-vision` (`0056d98`); not merged, not pushed (the GitHub app cannot see the private repository yet).
+*   **Owner decisions needed** (changelog): composed procedures and `Procedure.addendum`; the expedited procedure's durations; `World.settings` and the `setting` log entry; the recommendation weights; still open from slice F: firmness numbers and `WorldMeta.electionRound`.
+*   **Next Step**: an observed playtest of the new loop (G27, route in the playtest guide); then the proposed next slice — what the player can do between cards (talks with the partner, wings, Länder and interest groups about pending bills; amendments and side payments, G24), the remaining adjustable values (stage durations, institution effects), Länder budgets.

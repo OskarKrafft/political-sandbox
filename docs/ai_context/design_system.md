@@ -26,6 +26,32 @@ The design is intentionally **neutral and institutional** - the player's chosen 
 - **Briefing first.** Each round opens with an adviser-style summary with drill-down.
 - **Party-neutral.** The interface never takes a side; see principle 4 below.
 
+### The game screen: Lagezentrum (October 2026)
+
+Built after the owner's playtest ("noch nicht ausreichend spielbar") and his choices of October 13. The screen follows the loop of vision 9.1 from top to bottom; each step answers one question.
+
+| Step | Question | Pattern |
+|---|---|---|
+| Orient | What is going on, what matters this month? | **Lagevortrag** (`MonthBriefing`): month as the headline, phase and months to the election; "Auf dem Tisch" numbered by urgency, "Im Blick", the state of every goal. Lines carry a tone icon with a text alternative and a one-line reason. |
+| Choose | What could I do, and what would it do? | **Ihr Zug**: a pending decision first (it blocks the month's end, with the reason next to the button); up to three suggestions with reasons, risk and forecast (`AdviserPanel`); then **every action** by theme (`ActionMenu`) with the procedure it starts and how it would fare today; blocked actions say why. Forecasts are computed on request. |
+| Act | Did it work? | A status strip confirms the card played and each bill introduced, with the stage that decides next; once the card is played the menu folds away. |
+| See consequences | What did my month do, and why? | **Monat beenden** (header and end of the move) opens the **Monatsbilanz** (`MonthReportDialog`): laws, numbers with their largest drivers, events, rules now in force, goals; "Was jetzt?" after a setback. Focus starts on "Weiter", so Enter continues. |
+| Reflect | Where can I dig deeper? | Dossiers as tabs: Gesetzgebung, Haushalt & Wirtschaft, Lage & Akteure, Warum?, Chronik, Spielregeln, and for experts Modellwerte. |
+
+Cross-cutting: **detail levels** (simple, advanced, expert) change what is shown and what can be set, never what the world computes; a welcome dialog asks once. **Terms** from the glossary (`lib/game-data/glossary.ts`) are explained on hover and keyboard focus (`GlossaryText`), the first time they appear in a text. On phones the header does not stick, and nothing scrolls sideways at 390 px.
+
+**Category references (as of October 2026, from design knowledge rather than new market research; patterns, not looks):**
+
+- *Football Manager* — the inbox and a single "Continue" that refuses to advance while something needs an answer: our pending decision blocks "Monat beenden" and says why.
+- *Civilization VI/VII* — the end-turn button that names what is still open, and advisers that suggest a next step with a reason: "Monat beenden", the suggestions.
+- *Crusader Kings III* — nested tooltips that explain every term where it appears: `GlossaryText` (one level so far).
+- *Democracy 4* — policies as a web of visible causes and effects, changes that take time, political capital as the scarce resource: "Warum?", implementation queue, Gestaltungskraft.
+- *Into the Breach* — the consequence of a move is shown before it is made: procedure previews and adviser forecasts on every action, labelled as estimates.
+- *Frostpunk 2* — council votes whose support can be read before the vote: "how it would fare today" on cards and drafts.
+- *Suzerain* — dense political text kept readable through a consistent register and term explanations; our briefing lines are one sentence plus one reason.
+
+What we deliberately do not copy: points, currencies or bonuses that the world does not compute (vision: reward reflects the world). Whether the loop is engaging is a question for observed play (G27), not for this list.
+
 ## Core Principles
 
 ### 1. Institutional Clarity
@@ -322,7 +348,7 @@ Using Tailwind defaults:
 ### Game-Specific Components
 
 **Active**:
-- `ActionDeck`, `ActionCard`, `HandPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `ElectionBarChart`, `Hemicycle`
+- `MonthBriefing`, `AdviserPanel`, `ActionMenu`, `MonthReportDialog`, `DetailLevelSwitch`/`WelcomeDialog`, `GlossaryText`, `ReportList`/`ToneIcon`, `ModelSettingsPanel`, `BillWorkshop`, `LegislationPanel`, `BudgetPanel`, `WorldPanel`, `WhyPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `ElectionBarChart`, `Hemicycle`
 
 **Reference**: `components/game/` folder
 
@@ -407,5 +433,5 @@ A dark mode variant is defined in CSS but not currently active. Consider impleme
 
 ---
 
-**Last Updated**: October 12, 2026
+**Last Updated**: October 13, 2026
 **Status**: Active, comprehensive design system for all new components
