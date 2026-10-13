@@ -29,14 +29,16 @@ export function createInitialState(): GameState {
 
     // Public Standing
     publicApproval: 40,
+    // The 2025 second-vote result. The world shares the modelled parties' votes
+    // among themselves (no 'others'), so its first polls are these, scaled to 100 %.
     polls: {
-      CDU: 33.0,
-      AFD: 24.1,
-      SPD: 19.0,
-      GRUNE: 13.5,
-      LINKE: 10.2,
-      FDP: 3.5,
-      BSW: 3.7,
+      CDU: 28.6,
+      AFD: 20.8,
+      SPD: 16.4,
+      GRUNE: 11.6,
+      LINKE: 8.8,
+      FDP: 4.3,
+      BSW: 4.97,
       SSW: 0.2,
     },
     pollHistory: [
@@ -44,13 +46,13 @@ export function createInitialState(): GameState {
         round: 1,
         date: '2025-02',
         results: {
-          CDU: 33.0,
-          AFD: 24.1,
-          SPD: 19.0,
-          GRUNE: 13.5,
-          LINKE: 10.2,
-          FDP: 3.5,
-          BSW: 3.7,
+          CDU: 28.6,
+          AFD: 20.8,
+          SPD: 16.4,
+          GRUNE: 11.6,
+          LINKE: 8.8,
+          FDP: 4.3,
+          BSW: 4.97,
           SSW: 0.2,
         },
       },

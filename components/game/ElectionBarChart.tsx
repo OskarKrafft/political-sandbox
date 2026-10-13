@@ -1,3 +1,6 @@
+// Close to the 5 % threshold one decimal hides what matters (BSW 2025: 4.97 %, not 5.0 %).
+const formatShare = (percentage: number) => (Math.abs(percentage - 5) < 0.1 ? percentage.toFixed(2) : percentage.toFixed(1));
+
 interface PartyResult {
   party: string;
   seats: number;
@@ -83,7 +86,7 @@ const ElectionBarChart = ({
                     className={`text-sm font-bold ${isHighlighted ? 'text-foreground' : 'text-foreground/90'}`}
                     style={{ color: isHighlighted && !isOther ? party.color : undefined }}
                   >
-                    {party.percentage.toFixed(1)}%
+                    {formatShare(party.percentage)}%
                   </span>
                 )}
 
@@ -134,7 +137,7 @@ const ElectionBarChart = ({
                 />
                 <span className="text-sm text-muted-foreground">{party.party}</span>
                 <span className="text-xs font-mono text-muted-foreground">
-                  {party.percentage.toFixed(1)}%
+                  {formatShare(party.percentage)}%
                 </span>
               </div>
             ))}

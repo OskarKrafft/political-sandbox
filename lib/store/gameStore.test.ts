@@ -117,7 +117,7 @@ describe('GameStore', () => {
 
         expect(migrated.state.gameStarted).toBe(true);
         expect(migrated.state.discardedActionIds).toEqual([]);
-        expect(migrated.state.polls.SPD).toBe(19);
+        expect(migrated.state.polls.SPD).toBe(16.4);
     });
 
     it('should skip to dashboard (dev helper)', () => {

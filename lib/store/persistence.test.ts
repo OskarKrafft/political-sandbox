@@ -110,7 +110,7 @@ describe('campaign save compatibility with real persistence', () => {
     } }).state;
     expect(migrated.round).toEqual(roundDate(1));
     expect(migrated.polls.SPD).toBe(22);
-    expect(migrated.polls.CDU).toBe(33);
+    expect(migrated.polls.CDU).toBe(28.6);
     expect(migrated.hand).toEqual([ACTION_DECKS.party[0]]);
   });
 });
