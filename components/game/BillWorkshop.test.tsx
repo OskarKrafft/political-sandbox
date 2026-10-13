@@ -53,7 +53,7 @@ describe('the bill workshop', () => {
     expect(status).toHaveTextContent(/: 100 × \d+ % der Ministerien ×[\d,]+/);
     fireEvent.change(screen.getByLabelText('Regel hinzufügen'), { target: { value: 'ecb_mandate' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
-    fireEvent.change(screen.getByLabelText(/^Mandat und Unabhängigkeit der EZB: Gewicht von Wachstum/), { target: { value: '1' } });
+    fireEvent.change(screen.getByRole('slider', { name: /^Mandat und Unabhängigkeit der EZB: Gewicht von Wachstum/ }), { target: { value: '1' } });
     expect(status).toHaveTextContent(/dieser Entwurf bindet \d+/);
     expect(screen.getByRole('button', { name: 'Gesetzentwurf einbringen' })).toBeDisabled();
     expect(screen.getByText(/^Zu wenig Gestaltungskraft: Der Entwurf bindet \d+, frei sind \d+ von \d+ – 2 laufende Verfahren binden den Rest\.$/)).toBeInTheDocument();

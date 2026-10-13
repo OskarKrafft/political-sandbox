@@ -10,7 +10,7 @@
 
 import type { Party } from '@/lib/types/enums';
 import type {
-  Actor, ActorId, ActorVote, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageRecord, Vote, World, WorldChange,
+  Actor, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
@@ -25,8 +25,12 @@ const direct = (world: World): Getter => id => {
   return value;
 };
 
-/** How strongly the procedures bind: the stricter one wins when a proposal changes several institutions. */
-const STRICTNESS = ['executive', 'federal_law', 'budget_law', 'emergency_budget', 'consent_law', 'constitutional_amendment', 'eu_treaty'];
+/** How hard a stage's rule is to clear; a package takes the harder rule of each stage. */
+const RULE_RANK: Record<DecisionRule, number> = {
+  formal: 0, majority_cast: 1, objection: 1, absolute_majority: 2, consent: 2, two_thirds_members: 3, two_thirds_votes: 3, unanimity: 4, ratification: 5, judicial_review: 6,
+};
+/** Where a stage kind sits in a combined procedure. */
+const STAGE_ORDER: StageKind[] = ['coalition', 'cabinet', 'member_states', 'bundestag', 'bundesrat', 'party_conference', 'court'];
 
 export const BUNDESRAT_ABSOLUTE = (total: number) => Math.floor(total / 2) + 1;
 
@@ -184,16 +188,79 @@ export function lineCrossings(world: World, actor: Actor, impact: ChangeImpact, 
 const acceptedLines = (crossings: LineCrossing[]) =>
   crossings.length ? `überschreitet ${crossings.length === 1 ? 'ihre rote Linie' : 'ihre roten Linien'} ${crossings.map(entry => `„${entry.label}“`).join(', ')}, trägt es aber mit${crossings.map(entry => firmnessNote(entry.firmness)).find(Boolean) ?? ''}` : '';
 
-/** The procedure a set of changes needs: the strictest among the institutions they change. */
+/** Stages keyed by kind and occurrence ("member_states#1" is the second member-state stage). */
+function keyedStages(procedure: Procedure): { key: string; stage: ProcedureStage }[] {
+  const seen: Record<string, number> = {};
+  return procedure.stages.map(stage => {
+    const n = seen[stage.kind] ?? 0;
+    seen[stage.kind] = n + 1;
+    return { key: `${stage.kind}#${n}`, stage };
+  });
+}
+
+/** Whether procedure `a` already contains everything `b` requires: each of b's stages, at least as hard and as long. */
+function covers(a: Procedure, b: Procedure): boolean {
+  const own = new Map(keyedStages(a).map(entry => [entry.key, entry.stage]));
+  return keyedStages(b).every(({ key, stage }) => {
+    const match = own.get(key);
+    return !!match && RULE_RANK[match.rule] >= RULE_RANK[stage.rule] && match.months >= stage.months;
+  });
+}
+
+/**
+ * The procedure a package of changes needs when its institutions require
+ * different procedures: every authority keeps its say. Procedures another one
+ * already contains drop out (a federal law inside a consent law); the rest are
+ * combined stage by stage, each stage taking the harder rule and the longer
+ * duration, stages only one of them has (a party conference) added in their
+ * place. A party statute bundled with a federal law therefore needs the
+ * coalition, cabinet, Bundestag, Bundesrat and the party conference (review R1,
+ * October 2026); an annual budget with an emergency needs the budget law's
+ * months and the emergency's absolute majority.
+ */
+export function composeProcedures(procedures: Procedure[]): Procedure | null {
+  const distinct = [...new Map(procedures.map(procedure => [procedure.id, procedure])).values()];
+  const kept = distinct.filter(procedure => !distinct.some(other => other.id !== procedure.id && covers(other, procedure) && (!covers(procedure, other) || other.id < procedure.id)));
+  if (kept.length <= 1) return kept[0] ?? null;
+  const months = (procedure: Procedure) => procedure.stages.reduce((sum, stage) => sum + stage.months, 0);
+  const [primary, ...others] = [...kept].sort((a, b) => months(b) - months(a) || a.id.localeCompare(b.id));
+  const merged = keyedStages(primary).map(entry => ({ ...entry, stage: { ...entry.stage } }));
+  for (const other of others) {
+    for (const { key, stage } of keyedStages(other)) {
+      const match = merged.find(entry => entry.key === key);
+      if (match) {
+        const harder = RULE_RANK[stage.rule] > RULE_RANK[match.stage.rule];
+        match.stage = { ...match.stage, rule: harder ? stage.rule : match.stage.rule, label: harder ? stage.label : match.stage.label, months: Math.max(match.stage.months, stage.months) };
+        continue;
+      }
+      const rank = STAGE_ORDER.indexOf(stage.kind);
+      const after = merged.reduce((position, entry, index) => STAGE_ORDER.indexOf(entry.stage.kind) <= rank ? index + 1 : position, 0);
+      merged.splice(after, 0, { key, stage: { ...stage } });
+    }
+  }
+  return {
+    id: [primary, ...others].map(procedure => procedure.id).sort().join('+'),
+    label: `${primary.label} mit ${others.map(procedure => procedure.addendum ?? procedure.label).join(' und ')}`,
+    legalBasis: [primary, ...others].map(procedure => procedure.legalBasis).join('; '),
+    stages: merged.map(entry => entry.stage),
+  };
+}
+
+/** The procedure a set of changes needs: the one its institutions require, or their combination. */
 export function procedureFor(world: World, changes: WorldChange[]): Procedure | null {
   const procedures = world.procedures ?? {};
-  let chosen: string | null = null;
-  for (const change of changes) {
+  const required = changes.flatMap(change => {
     const id = world.institutions[change.institution]?.amendment;
-    if (!id || !procedures[id]) continue;
-    if (!chosen || STRICTNESS.indexOf(id) > STRICTNESS.indexOf(chosen)) chosen = id;
-  }
-  return chosen ? procedures[chosen] : null;
+    return id && procedures[id] ? [procedures[id]] : [];
+  });
+  const procedure = composeProcedures(required);
+  // A combination introduced before is known to the world by its id.
+  return procedure && procedures[procedure.id] ? procedures[procedure.id] : procedure;
+}
+
+/** The world with a (combined) procedure registered, so that its stages can be looked up by id. */
+export function withProcedure(world: World, procedure: Procedure): World {
+  return world.procedures?.[procedure.id] ? world : { ...world, procedures: { ...world.procedures, [procedure.id]: procedure } };
 }
 
 const pct = (value: number) => Math.round(value * 100);
@@ -693,10 +760,13 @@ export function previewActs(world: World, actor: ActorId, acts: { kind: string; 
     if (act.kind !== 'propose' || !act.changes) continue;
     const author = act.author ?? actor;
     const title = act.title ?? 'Vorschlag';
-    const draft = draftProposal(world, author, act.changes, title, act.author ? [actor] : []);
+    const required = procedureFor(world, act.changes);
+    if (!required) continue;
+    const scope = withProcedure(world, required);
+    const draft = draftProposal(scope, author, act.changes, title, act.author ? [actor] : []);
     if (!draft) continue;
-    const procedure = world.procedures![draft.procedure];
-    const failed = previewProcedure(world, draft).find(record => !record.passed);
+    const procedure = scope.procedures![draft.procedure];
+    const failed = previewProcedure(scope, draft).find(record => !record.passed);
     previews.push({
       title, procedure: procedure.label, legalBasis: procedure.legalBasis, passes: !failed,
       failsAt: failed ? procedure.stages[failed.stage].label : undefined, failsAtPhrase: failed ? atStage(procedure.stages[failed.stage]) : undefined, note: failed?.note,

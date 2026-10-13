@@ -62,7 +62,7 @@ export const PROCEDURES_2025: Procedure[] = [
     ],
   },
   {
-    id: 'consent_law', label: 'Zustimmungsgesetz', legalBasis: 'Art. 77, 78 GG; Zustimmungspflicht z. B. nach Art. 105 Abs. 3 GG',
+    id: 'consent_law', label: 'Zustimmungsgesetz', addendum: 'Zustimmung des Bundesrates', legalBasis: 'Art. 77, 78 GG; Zustimmungspflicht z. B. nach Art. 105 Abs. 3 GG',
     stages: [
       { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
       { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
@@ -71,7 +71,7 @@ export const PROCEDURES_2025: Procedure[] = [
     ],
   },
   {
-    id: 'constitutional_amendment', label: 'Grundgesetzänderung', legalBasis: 'Art. 79 Abs. 2 GG',
+    id: 'constitutional_amendment', label: 'Grundgesetzänderung', addendum: 'Grundgesetzänderung', legalBasis: 'Art. 79 Abs. 2 GG',
     stages: [
       { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
       { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
@@ -89,12 +89,15 @@ export const PROCEDURES_2025: Procedure[] = [
     ],
   },
   {
-    id: 'emergency_budget', label: 'Haushaltsgesetz mit Notlagenbeschluss', legalBasis: 'Art. 110 und Art. 115 Abs. 2 Satz 6–8 GG',
+    // A supplementary budget with an emergency can pass within weeks: in 2023 the cabinet adopted the
+    // Nachtragshaushalt on 27 November and Bundestag and Bundesrat passed it on 15 December.
+    id: 'emergency_budget', label: 'Nachtragshaushalt mit Notlagenbeschluss (Eilverfahren)', addendum: 'Notlagenbeschluss',
+    legalBasis: 'Art. 110 und Art. 115 Abs. 2 Satz 6–8 GG',
     stages: [
       { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
-      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
-      { kind: 'bundestag', label: 'Bundestag (Mehrheit der Mitglieder)', rule: 'absolute_majority', months: 3 },
-      { kind: 'bundesrat', label: 'Bundesrat (Einspruch)', rule: 'objection', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 0 },
+      { kind: 'bundestag', label: 'Bundestag (Mehrheit der Mitglieder)', rule: 'absolute_majority', months: 1 },
+      { kind: 'bundesrat', label: 'Bundesrat (Einspruch)', rule: 'objection', months: 0 },
     ],
   },
   {
@@ -113,7 +116,7 @@ export const PROCEDURES_2025: Procedure[] = [
     stages: [{ kind: 'court', label: 'Bundesverfassungsgericht', rule: 'judicial_review', months: 18 }],
   },
   {
-    id: 'party_statute', label: 'Satzungsänderung', legalBasis: 'Parteiengesetz, Parteisatzung',
+    id: 'party_statute', label: 'Satzungsänderung', addendum: 'Satzungsänderung auf dem Parteitag', legalBasis: 'Parteiengesetz, Parteisatzung',
     stages: [
       { kind: 'party_conference', label: 'Parteitag', rule: 'majority_cast', months: 2 },
     ],

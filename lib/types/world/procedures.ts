@@ -41,7 +41,10 @@ export interface ProcedureStage {
   kind: StageKind;
   label: string;
   rule: DecisionRule;
-  /** Typical duration in months. */
+  /**
+   * Typical duration in months. A stage of 0 months is decided in the same
+   * month as the stage before it (an expedited procedure).
+   */
   months: number;
 }
 
@@ -49,6 +52,8 @@ export interface ProcedureStage {
 export interface Procedure {
   id: string;
   label: string;
+  /** How the procedure is named when it joins another one in a package ("Notlagenbeschluss"); defaults to the label. */
+  addendum?: string;
   legalBasis: string;
   stages: ProcedureStage[];
 }

@@ -191,7 +191,12 @@ describe('campaign rules', () => {
     expect(balanced.map(act => act.kind === 'propose' && act.title)).toEqual(['Haushaltsgesetz 2026 (Konsolidierung)', 'Steueränderungsgesetz 2026']);
 
     const chosen = loop.resolveDilemma({ ...june, campaign: { ...june.campaign, pendingDilemma: pending } }, pending.instanceId, 'emergency');
-    expect(chosen.world!.proposals!.at(-1)).toMatchObject({ title: 'Haushaltsgesetz 2026 (Notlagenkredite)', procedure: 'emergency_budget', status: 'pending' });
+    // The annual budget with an emergency needs both: the budget law's months and the emergency's absolute majority.
+    expect(chosen.world!.proposals!.at(-1)).toMatchObject({ title: 'Haushaltsgesetz 2026 (Notlagenkredite)', procedure: 'budget_law+emergency_budget', status: 'pending' });
+    expect(chosen.world!.procedures!['budget_law+emergency_budget']).toMatchObject({
+      label: 'Haushaltsgesetz mit Notlagenbeschluss',
+      stages: [{ kind: 'coalition', months: 1 }, { kind: 'cabinet', months: 1 }, { kind: 'bundestag', rule: 'absolute_majority', months: 3 }, { kind: 'bundesrat', months: 1 }],
+    });
     // While the draft is on its way, no new budget situation arises.
     expect(budgetSituation({ ...chosen, round: roundDate(6) })).toBeNull();
 

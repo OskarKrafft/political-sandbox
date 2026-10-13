@@ -348,7 +348,8 @@ const SPECS: Spec[] = [
     ],
   },
   {
-    id: 'emergency_borrowing', label: 'Notlagenkredite', legalLevel: 'statute', issue: 'budget_taxes', lag: 1,
+    // A credit authorisation applies as soon as the law is promulgated (no implementation lag).
+    id: 'emergency_borrowing', label: 'Notlagenkredite', legalLevel: 'statute', issue: 'budget_taxes', lag: 0,
     description: 'Kredite über die Grenze der Schuldenbremse hinaus bei Naturkatastrophen oder außergewöhnlichen Notsituationen; der Bundestag beschließt sie mit der Mehrheit seiner Mitglieder und einem Tilgungsplan (Art. 115 Abs. 2 Satz 6–8 GG).',
     parameters: {
       amountBn: p('Kreditermächtigung', 'Mrd. €', 0, 0, 300),

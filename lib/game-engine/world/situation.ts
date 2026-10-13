@@ -199,11 +199,17 @@ export function pocketbookWeight(world: World, segment: Actor, level: number, sh
   return combine(level, factors);
 }
 
-/** What a bill binds of the government's capacity: its procedure's weight plus its size. */
+/**
+ * What a bill binds of the government's capacity: its procedure's weight plus
+ * its size. A package that needs several procedures ("federal_law+party_statute")
+ * binds the weight of each.
+ */
 export function billCost(world: World, procedure: string | null, course: Record<string, number>): number {
   const s = MODEL.situation;
   const size = Math.max(0, ...Object.values(course).map(Math.abs));
-  return (procedure ? s.procedureCost[procedure as keyof typeof s.procedureCost] ?? s.procedureCost.federal_law : s.procedureCost.federal_law) + Math.min(s.sizeCostCap, s.sizeCost * size);
+  const weight = (id: string) => s.procedureCost[id as keyof typeof s.procedureCost] ?? s.procedureCost.federal_law;
+  const procedures = procedure ? procedure.split('+') : ['federal_law'];
+  return procedures.reduce((sum, id) => sum + weight(id), 0) + Math.min(s.sizeCostCap, s.sizeCost * size);
 }
 
 export interface Capacity {

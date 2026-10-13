@@ -4,7 +4,7 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Institution } from '@/lib/types/world';
 import {
-  billActs, billBlockReason, draftableInstitutions, draftableParameters, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
+  billActs, billBlockReason, draftableInstitutions, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
 import { formatFactors } from '@/lib/game-engine/world/situation';
 import { asSentence, formatPreview } from '@/lib/game-engine/world/legislation';
@@ -166,6 +166,17 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce }: {
                             value={value}
                             onChange={event => setValue(institution, parameter, Number(event.target.value))}
                           />
+                          {/* Exact entry for deliberate experiments (review, October 2026). */}
+                          <input
+                            type="number"
+                            className="w-20 shrink-0 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs tabular-nums"
+                            aria-label={`${institution.label}: ${definition.label} (genauer Wert)`}
+                            min={definition.min}
+                            max={definition.max}
+                            step={parameterStep(definition)}
+                            value={value}
+                            onChange={event => { if (event.target.value !== '' && Number.isFinite(Number(event.target.value))) setValue(institution, parameter, Number(event.target.value)); }}
+                          />
                           {changed && (
                             <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" aria-label={`${definition.label} zurücksetzen`} onClick={() => setValue(institution, parameter, institution.parameters[parameter])}>
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -197,6 +208,13 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce }: {
               <>
                 <Section title="Verfahren und heutiger Stand">
                   <p className={cn(procedure.passes && !procedure.risks.length ? 'text-success' : 'text-warning')}>{asSentence(formatPreview(procedure))}</p>
+                  {preview?.timing && (
+                    <p className={cn('text-xs', preview.timing.tooLate ? 'text-warning' : 'text-muted-foreground')} aria-label="Zeitplan">
+                      Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound)}
+                      {preview.timing.effectiveRound > preview.timing.decidedRound ? `, voll wirksam ab ${monthLabel(world, preview.timing.effectiveRound)}` : ', sofort wirksam'}
+                      {preview.timing.validForYear !== undefined && ` · Kreditermächtigung für ${preview.timing.validForYear}`}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">{procedure.legalBasis}</p>
                 </Section>
                 {procedure.risks.length > 0 && (

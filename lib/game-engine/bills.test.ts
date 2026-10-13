@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
-import { billActs, billBlockReason, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, parameterStep, previewBill, type BillDraft } from './bills';
+import { billActs, billBlockReason, billTiming, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, previewBill, type BillDraft } from './bills';
 import { rebuildWorld } from './world/counterfactual';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
 import type { GameState } from '../types/game-state';
@@ -110,5 +110,35 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     const rebuilt = rebuildWorld(later.world!, SCENARIO_2025)!;
     expect(rebuilt.variables).toEqual(later.world!.variables);
     expect(rebuilt.proposals).toEqual(later.world!.proposals);
+  });
+
+  it('shows when a draft would be decided and in force, and refuses a supplementary budget that would come too late (review R2)', () => {
+    const emergency: BillDraft = { changes: [{ institution: 'emergency_borrowing', parameter: 'amountBn', value: 1 }] };
+    const july = governmentState(6, 42);
+    expect(monthLabel(july.world!, 6)).toBe('Juli 2025');
+    expect(billTiming(july.world!, draftChanges(july.world!, emergency))).toMatchObject({ months: 2, decidedRound: 8, effectiveRound: 8, validForYear: 2025, tooLate: false });
+    expect(billBlockReason(july, emergency)).toBeNull();
+    // October still makes it in December; November would only be decided in January.
+    expect(billBlockReason(governmentState(9, 42), emergency)).toBeNull();
+    expect(billBlockReason(governmentState(10, 42), emergency)).toBe('Käme zu spät: Der Nachtragshaushalt wäre frühestens im Januar 2026 beschlossen, die Notlagenkredite gelten nur für 2025. Eine Notlage für das nächste Jahr gehört in dessen Haushalt.');
+    // An ordinary law: decided after its stages, in force after the rule's implementation.
+    const rail = billTiming(july.world!, draftChanges(july.world!, { changes: [{ institution: 'rail_investment', parameter: 'bnPerYear', value: 3 }] }))!;
+    expect(rail).toMatchObject({ months: 5, decidedRound: 11, tooLate: false });
+    expect(rail.effectiveRound).toBeGreaterThan(rail.decidedRound);
+    // Multi-round: the July draft becomes effective in its year.
+    let state = loop.introduceBill(july, emergency);
+    for (let i = 0; i < 2; i++) state = month(state);
+    const bill = state.world!.proposals!.at(-1)!;
+    expect(bill.record.map(record => record.kind)).toEqual(['coalition', 'cabinet', 'bundestag', 'bundesrat']);
+    if (bill.status === 'enacted') expect(state.world!.variables['debtBrake.emergency']).toBe(1);
+  });
+
+  it('names a package with a party statute and binds the capacity of both procedures (review R1)', () => {
+    const world = governmentState(4).world!;
+    const changes = draftChanges(world, { changes: [{ institution: 'spd_member_vote', parameter: 'enabled', value: 1 }, { institution: 'rail_investment', parameter: 'bnPerYear', value: 3 }] });
+    expect(billTitle(world, changes)).toBe('Gesetz zur Änderung: SPD-Mitgliederentscheid über den Regierungskurs und Schieneninvestitionen mit Satzungsänderung');
+    const preview = previewBill(world, { changes: changes.map(change => change.kind === 'set_parameter' ? { institution: change.institution, parameter: change.parameter, value: change.value } : null!).filter(Boolean) });
+    expect(preview.procedure!.procedure).toBe('Einspruchsgesetz mit Satzungsänderung auf dem Parteitag');
+    expect(preview.cost).toBeGreaterThanOrEqual(40);
   });
 });

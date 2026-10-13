@@ -25,7 +25,7 @@ import { changeImpact, previewActs, procedureFor, type ProcedurePreview } from '
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
 import { campaignStances, type CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
-import { calendarYear } from './world/fiscal';
+import { calendarMonth, calendarYear } from './world/fiscal';
 import { agendaCapacity, billCost, type Capacity } from './world/situation';
 
 /** The annual budget law belongs to the summer budget situation; it is not drafted by hand. */
@@ -85,20 +85,27 @@ export function draftChanges(world: World, draft: BillDraft): WorldChange[] {
   return changes;
 }
 
+/** Which part of a package names the bill (the weightiest). */
+const TITLE_ORDER = ['party_statute', 'executive', 'federal_law', 'budget_law', 'consent_law', 'emergency_budget', 'constitutional_amendment', 'eu_treaty'];
+
 const join = (labels: string[]): string => labels.length <= 1 ? labels.join('') : `${labels.slice(0, -1).join(', ')} und ${labels.at(-1)}`;
 
 /** A title in the style of German legislation, from the procedure and the rules changed. */
 export function billTitle(world: World, changes: WorldChange[]): string {
   const labels = [...new Set(changes.map(change => world.institutions[change.institution]?.label ?? change.institution))];
   if (!labels.length) return 'Gesetzentwurf';
-  const procedure = procedureFor(world, changes)?.id;
+  const parts = (procedureFor(world, changes)?.id ?? '').split('+');
+  // A package with a party statute names the statute change as its addition.
+  const statute = parts.length > 1 && parts.includes('party_statute');
+  const procedure = parts.filter(id => !statute || id !== 'party_statute').sort((a, b) => TITLE_ORDER.indexOf(b) - TITLE_ORDER.indexOf(a))[0];
   const subject = join(labels);
-  if (procedure === 'emergency_budget') return `Nachtragshaushalt ${calendarYear(world)} mit Notlagenbeschluss`;
-  if (procedure === 'constitutional_amendment') return `Gesetz zur Änderung des Grundgesetzes (${subject})`;
-  if (procedure === 'eu_treaty') return `Initiative zur Änderung der EU-Verträge (${subject})`;
-  if (procedure === 'executive') return `Verordnung zur Änderung: ${subject}`;
+  const withStatute = statute ? ' mit Satzungsänderung' : '';
+  if (procedure === 'emergency_budget') return `Nachtragshaushalt ${calendarYear(world)} mit Notlagenbeschluss${withStatute}`;
+  if (procedure === 'constitutional_amendment') return `Gesetz zur Änderung des Grundgesetzes (${subject})${withStatute}`;
+  if (procedure === 'eu_treaty') return `Initiative zur Änderung der EU-Verträge (${subject})${withStatute}`;
+  if (procedure === 'executive') return `Verordnung zur Änderung: ${subject}${withStatute}`;
   if (procedure === 'party_statute') return `Antrag auf Satzungsänderung: ${subject}`;
-  return `Gesetz zur Änderung: ${subject}`;
+  return `Gesetz zur Änderung: ${subject}${withStatute}`;
 }
 
 /** The government's capacity with what the player's pending bills bind (Gestaltungskraft). */
@@ -109,6 +116,35 @@ export function capacity(world: World): Capacity {
 /** What a draft would bind of the capacity while it is in its procedure. */
 export function draftCost(world: World, changes: WorldChange[]): number {
   return billCost(world, procedureFor(world, changes)?.id ?? null, changeImpact(world, changes).course);
+}
+
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+/** "Dezember 2025" for a round of this world. */
+export const monthLabel = (world: World, round: number): string => `${MONTHS[calendarMonth(round) - 1]} ${calendarYear(world, round)}`;
+
+/** When a draft would be decided and in force if every stage passed: months of its procedure plus the rules' implementation. */
+export interface BillTiming {
+  /** Months until the last stage is decided. */
+  months: number;
+  decidedRound: number;
+  /** When the slowest rule is fully in force. */
+  effectiveRound: number;
+  /** For an emergency credit: the year it is authorised for, and whether it would come too late for it. */
+  validForYear?: number;
+  tooLate: boolean;
+}
+
+export function billTiming(world: World, changes: WorldChange[]): BillTiming | null {
+  const procedure = procedureFor(world, changes);
+  if (!procedure) return null;
+  const months = procedure.stages.reduce((sum, stage) => sum + stage.months, 0);
+  const decidedRound = world.meta.round + months;
+  const lag = Math.max(0, ...changes.map(change => world.institutions[change.institution]?.implementationLag ?? 0));
+  const effectiveRound = decidedRound + lag;
+  const year = changes.find(change => change.institution === 'emergency_borrowing' && change.kind === 'set_parameter' && change.parameter === 'validForYear');
+  const validForYear = year && year.kind === 'set_parameter' ? year.value
+    : changes.some(change => change.institution === 'emergency_borrowing') ? world.institutions.emergency_borrowing?.parameters.validForYear : undefined;
+  return { months, decidedRound, effectiveRound, validForYear, tooLate: validForYear !== undefined && calendarYear(world, effectiveRound) > validForYear };
 }
 
 const whole = (value: number) => Math.round(value).toLocaleString('de-DE');
@@ -136,6 +172,11 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   for (const change of changes) {
     const clash = pending.find(proposal => proposal.changes.some(other => other.institution === change.institution && other.parameter === change.parameter));
     if (clash) return `„${clash.title}“ ändert diese Regel bereits und ist noch im Verfahren.`;
+  }
+  // An emergency credit only counts for its year: a supplementary budget that could not pass in time would achieve nothing (review R2).
+  const timing = billTiming(world, changes);
+  if (timing?.tooLate) {
+    return `Käme zu spät: Der Nachtragshaushalt wäre frühestens im ${monthLabel(world, timing.decidedRound)} beschlossen, die Notlagenkredite gelten nur für ${timing.validForYear}. Eine Notlage für das nächste Jahr gehört in dessen Haushalt.`;
   }
   const available = capacity(world);
   const cost = draftCost(world, changes);
@@ -165,6 +206,7 @@ export interface BillPreview {
   /** What the draft would bind of the government's capacity, and the capacity now. */
   cost: number;
   capacity: Capacity;
+  timing: BillTiming | null;
   procedure: ProcedurePreview | null;
   fiscal: FiscalImpact | null;
   campaigns: CampaignStance[];
@@ -175,10 +217,10 @@ export function previewBill(world: World, draft: BillDraft): BillPreview {
   const changes = draftChanges(world, draft);
   const title = draft.title?.trim() || billTitle(world, changes);
   const available = capacity(world);
-  if (!changes.length) return { title, changes, cost: 0, capacity: available, procedure: null, fiscal: null, campaigns: [] };
+  if (!changes.length) return { title, changes, cost: 0, capacity: available, timing: null, procedure: null, fiscal: null, campaigns: [] };
   const impact = changeImpact(world, changes);
   return {
-    title, changes, cost: draftCost(world, changes), capacity: available,
+    title, changes, cost: draftCost(world, changes), capacity: available, timing: billTiming(world, changes),
     procedure: previewActs(world, world.meta.player, [{ kind: 'propose', changes, title }])[0] ?? null,
     fiscal: fiscalImpact(world, impact.parameters),
     campaigns: campaignStances(world, impact.parameters),

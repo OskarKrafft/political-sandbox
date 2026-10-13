@@ -4,7 +4,7 @@
  * member approval, coalition stability) are written only here.
  */
 
-import type { Driver, Narrative, Proposal, World } from '@/lib/types/world';
+import type { Driver, Narrative, ProcedureStage, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
 import { MODEL } from './constants';
@@ -60,7 +60,8 @@ const implementation: MechanicDefinition = {
             .reduce((sum, cost) => sum + cost.bnPerUnit * (ramp.to - ramp.from), 0);
           if (extra > 0 && institution.effective[parameter] !== ramp.to) { ctx.delayRamp(institution.id, parameter); continue; }
         }
-        const progress = Math.min(1, (round - ramp.startRound) / Math.max(1, institution.implementationLag));
+        // A rule without implementation lag applies in the month it is enacted.
+        const progress = institution.implementationLag <= 0 ? 1 : Math.min(1, (round - ramp.startRound) / institution.implementationLag);
         ctx.setEffective(institution.id, parameter, ramp.from + (ramp.to - ramp.from) * Math.max(0, progress));
       }
     }
@@ -805,6 +806,58 @@ const lobbying: MechanicDefinition = {
   },
 };
 
+/** Decides a proposal's due stage: records the votes, then fails it, enacts it or moves it to the next stage. */
+function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: World, original: Proposal, stage: ProcedureStage, stages: ProcedureStage[], round: number): Proposal {
+    const record = decideStage(world, original, ctx.get);
+    const proposal: Proposal = { ...original, record: [...original.record, record] };
+    if (stage.kind === 'court') {
+      // The court's judgement: a voided law returns to its former state; either way the ruling is news.
+      proposal.status = record.passed ? 'enacted' : 'failed';
+      const subject = world.institutions[proposal.changes[0]?.institution]?.label ?? proposal.title;
+      const facts = record.passed ? ctx.enact(proposal.changes, proposal.sourceLogId) : [];
+      const id = `ruling:${round}:${world.log.length}`;
+      ctx.appendLog({
+        id, round, kind: 'decision', actor: 'bverfg',
+        title: `Bundesverfassungsgericht: ${subject} ${record.passed ? 'verfassungswidrig' : 'verfassungsgemäß'}`,
+        description: `${record.note}${facts.length ? ` ${facts.join('; ')}` : ''}`,
+        tone: record.passed ? 'negative' : 'neutral',
+      });
+      if (record.passed) {
+        const outlets = Object.values(world.actors).filter(actor => actor.kind === 'media_outlet');
+        ctx.setNarratives([...world.narratives, {
+          id, round, title: `Karlsruhe kippt: ${subject}`, issue: world.institutions[proposal.changes[0]?.institution]?.issue ?? null, subject: 'government',
+          frame: 'accountability', stance: null, channel: 'press', intensity: 0.35, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -0.4])), sourceLogId: id,
+        }]);
+      }
+      return proposal;
+    }
+    if (!record.passed) {
+      proposal.status = 'failed';
+      // A governing party's proposal blocked by its partner is an open dispute the partner remembers.
+      const blocker = record.kind === 'coalition' ? Object.entries(record.votes?.byActor ?? {}).find(([, vote]) => vote.vote !== 'yes')?.[0] : undefined;
+      if (blocker && blocker !== proposal.author && world.actors[blocker]) {
+        ctx.remember(blocker, { id: `dispute:${proposal.id}`, round, from: proposal.author, kind: 'unilateral', size: 1, note: `Streit um „${proposal.title}“` });
+      }
+      ctx.appendLog({
+        id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
+        title: `Gescheitert (${stage.label}): ${proposal.title}`, description: record.note,
+        tone: proposal.author === world.meta.player ? 'negative' : 'neutral',
+      });
+    } else if (proposal.stage + 1 >= stages.length) {
+      proposal.status = 'enacted';
+      const facts = ctx.enact(proposal.changes, proposal.sourceLogId);
+      ctx.appendLog({
+        id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
+        title: `Beschlossen: ${proposal.title}`, description: `${record.note} ${facts.join('; ')}`,
+        tone: proposal.agreedBy.includes(world.meta.player) ? 'positive' : 'neutral',
+      });
+    } else {
+      proposal.stage += 1;
+      proposal.stageStartedRound = round;
+    }
+    return proposal;
+}
+
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
   reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*'], writes: [], assumptions: [],
@@ -830,55 +883,11 @@ const legislation: MechanicDefinition = {
     const updated: Proposal[] = [];
     for (const original of world.proposals) {
       const stages = world.procedures?.[original.procedure]?.stages ?? [];
-      const stage = stages[original.stage];
-      if (original.status !== 'pending' || !stage || round - original.stageStartedRound < stage.months) { updated.push(original); continue; }
-      const record = decideStage(world, original, ctx.get);
-      const proposal: Proposal = { ...original, record: [...original.record, record] };
-      if (stage.kind === 'court') {
-        // The court's judgement: a voided law returns to its former state; either way the ruling is news.
-        proposal.status = record.passed ? 'enacted' : 'failed';
-        const subject = world.institutions[proposal.changes[0]?.institution]?.label ?? proposal.title;
-        const facts = record.passed ? ctx.enact(proposal.changes, proposal.sourceLogId) : [];
-        const id = `ruling:${round}:${world.log.length}`;
-        ctx.appendLog({
-          id, round, kind: 'decision', actor: 'bverfg',
-          title: `Bundesverfassungsgericht: ${subject} ${record.passed ? 'verfassungswidrig' : 'verfassungsgemäß'}`,
-          description: `${record.note}${facts.length ? ` ${facts.join('; ')}` : ''}`,
-          tone: record.passed ? 'negative' : 'neutral',
-        });
-        if (record.passed) {
-          const outlets = Object.values(world.actors).filter(actor => actor.kind === 'media_outlet');
-          ctx.setNarratives([...world.narratives, {
-            id, round, title: `Karlsruhe kippt: ${subject}`, issue: world.institutions[proposal.changes[0]?.institution]?.issue ?? null, subject: 'government',
-            frame: 'accountability', stance: null, channel: 'press', intensity: 0.35, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -0.4])), sourceLogId: id,
-          }]);
-        }
-        updated.push(proposal);
-        continue;
-      }
-      if (!record.passed) {
-        proposal.status = 'failed';
-        // A governing party's proposal blocked by its partner is an open dispute the partner remembers.
-        const blocker = record.kind === 'coalition' ? Object.entries(record.votes?.byActor ?? {}).find(([, vote]) => vote.vote !== 'yes')?.[0] : undefined;
-        if (blocker && blocker !== proposal.author && world.actors[blocker]) {
-          ctx.remember(blocker, { id: `dispute:${proposal.id}`, round, from: proposal.author, kind: 'unilateral', size: 1, note: `Streit um „${proposal.title}“` });
-        }
-        ctx.appendLog({
-          id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
-          title: `Gescheitert (${stage.label}): ${proposal.title}`, description: record.note,
-          tone: proposal.author === world.meta.player ? 'negative' : 'neutral',
-        });
-      } else if (proposal.stage + 1 >= stages.length) {
-        proposal.status = 'enacted';
-        const facts = ctx.enact(proposal.changes, proposal.sourceLogId);
-        ctx.appendLog({
-          id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
-          title: `Beschlossen: ${proposal.title}`, description: `${record.note} ${facts.join('; ')}`,
-          tone: proposal.agreedBy.includes(world.meta.player) ? 'positive' : 'neutral',
-        });
-      } else {
-        proposal.stage += 1;
-        proposal.stageStartedRound = round;
+      let proposal: Proposal = original;
+      // A stage of 0 months follows in the same month (expedited procedures), so a proposal can pass several stages at once.
+      for (let stage = stages[proposal.stage]; proposal.status === 'pending' && stage && round - proposal.stageStartedRound >= stage.months; stage = stages[proposal.stage]) {
+        proposal = decideDueStage(ctx, world, proposal, stage, stages, round);
+        if (proposal.status !== 'pending' || stages[proposal.stage]?.months !== 0) break;
       }
       updated.push(proposal);
     }

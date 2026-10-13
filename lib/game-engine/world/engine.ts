@@ -491,6 +491,8 @@ function introduceProposal(world: World, author: Party, changes: WorldChange[], 
   if (!moving.length) return changes.flatMap(change => applyChange(world, change, logId));
   const procedure = procedureFor(world, changes);
   if (!procedure) return changes.flatMap(change => applyChange(world, change, logId));
+  // A package that needs several procedures gets their combination, registered so that its stages can be looked up.
+  if (!world.procedures![procedure.id]) world.procedures = { ...world.procedures, [procedure.id]: procedure };
   const round = world.meta.round;
   const proposals = world.proposals ?? [];
   world.proposals = [...proposals, {

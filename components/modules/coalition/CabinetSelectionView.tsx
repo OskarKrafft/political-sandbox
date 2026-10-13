@@ -46,7 +46,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                     Das neue <span className="text-german-gold">Kabinett</span>
                 </h1>
                 <p className="text-muted-foreground max-w-2xl mx-auto">
-                    Besetzen Sie Ihre Ministerien mit den besten Köpfen der SPD. Achten Sie auf die richtige Mischung der Parteiflügel (Chemie).
+                    Besetzen Sie Ihre Ministerien mit Köpfen der SPD. Die Auswahl prägt noch nicht das Regieren: Einzelne Ministerinnen und Minister wirken in dieser Version nicht auf die Welt.
                 </p>
             </div>
 
@@ -114,7 +114,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                         <div className="space-y-6">
                             <div>
                                 <div className="flex justify-between mb-2">
-                                    <span className="text-sm font-medium">Kabinettes-Chemie</span>
+                                    <span className="text-sm font-medium">Kabinettschemie (Vorschau)</span>
                                     <span className={cn("font-bold", chemistry > 75 ? "text-green-400" : chemistry < 50 ? "text-red-400" : "text-yellow-400")}>
                                         {chemistry}%
                                     </span>
@@ -126,7 +126,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                     />
                                 </div>
                                 <p className="text-xs text-muted-foreground mt-2">
-                                    Harmonie zwischen den Parteiflügeln beeinflusst die Handlungsfähigkeit.
+                                    Vorschau: Die Chemie zeigt die Mischung der Parteiflügel. Sie wirkt in dieser Version noch nicht auf das Spiel.
                                 </p>
                             </div>
 
