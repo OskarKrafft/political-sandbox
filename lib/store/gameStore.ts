@@ -1,3 +1,4 @@
+import type { AssignmentTask } from '../types/world';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
@@ -29,6 +30,7 @@ export interface GameStore {
     agreement: CoalitionAgreement,
     cabinet: CabinetAssignment[],
     seed?: number,
+    partyOffices?: Record<string, string>,
   ) => void;
   setHand: (hand: ActionCard[]) => void;
   drawCard: (deck: ActionDeckId, cardId?: string) => void;
@@ -40,6 +42,10 @@ export interface GameStore {
   setAssumption: (id: string, option: string) => void;
   /** Sets one of the model's values (a coefficient or an actor's disposition); logged like an assumption. */
   setModelValue: (id: string, value: number) => void;
+  /** The team (data model 2.10): an assignment, a reshuffle, an amendment after a talk. */
+  assignTask: (personId: string, task: AssignmentTask) => void;
+  appoint: (officeId: string, personId: string) => void;
+  amendBill: (proposalId: string, actor: string, personId: string, scale: number) => void;
   /** Stores the player's goals; invalid drafts are rejected as a whole. */
   setGoals: (goals: GoalDraft[]) => void;
   devSkipToDashboard: () => void;
@@ -129,9 +135,13 @@ export const useGameStore = create<GameStore>()(
         return set({ state: createInitialState() });
       },
 
-      formGovernment: (coalition, agreement, cabinet, seed) => set((store) => store.state.campaign.result ? {} : ({
-        state: formGovernment(store.state, coalition, agreement, cabinet, seed ?? chooseSeed()),
+      formGovernment: (coalition, agreement, cabinet, seed, partyOffices) => set((store) => store.state.campaign.result ? {} : ({
+        state: formGovernment(store.state, coalition, agreement, cabinet, seed ?? chooseSeed(), partyOffices),
       })),
+
+      assignTask: (personId, task) => set((store) => ({ state: gameLoop.assignTask(store.state, personId, task) })),
+      appoint: (officeId, personId) => set((store) => ({ state: gameLoop.appoint(store.state, officeId, personId) })),
+      amendBill: (proposalId, actor, personId, scale) => set((store) => ({ state: gameLoop.amendBill(store.state, proposalId, actor, personId, scale) })),
 
       setHand: (hand) => set((store) => store.state.campaign.result ? {} : ({
         state: {

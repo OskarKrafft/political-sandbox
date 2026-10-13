@@ -5,3 +5,4 @@ export * from './acts';
 export * from './goals';
 export * from './procedures';
 export * from './fiscal';
+export * from './people';

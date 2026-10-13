@@ -24,9 +24,9 @@ export function settleGovernment(state: GameState, coalition: CoalitionState, ag
 }
 
 /** Builds the world for a government and copies its starting projections into the state. */
-export function withWorld(state: GameState, coalition: CoalitionState, agreement: CoalitionAgreement | null, seed: number): GameState {
+export function withWorld(state: GameState, coalition: CoalitionState, agreement: CoalitionAgreement | null, seed: number, team?: Record<string, string>): GameState {
   const withGovernment = { ...state, coalition, agreement };
-  const synced = syncProjections({ ...withGovernment, world: startWorld(withGovernment, coalition, agreement, seed) });
+  const synced = syncProjections({ ...withGovernment, world: startWorld(withGovernment, coalition, agreement, seed, team) });
   // The world normalises polls to 100 %; keep this month's snapshot consistent with it.
   return {
     ...synced,
@@ -34,8 +34,13 @@ export function withWorld(state: GameState, coalition: CoalitionState, agreement
   };
 }
 
-/** Settles the agreement, builds the world and seats the cabinet. */
-export function formGovernment(state: GameState, coalition: CoalitionState, agreement: CoalitionAgreement, cabinet: CabinetAssignment[], seed: number): GameState {
+/**
+ * Settles the agreement, builds the world and seats the team: the ministers
+ * of the cabinet plus the party's offices (parliamentary group, general
+ * secretary). Offices left open get the best-fitting person (data model 2.10).
+ */
+export function formGovernment(state: GameState, coalition: CoalitionState, agreement: CoalitionAgreement, cabinet: CabinetAssignment[], seed: number, partyOffices: Record<string, string> = {}): GameState {
   const settled = settleGovernment(state, coalition, agreement);
-  return { ...withWorld(settled.state, settled.coalition, settled.agreement, seed), cabinet };
+  const team = { ...Object.fromEntries(cabinet.map(member => [`minister:${member.ministry}`, member.politicianId])), ...partyOffices };
+  return { ...withWorld(settled.state, settled.coalition, settled.agreement, seed, team), cabinet };
 }

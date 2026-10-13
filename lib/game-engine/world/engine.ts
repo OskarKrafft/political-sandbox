@@ -8,6 +8,7 @@ import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorAct, Assumption, IssueDefinition, LogEntry, MemoryEntry, Narrative,
   ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup,
+  PersonDefinition, TalentPool,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { model, setModelValue } from './settings';
@@ -22,6 +23,7 @@ import {
   segmentExposure, segmentSalience, sumValues, wingsOf, type Getter,
 } from './model';
 import { seedState } from './rng';
+import { createPeople } from './people-model';
 
 export interface ScenarioDefinition {
   id: string;
@@ -42,6 +44,10 @@ export interface ScenarioDefinition {
   fiscal?: FiscalSetup;
   /** Round of the next general election. */
   electionRound?: number;
+  /** The player's party's people at the start (data model 2.10). */
+  people?: PersonDefinition[];
+  /** Names for fictional talents who come up during the game. */
+  talentPool?: TalentPool;
 }
 
 export type { WorldStart };
@@ -100,6 +106,9 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     procedures: Object.fromEntries(scenario.procedures.map(procedure => [procedure.id, procedure])),
     proposals: [],
   };
+  // The player's people in their offices (data model 2.10): the chosen team, or the recommended one.
+  const people = createPeople(world, scenario.people ?? [], start.team, scenario.talentPool);
+  if (people) world.people = people;
   const issues = issueIds(world);
   const parties = partyIds(world);
   const segments = actorsOfKind(world, 'voter_segment');
@@ -402,7 +411,7 @@ function resolveStance(world: World, actor: Party, issue: string, stance: Stance
   return clamp(stance);
 }
 
-function makeNarrative(world: World, base: Omit<Narrative, 'tones'>): Narrative {
+export function makeNarrative(world: World, base: Omit<Narrative, 'tones'>): Narrative {
   const tones = Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)]));
   return { ...base, tones };
 }

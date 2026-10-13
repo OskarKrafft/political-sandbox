@@ -290,4 +290,51 @@ export const MODEL = {
     /** Share of German economic shocks that hit the rest of the euro area as well (energy shocks hit everyone). */
     restShockShare: 0.5,
   },
+
+  /**
+   * People, offices and assignments (pillar 5; people.ts). Authored first
+   * estimates; every value is adjustable. A person's abilities run 1–20.
+   */
+  people: {
+    /** What one talk can add to a decider's assessment of a bill, at the best negotiator (decision units). */
+    talkWeight: 0.2,
+    /** Share of that a weak negotiator still achieves. */
+    talkFloor: 0.3,
+    /** A bill in the person's own fields: the talk counts this much more. */
+    fieldBonus: 1.25,
+    /** Each further talk with the same decider on the same bill counts this share of the one before. */
+    repeatDecay: 0.5,
+    /** Growth of a skill used in an assignment, as a share of the room up to the person's potential. */
+    practiceGrowth: 0.06,
+    /** Monthly growth of the skill an office trains, as a share of the room up to the potential. */
+    officeGrowth: 0.02,
+    /** New office holders work themselves in: their expertise counts this much for the first months. */
+    settlingFactor: 0.85,
+    settlingMonths: 3,
+    /** Capacity per point of the SPD ministers' average expertise above the centre (Gestaltungskraft factor 1 ± this × points / 8); a fitting experienced team sits near the centre. */
+    capacitySpread: 0.3,
+    capacityCenter: 14,
+    /** Media skill needed for an appearance of medium and high intensity. */
+    appearanceMedium: 9,
+    appearanceHigh: 15,
+    /** Popularity gained by an appearance at the best media skill, and the monthly drift back towards the start. */
+    popularityGain: 4,
+    popularityDrift: 0.08,
+    /** Organisation skill needed for a medium and a large consultation of a wing. */
+    baseMedium: 9,
+    baseLarge: 15,
+    /** Months an assignment to push implementation brings an enacted rule forward. */
+    ministryPush: 1,
+    /** Satisfaction: monthly gain in office (towards the target), loss per ambition point above 10 when without office. */
+    satisfactionInOffice: 2,
+    satisfactionTarget: 70,
+    passedOver: 0.4,
+    /** Satisfaction lost when dismissed and gained when appointed. */
+    dismissal: 25,
+    appointment: 15,
+    /** Below this satisfaction a person with loyalty below the second value criticises the leadership in public, at most once per cooldown. */
+    criticismThreshold: 25,
+    criticismLoyalty: 12,
+    criticismCooldown: 6,
+  },
 } as const;

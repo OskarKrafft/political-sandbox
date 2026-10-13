@@ -16,6 +16,7 @@ import { model } from './settings';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
 import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
+import { talkPressure } from './people-core';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
@@ -426,6 +427,14 @@ export function lobbyPressure(world: World, proposal: Pick<Proposal, 'campaigns'
   return { value, reason };
 }
 
+/** Everything that presses on one decider of a bill: interest groups' campaigns and the player's talks. */
+export function pressure(world: World, proposal: Pick<Proposal, 'campaigns' | 'talks'>, actor: string): Lobby {
+  const lobby = lobbyPressure(world, proposal, actor);
+  const talk = talkPressure(world, proposal, actor);
+  if (!talk.value) return lobby;
+  return { value: lobby.value + talk.value, reason: [lobby.reason, talk.reason].filter(Boolean).join(', ') };
+}
+
 /**
  * The climate in which a governing party judges its partner's bills: goodwill
  * from its satisfaction (−1 to 1; neutral for parties other than the junior
@@ -537,7 +546,7 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
     : oppositionStance(world, party, impact, get, 0, lobby);
 }
 
-const ruleRequired = (rule: ProcedureStage['rule'], total: number): number =>
+export const ruleRequired = (rule: ProcedureStage['rule'], total: number): number =>
   rule === 'two_thirds_members' || rule === 'two_thirds_votes' ? Math.ceil(total * 2 / 3)
     : rule === 'absolute_majority' || rule === 'consent' || rule === 'objection' ? BUNDESRAT_ABSOLUTE(total)
     : 0;
@@ -551,6 +560,51 @@ function tally(byActor: Record<ActorId, ActorVote>) {
 }
 
 /** Decides the proposal's current stage in the world as it is. Pure. */
+/** A wing at the party conference: the change on its merits and its mood towards the leadership, plus the player's talks. */
+export function conferenceStance(world: World, wingId: string, impact: ChangeImpact, get: Getter = direct(world), talk: Lobby = NO_LOBBY): ActorVote {
+  const wing = world.actors[wingId];
+  const mood = get(`wing.${wingId}`);
+  const score = model(world).legislation.policyWeight * policyGain(world, wing, impact, get) + model(world).legislation.conferenceMoodWeight * (mood - 50) / 50 + talk.value;
+  const reason = score >= 0 ? 'folgt der Parteiführung' : 'verweigert der Parteiführung die Gefolgschaft';
+  return { vote: score >= 0 ? 'yes' : 'no', weight: wing.weight, reason: talk.reason ? `${reason} (${talk.reason})` : reason };
+}
+
+/**
+ * How one decider would judge a pending bill at its next decision, with an
+ * optional extra weight (a talk not yet held) and the bill's changes scaled
+ * (an amendment): the partner in the coalition committee, an opposition party
+ * in parliament or a Land government, a wing at the party conference. Null if
+ * the actor has no say on this bill.
+ */
+export function judgeProposal(world: World, proposal: Proposal, actor: string, extra = 0, scale = 1): ActorVote | null {
+  const changes = scale === 1 ? proposal.changes : scaleChanges(world, proposal.changes, scale);
+  const impact = changeImpact(world, changes);
+  const added = (lobby: Lobby): Lobby => (extra ? { value: lobby.value + extra, reason: lobby.reason } : lobby);
+  const target = world.actors[actor];
+  if (!target) return null;
+  if (target.kind === 'wing') return conferenceStance(world, actor, impact, direct(world), added(talkPressure(world, proposal, actor)));
+  if (target.kind !== 'party') return null;
+  if (world.meta.governingParties.includes(actor as Party)) {
+    if (actor === proposal.author || proposal.agreedBy.includes(actor as Party)) return null;
+    return coalitionStance(world, actor as Party, proposal.author, impact, direct(world), added(pressure(world, proposal, actor)));
+  }
+  return oppositionStance(world, actor as Party, impact, direct(world), 0, added(pressure(world, proposal, actor)));
+}
+
+/** A bill's changes scaled towards today's rules (an amendment that meets a decider halfway). */
+export function scaleChanges(world: World, changes: WorldChange[], scale: number): WorldChange[] {
+  return changes.map(change => {
+    if (change.kind === 'adjust_parameter') return { ...change, by: change.by * scale };
+    const institution = world.institutions[change.institution];
+    const from = institution?.parameters[change.parameter];
+    if (from === undefined) return change;
+    // Switches and years cannot be met halfway: they stay as drafted.
+    const unit = institution.parameterDefinitions[change.parameter]?.unit;
+    if (unit === '0/1' || unit === 'Jahr') return change;
+    return { ...change, value: Math.round((from + (change.value - from) * scale) * 1000) / 1000 };
+  });
+}
+
 export function decideStage(world: World, proposal: Proposal, get: Getter = direct(world)): StageRecord {
   const procedure = world.procedures?.[proposal.procedure];
   const stage = procedure?.stages[proposal.stage];
@@ -564,7 +618,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const byActor: Record<ActorId, ActorVote> = {};
     for (const party of world.meta.governingParties) {
       byActor[party] = deciders.includes(party)
-        ? coalitionStance(world, party, proposal.author, impact, get, lobbyPressure(world, proposal, party))
+        ? coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party))
         : { vote: 'yes', weight: 1, reason: party === proposal.author ? 'eigener Vorschlag' : 'hat bereits zugestimmt' };
     }
     const counts = tally(byActor);
@@ -622,7 +676,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       const seats = get(`seats.${party}`);
       if (seats <= 0) continue;
       total += seats;
-      byActor[party] = { ...parliamentaryStance(world, party, impact, get, lobbyPressure(world, proposal, party)), weight: seats };
+      byActor[party] = { ...parliamentaryStance(world, party, impact, get, pressure(world, proposal, party)), weight: seats };
     }
     const counts = tally(byActor);
     const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total);
@@ -645,7 +699,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     for (const land of actorsOfKind(world, 'land_government')) {
       total += land.weight;
       const stances = (land.government ?? []).map(party => {
-        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, lobbyPressure(world, proposal, party)) };
+        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, pressure(world, proposal, party)) };
         const stance = parliamentaryStance(world, party, impact, get);
         return { party, stance: -laenderRevenue > model(world).legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
       });
@@ -682,9 +736,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
   const party = (world.actors[proposal.author]?.party ?? proposal.author) as Party;
   const byActor: Record<ActorId, ActorVote> = {};
   for (const wing of wingsOf(world, party)) {
-    const mood = get(`wing.${wing.id}`);
-    const score = model(world).legislation.policyWeight * policyGain(world, wing, impact, get) + model(world).legislation.conferenceMoodWeight * (mood - 50) / 50;
-    byActor[wing.id] = { vote: score >= 0 ? 'yes' : 'no', weight: wing.weight, reason: score >= 0 ? 'folgt der Parteiführung' : 'verweigert der Parteiführung die Gefolgschaft' };
+    byActor[wing.id] = conferenceStance(world, wing.id, impact, get, talkPressure(world, proposal, wing.id));
   }
   const counts = tally(byActor);
   const passed = counts.yes > counts.no;

@@ -17,7 +17,9 @@ describe('the player\'s own model values (owner: everything adjustable and clear
   it('offers every coefficient of the model and every known disposition, each with a German label, a group and a range', () => {
     const world = base();
     const definitions = settingDefinitions(world);
-    const coefficients = definitions.filter(definition => !definition.id.startsWith('trait.'));
+    const coefficients = definitions.filter(definition => !definition.id.startsWith('trait.') && !definition.id.startsWith('person.'));
+    // Every person's abilities and dispositions can be set too (data model 2.10).
+    expect(definitions.filter(definition => definition.id.startsWith('person.'))).toHaveLength(7 * Object.keys(world.people!.persons).length);
     expect(coefficients.map(definition => definition.id).sort()).toEqual(modelPaths().map(entry => entry.path).sort());
     // No coefficient falls back to its internal name.
     expect(coefficients.filter(definition => definition.label === definition.id)).toEqual([]);

@@ -97,6 +97,8 @@ export const SETTING_GROUPS = [
   { id: 'wings', label: 'Parteiflügel' },
   { id: 'outlets', label: 'Medien (Akteure)' },
   { id: 'member_states', label: 'EU-Mitgliedstaaten' },
+  { id: 'people', label: 'Personal' },
+  { id: 'persons', label: 'Personen (Fähigkeiten und Haltung)' },
 ] as const;
 export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
@@ -223,6 +225,31 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'monetary.doubtWeight': ['monetary', 'Gewicht von Zweifeln an der Unabhängigkeit'],
   'monetary.doubtDecay': ['monetary', 'Verbleib der Zweifel pro Monat'],
   'monetary.restShockShare': ['monetary', 'Anteil deutscher Schocks im übrigen Euroraum'],
+  'people.talkWeight': ['people', 'Gespräch: höchste Wirkung auf eine Entscheidung'],
+  'people.talkFloor': ['people', 'Gespräch: Anteil, den auch schwache Verhandler erreichen'],
+  'people.fieldBonus': ['people', 'Gespräch: Faktor bei Entwürfen im eigenen Fachgebiet'],
+  'people.repeatDecay': ['people', 'Gespräch: Gewicht jedes weiteren Gesprächs (Anteil)'],
+  'people.practiceGrowth': ['people', 'Entwicklung: Wachstum durch einen Auftrag (Anteil am Spielraum)'],
+  'people.officeGrowth': ['people', 'Entwicklung: monatliches Wachstum im Amt (Anteil am Spielraum)'],
+  'people.settlingFactor': ['people', 'Einarbeitung: Faktor auf die Fachkenntnis'],
+  'people.settlingMonths': ['people', 'Einarbeitung: Monate'],
+  'people.capacitySpread': ['people', 'Gestaltungskraft je Punkt Fachkenntnis der Ministerinnen und Minister'],
+  'people.capacityCenter': ['people', 'Gestaltungskraft: Fachkenntnis, bei der sie unverändert bleibt'],
+  'people.appearanceMedium': ['people', 'Auftritt: nötige Auftrittsstärke für mittlere Wirkung'],
+  'people.appearanceHigh': ['people', 'Auftritt: nötige Auftrittsstärke für hohe Wirkung'],
+  'people.popularityGain': ['people', 'Auftritt: Gewinn an Beliebtheit'],
+  'people.popularityDrift': ['people', 'Beliebtheit: Rückkehr zum Ausgangswert pro Monat'],
+  'people.baseMedium': ['people', 'Basisarbeit: nötige Organisationsstärke für ein mittleres Gespräch'],
+  'people.baseLarge': ['people', 'Basisarbeit: nötige Organisationsstärke für ein großes Gespräch'],
+  'people.ministryPush': ['people', 'Ressortarbeit: Monate, die eine Umsetzung vorrückt'],
+  'people.satisfactionInOffice': ['people', 'Zufriedenheit: Gewinn pro Monat im Amt'],
+  'people.satisfactionTarget': ['people', 'Zufriedenheit: Zielwert im Amt'],
+  'people.passedOver': ['people', 'Zufriedenheit: Verlust ohne Amt je Punkt Ehrgeiz über 10'],
+  'people.dismissal': ['people', 'Zufriedenheit: Verlust bei Entlassung'],
+  'people.appointment': ['people', 'Zufriedenheit: Gewinn bei Berufung'],
+  'people.criticismThreshold': ['people', 'Öffentliche Kritik: unter dieser Zufriedenheit'],
+  'people.criticismLoyalty': ['people', 'Öffentliche Kritik: bei Loyalität unter'],
+  'people.criticismCooldown': ['people', 'Öffentliche Kritik: Monate bis zur nächsten'],
 };
 for (const [level, label] of Object.entries(PRIORITY)) {
   LABELS[`legislation.commitment.${level}`] = ['legislation', `Bindung durch den Koalitionsvertrag (${label} Priorität)`];
@@ -236,10 +263,11 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference']);
+const INTEGER = new Set(['situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
-  'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare']);
+  'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.popularityDrift']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {
@@ -311,7 +339,22 @@ export function standardValue(world: World, id: string): number | undefined {
     const [, actor, trait] = id.split('.');
     return world.actors[actor]?.traits[trait];
   }
+  if (id.startsWith('person.')) return personValue(world, id);
   return defaultAt(id);
+}
+
+/** A person's ability or disposition: `person.<id>.<attribute>`. */
+const PERSON_ATTRIBUTES: Record<string, string> = {
+  negotiation: 'Verhandlung', media: 'Auftritt', expertise: 'Fachkenntnis', organisation: 'Organisation',
+  potential: 'Potenzial', ambition: 'Ehrgeiz', loyalty: 'Loyalität',
+};
+const SKILL_KEYS = new Set(['negotiation', 'media', 'expertise', 'organisation']);
+
+function personValue(world: World, id: string): number | undefined {
+  const [, person, attribute] = id.split('.');
+  const entry = world.people?.persons[person];
+  if (!entry || !PERSON_ATTRIBUTES[attribute]) return undefined;
+  return SKILL_KEYS.has(attribute) ? entry.skills[attribute as keyof typeof entry.skills] : (entry as unknown as Record<string, number>)[attribute];
 }
 
 /** The value a world uses now. */
@@ -320,6 +363,7 @@ export function settingValue(world: World, id: string): number | undefined {
     const [, actor, trait] = id.split('.');
     return world.actors[actor]?.traits[trait];
   }
+  if (id.startsWith('person.')) return personValue(world, id);
   return world.settings?.[id] ?? defaultAt(id);
 }
 
@@ -349,12 +393,21 @@ export function settingDefinitions(world: World): SettingDefinition[] {
       });
     }
   }
+  // People: abilities grow during the game, so the standard is the value before the player's first change.
+  for (const person of Object.values(world.people?.persons ?? {})) {
+    for (const [attribute, label] of Object.entries(PERSON_ATTRIBUTES)) {
+      const id = `person.${person.id}.${attribute}`;
+      const value = personValue(world, id)!;
+      const standard = standardValue(world, id) ?? value;
+      definitions.push({ id, kind: 'disposition', group: 'persons', label, actor: person.name, min: 1, max: 20, step: 0.5, standard, value, changed: Math.abs(value - standard) > 1e-12 });
+    }
+  }
   return definitions;
 }
 
 /** The definition of one setting, or null if the world does not offer it. */
 export function settingDefinition(world: World, id: string): SettingDefinition | null {
-  if (id.startsWith('trait.')) return settingDefinitions(world).find(definition => definition.id === id) ?? null;
+  if (id.startsWith('trait.') || id.startsWith('person.')) return settingDefinitions(world).find(definition => definition.id === id) ?? null;
   const standard = defaultAt(id);
   if (standard === undefined) return null;
   const integer = INTEGER.has(id);
@@ -380,6 +433,11 @@ export function setModelValue(world: World, id: string, value: number): World {
   if (id.startsWith('trait.')) {
     const [, actor, trait] = id.split('.');
     updated.actors[actor].traits[trait] = next;
+  } else if (id.startsWith('person.')) {
+    const [, person, attribute] = id.split('.');
+    const target = updated.people!.persons[person];
+    if (SKILL_KEYS.has(attribute)) target.skills[attribute as keyof typeof target.skills] = next;
+    else (target as unknown as Record<string, number>)[attribute] = next;
   } else {
     const settings = { ...(updated.settings ?? {}) };
     if (Math.abs(next - definition.standard) < 1e-12) delete settings[id];

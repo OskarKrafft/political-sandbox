@@ -1,0 +1,392 @@
+/**
+ * The player's actions on their people (data model 2.10; owner, October
+ * 2026: "your people are your budget"): assignments that office holders carry
+ * out, appointments and reshuffles, and amendments a talk makes possible.
+ *
+ * Every action is an input logged in the world and replayed exactly. Its
+ * effects run through existing kinds of change: acts (messages, interactions,
+ * mobilisation), the talk's weight in one decider's assessment of one bill,
+ * the ramp of a rule's implementation, and the persons' own state.
+ */
+
+import type { Party } from '@/lib/types/enums';
+import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
+import { model } from './settings';
+import { applyActs, makeNarrative } from './engine';
+import { changeImpact, judgeProposal, ruleRequired, scaleChanges } from './legislation';
+import { formatParameter } from './changes';
+import { actorsOfKind, partyIds, wingsOf } from './model';
+import { fieldMatch, freeSlots, ministryFields, officeOf, officeTitle } from './people-core';
+
+/** Parties the player's party does not negotiate with (2025: the SPD rules out deals with the AfD). */
+const EXCLUDED: Partial<Record<Party, Party[]>> = { SPD: ['AFD'] };
+
+export interface TalkTarget {
+  actor: ActorId;
+  label: string;
+  /** Why this actor matters for the bill. */
+  why: string;
+}
+
+/** Who has a say on a pending bill from here on and is worth talking to. */
+export function talkTargets(world: World, proposal: Proposal): TalkTarget[] {
+  if (proposal.status !== 'pending' || !world.procedures) return [];
+  const stages = world.procedures[proposal.procedure]?.stages.slice(proposal.stage) ?? [];
+  const player = world.meta.player;
+  const governing = world.meta.governingParties;
+  const excluded = new Set(EXCLUDED[player] ?? []);
+  const targets: TalkTarget[] = [];
+  const add = (actor: ActorId, why: string) => {
+    if (!targets.some(target => target.actor === actor) && world.actors[actor]) targets.push({ actor, label: world.actors[actor].displayName, why });
+  };
+  for (const stage of stages) {
+    if (stage.kind === 'coalition') {
+      for (const party of governing) if (party !== proposal.author && !proposal.agreedBy.includes(party)) add(party, 'entscheidet im Koalitionsausschuss');
+    } else if (stage.kind === 'bundestag') {
+      const seats = (party: Party) => world.variables[`seats.${party}`] ?? 0;
+      const total = partyIds(world).reduce((sum, party) => sum + seats(party), 0);
+      const own = governing.reduce((sum, party) => sum + seats(party), 0);
+      const required = stage.rule === 'majority_cast' ? Math.floor(total / 2) + 1 : ruleRequired(stage.rule, total);
+      if (own < required) {
+        for (const party of partyIds(world)) {
+          if (!governing.includes(party) && seats(party) > 0 && !excluded.has(party)) add(party, `Stimmen im Bundestag nötig (${required} von ${total})`);
+        }
+      }
+    } else if (stage.kind === 'bundesrat' && (stage.rule === 'consent' || stage.rule === 'two_thirds_votes')) {
+      for (const land of actorsOfKind(world, 'land_government')) {
+        for (const party of land.government ?? []) {
+          if (!governing.includes(party) && !excluded.has(party)) add(party, 'regiert in Ländern mit, deren Stimmen im Bundesrat nötig sind');
+        }
+      }
+    } else if (stage.kind === 'party_conference') {
+      const party = (world.actors[proposal.author]?.party ?? proposal.author) as Party;
+      for (const wing of wingsOf(world, party)) add(wing.id, 'stimmt auf dem Parteitag ab');
+    }
+  }
+  return targets;
+}
+
+/** The policy fields a bill touches. */
+function billFields(world: World, proposal: Proposal): string[] {
+  const course = changeImpact(world, proposal.changes).course;
+  return Object.entries(course).filter(([, value]) => Math.abs(value) > 1e-9).map(([issue]) => world.issues[issue]?.cluster).filter((field): field is string => !!field);
+}
+
+/** What a talk by this person adds to a decider's assessment of the bill. */
+export function talkValue(world: World, person: Person, proposal: Proposal): number {
+  const p = model(world).people;
+  const skill = p.talkFloor + (1 - p.talkFloor) * Math.min(20, person.skills.negotiation) / 20;
+  const own = billFields(world, proposal).some(field => person.fields.includes(field));
+  return p.talkWeight * skill * (own ? p.fieldBonus : 1);
+}
+
+/**
+ * The share of a bill's changes at which a decider would agree (1 = as
+ * drafted), searched downwards; null if not even a small step would do or the
+ * bill cannot be met halfway (switches and years only).
+ */
+export function talkPrice(world: World, proposal: Proposal, actor: ActorId, extra = 0): number | null {
+  const yes = (scale: number) => judgeProposal(world, proposal, actor, extra, scale)?.vote === 'yes';
+  if (yes(1)) return 1;
+  const scalable = scaleChanges(world, proposal.changes, 0.5).some((change, index) => JSON.stringify(change) !== JSON.stringify(proposal.changes[index]));
+  if (!scalable || !yes(0.05)) return null;
+  let low = 0.05;
+  let high = 1;
+  for (let step = 0; step < 14; step++) {
+    const middle = (low + high) / 2;
+    if (yes(middle)) low = middle; else high = middle;
+  }
+  return Math.floor(low * 100) / 100;
+}
+
+/** "Mindestlohn 12,82 → 13,40 €/h" for the bill at a scale. */
+export function describeChanges(world: World, changes: WorldChange[]): string {
+  return changes.map(change => {
+    const institution = world.institutions[change.institution];
+    const definition = institution?.parameterDefinitions[change.parameter];
+    if (!institution || !definition) return change.institution;
+    const from = institution.parameters[change.parameter];
+    const to = change.kind === 'set_parameter' ? change.value : from + change.by;
+    return `${institution.label}: ${definition.label} ${formatParameter(from, definition.unit)} → ${formatParameter(to, definition.unit)} ${definition.unit}`;
+  }).join(', ');
+}
+
+export interface TalkPreview {
+  value: number;
+  before: ActorVote | null;
+  after: ActorVote | null;
+  price: number | null;
+}
+
+/** What a talk would do before the player commits to it. */
+export function talkPreview(world: World, proposal: Proposal, actor: ActorId, person: Person): TalkPreview {
+  const value = talkValue(world, person, proposal);
+  return {
+    value,
+    before: judgeProposal(world, proposal, actor),
+    after: judgeProposal(world, proposal, actor, value * model(world).people.repeatDecay ** (proposal.talks ?? []).filter(talk => talk.actor === actor).length),
+    price: talkPrice(world, proposal, actor, value),
+  };
+}
+
+/** Rules the ministry works on whose implementation is still under way. */
+export function implementationsInProgress(world: World, office: Office): { institution: string; parameter: string; label: string }[] {
+  if (office.kind !== 'minister' || !office.ministry) return [];
+  const ownIssues = Object.values(world.issues).filter(issue => issue.ministry === office.ministry).map(issue => issue.id);
+  const fields = ministryFields(office.ministry);
+  const issues = new Set(ownIssues.length ? ownIssues : Object.values(world.issues).filter(issue => fields.includes(issue.cluster)).map(issue => issue.id));
+  const round = world.meta.round;
+  return Object.values(world.institutions).flatMap(institution => {
+    if (!issues.has(institution.issue) || institution.implementationLag <= 0) return [];
+    return Object.entries(institution.ramps)
+      .filter(([, ramp]) => ramp.to !== ramp.from && (round - ramp.startRound) / institution.implementationLag < 1)
+      .map(([parameter]) => ({ institution: institution.id, parameter, label: `${institution.label}: ${institution.parameterDefinitions[parameter]?.label ?? parameter}` }));
+  });
+}
+
+/** Why the player cannot give this assignment now, or null. */
+export function assignmentBlockReason(world: World, personId: PersonId, task: AssignmentTask): string | null {
+  const people = world.people;
+  if (!people) return 'In diesem älteren Spielstand nicht verfügbar.';
+  const person = people.persons[personId];
+  if (!person) return 'Unbekannte Person.';
+  const office = officeOf(people, personId);
+  if (!office) return `${person.name} hat kein Amt; Aufträge geben Sie Ihrem Team in seinen Ämtern.`;
+  if (!freeSlots(world, office)) return `${person.name} hat diesen Monat keine freien Aufträge mehr.`;
+  if (task.kind === 'talk') {
+    const proposal = world.proposals?.find(entry => entry.id === task.proposal);
+    if (!proposal || proposal.status !== 'pending') return 'Dieser Entwurf ist nicht mehr im Verfahren.';
+    if (!talkTargets(world, proposal).some(target => target.actor === task.actor)) return `Mit ${world.actors[task.actor]?.displayName ?? task.actor} ist zu diesem Entwurf nichts zu entscheiden.`;
+    if ((proposal.talks ?? []).some(talk => talk.actor === task.actor && talk.person === personId)) return `${person.name} hat dieses Gespräch schon geführt.`;
+  }
+  if (task.kind === 'appearance' && !world.issues[task.issue]) return 'Unbekanntes Thema.';
+  if (task.kind === 'base' && task.target !== 'members' && !wingsOf(world, world.meta.player).some(wing => wing.id === task.target)) return 'Unbekannter Parteiflügel.';
+  if (task.kind === 'ministry') {
+    if (office.kind !== 'minister') return 'Ressortarbeit leisten nur Ministerinnen und Minister.';
+    if (!implementationsInProgress(world, office).length) return 'Im Ressort läuft gerade keine Umsetzung.';
+  }
+  return null;
+}
+
+const growSkill = (world: World, person: Person, skill: keyof Person['skills']) => {
+  person.skills[skill] = Math.min(20, person.skills[skill] + model(world).people.practiceGrowth * Math.max(0, person.potential - person.skills[skill]));
+};
+
+const clampMood = (value: number) => Math.max(0, Math.min(100, value));
+
+/**
+ * A person in office carries out an assignment this month. Talks take effect
+ * on the bill's next decision; messages, interactions and mobilisation are
+ * acts like any other; pushing implementation brings a rule's ramp forward.
+ */
+export function assign(world: World, personId: PersonId, task: AssignmentTask): World {
+  if (assignmentBlockReason(world, personId, task)) return world;
+  const round = world.meta.round;
+  const player = world.meta.player;
+  const p = model(world).people;
+  const source = (title: string) => ({ id: `assignment:${personId}:${round}:${world.log.length}`, title });
+  const name = world.people!.persons[personId].name;
+  const original = world.people!.persons[personId];
+
+  let acts: ActorAct[] = [];
+  let title = '';
+  if (task.kind === 'talk') {
+    acts = [{ kind: 'interact', target: task.actor, interaction: 'consultation', size: 1 }];
+    title = `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;
+  } else if (task.kind === 'appearance') {
+    const media = original.skills.media;
+    acts = [{ kind: 'communicate', issues: [task.issue], stance: 'platform', frame: 'profile', intensity: media >= p.appearanceHigh ? 'high' : media >= p.appearanceMedium ? 'medium' : 'low', channel: 'tv', subject: 'self' }];
+    title = `${name}: Auftritt zu ${world.issues[task.issue].label}`;
+  } else if (task.kind === 'base') {
+    const organisation = original.skills.organisation;
+    if (task.target === 'members') {
+      acts = [{ kind: 'mobilise', intensity: organisation >= p.baseLarge ? 'high' : organisation >= p.baseMedium ? 'medium' : 'low' }];
+      title = `${name}: Mitglieder mobilisieren`;
+    } else {
+      const size = Math.min(3, (organisation >= p.baseLarge ? 3 : organisation >= p.baseMedium ? 2 : 1) + (original.wing === task.target ? 1 : 0)) as 1 | 2 | 3;
+      acts = [{ kind: 'interact', target: task.target, interaction: 'consultation', size }];
+      title = `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
+    }
+  }
+  const next = acts.length ? applyActs(world, player, acts, source(title)).world : structuredClone(world);
+  const people = next.people!;
+  const person = people.persons[personId];
+  const office = officeOf(people, personId)!;
+  let outcome = '';
+  let tone: Assignment['tone'] = 'neutral';
+  let price: number | undefined;
+
+  if (task.kind === 'talk') {
+    const proposal = next.proposals!.find(entry => entry.id === task.proposal)!;
+    const value = talkValue(next, person, proposal);
+    proposal.talks = [...(proposal.talks ?? []), { actor: task.actor, person: personId, round, value }];
+    const actorName = next.actors[task.actor]?.displayName ?? task.actor;
+    const verdict = judgeProposal(next, proposal, task.actor);
+    if (verdict?.vote === 'yes') {
+      outcome = `${actorName} trägt „${proposal.title}“ mit (${verdict.reason}).`;
+      tone = 'positive';
+      price = 1;
+    } else {
+      const found = talkPrice(next, proposal, task.actor);
+      if (found !== null) {
+        price = found;
+        outcome = `${actorName} wäre dabei mit ${describeChanges(next, scaleChanges(next, proposal.changes, found))}. Heute: ${verdict?.reason ?? 'nein'}.`;
+      } else {
+        outcome = `${actorName} bleibt beim Nein: ${verdict?.reason ?? 'gegen ihre Linie'}.`;
+        tone = 'negative';
+      }
+    }
+    growSkill(next, person, 'negotiation');
+    person.satisfaction = clampMood(person.satisfaction + (tone === 'positive' ? 4 : tone === 'neutral' ? 2 : -2));
+  } else if (task.kind === 'appearance') {
+    const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
+    person.popularity = Math.min(100, person.popularity + p.popularityGain * (person.skills.media / 20) * (1 - person.popularity / 100));
+    outcome = `${person.name} vertritt die SPD-Position zu ${next.issues[task.issue].label} im Fernsehen (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung).`;
+    tone = level === 'low' ? 'neutral' : 'positive';
+    growSkill(next, person, 'media');
+    person.satisfaction = clampMood(person.satisfaction + 2);
+  } else if (task.kind === 'base') {
+    const act = acts[0];
+    outcome = act.kind === 'mobilise'
+      ? `${person.name} mobilisiert die Mitglieder (${act.intensity === 'high' ? 'stark' : act.intensity === 'medium' ? 'spürbar' : 'wenig'}).`
+      : `${person.name} spricht mit ${next.actors[(task.target as string)]?.displayName ?? task.target}${act.kind === 'interact' && act.size >= 2 ? ' – ausführlich und auf Augenhöhe' : ''}.`;
+    tone = 'positive';
+    growSkill(next, person, 'organisation');
+    person.satisfaction = clampMood(person.satisfaction + 2);
+  } else {
+    const p2 = model(next).people;
+    const pushed: string[] = [];
+    for (const entry of implementationsInProgress(next, office)) {
+      const institution = next.institutions[entry.institution];
+      const ramp = institution.ramps[entry.parameter];
+      const earliest = round - institution.implementationLag;
+      const startRound = Math.max(earliest, ramp.startRound - p2.ministryPush);
+      if (startRound < ramp.startRound) {
+        institution.ramps[entry.parameter] = { ...ramp, startRound };
+        pushed.push(entry.label);
+      }
+    }
+    outcome = `Umsetzung beschleunigt: ${pushed.join(', ')}.`;
+    tone = 'positive';
+    growSkill(next, person, 'expertise');
+    person.satisfaction = clampMood(person.satisfaction + 2);
+  }
+
+  person.history.push({ round, text: outcome, tone });
+  people.assignments.push({ id: `assignment:${round}:${people.assignments.length}`, round, person: personId, office: office.id, task, outcome, tone, ...(price !== undefined ? { price } : {}) });
+  next.log.push({ id: `assignment:${round}:${next.log.length}`, round, kind: 'assignment', person: personId, office: office.id, task });
+  return next;
+}
+
+/** Why the player cannot put this person into this office, or null. */
+export function appointmentBlockReason(world: World, officeId: string, personId: PersonId): string | null {
+  const people = world.people;
+  if (!people) return 'In diesem älteren Spielstand nicht verfügbar.';
+  const office = people.offices[officeId];
+  const person = people.persons[personId];
+  if (!office || !person) return 'Unbekanntes Amt oder unbekannte Person.';
+  if (office.holder === personId) return `${person.name} hat dieses Amt bereits.`;
+  return null;
+}
+
+export interface AppointmentPreview {
+  /** Who leaves the office and loses it altogether. */
+  dismissed: Person | null;
+  /** Who moves into the appointee's former office (a swap). */
+  swapped: Person | null;
+  /** The appointee's former office, left vacant. */
+  vacated: Office | null;
+  consequences: string[];
+}
+
+/** What a reshuffle would set off, before the player decides. */
+export function appointmentPreview(world: World, officeId: string, personId: PersonId): AppointmentPreview {
+  const people = world.people!;
+  const office = people.offices[officeId];
+  const person = people.persons[personId];
+  const previous = office.holder ? people.persons[office.holder] : null;
+  const current = officeOf(people, personId);
+  const p = model(world).people;
+  const consequences: string[] = [];
+  const wing = (entry: Person) => (entry.wing ? world.actors[entry.wing]?.displayName : null);
+  consequences.push(`${person.name}: Zufriedenheit +${p.appointment}${wing(person) ? `; die ${wing(person)} sieht sich vertreten` : ''}.`);
+  if (previous && current) consequences.push(`${previous.name} wechselt ins ${officeTitle(current)}.`);
+  if (previous && !current) consequences.push(`${previous.name} verliert das Amt: Zufriedenheit −${p.dismissal}${wing(previous) ? `; Unmut in der ${wing(previous)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
+  if (!previous && current) consequences.push(`Das ${officeTitle(current)} wird frei.`);
+  if (office.kind === 'minister') consequences.push(`Einarbeitung: ${p.settlingMonths} Monate mit ${Math.round(p.settlingFactor * 100)} % der Fachkenntnis${fieldMatch(person, office) ? '' : '; das Fachgebiet passt nicht'}.`);
+  return { dismissed: previous && !current ? previous : null, swapped: previous && current ? previous : null, vacated: !previous && current ? current : null, consequences };
+}
+
+/**
+ * The player puts a person into an office. Someone who held another office
+ * swaps with the previous holder; a previous holder without a new office is
+ * dismissed: they and their wing remember it, and a popular one makes news.
+ * The appointee's wing sees itself represented.
+ */
+export function appoint(world: World, officeId: string, personId: PersonId): World {
+  if (appointmentBlockReason(world, officeId, personId)) return world;
+  const next = structuredClone(world);
+  const people = next.people!;
+  const round = next.meta.round;
+  const player = next.meta.player;
+  const p = model(next).people;
+  const office = people.offices[officeId];
+  const previousId = office.holder;
+  const current = officeOf(people, personId);
+  const person = people.persons[personId];
+
+  office.holder = personId;
+  office.since = round;
+  office.appointed = true;
+  if (current) { current.holder = previousId; current.since = round; current.appointed = true; }
+  person.satisfaction = clampMood(person.satisfaction + p.appointment);
+  person.history.push({ round, text: `Neu im Amt: ${officeTitle(office)}`, tone: 'positive' });
+  if (person.wing && next.actors[person.wing]) {
+    next.actors[person.wing].memory.push({ id: `appointment:${round}:${personId}`, round, from: player, kind: 'concession', size: 1, note: `${person.name} wird ${officeTitle(office)}` });
+  }
+  if (previousId) {
+    const previous = people.persons[previousId];
+    if (current) {
+      previous.history.push({ round, text: `Wechsel ins ${officeTitle(current)}`, tone: 'neutral' });
+    } else {
+      previous.satisfaction = clampMood(previous.satisfaction - p.dismissal);
+      previous.history.push({ round, text: `Aus dem Amt: ${officeTitle(office)}`, tone: 'negative' });
+      if (previous.wing && next.actors[previous.wing]) {
+        next.actors[previous.wing].memory.push({ id: `dismissal:${round}:${previousId}`, round, from: player, kind: 'unilateral', size: previous.popularity >= 40 ? 2 : 1, note: `${previous.name} muss gehen` });
+      }
+      if (previous.popularity >= 25) {
+        next.narratives.push(makeNarrative(next, {
+          id: `dismissal:${round}:${previousId}`, round, title: `${previous.name} muss gehen`, issue: null, subject: player, frame: 'conflict',
+          stance: null, channel: 'press', intensity: 0.1 + 0.2 * previous.popularity / 100,
+        }));
+      }
+    }
+  }
+  next.log.push({ id: `appointment:${round}:${next.log.length}`, round, kind: 'appointment', office: officeId, person: personId, from: previousId });
+  return next;
+}
+
+/** Why the player cannot amend this bill to this share, or null. */
+export function amendmentBlockReason(world: World, proposalId: string, scale: number): string | null {
+  const proposal = world.proposals?.find(entry => entry.id === proposalId);
+  if (!proposal || proposal.status !== 'pending') return 'Dieser Entwurf ist nicht mehr im Verfahren.';
+  if (proposal.author !== world.meta.player) return 'Nur eigene Entwürfe lassen sich ändern.';
+  if (!(scale > 0 && scale < 1)) return 'Eine Änderung schwächt den Entwurf ab, ohne ihn aufzugeben.';
+  return null;
+}
+
+/**
+ * The player accepts a decider's price: the pending bill's changes are scaled
+ * towards today's rules (an amendment before the next decision). The stage
+ * reached and the talks held stay.
+ */
+export function amend(world: World, proposalId: string, actor: ActorId, personId: PersonId, scale: number): World {
+  if (amendmentBlockReason(world, proposalId, scale)) return world;
+  const next = structuredClone(world);
+  const proposal = next.proposals!.find(entry => entry.id === proposalId)!;
+  const before = proposal.changes;
+  proposal.changes = scaleChanges(next, before, scale);
+  proposal.amendments = [...(proposal.amendments ?? []), { round: next.meta.round, actor, person: personId, scale, before }];
+  next.log.push({ id: `amendment:${next.meta.round}:${next.log.length}`, round: next.meta.round, kind: 'amendment', proposal: proposalId, actor, person: personId, scale });
+  return next;
+}

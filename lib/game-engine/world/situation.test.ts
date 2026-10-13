@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { ministersFactor } from './people-core';
 import { describe, expect, it } from 'vitest';
 import type { World, WorldChange } from '@/lib/types/world';
 import { governmentState } from '../test-helpers';
@@ -117,7 +118,11 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     const impactOf = () => ({ procedure: 'federal_law', course: {} });
     const full = agendaCapacity(world, impactOf);
     expect(full).toMatchObject({ bound: 0, pending: [] });
-    expect(full.total.value).toBeCloseTo(100 * (0.6 + 0.9 * 7 / 12), 0);
+    // Seven of twelve ministries, a stable coalition, and the ministers' expertise in office.
+    const ministers = ministersFactor(world)!;
+    expect(ministers.value).toBeGreaterThan(0.95);
+    expect(ministers.value).toBeLessThan(1.1);
+    expect(full.total.value).toBeCloseTo(100 * (0.6 + 0.9 * 7 / 12) * ministers.value, 0);
     // Fewer ministries and a shaky coalition mean less to carry.
     const junior = { ...world, meta: { ...world.meta, player: 'CDU' as const } };
     expect(agendaCapacity(junior, impactOf).total.value).toBeLessThan(full.total.value);

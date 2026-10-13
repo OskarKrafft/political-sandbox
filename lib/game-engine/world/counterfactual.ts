@@ -3,7 +3,8 @@
  * different assumption (vision L8 and L9).
  *
  * The log records every input to the world: acts (cards, situation choices,
- * press releases) and assumption changes, each with the round it happened in.
+ * press releases), assumption changes, model values and the player's actions on
+ * their people (assignments, appointments, amendments), each with its round.
  * Shocks and actor decisions are outputs; a replay regenerates them from the
  * seed. Rebuilding therefore needs the start (`meta.start`), the scenario and
  * the inputs, and nothing else — no model is asked again.
@@ -13,14 +14,18 @@ import type { Party } from '@/lib/types/enums';
 import type { LogEntry, World } from '@/lib/types/world';
 import { applyActs, createWorld, setAssumption, stepWorld, type ScenarioDefinition } from './engine';
 import { setModelValue } from './settings';
+import { amend, appoint, assign } from './people';
 
-type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' }>;
+type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' }>;
+const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment']);
 
 function inputsByRound(world: World): Map<number, InputEntry[]> {
   const byRound = new Map<number, InputEntry[]>();
   for (const entry of world.log) {
-    if (entry.kind !== 'action' && entry.kind !== 'assumption' && entry.kind !== 'setting') continue;
-    byRound.set(entry.round, [...(byRound.get(entry.round) ?? []), entry]);
+    if (!INPUTS.has(entry.kind)) continue;
+    // The acts an assignment set off are its outputs: replaying the assignment repeats them.
+    if (entry.kind === 'action' && entry.sourceId.startsWith('assignment:')) continue;
+    byRound.set(entry.round, [...(byRound.get(entry.round) ?? []), entry as InputEntry]);
   }
   return byRound;
 }
@@ -69,6 +74,9 @@ export function rebuildWorld(world: World, scenario: ScenarioDefinition, options
 function applyInput(world: World, entry: InputEntry, fixed?: { id: string; option: string }): World {
   if (entry.kind === 'action') return applyActs(world, entry.actor as Party, entry.acts, { id: entry.sourceId, title: entry.title }).world;
   if (entry.kind === 'setting') return setModelValue(world, entry.setting, entry.value);
+  if (entry.kind === 'assignment') return assign(world, entry.person, entry.task);
+  if (entry.kind === 'appointment') return appoint(world, entry.office, entry.person);
+  if (entry.kind === 'amendment') return amend(world, entry.proposal, entry.actor, entry.person, entry.scale);
   return entry.assumption !== fixed?.id ? setAssumption(world, entry.assumption, entry.option) : world;
 }
 

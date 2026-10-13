@@ -14,6 +14,7 @@ export function startWorld(
   coalition: CoalitionState,
   agreement: CoalitionAgreement | null,
   seed: number,
+  team?: Record<string, string>,
 ): World {
   return createWorld(SCENARIO_2025, {
     seed,
@@ -28,5 +29,6 @@ export function startWorld(
       stability: coalition.stability,
       partnerSatisfaction: agreement?.assessment?.partnerSatisfaction,
     },
+    ...(team && Object.keys(team).length ? { team } : {}),
   });
 }

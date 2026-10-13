@@ -8,6 +8,26 @@ import { asSentence, formatPreview } from './world/legislation';
 import { applyActs, stepWorld } from './world/engine';
 import { round1 } from './world/math';
 import { partyIds, wingsOf } from './world/model';
+import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, describeChanges } from './world/people';
+import { officeTitle } from './world/people-core';
+import type { AssignmentTask, World } from '../types/world';
+
+/** Why the team cannot act now at all, or null. */
+export function teamBlockReason(state: GameState): string | null {
+  if (!state.world?.people) return 'In diesem älteren Spielstand nicht verfügbar.';
+  if (state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND) return 'Die Kampagne ist beendet.';
+  if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
+  return null;
+}
+
+/** "Lars Klingbeil: Gespräch mit CDU/CSU" */
+export function assignmentTitle(world: World, personId: string, task: AssignmentTask): string {
+  const name = world.people?.persons[personId]?.name ?? personId;
+  if (task.kind === 'talk') return `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;
+  if (task.kind === 'appearance') return `${name}: Auftritt zu ${world.issues[task.issue]?.label ?? task.issue}`;
+  if (task.kind === 'base') return task.target === 'members' ? `${name}: Mitglieder mobilisieren` : `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
+  return `${name}: Umsetzung im Ressort beschleunigen`;
+}
 
 /**
  * Copies the world's derived metrics into the game state the UI reads.
@@ -94,6 +114,43 @@ export class GameLoop {
         type: 'neutral', facts: applied.facts,
       }],
     });
+  }
+
+  /**
+   * A person in office carries out an assignment (data model 2.10): it does
+   * not end the month; each office holder has a few per month.
+   */
+  assignTask(state: GameState, personId: string, task: AssignmentTask): GameState {
+    if (!state.world || teamBlockReason(state) || assignmentBlockReason(state.world, personId, task)) return state;
+    const world = assign(state.world, personId, task);
+    const done = world.people!.assignments.at(-1)!;
+    return {
+      ...state, world,
+      events: [...state.events, { id: done.id, round: state.round.number, title: assignmentTitle(world, done.person, task), description: done.outcome, type: done.tone === 'negative' ? 'crisis' : done.tone === 'positive' ? 'opportunity' : 'neutral' }],
+    };
+  }
+
+  /** Puts a person into an office (a reshuffle); the consequences follow from the people involved. */
+  appoint(state: GameState, officeId: string, personId: string): GameState {
+    if (!state.world || teamBlockReason(state) || appointmentBlockReason(state.world, officeId, personId)) return state;
+    const world = appoint(state.world, officeId, personId);
+    const office = world.people!.offices[officeId];
+    const person = world.people!.persons[personId];
+    return {
+      ...state, world,
+      events: [...state.events, { id: `appointment:${state.round.number}:${world.log.length}`, round: state.round.number, title: `${person.name}: ${officeTitle(office)}`, description: 'Personalentscheidung der Parteiführung.', type: 'neutral' }],
+    };
+  }
+
+  /** Accepts a decider's price for a pending bill: the bill is amended before its next decision. */
+  amendBill(state: GameState, proposalId: string, actor: string, personId: string, scale: number): GameState {
+    if (!state.world || teamBlockReason(state) || amendmentBlockReason(state.world, proposalId, scale)) return state;
+    const world = amend(state.world, proposalId, actor, personId, scale);
+    const proposal = world.proposals!.find(entry => entry.id === proposalId)!;
+    return {
+      ...state, world,
+      events: [...state.events, { id: `amendment:${state.round.number}:${world.log.length}`, round: state.round.number, title: `Entwurf geändert: ${proposal.title}`, description: describeChanges(world, proposal.changes), type: 'neutral' }],
+    };
   }
 
   resolveDilemma(state: GameState, instanceId: string, choiceId: string): GameState {

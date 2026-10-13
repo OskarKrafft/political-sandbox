@@ -5,6 +5,7 @@
  * instances (issues, actors, institutions, assumptions), never new kinds.
  */
 
+import type { AssignmentTask, PeopleState, PersonId } from './people';
 import type { Party, PolicyCluster } from '../enums';
 import type { Actor } from './actors';
 import type { Institution } from './institutions';
@@ -173,6 +174,35 @@ export type LogEntry =
     value: number;
     /** The value before the change (the first entry for a setting holds the scenario's value). */
     from: number;
+  }
+  | {
+    /** The player gave a person in office an assignment (an input). */
+    id: string;
+    round: number;
+    kind: 'assignment';
+    person: PersonId;
+    office: string;
+    task: AssignmentTask;
+  }
+  | {
+    /** The player put a person into an office (an input). */
+    id: string;
+    round: number;
+    kind: 'appointment';
+    office: string;
+    person: PersonId;
+    /** Who held the office before. */
+    from: PersonId | null;
+  }
+  | {
+    /** The player accepted an actor's price for a pending bill: its changes are scaled (an input). */
+    id: string;
+    round: number;
+    kind: 'amendment';
+    proposal: string;
+    actor: ActorId;
+    person: PersonId;
+    scale: number;
   };
 
 /** How a world was started: enough to rebuild it from the scenario and replay its log. */
@@ -191,6 +221,8 @@ export interface WorldStart {
     stability: number;
     partnerSatisfaction?: number;
   };
+  /** Who holds which office at the start (office id → person); absent: the recommended team. */
+  team?: Record<string, PersonId>;
 }
 
 /** An exogenous event the world can draw; consequences flow through the mechanics. */
@@ -260,4 +292,6 @@ export interface World {
    * change is a logged input (`kind: 'setting'`), replayed like an assumption.
    */
   settings?: Record<string, number>;
+  /** The player's party as a squad: people, offices, assignments (data model 2.10); absent in older saves. */
+  people?: PeopleState;
 }

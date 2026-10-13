@@ -16,6 +16,7 @@ import type { Actor, RedLine, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { clamp } from './math';
 import type { Getter } from './model';
+import { ministersFactor } from './people-core';
 
 export interface Factor {
   label: string;
@@ -238,6 +239,9 @@ export function agendaCapacity(world: World, impactOf: (changes: WorldChange[]) 
   if (has(world, 'coalition.stability')) {
     factors.push({ label: 'Stabilität der Koalition', value: clamp(s.stabilityBase + (1 - s.stabilityBase) * world.variables['coalition.stability'] / s.stabilityReference, 0.4, 1.2) });
   }
+  // Who runs the ministries matters (pillar 5): their expertise in office, field knowledge and settling in.
+  const ministers = ministersFactor(world);
+  if (ministers) factors.push(ministers);
   const total = combine(s.capacity, factors);
   const pending = (world.proposals ?? [])
     .filter(proposal => proposal.status === 'pending' && proposal.author === player)

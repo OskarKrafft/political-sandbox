@@ -10,6 +10,7 @@
 
 import type { ActorId } from './core';
 import type { WorldChange } from './institutions';
+import type { Amendment, Talk } from './people';
 
 export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court'
   /** The other EU member states (intergovernmental conference, ratification). */
@@ -105,4 +106,8 @@ export interface Proposal {
   record: StageRecord[];
   /** Campaigns interest groups run for or against it while it is pending. */
   campaigns?: { actor: ActorId; stance: 'for' | 'against'; strength: number; round: number }[];
+  /** Talks the player's people held with its deciders (data model 2.10). */
+  talks?: Talk[];
+  /** Changes made to it while pending, after a talk. */
+  amendments?: Amendment[];
 }

@@ -73,6 +73,7 @@ interface CoalitionFormationProps {
     coalition: CoalitionState,
     agreement: CoalitionAgreement,
     cabinet: CabinetAssignment[],
+    partyOffices?: Record<string, string>,
   ) => void;
 }
 

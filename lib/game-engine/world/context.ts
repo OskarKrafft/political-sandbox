@@ -4,13 +4,13 @@
  * (data model, Section 2.6).
  */
 
-import type { LogEntry, MemoryEntry, MetricExplanation, Narrative, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
 import { applyChange } from './changes';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people';
 
 export interface MechanicContext {
   readonly world: World;
@@ -32,6 +32,8 @@ export interface MechanicContext {
   enact(changes: WorldChange[], sourceLogId: string): string[];
   /** Adds an interaction to an actor's memory (e.g. a dispute that a failed proposal leaves behind). */
   remember(actor: string, entry: MemoryEntry): void;
+  /** Replaces the squad (careers and moods of the player's people). */
+  setPeople(people: PeopleState): void;
 }
 
 export interface MechanicDefinition {
@@ -127,6 +129,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       if (!target) throw new MechanicViolation(`unknown actor ${actor}`);
       target.memory = [...target.memory, entry];
     },
+    setPeople(people) { allowed('people'); world.people = people; },
   };
   mechanic.run(ctx);
 }
