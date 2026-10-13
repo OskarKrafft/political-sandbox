@@ -49,7 +49,8 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   const wings = useMemo(() => wingsOf(world, world.meta.player), [world]);
 
   const [personId, setPersonId] = useState(initial?.person ?? firstFree);
-  const [kind, setKind] = useState<Kind>(initial?.task?.kind ?? (talks.length ? 'talk' : 'appearance'));
+  const [kind, setKind] = useState<Kind>(() => initial?.task?.kind ?? (talks.length ? 'talk'
+    : (world.people?.assignments ?? []).filter(done => done.round === world.meta.round && done.task.kind === 'appearance').length < model(world).people.appearancesPerMonth ? 'appearance' : 'base'));
   const [proposalId, setProposalId] = useState(initial?.task?.kind === 'talk' ? initial.task.proposal : talks[0]?.proposal.id ?? '');
   const option = talks.find(entry => entry.proposal.id === proposalId) ?? talks[0];
   const [actor, setActor] = useState(initial?.task?.kind === 'talk' ? initial.task.actor : option?.targets[0]?.actor ?? '');
@@ -69,6 +70,9 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   const reason = blocked ?? (task && person ? assignmentBlockReason(world, personId, task) : 'Kein Entwurf, über den sich jetzt sprechen ließe.');
   const result = submitted !== null && people.assignments.length > submitted ? people.assignments.at(-1)! : null;
   const p = model(world).people;
+  const thisMonth = people.assignments.filter(done => done.round === world.meta.round);
+  const slotsLeft = Math.max(0, p.appearancesPerMonth - thisMonth.filter(done => done.task.kind === 'appearance').length);
+  const membersCalled = thisMonth.filter(done => done.task.kind === 'base' && done.task.target === 'members').length >= p.mobilisationsPerMonth;
 
   const preview = useMemo(() => {
     if (!person || !task || reason) return null;
@@ -155,14 +159,19 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium mb-1.5">Was?</legend>
               {KINDS.map(entry => {
-                const disabled = entry.kind === 'talk' ? !talks.length : entry.kind === 'ministry' ? holders.find(candidate => candidate.person?.id === personId)?.office.kind !== 'minister' : false;
+                const disabled = entry.kind === 'talk' ? !talks.length
+                  : entry.kind === 'ministry' ? holders.find(candidate => candidate.person?.id === personId)?.office.kind !== 'minister'
+                  : entry.kind === 'appearance' ? slotsLeft === 0 : false;
+                const hint = entry.kind === 'talk' && !talks.length ? 'Gerade liegt kein eigener Entwurf vor, über den jemand noch entscheidet.'
+                  : entry.kind === 'appearance' ? (slotsLeft === 0 ? 'Die Sendeplätze dieses Monats sind vergeben.' : `${entry.hint} Noch ${slotsLeft} von ${p.appearancesPerMonth} Sendeplätzen frei.`)
+                  : entry.hint;
                 return (
                   <div key={entry.kind} className={cn('flex gap-3 rounded-lg border p-3', kind === entry.kind ? 'border-foreground/60 bg-muted/40' : 'border-border', disabled && 'opacity-50')}>
                     <input id={`assignment-${entry.kind}`} type="radio" name="assignment-kind" className="mt-1" checked={kind === entry.kind} disabled={disabled}
                       onChange={() => setKind(entry.kind)} aria-describedby={`assignment-${entry.kind}-hint`} />
                     <div>
                       <label htmlFor={`assignment-${entry.kind}`} className={cn('block text-sm font-medium', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>{entry.label}</label>
-                      <p id={`assignment-${entry.kind}-hint`} className="text-xs text-muted-foreground">{entry.kind === 'talk' && !talks.length ? 'Gerade liegt kein eigener Entwurf vor, über den jemand noch entscheidet.' : entry.hint}</p>
+                      <p id={`assignment-${entry.kind}-hint`} className="text-xs text-muted-foreground">{hint}</p>
                     </div>
                   </div>
                 );
@@ -197,7 +206,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Mit wem?</span>
                 <select className={selectClass} value={baseTarget} onChange={event => setBaseTarget(event.target.value)} aria-label="Basis">
-                  <option value="members">Mitglieder mobilisieren</option>
+                  <option value="members" disabled={membersCalled}>Mitglieder mobilisieren{membersCalled ? ' (diesen Monat schon geschehen)' : ''}</option>
                   {wings.map(wing => <option key={wing.id} value={wing.id}>{wing.displayName}</option>)}
                 </select>
               </label>

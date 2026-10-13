@@ -160,6 +160,14 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
     if ((proposal.talks ?? []).some(talk => talk.actor === task.actor && talk.person === personId)) return `${person.name} hat dieses Gespräch schon geführt.`;
   }
   if (task.kind === 'appearance' && !world.issues[task.issue]) return 'Unbekanntes Thema.';
+  const thisMonth = people.assignments.filter(entry => entry.round === world.meta.round);
+  const p = model(world).people;
+  if (task.kind === 'appearance' && thisMonth.filter(entry => entry.task.kind === 'appearance').length >= p.appearancesPerMonth) {
+    return `Die Sendeplätze dieses Monats sind vergeben (${p.appearancesPerMonth} ${p.appearancesPerMonth === 1 ? 'Auftritt' : 'Auftritte'}); mehr Sendezeit bekommt die Partei nicht.`;
+  }
+  if (task.kind === 'base' && task.target === 'members' && thisMonth.filter(entry => entry.task.kind === 'base' && entry.task.target === 'members').length >= p.mobilisationsPerMonth) {
+    return 'Die Mitglieder sind diesen Monat schon mobilisiert; ein zweiter Aufruf verpufft.';
+  }
   if (task.kind === 'base' && task.target !== 'members' && !wingsOf(world, world.meta.player).some(wing => wing.id === task.target)) return 'Unbekannter Parteiflügel.';
   if (task.kind === 'ministry') {
     if (office.kind !== 'minister') return 'Ressortarbeit leisten nur Ministerinnen und Minister.';

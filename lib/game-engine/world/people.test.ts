@@ -151,6 +151,21 @@ describe('the party as a squad (vision pillar 5, data model 2.10)', () => {
     expect(year.log.some(entry => entry.kind === 'decision' && entry.title === `Neues Talent: ${talent?.name}`)).toBe(true);
   });
 
+  it('shares the month\'s airtime and the members\' patience: one TV slot and one mobilisation per month, free again the next', () => {
+    let world = base();
+    const secretary = holder(world, 'general_secretary');
+    const leader = holder(world, 'group_leader');
+    world = assign(world, secretary, { kind: 'appearance', issue: 'labour' });
+    expect(assignmentBlockReason(world, leader, { kind: 'appearance', issue: 'migration' })).toMatch(/Sendeplätze dieses Monats sind vergeben/);
+    world = assign(world, leader, { kind: 'base', target: 'members' });
+    expect(assignmentBlockReason(world, secretary, { kind: 'base', target: 'members' })).toMatch(/schon mobilisiert/);
+    // A wing can still be consulted; the caps are model values.
+    expect(assignmentBlockReason(world, secretary, { kind: 'base', target: 'jusos' })).toBeNull();
+    const next = stepWorld(world);
+    expect(assignmentBlockReason(next, leader, { kind: 'appearance', issue: 'migration' })).toBeNull();
+    expect(assignmentBlockReason(next, secretary, { kind: 'base', target: 'members' })).toBeNull();
+  });
+
   it('replays assignments, reshuffles and amendments exactly from the log', () => {
     let world = introduce(base(), 'Schienenoffensive', [set('rail_investment', 'bnPerYear', 15)]);
     const rail = world.proposals!.at(-1)!;

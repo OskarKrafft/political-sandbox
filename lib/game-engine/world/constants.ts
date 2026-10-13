@@ -317,6 +317,10 @@ export const MODEL = {
     /** Media skill needed for an appearance of medium and high intensity. */
     appearanceMedium: 9,
     appearanceHigh: 15,
+    /** Prominent TV slots the party gets per month beyond routine coverage: one, so the choice is whom to send. Further appearances find no airtime. */
+    appearancesPerMonth: 1,
+    /** The members can be mobilised once a month; a second call in the same month adds nothing. */
+    mobilisationsPerMonth: 1,
     /** Popularity gained by an appearance at the best media skill, and the monthly drift back towards the start. */
     popularityGain: 4,
     popularityDrift: 0.08,

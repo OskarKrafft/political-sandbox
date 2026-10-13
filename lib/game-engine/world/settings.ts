@@ -235,6 +235,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'people.settlingMonths': ['people', 'Einarbeitung: Monate'],
   'people.capacitySpread': ['people', 'Gestaltungskraft je Punkt Fachkenntnis der Ministerinnen und Minister'],
   'people.capacityCenter': ['people', 'Gestaltungskraft: Fachkenntnis, bei der sie unverändert bleibt'],
+  'people.appearancesPerMonth': ['people', 'Auftritt: Sendeplätze der Partei pro Monat'],
+  'people.mobilisationsPerMonth': ['people', 'Basisarbeit: Mobilisierungen der Mitglieder pro Monat'],
   'people.appearanceMedium': ['people', 'Auftritt: nötige Auftrittsstärke für mittlere Wirkung'],
   'people.appearanceHigh': ['people', 'Auftritt: nötige Auftrittsstärke für hohe Wirkung'],
   'people.popularityGain': ['people', 'Auftritt: Gewinn an Beliebtheit'],
@@ -263,7 +265,7 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown']);
+const INTEGER = new Set(['situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
