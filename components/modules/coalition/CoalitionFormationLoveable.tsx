@@ -621,7 +621,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                 obtainedMinistries={
                   Object.keys(negotiationResult.ministryAllocation).filter(m => (negotiationResult.ministryAllocation as Record<string, string>)[m] === 'SPD') as Ministry[]
                 }
-                onFormCabinet={(newAssignments, chemistry) => {
+                onFormCabinet={(newAssignments, partyOffices) => {
                   // Final Logic: Form Coalition
                   const coalition: CoalitionState = {
                     isActive: true,
@@ -636,10 +636,9 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                       ministry: ministry as Ministry,
                       politicianId,
                       party: 'SPD',
-                      chemistry,
                     }),
                   );
-                  onCoalitionFormed(coalition, negotiationResult, cabinet);
+                  onCoalitionFormed(coalition, negotiationResult, cabinet, partyOffices);
                 }}
                 onBack={() => setStep('agreement')}
               />

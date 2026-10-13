@@ -1,13 +1,13 @@
-import { AlertTriangle, CheckCircle2, Circle, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import type { ReportLine, Tone } from '@/lib/game-engine/briefing';
 import { cn } from '@/lib/utils';
 import { GlossaryText } from './GlossaryText';
 
-const TONES: Record<Tone, { icon: typeof Circle; className: string; label: string }> = {
+const TONES: Record<Tone, { icon: typeof Info; className: string; label: string }> = {
   positive: { icon: CheckCircle2, className: 'text-success', label: 'gut' },
   negative: { icon: XCircle, className: 'text-destructive', label: 'schlecht' },
   warning: { icon: AlertTriangle, className: 'text-warning', label: 'Achtung' },
-  neutral: { icon: Circle, className: 'text-muted-foreground', label: 'Hinweis' },
+  neutral: { icon: Info, className: 'text-muted-foreground', label: 'Hinweis' },
 };
 
 /** A tone as an icon with a text alternative: status is never conveyed by colour alone. */

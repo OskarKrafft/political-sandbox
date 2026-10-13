@@ -10,7 +10,8 @@ import { round1 } from './world/math';
 import { partyIds, wingsOf } from './world/model';
 import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, describeChanges } from './world/people';
 import { officeTitle } from './world/people-core';
-import type { AssignmentTask, World } from '../types/world';
+import { assignmentTitle } from './team';
+import type { AssignmentTask } from '../types/world';
 
 /** Why the team cannot act now at all, or null. */
 export function teamBlockReason(state: GameState): string | null {
@@ -18,15 +19,6 @@ export function teamBlockReason(state: GameState): string | null {
   if (state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND) return 'Die Kampagne ist beendet.';
   if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
   return null;
-}
-
-/** "Lars Klingbeil: Gespräch mit CDU/CSU" */
-export function assignmentTitle(world: World, personId: string, task: AssignmentTask): string {
-  const name = world.people?.persons[personId]?.name ?? personId;
-  if (task.kind === 'talk') return `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;
-  if (task.kind === 'appearance') return `${name}: Auftritt zu ${world.issues[task.issue]?.label ?? task.issue}`;
-  if (task.kind === 'base') return task.target === 'members' ? `${name}: Mitglieder mobilisieren` : `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
-  return `${name}: Umsetzung im Ressort beschleunigen`;
 }
 
 /**

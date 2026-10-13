@@ -91,23 +91,17 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   });
 
   const negotiated = agreementFor(E2E_MANDATE);
-  await test.step('Fill every ministry with a distinct politician', async () => {
+  await test.step('Form the team: one choice by hand, the rest suggested', async () => {
     await page.getByRole('button', { name: 'Kabinett bilden' }).click();
     const swearIn = page.getByRole('button', { name: 'Regierung vereidigen' });
     await expect(swearIn).toBeDisabled();
-    const ministries = ['Finanzen', ...negotiated.spdMinistries.filter(ministry => ministry !== 'Finanzen')];
-    await expect(page.getByRole('group')).toHaveCount(ministries.length);
-    const politicians = ['Lars Klingbeil', 'Saskia Esken', 'Olaf Scholz', 'Hubertus Heil', 'Kevin Kühnert', 'Boris Pistorius', 'Klara Geywitz', 'Rolf Mützenich'];
-    for (let index = 0; index < ministries.length; index++) {
-      const ministry = page.getByRole('group', { name: ministries[index], exact: true });
-      if (index > 0) {
-        await expect(ministry.getByRole('button', { name: /Lars Klingbeil/ })).toBeDisabled();
-        await expect(swearIn).toBeDisabled();
-      }
-      const candidate = ministry.getByRole('button', { name: new RegExp(politicians[index]) });
-      await candidate.click();
-      await expect(candidate).toHaveAttribute('aria-pressed', 'true');
-    }
+    // The SPD's ministries plus the parliamentary group and the general secretary.
+    await expect(page.getByRole('group')).toHaveCount(negotiated.spdMinistries.length + 2);
+    await page.getByLabel('Besetzung: Ministerium Finanzen').selectOption('spd-klingbeil');
+    await expect(page.getByRole('article', { name: 'Person: Lars Klingbeil' })).toContainText('Verhandlung');
+    await page.getByRole('button', { name: 'Team vorschlagen' }).click();
+    await expect(page.getByLabel('Besetzung: Ministerium Finanzen')).toHaveValue('spd-klingbeil');
+    await expect(page.getByLabel('Besetzung: Fraktionsvorsitz')).not.toHaveValue('spd-klingbeil');
     await expect(swearIn).toBeEnabled();
     await swearIn.click();
   });
@@ -156,6 +150,10 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(government.cabinet).toHaveLength(negotiated.spdMinistries.length);
   expect(new Set(government.cabinet.map(member => member.politicianId)).size).toBe(negotiated.spdMinistries.length);
   expect(government.cabinet.find(member => member.ministry === 'Finanzen')?.politicianId).toBe('spd-klingbeil');
+  // The team is part of the world: the chosen minister holds the office, the party's offices are filled.
+  expect(government.world!.people!.offices['minister:Finanzen'].holder).toBe('spd-klingbeil');
+  expect(government.world!.people!.offices.group_leader.holder).toBeTruthy();
+  expect(government.world!.people!.offices.general_secretary.holder).toBeTruthy();
 
   expect(government.world!.goals).toEqual([
     expect.objectContaining({ text: 'Wohnen muss wieder bezahlbar werden', source: 'model', interpretation: { model: 'stub', raw: expect.any(String) },
@@ -233,6 +231,36 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(page.getByRole('dialog', { name: 'Press Office / Pressestelle' })).toBeVisible();
     await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
     expect(await savedGame(page)).toEqual(beforeModule);
+  });
+
+  await test.step('Put the team to work between the cards: an appearance and a reshuffle', async () => {
+    const before = await savedGame(page);
+    const secretaryId = before.world!.people!.offices.general_secretary.holder!;
+    const secretary = before.world!.people!.persons[secretaryId].name;
+    const moves = page.getByRole('region', { name: 'Aufträge an Ihr Team' });
+    await moves.getByRole('button', { name: `Auftrag an ${secretary}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Auftrag an Ihr Team' });
+    await dialog.getByLabel('Auftritt in den Medien').check();
+    await dialog.getByLabel('Thema', { exact: true }).selectOption('housing');
+    await expect(dialog.getByRole('region', { name: 'Vorschau des Auftrags' })).toContainText('Wirkung');
+    await dialog.getByRole('button', { name: 'Auftrag erteilen' }).click();
+    await expect(dialog.getByRole('region', { name: 'Ergebnis des Auftrags' })).toContainText('im Fernsehen');
+    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await expect(moves.getByRole('list', { name: 'Aufträge dieses Monats' })).toContainText(`${secretary}: Auftritt zu Wohnen & Mieten`);
+    const worked = await savedGame(page);
+    expect(worked.world!.people!.assignments).toEqual([expect.objectContaining({ person: secretaryId, task: { kind: 'appearance', issue: 'housing' } })]);
+    expect(worked.world!.log.at(-1)).toMatchObject({ kind: 'assignment', person: secretaryId });
+
+    await page.getByRole('tab', { name: 'Team' }).click();
+    const office = page.getByRole('listitem', { name: 'Amt: Generalsekretariat' });
+    await office.getByText('Umbesetzen …').click();
+    await office.getByLabel('Neu besetzen: Generalsekretariat').selectOption('talent-hartwig');
+    await expect(office.getByRole('list', { name: 'Folgen der Umbesetzung' })).toContainText(`${secretary} verliert das Amt`);
+    await office.getByRole('button', { name: 'Umbesetzen' }).click();
+    await expect(office.getByRole('article', { name: 'Person: Lena Hartwig' })).toBeVisible();
+    const reshuffled = await savedGame(page);
+    expect(reshuffled.world!.people!.offices.general_secretary.holder).toBe('talent-hartwig');
+    expect(reshuffled.world!.log.at(-1)).toMatchObject({ kind: 'appointment', office: 'general_secretary', person: 'talent-hartwig', from: secretaryId });
   });
 
   await test.step('Draft a bill in the workshop: set an instrument, read the preview, introduce it', async () => {
@@ -342,10 +370,8 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
   await page.getByRole('button', { name: 'Kabinett bilden' }).click({ timeout: 10_000 });
   const ministries = page.getByRole('group');
-  await expect(ministries).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length);
-  for (let i = 0; i < await ministries.count(); i++) {
-    await ministries.nth(i).getByRole('button', { disabled: false }).first().click();
-  }
+  await expect(ministries).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length + 2);
+  await page.getByRole('button', { name: 'Team vorschlagen' }).click();
   await page.getByRole('button', { name: 'Regierung vereidigen' }).click();
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }).click();
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();

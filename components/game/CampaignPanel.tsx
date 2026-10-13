@@ -7,7 +7,9 @@ import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-e
 import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
-import { ALL_POLITICIANS } from '@/lib/game-data/politicians';
+import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
+
+const NAMES = new Map(PEOPLE_2025.map(person => [person.id, person.name]));
 import { ForecastChips } from './ForecastChips';
 
 interface ImplementationItem {
@@ -109,10 +111,11 @@ export function GameRules({ state }: { state: GameState }) {
     <p>Ein Gesetz gilt erst, wenn es sein Verfahren übersteht: Die Union stimmt im Koalitionsausschuss nach ihren Interessen, roten Linien, dem Koalitionsvertrag und ihren Erfahrungen mit Ihnen; im Bundestag zählen die Sitze, im Bundesrat die Stimmen der Landesregierungen. Wie streng Parteien auf Haushaltsdisziplin pochen, wie viel Steuer sie mittragen, wie fest ihre roten Linien sind und wie weit der Koalitionsvertrag reicht, hängt von der Lage ab.</p>
     <p>Probleme wachsen, wenn niemand handelt, und Programme wirken erst nach ihrer Umsetzungszeit. Die Union verfolgt eine eigene Agenda. Fällt die Koalitionsstabilität unter ihre Schmerzgrenze, verlässt sie die Regierung; fällt die Mitgliederzustimmung auf 20 oder weniger, verliert die Führung ihr Amt.</p>
     <p>Es gibt keinen festen Sieg. Bei der Wahl im September 2029 zieht das Spiel Bilanz über Ihre eigenen Ziele. Wahlergebnisse sind Werte eines Modells mit ausgewiesenen Annahmen, keine Prognose.</p>
-    {state.cabinet.length > 0 && <>
+    <p>Ihr Team ist Ihr Zugbudget zwischen den Karten: Jede Person in einem Amt hat einige Aufträge pro Monat – Gespräche mit denen, die über Ihre Entwürfe entscheiden (sie zählen bei dieser Entscheidung, und Sie erfahren den Preis eines Kompromisses), Auftritte, Basisarbeit, Ressortarbeit. Wie gut ein Auftrag gelingt, hängt vom Profil ab; Menschen wachsen im Amt. Die Fachkenntnis der Ministerinnen und Minister bestimmt die Gestaltungskraft mit. Wer ehrgeizig ist und übergangen wird, wird unruhig; Umbesetzungen haben Folgen in den Flügeln.</p>
+    {!state.world?.people && state.cabinet.length > 0 && <>
       <h3 className="font-semibold text-foreground pt-2">Ihr Kabinett</h3>
-      <ul className="grid md:grid-cols-2 gap-2">{state.cabinet.map(member => <li key={member.ministry}><span className="text-foreground">{member.ministry}</span>: {ALL_POLITICIANS[member.politicianId]?.name ?? member.politicianId}</li>)}</ul>
-      <p className="text-xs">Einzelne Ministerinnen und Minister wirken in dieser Version noch nicht auf die Welt.</p>
+      <ul className="grid md:grid-cols-2 gap-2">{state.cabinet.map(member => <li key={member.ministry}><span className="text-foreground">{member.ministry}</span>: {NAMES.get(member.politicianId) ?? member.politicianId}</li>)}</ul>
+      <p className="text-xs">In diesem älteren Spielstand wirken einzelne Ministerinnen und Minister nicht auf die Welt.</p>
     </>}
   </section>;
 }

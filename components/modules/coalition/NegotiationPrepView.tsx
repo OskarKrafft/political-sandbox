@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ArrowUp, ArrowDown, X, ChevronsUpDown } from 'lucide-react';
 import type { NegotiationPrepData } from '@/lib/types/negotiation';
-import type { PoliticianProfile } from '@/lib/types/static-data';
 import type { Ministry, PolicyCluster } from '@/lib/types/enums';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import { INITIAL_SPD_PROMISES, INITIAL_CDU_PROMISES } from '@/lib/game-data/campaign-promises';
-import { SPD_POLITICIANS } from '@/lib/game-data/politicians';
+import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
+
+const NEGOTIATORS = PEOPLE_2025.filter(person => person.real);
 import { cn } from '@/lib/utils';
 import { DEFAULT_MANDATE, OFFICES } from '@/lib/game-data/scenario-2025/negotiation';
 import { negotiationContext, partyName } from '@/lib/game-engine/negotiation';
@@ -319,7 +320,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
                             <div className="grid gap-3">
                                 {Object.entries(negotiators).map(([domain, currentId]) => {
-                                    const politician = SPD_POLITICIANS.find((p: PoliticianProfile) => p.id === currentId);
+                                    const politician = NEGOTIATORS.find(person => person.id === currentId);
 
                                     return (
                                         <div key={domain} className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5 hover:border-white/10 transition-all">
@@ -338,7 +339,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                                             value={currentId}
                                                             onChange={(e) => handleNegotiatorChange(domain as PolicyCluster, e.target.value)}
                                                         >
-                                                            {SPD_POLITICIANS.map((p: PoliticianProfile) => (
+                                                            {NEGOTIATORS.map(p => (
                                                                 <option key={p.id} value={p.id} className="bg-zinc-900 text-foreground">
                                                                     {p.name}
                                                                 </option>

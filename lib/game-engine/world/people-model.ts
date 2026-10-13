@@ -49,6 +49,7 @@ export function newTalent(world: World, pool: TalentPool, wings: ActorId[]): Per
     wing: wings.length && h(4) % 4 !== 0 ? wings[h(5) % wings.length] : undefined,
     fields: [FIELDS[h(6) % FIELDS.length]],
     skills: { negotiation: skill(10), media: skill(11), expertise: skill(12), organisation: skill(13) },
+    initialSkills: { negotiation: skill(10), media: skill(11), expertise: skill(12), organisation: skill(13) },
     potential: 15 + (h(7) % 5),
     ambition: 10 + (h(8) % 7),
     loyalty: 9 + (h(14) % 7),

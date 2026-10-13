@@ -41,6 +41,8 @@ export interface Person {
   startOffice?: string;
   /** Abilities, 1–20: game estimates, not judgements of real people, and adjustable. */
   skills: Record<Skill, number>;
+  /** Abilities when the person entered the game: what they have developed since. */
+  initialSkills?: Record<Skill, number>;
   /** How far abilities can grow (1–20). */
   potential: number;
   /** 1–20: how strongly the person wants high office. */
@@ -116,7 +118,7 @@ export interface TalentPool {
 }
 
 /** A person as a scenario defines them, before the game starts. */
-export type PersonDefinition = Omit<Person, 'satisfaction' | 'monthsInOffice' | 'history' | 'basePopularity' | 'lastCriticism'>;
+export type PersonDefinition = Omit<Person, 'satisfaction' | 'monthsInOffice' | 'history' | 'basePopularity' | 'lastCriticism' | 'initialSkills'>;
 
 /** A talk about a bill with one of its deciders: weighs in that actor's decision until the bill is decided. */
 export interface Talk {

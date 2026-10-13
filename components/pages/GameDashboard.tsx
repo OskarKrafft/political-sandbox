@@ -41,17 +41,23 @@ import { ModelSettingsPanel } from '@/components/game/ModelSettingsPanel';
 import { DetailLevelSwitch, WelcomeDialog } from '@/components/game/DetailLevel';
 import { ToneIcon } from '@/components/game/ReportList';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
+import { TeamMoves } from '@/components/game/team/TeamMoves';
+import { TeamPanel } from '@/components/game/team/TeamPanel';
+import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
+import { teamBlockReason } from '@/lib/game-engine/GameLoop';
+import type { AssignmentTask } from '@/lib/types/world';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue } = useGameStore();
+  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill } = useGameStore();
   const [showPolls, setShowPolls] = useState(false);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
   const [workshopDraft, setWorkshopDraft] = useState<BillDraft | null>(null);
   const [workshopKey, setWorkshopKey] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
+  const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   const [dossier, setDossier] = useState('legislation');
   // Once the month's card is played, the menu folds away (it would only list cards for next month).
   const [menuShownRound, setMenuShownRound] = useState<number | null>(null);
@@ -150,6 +156,8 @@ export const GameDashboard = () => {
   const free = world?.procedures ? capacity(world) : null;
   const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : null;
   const menuOpen = !state.actionPlayed || menuShownRound === state.round.number;
+  const teamBlocked = world?.people ? teamBlockReason(state) : null;
+  const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
   const openWorkshop = (draft?: BillDraft) => { setWorkshopDraft(draft ?? null); setWorkshopKey(key => key + 1); setWorkshopOpen(true); };
   // An introduced bill is confirmed where the player acted, and its dossier comes forward.
   const handleIntroduce = (draft: BillDraft) => { introduceBill(draft); setDossier('legislation'); };
@@ -246,7 +254,9 @@ export const GameDashboard = () => {
                 </div>
               )}
 
-              {!pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} />}
+              {!pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
+
+              {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} />}
 
               {!pendingDecision && (
                 <div>
@@ -277,6 +287,7 @@ export const GameDashboard = () => {
                 <Tabs value={dossier} onValueChange={setDossier}>
                   <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/60 p-1">
                     <TabsTrigger value="legislation">Gesetzgebung</TabsTrigger>
+                    {world.people && <TabsTrigger value="team">Team</TabsTrigger>}
                     {world.fiscal && <TabsTrigger value="budget">Haushalt &amp; Wirtschaft</TabsTrigger>}
                     <TabsTrigger value="situation">Lage &amp; Akteure</TabsTrigger>
                     <TabsTrigger value="why">Warum?</TabsTrigger>
@@ -288,6 +299,7 @@ export const GameDashboard = () => {
                     {world.procedures && <LegislationPanel world={world} />}
                     <ImplementationQueue world={world} />
                   </TabsContent>
+                  {world.people && <TabsContent value="team" className="mt-4"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
                   {world.fiscal && <TabsContent value="budget" className="mt-4"><BudgetPanel world={world} /></TabsContent>}
                   <TabsContent value="situation" className="mt-4"><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
                   <TabsContent value="why" className="mt-4"><WhyPanel world={world} /></TabsContent>
@@ -352,6 +364,10 @@ export const GameDashboard = () => {
 
       <BillWorkshop key={workshopKey} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
       <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} />
+      {world?.people && (
+        <AssignmentDialog key={assignment.key} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
+          onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
+      )}
       <WelcomeDialog open={!welcomed} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
 
       {/* Footer */}

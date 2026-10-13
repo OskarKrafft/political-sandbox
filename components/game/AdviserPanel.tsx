@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo } from 'react';
-import { FilePen, Lightbulb, Play } from 'lucide-react';
+import { FilePen, Handshake, Lightbulb, Play } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { BillDraft } from '@/lib/game-engine/bills';
 import { recommendations, type Recommendation } from '@/lib/game-engine/briefing';
@@ -17,10 +17,12 @@ import { GlossaryText } from './GlossaryText';
  * today's chances in the procedure and the model's forecast; they are advice,
  * never a promise, and the player is free to ignore them.
  */
-export function AdviserPanel({ state, onPlay, onDraft }: {
+export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
   state: GameState;
   onPlay: (card: ActionCard) => void;
   onDraft: (draft: BillDraft) => void;
+  /** Opens the assignment for a talk the advisers suggest. */
+  onTalk?: (talk: NonNullable<Recommendation['talk']>) => void;
 }) {
   const level = useDetailLevel();
   // Forecasts step the world for each candidate: the screen updates first, the advice follows.
@@ -39,7 +41,7 @@ export function AdviserPanel({ state, onPlay, onDraft }: {
         <ol className="grid md:grid-cols-3 gap-3">
           {advice.map(entry => (
             <li key={entry.id} className="flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
-              <p className="text-xs text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf (kostet keinen Monat)' : 'Karte (Ihr Zug für diesen Monat)'}</p>
+              <p className="text-xs text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf (kostet keinen Monat)' : entry.kind === 'talk' ? 'Gespräch (Auftrag an Ihr Team)' : 'Karte (Ihr Zug für diesen Monat)'}</p>
               <h4 className="font-semibold leading-snug mt-1">{entry.title}</h4>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                 {entry.reasons.slice(0, level === 'simple' ? 2 : 4).map(reason => <li key={reason} className="flex gap-1.5"><ToneIcon tone="positive" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={reason} /></span></li>)}
@@ -49,7 +51,9 @@ export function AdviserPanel({ state, onPlay, onDraft }: {
               <div className="mt-auto pt-3">
                 {entry.kind === 'card' && entry.card
                   ? <Button size="sm" className="gap-1.5 w-full" onClick={() => onPlay(entry.card!)}><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</Button>
-                  : entry.draft && <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => onDraft(entry.draft!)}><FilePen className="w-3.5 h-3.5" aria-hidden="true" />In der Werkstatt öffnen</Button>}
+                  : entry.kind === 'talk' && entry.talk && onTalk
+                    ? <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => onTalk(entry.talk!)}><Handshake className="w-3.5 h-3.5" aria-hidden="true" />Gespräch vorbereiten</Button>
+                    : entry.draft && <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => onDraft(entry.draft!)}><FilePen className="w-3.5 h-3.5" aria-hidden="true" />In der Werkstatt öffnen</Button>}
               </div>
             </li>
           ))}

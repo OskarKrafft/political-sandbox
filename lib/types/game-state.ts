@@ -127,7 +127,8 @@ export interface CabinetAssignment {
   ministry: Ministry;
   politicianId: string;
   party: Party;
-  chemistry: number;
+  /** Saves from before people entered the world: the cabinet's former chemistry preview (without effect). */
+  chemistry?: number;
 }
 
 export interface BudgetState {

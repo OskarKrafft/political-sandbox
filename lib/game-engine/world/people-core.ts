@@ -44,7 +44,7 @@ export function ministryFields(ministry: string): PolicyCluster[] {
 }
 
 /** The offices of the player's party: its ministries, the parliamentary group and the party's headquarters. */
-export function officesFor(world: Pick<World, 'meta'>): Office[] {
+export function officesFor(world: { meta: Pick<World['meta'], 'player' | 'ministries' | 'round'> }): Office[] {
   const { player, ministries, round } = world.meta;
   const own = Object.entries(ministries).filter(([, party]) => party === player).map(([ministry]) => ministry);
   return [
@@ -77,18 +77,27 @@ export const OFFICE_SKILLS: Record<Office['kind'], Skill[]> = {
   general_secretary: ['media', 'organisation'],
 };
 
-/** A team that fits: each office in turn gets the best-fitting person not yet placed. */
+/**
+ * A team that fits. Incumbents keep the office they held at the start (the
+ * real roster, owner decision October 2026); every other office goes to the
+ * best remaining fit, strongest pairs first, so one office's pick does not
+ * take someone who fits a later office much better.
+ */
 export function recommendedTeam(persons: Pick<Person, 'id' | 'skills' | 'fields' | 'startOffice' | 'popularity'>[], offices: Pick<Office, 'id' | 'kind' | 'ministry'>[]): Record<string, PersonId> {
   const team: Record<string, PersonId> = {};
   const used = new Set<PersonId>();
   for (const office of offices) {
-    const best = persons
-      .filter(person => !used.has(person.id))
-      .map(person => ({ id: person.id, fit: officeFit(person, office), popularity: person.popularity }))
-      .sort((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id.localeCompare(b.id))[0];
-    if (!best) continue;
-    team[office.id] = best.id;
-    used.add(best.id);
+    const incumbent = persons.find(person => person.startOffice === office.id);
+    if (incumbent) { team[office.id] = incumbent.id; used.add(incumbent.id); }
+  }
+  const pairs = offices.filter(office => !team[office.id]).flatMap(office => persons
+    .filter(person => !used.has(person.id))
+    .map(person => ({ office: office.id, id: person.id, fit: officeFit(person, office), popularity: person.popularity })))
+    .sort((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.office.localeCompare(b.office) || a.id.localeCompare(b.id));
+  for (const pair of pairs) {
+    if (team[pair.office] || used.has(pair.id)) continue;
+    team[pair.office] = pair.id;
+    used.add(pair.id);
   }
   return team;
 }
@@ -108,6 +117,7 @@ export function createPeople(world: Pick<World, 'meta'>, definitions: PersonDefi
     const office = offices.find(candidate => holders[candidate.id] === definition.id);
     persons[definition.id] = {
       ...structuredClone(definition),
+      initialSkills: { ...definition.skills },
       basePopularity: definition.popularity,
       satisfaction: office ? 65 : 55,
       monthsInOffice: 0,

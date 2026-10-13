@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import type { AssignmentTask, World, WorldChange } from '@/lib/types/world';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { applyActs } from '@/lib/game-engine/world/engine';
+import { amend, assign } from '@/lib/game-engine/world/people';
+import { TeamPanel } from './TeamPanel';
+import { TeamMoves } from './TeamMoves';
+import { AssignmentDialog } from './AssignmentDialog';
+import { CabinetSelectionView } from '@/components/modules/coalition/CabinetSelectionView';
+
+const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
+const withRailBill = (): World => applyActs(governmentState(2, 4).world!, 'SPD', [{ kind: 'propose', changes: [set('rail_investment', 'bnPerYear', 15)] }], { id: 'rail', title: 'Schienenoffensive' }).world;
+
+/** The dialog with a world that answers like the store does. */
+function Harness({ initial }: { initial?: { person?: string; task?: AssignmentTask } }) {
+  const [world, setWorld] = useState(withRailBill);
+  return (
+    <>
+      <AssignmentDialog world={world} open onOpenChange={() => undefined} initial={initial}
+        onAssign={(person, task) => setWorld(current => assign(current, person, task))}
+        onAmend={(proposal, actor, person, scale) => setWorld(current => amend(current, proposal, actor, person, scale))} />
+      <p data-testid="rail">{world.proposals!.at(-1)!.changes.map(change => (change.kind === 'set_parameter' ? change.value : 0)).join()}</p>
+    </>
+  );
+}
+
+describe('the team on screen (data model 2.10)', () => {
+  it('shows every office with its holder, the bench, and a reshuffle\'s consequences before it happens', () => {
+    const world = governmentState(2, 4).world!;
+    const onAppoint = vi.fn();
+    renderWithI18n(<TeamPanel world={world} onAppoint={onAppoint} blocked={null} />);
+    const finance = screen.getByRole('listitem', { name: 'Amt: Ministerium Finanzen' });
+    expect(within(finance).getByRole('article', { name: 'Person: Jörg Kukies' })).toBeInTheDocument();
+    expect(within(finance).getByRole('img', { name: /^Fachkenntnis: herausragend/ })).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: 'Amt: Fraktionsvorsitz' })).toHaveTextContent('Lars Klingbeil');
+    expect(screen.getAllByRole('article', { name: /^Person: / }).length).toBe(Object.keys(world.people!.persons).length);
+    fireEvent.change(within(finance).getByLabelText('Neu besetzen: Ministerium Finanzen'), { target: { value: 'talent-demir' } });
+    expect(within(finance).getByRole('list', { name: 'Folgen der Umbesetzung' })).toHaveTextContent('Jörg Kukies verliert das Amt');
+    fireEvent.click(within(finance).getByRole('button', { name: 'Umbesetzen' }));
+    expect(onAppoint).toHaveBeenCalledWith('minister:Finanzen', 'talent-demir');
+  });
+
+  it('gives an assignment with a preview, reports the answer at once and lets the player pay a talk\'s price', () => {
+    const world = withRailBill();
+    const leader = world.people!.offices.group_leader.holder!;
+    renderWithI18n(<Harness initial={{ person: leader, task: { kind: 'talk', proposal: world.proposals!.at(-1)!.id, actor: 'CDU' } }} />);
+    const preview = screen.getByRole('region', { name: 'Vorschau des Auftrags' });
+    expect(preview).toHaveTextContent('Heute: CDU/CSU lehnt ab');
+    expect(preview).toHaveTextContent(/ihr Preis: Schieneninvestitionen/);
+    fireEvent.click(screen.getByRole('button', { name: 'Auftrag erteilen' }));
+    const result = screen.getByRole('region', { name: 'Ergebnis des Auftrags' });
+    expect(result).toHaveTextContent('Lars Klingbeil: Gespräch mit CDU/CSU');
+    expect(result).toHaveTextContent('CDU/CSU wäre dabei mit');
+    fireEvent.click(within(result).getByRole('button', { name: 'Entwurf so ändern' }));
+    expect(screen.getByText('Der Entwurf ist geändert.')).toBeInTheDocument();
+    expect(Number(screen.getByTestId('rail').textContent)).toBeLessThan(15);
+  });
+
+  it('lists who still has assignments this month and what this month\'s assignments did', () => {
+    let world = withRailBill();
+    const leader = world.people!.offices.group_leader.holder!;
+    world = assign(world, leader, { kind: 'talk', proposal: world.proposals!.at(-1)!.id, actor: 'CDU' });
+    const onOpen = vi.fn();
+    const onAmend = vi.fn();
+    renderWithI18n(<TeamMoves world={world} onOpen={onOpen} onAmend={onAmend} blocked={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Auftrag an Lars Klingbeil' }));
+    expect(onOpen).toHaveBeenCalledWith(leader);
+    const done = screen.getByRole('list', { name: 'Aufträge dieses Monats' });
+    expect(done).toHaveTextContent('Lars Klingbeil: Gespräch mit CDU/CSU');
+    fireEvent.click(within(done).getByRole('button', { name: /^Entwurf auf \d+ % abschwächen$/ }));
+    expect(onAmend).toHaveBeenCalledWith(world.proposals!.at(-1)!.id, 'CDU', leader, expect.any(Number));
+  });
+
+  it('forms the team at the start: a suggestion fills every office, and the choice reaches the government', () => {
+    const onForm = vi.fn();
+    renderWithI18n(<CabinetSelectionView obtainedMinistries={['Finanzen', 'Verteidigung', 'Wohnen']} onFormCabinet={onForm} onBack={vi.fn()} />);
+    const swear = screen.getByRole('button', { name: 'Regierung vereidigen' });
+    expect(swear).toBeDisabled();
+    expect(screen.getAllByRole('group')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Team vorschlagen' }));
+    expect(swear).toBeEnabled();
+    expect(screen.getByLabelText('Besetzung: Ministerium Verteidigung')).toHaveValue('spd-pistorius');
+    fireEvent.change(screen.getByLabelText('Besetzung: Generalsekretariat'), { target: { value: 'talent-hartwig' } });
+    expect(screen.getByText(/Gestaltungskraft ×/)).toBeInTheDocument();
+    fireEvent.click(swear);
+    expect(onForm).toHaveBeenCalledWith(
+      expect.objectContaining({ Verteidigung: 'spd-pistorius', Finanzen: 'spd-kukies' }),
+      expect.objectContaining({ general_secretary: 'talent-hartwig', group_leader: 'spd-klingbeil' }),
+    );
+  });
+});

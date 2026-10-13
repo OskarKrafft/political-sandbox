@@ -44,7 +44,7 @@ describe('the game screen (Lagezentrum)', () => {
     const advanceRound = vi.fn();
     const mockUseGameStore = useGameStore as unknown as Mock;
     const store = (state: GameState, extra: Record<string, unknown> = {}) => mockUseGameStore.mockReturnValue({
-        state, resetGame: vi.fn(), resolveDilemma: vi.fn(), playAction, advanceRound, introduceBill: vi.fn(), setAssumption: vi.fn(), setModelValue: vi.fn(), ...extra,
+        state, resetGame: vi.fn(), resolveDilemma: vi.fn(), playAction, advanceRound, introduceBill: vi.fn(), setAssumption: vi.fn(), setModelValue: vi.fn(), assignTask: vi.fn(), appoint: vi.fn(), amendBill: vi.fn(), ...extra,
     });
 
     beforeEach(() => {
@@ -89,6 +89,23 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Warum?' }));
         const why = screen.getByRole('region', { name: 'Warum hat sich das verändert?' });
         expect(within(why).getByText(/Runde 4/)).toBeDefined();
+    });
+
+    it('puts the team to work between the cards: assignments in the move, the squad in its own dossier', () => {
+        const assignTask = vi.fn();
+        const appoint = vi.fn();
+        store(governmentState(4), { assignTask, appoint });
+        renderWithI18n(<GameDashboard />);
+        const moves = screen.getByRole('region', { name: 'Aufträge an Ihr Team' });
+        expect(moves).toHaveTextContent(/Aufträge frei in diesem Monat/);
+        fireEvent.click(within(moves).getByRole('button', { name: 'Auftrag an Matthias Miersch' }));
+        const dialog = screen.getByRole('dialog', { name: 'Auftrag an Ihr Team' });
+        fireEvent.click(within(dialog).getByLabelText('Auftritt in den Medien'));
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Auftrag erteilen' }));
+        expect(assignTask).toHaveBeenCalledWith('spd-miersch', expect.objectContaining({ kind: 'appearance' }));
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Team' }));
+        expect(screen.getByRole('region', { name: 'Ihr Team' })).toHaveTextContent('Ohne Amt');
     });
 
     it('plays a card straight from the menu and then lets the player end the month, with its report', () => {

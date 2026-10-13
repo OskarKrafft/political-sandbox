@@ -27,6 +27,7 @@ describe('the party as a squad (vision pillar 5, data model 2.10)', () => {
     expect(new Set(offices.map(office => office.holder)).size).toBe(offices.length);
     expect(people.offices['minister:Verteidigung'].holder).toBe('spd-pistorius');
     expect(people.offices.group_leader.holder).toBe('spd-klingbeil');
+    expect(people.offices.general_secretary.holder).toBe('spd-miersch');
     expect(Object.values(people.persons).filter(person => !person.real).every(person => person.background.includes('fiktiv'))).toBe(true);
     expect(skillLevel(17)).toBe('herausragend');
 

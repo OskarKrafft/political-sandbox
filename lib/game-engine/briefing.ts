@@ -18,6 +18,7 @@
  * "reward reflects the world").
  */
 
+import { assignmentTitle, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
 import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
 import type { Goal, GoalCondition } from '../types/world';
@@ -58,6 +59,8 @@ export interface MonthReport {
   events: ReportLine[];
   goals: ReportLine[];
   inForce: ReportLine[];
+  /** What the team did: the assignments of the month and how they went. */
+  team: ReportLine[];
 }
 
 const HEADLINES = (world: World) => [
@@ -108,11 +111,11 @@ export function nextMoves(stage: string, note: string): string {
   if (stage === 'coalition') {
     return /Rote Linie/.test(note)
       ? 'Die Union hält hier eine rote Linie. Möglich: in der Werkstatt einen kleineren Schritt prüfen, auf eine Lage warten, in der die Linie weicher wird (Krise, Haushaltslücke), oder das Ziel anders erreichen.'
-      : 'Möglich: in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen (gemeinsame Vorhaben, Zugeständnisse) oder es nach der Abkühlzeit erneut versuchen.';
+      : 'Möglich: beim nächsten Versuch vorher ein Gespräch mit der Union führen (Auftrag an Ihr Team) und ihren Preis erfahren, in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen oder es nach der Abkühlzeit erneut versuchen.';
   }
-  if (stage === 'bundestag') return 'Im Bundestag fehlen Stimmen. Möglich: einen Schritt wählen, den die Koalition allein trägt, oder Teile der Opposition gewinnen.';
+  if (stage === 'bundestag') return 'Im Bundestag fehlen Stimmen. Möglich: einen Schritt wählen, den die Koalition allein trägt, oder Teile der Opposition im Gespräch gewinnen.';
   if (stage === 'bundesrat') return 'Die Länder sagen nein. Möglich: Länderanteile ausgleichen, die Zustimmungspflicht vermeiden oder Landesregierungen mit eigenen Partnern gewinnen.';
-  if (stage === 'party_conference') return 'Die eigene Partei folgt nicht. Möglich: die Flügel einbinden (Partei-Aktionen) und es später erneut versuchen.';
+  if (stage === 'party_conference') return 'Die eigene Partei folgt nicht. Möglich: die Flügel einbinden (Gespräche und Basisarbeit Ihres Teams, Partei-Aktionen) und es später erneut versuchen.';
   if (stage === 'member_states') return 'Andere Mitgliedstaaten blockieren. Vertragsänderungen brauchen alle; ein anderer Weg führt oft schneller zum Ziel.';
   return 'Möglich: einen anderen Weg zum Ziel prüfen.';
 }
@@ -226,6 +229,9 @@ export function monthReport(state: GameState): MonthReport | null {
     events: eventLines(world, round),
     goals: goalLines(state),
     inForce: inForceLines(world, round),
+    team: (world.people?.assignments ?? []).filter(entry => entry.round === round - 1).map(entry => ({
+      tone: entry.tone, text: assignmentTitle(world, entry.person, entry.task), detail: entry.outcome,
+    })),
   };
 }
 
@@ -322,6 +328,11 @@ export function briefing(state: GameState): Briefing | null {
   if (members !== undefined && members < leadership + 15) {
     watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Mitgliederzustimmung ${Math.round(members)}; bei ${leadership} verliert die Führung ihr Amt.` });
   }
+  if (world.people) {
+    const free = freeAssignments(world);
+    if (free > 0 && !state.campaign.result) watch.push({ tone: 'neutral', text: `Ihr Team: ${free} ${free === 1 ? 'Auftrag' : 'Aufträge'} frei`, detail: 'Gespräche über Entwürfe, Auftritte, Basisarbeit und Ressortarbeit – unter „Ihr Zug“.' });
+    for (const warning of teamWarnings(world).slice(0, 2)) watch.push(warning);
+  }
   if (world.procedures) {
     const available = capacity(world);
     watch.push({ tone: available.free < 30 ? 'warning' : 'neutral', text: `Gestaltungskraft: ${Math.round(available.free)} von ${Math.round(available.total.value)} frei`, detail: available.pending.length ? `${pendingPhrase(available.pending.length)} den Rest.` : 'Kein eigener Entwurf im Verfahren.' });
@@ -340,7 +351,7 @@ export function briefing(state: GameState): Briefing | null {
 // ------------------------------------------------------------------
 
 export interface Recommendation {
-  kind: 'card' | 'draft';
+  kind: 'card' | 'draft' | 'talk';
   id: string;
   title: string;
   /** Why the advisers suggest it, plainly. */
@@ -352,6 +363,8 @@ export interface Recommendation {
   card?: ActionCard;
   draft?: BillDraft;
   deck?: ActionDeckId;
+  /** A talk the advisers suggest: who, about which bill, with whom. */
+  talk?: { person: string; proposal: string; actor: string };
 }
 
 interface Candidate extends Recommendation { score: number; acts?: ActorAct[] }
@@ -455,7 +468,15 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
       if (value < -0.3) candidate.reasons.push('schadet laut Prognose');
     });
   }
-  const ranked = [...cards, ...candidates.filter(candidate => candidate.kind === 'draft')]
+  // An own bill that a decider would reject today: a talk may save it (data model 2.10).
+  const talk = world.people && !state.campaign.pendingDilemma ? suggestedTalk(world) : null;
+  if (talk) {
+    candidates.push({
+      kind: 'talk', id: `talk:${talk.proposal.id}:${talk.actor}`, title: `Gespräch: ${talk.actorName} zu „${talk.proposal.title}“`,
+      reasons: talk.reasons, risk: talk.risk, forecast: [], talk: { person: talk.person.id, proposal: talk.proposal.id, actor: talk.actor }, score: 3.2,
+    });
+  }
+  const ranked = [...cards, ...candidates.filter(candidate => candidate.kind !== 'card')]
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return ranked.slice(0, limit).map(({ score: _score, acts: _acts, ...recommendation }) => {
     void _score; void _acts;

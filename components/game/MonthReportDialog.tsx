@@ -24,6 +24,7 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
     { title: 'Zahlen und warum sie sich bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Mitgliedern und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null },
+    { title: 'Ihr Team', lines: report.team, empty: null },
     { title: 'Jetzt voll in Kraft', lines: report.inForce, empty: null },
     { title: 'Ihre Ziele', lines: report.goals, empty: 'Keine eigenen Ziele erfasst.' },
   ].filter(section => section.lines.length || section.empty);
@@ -39,7 +40,7 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
           {sections.map(section => (
             <section key={section.title} aria-label={section.title}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
-              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || section.title === 'Gesetzgebung'} />
+              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || section.title === 'Gesetzgebung' || section.title === 'Ihr Team'} />
             </section>
           ))}
         </div>
