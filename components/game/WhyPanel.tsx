@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { World } from '@/lib/types/world';
 import { latestExplanation } from '@/lib/game-engine/world/explain';
 import { assumptionAlternatives, assumptionImpact, canReplay, type AssumptionImpact } from '@/lib/game-engine/world/counterfactual';
@@ -26,6 +27,7 @@ interface ImpactRun {
  * (vision L8): which assumption made the difference?
  */
 export function WhyPanel({ world }: { world: World }) {
+  const level = useDetailLevel();
   const player = world.meta.player;
   const metrics = [
     { id: 'gov.approval', label: 'Zustimmung' },
@@ -95,7 +97,7 @@ export function WhyPanel({ world }: { world: World }) {
           </p>
           {explanation.drivers.length === 0
             ? <p className="text-sm text-muted-foreground">Keine nennenswerten Veränderungen.</p>
-            : <ul className="space-y-2">{explanation.drivers.map(driver => (
+            : <ul className="space-y-2">{(level === 'simple' ? explanation.drivers.slice(0, 3) : explanation.drivers).map(driver => (
               <li key={driver.id} className="text-sm">
                 <div className="grid grid-cols-[1fr_120px_56px] items-center gap-3">
                   <span className="truncate" title={driver.label}>{driver.label}</span>
@@ -104,7 +106,7 @@ export function WhyPanel({ world }: { world: World }) {
                   </span>
                   <span className={cn('text-right tabular-nums', driver.value >= 0 ? 'text-success' : 'text-destructive')}>{format(driver.value, 2)}</span>
                 </div>
-                {driver.assumptions.length > 0 && (
+                {level !== 'simple' && driver.assumptions.length > 0 && (
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Beruht auf der Annahme: {driver.assumptions.map(assumption => `${assumption.question} → „${assumption.optionLabel}“`).join('; ')}
                   </p>
@@ -114,7 +116,7 @@ export function WhyPanel({ world }: { world: World }) {
           <p className="text-xs text-muted-foreground">Meinungen passen sich nur schrittweise an; „Nachwirkung“ zeigt, was aus früheren Monaten noch nachzieht. Die Beiträge sind eine lineare Zerlegung des Modells.</p>
         </div>}
 
-      <div className="mt-5 border-t border-border pt-4" role="region" aria-label="Welche Annahme macht den Unterschied?">
+      {level !== 'simple' && <div className="mt-5 border-t border-border pt-4" role="region" aria-label="Welche Annahme macht den Unterschied?">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-display font-semibold">Welche Annahme macht den Unterschied?</h3>
           <Button size="sm" variant="secondary" onClick={startRun} disabled={!replayable || (!!current && current.done < current.total)}>
@@ -140,7 +142,7 @@ export function WhyPanel({ world }: { world: World }) {
             ))}
           </ol>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

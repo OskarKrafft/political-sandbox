@@ -5,6 +5,7 @@ import { issuePressure } from '@/lib/game-engine/Campaign';
 import { cn } from '@/lib/utils';
 import { redLineStatus, situationReport } from '@/lib/game-engine/situation-report';
 import { formatFactors } from '@/lib/game-engine/world/situation';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 
 const pct = (value: number) => `${Math.round(value * 100)}`;
 
@@ -21,7 +22,8 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
     .sort((a, b) => b.pressure - a.pressure);
   const partner = world.meta.partner ? world.actors[world.meta.partner] : null;
   const wings = Object.values(world.actors).filter(actor => actor.kind === 'wing' && actor.party === world.meta.player);
-  const situation = situationReport(world);
+  const level = useDetailLevel();
+  const situation = level === 'simple' ? [] : situationReport(world);
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Lagebild">
@@ -72,7 +74,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
         ))}</div>
       </details>}
 
-      <details>
+      {level !== 'simple' && <details>
         <summary className="cursor-pointer text-sm font-semibold">Annahmen des Weltmodells</summary>
         <p className="text-xs text-muted-foreground mt-2">Wo die Forschung uneins ist, entscheiden Sie, mit welcher Annahme die Welt rechnet. Die Erklärungen und Prognosen folgen Ihrer Wahl.</p>
         <ul className="mt-3 space-y-3">{Object.values(world.assumptions).map(assumption => {
@@ -91,7 +93,8 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
             {current && <p className="text-xs text-muted-foreground mt-1">{current.rationale}{current.sources.length ? ` (${current.sources.join('; ')})` : ''}</p>}
           </li>;
         })}</ul>
-      </details>
+      </details>}
+      {level === 'simple' && <p className="text-xs text-muted-foreground">Warum Akteure gerade so handeln und mit welchen Annahmen das Modell rechnet, zeigt die Detailstufe „Fortgeschritten“.</p>}
     </section>
   );
 }

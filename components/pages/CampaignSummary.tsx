@@ -9,6 +9,7 @@ import { reformStatus } from '@/lib/game-engine/action-availability';
 import { decidedRound, isCourtCase, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { formatParameter } from '@/lib/game-engine/world/changes';
+import { changedSettings, formatSetting } from '@/lib/game-engine/world/settings';
 
 const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const FISCAL_SUMMARY: { id: string; label: string; format: (value: number) => string }[] = [
@@ -47,6 +48,9 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
         const definition = institution.parameterDefinitions[parameter];
         return { id: `${institution.id}.${parameter}`, label: institution.label, text: `${definition.label}: ${formatParameter(definition.reference, definition.unit)} → ${formatParameter(institution.parameters[parameter], definition.unit)} ${definition.unit}` };
       })) : [];
+  // A campaign played with the player's own model values says so (owner, October 2026).
+  const settingChanges = world ? world.log.filter(entry => entry.kind === 'setting').length : 0;
+  const customValues = world && settingChanges ? changedSettings(world) : [];
   const goals = result.goals ?? [];
   const reached = goals.filter(goal => goal.met).length;
   const title = result.reason === 'coalition_collapse' ? 'Die Koalition ist zerbrochen'
@@ -61,6 +65,7 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
       <p className="text-xs uppercase tracking-widest text-muted-foreground">Ihre Regierungsbilanz · {result.endedAt.month.toString().padStart(2, '0')}/{result.endedAt.year}</p>
       <h1 className="font-display text-4xl font-semibold">{title}</h1>
       <p className="text-muted-foreground max-w-3xl">{description} {balance}</p>
+      {settingChanges > 0 && <p className="text-sm text-warning max-w-3xl" role="note">Gespielt mit eigenen Modellwerten ({settingChanges} {settingChanges === 1 ? 'Änderung' : 'Änderungen'}): Das Ergebnis gilt für diese Werte, nicht für die des Szenarios.</p>}
       <Button onClick={onRestart}>Neue Kampagne starten</Button>
     </header>
     <section className="glass-card rounded-xl p-6" aria-label="Bilanz Ihrer Ziele">
@@ -108,6 +113,11 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
       <h2 className="font-display text-xl font-semibold">Wie sich die Regeln verändert haben</h2>
       <p className="text-sm text-muted-foreground mt-2">Gesetze und Programme, die in Ihrer Regierungszeit geändert wurden — von Ihnen oder auf Druck der Union.</p>
       <ul className="mt-4 space-y-2 text-sm">{changes.map(change => <li key={change.id} className="flex justify-between gap-4 border-b border-border pb-2"><span>{change.label}</span><span className="text-muted-foreground text-right">{change.text}</span></li>)}</ul>
+    </section>}
+    {customValues.length > 0 && <section className="glass-card rounded-xl p-6" aria-label="Eigene Modellwerte">
+      <h2 className="font-display text-xl font-semibold">Eigene Modellwerte</h2>
+      <p className="text-sm text-muted-foreground mt-2">Werte, die bei Spielende vom Szenario abwichen (Standard → Ihr Wert). Jede Änderung steht im Protokoll und lässt sich nachspielen.</p>
+      <ul className="mt-4 space-y-1.5 text-sm">{customValues.map(value => <li key={value.id}>{formatSetting(value)}</li>)}</ul>
     </section>}
     <details className="glass-card rounded-xl p-6"><summary className="font-display font-semibold cursor-pointer">Ihr Entscheidungsweg</summary><ol className="mt-4 space-y-4">{state.campaign.decisions.map(decision => <li key={decision.instanceId} className="border-l-2 border-primary/30 pl-4"><p className="text-xs text-muted-foreground">Runde {decision.round} · {decision.title}</p><p className="text-sm font-medium mt-1">{decision.choiceTitle}</p></li>)}</ol></details>
     <section className="glass-card rounded-xl p-6"><EventFeed events={state.events.slice(-6)} /></section>

@@ -232,7 +232,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-party-spd/20 relative">
       <div className="container mx-auto px-4 py-8 lg:py-12 max-w-7xl">
         {/* Header */}
-        <header className="flex items-center justify-between mb-12 animate-fade-in">
+        <header className="flex flex-wrap items-center justify-between gap-4 mb-12 animate-fade-in">
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-party-spd to-red-700 shadow-lg shadow-party-spd/20 flex items-center justify-center text-white font-bold text-xl transition-transform hover:scale-105 duration-300`}>
               {step === 'results' ? '1' : '2'}
@@ -243,7 +243,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4 sm:gap-6">
             {step !== 'results' && (
               <Button
                 variant="ghost"
@@ -257,7 +257,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
             )}
 
             {/* Progress indicator */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" role="img" aria-label={`Schritt ${['results', 'options', 'confirm', 'prep', 'negotiating', 'agreement', 'cabinet'].indexOf(step) + 1} von 7`}>
               {['results', 'options', 'confirm', 'prep', 'negotiating', 'agreement', 'cabinet'].map((s, i) => (
                 <div
                   key={s}

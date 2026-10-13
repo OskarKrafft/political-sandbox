@@ -1,8 +1,8 @@
-
 import { screen, fireEvent, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameDashboard } from './GameDashboard';
 import { useGameStore } from '@/lib/store/gameStore';
+import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 import type { ReactNode } from 'react';
@@ -12,12 +12,10 @@ import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 
-// Mock Zustand
 vi.mock('@/lib/store/gameStore', () => ({
     useGameStore: vi.fn(),
 }));
 
-// Mock Recharts (usually problematic in JSDOM)
 vi.mock('recharts', async (importOriginal) => {
     const Actual = await importOriginal<typeof import('recharts')>();
     return {
@@ -26,121 +24,118 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-describe('GameDashboard Integration', () => {
+describe('the game screen (Lagezentrum)', () => {
     const mockState: GameState = {
         ...createInitialState(),
         gameStarted: true,
         round: { number: 4, month: 5, year: 2025 },
         actionPlayed: false,
         publicApproval: 61,
-        polls: {
-            SPD: 15.2,
-            CDU: 28.5,
-            GRUNE: 13.8,
-            AFD: 20.1,
-            FDP: 5.2,
-            LINKE: 4.1,
-            BSW: 3.0,
-            SSW: 0.2,
-        },
+        polls: { SPD: 15.2, CDU: 28.5, GRUNE: 13.8, AFD: 20.1, FDP: 5.2, LINKE: 4.1, BSW: 3.0, SSW: 0.2 },
         pollHistory: [],
         mediaNarratives: [],
-        factionApproval: {
-            jusos: 60,
-            seeheimer: 65,
-            parlamentarische_linke: 55,
-        },
+        factionApproval: { jusos: 60, seeheimer: 65, parlamentarische_linke: 55 },
         memberApproval: 77,
-        coalition: {
-            isActive: true,
-            partners: ['SPD', 'CDU'],
-            leadingParty: 'CDU',
-            playerRole: 'vice-chancellor',
-            ministryAllocation: {},
-            stability: 65,
-        },
+        coalition: { isActive: true, partners: ['SPD', 'CDU'], leadingParty: 'CDU', playerRole: 'vice-chancellor', ministryAllocation: {}, stability: 65 },
         events: [],
-        hand: [ACTION_DECKS.party[0]],
+        hand: [],
     };
     const playAction = vi.fn();
-    const drawCard = vi.fn();
+    const advanceRound = vi.fn();
     const mockUseGameStore = useGameStore as unknown as Mock;
+    const store = (state: GameState, extra: Record<string, unknown> = {}) => mockUseGameStore.mockReturnValue({
+        state, resetGame: vi.fn(), resolveDilemma: vi.fn(), playAction, advanceRound, introduceBill: vi.fn(), setAssumption: vi.fn(), setModelValue: vi.fn(), ...extra,
+    });
 
     beforeEach(() => {
         playAction.mockReset();
-        drawCard.mockReset();
-        mockUseGameStore.mockReturnValue({
-            state: mockState,
-            resetGame: vi.fn(),
-            drawCard,
-            resolveDilemma: vi.fn(),
-            playAction,
-            advanceRound: vi.fn(),
-        });
+        advanceRound.mockReset();
+        useUiPreferences.setState({ welcomed: true, detailLevel: 'advanced' });
+        store(mockState);
     });
 
-    it('renders current round and date from state', () => {
+    it('shows the month, the metrics and the coalition phase', () => {
         renderWithI18n(<GameDashboard />);
-        // Check for year
         expect(screen.getAllByText(/2025/).length).toBeGreaterThan(0);
-        // Round 4
-        expect(screen.getAllByText('4').length).toBeGreaterThan(0);
-    });
-
-    it('renders metrics from state', () => {
-        renderWithI18n(<GameDashboard />);
         const metrics = within(screen.getByRole('complementary'));
-        // Public Approval (Zustimmung): 61
         expect(metrics.getByText('61')).toBeDefined();
-        expect(metrics.getByText('Zustimmung', { exact: true })).toBeDefined();
-
-        // Member Approval (Mitglieder): 77
         expect(metrics.getByText('77')).toBeDefined();
-        expect(metrics.getByText('Mitglieder', { exact: true })).toBeDefined();
-
-        // Coalition Stability (Stabilität): 65
         expect(metrics.getByText('65')).toBeDefined();
-        expect(metrics.getByText('Stabilität', { exact: true })).toBeDefined();
-    });
-
-    it('displays correct phase based on coalition state', () => {
-        renderWithI18n(<GameDashboard />);
-        // mockState has coalition active -> "governance" phase
         expect(screen.getByText(/governance/i)).toBeDefined();
-    });
-
-    it('opens polls modal when clicked', () => {
-        renderWithI18n(<GameDashboard />);
-        const detailsButtons = screen.getAllByText(/Details/i);
-        fireEvent.click(detailsButtons[0]);
-
-        // Modal title
+        fireEvent.click(screen.getAllByText(/Details/i)[0]);
         expect(screen.getByText(/Polling Trends/i)).toBeDefined();
     });
 
-    it('shows the world: adviser forecasts on cards, the situation and why things changed', () => {
+    it('leads with the briefing and the player\'s move; the dossiers hold the depth', async () => {
         const loop = new GameLoop();
-        const state = { ...loop.advanceRound(loop.advanceRound(governmentState(2))), hand: [ACTION_DECKS.party[0]] };
+        const state = loop.advanceRound(loop.advanceRound(governmentState(2)));
         const setAssumption = vi.fn();
-        mockUseGameStore.mockReturnValue({ state, resetGame: vi.fn(), drawCard, resolveDilemma: vi.fn(), playAction, advanceRound: vi.fn(), setAssumption });
+        store({ ...state, campaign: { ...state.campaign, pendingDilemma: null } }, { setAssumption });
         renderWithI18n(<GameDashboard />);
-        const card = screen.getByRole('button', { name: /Grundsatzrede auf dem Parteitag/i });
-        expect(within(card).getByText(/Beraterprognose/)).toBeDefined();
+        const briefing = screen.getByRole('region', { name: 'Lagevortrag' });
+        expect(within(briefing).getByRole('heading', { level: 2 })).toHaveTextContent(/^Mai 2025$/);
+        expect(within(briefing).getByRole('list', { name: 'Auf dem Tisch' })).toBeDefined();
+        expect(within(briefing).getByRole('heading', { name: 'Ihre Ziele' })).toBeDefined();
+        expect(screen.getByRole('heading', { name: /^Ihr Zug im / })).toBeDefined();
+        // The advisers' suggestions follow once computed.
+        expect((await screen.findAllByRole('listitem', { name: /^Empfehlung: / })).length).toBeGreaterThan(0);
+        // Every action is in the menu, with its procedure today.
+        expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toHaveTextContent(/Einspruchsgesetz: /);
+        // Dossiers: the situation with its assumptions, and why things changed.
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lage & Akteure' }));
         expect(screen.getByRole('region', { name: 'Lagebild' })).toBeDefined();
-        const why = screen.getByRole('region', { name: 'Warum hat sich das verändert?' });
-        expect(within(why).getByText(/Runde 4/)).toBeDefined();
-        fireEvent.click(within(why).getByRole('tab', { name: 'Stabilität' }));
-        expect(within(why).getByRole('tab', { name: 'Stabilität' }).getAttribute('aria-selected')).toBe('true');
         fireEvent.change(screen.getByLabelText('Bremst strengere Mietregulierung den Wohnungsneubau?'), { target: { value: 'strong' } });
         expect(setAssumption).toHaveBeenCalledWith('rent_control_supply', 'strong');
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Warum?' }));
+        const why = screen.getByRole('region', { name: 'Warum hat sich das verändert?' });
+        expect(within(why).getByText(/Runde 4/)).toBeDefined();
+    });
+
+    it('plays a card straight from the menu and then lets the player end the month, with its report', () => {
+        const loop = new GameLoop();
+        const advanced = loop.advanceRound(governmentState(3));
+        const state = { ...advanced, campaign: { ...advanced.campaign, pendingDilemma: null } };
+        store(state);
+        renderWithI18n(<GameDashboard />);
+        fireEvent.mouseDown(screen.getByRole('tab', { name: /Party Affairs|Parteiinternes/ }));
+        fireEvent.click(screen.getByRole('button', { name: `${ACTION_DECKS.party[0].name} spielen` }));
+        expect(playAction).toHaveBeenCalledWith(ACTION_DECKS.party[0]);
+        fireEvent.click(screen.getAllByRole('button', { name: /^Monat (ohne Karte )?beenden/ })[0]);
+        expect(advanceRound).toHaveBeenCalledOnce();
+        expect(screen.getByRole('dialog', { name: /^Monatsbilanz / })).toBeDefined();
+    });
+
+    it('confirms the card played this month and the bill it introduced, and keeps the workshop open for bills', () => {
+        const card = ACTION_DECKS.government.find(entry => entry.id === 'gov-minimum-wage')!;
+        const state = new GameLoop().resolveAction(governmentState(4), card);
+        store(state);
+        renderWithI18n(<GameDashboard />);
+        expect(screen.getByRole('status', { name: 'Gespielt' })).toHaveTextContent(/^Gespielt: /);
+        expect(screen.getByRole('status', { name: 'Eingebracht' })).toHaveTextContent('Eingebracht: Gesetz zur Erhöhung des Mindestlohns – die nächste Entscheidung fällt im Koalitionsausschuss.');
+        // The menu folds away until the next month; it can still be read.
+        expect(screen.queryByRole('tab', { name: /Party Affairs|Parteiinternes/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Für den nächsten Monat ansehen' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: /Party Affairs|Parteiinternes/ }));
+        expect(screen.getByRole('button', { name: `${ACTION_DECKS.party[0].name} spielen` })).toBeDisabled();
+        expect(screen.queryByText('Diesen Monat haben Sie schon eine Karte gespielt.')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Gesetzentwurf schreiben' })).toBeEnabled();
+    });
+
+    it('puts a pending decision first and blocks ending the month until it is taken', () => {
+        const state = governmentState(4);
+        state.campaign.pendingDilemma = { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 };
+        store(state);
+        renderWithI18n(<GameDashboard />);
+        expect(screen.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeDefined();
+        for (const button of screen.getAllByRole('button', { name: /^Monat (ohne Karte )?beenden/ })) expect(button).toBeDisabled();
+        expect(screen.queryByRole('region', { name: 'Empfehlungen der Berater' })).toBeNull();
     });
 
     it('opens the bill workshop and hands a draft to the engine', () => {
         const introduceBill = vi.fn();
-        const state = governmentState(4);
-        mockUseGameStore.mockReturnValue({ state, resetGame: vi.fn(), drawCard, resolveDilemma: vi.fn(), playAction, introduceBill, advanceRound: vi.fn(), setAssumption: vi.fn() });
+        store(governmentState(4), { introduceBill });
         renderWithI18n(<GameDashboard />);
-        fireEvent.click(within(screen.getByRole('region', { name: 'Gesetzeswerkstatt' })).getByRole('button', { name: 'Gesetzentwurf schreiben' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Gesetzentwurf schreiben' }));
         const workshop = screen.getByRole('dialog', { name: 'Gesetzeswerkstatt' });
         fireEvent.change(within(workshop).getByLabelText('Regel hinzufügen'), { target: { value: 'rail_investment' } });
         fireEvent.click(within(workshop).getByRole('button', { name: 'Hinzufügen' }));
@@ -149,43 +144,25 @@ describe('GameDashboard Integration', () => {
         expect(introduceBill).toHaveBeenCalledWith({ title: '', changes: [{ institution: 'rail_investment', parameter: 'bnPerYear', value: 3 }] });
     });
 
-    it('renders hand cards', () => {
+    it('lets an expert change a model value, and a newcomer choose how to play', () => {
+        const setModelValue = vi.fn();
+        store(governmentState(4), { setModelValue });
+        useUiPreferences.setState({ detailLevel: 'expert' });
+        const { unmount } = renderWithI18n(<GameDashboard />);
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Modellwerte' }));
+        const panel = screen.getByRole('region', { name: 'Modellwerte' });
+        fireEvent.change(within(panel).getByRole('searchbox'), { target: { value: 'Faktor Krise' } });
+        const firmness = within(panel).getByLabelText('Rote Linien: Faktor Krise (genauer Wert)');
+        fireEvent.change(firmness, { target: { value: '0.3' } });
+        fireEvent.blur(firmness);
+        expect(setModelValue).toHaveBeenCalledWith('situation.crisisFirmness', 0.3);
+        unmount();
+
+        useUiPreferences.setState({ welcomed: false, detailLevel: 'advanced' });
         renderWithI18n(<GameDashboard />);
-        expect(screen.getByText(/Grundsatzrede auf dem Parteitag/i)).toBeDefined();
-    });
-
-    it('plays a card when clicked', () => {
-        renderWithI18n(<GameDashboard />);
-        fireEvent.click(screen.getByRole('button', { name: /Grundsatzrede auf dem Parteitag/i }));
-
-        expect(playAction).toHaveBeenCalledWith(ACTION_DECKS.party[0]);
-    });
-
-    it('asks the engine to draw from the selected deck', () => {
-        mockUseGameStore.mockReturnValue({
-            state: {
-                ...mockState,
-                hand: [],
-                discardedActionIds: [ACTION_DECKS.media[0].id],
-            },
-            resetGame: vi.fn(),
-            drawCard,
-            resolveDilemma: vi.fn(),
-            playAction,
-            advanceRound: vi.fn(),
-        });
-        renderWithI18n(<GameDashboard />);
-
-        fireEvent.click(screen.getByRole('button', { name: /Media & Public/i }));
-
-        expect(drawCard).toHaveBeenCalledWith('media');
-    });
-
-    describe('GameDashboard Action Cards', () => {
-        it('renders main dashboard sections', () => {
-            const { getAllByText } = renderWithI18n(<GameDashboard />);
-            // mockState has coalition active, so "Die ersten 100 Tage" is rendered.
-            expect(getAllByText(/Die ersten 100 Tage/i).length).toBeGreaterThan(0);
-        });
+        const welcome = screen.getByRole('dialog', { name: 'Wie möchten Sie regieren?' });
+        fireEvent.click(within(welcome).getByRole('button', { name: 'Spielen mit Detailstufe Einfach' }));
+        expect(useUiPreferences.getState()).toMatchObject({ welcomed: true, detailLevel: 'simple' });
+        expect(screen.queryByRole('tab', { name: 'Modellwerte' })).toBeNull();
     });
 });

@@ -1,0 +1,464 @@
+/**
+ * The player's monthly loop (vision pillar 10, Section 9.1: orient → choose →
+ * act → experience consequences → reflect and adapt).
+ *
+ * Three read-only projections of the world, so that the screen leads with
+ * decisions instead of statistics:
+ * - `briefing`: where the government stands at the start of a month and what
+ *   is on its desk (a pending decision, bills on their way, the budget, the
+ *   election), plus what deserves watching;
+ * - `monthReport`: what the month just past did — bills that moved, passed or
+ *   failed, how the headline numbers moved and why, events, goals, rules that
+ *   now apply in full;
+ * - `recommendations`: what the advisers would do next, ranked by the
+ *   player's own goals, today's chances and the forecast.
+ *
+ * Everything is read from the log, the trace, the proposals and the model's
+ * forecasts. Nothing is invented to make feedback feel good (vision 9.1:
+ * "reward reflects the world").
+ */
+
+import type { ActionCard, GameState } from '../types/game-state';
+import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
+import type { Goal, GoalCondition } from '../types/world';
+import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
+import { dilemmaFor } from '../game-data/campaign-events';
+import { getCardBlockReason } from './action-availability';
+import { BUDGET_SEASON_START, CAMPAIGN_END_ROUND, issuePressure } from './Campaign';
+import { billBlockReason, capacity, draftableInstitutions, draftChanges, monthLabel, pendingPhrase, type BillDraft } from './bills';
+import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, measureRef, measureValue } from './goals';
+import { calendarMonth, calendarYear } from './world/fiscal';
+import { forecastAlternatives, formatForecast, type ForecastItem } from './world/forecast';
+import { latestExplanation } from './world/explain';
+import { asSentence, atStage, changeImpact, formatPreview, previewActs, previewProcedure, remainingMonths } from './world/legislation';
+import { monthsToElection } from './world/situation';
+
+export type Tone = 'positive' | 'negative' | 'neutral' | 'warning';
+
+export interface ReportLine {
+  tone: Tone;
+  text: string;
+  /** Why, or what follows (one short sentence). */
+  detail?: string;
+}
+
+const signed = (value: number, digits = 1) =>
+  `${value > 0 ? '+' : value < 0 ? '−' : '±'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits })}`;
+
+// ------------------------------------------------------------------
+// The month just past
+// ------------------------------------------------------------------
+
+export interface MonthReport {
+  round: number;
+  /** "April 2025" — the month the report covers. */
+  month: string;
+  laws: ReportLine[];
+  numbers: ReportLine[];
+  events: ReportLine[];
+  goals: ReportLine[];
+  inForce: ReportLine[];
+}
+
+const HEADLINES = (world: World) => [
+  { metric: `poll.${world.meta.player}`, label: `${world.actors[world.meta.player]?.displayName ?? world.meta.player}-Umfrage`, threshold: 0.1 },
+  { metric: 'gov.approval', label: 'Zustimmung zur Regierung', threshold: 0.2 },
+  { metric: `members.${world.meta.player}`, label: 'Mitgliederzustimmung', threshold: 0.3 },
+  { metric: 'coalition.stability', label: 'Koalitionsstabilität', threshold: 0.3 },
+];
+
+function lawLines(world: World, round: number): ReportLine[] {
+  const player = world.meta.player;
+  const lines: ReportLine[] = [];
+  for (const proposal of world.proposals ?? []) {
+    const decided = proposal.record.filter(record => record.round === round);
+    if (!decided.length) continue;
+    const own = proposal.author === player || proposal.agreedBy.includes(player);
+    const procedure = world.procedures?.[proposal.procedure];
+    const court = procedure?.stages.some(stage => stage.kind === 'court');
+    const last = decided.at(-1)!;
+    if (court) {
+      lines.push({ tone: last.passed ? 'negative' : 'positive', text: `Karlsruhe: ${proposal.title}`, detail: last.note });
+    } else if (proposal.status === 'failed') {
+      const stage = procedure?.stages[last.stage];
+      lines.push({ tone: own ? 'negative' : 'neutral', text: `Gescheitert ${atStage(stage)}: ${proposal.title}`, detail: last.note });
+      if (own && stage) lines.push({ tone: 'neutral', text: 'Was jetzt?', detail: nextMoves(stage.kind, last.note) });
+    } else if (proposal.status === 'enacted') {
+      lines.push({ tone: own ? 'positive' : 'neutral', text: `Beschlossen: ${proposal.title}`, detail: `${decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(', ')} – damit gilt es; die Umsetzung folgt.` });
+    } else {
+      const next = procedure?.stages[proposal.stage];
+      const passed = decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(' und ');
+      const months = remainingMonths(world, proposal);
+      lines.push({
+        tone: own ? 'positive' : 'neutral',
+        text: `${proposal.title}: ${passed} passiert`,
+        detail: next ? `Als Nächstes ${atStage(next)}${months ? `, Entscheidung frühestens im ${monthLabel(world, world.meta.round + months)}` : ''}.` : undefined,
+      });
+    }
+  }
+  return lines;
+}
+
+/**
+ * Feasible responses to a setback (vision 9.1: a blocked proposal explains
+ * who blocks it and what the player can still do). Advice from the stage and
+ * the reason, not a promise.
+ */
+export function nextMoves(stage: string, note: string): string {
+  if (stage === 'coalition') {
+    return /Rote Linie/.test(note)
+      ? 'Die Union hält hier eine rote Linie. Möglich: in der Werkstatt einen kleineren Schritt prüfen, auf eine Lage warten, in der die Linie weicher wird (Krise, Haushaltslücke), oder das Ziel anders erreichen.'
+      : 'Möglich: in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen (gemeinsame Vorhaben, Zugeständnisse) oder es nach der Abkühlzeit erneut versuchen.';
+  }
+  if (stage === 'bundestag') return 'Im Bundestag fehlen Stimmen. Möglich: einen Schritt wählen, den die Koalition allein trägt, oder Teile der Opposition gewinnen.';
+  if (stage === 'bundesrat') return 'Die Länder sagen nein. Möglich: Länderanteile ausgleichen, die Zustimmungspflicht vermeiden oder Landesregierungen mit eigenen Partnern gewinnen.';
+  if (stage === 'party_conference') return 'Die eigene Partei folgt nicht. Möglich: die Flügel einbinden (Partei-Aktionen) und es später erneut versuchen.';
+  if (stage === 'member_states') return 'Andere Mitgliedstaaten blockieren. Vertragsänderungen brauchen alle; ein anderer Weg führt oft schneller zum Ziel.';
+  return 'Möglich: einen anderen Weg zum Ziel prüfen.';
+}
+
+function numberLines(world: World, round: number): ReportLine[] {
+  const lines: ReportLine[] = [];
+  for (const headline of HEADLINES(world)) {
+    const explanation = latestExplanation(world, headline.metric);
+    if (!explanation || explanation.round !== round) continue;
+    const delta = explanation.after - explanation.before;
+    if (Math.abs(delta) < headline.threshold) continue;
+    const drivers = [...explanation.drivers].filter(driver => Math.sign(driver.value) === Math.sign(delta) && Math.abs(driver.value) >= 0.05)
+      .sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 2);
+    lines.push({
+      tone: delta > 0 ? 'positive' : 'negative',
+      text: `${headline.label} ${signed(delta)}`,
+      detail: drivers.length ? `Vor allem: ${drivers.map(driver => `${driver.label} (${signed(driver.value)})`).join(', ')}.` : undefined,
+    });
+  }
+  const partner = world.meta.partner;
+  const satisfaction = partner ? world.history[`satisfaction.${partner}`] : undefined;
+  if (partner && satisfaction && satisfaction.length >= 2) {
+    const delta = satisfaction.at(-1)! - satisfaction.at(-2)!;
+    if (Math.abs(delta) >= 1) {
+      lines.push({ tone: delta > 0 ? 'positive' : 'negative', text: `Zufriedenheit ${world.actors[partner]?.displayName ?? partner} ${signed(delta, 0)}`, detail: `Jetzt ${Math.round(satisfaction.at(-1)!)} von 100.` });
+    }
+  }
+  return lines;
+}
+
+function eventLines(world: World, round: number): ReportLine[] {
+  return world.log.flatMap((entry): ReportLine[] => {
+    if (entry.round !== round) return [];
+    if (entry.kind === 'shock') return [{ tone: 'warning', text: entry.title, detail: entry.description }];
+    if (entry.kind !== 'decision') return [];
+    // Bills and rulings are reported with the laws.
+    if (/^(Beschlossen|Gescheitert|Bundesverfassungsgericht|Karlsruhe prüft)/.test(entry.title)) return [];
+    const tone: Tone = entry.tone === 'positive' ? 'positive' : entry.tone === 'neutral' ? 'neutral' : 'negative';
+    return [{ tone, text: entry.title, detail: entry.description }];
+  });
+}
+
+/** A condition's value one month earlier, where the world still knows it. */
+function previousValue(world: World, condition: GoalCondition): number | null {
+  const measure = condition.measure;
+  if (measure.kind === 'variable') {
+    const history = world.history[measure.variable];
+    return history && history.length >= 2 ? history.at(-2)! : null;
+  }
+  if (measure.kind === 'parameter') {
+    const institution = world.institutions[measure.institution];
+    const change = institution?.history.filter(entry => entry.parameter === measure.parameter && entry.round === world.meta.round).at(0);
+    return change ? change.from : institution?.parameters[measure.parameter] ?? null;
+  }
+  return null;
+}
+
+/** "noch 2,18 €/h entfernt" for an unmet condition. */
+function distance(world: World, condition: GoalCondition, value: number | null): string {
+  if (value === null) return '';
+  const option = goalVocabulary(world).find(candidate => candidate.ref === measureRef(condition.measure));
+  if (!option || option.unit === 'ja/nein') return '';
+  const gap = Math.abs(condition.target - value);
+  return ` – noch ${formatMeasureValue(option, gap)} entfernt`;
+}
+
+export function goalLines(state: GameState, compare = true): ReportLine[] {
+  const world = state.world;
+  if (!world) return [];
+  return (world.goals ?? []).map((goal: Goal) => {
+    const evaluation = evaluateGoal(state, goal);
+    const before = compare ? goal.conditions.map(condition => {
+      const value = previousValue(world, condition);
+      return value === null ? null : condition.op === '>=' ? value >= condition.target - 1e-9 : value <= condition.target + 1e-9;
+    }) : [];
+    const wasMet = before.length && before.every(entry => entry !== null) ? before.every(Boolean) : null;
+    const open = goal.conditions.map((condition, index) => ({ condition, value: evaluation.conditions[index].value, met: evaluation.conditions[index].met })).filter(entry => !entry.met);
+    const detail = evaluation.met ? goal.summary
+      : open.map(entry => `${describeCondition(world, entry.condition)}${distance(world, entry.condition, Number.isFinite(entry.value) ? entry.value : null)}`).join('; ');
+    const text = evaluation.met
+      ? (wasMet === false ? `Ziel jetzt erfüllt: ${goal.text}` : `Ziel auf Kurs: ${goal.text}`)
+      : (wasMet === true ? `Ziel nicht mehr erfüllt: ${goal.text}` : `Ziel offen: ${goal.text}`);
+    return { tone: evaluation.met ? 'positive' : wasMet === true ? 'negative' : 'neutral', text, detail };
+  });
+}
+
+function inForceLines(world: World, round: number): ReportLine[] {
+  const lines: ReportLine[] = [];
+  for (const institution of Object.values(world.institutions)) {
+    for (const [parameter, ramp] of Object.entries(institution.ramps)) {
+      if (Math.abs(ramp.to - ramp.from) < 1e-9) continue;
+      const complete = institution.implementationLag <= 0 ? ramp.startRound === round : round - ramp.startRound === institution.implementationLag;
+      if (!complete) continue;
+      const definition = institution.parameterDefinitions[parameter];
+      lines.push({ tone: 'neutral', text: `Wirkt jetzt voll: ${institution.label}`, detail: `${definition?.label ?? parameter}: ${ramp.to.toLocaleString('de-DE', { maximumFractionDigits: 2 })} ${definition?.unit ?? ''}`.trim() });
+    }
+  }
+  return lines;
+}
+
+/** What the month just past did (the world's last step), or null before the first one. */
+export function monthReport(state: GameState): MonthReport | null {
+  const world = state.world;
+  if (!world || world.meta.round <= world.meta.startRound) return null;
+  const round = world.meta.round;
+  return {
+    round,
+    month: monthLabel(world, round - 1),
+    laws: lawLines(world, round),
+    numbers: numberLines(world, round),
+    events: eventLines(world, round),
+    goals: goalLines(state),
+    inForce: inForceLines(world, round),
+  };
+}
+
+// ------------------------------------------------------------------
+// The month ahead
+// ------------------------------------------------------------------
+
+export interface Briefing {
+  /** "Die ersten 100 Tage" */
+  title: string;
+  /** "April 2025" */
+  month: string;
+  /** "Monat 4 von 56 · noch 53 Monate bis zur Wahl" */
+  clock: string;
+  /** What is on the government's desk, most urgent first. */
+  agenda: ReportLine[];
+  /** What deserves watching. */
+  watch: ReportLine[];
+}
+
+export function phaseTitle(state: GameState): string {
+  const round = state.round.number;
+  if (state.campaign.result) return 'Die Bilanz';
+  if (round >= CAMPAIGN_END_ROUND - 6) return 'Wahlkampf';
+  if (round <= 4) return 'Die ersten 100 Tage';
+  if (round < 24) return 'Regieren und Vertrauen gewinnen';
+  return 'Die Reformbilanz wächst';
+}
+
+function billLine(world: World, proposal: Proposal): ReportLine {
+  const player = world.meta.player;
+  const own = proposal.author === player || proposal.agreedBy.includes(player);
+  const procedure = world.procedures?.[proposal.procedure];
+  const stage = procedure?.stages[proposal.stage];
+  const months = remainingMonths(world, proposal);
+  const failing = previewProcedure(world, proposal).find(record => !record.passed);
+  const verdict = failing ? `nach heutigem Stand scheitert er ${atStage(procedure?.stages[failing.stage])}` : 'nach heutigem Stand geht er durch';
+  const author = own ? '' : ` (${world.actors[proposal.author]?.displayName ?? proposal.author})`;
+  return {
+    tone: own ? (failing ? 'warning' : 'positive') : 'neutral',
+    text: `${proposal.title}${author}: ${stage ? atStage(stage) : 'im Verfahren'}`,
+    detail: `${months ? `Beschluss frühestens im ${monthLabel(world, world.meta.round + months)}; ` : ''}${verdict}${failing?.note ? ` – ${asSentence(failing.note)}` : '.'}`,
+  };
+}
+
+export function briefing(state: GameState): Briefing | null {
+  const world = state.world;
+  if (!world) return null;
+  const round = state.round.number;
+  const agenda: ReportLine[] = [];
+  const watch: ReportLine[] = [];
+  const pending = state.campaign.pendingDilemma;
+  if (pending) {
+    const dilemma = dilemmaFor(pending, world);
+    agenda.push({ tone: 'warning', text: `Entscheidung: ${dilemma?.title ?? 'Politische Lage'}`, detail: 'Wählen Sie zuerst einen Kurs; erst dann geht der Monat weiter.' });
+  }
+  if (world.fiscal && (world.variables['budget.provisional'] ?? 0) >= 0.5) {
+    agenda.push({ tone: 'warning', text: `Kein Haushalt für ${calendarYear(world, round)}`, detail: 'Vorläufige Haushaltsführung: Neue Ausgaben ruhen, bis ein Haushaltsgesetz beschlossen ist.' });
+  }
+  const month = calendarMonth(round);
+  if (world.fiscal && month < BUDGET_SEASON_START && month >= BUDGET_SEASON_START - 2) {
+    agenda.push({ tone: 'neutral', text: `Im Juni: Haushaltsaufstellung für ${calendarYear(world, round) + 1}`, detail: 'Das Finanzministerium legt dann den Entwurf vor; die Lücke unter der Schuldenbremse entscheidet über den Spielraum.' });
+  }
+  const bills = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && !world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'court'));
+  const player = world.meta.player;
+  for (const proposal of bills.filter(entry => entry.author === player || entry.agreedBy.includes(player))) agenda.push(billLine(world, proposal));
+  for (const proposal of bills.filter(entry => entry.author !== player && !entry.agreedBy.includes(player))) agenda.push(billLine(world, proposal));
+  const courts = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'court'));
+  for (const proposal of courts) agenda.push({ tone: 'warning', text: proposal.title, detail: `Entscheidung frühestens im ${monthLabel(world, round + remainingMonths(world, proposal))}.` });
+
+  const months = monthsToElection(world, round);
+  if (months !== null && months <= 12 && !state.campaign.result) {
+    watch.push({ tone: 'warning', text: months === 0 ? 'Die Wahl ist in diesem Monat' : `Noch ${months} Monate bis zur Wahl`, detail: 'Parteien halten ihre roten Linien fester, Wählerinnen achten stärker auf ihr Portemonnaie.' });
+  }
+  const issues = Object.values(world.issues).map(issue => ({ issue, pressure: issuePressure(world, issue.id), problem: world.variables[`problem.${issue.id}`] ?? 0 }))
+    .sort((a, b) => b.pressure - a.pressure);
+  const top = issues[0];
+  if (top) {
+    const history = world.history[`problem.${top.issue.id}`];
+    const trend = history && history.length >= 2 ? history.at(-1)! - history.at(-2)! : 0;
+    watch.push({ tone: top.problem > 0.6 ? 'warning' : 'neutral', text: `Drängendstes Thema: ${top.issue.label}`, detail: `${top.issue.problemLabel} – Problemdruck ${Math.round(top.problem * 100)}${Math.abs(trend) >= 0.002 ? `, ${trend > 0 ? 'steigend' : 'sinkend'}` : ''}.` });
+  }
+  const partner = world.meta.partner;
+  if (partner && world.variables['coalition.stability'] !== undefined) {
+    const stability = world.variables['coalition.stability'];
+    const exit = world.actors[partner]?.traits.exitThreshold ?? 20;
+    const satisfaction = world.variables[`satisfaction.${partner}`] ?? 50;
+    if (stability < exit + 15 || satisfaction < 40) {
+      watch.push({ tone: 'warning', text: `${world.actors[partner]?.displayName ?? partner} unzufrieden`, detail: `Zufriedenheit ${Math.round(satisfaction)}, Stabilität ${Math.round(stability)}; unter ${exit} verlässt sie die Koalition.` });
+    }
+  }
+  const members = world.variables[`members.${player}`];
+  const leadership = world.actors[player]?.traits.leadershipThreshold ?? 20;
+  if (members !== undefined && members < leadership + 15) {
+    watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Mitgliederzustimmung ${Math.round(members)}; bei ${leadership} verliert die Führung ihr Amt.` });
+  }
+  if (world.procedures) {
+    const available = capacity(world);
+    watch.push({ tone: available.free < 30 ? 'warning' : 'neutral', text: `Gestaltungskraft: ${Math.round(available.free)} von ${Math.round(available.total.value)} frei`, detail: available.pending.length ? `${pendingPhrase(available.pending.length)} den Rest.` : 'Kein eigener Entwurf im Verfahren.' });
+  }
+  return {
+    title: phaseTitle(state),
+    month: monthLabel(world, round),
+    clock: `Monat ${round} von ${CAMPAIGN_END_ROUND}${months !== null ? ` · noch ${months} Monate bis zur Wahl` : ''}`,
+    agenda,
+    watch,
+  };
+}
+
+// ------------------------------------------------------------------
+// What the advisers would do
+// ------------------------------------------------------------------
+
+export interface Recommendation {
+  kind: 'card' | 'draft';
+  id: string;
+  title: string;
+  /** Why the advisers suggest it, plainly. */
+  reasons: string[];
+  /** What stands in the way today. */
+  risk?: string;
+  /** Adviser forecast for six months (cards only; drafts are previewed in the workshop). */
+  forecast: string[];
+  card?: ActionCard;
+  draft?: BillDraft;
+  deck?: ActionDeckId;
+}
+
+interface Candidate extends Recommendation { score: number; acts?: ActorAct[] }
+
+/** How a set of changes moves a goal's condition: +1 towards it, −1 away, 0 not at all. */
+function goalAlignment(world: World, condition: GoalCondition, changes: WorldChange[]): number {
+  const measure = condition.measure;
+  const wants = condition.op === '>=' ? 1 : -1;
+  if (measure.kind === 'parameter') {
+    const impact = changeImpact(world, changes);
+    const change = impact.parameters.find(entry => entry.institution === measure.institution && entry.parameter === measure.parameter);
+    return change ? Math.sign((change.to - change.from) * wants) : 0;
+  }
+  if (measure.kind === 'variable' && measure.variable.startsWith('policy.')) {
+    const delta = changeImpact(world, changes).course[measure.variable.slice('policy.'.length)] ?? 0;
+    return Math.abs(delta) < 1e-6 ? 0 : Math.sign(delta * wants);
+  }
+  return 0;
+}
+
+const FORECAST_WEIGHTS = (world: World): Record<string, number> => ({
+  'gov.approval': 0.3,
+  [`poll.${world.meta.player}`]: 1,
+  [`members.${world.meta.player}`]: 0.2,
+  'coalition.stability': 0.15,
+});
+
+/**
+ * The advisers' suggestions for this month: actions that serve the player's
+ * own unmet goals, can pass today and help in the forecast. A goal on a rule
+ * the workshop can set yields a draft to that target. Ranked, not decided:
+ * the player may ignore them.
+ */
+export function recommendations(state: GameState, limit = 3): Recommendation[] {
+  const world = state.world;
+  if (!world || state.campaign.result) return [];
+  const goals = (world.goals ?? []).filter(goal => !evaluateGoal(state, goal).met);
+  const conditions = goals.flatMap(goal => goal.conditions.filter(condition => {
+    const value = measureValue(state, condition.measure);
+    return value === null || (condition.op === '>=' ? value < condition.target - 1e-9 : value > condition.target + 1e-9);
+  }).map(condition => ({ goal, condition })));
+  const candidates: Candidate[] = [];
+
+  if (!state.actionPlayed && !state.campaign.pendingDilemma) {
+    for (const [deck, cards] of Object.entries(ACTION_DECKS) as [ActionDeckId, ActionCard[]][]) {
+      for (const card of cards) {
+        if (card.execution.kind !== 'immediate' || getCardBlockReason(state, card)) continue;
+        const acts = card.execution.outcome.acts;
+        const changes = acts.flatMap(act => act.kind === 'propose' ? act.changes : []);
+        const reasons: string[] = [];
+        let score = 0;
+        for (const { goal, condition } of conditions) {
+          const alignment = changes.length ? goalAlignment(world, condition, changes) : 0;
+          if (alignment > 0) { score += 3; reasons.push(`bringt Sie Ihrem Ziel näher: ${goal.text}`); }
+          if (alignment < 0) { score -= 3; reasons.push(`entfernt Sie von Ihrem Ziel: ${goal.text}`); }
+        }
+        let risk: string | undefined;
+        for (const preview of previewActs(world, world.meta.player, acts)) {
+          if (preview.passes) { score += 1; reasons.push(`${preview.procedure}: heute mehrheitsfähig`); } else { score -= 1; risk = formatPreview(preview, true); }
+        }
+        candidates.push({ kind: 'card', id: card.id, title: card.name, reasons: [...new Set(reasons)], risk, forecast: [], card, deck, score, acts });
+      }
+    }
+  }
+
+  // A goal on a rule the workshop can set: a draft to the target.
+  const draftable = new Set(draftableInstitutions(world).map(institution => institution.id));
+  for (const { goal, condition } of conditions) {
+    const measure = condition.measure;
+    if (measure.kind !== 'parameter' || !draftable.has(measure.institution)) continue;
+    const draft: BillDraft = { changes: [{ institution: measure.institution, parameter: measure.parameter, value: condition.target }] };
+    if (!draftChanges(world, draft).length) continue;
+    const blocked = billBlockReason(state, draft);
+    if (blocked && !/Gestaltungskraft/.test(blocked)) continue;
+    const preview = previewActs(world, world.meta.player, [{ kind: 'propose', changes: draftChanges(world, draft), title: 'Entwurf' }])[0];
+    const definition = world.institutions[measure.institution].parameterDefinitions[measure.parameter];
+    const reasons = [`direkter Weg zu Ihrem Ziel: ${goal.text}`, 'kostet keinen Monat, bindet aber Gestaltungskraft'];
+    if (preview?.passes) reasons.push(`${preview.procedure}: heute mehrheitsfähig`);
+    candidates.push({
+      kind: 'draft', id: `draft:${measure.institution}.${measure.parameter}`,
+      title: `Gesetzentwurf: ${world.institutions[measure.institution].label} auf ${condition.target.toLocaleString('de-DE')} ${definition.unit}`,
+      reasons, risk: blocked ?? (preview && !preview.passes ? formatPreview(preview, true) : undefined), forecast: [], draft,
+      score: 2.5 + (preview?.passes ? 1 : -0.5) - (blocked ? 2 : 0),
+    });
+  }
+
+  // Forecasts only for the most promising cards (each forecast steps the world six months).
+  const cards = candidates.filter(candidate => candidate.kind === 'card').sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, 4);
+  if (cards.length) {
+    const weights = FORECAST_WEIGHTS(world);
+    for (const { condition } of conditions) {
+      if (condition.measure.kind === 'variable' && weights[condition.measure.variable] !== undefined) weights[condition.measure.variable] *= 2.5;
+    }
+    const forecasts = forecastAlternatives(world, world.meta.player, cards.map(candidate => candidate.acts ?? []));
+    cards.forEach((candidate, index) => {
+      const items: ForecastItem[] = forecasts[index];
+      candidate.forecast = formatForecast(items);
+      const value = items.reduce((sum, item) => sum + (weights[item.metric] ?? 0) * item.delta, 0);
+      candidate.score += value;
+      if (value > 0.3) candidate.reasons.push('hilft laut Prognose');
+      if (value < -0.3) candidate.reasons.push('schadet laut Prognose');
+    });
+  }
+  const ranked = [...cards, ...candidates.filter(candidate => candidate.kind === 'draft')]
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  return ranked.slice(0, limit).map(({ score: _score, acts: _acts, ...recommendation }) => {
+    void _score; void _acts;
+    return recommendation;
+  });
+}

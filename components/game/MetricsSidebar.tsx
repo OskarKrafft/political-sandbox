@@ -17,20 +17,6 @@ export const MetricsSidebar = ({ gameState, className, onNavigateToPolls }: Metr
 
   return (
     <aside className={cn("flex flex-col gap-6", className)}>
-      {/* Current Date/Round */}
-      <div className="glass-card rounded-xl p-5">
-        <div className="text-center">
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('period')}</span>
-          <h2 className="font-display text-2xl mt-1">{gameState.formattedDate}</h2>
-          <div className="flex items-center justify-center gap-2 mt-2">
-            <span className="text-sm text-muted-foreground">{t('round')}</span>
-            <span className="font-semibold text-primary">{gameState.currentRound}</span>
-            <span className="text-sm text-muted-foreground">{t('of')} {gameState.maxRounds}</span>
-          </div>
-          <Progress value={(gameState.currentRound / gameState.maxRounds) * 100} className="mt-3 h-1.5" />
-        </div>
-      </div>
-
       {/* Status Section */}
       <div className="glass-card rounded-xl p-5">
         <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t('status')}</h3>

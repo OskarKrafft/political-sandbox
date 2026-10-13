@@ -33,6 +33,7 @@ export interface GameStore {
   setHand: (hand: ActionCard[]) => void;
   drawCard: (deck: ActionDeckId, cardId?: string) => void;
   resolveDilemma: (instanceId: string, choiceId: string) => void;
+  /** Plays a card from the action menu; the month continues until the player ends it. */
   playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
   /** Introduces a bill drafted in the workshop; it binds capacity, it does not end the month. */
   introduceBill: (draft: BillDraft) => void;
@@ -149,13 +150,11 @@ export const useGameStore = create<GameStore>()(
         state: gameLoop.resolveDilemma(store.state, instanceId, choiceId),
       })),
 
+      // The card is the month's main action; the player ends the month when ready (bills may follow).
       playAction: (action, moduleOutcome) => set((store) => {
         const resolvedState = gameLoop.resolveAction(store.state, action, moduleOutcome);
         if (resolvedState === store.state) return {};
-
-        return {
-          state: gameLoop.advanceRound(resolvedState),
-        };
+        return { state: resolvedState };
       }),
 
       introduceBill: (draft) => set((store) => {

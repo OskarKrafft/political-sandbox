@@ -9,7 +9,7 @@ import { FORECAST_ROUNDS } from '@/lib/game-engine/world/forecast';
 export function ForecastChips({ items, className }: { items: string[]; className?: string }) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Beraterprognose · {FORECAST_ROUNDS} Monate</p>
+      <p className="text-[11px] text-muted-foreground">Beraterprognose für {FORECAST_ROUNDS} Monate (Schätzung)</p>
       {items.length === 0
         ? <p className="text-xs text-muted-foreground">Kaum messbare Wirkung erwartet.</p>
         : <div className="flex flex-wrap gap-1.5">{items.map(item => (

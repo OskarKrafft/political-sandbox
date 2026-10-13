@@ -39,7 +39,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
       {/* Content */}
       <div className="relative z-10 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="container px-6 py-6">
+        <header className="container px-4 sm:px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-german-dark flex items-center justify-center">
@@ -47,14 +47,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
               </div>
               <span className="font-display text-lg text-foreground hidden sm:block">Politik Sandbox</span>
             </div>
-            <nav className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={resetGame}>
-                <RotateCcw className="w-4 h-4 mr-2" />
-                {tDash('reset')}
+            <nav className="flex items-center gap-1 sm:gap-2">
+              {/* Icons only on phones, so that every control stays reachable. */}
+              <Button variant="ghost" size="sm" onClick={resetGame} aria-label={tDash('reset')}>
+                <RotateCcw className="w-4 h-4 sm:mr-2" aria-hidden="true" />
+                <span className="hidden sm:inline">{tDash('reset')}</span>
               </Button>
-              <Button variant="ghost" size="sm" onClick={onShowDocs}>
-                <Info className="w-4 h-4 mr-2" />
-                About & Docs
+              <Button variant="ghost" size="sm" onClick={onShowDocs} aria-label="About & Docs">
+                <Info className="w-4 h-4 sm:mr-2" aria-hidden="true" />
+                <span className="hidden sm:inline">About &amp; Docs</span>
               </Button>
               {process.env.NODE_ENV === 'development' && (
                 <Button variant="ghost" size="sm" onClick={() => useGameStore.getState().devSkipToDashboard()}>
@@ -67,8 +68,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
         </header>
 
         {/* Main content */}
-        <main className="flex-1 container px-6 flex items-center">
-          <div className="grid lg:grid-cols-2 gap-12 items-center w-full">
+        <main className="flex-1 container px-4 sm:px-6 flex items-center">
+          <div className="grid lg:grid-cols-2 gap-12 items-center w-full min-w-0 [&>*]:min-w-0">
             {/* Left side - Title and CTA */}
             <div className="space-y-8 animate-slide-in-up">
               {/* Tagline */}
@@ -79,7 +80,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
 
               {/* Title */}
               <div className="space-y-4">
-                <h1 className="font-display text-6xl lg:text-8xl tracking-tight leading-none">
+                <h1 className="font-display text-5xl sm:text-6xl lg:text-8xl tracking-tight leading-none break-words">
                   <span className="text-foreground">{t('titleLine1')}</span>
                   <br />
                   <span className="text-german-gold">{t('titleLine2')}</span>
@@ -92,7 +93,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
               </div>
 
               {/* CTAs */}
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <Button
                   variant="power"
                   size="xl"
@@ -110,7 +111,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onShowDoc
               </div>
 
               {/* Stats */}
-              <div className="flex items-center gap-8 pt-8 border-t border-border">
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-8 border-t border-border">
                 <div>
                   <p className="font-display text-3xl text-foreground">{CAMPAIGN_END_ROUND}</p>
                   <p className="text-sm text-muted-foreground">Rounds</p>

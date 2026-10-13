@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from 'react';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { Proposal, StageRecord, World } from '@/lib/types/world';
 import { atStage, changeImpact, decidedRound, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
@@ -100,6 +101,7 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
 }
 
 function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) {
+  const level = useDetailLevel();
   const last = proposal.record.at(-1);
   const enacted = proposal.status === 'enacted';
   const ruling = isCourtCase(world, proposal);
@@ -114,10 +116,10 @@ function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) 
         <span className="text-xs text-muted-foreground">{status} · {monthLabel(decidedRound(proposal))}</span>
       </div>
       {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
-      <details className="mt-1">
+      {level !== 'simple' && <details className="mt-1">
         <summary className="cursor-pointer text-xs text-muted-foreground">Abstimmungen</summary>
         <Records world={world} proposal={proposal} records={proposal.record} />
-      </details>
+      </details>}
     </li>
   );
 }

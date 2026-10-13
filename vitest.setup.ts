@@ -20,3 +20,6 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(),
     useParams: () => ({ locale: 'en' }),
 }));
+
+// jsdom does not lay out pages; the game screen scrolls to its top on mount.
+if (typeof window !== 'undefined') window.scrollTo = (() => {}) as typeof window.scrollTo;

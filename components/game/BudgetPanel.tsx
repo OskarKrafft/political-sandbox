@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from 'react';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { World } from '@/lib/types/world';
 import {
   calendarYear, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
@@ -40,6 +41,7 @@ function Tile({ label, value, start, hint }: { label: string; value: string; sta
  * budget lines with what the enacted rules add to them.
  */
 export function BudgetPanel({ world }: { world: World }) {
+  const level = useDetailLevel();
   const v = world.variables;
   const history = world.history;
   const first = (id: string) => history[id]?.[0] ?? v[id];
@@ -118,11 +120,11 @@ export function BudgetPanel({ world }: { world: World }) {
             <div className="absolute inset-y-0 left-0 bg-primary/70" style={{ width: `${Math.min(100, allowed / Math.max(allowed, borrowing) * 100)}%` }} />
             {gap > 0.05 && <div className="absolute inset-y-0 bg-warning" style={{ left: `${allowed / borrowing * 100}%`, right: 0 }} />}
           </div>
-          <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs">
+          {level !== 'simple' && <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs">
             {DEBT_BRAKE_COMPONENTS.filter(component => Math.abs(v[`debtBrake.${component.id}`] ?? 0) >= 0.05).map(component => (
               <li key={component.id} className="flex justify-between gap-2"><span className="text-muted-foreground">{component.label}</span><span className="tabular-nums">{bn(v[`debtBrake.${component.id}`])}</span></li>
             ))}
-          </ul>
+          </ul>}
         </>}
         {projection && (
           <p className={cn('text-xs mt-2', projection.gap > 0.05 ? 'text-warning' : 'text-muted-foreground')}>
@@ -149,7 +151,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      <details>
+      {level !== 'simple' && <details>
         <summary className="cursor-pointer text-sm font-semibold">Haushaltsposten des Bundes (Mrd. € pro Jahr)</summary>
         <div className="grid lg:grid-cols-2 gap-6 mt-3">
           {[{ title: 'Ausgaben', list: spending, total: v['budget.spending'] }, { title: 'Einnahmen', list: revenue, total: v['budget.revenue'] }].map(group => (
@@ -170,7 +172,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
         {Math.abs(programmes.laenderRevenue) >= 0.05 && <p className="text-xs text-muted-foreground mt-3">Länder und Gemeinden: {signed(programmes.laenderRevenue)} Mrd. € pro Jahr durch beschlossene Steuerregeln.</p>}
         <p className="text-xs text-muted-foreground mt-3">Vereinfachte Gliederung von Kernhaushalt und Sondervermögen des Bundes. Wie stark Ausgaben die Konjunktur anschieben und wie Anleger auf Schulden reagieren, sind umstrittene Annahmen – im Lagebild einstellbar.</p>
-      </details>
+      </details>}
     </section>
   );
 }

@@ -7,6 +7,7 @@ import {
   billActs, billBlockReason, draftableInstitutions, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
 import { formatFactors } from '@/lib/game-engine/world/situation';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { asSentence, formatPreview } from '@/lib/game-engine/world/legislation';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
@@ -40,16 +41,19 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * adviser forecast. Nothing here decides an outcome; the bill goes through the
  * same procedure as any card.
  */
-export function BillWorkshop({ state, open, onOpenChange, onIntroduce }: {
+export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDraft }: {
   state: GameState;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onIntroduce: (draft: BillDraft) => void;
+  /** A draft to start from (e.g. an adviser's suggestion towards a goal). */
+  initialDraft?: BillDraft;
 }) {
   const world = state.world;
+  const level = useDetailLevel();
   const institutions = useMemo(() => (world ? draftableInstitutions(world) : []), [world]);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [changes, setChanges] = useState<BillChange[]>([]);
+  const [selected, setSelected] = useState<string[]>(() => [...new Set((initialDraft?.changes ?? []).map(change => change.institution))]);
+  const [changes, setChanges] = useState<BillChange[]>(() => initialDraft?.changes ?? []);
   const [title, setTitle] = useState('');
   const [choice, setChoice] = useState('');
 
@@ -106,7 +110,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce }: {
                   <div className="absolute inset-y-0 left-0 bg-foreground/30" style={{ width: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%` }} />
                   {preview.cost > 0 && <div className={cn('absolute inset-y-0', preview.cost > preview.capacity.free ? 'bg-warning' : 'bg-primary')} style={{ left: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%`, width: `${Math.min(100, preview.cost / Math.max(1, preview.capacity.total.value) * 100)}%` }} />}
                 </div>
-                <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} Sie hängt von Ihren Ministerien und der Stabilität der Koalition ab: {Math.round(preview.capacity.total.base)} × {formatFactors(preview.capacity.total.factors)}.</p>
+                <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} Sie hängt von Ihren Ministerien und der Stabilität der Koalition ab{level === 'simple' ? '.' : `: ${Math.round(preview.capacity.total.base)} × ${formatFactors(preview.capacity.total.factors)}.`}</p>
               </div>
             )}
             <div className="flex flex-wrap items-end gap-2">

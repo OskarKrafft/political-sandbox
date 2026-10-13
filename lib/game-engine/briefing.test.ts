@@ -1,0 +1,89 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '../types/game-state';
+import { ACTION_DECKS } from '../game-data/action-cards';
+import { GameLoop } from './GameLoop';
+import { briefing, goalLines, monthReport, phaseTitle, recommendations } from './briefing';
+import { goalSuggestions, setGoals } from './goals';
+import { governmentState } from './test-helpers';
+
+const loop = new GameLoop();
+const minimumWageGoal = { text: 'Mindestlohn 15 €', summary: 'Mindestlohn mindestens 15 €', conditions: [{ measure: { kind: 'parameter' as const, institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=' as const, target: 15 }] };
+const withGoals = (state: GameState): GameState => ({ ...state, world: setGoals(state.world!, [...goalSuggestions(state.world!).slice(0, 2), minimumWageGoal], state.round.number) });
+const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
+const card = ACTION_DECKS.government.find(entry => entry.id === 'gov-minimum-wage')!;
+
+describe('the monthly loop: briefing, month report, advisers (vision pillar 10)', () => {
+  it('opens a month with what is on the desk and what deserves watching', () => {
+    const state = withGoals(governmentState(1, 42));
+    const brief = briefing(state)!;
+    expect(brief).toMatchObject({ title: 'Die ersten 100 Tage', month: 'Februar 2025', clock: 'Monat 1 von 56 · noch 55 Monate bis zur Wahl' });
+    expect(brief.agenda[0]).toMatchObject({ tone: 'warning', text: 'Kein Haushalt für 2025' });
+    expect(brief.watch.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Drängendstes Thema: /), expect.stringMatching(/^Gestaltungskraft: \d+ von \d+ frei$/)]));
+    // A pending decision comes first; the budget season is announced two months ahead.
+    const pending = { ...state, campaign: { ...state.campaign, pendingDilemma: { instanceId: 'x', dilemmaId: 'first-100-days', round: 1 } } };
+    expect(briefing(pending)!.agenda[0].text).toMatch(/^Entscheidung: /);
+    expect(briefing({ ...governmentState(3, 42) })!.agenda.map(line => line.text)).toContain('Im Juni: Haushaltsaufstellung für 2026');
+    expect(phaseTitle(governmentState(30, 42))).toBe('Die Reformbilanz wächst');
+    expect(briefing({ ...state, world: null })).toBeNull();
+  });
+
+  it('reports what a month did: a bill moving through its stages, events, goals with their distance (multi-round)', () => {
+    let state = withGoals(governmentState(1, 42));
+    expect(monthReport(state)).toBeNull();
+    state = loop.resolveAction({ ...state, hand: [card] }, card);
+    const reports = [];
+    for (let i = 0; i < 6; i++) {
+      state = month(state);
+      reports.push(monthReport(state)!);
+    }
+    expect(reports[0]).toMatchObject({ round: 2, month: 'Februar 2025' });
+    expect(reports[0].laws[0]).toMatchObject({ tone: 'positive', text: 'Gesetz zur Erhöhung des Mindestlohns: Koalitionsausschuss passiert', detail: 'Als Nächstes im Kabinett, Entscheidung frühestens im Juli 2025.' });
+    expect(reports[0].events.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Gewerkschaften: Kampagne für/)]));
+    const decided = reports.flatMap(report => report.laws).find(line => /^(Beschlossen|Gescheitert)/.test(line.text))!;
+    expect(decided.text).toMatch(/Gesetz zur Erhöhung des Mindestlohns$/);
+    // Goals carry how far they are from their target.
+    expect(reports[0].goals.find(line => line.text.endsWith('Mindestlohn 15 €'))).toMatchObject({ text: 'Ziel offen: Mindestlohn 15 €', detail: expect.stringMatching(/– noch 2,18 €\/h entfernt$/) });
+    // Every line is grounded in the world: numbers only when they moved, each with its drivers.
+    for (const line of reports.flatMap(report => report.numbers)) expect(line.text).toMatch(/[+−]\d/);
+    // Once enacted and implemented, the rule's full effect is reported.
+    let later = state;
+    for (let i = 0; i < 8 && !monthReport(later)!.inForce.length; i++) later = month(later);
+    if (decided.text.startsWith('Beschlossen')) expect(monthReport(later)!.inForce[0].text).toBe('Wirkt jetzt voll: Gesetzlicher Mindestlohn');
+  });
+
+  it('marks goals that were just met or lost', () => {
+    const state = withGoals(governmentState(4, 42));
+    const raised = { ...state, world: { ...state.world!, institutions: { ...state.world!.institutions, minimum_wage: {
+      ...state.world!.institutions.minimum_wage,
+      parameters: { ...state.world!.institutions.minimum_wage.parameters, hourlyEur: 15 },
+      history: [...state.world!.institutions.minimum_wage.history, { round: 4, parameter: 'hourlyEur', from: 12.82, to: 15, sourceLogId: 'test' }],
+    } } } } as GameState;
+    expect(goalLines(raised).find(line => line.text.includes('Mindestlohn'))).toMatchObject({ tone: 'positive', text: 'Ziel jetzt erfüllt: Mindestlohn 15 €' });
+  });
+
+  it('lets advisers rank actions by the player\'s goals, today\'s chances and the forecast, including a draft to a goal', () => {
+    const state = withGoals(governmentState(1, 42));
+    const advice = recommendations(state);
+    expect(advice).toHaveLength(3);
+    expect(advice[0]).toMatchObject({ kind: 'card', id: 'gov-minimum-wage', title: 'Mindestlohn-Paket einbringen' });
+    expect(advice[0].reasons).toEqual(expect.arrayContaining(['bringt Sie Ihrem Ziel näher: Mindestlohn 15 €', 'Einspruchsgesetz: heute mehrheitsfähig']));
+    expect(advice[0].forecast.length).toBeGreaterThan(0);
+    const draft = advice.find(entry => entry.kind === 'draft')!;
+    expect(draft).toMatchObject({ title: 'Gesetzentwurf: Gesetzlicher Mindestlohn auf 15 €/h', draft: { changes: [{ institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }] } });
+    expect(draft.reasons).toContain('kostet keinen Monat, bindet aber Gestaltungskraft');
+    // Deterministic, and silent once the month's card is played or a decision waits.
+    expect(recommendations(state).map(entry => entry.id)).toEqual(advice.map(entry => entry.id));
+    expect(recommendations({ ...state, actionPlayed: true }).every(entry => entry.kind === 'draft')).toBe(true);
+    expect(recommendations({ ...state, campaign: { ...state.campaign, result: { reason: 'election', voteShares: {}, goals: [] } as never } })).toEqual([]);
+  });
+
+  it('answers a setback with the moves that remain (vision 9.1)', () => {
+    let state = loop.introduceBill(withGoals(governmentState(4, 42)), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
+    state = month(state);
+    const laws = monthReport(state)!.laws;
+    expect(laws[0]).toMatchObject({ tone: 'negative', text: 'Gescheitert im Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer' });
+    expect(laws[1]).toMatchObject({ tone: 'neutral', text: 'Was jetzt?', detail: expect.stringMatching(/^Die Union hält hier eine rote Linie\. Möglich: in der Werkstatt einen kleineren Schritt prüfen/) });
+  });
+});
+

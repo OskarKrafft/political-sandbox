@@ -2,7 +2,7 @@ import type { ActionCard, ActionOutcome, GameEvent, GameState } from '../types/g
 import type { SPDFaction } from '../types/enums';
 import { CAMPAIGN_END_ROUND, concludeCampaign, nextDilemma } from './Campaign';
 import { dilemmaFor } from '../game-data/campaign-events';
-import { getCardBlockReason } from './action-availability';
+import { findCard, getCardBlockReason } from './action-availability';
 import { billActs, billBlockReason, previewBill, type BillDraft } from './bills';
 import { asSentence, formatPreview } from './world/legislation';
 import { applyActs, stepWorld } from './world/engine';
@@ -49,7 +49,8 @@ export class GameLoop {
    * messages, interactions). Consequences appear when the month is over.
    */
   resolveAction(state: GameState, action: ActionCard, moduleOutcome?: ActionOutcome): GameState {
-    const heldAction = state.hand.find(card => card.id === action.id);
+    // From the hand (older saves) or straight from the action menu.
+    const heldAction = state.hand.find(card => card.id === action.id) ?? findCard(action.id);
     if (state.actionPlayed || !heldAction || getCardBlockReason(state, heldAction) || !state.world) return state;
     const outcome = heldAction.execution.kind === 'immediate' ? heldAction.execution.outcome : moduleOutcome;
     if (!outcome) return state;

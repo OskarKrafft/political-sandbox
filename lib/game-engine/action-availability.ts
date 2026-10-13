@@ -57,3 +57,42 @@ export function reformStatus(state: GameState, card: ActionCard): ReformStatus {
   // Saves from before the legislative process enacted reforms when played.
   return state.discardedActionIds.includes(card.id) ? 'enacted' : 'open';
 }
+
+export interface MenuEntry {
+  card: ActionCard;
+  deck: ActionDeckId;
+  /** Why it cannot be played now, or null. */
+  blocked: string | null;
+  /** Blocked only because this month's card is already played (the menu says so once, not on every card). */
+  waiting: boolean;
+  /** For one-off reforms: where they stand. */
+  reform?: ReformStatus;
+}
+
+/**
+ * Every action the player has, by theme, with the reason it cannot be played
+ * now (owner, October 2026: an action menu instead of drawing cards). One card
+ * still uses the month; bills from the workshop do not.
+ */
+export function actionMenu(state: GameState): Record<ActionDeckId, MenuEntry[]> {
+  const menu = {} as Record<ActionDeckId, MenuEntry[]>;
+  for (const [deck, cards] of Object.entries(ACTION_DECKS) as [ActionDeckId, ActionCard[]][]) {
+    menu[deck] = cards.map(card => {
+      const reason = getCardBlockReason(state, card);
+      const waiting = !reason && state.actionPlayed;
+      const blocked = reason ?? (waiting ? 'Diesen Monat haben Sie schon eine Karte gespielt.' : null);
+      return { card, deck, blocked, waiting, ...(card.once ? { reform: reformStatus(state, card) } : {}) };
+    });
+  }
+  return menu;
+}
+
+/** A card of the decks by id (the menu plays cards without drawing them first). */
+export function findCard(id: string): ActionCard | null {
+  for (const cards of Object.values(ACTION_DECKS)) {
+    const card = cards.find(entry => entry.id === id);
+    if (card) return card;
+  }
+  return null;
+}
+

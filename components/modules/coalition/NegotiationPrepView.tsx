@@ -169,7 +169,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                     <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md">
                         <h3 className="font-display font-bold text-2xl mb-2 flex items-center gap-3">
                             <span className="w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center text-sm font-bold shadow-lg">1</span>
-                            General Strategy
+                            Gesamtstrategie
                         </h3>
                         <p className="text-sm text-muted-foreground mb-4">Ihre übergeordnete Vision für diese Koalition.</p>
                         <textarea
@@ -358,8 +358,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                 </div>
             </div>
 
-            <div className="fixed bottom-0 left-0 right-0 p-6 bg-background/80 backdrop-blur-xl border-t border-white/10 z-50">
-                <div className="max-w-7xl mx-auto flex justify-between items-center">
+            <div className="fixed bottom-0 left-0 right-0 px-4 py-3 sm:p-6 bg-background/80 backdrop-blur-xl border-t border-white/10 z-50">
+                <div className="max-w-7xl mx-auto flex justify-between items-center gap-3">
                     <Button variant="ghost" onClick={onBack} className="text-muted-foreground hover:text-foreground">
                         ← Zurück
                     </Button>

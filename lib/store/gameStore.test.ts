@@ -133,20 +133,23 @@ describe('GameStore', () => {
         expect(useGameStore.getState().state.gameStarted).toBe(false);
     });
 
-    it('should resolve a card and advance the round atomically', () => {
+    it('should resolve a card and keep the month open until the player ends it', () => {
         useGameStore.setState({ state: governmentState(2) });
         const action = ACTION_DECKS.government[0];
-        useGameStore.getState().setHand([action]);
 
+        // Played straight from the action menu, without drawing it first.
         useGameStore.getState().playAction(action);
-
-        const state = useGameStore.getState().state;
-        expect(state.round.number).toBe(3);
-        // The bill entered the process; after one month the coalition committee has decided.
-        expect(state.world!.proposals![0]).toMatchObject({ author: 'SPD', procedure: 'federal_law' });
-        expect(state.world!.proposals![0].record[0].kind).toBe('coalition');
-        expect(state.hand).toHaveLength(0);
+        let state = useGameStore.getState().state;
+        expect(state.round.number).toBe(2);
+        expect(state.actionPlayed).toBe(true);
         expect(state.events.find(event => event.sourceActionId === action.id)).toBeDefined();
+        expect(state.world!.proposals![0]).toMatchObject({ author: 'SPD', procedure: 'federal_law', record: [] });
+
+        useGameStore.getState().advanceRound();
+        state = useGameStore.getState().state;
+        expect(state.round.number).toBe(3);
+        // After one month the coalition committee has decided.
+        expect(state.world!.proposals![0].record[0].kind).toBe('coalition');
         expect(state.actionPlayed).toBe(false);
     });
 
@@ -192,12 +195,13 @@ describe('GameStore', () => {
         useGameStore.setState({ state: governmentState(2) });
         const action = ACTION_DECKS.party[0];
         const store = useGameStore.getState();
-        store.drawCard('party');
         store.playAction({ ...action, execution: ACTION_DECKS.media[0].execution });
         const after = useGameStore.getState().state;
-        expect(after.round.number).toBe(3);
+        expect(after.round.number).toBe(2);
+        // The card's own acts count, not the forged ones.
         expect(after.events.find(event => event.sourceActionId === action.id)?.title).toBe('Parteitag fordert sichtbares SPD-Profil');
-        store.playAction(action);
+        // One card per month: a second one is rejected and changes nothing.
+        store.playAction(ACTION_DECKS.media[0]);
         expect(useGameStore.getState().state).toBe(after);
     });
 });

@@ -5,10 +5,12 @@ import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { budgetSituation, concludeCampaign, roundDate } from '@/lib/game-engine/Campaign';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
-import { CampaignPanel } from './CampaignPanel';
+import { DilemmaPanel, ImplementationQueue } from './CampaignPanel';
+import { ActionMenu } from './ActionMenu';
 import { CampaignSummary } from '../pages/CampaignSummary';
 import { setGoals } from '@/lib/game-engine/goals';
 import type { GameState } from '@/lib/types/game-state';
+import { setModelValue } from '@/lib/game-engine/world/settings';
 import { enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
 
 const loop = new GameLoop();
@@ -20,7 +22,7 @@ describe('campaign decisions and review', () => {
     const state = governmentState(4);
     state.campaign.pendingDilemma = { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 };
     const choose = vi.fn();
-    renderWithI18n(<CampaignPanel state={state} onChoose={choose} onDrawReform={vi.fn()} />);
+    renderWithI18n(<DilemmaPanel state={state} onChoose={choose} />);
     const choice = screen.getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten' });
     expect(within(choice).getByText('Einbindung gegenüber Parteiflügel')).toBeInTheDocument();
     expect(within(choice).getByText(/Beraterprognose/)).toBeInTheDocument();
@@ -32,36 +34,42 @@ describe('campaign decisions and review', () => {
   it('presents a partner initiative as such', () => {
     const state = governmentState(6);
     state.campaign.pendingDilemma = { instanceId: 'initiative:cdu-migration:6', dilemmaId: 'initiative:cdu-migration', round: 6 };
-    renderWithI18n(<CampaignPanel state={state} onChoose={vi.fn()} onDrawReform={vi.fn()} />);
+    renderWithI18n(<DilemmaPanel state={state} onChoose={vi.fn()} />);
     expect(screen.getByText(/Initiative des Koalitionspartners/)).toBeInTheDocument();
     const block = screen.getByRole('button', { name: 'Wählen: Blockieren' });
     expect(within(block).getByText('Öffentlicher Konflikt gegenüber CDU/CSU')).toBeInTheDocument();
   });
 
-  it('draws an unlocked reform, explains a locked one and follows a reform from bill to implementation', () => {
+  it('offers unlocked reforms in the action menu, explains a locked one and follows a reform from bill to implementation', () => {
     const base = governmentState(4);
     const coalition = { ...base.coalition!, ministryAllocation: { ...base.coalition!.ministryAllocation, Wohnen: 'CDU' as const } };
     const reform = ACTION_DECKS.government.find(card => card.id === 'reform-education')!;
-    const introduced = month(loop.resolveAction({ ...base, coalition, hand: [reform] }, reform));
-    const draw = vi.fn();
-    const { unmount } = renderWithI18n(<CampaignPanel state={introduced} onChoose={vi.fn()} onDrawReform={draw} />);
-    fireEvent.click(screen.getByText(/Regierungsauftrag & Reformen/));
-    expect(screen.getByRole('heading', { name: 'Bildungschancen-Gesetz' }).parentElement).toHaveTextContent('Im Gesetzgebungsverfahren');
-    expect(screen.queryByRole('button', { name: 'Bildungschancen-Gesetz auf die Hand nehmen' })).toBeNull();
-    const finance = screen.getByRole('button', { name: 'Steuergerechtigkeitsreform auf die Hand nehmen' });
+    const introduced = month(loop.resolveAction({ ...base, coalition }, reform));
+    const play = vi.fn();
+    const { unmount } = renderWithI18n(<ActionMenu state={introduced} onPlay={play} />);
+    const education = screen.getByRole('listitem', { name: 'Aktion: Bildungschancen-Gesetz' });
+    expect(education).toHaveTextContent('Im Verfahren');
+    expect(within(education).queryByRole('button', { name: 'Bildungschancen-Gesetz spielen' })).toBeNull();
+    const finance = screen.getByRole('button', { name: 'Steuergerechtigkeitsreform spielen' });
     expect(finance).toBeEnabled();
     fireEvent.click(finance);
-    expect(draw).toHaveBeenCalledWith('reform-fair-tax');
-    expect(screen.getByRole('button', { name: 'Gemeinnütziger Wohnungsbau auf die Hand nehmen' })).toBeDisabled();
-    // Nothing is implemented until the bill has passed its procedure.
-    expect(screen.queryByRole('region', { name: 'In Umsetzung' })).toBeNull();
+    expect(play).toHaveBeenCalledWith(expect.objectContaining({ id: 'reform-fair-tax' }));
+    expect(screen.getByRole('button', { name: 'Gemeinnütziger Wohnungsbau spielen' })).toBeDisabled();
+    expect(screen.getByRole('listitem', { name: 'Aktion: Gemeinnütziger Wohnungsbau' })).toHaveTextContent(/Benötigt Wohnen in SPD-Hand/);
+    // The adviser forecast is computed on request.
+    fireEvent.click(screen.getByRole('button', { name: 'Prognose für Steuergerechtigkeitsreform' }));
+    expect(screen.getByRole('listitem', { name: 'Aktion: Steuergerechtigkeitsreform' })).toHaveTextContent(/Beraterprognose/);
     unmount();
+    // Nothing is implemented until the bill has passed its procedure.
+    const { container } = renderWithI18n(<ImplementationQueue world={introduced.world!} />);
+    expect(container).toBeEmptyDOMElement();
 
     let state = introduced;
     for (let step = 0; step < 4; step++) state = month(state);
     expect(state.world!.proposals![0]).toMatchObject({ title: 'Bildungschancen-Gesetz', status: 'enacted' });
-    renderWithI18n(<CampaignPanel state={state} onChoose={vi.fn()} onDrawReform={draw} />);
-    expect(screen.getByText(/Regierungsauftrag & Reformen/)).toHaveTextContent('1/5 beschlossen');
+    renderWithI18n(<ActionMenu state={state} onPlay={play} />);
+    expect(screen.getByRole('listitem', { name: 'Aktion: Bildungschancen-Gesetz' })).toHaveTextContent('Beschlossen');
+    renderWithI18n(<ImplementationQueue world={state.world!} />);
     expect(screen.getByRole('region', { name: 'In Umsetzung' })).toHaveTextContent('Startchancen- und Bildungsprogramm');
   });
 
@@ -70,7 +78,7 @@ describe('campaign decisions and review', () => {
     const pending = budgetSituation(state)!;
     state.campaign.pendingDilemma = pending;
     const choose = vi.fn();
-    renderWithI18n(<CampaignPanel state={state} onChoose={choose} onDrawReform={vi.fn()} />);
+    renderWithI18n(<DilemmaPanel state={state} onChoose={choose} />);
     expect(screen.getByText(/Haushaltsaufstellung/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Haushalte 2025 und 2026: Ihr Entwurf' })).toBeInTheDocument();
     const balanced = screen.getByRole('button', { name: 'Wählen: Ausgewogen konsolidieren' });
@@ -85,7 +93,7 @@ describe('campaign decisions and review', () => {
   it('previews the procedure a choice would start and how it would fare today', () => {
     const state = governmentState(6);
     state.campaign.pendingDilemma = { instanceId: 'initiative:cdu-migration:6', dilemmaId: 'initiative:cdu-migration', round: 6 };
-    renderWithI18n(<CampaignPanel state={state} onChoose={vi.fn()} onDrawReform={vi.fn()} />);
+    renderWithI18n(<DilemmaPanel state={state} onChoose={vi.fn()} />);
     const agree = screen.getAllByRole('button', { name: /^Wählen: / })[0];
     expect(within(agree).getByText(/^(Einspruchsgesetz|Zustimmungsgesetz): (heute mehrheitsfähig|scheitert nach heutigem Stand)/)).toBeInTheDocument();
   });
@@ -131,6 +139,15 @@ describe('campaign decisions and review', () => {
     expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).not.toHaveTextContent('Vermögensteuer');
     fireEvent.click(screen.getByText('Ihr Entscheidungsweg'));
     expect(screen.getByText('Beiträge großer Vermögen')).toBeInTheDocument();
+  });
+
+  it('says when the campaign ran on the player\'s own model values, and which', () => {
+    let state = governmentState(10);
+    state.world = setModelValue(setModelValue(state.world!, 'situation.crisisFirmness', 0.4), 'situation.electionFirmness', 0.5);
+    state = concludeCampaign({ ...state, round: roundDate(56) });
+    renderWithI18n(<CampaignSummary state={state} onRestart={vi.fn()} />);
+    expect(screen.getByRole('note')).toHaveTextContent('Gespielt mit eigenen Modellwerten (1 Änderung)');
+    expect(screen.getByRole('region', { name: 'Eigene Modellwerte' })).toHaveTextContent('Rote Linien: Faktor Krise 0,6 → 0,4');
   });
 
   it('lists rulings from Karlsruhe apart from laws and shows who won and lost', () => {

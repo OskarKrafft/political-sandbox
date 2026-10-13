@@ -1,17 +1,14 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { MetricsSidebar } from '@/components/game/MetricsSidebar';
-import { ActionDeck, deckConfig } from '@/components/game/ActionDeck';
-import { HandPanel } from '@/components/game/HandPanel';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
-import type { ActionDeckId } from '@/lib/game-data/action-cards';
 import { CAMPAIGN_END_ROUND, campaignPhase } from '@/lib/game-engine/Campaign';
-import { getAvailableCards, getCardBlockReason, HAND_LIMIT } from '@/lib/game-engine/action-availability';
-import { CampaignPanel } from '@/components/game/CampaignPanel';
+import { getCardBlockReason } from '@/lib/game-engine/action-availability';
+import { DilemmaPanel, GameRules, ImplementationQueue } from '@/components/game/CampaignPanel';
 import { CampaignSummary } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
 import { RotateCcw } from 'lucide-react';
@@ -27,49 +24,51 @@ import { PressReleaseModule } from '@/components/game/PressReleaseModule';
 import { ArrowRight } from 'lucide-react';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 import { pressReleaseActs } from '@/lib/modules/press-interpretation';
-import { forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
-import { asSentence, formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
-import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { LegislationPanel } from '@/components/game/LegislationPanel';
 import { BudgetPanel } from '@/components/game/BudgetPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
 import { WorldPanel } from '@/components/game/WorldPanel';
 import { BillWorkshop } from '@/components/game/BillWorkshop';
-import { workshopBlockReason } from '@/lib/game-engine/bills';
+import { capacity, workshopBlockReason, type BillDraft } from '@/lib/game-engine/bills';
+import { stagePhrase } from '@/lib/game-engine/world/legislation';
 import { FilePen } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MonthBriefing } from '@/components/game/MonthBriefing';
+import { AdviserPanel } from '@/components/game/AdviserPanel';
+import { ActionMenu } from '@/components/game/ActionMenu';
+import { MonthReportDialog } from '@/components/game/MonthReportDialog';
+import { ModelSettingsPanel } from '@/components/game/ModelSettingsPanel';
+import { DetailLevelSwitch, WelcomeDialog } from '@/components/game/DetailLevel';
+import { ToneIcon } from '@/components/game/ReportList';
+import { useUiPreferences } from '@/lib/store/uiPreferences';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
-  const tDecks = useTranslations('ActionDecks');
   const format = useFormatter();
-  const { state, resetGame, drawCard, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption } = useGameStore();
-  const handCards = state.hand || [];
+  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue } = useGameStore();
   const [showPolls, setShowPolls] = useState(false);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
+  const [workshopDraft, setWorkshopDraft] = useState<BillDraft | null>(null);
+  const [workshopKey, setWorkshopKey] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [dossier, setDossier] = useState('legislation');
+  // Once the month's card is played, the menu folds away (it would only list cards for next month).
+  const [menuShownRound, setMenuShownRound] = useState<number | null>(null);
+  const level = useUiPreferences(preferences => preferences.detailLevel);
+  const welcomed = useUiPreferences(preferences => preferences.welcomed);
+  const setWelcomed = useUiPreferences(preferences => preferences.setWelcomed);
+  const setDetailLevel = useUiPreferences(preferences => preferences.setDetailLevel);
 
-  // Adviser forecasts for the cards in hand: the world with and without each card.
   const world = state.world;
-  const handKey = handCards.map(card => card.id).join('|');
-  const cardEstimates = useMemo(() => {
-    if (!world) return {} as Record<string, string[]>;
-    const playable = handCards.flatMap(card => card.execution.kind === 'immediate' ? [{ id: card.id, acts: card.execution.outcome.acts }] : []);
-    const forecasts = forecastAlternatives(world, world.meta.player, playable.map(card => card.acts));
-    return Object.fromEntries(playable.map((card, index) => [card.id, formatForecast(forecasts[index])]));
-    // handKey stands in for the hand's identity; the cards themselves are static content.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [world, handKey]);
-  // Which procedure each card's proposals need and how they would fare today.
-  const cardProcedures = useMemo(() => {
-    if (!world) return {} as Record<string, { short: string; long: string; passes: boolean }[]>;
-    return Object.fromEntries(handCards.flatMap(card => card.execution.kind === 'immediate'
-      ? [[card.id, previewActs(world, world.meta.player, card.execution.outcome.acts).map(preview => {
-        const distribution = formatDistribution(preview.distribution);
-        return { short: formatPreview(preview, true), long: distribution ? `${asSentence(formatPreview(preview))} ${distribution}.` : formatPreview(preview), passes: preview.passes && !preview.risks.length };
-      })]]
-      : []));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [world, handKey]);
+  // The game screen opens at its top: the briefing comes first.
+  useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
+  // Ending the month opens its report: what the player's moves did (vision 9.1: feedback).
+  const endMonth = () => {
+    if (state.campaign.pendingDilemma) return;
+    advanceRound();
+    setReportOpen(true);
+  };
 
   // Convert game state to UI model
   const currentDate = new Date(state.round.year, state.round.month - 1); // JS months are 0-indexed
@@ -101,10 +100,6 @@ export const GameDashboard = () => {
     partnerTrust: null,
     hand: state.hand || [],
     recentEvents: (state.events || []).slice(-5).reverse(),
-  };
-
-  const handleDrawCard = (deckType: ActionDeckId) => {
-    drawCard(deckType);
   };
 
   const handlePlayCard = (action: ActionCardType) => {
@@ -149,33 +144,43 @@ export const GameDashboard = () => {
 
   if (state.campaign.result) return <CampaignSummary state={state} onRestart={resetGame} />;
 
+  const pendingDecision = !!state.campaign.pendingDilemma;
+  const playedEvent = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
+  const unavailable = world?.procedures ? workshopBlockReason(state) : 'In diesem älteren Spielstand nicht verfügbar.';
+  const free = world?.procedures ? capacity(world) : null;
+  const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : null;
+  const menuOpen = !state.actionPlayed || menuShownRound === state.round.number;
+  const openWorkshop = (draft?: BillDraft) => { setWorkshopDraft(draft ?? null); setWorkshopKey(key => key + 1); setWorkshopOpen(true); };
+  // An introduced bill is confirmed where the player acted, and its dossier comes forward.
+  const handleIntroduce = (draft: BillDraft) => { introduceBill(draft); setDossier('legislation'); };
+  const introduced = world ? (world.proposals ?? []).filter(proposal => proposal.author === world.meta.player && proposal.createdRound === world.meta.round) : [];
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Top bar with party accent */}
-      <header className="border-b border-border bg-card/80 backdrop-blur-lg sticky top-0 z-50">
+      {/* Top bar: the month, the detail level and ending the month */}
+      {/* Sticky from tablet width up; on a phone it would cover a third of the screen. */}
+      <header className="border-b border-border bg-card/80 backdrop-blur-lg md:sticky top-0 z-50 relative">
         <div className="absolute top-0 left-0 right-0 h-1 bg-party-spd" />
-        <div className="max-w-[1800px] mx-auto w-full px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-party-spd flex items-center justify-center shadow-md">
+        <div className="max-w-[1800px] mx-auto w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="hidden sm:flex w-10 h-10 rounded-xl bg-party-spd items-center justify-center shadow-md">
               <span className="font-display text-lg font-bold text-white">S</span>
             </div>
-            <div>
-              <h1 className="font-display text-lg font-semibold">{t('title')}</h1>
-              <p className="text-xs text-muted-foreground">{t('sub')}</p>
+            <div className="min-w-0">
+              <h1 className="font-display text-base sm:text-lg font-semibold">{t('title')}</h1>
+              <p className="text-xs text-muted-foreground">{gameState.formattedDate} · Monat {state.round.number} von {CAMPAIGN_END_ROUND}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-
-
-
-
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')} aria-label={t('reset')}>
-                <RotateCcw className="w-4 h-4" />
-              </Button>
-            </div>
+          <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
+            <DetailLevelSwitch />
+            <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')} aria-label={t('reset')}>
+              <RotateCcw className="w-4 h-4" />
+            </Button>
           </div>
+          <Button onClick={endMonth} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="order-2 sm:order-3 gap-2">
+            Monat beenden <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Button>
         </div>
       </header>
 
@@ -183,110 +188,121 @@ export const GameDashboard = () => {
       <NewsTicker headlines={state.events.length ? state.events.slice(-5).reverse().map(event => event.title) : ['Neue Regierung vereidigt · Ihr Koalitionsvertrag bestimmt die verfügbaren Reformen.']} />
 
       {/* Main content */}
-      <main className="flex-1 w-full px-6 py-6">
+      <main className="flex-1 w-full px-4 sm:px-6 py-6">
         <div className="max-w-[1800px] mx-auto flex gap-6">
-          {/* Left sidebar - Metrics */}
           <MetricsSidebar
             gameState={gameState}
             className="w-64 xl:w-72 shrink-0 hidden lg:flex"
             onNavigateToPolls={() => setShowPolls(true)}
           />
 
-          {/* Center - Main game area */}
-          <div className="flex-1 min-w-0 space-y-6">
-            {/* Story / Narrative section */}
-            <section className="glass-card rounded-xl p-6 border-l-4 border-l-party-spd">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="font-display text-2xl font-semibold">
-                  {/* Dynamic Phase Title - could be from state or i18n */}
-                  {gameState.phase === 'campaign' ? 'Wahlkampf um die nächste Legislatur' : state.round.number <= 4 ? 'Die ersten 100 Tage' : state.round.number < 24 ? 'Regieren und Vertrauen gewinnen' : 'Ihre Reformbilanz wächst'}
-                </h2>
-                <Button
-                  onClick={advanceRound}
-                  disabled={!!state.campaign.pendingDilemma}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 hover:bg-primary hover:text-primary-foreground transition-all"
-                >
-                  {t('next_round')} <ArrowRight className="w-4 h-4" />
+          <div className="flex-1 min-w-0 space-y-8">
+            {/* 1. Orientation: the month's briefing */}
+            <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} />
+
+            {/* 2. The player's move */}
+            <section aria-labelledby="move-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 id="move-title" className="font-display text-2xl font-semibold">Ihr Zug im {gameState.formattedDate}</h2>
+                  <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+                    {pendingDecision ? 'Eine politische Entscheidung wartet. Wählen Sie einen Kurs; danach können Sie Ihren Monatszug machen.'
+                      : state.actionPlayed ? 'Ihre Karte für diesen Monat ist gespielt. Sie können noch Gesetzentwürfe einbringen und dann den Monat beenden.'
+                      : 'Eine Karte pro Monat. Gesetzentwürfe aus der Werkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind.'}
+                  </p>
+                </div>
+                {world?.procedures && (
+                  <div className="flex flex-col items-end gap-1.5">
+                    <Button variant="outline" onClick={() => openWorkshop()} disabled={!!unavailable} className="gap-2"><FilePen className="w-4 h-4" aria-hidden="true" />Gesetzentwurf schreiben</Button>
+                    {free && <span className="text-xs text-muted-foreground tabular-nums" aria-label="Freie Gestaltungskraft">Gestaltungskraft: {Math.round(free.free)} von {Math.round(free.total.value)} frei</span>}
+                    {unavailable && <span className="text-xs text-muted-foreground max-w-xs text-right">{unavailable}</span>}
+                  </div>
+                )}
+              </div>
+
+              {pendingDecision && <DilemmaPanel state={state} onChoose={resolveDilemma} />}
+
+              {playedEvent && (
+                <div className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 p-3" role="status" aria-label="Gespielt">
+                  <ToneIcon tone="positive" className="mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium">Gespielt: {playedEvent.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}Was daraus wird, zeigt die Monatsbilanz.</p>
+                  </div>
+                </div>
+              )}
+
+              {world && introduced.length > 0 && (
+                <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status" aria-label="Eingebracht">
+                  <ToneIcon tone="neutral" className="mt-0.5" />
+                  <ul className="space-y-1">
+                    {introduced.map(proposal => (
+                      <li key={proposal.id} className="text-sm">
+                        <span className="font-medium">Eingebracht: {proposal.title}</span>
+                        <span className="text-xs text-muted-foreground"> – die nächste Entscheidung fällt {stagePhrase(world, proposal)}.</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {!pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} />}
+
+              {!pendingDecision && (
+                <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                    <h3 className="font-display text-base font-semibold">Alle Aktionen</h3>
+                    {state.actionPlayed && (
+                      <Button variant="ghost" size="sm" aria-expanded={menuOpen} aria-controls="action-menu" onClick={() => setMenuShownRound(menuOpen ? null : state.round.number)}>
+                        {menuOpen ? 'Ausblenden' : 'Für den nächsten Monat ansehen'}
+                      </Button>
+                    )}
+                  </div>
+                  {state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Ihre Karte für diesen Monat ist gespielt. Im nächsten Monat stehen die Aktionen wieder offen.</p>}
+                  {menuOpen && <div id="action-menu"><ActionMenu state={state} onPlay={handlePlayCard} /></div>}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+                {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
+                <Button onClick={endMonth} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
+                  {state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Button>
               </div>
-              <p className="text-muted-foreground leading-relaxed">
-                {state.campaign.pendingDilemma ? 'Eine politische Entscheidung wartet auf Sie. Wählen Sie einen Kurs, bevor Sie diesen Monat eine Karte spielen oder verstreichen lassen.' : gameState.phase === 'campaign' ? 'Die Wahl rückt näher. Verbinden Sie ein glaubwürdiges SPD-Profil mit dem Rückhalt Ihrer Partei und einer handlungsfähigen Koalition.' : 'Ihre Regierung ist im Amt. Bringen Sie Gesetze und Programme durch Koalitionsausschuss, Bundestag und Bundesrat, halten Sie Partei und Koalition zusammen und reagieren Sie auf Krisen und die Agenda der Union. Jede Karte verbraucht einen Monat; die Folgen berechnet das Weltmodell.'}
-              </p>
             </section>
 
-            <CampaignPanel state={state} onChoose={resolveDilemma} onDrawReform={(id) => drawCard('government', id)} />
-
-            {world?.procedures && <LegislationPanel world={world} />}
-
-            {world?.fiscal && <BudgetPanel world={world} />}
-
-            {world && <div className="grid xl:grid-cols-2 gap-6 items-start">
-              <WhyPanel world={world} />
-              <WorldPanel world={world} onAssumption={setAssumption} />
-            </div>}
-
-            {/* Bill workshop: the player sets the instruments (maturity level 2) */}
-            {world?.procedures && (
-              <section className="glass-card rounded-xl p-5 flex flex-wrap items-center justify-between gap-4" aria-label="Gesetzeswerkstatt">
-                <div className="max-w-2xl">
-                  <h3 className="font-display text-lg font-semibold flex items-center gap-2"><FilePen className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzeswerkstatt</h3>
-                  <p className="text-sm text-muted-foreground mt-1">Eigene Gesetzentwürfe: Stellen Sie Steuersätze, Programme und Regeln selbst ein und sehen Sie vorher Verfahren, Kosten, Gewinner und Verlierer.</p>
-                </div>
-                {(() => {
-                  const unavailable = workshopBlockReason(state);
-                  return (
-                    <div className="flex flex-col items-end gap-1">
-                      <Button onClick={() => setWorkshopOpen(true)} disabled={!!unavailable} className="gap-2"><FilePen className="w-4 h-4" aria-hidden="true" />Gesetzentwurf schreiben</Button>
-                      {unavailable && <span className="text-xs text-muted-foreground max-w-xs text-right">{unavailable}</span>}
-                    </div>
-                  );
-                })()}
+            {/* 3. The dossiers: depth on demand */}
+            {world && (
+              <section aria-label="Dossiers">
+                <Tabs value={dossier} onValueChange={setDossier}>
+                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted/60 p-1">
+                    <TabsTrigger value="legislation">Gesetzgebung</TabsTrigger>
+                    {world.fiscal && <TabsTrigger value="budget">Haushalt &amp; Wirtschaft</TabsTrigger>}
+                    <TabsTrigger value="situation">Lage &amp; Akteure</TabsTrigger>
+                    <TabsTrigger value="why">Warum?</TabsTrigger>
+                    <TabsTrigger value="chronicle">Chronik</TabsTrigger>
+                    <TabsTrigger value="rules">Spielregeln</TabsTrigger>
+                    {level === 'expert' && <TabsTrigger value="model">Modellwerte</TabsTrigger>}
+                  </TabsList>
+                  <TabsContent value="legislation" className="mt-4 space-y-6">
+                    {world.procedures && <LegislationPanel world={world} />}
+                    <ImplementationQueue world={world} />
+                  </TabsContent>
+                  {world.fiscal && <TabsContent value="budget" className="mt-4"><BudgetPanel world={world} /></TabsContent>}
+                  <TabsContent value="situation" className="mt-4"><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
+                  <TabsContent value="why" className="mt-4"><WhyPanel world={world} /></TabsContent>
+                  <TabsContent value="chronicle" className="mt-4">
+                    <section className="glass-card rounded-xl p-5" aria-label="Chronik">
+                      <h2 className="font-display text-lg font-semibold mb-3">Chronik der Legislatur</h2>
+                      <EventFeed events={[...state.events].reverse()} />
+                    </section>
+                  </TabsContent>
+                  <TabsContent value="rules" className="mt-4"><GameRules state={state} /></TabsContent>
+                  {level === 'expert' && <TabsContent value="model" className="mt-4"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
+                </Tabs>
               </section>
             )}
-
-            {/* Decks - Draw cards */}
-            <section>
-              <div className="flex items-center gap-2 mb-4">
-                <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t('decks')}
-                </h3>
-                <span className="text-xs text-muted-foreground ml-auto">{handCards.length}/{HAND_LIMIT} Karten auf der Hand</span>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {(Object.entries(deckConfig) as [keyof typeof deckConfig, typeof deckConfig[keyof typeof deckConfig]][]).map(([key, config]) => (
-                  <ActionDeck
-                    key={key}
-                    label={tDecks(`${key}.label`)}
-                    description={tDecks(`${key}.description`)}
-                    icon={config.icon}
-                    color={config.color}
-                    cardsCount={getAvailableCards(state, key as ActionDeckId).length}
-                    onClick={() => handleDrawCard(key as ActionDeckId)}
-                  />
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground mt-3">{state.campaign.pendingDilemma ? 'Zuerst die politische Entscheidung treffen.' : handCards.length >= HAND_LIMIT ? 'Ihre Hand ist voll. Spielen Sie eine Karte, um Platz zu schaffen.' : 'Die Zahl zeigt die aktuell verfügbaren Karten. Gespielte Standardkarten kehren nach vier Runden zurück.'}</p>
-            </section>
-
-            {/* Hand - Your cards */}
-            <section>
-              <HandPanel
-                actions={handCards}
-                onPlayCard={handlePlayCard}
-                cardBlockReason={(card) => getCardBlockReason(state, card)}
-                cardEstimate={(card) => cardEstimates[card.id]}
-                cardProcedure={(card) => cardProcedures[card.id]}
-              />
-            </section>
-
-            {/* Events */}
-            <section className="glass-card rounded-xl p-6">
-              <EventFeed events={gameState.recentEvents} />
-            </section>
           </div>
-
         </div>
       </main>
 
@@ -334,7 +350,9 @@ export const GameDashboard = () => {
         </DialogContent>
       </Dialog>
 
-      <BillWorkshop state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={introduceBill} />
+      <BillWorkshop key={workshopKey} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
+      <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} />
+      <WelcomeDialog open={!welcomed} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
 
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">

@@ -91,9 +91,12 @@ describe('GameLoop', () => {
     expect(resolved.events.at(-1)!.title).toBe('SPD-Spitze vermittelt zwischen Parteiflügeln');
   });
 
-  it('ignores a card that is not in the player hand and needs a world to act in', () => {
+  it('plays a card from the action menu without drawing it, ignores unknown cards and needs a world to act in', () => {
     const state = governmentState(2);
-    expect(gameLoop.resolveAction(state, ACTION_DECKS.government[0])).toBe(state);
+    const played = gameLoop.resolveAction(state, ACTION_DECKS.government[0]);
+    expect(played.actionPlayed).toBe(true);
+    expect(played.discardedActionIds).toContain(ACTION_DECKS.government[0].id);
+    expect(gameLoop.resolveAction(state, { ...ACTION_DECKS.government[0], id: 'forged' })).toBe(state);
     const noWorld = { ...createInitialState(), hand: [ACTION_DECKS.government[0]] };
     expect(gameLoop.resolveAction(noWorld, noWorld.hand[0])).toBe(noWorld);
   });
