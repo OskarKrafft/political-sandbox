@@ -18,9 +18,7 @@ import { setModelValue } from './world/settings';
 const loop = new GameLoop();
 const WEALTH = 'Keine Wiedereinführung der Vermögensteuer';
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
-const withVariables = (world: World, variables: Record<string, number>): World => ({ ...world, variables: { ...world.variables, ...variables } });
 const crisis = (world: World): World => ({ ...world, log: [...world.log, { id: 'shock:test', kind: 'shock', round: world.meta.round, issue: 'economy_industry', title: 'Schock', description: '', magnitude: 0.3 }] });
-const gap = (world: World, bn: number): World => withVariables(world, { 'budget.room': -bn, 'budget.plannedRoom': -bn });
 const judged = (factor: number, extra: Partial<RedLineJudgement> = {}): RedLineJudgement[] => [{ actor: 'CDU', line: WEALTH, factor, reason: 'Test', round: 4, ruleFirmness: 1, model: 'test', ...extra }];
 const PROVENANCE = { model: 'test-model', hash: 'abcd1234', raw: '{}' };
 
@@ -171,7 +169,9 @@ describe('the Game Master as judge of red lines', () => {
     const state = governmentState(4, 4);
     const draft = draftProposal(state.world!, 'SPD', tax, 'Vermögensteuer')!;
     const crossings = draftCrossings(state.world!, draft);
-    expect(crossings.map(crossing => `${crossing.actor}: ${crossing.line}`)).toEqual([`CDU: ${WEALTH}`]);
+    // The player sees every line the draft crosses on its way; the GM is asked only where a judgement could matter.
+    expect(crossings.filter(crossing => crossing.matters).map(crossing => `${crossing.actor}: ${crossing.line}`)).toEqual([`CDU: ${WEALTH}`]);
+    expect(crossings).toContainEqual(expect.objectContaining({ actor: 'AFD', line: 'Keine Vermögensteuer', matters: false }));
     const introduced = loop.introduceBill(state, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] }, {
       judgements: { lines: [{ actor: 'CDU', line: WEALTH, factor: 0.3, reason: 'Befristet und mit Freibeträgen.' }], ruleFirmness: ruleFirmnessOf(crossings), provenance: PROVENANCE },
     });

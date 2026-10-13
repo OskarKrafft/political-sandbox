@@ -1,0 +1,382 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { BookOpen, Check, FilePen, Handshake, Landmark, Loader2, Play, Scale, Sparkles, UserRound, Wand2 } from 'lucide-react';
+import type { ActionCard, GameState } from '@/lib/types/game-state';
+import type { AssignmentTask, GmMove, GmProvenance, GmReading } from '@/lib/types/world';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
+import { askGameMaster, gameMasterAvailable, judgeLines, type GmAnswer, type Judged } from '@/lib/game-master-client';
+import { draftCrossings, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
+import { draftChanges, monthLabel, previewBill, type BillDraft } from '@/lib/game-engine/bills';
+import { findCard } from '@/lib/game-engine/action-availability';
+import { asSentence, draftProposal, formatPreview } from '@/lib/game-engine/world/legislation';
+import { describeChanges, appointmentPreview, talkPreview } from '@/lib/game-engine/world/people';
+import { formatDistribution } from '@/lib/game-engine/world/distribution';
+import { intents, toJudgements } from '@/lib/game-engine/world/gm-records';
+import type { BillFromGameMaster } from '@/lib/game-engine/GameLoop';
+import { GlossaryText } from './GlossaryText';
+import { ToneIcon } from './ReportList';
+
+export interface GameMasterHandlers {
+  /** Logs the reading; returns its id (bills from it carry it). */
+  onRecordIntent: (text: string, reading: GmReading, provenance: GmProvenance) => string | null;
+  onIntroduce: (draft: BillDraft, gm: BillFromGameMaster) => void;
+  onOpenWorkshop: (draft: BillDraft) => void;
+  /** Plays a card; a press release opens with the GM's text. */
+  onPlayCard: (card: ActionCard, pressText?: string) => void;
+  onAssign: (person: string, task: AssignmentTask) => void;
+  onAppoint: (office: string, person: string) => void;
+}
+
+const EXAMPLES = [
+  'die Vermögensteuer wieder einführen',
+  'Boris Pistorius in eine Talkshow zur Bundeswehr schicken',
+  'die Union bei der Rente auf meine Seite ziehen',
+];
+
+const ICONS: Record<GmMove['kind'], typeof Landmark> = { bill: Landmark, card: Play, assignment: Handshake, appointment: UserRound };
+
+/**
+ * The Game Master in "Ihr Zug" (vision Section 5, pillar 1; M3, first slice):
+ * the player says what they want, the GM translates it into moves of this
+ * game — bills as routes, cards, assignments, reshuffles — and the world
+ * shows what each would do before the player takes it. Whether it succeeds is
+ * decided by actors and procedures, never by the GM.
+ */
+export function GameMasterPanel({ state, ...handlers }: { state: GameState } & GameMasterHandlers) {
+  const level = useDetailLevel();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [current, setCurrent] = useState<{ text: string; answer: GmAnswer; intentId: string | null; round: number } | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const world = state.world;
+
+  // A reading belongs to its month: the moves it offered may no longer fit the next one.
+  useEffect(() => {
+    if (current && current.round !== state.round.number) setCurrent(null);
+  }, [current, state.round.number]);
+  useEffect(() => { if (current) headingRef.current?.focus(); }, [current]);
+
+  if (!world) return null;
+
+  const ask = async (intent: string) => {
+    const trimmed = intent.trim();
+    if (trimmed.length < 3 || busy) return;
+    setBusy(true);
+    try {
+      const answer = await askGameMaster(state, trimmed);
+      const intentId = handlers.onRecordIntent(trimmed, answer.reading, answer.provenance);
+      setCurrent({ text: trimmed, answer, intentId, round: state.round.number });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void ask(`Ich möchte ${text.trim()}`);
+  };
+
+  return (
+    <section aria-labelledby="gm-title" className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-background to-background p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="gm-title" className="font-display text-base font-semibold flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />Game Master
+        </h3>
+        <p className="text-xs text-muted-foreground max-w-xl">Sagen Sie, was Sie erreichen wollen. Der Game Master übersetzt es in Züge dieser Welt; ob es gelingt, entscheiden die Akteure und Verfahren.</p>
+      </div>
+
+      <form onSubmit={submit} className="space-y-2">
+        <label htmlFor="gm-intent" className="text-sm font-medium">Ich möchte …</label>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+          <Textarea
+            id="gm-intent" value={text} onChange={event => setText(event.target.value)} rows={2} maxLength={1_400}
+            placeholder="… die Mietpreisbremse verschärfen und dafür in den Medien werben"
+            onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event); }}
+            className="min-h-[3.25rem] flex-1 resize-y bg-background"
+            aria-describedby="gm-hint"
+          />
+          <Button type="submit" disabled={busy || text.trim().length < 3} className="gap-2 sm:w-36">
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Wand2 className="w-4 h-4" aria-hidden="true" />}
+            {busy ? 'Liest …' : 'Übersetzen'}
+          </Button>
+        </div>
+        <p id="gm-hint" className="text-xs text-muted-foreground">
+          {gameMasterAvailable() ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: Der Game Master sucht nach Stichworten in Regeln, Aktionen und Personen.'}
+        </p>
+        {!text && !current && (
+          <div className="flex flex-wrap gap-1.5" aria-label="Beispiele">
+            {EXAMPLES.map(example => (
+              <button key={example} type="button" onClick={() => setText(example)} className="rounded-full border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                … {example}
+              </button>
+            ))}
+          </div>
+        )}
+      </form>
+
+      <div aria-live="polite">
+        {busy && <p className="text-sm text-muted-foreground flex items-center gap-2" role="status"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Der Game Master liest Ihre Idee und gleicht sie mit der Welt ab …</p>}
+        {current && !busy && (
+          <Reading
+            key={current.intentId ?? current.text} state={state} current={current} level={level} headingRef={headingRef} handlers={handlers}
+            onClarify={answer => { void ask(`${current.text} – ${current.answer.reading.question?.text ?? 'Rückfrage'} ${answer}`); }}
+          />
+        )}
+      </div>
+
+      <History state={state} />
+    </section>
+  );
+}
+
+function Reading({ state, current, level, headingRef, handlers, onClarify }: {
+  state: GameState;
+  current: { text: string; answer: GmAnswer; intentId: string | null };
+  level: ReturnType<typeof useDetailLevel>;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  handlers: GameMasterHandlers;
+  onClarify: (answer: string) => void;
+}) {
+  const { reading, provenance, source, fallback } = current.answer;
+  const moves = useMemo(() => reading.moves.map(move => resolveMove(state, move)), [state, reading]);
+  const [taken, setTaken] = useState<number[]>([]);
+  const take = (index: number) => setTaken(list => [...list, index]);
+  return (
+    <article className="space-y-4" aria-label="Lesart des Game Masters">
+      <div>
+        <h4 ref={headingRef} tabIndex={-1} className="text-sm font-semibold outline-none">So verstehe ich Sie</h4>
+        <p className="text-sm mt-1">{reading.summary}</p>
+        {level !== 'simple' && (reading.level || reading.anchors.length > 0) && (
+          <p className="text-xs text-muted-foreground mt-1 flex items-start gap-1.5">
+            <BookOpen className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+            <span>{[reading.level && `Ebene: ${reading.level}`, reading.anchors.length && `Rechtsgrundlagen laut Game Master: ${reading.anchors.join(', ')}`].filter(Boolean).join(' · ')}. Das Verfahren selbst bestimmt die Welt.</span>
+          </p>
+        )}
+      </div>
+
+      {reading.question && (
+        <div className="rounded-lg border border-border bg-muted/30 p-3" role="group" aria-label="Rückfrage des Game Masters">
+          <p className="text-sm font-medium">{reading.question.text}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {reading.question.options.map(option => <Button key={option} size="sm" variant="outline" onClick={() => onClarify(option)}>{option}</Button>)}
+          </div>
+        </div>
+      )}
+
+      {moves.length > 0 ? (
+        <ol className="grid gap-3 lg:grid-cols-2">
+          {moves.map((resolved, index) => (
+            <MoveCard key={index} index={index} state={state} resolved={resolved} level={level} done={taken.includes(index)} intent={current.intentId ? { id: current.intentId, text: current.text } : undefined}
+              handlers={handlers} onTaken={() => take(index)} />
+          ))}
+        </ol>
+      ) : !reading.question && (
+        <p className="text-sm text-muted-foreground">Kein Zug, der jetzt passt. {reading.note}</p>
+      )}
+
+      {reading.gaps.length > 0 && (
+        <div className="rounded-lg border border-dashed border-border p-3">
+          <p className="text-sm font-medium">Was diese Welt noch nicht kennt</p>
+          <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground space-y-0.5">{reading.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul>
+          <p className="text-xs text-muted-foreground mt-1">Vermerkt für den Ausbau der Welt. Bis dahin rechnet das Spiel mit der nächstbesten Annäherung, wo es eine gibt.</p>
+        </div>
+      )}
+      {moves.length > 0 && reading.note && <p className="text-xs text-muted-foreground">{reading.note}</p>}
+
+      <p className="text-xs text-muted-foreground border-t border-border pt-2">
+        {source === 'model' ? `Lesart von ${provenance.model}` : `Ohne KI (${fallback}): Stichwortsuche`} · im Protokoll{level === 'expert' ? ` · Anfrage ${provenance.hash}` : ''}
+      </p>
+    </article>
+  );
+}
+
+function MoveCard({ index, state, resolved, level, done, intent, handlers, onTaken }: {
+  index: number;
+  state: GameState;
+  resolved: ResolvedMove;
+  level: ReturnType<typeof useDetailLevel>;
+  done: boolean;
+  intent?: { id: string; text: string };
+  handlers: GameMasterHandlers;
+  onTaken: () => void;
+}) {
+  const { move, block, title, kindLabel } = resolved;
+  const Icon = ICONS[move.kind];
+  const label = move.kind === 'bill' ? move.label : null;
+  return (
+    <li className={cn('flex flex-col rounded-xl border bg-background p-4', done ? 'border-success/50' : 'border-border')} aria-label={`Vorschlag ${index + 1}: ${title}`}>
+      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+        <Icon className="w-3.5 h-3.5" aria-hidden="true" />{kindLabel}{label ? ` · ${label}` : ''}
+        {move.kind === 'bill' && move.approximate && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-warning">Annäherung</span>}
+      </p>
+      <h5 className="font-semibold leading-snug mt-1">{title}</h5>
+      {move.rationale && <p className="text-xs text-muted-foreground mt-1"><GlossaryText text={move.rationale} /></p>}
+      {move.kind === 'bill' && resolved.draft && <BillMove state={state} draft={resolved.draft} block={block} level={level} done={done} intent={intent} handlers={handlers} onTaken={onTaken} />}
+      {move.kind === 'card' && <CardMove state={state} move={move} block={block} done={done} handlers={handlers} onTaken={onTaken} />}
+      {move.kind === 'assignment' && <AssignmentMove state={state} move={move} block={block} done={done} handlers={handlers} onTaken={onTaken} />}
+      {move.kind === 'appointment' && <AppointmentMove state={state} move={move} block={block} done={done} handlers={handlers} onTaken={onTaken} />}
+    </li>
+  );
+}
+
+const Blocked = ({ text }: { text: string }) => <p className="text-xs text-warning mt-2"><GlossaryText text={text} /></p>;
+const Done = ({ text }: { text: string }) => <p className="mt-3 flex items-center gap-1.5 text-sm text-success" role="status"><Check className="w-4 h-4" aria-hidden="true" />{text}</p>;
+
+function BillMove({ state, draft, block, level, done, intent, handlers, onTaken }: {
+  state: GameState; draft: BillDraft; block: string | null; level: ReturnType<typeof useDetailLevel>; done: boolean;
+  intent?: { id: string; text: string }; handlers: GameMasterHandlers; onTaken: () => void;
+}) {
+  const world = state.world!;
+  const [judged, setJudged] = useState<Judged | 'asking' | 'none' | null>(null);
+  const changes = useMemo(() => draftChanges(world, draft), [world, draft]);
+  const proposal = useMemo(() => (changes.length ? draftProposal(world, world.meta.player, changes, draft.title ?? 'Entwurf') : null), [world, changes, draft.title]);
+  const crossings = useMemo(() => (proposal ? draftCrossings(world, proposal) : []), [world, proposal]);
+  const judgements = useMemo(() => (judged && typeof judged === 'object' ? toJudgements(world, judged.lines, judged.ruleFirmness, judged.provenance.model) : undefined), [world, judged]);
+  const preview = useMemo(() => (changes.length ? previewBill(world, draft, judgements) : null), [world, draft, changes.length, judgements]);
+  const judge = async () => {
+    if (!proposal) return;
+    setJudged('asking');
+    const result = await judgeLines(world, proposal, crossings.filter(crossing => crossing.matters), world.procedures?.[proposal.procedure]?.stages ?? []);
+    setJudged(result ?? 'none');
+  };
+  if (done) return <Done text="Eingebracht – das Dossier Gesetzgebung verfolgt den Entwurf." />;
+  return (
+    <div className="mt-2 space-y-2 text-xs">
+      {changes.length > 0 && <p>{describeChanges(world, changes)}</p>}
+      {preview?.procedure && (
+        <p className={cn('flex items-start gap-1.5', preview.procedure.passes && !preview.procedure.risks.length ? 'text-muted-foreground' : 'text-warning')}>
+          <Landmark className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+          <span><GlossaryText text={level === 'simple' ? formatPreview(preview.procedure, true) : asSentence(formatPreview(preview.procedure))} /></span>
+        </p>
+      )}
+      {preview && level !== 'simple' && formatDistribution(preview.procedure?.distribution ?? []) && <p className="text-muted-foreground">{formatDistribution(preview.procedure?.distribution ?? [])}.</p>}
+      {preview && preview.timing && <p className="text-muted-foreground">Bindet {Math.round(preview.cost)} Gestaltungskraft (frei {Math.round(preview.capacity.free)}) · Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound)}</p>}
+      {crossings.length > 0 && (
+        <div className="rounded-lg bg-muted/40 p-2 space-y-1" aria-label="Rote Linien">
+          {crossings.map(crossing => {
+            const own = judgements?.find(entry => entry.actor === crossing.actor && entry.line === crossing.line);
+            return (
+              <p key={`${crossing.actor}:${crossing.line}`} className="flex items-start gap-1.5">
+                <Scale className="w-3.5 h-3.5 mt-px shrink-0 text-warning" aria-hidden="true" />
+                <span>
+                  <GlossaryText text={`${crossing.name}: rote Linie „${crossing.line}“ · Festigkeit ${crossing.ruleFirmness.toLocaleString('de-DE', { maximumFractionDigits: 2 })} nach Regel${level !== 'simple' && crossing.factors ? ` (${crossing.factors})` : ''}`} />
+                  {own && <span className="block text-foreground">Game Master: ×{own.factor.toLocaleString('de-DE')} – {own.reason}</span>}
+                </span>
+              </p>
+            );
+          })}
+          {judged === null && !crossings.some(crossing => crossing.matters) && <p className="text-muted-foreground">Eine Einschätzung des Game Masters würde hier nach heutigem Stand nichts entscheiden.</p>}
+          {judged === null && gameMasterAvailable() && crossings.some(crossing => crossing.matters) && <Button size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" onClick={() => void judge()}><Sparkles className="w-3.5 h-3.5" aria-hidden="true" />Game Master einschätzen lassen</Button>}
+          {judged === 'asking' && <p className="text-muted-foreground flex items-center gap-1.5" role="status"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />Der Game Master wägt ab …</p>}
+          {judged === 'none' && <p className="text-muted-foreground">Keine Einschätzung erhalten; es gilt die Festigkeit nach Regel. Vor der Abstimmung fragt das Spiel erneut, wenn es darauf ankommt.</p>}
+        </div>
+      )}
+      {block && <Blocked text={block} />}
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Button size="sm" disabled={!!block} className="gap-1.5" onClick={() => {
+          handlers.onIntroduce(draft, { intent, ...(judged && typeof judged === 'object' ? { judgements: judged } : {}) });
+          onTaken();
+        }}><Landmark className="w-3.5 h-3.5" aria-hidden="true" />Einbringen</Button>
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => handlers.onOpenWorkshop(draft)}><FilePen className="w-3.5 h-3.5" aria-hidden="true" />In der Werkstatt anpassen</Button>
+      </div>
+    </div>
+  );
+}
+
+function CardMove({ state, move, block, done, handlers, onTaken }: {
+  state: GameState; move: Extract<GmMove, { kind: 'card' }>; block: string | null; done: boolean; handlers: GameMasterHandlers; onTaken: () => void;
+}) {
+  const card = findCard(move.card);
+  if (!card) return null;
+  if (done) return <Done text={state.actionPlayed ? 'Gespielt – was daraus wird, zeigt die Monatsbilanz.' : 'Geöffnet.'} />;
+  const press = card.execution.kind === 'module';
+  return (
+    <div className="mt-2 space-y-2 text-xs">
+      <p className="text-muted-foreground">{card.description}</p>
+      {card.preview.length > 0 && <div className="flex flex-wrap gap-1.5">{card.preview.map(fact => <span key={fact} className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">{fact}</span>)}</div>}
+      {move.text && <blockquote className="border-l-2 border-primary/40 pl-2 italic">{move.text}</blockquote>}
+      <p className="text-muted-foreground">Die Hauptaktion des Monats.</p>
+      {block && <Blocked text={block} />}
+      <Button size="sm" disabled={!!block} className="gap-1.5" onClick={() => { handlers.onPlayCard(card, move.text); onTaken(); }}>
+        <Play className="w-3.5 h-3.5" aria-hidden="true" />{press ? 'Pressemitteilung öffnen' : 'Spielen'}
+      </Button>
+    </div>
+  );
+}
+
+function AssignmentMove({ state, move, block, done, handlers, onTaken }: {
+  state: GameState; move: Extract<GmMove, { kind: 'assignment' }>; block: string | null; done: boolean; handlers: GameMasterHandlers; onTaken: () => void;
+}) {
+  const world = state.world!;
+  const person = world.people?.persons[move.person];
+  const task = move.task;
+  const talk = useMemo(() => {
+    if (task.kind !== 'talk' || !person || block) return null;
+    const proposal = world.proposals?.find(entry => entry.id === task.proposal);
+    return proposal ? talkPreview(world, proposal, task.actor, person) : null;
+  }, [world, task, person, block]);
+  if (done) {
+    const result = [...(world.people?.assignments ?? [])].reverse().find(entry => entry.round === world.meta.round && entry.person === move.person && entry.task.kind === task.kind);
+    return result ? <p className="mt-3 flex items-start gap-1.5 text-sm" role="status"><ToneIcon tone={result.tone} className="mt-0.5" /><span>{result.outcome}</span></p> : <Done text="Beauftragt." />;
+  }
+  const VOTES = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
+  return (
+    <div className="mt-2 space-y-2 text-xs">
+      {talk && <p className="text-muted-foreground">Heute: {talk.before ? VOTES[talk.before.vote] : '–'} · nach dem Gespräch voraussichtlich: {talk.after ? VOTES[talk.after.vote] : '–'}{talk.price !== null && talk.price < 1 ? ` · Preis: ${Math.round(talk.price * 100)} % des Vorhabens` : ''}</p>}
+      <p className="text-muted-foreground">Ein Auftrag an Ihr Team; kostet keinen Monat.</p>
+      {block && <Blocked text={block} />}
+      <Button size="sm" variant="outline" disabled={!!block} className="gap-1.5" onClick={() => { handlers.onAssign(move.person, task); onTaken(); }}>
+        <Handshake className="w-3.5 h-3.5" aria-hidden="true" />Beauftragen
+      </Button>
+    </div>
+  );
+}
+
+function AppointmentMove({ state, move, block, done, handlers, onTaken }: {
+  state: GameState; move: Extract<GmMove, { kind: 'appointment' }>; block: string | null; done: boolean; handlers: GameMasterHandlers; onTaken: () => void;
+}) {
+  const world = state.world!;
+  const [confirming, setConfirming] = useState(false);
+  const preview = useMemo(() => (block ? null : appointmentPreview(world, move.office, move.person)), [world, move, block]);
+  if (done) return <Done text="Umbesetzt – die Folgen stehen im Team-Dossier." />;
+  return (
+    <div className="mt-2 space-y-2 text-xs">
+      {preview && <ul className="list-disc pl-5 text-muted-foreground space-y-0.5">{preview.consequences.map(line => <li key={line}>{line}</li>)}</ul>}
+      {block && <Blocked text={block} />}
+      {!confirming
+        ? <Button size="sm" variant="outline" disabled={!!block} onClick={() => setConfirming(true)}>Umbesetzen …</Button>
+        : (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => { handlers.onAppoint(move.office, move.person); onTaken(); }}>Umbesetzung bestätigen</Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Abbrechen</Button>
+          </div>
+        )}
+    </div>
+  );
+}
+
+/** Earlier ideas in this game, with what the world could not yet represent (the rule smith's work list). */
+function History({ state }: { state: GameState }) {
+  const world = state.world!;
+  const list = intents(world);
+  if (!list.length) return null;
+  const gaps = list.reduce((sum, entry) => sum + entry.reading.gaps.length, 0);
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer text-muted-foreground">Frühere Ideen ({list.length}){gaps ? ` · ${gaps} ${gaps === 1 ? 'Lücke' : 'Lücken'} der Welt vermerkt` : ''}</summary>
+      <ol className="mt-2 space-y-2">
+        {[...list].reverse().slice(0, 12).map(entry => (
+          <li key={entry.id} className="rounded-lg border border-border p-2">
+            <p><span className="text-muted-foreground">{monthLabel(world, entry.round)} · </span>„{entry.text}“</p>
+            <p className="text-muted-foreground mt-0.5">{entry.reading.summary}{entry.model === 'local' ? ' (Stichwortsuche)' : ''}</p>
+            {entry.reading.gaps.map(gap => <p key={gap} className="mt-0.5">Lücke: {gap}</p>)}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}

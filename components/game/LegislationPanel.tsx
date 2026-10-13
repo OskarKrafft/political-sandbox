@@ -6,7 +6,7 @@ import type { Proposal, StageRecord, World } from '@/lib/types/world';
 import { atStage, changeImpact, decidedRound, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
 import { roundDate } from '@/lib/game-engine/Campaign';
-import { Check, Circle, CircleDot, Landmark, Scale, X } from 'lucide-react';
+import { Check, Circle, CircleDot, Landmark, Scale, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const VOTE_LABELS = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
@@ -48,6 +48,26 @@ function Records({ world, proposal, records }: { world: World; proposal: Proposa
   );
 }
 
+/** The player's idea behind a bill and the Game Master's judgements of red lines on it (the latest per party and line). */
+function GameMasterNotes({ world, proposal }: { world: World; proposal: Proposal }) {
+  const level = useDetailLevel();
+  const latest = [...new Map((proposal.judgements ?? []).map(entry => [`${entry.actor}:${entry.line}`, entry])).values()];
+  if (!proposal.intent && !latest.length) return null;
+  return (
+    <div className="mt-2 space-y-1 text-xs" aria-label="Game Master">
+      {proposal.intent && <p className="flex items-start gap-1.5 text-muted-foreground"><Sparkles className="w-3.5 h-3.5 mt-px shrink-0 text-primary" aria-hidden="true" /><span>Aus Ihrer Idee: „{proposal.intent.text}“</span></p>}
+      {latest.map(entry => (
+        <p key={`${entry.actor}:${entry.line}`} className="flex items-start gap-1.5">
+          <Scale className="w-3.5 h-3.5 mt-px shrink-0 text-warning" aria-hidden="true" />
+          <span>
+            Game Master zu {world.actors[entry.actor]?.displayName ?? entry.actor}, „{entry.line}“: {level === 'simple' ? '' : `Festigkeit ×${entry.factor.toLocaleString('de-DE')} (${monthLabel(entry.round)}). `}{entry.reason}
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) {
   const procedure = world.procedures?.[proposal.procedure];
   const preview = useMemo(() => previewProcedure(world, proposal), [world, proposal]);
@@ -82,6 +102,7 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
           : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'}
       </p>
       {distribution && <p className="mt-1 text-xs text-muted-foreground">{distribution}.</p>}
+      <GameMasterNotes world={world} proposal={proposal} />
       {(proposal.campaigns?.length ?? 0) > 0 && (
         <p className="mt-1 text-xs text-muted-foreground" aria-label="Kampagnen">
           {(['for', 'against'] as const).map(stance => {
@@ -116,6 +137,7 @@ function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) 
         <span className="text-xs text-muted-foreground">{status} · {monthLabel(decidedRound(proposal))}</span>
       </div>
       {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
+      {level !== 'simple' && <GameMasterNotes world={world} proposal={proposal} />}
       {level !== 'simple' && <details className="mt-1">
         <summary className="cursor-pointer text-xs text-muted-foreground">Abstimmungen</summary>
         <Records world={world} proposal={proposal} records={proposal.record} />

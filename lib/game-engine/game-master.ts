@@ -304,6 +304,8 @@ export interface CrossingInfo {
   judged: RedLineJudgement | null;
   /** No judgement yet, or the situation or the bill has moved since. */
   stale: boolean;
+  /** Whether a judgement could change the decision at this stage, or how much a crossing the partner carries rankles (see `judgementMatters`). */
+  matters?: boolean;
 }
 
 /** The deciders of a stage whose red lines a bill can cross. */
@@ -401,14 +403,22 @@ export function dueJudgements(world: World): DueJudgement[] {
   return due;
 }
 
-/** The red lines a draft would cross on its way, worth a judgement before it is introduced. */
+/**
+ * The red lines a draft would cross on its way (every stage), each marked
+ * with whether a judgement could matter somewhere. The player sees them all;
+ * the GM is asked only about those that matter.
+ */
 export function draftCrossings(world: World, proposal: Proposal): CrossingInfo[] {
   const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
   const crossings: CrossingInfo[] = [];
   stages.forEach((stage, index) => {
     const atStage = stageCrossings(world, proposal, stage);
-    if (!judgementMatters(world, proposal, index, atStage)) return;
-    for (const crossing of atStage) if (!crossings.some(entry => entry.actor === crossing.actor && entry.line === crossing.line)) crossings.push(crossing);
+    const matters = judgementMatters(world, proposal, index, atStage);
+    for (const crossing of atStage) {
+      const known = crossings.find(entry => entry.actor === crossing.actor && entry.line === crossing.line);
+      if (known) known.matters = known.matters || matters;
+      else crossings.push({ ...crossing, matters });
+    }
   });
   return crossings;
 }

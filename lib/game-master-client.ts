@@ -1,0 +1,77 @@
+/**
+ * Calling the Game Master from the game screen (UI layer: network and time
+ * live here, never in the engine). Every answer is validated twice — by the
+ * route against the vocabulary and by the engine against the live game — and
+ * the caller logs it, so a replay never asks again.
+ *
+ * Without a model (no key, a failed call, an unreadable answer) the game does
+ * not stall (owner, October 2026): readings fall back to the keyword search,
+ * judgements to the rule-based firmness. The player is told which one they got.
+ */
+
+import type { GameState } from './types/game-state';
+import type { GmProvenance, GmReading, ProcedureStage, Proposal, World } from './types/world';
+import type { JudgedLine } from './game-engine/world/gm-records';
+import { gmVocabulary, judgeRequest, localReading, ruleFirmnessOf, type CrossingInfo } from './game-engine/game-master';
+import { requestHash } from './modules/game-master';
+
+export type GmSource = 'model' | 'local';
+
+export interface GmAnswer {
+  reading: GmReading;
+  provenance: GmProvenance;
+  source: GmSource;
+  /** Why the keyword search answered instead of the model. */
+  fallback?: string;
+}
+
+/** Set when the server reports that no model is configured: the session stops asking. */
+let noModel = false;
+export const gameMasterAvailable = (): boolean => !noModel;
+/** For tests: forget what the session learned about the model. */
+export const resetGameMasterAvailability = (): void => { noModel = false; };
+
+const TIMEOUT_MS = 60_000;
+
+async function post(body: unknown, fetcher: typeof fetch): Promise<{ status: number; data: Record<string, unknown> | null }> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), TIMEOUT_MS) : null;
+  try {
+    const response = await fetcher('/api/game-master', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller?.signal,
+    });
+    const data = await response.json().catch(() => null) as Record<string, unknown> | null;
+    if (response.status === 503) noModel = true;
+    return { status: response.status, data };
+  } catch {
+    return { status: 0, data: null };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function local(state: GameState, text: string, fallback: string): GmAnswer {
+  return { reading: localReading(state, text), provenance: { model: 'local', hash: requestHash('local', text) }, source: 'local', fallback };
+}
+
+/** Asks the GM to read an intent; falls back to the keyword search. */
+export async function askGameMaster(state: GameState, text: string, fetcher: typeof fetch = fetch): Promise<GmAnswer> {
+  if (noModel) return local(state, text, 'kein KI-Modell eingerichtet');
+  const { status, data } = await post({ task: 'interpret', text, vocabulary: gmVocabulary(state) }, fetcher);
+  if (status === 200 && data?.ok && data.reading && data.provenance) {
+    return { reading: data.reading as GmReading, provenance: data.provenance as GmProvenance, source: 'model' };
+  }
+  const reason = status === 503 ? 'kein KI-Modell eingerichtet' : status === 200 ? 'die Antwort der KI war nicht lesbar' : 'die KI war nicht erreichbar';
+  return local(state, text, reason);
+}
+
+export interface Judged { lines: JudgedLine[]; ruleFirmness: Record<string, number>; provenance: GmProvenance }
+
+/** Asks the GM to judge the red lines a bill crosses; null keeps the rule-based firmness. */
+export async function judgeLines(world: World, proposal: Proposal, crossings: CrossingInfo[], stages: ProcedureStage[], fetcher: typeof fetch = fetch): Promise<Judged | null> {
+  if (noModel || !crossings.length) return null;
+  const { status, data } = await post(judgeRequest(world, proposal, crossings, stages), fetcher);
+  if (status !== 200 || !data?.ok || !Array.isArray(data.judgements) || !data.provenance) return null;
+  const lines = data.judgements as JudgedLine[];
+  return lines.length ? { lines, ruleFirmness: ruleFirmnessOf(crossings), provenance: data.provenance as GmProvenance } : null;
+}

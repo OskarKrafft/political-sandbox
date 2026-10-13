@@ -46,11 +46,16 @@ import { TeamPanel } from '@/components/game/team/TeamPanel';
 import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
 import { teamBlockReason } from '@/lib/game-engine/GameLoop';
 import type { AssignmentTask } from '@/lib/types/world';
+import { GameMasterPanel } from '@/components/game/GameMasterPanel';
+import { dueJudgements } from '@/lib/game-engine/game-master';
+import { gameMasterAvailable, judgeLines } from '@/lib/game-master-client';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill } = useGameStore();
+  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements } = useGameStore();
+  const [pressDraft, setPressDraft] = useState('');
+  const [judging, setJudging] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
@@ -70,8 +75,19 @@ export const GameDashboard = () => {
   // The game screen opens at its top: the briefing comes first.
   useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
   // Ending the month opens its report: what the player's moves did (vision 9.1: feedback).
-  const endMonth = () => {
-    if (state.campaign.pendingDilemma) return;
+  // Before the month ends, the Game Master judges red lines where a judgement could change a decision (logged; rule values without a model).
+  const endMonth = async () => {
+    if (state.campaign.pendingDilemma || judging) return;
+    const due = world && gameMasterAvailable() ? dueJudgements(world) : [];
+    if (due.length && world) {
+      setJudging(true);
+      try {
+        const results = await Promise.all(due.map(entry => judgeLines(world, entry.proposal, entry.crossings, entry.stages)));
+        results.forEach((result, index) => { if (result) recordJudgements(due[index].proposal.id, result.lines, result.ruleFirmness, result.provenance); });
+      } finally {
+        setJudging(false);
+      }
+    }
     advanceRound();
     setReportOpen(true);
   };
@@ -108,9 +124,10 @@ export const GameDashboard = () => {
     recentEvents: (state.events || []).slice(-5).reverse(),
   };
 
-  const handlePlayCard = (action: ActionCardType) => {
+  const handlePlayCard = (action: ActionCardType, pressText?: string) => {
     if (getCardBlockReason(state, action)) return;
     if (action.execution.kind === 'module' && action.execution.moduleId === 'press_release') {
+      setPressDraft(pressText ?? '');
       setActiveModuleCard(action);
       return;
     }
@@ -154,7 +171,7 @@ export const GameDashboard = () => {
   const playedEvent = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
   const unavailable = world?.procedures ? workshopBlockReason(state) : 'In diesem älteren Spielstand nicht verfügbar.';
   const free = world?.procedures ? capacity(world) : null;
-  const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : null;
+  const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : judging ? 'Der Game Master wägt rote Linien ab …' : null;
   const menuOpen = !state.actionPlayed || menuShownRound === state.round.number;
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
@@ -186,8 +203,8 @@ export const GameDashboard = () => {
               <RotateCcw className="w-4 h-4" />
             </Button>
           </div>
-          <Button onClick={endMonth} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="order-2 sm:order-3 gap-2">
-            Monat beenden <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          <Button onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="order-2 sm:order-3 gap-2">
+            {judging ? 'Game Master wägt ab …' : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Button>
         </div>
       </header>
@@ -254,6 +271,18 @@ export const GameDashboard = () => {
                 </div>
               )}
 
+              {world && (
+                <GameMasterPanel
+                  state={state}
+                  onRecordIntent={recordIntent}
+                  onIntroduce={(draft, gm) => { introduceBill(draft, gm); setDossier('legislation'); }}
+                  onOpenWorkshop={draft => openWorkshop(draft)}
+                  onPlayCard={handlePlayCard}
+                  onAssign={assignTask}
+                  onAppoint={appoint}
+                />
+              )}
+
               {!pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
               {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} />}
@@ -275,8 +304,8 @@ export const GameDashboard = () => {
 
               <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
                 {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
-                <Button onClick={endMonth} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
-                  {state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
+                  {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Button>
               </div>
             </section>
@@ -355,6 +384,8 @@ export const GameDashboard = () => {
           </DialogHeader>
           <div className="flex-1 overflow-y-auto py-2">
             <PressReleaseModule
+              key={`${activeModuleCard?.id ?? 'none'}:${pressDraft}`}
+              initialText={pressDraft}
               onClose={() => setActiveModuleCard(null)}
               onComplete={handlePressReleaseComplete}
             />

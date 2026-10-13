@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { resetGameMasterAvailability } from '@/lib/game-master-client';
+import { GameMasterPanel, type GameMasterHandlers } from './GameMasterPanel';
+
+const handlers = (): GameMasterHandlers => ({
+  onRecordIntent: vi.fn(() => 'intent:4:99'),
+  onIntroduce: vi.fn(),
+  onOpenWorkshop: vi.fn(),
+  onPlayCard: vi.fn(),
+  onAssign: vi.fn(),
+  onAppoint: vi.fn(),
+});
+
+const respond = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+
+describe('the Game Master panel', () => {
+  beforeEach(() => resetGameMasterAvailability());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('turns "Ich möchte …" into routes the world previews, and introduces the chosen one with the player\'s words', async () => {
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      if (body.task === 'interpret') {
+        return respond(200, {
+          ok: true,
+          reading: {
+            summary: 'Sie wollen die Vermögensteuer zurück.', level: 'Zustimmungsgesetz', anchors: ['Art. 106 Abs. 2 GG'],
+            moves: [
+              { kind: 'bill', label: 'Erster Schritt', rationale: '0,5 % ab 2 Mio. €', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] },
+              { kind: 'assignment', person: 'spd-pistorius', task: { kind: 'appearance', issue: 'budget_taxes' }, rationale: 'Er wirbt dafür.' },
+            ],
+            gaps: ['Eine Vermögensabgabe als einmalige Abgabe kennt die Welt noch nicht.'], note: '',
+          },
+          provenance: { model: 'gpt-5-mini', hash: 'abcd1234', raw: '{}' },
+        });
+      }
+      return respond(200, { ok: true, judgements: [{ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer', factor: 0.25, reason: 'Als befristete Solidarabgabe könnte die Union zustimmen.' }], provenance: { model: 'gpt-5-mini', hash: 'ffff0000' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const state = governmentState(4, 4);
+    const calls = handlers();
+    renderWithI18n(<GameMasterPanel state={state} {...calls} />);
+
+    fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'die Vermögensteuer wieder einführen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
+    const reading = await screen.findByRole('article', { name: 'Lesart des Game Masters' });
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/game-master');
+    expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte die Vermögensteuer wieder einführen', expect.objectContaining({ summary: 'Sie wollen die Vermögensteuer zurück.' }), expect.objectContaining({ model: 'gpt-5-mini' }));
+    expect(reading).toHaveTextContent('Sie wollen die Vermögensteuer zurück.');
+    expect(reading).toHaveTextContent('Rechtsgrundlagen laut Game Master: Art. 106 Abs. 2 GG');
+    expect(reading).toHaveTextContent('Was diese Welt noch nicht kennt');
+    expect(reading).toHaveTextContent('Lesart von gpt-5-mini · im Protokoll');
+
+    // The route is previewed by the world: the Union's red line blocks it today.
+    const bill = within(reading).getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Vermögensteuer/ });
+    expect(bill).toHaveTextContent('Vermögensteuer: Steuersatz 0 → 0,5 %');
+    expect(bill).toHaveTextContent(/scheitert nach heutigem Stand im Koalitionsausschuss/);
+    expect(bill).toHaveTextContent(/CDU\/CSU: rote Linie „Keine Wiedereinführung der Vermögensteuer“ · Festigkeit [\d,]+ nach Regel/);
+
+    // The GM judges the line for this draft; the preview follows the model with the judgement.
+    fireEvent.click(within(bill).getByRole('button', { name: 'Game Master einschätzen lassen' }));
+    expect(await within(bill).findByText(/Game Master: ×0,25 – Als befristete Solidarabgabe/)).toBeInTheDocument();
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toMatchObject({ task: 'judge', crossings: [{ actor: 'CDU' }] });
+
+    fireEvent.click(within(bill).getByRole('button', { name: 'Einbringen' }));
+    expect(calls.onIntroduce).toHaveBeenCalledWith(
+      { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] },
+      expect.objectContaining({
+        intent: { id: 'intent:4:99', text: 'Ich möchte die Vermögensteuer wieder einführen' },
+        judgements: expect.objectContaining({ lines: [expect.objectContaining({ factor: 0.25 })] }),
+      }),
+    );
+    expect(bill).toHaveTextContent('Eingebracht');
+
+    const assignment = within(reading).getByRole('listitem', { name: /Vorschlag 2: Boris Pistorius: Auftritt zu Steuern & Haushalt/ });
+    fireEvent.click(within(assignment).getByRole('button', { name: 'Beauftragen' }));
+    expect(calls.onAssign).toHaveBeenCalledWith('spd-pistorius', { kind: 'appearance', issue: 'budget_taxes' });
+  });
+
+  it('falls back to the keyword search when no model is configured, and says so', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => respond(503, { error: 'no_model' })));
+    const calls = handlers();
+    renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...calls} />);
+    fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'den Mindestlohn auf 15 Euro anheben' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
+    const reading = await screen.findByRole('article', { name: 'Lesart des Game Masters' });
+    expect(reading).toHaveTextContent('Ohne KI (kein KI-Modell eingerichtet): Stichwortsuche');
+    expect(within(reading).getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Gesetzlicher Mindestlohn/ })).toHaveTextContent(/Mindestlohn: .*12,82 → 15 €\/h/);
+    expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte den Mindestlohn auf 15 Euro anheben', expect.anything(), expect.objectContaining({ model: 'local' }));
+    await waitFor(() => expect(screen.getByText(/Ohne KI-Modell: Der Game Master sucht nach Stichworten/)).toBeInTheDocument());
+  });
+
+  it('asks back when the intent is ambiguous, and sends the answer with the intent', async () => {
+    const fetchMock = vi.fn(() => respond(200, {
+      ok: true,
+      reading: { summary: 'Mehr Geld für Familien.', level: '', anchors: [], question: { text: 'Über Steuern oder über Leistungen?', options: ['Über Steuern', 'Über Leistungen'] }, moves: [], gaps: [], note: '' },
+      provenance: { model: 'gpt-5-mini', hash: '1' },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
+    fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'Familien entlasten' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
+    const question = await screen.findByRole('group', { name: 'Rückfrage des Game Masters' });
+    fireEvent.click(within(question).getByRole('button', { name: 'Über Leistungen' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body)).text).toBe('Ich möchte Familien entlasten – Über Steuern oder über Leistungen? Über Leistungen');
+  });
+});

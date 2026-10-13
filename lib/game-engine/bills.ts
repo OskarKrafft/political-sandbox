@@ -18,7 +18,7 @@
  * for the current year.
  */
 
-import type { ActorAct, Institution, ParameterDefinition, World, WorldChange } from '../types/world';
+import type { ActorAct, Institution, ParameterDefinition, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { CAMPAIGN_END_ROUND } from './Campaign';
 import { changeImpact, previewActs, procedureFor, type ProcedurePreview } from './world/legislation';
@@ -212,8 +212,8 @@ export interface BillPreview {
   campaigns: CampaignStance[];
 }
 
-/** Everything the world can say about a draft before it is introduced. */
-export function previewBill(world: World, draft: BillDraft): BillPreview {
+/** Everything the world can say about a draft before it is introduced (with the Game Master's judgements of red lines, if it judged the draft). */
+export function previewBill(world: World, draft: BillDraft, judgements?: RedLineJudgement[]): BillPreview {
   const changes = draftChanges(world, draft);
   const title = draft.title?.trim() || billTitle(world, changes);
   const available = capacity(world);
@@ -221,7 +221,7 @@ export function previewBill(world: World, draft: BillDraft): BillPreview {
   const impact = changeImpact(world, changes);
   return {
     title, changes, cost: draftCost(world, changes), capacity: available, timing: billTiming(world, changes),
-    procedure: previewActs(world, world.meta.player, [{ kind: 'propose', changes, title }])[0] ?? null,
+    procedure: previewActs(world, world.meta.player, [{ kind: 'propose', changes, title }], judgements)[0] ?? null,
     fiscal: fiscalImpact(world, impact.parameters),
     campaigns: campaignStances(world, impact.parameters),
   };

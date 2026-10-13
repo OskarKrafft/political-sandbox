@@ -44,11 +44,16 @@ export function recordJudgements(world: World, proposalId: string, judged: Judge
   const index = (world.proposals ?? []).findIndex(proposal => proposal.id === proposalId);
   if (index < 0 || world.proposals![index].status !== 'pending' || !judged.length) return world;
   const round = world.meta.round;
-  const judgements: RedLineJudgement[] = judged.map(entry => ({
-    actor: entry.actor, line: entry.line, factor: gmFactor(world, entry.factor), reason: entry.reason, round,
-    ruleFirmness: ruleFirmness[judgementKey(entry.actor, entry.line)] ?? 1, model: provenance.model,
-  }));
+  const judgements = toJudgements(world, judged, ruleFirmness, provenance.model);
   return applyJudgementEntry(world, { id: `judgement:${round}:${world.log.length}`, round, kind: 'judgement', proposal: proposalId, judgements, ...provenance });
+}
+
+/** Judgements as a bill holds them: bounded, dated, with the rule-based firmness they were made against (also for previews). */
+export function toJudgements(world: World, judged: JudgedLine[], ruleFirmness: Record<string, number>, model: string): RedLineJudgement[] {
+  return judged.map(entry => ({
+    actor: entry.actor, line: entry.line, factor: gmFactor(world, entry.factor), reason: entry.reason, round: world.meta.round,
+    ruleFirmness: ruleFirmness[judgementKey(entry.actor, entry.line)] ?? 1, model,
+  }));
 }
 
 /** Applies a logged judgement (live and on replay). */

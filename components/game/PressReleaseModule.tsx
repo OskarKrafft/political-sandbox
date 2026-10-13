@@ -14,10 +14,12 @@ import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 interface PressReleaseModuleProps {
     onClose: () => void;
     onComplete?: (result: MediaSimulationOutput) => void;
+    /** A draft to start from (the Game Master's text); the player can edit it before publishing. */
+    initialText?: string;
 }
 
-export const PressReleaseModule = ({ onClose, onComplete }: PressReleaseModuleProps) => {
-    const [input, setInput] = useState('');
+export const PressReleaseModule = ({ onClose, onComplete, initialText = '' }: PressReleaseModuleProps) => {
+    const [input, setInput] = useState(initialText);
     const [isLoading, setIsLoading] = useState(false);
     const [results, setResults] = useState<MediaSimulationOutput | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
