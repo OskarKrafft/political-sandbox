@@ -18,7 +18,11 @@ export type ActorAct =
    * `author` names another actor whose initiative the acting actor backs
    * (both count as having agreed in the coalition).
    */
-  | { kind: 'propose'; changes: WorldChange[]; author?: ActorId; title?: string }
+  | {
+    kind: 'propose'; changes: WorldChange[]; author?: ActorId; title?: string;
+    /** The player's idea in their own words, when the Game Master drafted the bill (data model 3: `rawIntent`). */
+    intent?: { id: string; text: string };
+  }
   | {
     kind: 'communicate';
     /** Issues the message is about; 'best_record' picks the issue where the government moved most towards the actor. */

@@ -429,7 +429,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
   const facts: string[] = [];
   for (const act of acts) {
     if (act.kind === 'propose') {
-      facts.push(...introduceProposal(next, (act.author ?? actor) as Party, act.changes, act.title ?? source.title, logId, act.author ? [actor] : []));
+      facts.push(...introduceProposal(next, (act.author ?? actor) as Party, act.changes, act.title ?? source.title, logId, act.author ? [actor] : [], act.intent));
     } else if (act.kind === 'communicate') {
       const issues = resolveIssues(next, actor, act.issues);
       const weight = model(next).profileShift[act.intensity];
@@ -490,7 +490,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
  * A proposal enters its procedure; nothing changes until it is enacted.
  * Worlds from before the legislative process (no procedures) enact directly.
  */
-function introduceProposal(world: World, author: Party, changes: WorldChange[], title: string, logId: string, agreedBy: Party[]): string[] {
+function introduceProposal(world: World, author: Party, changes: WorldChange[], title: string, logId: string, agreedBy: Party[], intent?: { id: string; text: string }): string[] {
   const impact = changeImpact(world, changes);
   const moving = impact.parameters.filter(change => Math.abs(change.to - change.from) > 1e-9);
   const describe = (change: ChangeImpact['parameters'][number]) => {
@@ -508,7 +508,7 @@ function introduceProposal(world: World, author: Party, changes: WorldChange[], 
   world.proposals = [...proposals, {
     id: `proposal:${round}:${proposals.length}`, title, author, changes: structuredClone(changes), procedure: procedure.id,
     stage: 0, stageStartedRound: round, status: 'pending', createdRound: round, sourceLogId: logId,
-    agreedBy: [...new Set([author, ...agreedBy])], record: [],
+    agreedBy: [...new Set([author, ...agreedBy])], record: [], ...(intent ? { intent: { ...intent } } : {}),
   }];
   return moving.map(change => `Vorschlag (${procedure.label}): ${describe(change)}`);
 }

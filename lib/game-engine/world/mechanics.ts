@@ -19,7 +19,7 @@ import {
   calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
 } from './fiscal';
 import { announced, credibilityLevel, formatRate, independenceThreat, mandateInForce, nextCredibility, nextExpectations, policyRateDecision } from './monetary';
-import { consentedCrossing, redLineFirmness } from './situation';
+import { consentedCrossing, crossingLaw, judgementFor, redLineFirmness } from './situation';
 import { personnel } from './people-model';
 
 const DRIVER_FLOOR = 0.005;
@@ -691,7 +691,9 @@ const coalition: MechanicDefinition = {
     }
     // A crossed line rankles as firmly as the party holds it now (softer after a crisis or under a budget gap).
     const crossed = (actor.redLines ?? []).filter(line => beyondRedLine(line, redLineValue(world, line, id => ctx.get(id))));
-    groups.redlines = -(actor.traits.redLinePenalty ?? 1) * crossed.reduce((sum, line) => sum + redLineFirmness(world, line, id => ctx.get(id), consentedCrossing(world, partner, line)).value, 0);
+    // The Game Master's judgement of the line on the law that crossed it, if it judged one, holds here too.
+    groups.redlines = -(actor.traits.redLinePenalty ?? 1) * crossed.reduce((sum, line) => sum + redLineFirmness(world, line, id => ctx.get(id), consentedCrossing(world, partner, line),
+      judgementFor(crossingLaw(world, line)?.judgements, partner, line.label)).value, 0);
     let memory = 0;
     for (const entry of actor.memory) {
       if (entry.from !== player) continue;

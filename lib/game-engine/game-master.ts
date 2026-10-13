@@ -1,0 +1,444 @@
+/**
+ * The Game Master in the game (vision Section 5; M3, first slice).
+ *
+ * The model contract lives in lib/modules/game-master.ts; this module is the
+ * game's side of it:
+ * - the vocabulary: a projection of the world the GM may refer to (rules in
+ *   force with their ranges, the action menu, the team, pending bills and
+ *   their deciders, issues, the wings);
+ * - resolving a reading into moves the player can take now, each validated by
+ *   the same checks a hand-made move faces;
+ * - a local search for when no model is available (owner, October 2026: the
+ *   game must not stall; it says plainly that it read keywords only);
+ * - judgements of red lines: which crossings are worth a judgement ("wann es
+ *   Sinn ergibt": when the judgement could change a decision, or how much a
+ *   crossing the partner carries rankles), and the request for the judge.
+ *
+ * Nothing here decides an outcome. Bills go through their procedures, cards
+ * and assignments through the world's mechanics.
+ */
+
+import type { ActorVote, AssignmentTask, GmMove, GmReading, Proposal, ProcedureStage, RedLineJudgement, World } from '../types/world';
+import type { GameState } from '../types/game-state';
+import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
+import type { GmJudgeRequest, GmVocabulary } from '../modules/game-master';
+import { actionMenu, findCard, getCardBlockReason } from './action-availability';
+import { billBlockReason, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, type BillDraft } from './bills';
+import { briefing } from './briefing';
+import { CAMPAIGN_END_ROUND } from './Campaign';
+import { teamBlockReason } from './GameLoop';
+import { assignmentTitle, strengths } from './team';
+import { changeImpact, decideStage, isCourtCase, judgeProposal, lineCrossings, TAX_LIMIT_LINE } from './world/legislation';
+import { freeSlots, officeOf, officeTitle } from './world/people-core';
+import { appointmentBlockReason, assignmentBlockReason, describeChanges, talkTargets } from './world/people';
+import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCrisis } from './world/situation';
+import { model } from './world/settings';
+import { wingsOf } from './world/model';
+import { directGetter } from './world/fiscal';
+import { judgementKey } from './world/gm-records';
+
+// ------------------------------------------------------------------
+// The vocabulary
+// ------------------------------------------------------------------
+
+const DECK_LABELS: Record<string, string> = { government: 'Regierung', party: 'Partei', media: 'Medien', economy: 'Wirtschaft' };
+
+/** The situation in a few lines, as the advisers would brief the GM. */
+export function gmSituation(state: GameState): string {
+  const world = state.world;
+  if (!world) return '';
+  const lines: string[] = [];
+  const brief = briefing(state);
+  const partner = world.meta.partner ? world.actors[world.meta.partner]?.displayName ?? world.meta.partner : null;
+  lines.push(`${brief?.month ?? ''} · ${brief?.clock ?? ''}`.trim());
+  lines.push(`Rolle: ${world.actors[world.meta.player]?.displayName ?? world.meta.player}${partner ? ` regiert mit ${partner}` : ''}; Kanzlerpartei ${world.actors[world.meta.chancellorParty]?.displayName ?? world.meta.chancellorParty}.`);
+  const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).map(id => `${world.actors[id.slice(5)]?.displayName ?? id.slice(5)} ${Math.round(world.variables[id] * 10) / 10} %`);
+  if (polls.length) lines.push(`Umfragen: ${polls.join(', ')}.`);
+  if (world.variables['coalition.stability'] !== undefined) lines.push(`Koalitionsstabilität ${Math.round(world.variables['coalition.stability'])} von 100.`);
+  lines.push(state.actionPlayed ? 'Die Hauptaktion (Karte) dieses Monats ist schon gespielt.' : 'Die Hauptaktion (Karte) dieses Monats ist noch frei.');
+  if (world.procedures) {
+    const free = capacity(world);
+    lines.push(`Gestaltungskraft für Gesetzentwürfe: ${Math.round(free.free)} von ${Math.round(free.total.value)} frei.`);
+  }
+  for (const line of [...(brief?.agenda ?? []), ...(brief?.watch ?? [])].slice(0, 8)) lines.push(`- ${line.text}${line.detail ? `: ${line.detail}` : ''}`);
+  const goals = (world.goals ?? []).map(goal => goal.summary || goal.text);
+  if (goals.length) lines.push(`Ziele des Spielers: ${goals.join('; ')}.`);
+  return lines.join('\n');
+}
+
+/** Everything the GM may refer to, with the references it must use. */
+export function gmVocabulary(state: GameState): GmVocabulary {
+  const world = state.world!;
+  const rules = world.procedures ? draftableInstitutions(world).flatMap(institution => draftableParameters(institution).map(parameter => {
+    const definition = institution.parameterDefinitions[parameter];
+    return {
+      ref: `rule:${institution.id}.${parameter}`, label: `${institution.label}: ${definition.label}`, unit: definition.unit,
+      min: definition.min, max: definition.max, current: institution.parameters[parameter],
+      issue: world.issues[institution.issue]?.label ?? institution.issue,
+      procedure: world.procedures?.[institution.amendment ?? '']?.label ?? '',
+    };
+  })) : [];
+  const menu = actionMenu(state);
+  const cards = Object.values(menu).flat().map(entry => ({
+    ref: `card:${entry.card.id}`, name: entry.card.name, description: entry.card.description, deck: DECK_LABELS[entry.deck] ?? entry.deck,
+    ...(entry.blocked ? { blocked: entry.blocked } : {}),
+    ...(entry.card.execution.kind === 'module' && entry.card.execution.moduleId === 'press_release' ? { press: true } : {}),
+  }));
+  const people = world.people;
+  const persons = people ? Object.values(people.persons).map(person => {
+    const office = officeOf(people, person.id);
+    return {
+      ref: `person:${person.id}`, name: person.name,
+      ...(office ? { office: `office:${office.id}`, officeLabel: officeTitle(office) } : {}),
+      free: office ? freeSlots(world, office) : 0,
+      skills: strengths(person).join(' · '),
+      fields: person.fields.map(field => POLICY_CLUSTER_DISPLAY_NAMES[field] ?? field).join(', '),
+      ...(person.wing ? { wing: world.actors[person.wing]?.displayName ?? person.wing } : {}),
+    };
+  }) : [];
+  const offices = people ? Object.values(people.offices).map(office => ({
+    ref: `office:${office.id}`, label: officeTitle(office), ...(office.holder ? { holder: people.persons[office.holder]?.name ?? office.holder } : {}),
+  })) : [];
+  const bills = (world.proposals ?? [])
+    .filter(proposal => proposal.status === 'pending' && proposal.author === world.meta.player && !isCourtCase(world, proposal))
+    .map(proposal => ({
+      ref: `bill:${proposal.id}`, title: proposal.title,
+      stage: world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.label ?? '',
+      deciders: talkTargets(world, proposal).map(target => ({ ref: `actor:${target.actor}`, name: target.label })),
+    }));
+  const issues = Object.values(world.issues).map(issue => ({ ref: `issue:${issue.id}`, label: issue.label }));
+  const bases = [...wingsOf(world, world.meta.player).map(wing => ({ ref: `wing:${wing.id}`, label: wing.displayName })), { ref: 'members', label: 'Mitglieder' }];
+  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases };
+}
+
+// ------------------------------------------------------------------
+// Moves in the live game
+// ------------------------------------------------------------------
+
+export interface ResolvedMove {
+  move: GmMove;
+  /** "Gesetzentwurf", "Aktion", "Auftrag", "Personalentscheidung" */
+  kindLabel: string;
+  title: string;
+  /** Why the player cannot take it now, or null. */
+  block: string | null;
+  /** For bills: the draft as the workshop would hold it. */
+  draft?: BillDraft;
+}
+
+const KIND_LABELS: Record<GmMove['kind'], string> = { bill: 'Gesetzentwurf', card: 'Aktion', assignment: 'Auftrag', appointment: 'Personalentscheidung' };
+
+/** A move checked against the game as it is now, by the same rules a hand-made move faces. */
+export function resolveMove(state: GameState, move: GmMove): ResolvedMove {
+  const world = state.world!;
+  const base = { move, kindLabel: KIND_LABELS[move.kind] };
+  if (move.kind === 'bill') {
+    const draft: BillDraft = { ...(move.title ? { title: move.title } : {}), changes: move.changes.map(change => ({ ...change })) };
+    const changes = world.procedures ? draftChanges(world, draft) : [];
+    return { ...base, draft, title: move.title || (changes.length ? billTitle(world, changes) : 'Gesetzentwurf'), block: world.procedures ? billBlockReason(state, draft) : 'In diesem älteren Spielstand nicht verfügbar.' };
+  }
+  if (move.kind === 'card') {
+    const card = findCard(move.card);
+    if (!card) return { ...base, title: move.card, block: 'Diese Aktion gibt es nicht mehr.' };
+    return { ...base, title: card.name, block: getCardBlockReason(state, card) ?? (state.actionPlayed ? 'Diesen Monat haben Sie schon eine Karte gespielt.' : null) };
+  }
+  if (move.kind === 'assignment') {
+    return { ...base, title: assignmentTitle(world, move.person, move.task), block: teamBlockReason(state) ?? assignmentBlockReason(world, move.person, move.task) };
+  }
+  const person = world.people?.persons[move.person];
+  const office = world.people?.offices[move.office];
+  return {
+    ...base, title: person && office ? `${person.name}: ${officeTitle(office)}` : 'Umbesetzung',
+    block: teamBlockReason(state) ?? appointmentBlockReason(world, move.office, move.person),
+  };
+}
+
+export const resolveReading = (state: GameState, reading: GmReading): ResolvedMove[] => reading.moves.map(move => resolveMove(state, move));
+
+// ------------------------------------------------------------------
+// The local search (no model available)
+// ------------------------------------------------------------------
+
+const STOPWORDS = new Set(('ich möchte moechte will wollen wir die der das den dem des ein eine einen einer eines einem und oder für fuer mit von zu zur zum im in ins auf an am aus bei nach über ueber unter um als auch endlich bitte soll sollen sollte muss müssen wird werden sehr so dass es sie er man alle jetzt schnell deutlich gegen ohne durch kann können machen haben sein ist sind gibt mal noch schon nicht kein keine unsere unser meine mein damit wieder neue neuen neues bis ab dann aber wie was wer wenn weil diese dieser dieses euro prozent').split(' '));
+
+/** Lower-case word stems: short German suffixes removed, stopwords dropped. */
+export function stems(text: string): string[] {
+  return (text.toLowerCase().match(/[a-zäöüß]+/g) ?? [])
+    .filter(word => word.length >= 4 && !STOPWORDS.has(word))
+    .map(word => (word.length > 5 ? word.replace(/(ungen|ung|en|er|es|e|n|s)$/, '') : word));
+}
+
+const matches = (a: string, b: string) => {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 4 && long.startsWith(short);
+};
+
+function score(query: string[], text: string, weight: number): { score: number; hits: string[] } {
+  const words = stems(text);
+  const hits = query.filter(stem => words.some(word => matches(stem, word)));
+  return { score: hits.length * weight, hits };
+}
+
+const UP = /(erhöh|erhoeh|anheb|höher|hoeher|\bmehr\b|ausbau|verdoppel|einführ|einfuehr|wiedereinführ|stärk|staerk|aufstock|steiger|investier)/;
+const DOWN = /(senk|kürz|kuerz|weniger|abschaff|streich|abbau|reduzier|halbier|ausset|lockern|entlast)/;
+const MEDIA = /(talkshow|fernseh|interview|auftritt|medien|\btv\b|sendung|kamera)/;
+const BASE = /(basis|mitglieder|flügel|fluegel|parteitag|ortsverein)/;
+
+function numbersIn(text: string): number[] {
+  return (text.match(/\d+(?:[.,]\d+)?/g) ?? []).map(value => Number(value.replace(',', '.'))).filter(Number.isFinite);
+}
+
+function guessValue(text: string, current: number, min: number, max: number, unit: string, step: number): number | null {
+  const lower = text.toLowerCase();
+  const stated = numbersIn(text).find(value => value >= min && value <= max && Math.abs(value - current) > 1e-9);
+  if (stated !== undefined && unit !== '0/1') return stated;
+  const up = UP.test(lower);
+  const down = DOWN.test(lower);
+  if (up === down) return null;
+  if (unit === '0/1') return up ? 1 : 0;
+  let value: number;
+  if (up) value = /verdoppel/.test(lower) && current > min ? current * 2 : current <= min + 1e-9 ? min + 0.25 * (max - min) : current + 0.25 * (max - current);
+  else value = /(abschaff|streich)/.test(lower) ? min : /halbier/.test(lower) ? current / 2 : current - 0.25 * (current - min);
+  const rounded = Math.round(value / step) * step;
+  return Math.min(max, Math.max(min, Math.round(rounded * 1e6) / 1e6));
+}
+
+/**
+ * Keyword search over the rules, the action menu and the team: the GM without
+ * a model. It proposes what matches the words and says so; values are rough
+ * guesses from words like "erhöhen" or a number in the text, to be checked in
+ * the workshop.
+ */
+export function localReading(state: GameState, text: string): GmReading {
+  const world = state.world!;
+  const query = [...new Set(stems(text))];
+  const lower = text.toLowerCase();
+  const moves: GmMove[] = [];
+
+  // Rules: label counts most, then the description and the issue.
+  const rules = world.procedures ? draftableInstitutions(world).flatMap(institution => draftableParameters(institution).map(parameter => {
+    const definition = institution.parameterDefinitions[parameter];
+    const label = score(query, `${institution.label} ${definition.label}`, 3);
+    const description = score(query, institution.description, 1);
+    const issue = score(query, world.issues[institution.issue]?.label ?? '', 1);
+    return { institution, parameter, definition, score: label.score + description.score + issue.score, hits: [...new Set([...label.hits, ...description.hits, ...issue.hits])] };
+  })).filter(entry => entry.score >= 3).sort((a, b) => b.score - a.score) : [];
+  for (const rule of rules.slice(0, 2)) {
+    if (rule.score < rules[0].score - 2) break;
+    const current = rule.institution.parameters[rule.parameter];
+    const value = guessValue(text, current, rule.definition.min, rule.definition.max, rule.definition.unit, parameterStep(rule.definition));
+    moves.push({
+      kind: 'bill', label: 'Stichwortsuche', changes: [{ institution: rule.institution.id, parameter: rule.parameter, value: value ?? current }],
+      rationale: value === null
+        ? `Gefunden über „${rule.hits.join('“, „')}“. Den neuen Wert legen Sie in der Werkstatt fest.`
+        : `Gefunden über „${rule.hits.join('“, „')}“; der Wert ist aus Ihren Worten grob geschätzt – prüfen Sie ihn in der Werkstatt.`,
+    });
+  }
+
+  // The action menu.
+  const cards = Object.values(actionMenu(state)).flat()
+    .map(entry => ({ entry, ...(() => { const name = score(query, entry.card.name, 2); const description = score(query, entry.card.description, 1); return { score: name.score + description.score, hits: [...new Set([...name.hits, ...description.hits])] }; })() }))
+    .filter(entry => entry.score >= 2).sort((a, b) => b.score - a.score);
+  if (cards[0]) moves.push({ kind: 'card', card: cards[0].entry.card.id, rationale: `Passende Aktion zu „${cards[0].hits.join('“, „')}“.` });
+
+  // The team: a person named in the text, sent on TV or to the base.
+  const people = world.people;
+  if (people) {
+    const named = Object.values(people.persons).find(person => {
+      const last = person.name.split(' ').at(-1)!.toLowerCase();
+      return last.length >= 4 && lower.includes(last);
+    });
+    if (named && officeOf(people, named.id)) {
+      if (MEDIA.test(lower)) {
+        const issue = Object.values(world.issues).map(entry => ({ entry, score: score(query, `${entry.label} ${entry.problemLabel ?? ''}`, 1).score })).sort((a, b) => b.score - a.score)[0];
+        const target = issue && issue.score > 0 ? issue.entry.id : rules[0] ? rules[0].institution.issue : null;
+        if (target) moves.push({ kind: 'assignment', person: named.id, task: { kind: 'appearance', issue: target }, rationale: `${named.name} in die Medien, zum Thema ${world.issues[target]?.label ?? target}.` });
+      } else if (BASE.test(lower)) {
+        const wing = wingsOf(world, world.meta.player).find(entry => stems(entry.displayName).some(stem => query.some(word => matches(word, stem))));
+        const task: AssignmentTask = { kind: 'base', target: wing ? wing.id : 'members' };
+        moves.push({ kind: 'assignment', person: named.id, task, rationale: wing ? `${named.name} spricht mit der ${wing.displayName}.` : `${named.name} mobilisiert die Mitglieder.` });
+      }
+    }
+  }
+
+  const found = moves.length > 0;
+  return {
+    summary: found ? 'Ohne KI: Stichwortsuche in den Regeln, Aktionen und Personen dieser Welt. Werte sind grob geschätzt.' : 'Ohne KI fand die Stichwortsuche nichts Passendes.',
+    level: '', anchors: [], moves: moves.slice(0, 4),
+    gaps: found ? [] : [`Zu „${text.trim().slice(0, 200)}“ fand die Stichwortsuche keine Regel, Aktion oder Person.`],
+    note: found ? '' : 'Ohne KI versteht der Game Master nur Stichworte. Nennen Sie eine Regel (etwa „Mindestlohn“ oder „Vermögensteuer“), eine Person mit „Talkshow“ oder öffnen Sie die Werkstatt.',
+  };
+}
+
+// ------------------------------------------------------------------
+// Red lines: when a judgement makes sense
+// ------------------------------------------------------------------
+
+export interface CrossingInfo {
+  actor: string;
+  name: string;
+  line: string;
+  /** Firmness by the rules now, without the GM. */
+  ruleFirmness: number;
+  /** The situation's factors, in words. */
+  factors: string;
+  /** How the actor would vote if the line were soft (at the lower bound). */
+  softVote: ActorVote['vote'] | null;
+  judged: RedLineJudgement | null;
+  /** No judgement yet, or the situation or the bill has moved since. */
+  stale: boolean;
+}
+
+/** The deciders of a stage whose red lines a bill can cross. */
+function stageDeciders(world: World, proposal: Proposal, stage: ProcedureStage): string[] {
+  const governing: string[] = world.meta.governingParties;
+  if (stage.kind === 'coalition') return governing.filter(party => party !== proposal.author && !proposal.agreedBy.includes(party));
+  if (stage.kind === 'bundestag') return Object.keys(world.actors).filter(id => world.actors[id].kind === 'party' && !governing.includes(id) && (world.variables[`seats.${id}`] ?? 0) > 0);
+  if (stage.kind === 'bundesrat') {
+    const parties = new Set<string>();
+    for (const land of Object.values(world.actors)) if (land.kind === 'land_government') for (const party of land.government ?? []) if (!governing.includes(party)) parties.add(party);
+    return [...parties];
+  }
+  return [];
+}
+
+const amendedSince = (proposal: Proposal, round: number) => (proposal.amendments ?? []).some(amendment => amendment.round >= round);
+
+/** The red lines a bill crosses at one stage, with the rule-based firmness and whether a judgement is due. */
+export function stageCrossings(world: World, proposal: Proposal, stage: ProcedureStage): CrossingInfo[] {
+  const impact = changeImpact(world, proposal.changes);
+  const get = directGetter(world);
+  const shift = model(world).gm.rejudgeShift;
+  const soft = model(world).gm.minFactor;
+  const result: CrossingInfo[] = [];
+  for (const actorId of stageDeciders(world, proposal, stage)) {
+    const actor = world.actors[actorId];
+    if (!actor) continue;
+    for (const crossing of lineCrossings(world, actor, impact, get)) {
+      const judged = judgementFor(proposal.judgements, actorId, crossing.label);
+      const ruleFirmness = crossing.firmness.value;
+      const stale = !judged || amendedSince(proposal, judged.round) || Math.abs(ruleFirmness - judged.ruleFirmness) > shift * Math.max(1e-9, judged.ruleFirmness);
+      const softened = [...(proposal.judgements ?? []), { actor: actorId, line: crossing.label, factor: soft, reason: '', round: world.meta.round, ruleFirmness, model: '' }];
+      result.push({
+        actor: actorId, name: actor.displayName, line: crossing.label, ruleFirmness,
+        factors: formatFactors(crossing.firmness.factors), softVote: judgeProposal(world, { ...proposal, judgements: softened }, actorId)?.vote ?? null,
+        judged, stale,
+      });
+    }
+  }
+  return result;
+}
+
+/**
+ * Whether a judgement could matter at this stage: the stage's outcome differs
+ * between soft and firm lines (every crossing at the lower and at the upper
+ * bound), or the partner would carry a crossing in the coalition committee,
+ * where its firmness sets how much the crossing rankles afterwards.
+ */
+export function judgementMatters(world: World, proposal: Proposal, stageIndex: number, crossings: CrossingInfo[]): boolean {
+  if (!crossings.length) return false;
+  const bounds = model(world).gm;
+  const at = (factor: number) => decideStage(world, {
+    ...proposal, stage: stageIndex,
+    judgements: [...(proposal.judgements ?? []), ...crossings.map(crossing => ({ actor: crossing.actor, line: crossing.line, factor, reason: '', round: world.meta.round, ruleFirmness: crossing.ruleFirmness, model: '' }))],
+  }).passed;
+  const soft = at(bounds.minFactor);
+  const firm = at(bounds.maxFactor);
+  const stage = world.procedures?.[proposal.procedure]?.stages[stageIndex];
+  return soft !== firm || (stage?.kind === 'coalition' && soft);
+}
+
+export interface DueJudgement {
+  proposal: Proposal;
+  /** The stages that will be decided when the month ends. */
+  stages: ProcedureStage[];
+  crossings: CrossingInfo[];
+}
+
+/**
+ * The judgements worth asking for before the month ends: bills with a stage
+ * decided in the next step, whose red-line crossings could change that
+ * decision (or its aftermath in the coalition), and that have no judgement yet
+ * or one the situation or an amendment has overtaken.
+ */
+export function dueJudgements(world: World): DueJudgement[] {
+  if (!world.procedures || world.meta.round >= CAMPAIGN_END_ROUND) return [];
+  const next = world.meta.round + 1;
+  const due: DueJudgement[] = [];
+  for (const proposal of world.proposals ?? []) {
+    if (proposal.status !== 'pending' || isCourtCase(world, proposal)) continue;
+    const stages = world.procedures[proposal.procedure]?.stages ?? [];
+    const decided: { stage: ProcedureStage; index: number }[] = [];
+    let index = proposal.stage;
+    if (!stages[index] || next - proposal.stageStartedRound < stages[index].months) continue;
+    // The due stage and any stage of 0 months that follows it in the same month.
+    do { decided.push({ stage: stages[index], index }); index++; } while (stages[index] && stages[index].months === 0);
+    const crossings: CrossingInfo[] = [];
+    for (const { stage, index: stageIndex } of decided) {
+      const atStage = stageCrossings(world, proposal, stage);
+      if (!judgementMatters(world, proposal, stageIndex, atStage)) continue;
+      for (const crossing of atStage) if (crossing.stale && !crossings.some(entry => entry.actor === crossing.actor && entry.line === crossing.line)) crossings.push(crossing);
+    }
+    if (crossings.length) due.push({ proposal, stages: decided.map(entry => entry.stage), crossings });
+  }
+  return due;
+}
+
+/** The red lines a draft would cross on its way, worth a judgement before it is introduced. */
+export function draftCrossings(world: World, proposal: Proposal): CrossingInfo[] {
+  const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+  const crossings: CrossingInfo[] = [];
+  stages.forEach((stage, index) => {
+    const atStage = stageCrossings(world, proposal, stage);
+    if (!judgementMatters(world, proposal, index, atStage)) return;
+    for (const crossing of atStage) if (!crossings.some(entry => entry.actor === crossing.actor && entry.line === crossing.line)) crossings.push(crossing);
+  });
+  return crossings;
+}
+
+/** The situation a judge needs: the calendar, crisis, the budget, the coalition. */
+export function worldSituation(world: World): string {
+  const get = directGetter(world);
+  const months = monthsToElection(world);
+  const lines = [`${monthLabel(world, world.meta.round)}${months !== null ? `; noch ${months} Monate bis zur Bundestagswahl` : ''}.`];
+  if (world.fiscal) {
+    lines.push(recentCrisis(world, get) ? 'Krise: ein schwerer Schock im letzten Jahr oder eine tiefe Rezession.' : 'Keine akute Krise.');
+    const gap = budgetGapShare(world, get);
+    lines.push(gap > 0.01 ? `Lücke unter der Schuldenbremse: ${gap.toLocaleString('de-DE', { maximumFractionDigits: 1 })} % des BIP.` : 'Der Haushalt hält die Schuldenbremse ein.');
+  }
+  const partner = world.meta.partner;
+  if (partner && world.variables[`satisfaction.${partner}`] !== undefined) lines.push(`Zufriedenheit von ${world.actors[partner]?.displayName ?? partner} in der Koalition: ${Math.round(world.variables[`satisfaction.${partner}`])} von 100.`);
+  const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).map(id => `${world.actors[id.slice(5)]?.displayName ?? id.slice(5)} ${Math.round(world.variables[id] * 10) / 10} %`);
+  if (polls.length) lines.push(`Umfragen: ${polls.join(', ')}.`);
+  return lines.join('\n');
+}
+
+const VOTE_WORDS: Record<string, string> = { yes: 'dafür', no: 'dagegen', abstain: 'Enthaltung' };
+
+/** The request for the judge: the bill, the situation, each crossing with its rule-based firmness. */
+export function judgeRequest(world: World, proposal: Proposal, crossings: CrossingInfo[], stages: ProcedureStage[]): GmJudgeRequest {
+  const bounds = model(world).gm;
+  const procedure = world.procedures?.[proposal.procedure];
+  return {
+    task: 'judge',
+    bill: {
+      title: proposal.title,
+      changes: describeChanges(world, proposal.changes).split(', ').filter(Boolean).slice(0, 20),
+      procedure: procedure?.label ?? proposal.procedure,
+      stage: stages.map(stage => stage.label).join(', ') || procedure?.stages[proposal.stage]?.label || '',
+    },
+    situation: worldSituation(world),
+    crossings: crossings.slice(0, 12).map(crossing => ({
+      actor: crossing.actor, name: crossing.name, identity: (world.actors[crossing.actor]?.identity ?? '').slice(0, 1_500),
+      line: crossing.line, ruleFirmness: Math.round(crossing.ruleFirmness * 100) / 100,
+      factors: crossing.factors || (crossing.line === TAX_LIMIT_LINE ? 'Toleranz für Steuererhöhungen nach Lage' : ''),
+      withoutLine: crossing.softVote ? `bei weicher Linie (×${bounds.minFactor.toLocaleString('de-DE')}): ${VOTE_WORDS[crossing.softVote]}` : 'unbekannt',
+    })),
+    bounds: { min: bounds.minFactor, max: bounds.maxFactor },
+  };
+}
+
+/** The rule-based firmness of each crossing, keyed for `recordJudgements`. */
+export function ruleFirmnessOf(crossings: CrossingInfo[]): Record<string, number> {
+  return Object.fromEntries(crossings.map(crossing => [judgementKey(crossing.actor, crossing.line), crossing.ruleFirmness]));
+}

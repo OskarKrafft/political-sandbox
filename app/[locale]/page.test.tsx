@@ -35,6 +35,8 @@ describe('Landing Page UI', () => {
             resolveDilemma: vi.fn(),
             playAction: vi.fn(),
             introduceBill: vi.fn(),
+            recordIntent: vi.fn(),
+            recordJudgements: vi.fn(),
             devSkipToDashboard: vi.fn(),
             setAssumption: vi.fn(),
             setModelValue: vi.fn(),

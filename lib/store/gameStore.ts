@@ -1,4 +1,5 @@
-import type { AssignmentTask } from '../types/world';
+import type { AssignmentTask, GmProvenance, GmReading } from '../types/world';
+import { nextIntentId, type JudgedLine } from '../game-engine/world/gm-records';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
@@ -10,7 +11,7 @@ import type {
   GameState,
 } from '../types/game-state';
 import { createInitialState } from '../game-engine/GameState';
-import { GameLoop } from '../game-engine/GameLoop';
+import { GameLoop, type BillFromGameMaster } from '../game-engine/GameLoop';
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availability';
 import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/Campaign';
@@ -37,8 +38,12 @@ export interface GameStore {
   resolveDilemma: (instanceId: string, choiceId: string) => void;
   /** Plays a card from the action menu; the month continues until the player ends it. */
   playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
-  /** Introduces a bill drafted in the workshop; it binds capacity, it does not end the month. */
-  introduceBill: (draft: BillDraft) => void;
+  /** Introduces a bill drafted in the workshop or by the Game Master; it binds capacity, it does not end the month. */
+  introduceBill: (draft: BillDraft, gm?: BillFromGameMaster) => void;
+  /** Logs the Game Master's reading of an intent; returns its id (the bills it drafts carry it). */
+  recordIntent: (text: string, reading: GmReading, provenance: GmProvenance) => string | null;
+  /** Logs the Game Master's judgements of red lines on a pending bill. */
+  recordJudgements: (proposalId: string, lines: JudgedLine[], ruleFirmness: Record<string, number>, provenance: GmProvenance) => void;
   setAssumption: (id: string, option: string) => void;
   /** Sets one of the model's values (a coefficient or an actor's disposition); logged like an assumption. */
   setModelValue: (id: string, value: number) => void;
@@ -114,7 +119,7 @@ export const migratePersistedState = (persistedState: unknown) => {
 
 export const useGameStore = create<GameStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       state: createInitialState(),
 
       startGame: () => set((store) => ({
@@ -167,9 +172,22 @@ export const useGameStore = create<GameStore>()(
         return { state: resolvedState };
       }),
 
-      introduceBill: (draft) => set((store) => {
-        const introduced = gameLoop.introduceBill(store.state, draft);
+      introduceBill: (draft, gm) => set((store) => {
+        const introduced = gameLoop.introduceBill(store.state, draft, gm);
         return introduced === store.state ? {} : { state: introduced };
+      }),
+
+      recordIntent: (text, reading, provenance) => {
+        const before = get().state;
+        if (!before.world || before.campaign.result) return null;
+        const id = nextIntentId(before.world);
+        set({ state: gameLoop.recordIntent(before, text, reading, provenance) });
+        return id;
+      },
+
+      recordJudgements: (proposalId, lines, ruleFirmness, provenance) => set((store) => {
+        const judged = gameLoop.recordJudgements(store.state, proposalId, lines, ruleFirmness, provenance);
+        return judged === store.state ? {} : { state: judged };
       }),
 
       setAssumption: (id, option) => set((store) => store.state.world ? ({

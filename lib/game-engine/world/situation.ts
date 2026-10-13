@@ -12,7 +12,7 @@
  * returned with a label, so that the game can show why a value is what it is.
  */
 
-import type { Actor, RedLine, World, WorldChange } from '@/lib/types/world';
+import type { Actor, Proposal, RedLine, RedLineJudgement, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { clamp } from './math';
 import type { Getter } from './model';
@@ -136,7 +136,7 @@ export function fiscalRedLine(world: World, line: RedLine): boolean {
  * the limit on tax increases, whose threshold already widens with the gap and
  * the crisis. A crossed line rankles less if the party carried the law itself.
  */
-export function redLineFirmness(world: World, line: RedLine | null, get: Getter, consented = false): Situational {
+export function redLineFirmness(world: World, line: RedLine | null, get: Getter, consented = false, judgement: RedLineJudgement | null = null): Situational {
   const s = model(world).situation;
   const factors: Factor[] = [];
   if (consented) factors.push({ label: 'selbst mitgetragen', value: s.consentedResentment });
@@ -147,7 +147,31 @@ export function redLineFirmness(world: World, line: RedLine | null, get: Getter,
   }
   const closeness = electionCloseness(world);
   if (closeness > 0) factors.push({ label: 'Wahl naht', value: 1 + s.electionFirmness * closeness });
+  // What the rules cannot see — symbolism, the bill's design, room to save face — the Game Master judges, within bounds (M3).
+  if (judgement) factors.push({ label: 'Einschätzung des Game Masters', value: gmFactor(world, judgement.factor) });
   return combine(1, factors);
+}
+
+/** A Game Master factor held within the model's bounds (`gm.minFactor`–`gm.maxFactor`). */
+export function gmFactor(world: World, factor: number): number {
+  const bounds = model(world).gm;
+  return Number.isFinite(factor) ? Math.min(bounds.maxFactor, Math.max(bounds.minFactor, factor)) : 1;
+}
+
+/** The latest judgement of one actor's line among a bill's judgements. */
+export function judgementFor(judgements: RedLineJudgement[] | undefined, actor: string, line: string): RedLineJudgement | null {
+  if (!judgements?.length) return null;
+  for (let index = judgements.length - 1; index >= 0; index--) {
+    if (judgements[index].actor === actor && judgements[index].line === line) return judgements[index];
+  }
+  return null;
+}
+
+/** The enacted law that last changed the rule a red line is about (lines on an issue's course have none). */
+export function crossingLaw(world: World, line: RedLine): Proposal | null {
+  if (!line.institution || !line.parameter) return null;
+  return [...(world.proposals ?? [])].reverse().find(proposal => proposal.status === 'enacted'
+    && proposal.changes.some(change => 'institution' in change && change.institution === line.institution && 'parameter' in change && change.parameter === line.parameter)) ?? null;
 }
 
 /**
@@ -156,9 +180,7 @@ export function redLineFirmness(world: World, line: RedLine | null, get: Getter,
  * issue's course have no single law to attribute and count as not consented.
  */
 export function consentedCrossing(world: World, party: string, line: RedLine): boolean {
-  if (!line.institution || !line.parameter) return false;
-  const law = [...(world.proposals ?? [])].reverse().find(proposal => proposal.status === 'enacted'
-    && proposal.changes.some(change => 'institution' in change && change.institution === line.institution && 'parameter' in change && change.parameter === line.parameter));
+  const law = crossingLaw(world, line);
   if (!law) return false;
   return law.author === party || (law.agreedBy ?? []).includes(party)
     || law.record.some(record => record.kind === 'coalition' && record.votes?.byActor[party]?.vote === 'yes');

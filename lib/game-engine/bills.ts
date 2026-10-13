@@ -186,12 +186,12 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   return null;
 }
 
-/** The acts a draft stands for: the proposal and the announcement of the course it would set. */
-export function billActs(world: World, draft: BillDraft): ActorAct[] {
+/** The acts a draft stands for: the proposal and the announcement of the course it would set. A bill the Game Master drafted carries the player's idea. */
+export function billActs(world: World, draft: BillDraft, intent?: { id: string; text: string }): ActorAct[] {
   const changes = draftChanges(world, draft);
   if (!changes.length) return [];
   const title = draft.title?.trim() || billTitle(world, changes);
-  const acts: ActorAct[] = [{ kind: 'propose', title, changes }];
+  const acts: ActorAct[] = [{ kind: 'propose', title, changes, ...(intent ? { intent } : {}) }];
   const course = changeImpact(world, changes).course;
   const issue = Object.entries(course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
   if (issue && Math.abs(issue[1]) > 1e-6 && world.variables[`policy.${issue[0]}`] !== undefined) {

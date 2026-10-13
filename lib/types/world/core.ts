@@ -13,6 +13,7 @@ import type { ActorAct } from './acts';
 import type { Goal } from './goals';
 import type { Procedure, Proposal } from './procedures';
 import type { BudgetLineDefinition } from './fiscal';
+import type { GmProvenance, GmReading, RedLineJudgement } from './game-master';
 
 export type IssueId = string;
 export type ActorId = string;
@@ -203,7 +204,32 @@ export type LogEntry =
     actor: ActorId;
     person: PersonId;
     scale: number;
-  };
+  }
+  | ({
+    /**
+     * The Game Master read the player's intent (vision Section 5): the text as
+     * typed, the validated reading and where it came from. It changes nothing
+     * by itself; the moves the player then takes are their own inputs. Kept so
+     * that replays and the history show what was asked and answered, and so
+     * that the gaps the world could not represent are recorded (M4's work list).
+     */
+    id: string;
+    round: number;
+    kind: 'intent';
+    text: string;
+    reading: GmReading;
+  } & GmProvenance)
+  | ({
+    /**
+     * The Game Master judged how firm red lines are for a pending bill (an
+     * input: its factors enter the bill's decisions, replayed without a model).
+     */
+    id: string;
+    round: number;
+    kind: 'judgement';
+    proposal: string;
+    judgements: RedLineJudgement[];
+  } & GmProvenance);
 
 /** How a world was started: enough to rebuild it from the scenario and replay its log. */
 export interface WorldStart {

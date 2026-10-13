@@ -11,7 +11,14 @@ import { partyIds, wingsOf } from './world/model';
 import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, describeChanges } from './world/people';
 import { officeTitle } from './world/people-core';
 import { assignmentTitle } from './team';
-import type { AssignmentTask } from '../types/world';
+import type { AssignmentTask, GmProvenance, GmReading } from '../types/world';
+import { recordIntent, recordJudgements, type JudgedLine } from './world/gm-records';
+
+/** What the Game Master adds to a bill: the player's idea and its judgements of red lines on the draft. */
+export interface BillFromGameMaster {
+  intent?: { id: string; text: string };
+  judgements?: { lines: JudgedLine[]; ruleFirmness: Record<string, number>; provenance: GmProvenance };
+}
 
 /** Why the team cannot act now at all, or null. */
 export function teamBlockReason(state: GameState): string | null {
@@ -90,22 +97,39 @@ export class GameLoop {
    * capacity while it is in its procedure (it does not end the month); like
    * any bill it must pass the procedure its institutions require.
    */
-  introduceBill(state: GameState, draft: BillDraft): GameState {
+  introduceBill(state: GameState, draft: BillDraft, gm: BillFromGameMaster = {}): GameState {
     if (billBlockReason(state, draft) || !state.world) return state;
     const preview = previewBill(state.world, draft);
-    const acts = billActs(state.world, draft);
+    const acts = billActs(state.world, draft, gm.intent);
     if (!acts.length) return state;
-    const sourceId = `bill:${state.round.number}:${(state.world.proposals ?? []).length}`;
+    const sourceId = `${gm.intent ? 'gm' : 'bill'}:${state.round.number}:${(state.world.proposals ?? []).length}`;
     const applied = applyActs(state.world, state.world.meta.player, acts, { id: sourceId, title: preview.title });
+    let world = applied.world;
+    // Judgements the Game Master made on the draft hold for the bill (logged, so a replay needs no model).
+    const proposal = world.proposals?.find(entry => entry.sourceLogId === applied.logId);
+    if (proposal && gm.judgements?.lines.length) world = recordJudgements(world, proposal.id, gm.judgements.lines, gm.judgements.ruleFirmness, gm.judgements.provenance);
     return concludeCampaign({
       ...state,
-      world: applied.world,
+      world,
       events: [...state.events, {
         id: `${sourceId}:${applied.world.log.length}`, round: state.round.number, title: `Gesetzentwurf eingebracht: ${preview.title}`,
         description: preview.procedure ? asSentence(formatPreview(preview.procedure)) : 'Ein eigener Gesetzentwurf der SPD.',
         type: 'neutral', facts: applied.facts,
       }],
     });
+  }
+
+  /** Logs the Game Master's reading of the player's intent (it changes nothing else). */
+  recordIntent(state: GameState, text: string, reading: GmReading, provenance: GmProvenance): GameState {
+    if (!state.world || state.campaign.result) return state;
+    return { ...state, world: recordIntent(state.world, text, reading, provenance) };
+  }
+
+  /** Logs the Game Master's judgements of red lines on a pending bill; its next decisions use them. */
+  recordJudgements(state: GameState, proposalId: string, lines: JudgedLine[], ruleFirmness: Record<string, number>, provenance: GmProvenance): GameState {
+    if (!state.world || state.campaign.result) return state;
+    const world = recordJudgements(state.world, proposalId, lines, ruleFirmness, provenance);
+    return world === state.world ? state : { ...state, world };
   }
 
   /**

@@ -99,6 +99,7 @@ export const SETTING_GROUPS = [
   { id: 'member_states', label: 'EU-Mitgliedstaaten' },
   { id: 'people', label: 'Personal' },
   { id: 'persons', label: 'Personen (Fähigkeiten und Haltung)' },
+  { id: 'game_master', label: 'Game Master' },
 ] as const;
 export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
@@ -252,6 +253,9 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'people.criticismThreshold': ['people', 'Öffentliche Kritik: unter dieser Zufriedenheit'],
   'people.criticismLoyalty': ['people', 'Öffentliche Kritik: bei Loyalität unter'],
   'people.criticismCooldown': ['people', 'Öffentliche Kritik: Monate bis zur nächsten'],
+  'gm.minFactor': ['game_master', 'Rote Linien: kleinster Faktor des Game Masters auf die Festigkeit'],
+  'gm.maxFactor': ['game_master', 'Rote Linien: größter Faktor des Game Masters auf die Festigkeit'],
+  'gm.rejudgeShift': ['game_master', 'Neue Einschätzung, wenn sich die Festigkeit nach Regel um diesen Anteil verschoben hat'],
 };
 for (const [level, label] of Object.entries(PRIORITY)) {
   LABELS[`legislation.commitment.${level}`] = ['legislation', `Bindung durch den Koalitionsvertrag (${label} Priorität)`];
@@ -269,7 +273,7 @@ const INTEGER = new Set(['situation.electionWindow', 'monetary.largeSteps', 'sit
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.popularityDrift']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.popularityDrift', 'gm.rejudgeShift']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {

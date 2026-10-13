@@ -10,14 +10,14 @@
 
 import type { Party } from '@/lib/types/enums';
 import type {
-  Actor, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
+  Actor, RedLineJudgement, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
 } from '@/lib/types/world';
 import { model } from './settings';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
 import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
-import { agreementBandNow, fiscalDisciplineNow, formatFactors, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
+import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
 const direct = (world: World): Getter => id => {
@@ -168,22 +168,25 @@ const firmnessNote = (firmness: Situational) =>
  * not absolute: the situation moves their firmness (situation.ts), and a bill
  * passes a line only if what the party gains outweighs it.
  */
-export function lineCrossings(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): LineCrossing[] {
+export function lineCrossings(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world), judgements?: RedLineJudgement[]): LineCrossing[] {
   const cost = model(world).situation.redLineCost;
   const crossings: LineCrossing[] = crossedRedLines(world, actor, impact, get).map(line => {
-    const firmness = redLineFirmness(world, line, get);
+    const firmness = redLineFirmness(world, line, get, false, judgementFor(judgements, actor.id, line.label));
     return { label: line.label, reason: `Rote Linie: ${line.label}${firmnessNote(firmness)}`, firmness, cost: cost * firmness.value };
   });
   const tax = taxLimitExcess(world, actor, impact, get);
   if (tax) {
-    const firmness = redLineFirmness(world, null, get);
+    const firmness = redLineFirmness(world, null, get, false, judgementFor(judgements, actor.id, TAX_LIMIT_LINE));
     crossings.push({
-      label: 'keine größeren Steuererhöhungen', reason: `${tax.reason}${firmnessNote(firmness)}`, firmness,
+      label: TAX_LIMIT_LINE, reason: `${tax.reason}${firmnessNote(firmness)}`, firmness,
       cost: cost * firmness.value * Math.min(model(world).situation.taxOvershootCap, tax.overshoot),
     });
   }
   return crossings;
 }
+
+/** The label of the limit on tax increases as a red line (the Game Master judges it under this name). */
+export const TAX_LIMIT_LINE = 'keine größeren Steuererhöhungen';
 
 /** "trägt die rote Linie „…“ dennoch mit (Festigkeit 0,4 …)" for a party that accepts crossing it. */
 const acceptedLines = (crossings: LineCrossing[]) =>
@@ -452,11 +455,11 @@ export function coalitionClimate(world: World, decider: ActorId, author: ActorId
 }
 
 /** A governing party judging another governing party's proposal in the coalition committee. */
-export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY): ActorVote {
+export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
   const actor = world.actors[decider];
   let policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
   const climate = coalitionClimate(world, decider, author, get);
-  const lines = lineCrossings(world, actor, impact, get);
+  const lines = lineCrossings(world, actor, impact, get, judgements);
   const goodwill = model(world).legislation.goodwillWeight * climate.goodwill;
   const reciprocity = model(world).legislation.memoryWeight * climate.remembered;
   const agreement = agreementOn(world, impact);
@@ -496,9 +499,9 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
 }
 
 /** A party outside the government judging a proposal on its merits, with some reluctance to help the government. */
-export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY): ActorVote {
+export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
   const actor = world.actors[party];
-  const lines = lineCrossings(world, actor, impact, get);
+  const lines = lineCrossings(world, actor, impact, get, judgements);
   const policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
   const fiscal = fiscalJudgement(world, actor, impact, get);
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
@@ -540,10 +543,10 @@ export function memberStateStance(world: World, state: Actor, impact: ChangeImpa
 }
 
 /** How a party votes in parliament: governing parties follow the coalition decision. */
-function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY): ActorVote {
+function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
   return world.meta.governingParties.includes(party)
     ? { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' }
-    : oppositionStance(world, party, impact, get, 0, lobby);
+    : oppositionStance(world, party, impact, get, 0, lobby, judgements);
 }
 
 export const ruleRequired = (rule: ProcedureStage['rule'], total: number): number =>
@@ -586,9 +589,9 @@ export function judgeProposal(world: World, proposal: Proposal, actor: string, e
   if (target.kind !== 'party') return null;
   if (world.meta.governingParties.includes(actor as Party)) {
     if (actor === proposal.author || proposal.agreedBy.includes(actor as Party)) return null;
-    return coalitionStance(world, actor as Party, proposal.author, impact, direct(world), added(pressure(world, proposal, actor)));
+    return coalitionStance(world, actor as Party, proposal.author, impact, direct(world), added(pressure(world, proposal, actor)), proposal.judgements);
   }
-  return oppositionStance(world, actor as Party, impact, direct(world), 0, added(pressure(world, proposal, actor)));
+  return oppositionStance(world, actor as Party, impact, direct(world), 0, added(pressure(world, proposal, actor)), proposal.judgements);
 }
 
 /** A bill's changes scaled towards today's rules (an amendment that meets a decider halfway). */
@@ -618,7 +621,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const byActor: Record<ActorId, ActorVote> = {};
     for (const party of world.meta.governingParties) {
       byActor[party] = deciders.includes(party)
-        ? coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party))
+        ? coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements)
         : { vote: 'yes', weight: 1, reason: party === proposal.author ? 'eigener Vorschlag' : 'hat bereits zugestimmt' };
     }
     const counts = tally(byActor);
@@ -676,7 +679,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       const seats = get(`seats.${party}`);
       if (seats <= 0) continue;
       total += seats;
-      byActor[party] = { ...parliamentaryStance(world, party, impact, get, pressure(world, proposal, party)), weight: seats };
+      byActor[party] = { ...parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements), weight: seats };
     }
     const counts = tally(byActor);
     const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total);
@@ -699,7 +702,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     for (const land of actorsOfKind(world, 'land_government')) {
       total += land.weight;
       const stances = (land.government ?? []).map(party => {
-        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, pressure(world, proposal, party)) };
+        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, pressure(world, proposal, party), proposal.judgements) };
         const stance = parliamentaryStance(world, party, impact, get);
         return { party, stance: -laenderRevenue > model(world).legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
       });
@@ -806,7 +809,7 @@ export interface ProcedurePreview {
  * every stage were decided today: an honest preview, no promise. Later months
  * can change moods, memories and therefore votes.
  */
-export function previewActs(world: World, actor: ActorId, acts: { kind: string; changes?: WorldChange[]; author?: ActorId; title?: string }[]): ProcedurePreview[] {
+export function previewActs(world: World, actor: ActorId, acts: { kind: string; changes?: WorldChange[]; author?: ActorId; title?: string }[], judgements?: RedLineJudgement[]): ProcedurePreview[] {
   const previews: ProcedurePreview[] = [];
   for (const act of acts) {
     if (act.kind !== 'propose' || !act.changes) continue;
@@ -815,8 +818,10 @@ export function previewActs(world: World, actor: ActorId, acts: { kind: string; 
     const required = procedureFor(world, act.changes);
     if (!required) continue;
     const scope = withProcedure(world, required);
-    const draft = draftProposal(scope, author, act.changes, title, act.author ? [actor] : []);
-    if (!draft) continue;
+    const drafted = draftProposal(scope, author, act.changes, title, act.author ? [actor] : []);
+    if (!drafted) continue;
+    // A preview the Game Master has judged shows the votes with its judgement.
+    const draft = judgements?.length ? { ...drafted, judgements } : drafted;
     const procedure = scope.procedures![draft.procedure];
     const failed = previewProcedure(scope, draft).find(record => !record.passed);
     previews.push({

@@ -341,4 +341,12 @@ export const MODEL = {
     criticismLoyalty: 12,
     criticismCooldown: 6,
   },
+  /** The Game Master (M3): how far its judgements may move the model, and when it judges again. */
+  gm: {
+    /** Bounds of the GM's factor on a red line's rule-based firmness (owner, October 2026: ×0.25 to ×2). */
+    minFactor: 0.25,
+    maxFactor: 2,
+    /** A judgement is renewed before a decision when the rule-based firmness has moved by more than this share since (or the bill was amended). */
+    rejudgeShift: 0.25,
+  },
 } as const;

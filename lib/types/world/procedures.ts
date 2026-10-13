@@ -10,6 +10,7 @@
 
 import type { ActorId } from './core';
 import type { WorldChange } from './institutions';
+import type { RedLineJudgement } from './game-master';
 import type { Amendment, Talk } from './people';
 
 export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court'
@@ -110,4 +111,8 @@ export interface Proposal {
   talks?: Talk[];
   /** Changes made to it while pending, after a talk. */
   amendments?: Amendment[];
+  /** The Game Master's judgements of red lines it crosses (the latest per actor and line counts). */
+  judgements?: RedLineJudgement[];
+  /** The player's idea in their own words, when the bill came from the Game Master. */
+  intent?: { id: string; text: string };
 }
