@@ -41,6 +41,8 @@ import { judgementKey } from './world/gm-records';
 // The vocabulary
 // ------------------------------------------------------------------
 
+const pct = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
 const DECK_LABELS: Record<string, string> = { government: 'Regierung', party: 'Partei', media: 'Medien', economy: 'Wirtschaft' };
 
 /** The situation in a few lines, as the advisers would brief the GM. */
@@ -52,7 +54,7 @@ export function gmSituation(state: GameState): string {
   const partner = world.meta.partner ? world.actors[world.meta.partner]?.displayName ?? world.meta.partner : null;
   lines.push(`${brief?.month ?? ''} · ${brief?.clock ?? ''}`.trim());
   lines.push(`Rolle: ${world.actors[world.meta.player]?.displayName ?? world.meta.player}${partner ? ` regiert mit ${partner}` : ''}; Kanzlerpartei ${world.actors[world.meta.chancellorParty]?.displayName ?? world.meta.chancellorParty}.`);
-  const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).map(id => `${world.actors[id.slice(5)]?.displayName ?? id.slice(5)} ${Math.round(world.variables[id] * 10) / 10} %`);
+  const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).map(id => `${world.actors[id.slice(5)]?.displayName ?? id.slice(5)} ${pct(world.variables[id])} %`);
   if (polls.length) lines.push(`Umfragen: ${polls.join(', ')}.`);
   if (world.variables['coalition.stability'] !== undefined) lines.push(`Koalitionsstabilität ${Math.round(world.variables['coalition.stability'])} von 100.`);
   lines.push(state.actionPlayed ? 'Die Hauptaktion (Karte) dieses Monats ist schon gespielt.' : 'Die Hauptaktion (Karte) dieses Monats ist noch frei.');
@@ -159,7 +161,7 @@ export const resolveReading = (state: GameState, reading: GmReading): ResolvedMo
 // The local search (no model available)
 // ------------------------------------------------------------------
 
-const STOPWORDS = new Set(('ich möchte moechte will wollen wir die der das den dem des ein eine einen einer eines einem und oder für fuer mit von zu zur zum im in ins auf an am aus bei nach über ueber unter um als auch endlich bitte soll sollen sollte muss müssen wird werden sehr so dass es sie er man alle jetzt schnell deutlich gegen ohne durch kann können machen haben sein ist sind gibt mal noch schon nicht kein keine unsere unser meine mein damit wieder neue neuen neues bis ab dann aber wie was wer wenn weil diese dieser dieses euro prozent').split(' '));
+const STOPWORDS = new Set(('ich möchte moechte will wollen wir die der das den dem des ein eine einen einer eines einem und oder für fuer mit von zu zur zum im in ins auf an am aus bei nach über ueber unter um als auch endlich bitte soll sollen sollte muss müssen wird werden sehr so dass es sie er man alle jetzt schnell deutlich gegen ohne durch kann können machen haben sein ist sind gibt mal noch schon nicht kein keine unsere unser meine mein damit wieder neue neuen neues bis ab dann aber wie was wer wenn weil diese dieser dieses euro prozent mehr weniger höher hoeher niedriger stärker schwächer besser').split(' '));
 
 /** Lower-case word stems: short German suffixes removed, stopwords dropped. */
 export function stems(text: string): string[] {
@@ -212,34 +214,45 @@ function guessValue(text: string, current: number, min: number, max: number, uni
 export function localReading(state: GameState, text: string): GmReading {
   const world = state.world!;
   const query = [...new Set(stems(text))];
+  // The player's own words, for the reasons (the stems would read oddly).
+  const words = new Map((text.match(/[A-Za-zÄÖÜäöüß]+/g) ?? []).map(word => [stems(word)[0], word] as const).filter(([stem]) => !!stem));
+  const said = (hits: string[]) => `„${hits.map(hit => words.get(hit) ?? hit).join('“, „')}“`;
   const lower = text.toLowerCase();
   const moves: GmMove[] = [];
+  const media = MEDIA.test(lower);
 
-  // Rules: label counts most, then the description and the issue.
-  const rules = world.procedures ? draftableInstitutions(world).flatMap(institution => draftableParameters(institution).map(parameter => {
+  // Rules: label counts most, then the description and the issue; among a rule's parameters the first is its main one.
+  const rules = world.procedures ? draftableInstitutions(world).flatMap(institution => draftableParameters(institution).map((parameter, order) => {
     const definition = institution.parameterDefinitions[parameter];
     const label = score(query, `${institution.label} ${definition.label}`, 3);
     const description = score(query, institution.description, 1);
     const issue = score(query, world.issues[institution.issue]?.label ?? '', 1);
-    return { institution, parameter, definition, score: label.score + description.score + issue.score, hits: [...new Set([...label.hits, ...description.hits, ...issue.hits])] };
-  })).filter(entry => entry.score >= 3).sort((a, b) => b.score - a.score) : [];
-  for (const rule of rules.slice(0, 2)) {
-    if (rule.score < rules[0].score - 2) break;
+    const own = score(query, definition.label, 1);
+    return { institution, parameter, definition, order, own: own.score, score: label.score + description.score + issue.score, hits: [...new Set([...label.hits, ...description.hits, ...issue.hits])] };
+  })).filter(entry => entry.score >= 3).sort((a, b) => b.score - a.score || a.order - b.order) : [];
+  const chosen: typeof rules = [];
+  for (const rule of rules) {
+    if (chosen.length >= 2 || rule.score < rules[0].score - 2) break;
+    // A second parameter of the same rule only if the words name it (not the exemption when asked for the tax).
+    if (chosen.some(entry => entry.institution.id === rule.institution.id) && !rule.own) continue;
+    chosen.push(rule);
+  }
+  const bills: GmMove[] = chosen.map(rule => {
     const current = rule.institution.parameters[rule.parameter];
     const value = guessValue(text, current, rule.definition.min, rule.definition.max, rule.definition.unit, parameterStep(rule.definition));
-    moves.push({
-      kind: 'bill', label: 'Stichwortsuche', changes: [{ institution: rule.institution.id, parameter: rule.parameter, value: value ?? current }],
+    return {
+      kind: 'bill' as const, label: 'Stichwortsuche', changes: [{ institution: rule.institution.id, parameter: rule.parameter, value: value ?? current }],
       rationale: value === null
-        ? `Gefunden über „${rule.hits.join('“, „')}“. Den neuen Wert legen Sie in der Werkstatt fest.`
-        : `Gefunden über „${rule.hits.join('“, „')}“; der Wert ist aus Ihren Worten grob geschätzt – prüfen Sie ihn in der Werkstatt.`,
-    });
-  }
+        ? `Gefunden über ${said(rule.hits)}. Den neuen Wert legen Sie in der Werkstatt fest.`
+        : `Gefunden über ${said(rule.hits)}; der Wert ist aus Ihren Worten grob geschätzt – prüfen Sie ihn in der Werkstatt.`,
+    };
+  });
 
   // The action menu.
   const cards = Object.values(actionMenu(state)).flat()
     .map(entry => ({ entry, ...(() => { const name = score(query, entry.card.name, 2); const description = score(query, entry.card.description, 1); return { score: name.score + description.score, hits: [...new Set([...name.hits, ...description.hits])] }; })() }))
     .filter(entry => entry.score >= 2).sort((a, b) => b.score - a.score);
-  if (cards[0]) moves.push({ kind: 'card', card: cards[0].entry.card.id, rationale: `Passende Aktion zu „${cards[0].hits.join('“, „')}“.` });
+  const card = cards[0] ? { kind: 'card' as const, card: cards[0].entry.card.id, rationale: `Passende Aktion zu ${said(cards[0].hits)}.` } : null;
 
   // The team: a person named in the text, sent on TV or to the base.
   const people = world.people;
@@ -249,9 +262,9 @@ export function localReading(state: GameState, text: string): GmReading {
       return last.length >= 4 && lower.includes(last);
     });
     if (named && officeOf(people, named.id)) {
-      if (MEDIA.test(lower)) {
-        const issue = Object.values(world.issues).map(entry => ({ entry, score: score(query, `${entry.label} ${entry.problemLabel ?? ''}`, 1).score })).sort((a, b) => b.score - a.score)[0];
-        const target = issue && issue.score > 0 ? issue.entry.id : rules[0] ? rules[0].institution.issue : null;
+      if (media) {
+        const issue = Object.values(world.issues).map(entry => ({ entry, score: score(query, `${entry.label} ${entry.problemLabel}`, 1).score })).sort((a, b) => b.score - a.score)[0];
+        const target = issue && issue.score > 0 ? issue.entry.id : chosen[0] ? chosen[0].institution.issue : null;
         if (target) moves.push({ kind: 'assignment', person: named.id, task: { kind: 'appearance', issue: target }, rationale: `${named.name} in die Medien, zum Thema ${world.issues[target]?.label ?? target}.` });
       } else if (BASE.test(lower)) {
         const wing = wingsOf(world, world.meta.player).find(entry => stems(entry.displayName).some(stem => query.some(word => matches(word, stem))));
@@ -261,6 +274,10 @@ export function localReading(state: GameState, text: string): GmReading {
     }
   }
 
+  // A person sent somewhere or a card is the move; rules merely named alongside (no new value) would be noise then.
+  const teamMoves = moves.length;
+  moves.unshift(...bills.filter(bill => bill.kind !== 'bill' || !(teamMoves || card) || bill.changes.some(change => Math.abs(change.value - world.institutions[change.institution].parameters[change.parameter]) > 1e-9)));
+  if (card && !(media && teamMoves)) moves.push(card);
   const found = moves.length > 0;
   return {
     summary: found ? 'Ohne KI: Stichwortsuche in den Regeln, Aktionen und Personen dieser Welt. Werte sind grob geschätzt.' : 'Ohne KI fand die Stichwortsuche nichts Passendes.',
@@ -408,7 +425,7 @@ export function worldSituation(world: World): string {
   }
   const partner = world.meta.partner;
   if (partner && world.variables[`satisfaction.${partner}`] !== undefined) lines.push(`Zufriedenheit von ${world.actors[partner]?.displayName ?? partner} in der Koalition: ${Math.round(world.variables[`satisfaction.${partner}`])} von 100.`);
-  const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).map(id => `${world.actors[id.slice(5)]?.displayName ?? id.slice(5)} ${Math.round(world.variables[id] * 10) / 10} %`);
+  const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).map(id => `${world.actors[id.slice(5)]?.displayName ?? id.slice(5)} ${pct(world.variables[id])} %`);
   if (polls.length) lines.push(`Umfragen: ${polls.join(', ')}.`);
   return lines.join('\n');
 }

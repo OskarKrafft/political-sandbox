@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import { POST } from '@/app/api/game-master/route';
+
+const mockCreate = vi.fn();
+
+vi.mock('openai', () => {
+  const MockOpenAI = vi.fn(function () {
+    return { chat: { completions: { create: mockCreate } } };
+  });
+  return { default: MockOpenAI };
+});
+
+const VOCABULARY = {
+  situation: 'Mai 2025',
+  rules: [{ ref: 'rule:wealth_tax.ratePct', label: 'Vermögensteuer: Steuersatz', unit: '%', min: 0, max: 3, current: 0, issue: 'Steuern', procedure: 'Zustimmungsgesetz' }],
+  cards: [], persons: [], offices: [], bills: [], issues: [], bases: [],
+};
+const JUDGE = {
+  task: 'judge',
+  bill: { title: 'Vermögensteuergesetz', changes: ['Steuersatz 0 → 1 %'], procedure: 'Zustimmungsgesetz', stage: 'Koalitionsausschuss' },
+  situation: 'Juni 2025',
+  crossings: [{ actor: 'CDU', name: 'CDU/CSU', identity: 'Union', line: 'Keine Vermögensteuer', ruleFirmness: 1, factors: '', withoutLine: 'dafür' }],
+  bounds: { min: 0.25, max: 2 },
+};
+
+const request = (body: unknown) => new NextRequest('http://localhost/api/game-master', { method: 'POST', body: JSON.stringify(body) });
+
+describe('POST /api/game-master', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.OPENAI_API_KEY = 'test-key';
+    delete process.env.GM_MODEL;
+  });
+
+  it('says plainly that no model is available without an API key (the game falls back to its local search)', async () => {
+    delete process.env.OPENAI_API_KEY;
+    const response = await POST(request({ task: 'interpret', text: 'Vermögensteuer', vocabulary: VOCABULARY }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'no_model' });
+  });
+
+  it('rejects malformed requests', async () => {
+    expect((await POST(request({ task: 'interpret', text: '', vocabulary: VOCABULARY }))).status).toBe(400);
+    expect((await POST(request({ task: 'judge', crossings: [] }))).status).toBe(400);
+    expect((await POST(request({ task: 'rule' }))).status).toBe(400);
+  });
+
+  it('interprets an intent: the validated reading with model, request hash and raw answer for the log', async () => {
+    const raw = JSON.stringify({ understood: true, summary: 'Eine Vermögensteuer von 1 %', moves: [{ type: 'bill', label: 'Ambitioniert', changes: [{ ref: 'rule:wealth_tax.ratePct', value: 1 }] }] });
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: raw } }] });
+    const data = await (await POST(request({ task: 'interpret', text: 'Ich möchte eine Vermögensteuer', vocabulary: VOCABULARY }))).json();
+    expect(data).toMatchObject({
+      ok: true,
+      reading: { summary: 'Eine Vermögensteuer von 1 %', moves: [{ kind: 'bill', label: 'Ambitioniert', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] }] },
+      provenance: { model: 'gpt-5-mini', hash: expect.stringMatching(/^[0-9a-f]{8}$/), raw },
+    });
+    const call = mockCreate.mock.calls[0][0];
+    expect(call.response_format).toEqual({ type: 'json_object' });
+    expect(call.messages[1].content).toContain('rule:wealth_tax.ratePct');
+  });
+
+  it('judges red lines within the bounds', async () => {
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ judgements: [{ actor: 'CDU', line: 'Keine Vermögensteuer', factor: 9, reason: 'Kernversprechen.' }] }) } }] });
+    const data = await (await POST(request(JUDGE))).json();
+    expect(data).toMatchObject({ ok: true, judgements: [{ actor: 'CDU', line: 'Keine Vermögensteuer', factor: 2, reason: 'Kernversprechen.' }], provenance: { model: 'gpt-5-mini' } });
+  });
+
+  it('survives unreadable output and failed calls, and honours a configured model', async () => {
+    process.env.GM_MODEL = 'gpt-5';
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: 'kein json' } }] });
+    expect(await (await POST(request(JUDGE))).json()).toMatchObject({ ok: false, error: 'unreadable', provenance: { model: 'gpt-5' } });
+    mockCreate.mockRejectedValueOnce(new Error('timeout'));
+    const failed = await POST(request({ task: 'interpret', text: 'Vermögensteuer', vocabulary: VOCABULARY }));
+    expect(failed.status).toBe(502);
+  });
+});
