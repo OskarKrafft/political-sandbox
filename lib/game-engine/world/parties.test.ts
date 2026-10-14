@@ -9,6 +9,7 @@ import { recordPersons } from './gm-records';
 import { model, setModelValue } from './settings';
 import { limitOf, personOptions } from './persons';
 import { lineBlockReason, motionView } from '../motions';
+import { partyDative } from './legislation';
 import {
   actingParties, isOppositionMotion, partiesLimit, partyGenitive, partyOptions, rulePartyChoices, validPartyChoices,
 } from './parties';
@@ -157,6 +158,14 @@ describe('parties as actors (M3, third slice; vision pillar 6, G15, G17)', () =>
     const open = setModelValue(forced, 'trait.SPD.cooperation_AFD', 1);
     expect(open).not.toBe(forced);
     expect(lineBlockReason(open, tabled.id, 'yes')).toBeNull();
+  });
+
+  it('names the firewall in plain German: the Union works with neither the AfD nor the Left', () => {
+    const tabled = motion(base(), 'LINKE');
+    const { record } = untilDecided(tabled.world, tabled.id, 'bundestag');
+    expect(record.votes!.byActor.CDU).toMatchObject({ vote: 'no', reason: 'keine Zusammenarbeit mit der Linken' });
+    expect(partyDative(tabled.world, 'GRUNE')).toBe('den Grünen');
+    expect(partyDative(tabled.world, 'BSW')).toBe('dem BSW');
   });
 
   it('puts the partner\'s initiative to the coalition committee, where the player\'s line decides and a block is remembered', () => {

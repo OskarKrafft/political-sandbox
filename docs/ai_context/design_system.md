@@ -26,6 +26,41 @@ The design is intentionally **neutral and institutional** - the player's chosen 
 - **Briefing first.** Each round opens with an adviser-style summary with drill-down.
 - **Party-neutral.** The interface never takes a side; see principle 4 below.
 
+### The redesign: benchmark and direction (October 14, 2026, in progress)
+
+The owner, after playing: the opening "gives a really bad first impression", the game screen is overwhelming, and the game should be "state of the art, easy to read, easy to play" without losing depth, with the excitement of an election night, maps of Germany and Europe, good charts and animation, humour, and a second way in for players with one idea (the idea mode, vision Section 10). Kept: the name, the logo, the landing's first screen and the hemicycle animation. A clickable prototype on a design canvas (election night, the idea mode, the month) shows two visual directions with numbers computed by the world model; the owner chooses before the real screens are rebuilt.
+
+**Category benchmark, by player task** (vision 9.3; the owner's list of state-of-the-art political games, compared by what each solves for the player):
+
+| Player task | Who solves it best | What we take | What we avoid |
+|---|---|---|---|
+| Understand my situation and care about it | *Suzerain*: a political novel over a simulation; ministers speak, every decision arrives as a scene with people and stakes | The opening and each month as scenes: people talk to you, the press reacts, consequences come back as story; a narrator with dry wit (the office manager) | Fixed branching content: our scenes are generated from the world's state, never scripted outcomes |
+| Feel an election | German election-night television (18:00 projection bars, seat semicircle, gains and losses) and live data journalism (the "needle" of uncertainty) | The election as a broadcast: countdown, bars that rise, seats that fill, a map that colours in; uncertainty shown honestly | Fake suspense: numbers are the scenario's or the model's |
+| See why things happen | *Democracy 4*: policies and outcomes as a visible causal web, hover to see what feeds what; *Crusader Kings III*: nested tooltips that explain every number | "Warum?" on every number as a web of drivers; our mechanics already declare what they read and write, so the graph exists | A wall of icons; the web opens on demand from the number the player cares about |
+| Get a law through | *Lawgivers II* and *The Political Process*: parliaments of individual lawmakers, committees, editable bills and electoral systems | The procedure as a visible path; every vote as Stimmkarten (blue yes, red no, white abstain, as in a roll-call vote in the Bundestag); individual dissenters as their own row | Spreadsheet presentation (*The Political Process* is "government software from 2004") |
+| Read a country | *Victoria 3* and *Lawgivers II*: map modes (results, governments, economy) | Germany as a map with modes: election results, Länder governments and the Bundesrat, problem pressure, household incomes; Europe for treaty votes; later the 299 Wahlkreise | Decorative maps: each mode answers a question the player has now |
+| Power comes from society | *Victoria 3*: interest groups whose power follows the economy; laws need coalitions of groups | Interest groups and wings shown with their stake and strength on every bill | — |
+| Manage a squad | *Football Manager*: an inbox of decisions, a squad with faces, chemistry and growth | One decision in focus, the rest queued; people as cards with portraits and history | The FM data wall |
+| Short, satisfying decisions | *Reigns* (one card, two choices, humour) | Forks in the idea mode: few options, each previewed, often funny | Binary oversimplification |
+
+**Where we go beyond the category:** free text that becomes a real move in the world (no game in the list can be asked "why doesn't the SPD just introduce a wealth tax?"); German institutions as they are (Bundesrat, Karlsruhe, debt brake, coalition committee); every number traceable to its cause; contested assumptions as settings.
+
+**Principles for the redesign:**
+1. **A scene, not a form.** Every screen has one stage, one focus and one primary action; the rest waits in a queue or a drawer.
+2. **People and press carry the story.** Persons, parties, outlets and a narrator speak; numbers back them up.
+3. **Data as broadcast.** Bars, seats and maps animate once, with purpose, like election-night graphics; reduced motion shows the end state.
+4. **Votes look like votes.** Stimmkarten for every decision on a bill; a fork shows each option with today's outcome and who would remember it.
+5. **Maps answer questions.** Map modes for the Bundesrat, election results and problems; Europe when the EU decides.
+6. **Why is one tap away.** The causal web behind a number, the factors behind a situational value, the assumption behind a driver.
+7. **Humour as relief.** Dry, believable lines (owner: "wry, but believable"); real people are never ridiculed and never quoted.
+8. **Honest reward.** Progress, milestones and shareable debriefs come from what happened; no dark patterns, no fabricated bonuses.
+
+**Two directions on the canvas:** *Plenum* (light: ground #EDF1F6, ink #13213A, Ja-Blau #1F5FCC, Nein-Rot #C42F3C, signal amber for live moments) and *Lagezentrum bei Nacht* (dark: ground #0B1422, panels #121E31, ink #EAF0F8, brighter party colours). Both use one typeface, Archivo, with its width axis as the voice: expanded and heavy for headlines, condensed with tabular figures for numbers, normal for text.
+
+**Map data:** the Länder outlines come from *deutschlandGeoJSON* (public domain, Unlicense); the strongest party per Land and the Wahlkreise won by Zweitstimmen in 2025 from the Bundeszentrale für politische Bildung; the results from the Bundestag's report of the provisional official result. For the 299 Wahlkreise the game needs the Bundeswahlleiterin's geometry and results (Datenlizenz Deutschland, attribution required).
+
+**Found on the way, to fix in the rebuild:** the coalition screen hardcodes FDP 3.5 % and BSW 4.9 % (the result was 4.3 % and 4.97 %; `election-2025.ts` is right); the stage tracker of an opposition motion shows the coalition committee and the cabinet as passed although a motion skips them.
+
 ### The game screen: Lagezentrum (October 2026)
 
 Built after the owner's playtest ("noch nicht ausreichend spielbar") and his choices of October 13. The screen follows the loop of vision 9.1 from top to bottom; each step answers one question.

@@ -554,12 +554,21 @@ export function refusesCooperation(world: World, party: string, author: string):
   return party !== author && (world.actors[party]?.traits[`cooperation_${author}`] ?? 1) <= 0;
 }
 
+/** "der Linken", "den Grünen", "dem BSW", "der AfD": a party after "mit". */
+export function partyDative(world: World, party: string): string {
+  const name = world.actors[party]?.displayName ?? party;
+  if (name === 'Die Linke') return 'der Linken';
+  if (name === 'Grüne') return 'den Grünen';
+  if (name === 'BSW' || name === 'SSW') return `dem ${name}`;
+  return `der ${name}`;
+}
+
 /** How a party votes in parliament: governing parties follow the coalition decision. */
 function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[], proposal?: Pick<Proposal, 'author' | 'lines'>): ActorVote {
   const governing = world.meta.governingParties.includes(party);
   const line = proposal?.lines?.[party];
   if (proposal && proposal.author === party) return { vote: 'yes', weight: 0, reason: 'eigener Antrag' };
-  if (proposal && refusesCooperation(world, party, proposal.author)) return { vote: 'no', weight: 0, reason: `keine Zusammenarbeit mit der ${world.actors[proposal.author]?.displayName ?? proposal.author}` };
+  if (proposal && refusesCooperation(world, party, proposal.author)) return { vote: 'no', weight: 0, reason: `keine Zusammenarbeit mit ${partyDative(world, proposal.author)}` };
   if (line === 'yes' || line === 'no') return { vote: line, weight: 0, reason: line === 'yes' ? 'Entscheidung der Parteiführung: Zustimmung' : 'Entscheidung der Parteiführung: Ablehnung' };
   const cooperation = proposal ? world.actors[party]?.traits[`cooperation_${proposal.author}`] ?? 1 : 1;
   if (!governing) return oppositionStance(world, party, impact, get, 0, lobby, judgements);
