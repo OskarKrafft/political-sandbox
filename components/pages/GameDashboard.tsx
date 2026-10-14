@@ -399,10 +399,10 @@ export const GameDashboard = () => {
         </DialogContent>
       </Dialog>
 
-      <BillWorkshop key={workshopKey} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
+      <BillWorkshop key={`workshop:${workshopKey}`} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
       <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} />
       {world?.people && (
-        <AssignmentDialog key={assignment.key} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
+        <AssignmentDialog key={`assignment:${assignment.key}`} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}
       <WelcomeDialog open={!welcomed} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />

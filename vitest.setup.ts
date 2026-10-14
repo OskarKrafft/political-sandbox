@@ -23,3 +23,13 @@ vi.mock('next/navigation', () => ({
 
 // jsdom does not lay out pages; the game screen scrolls to its top on mount.
 if (typeof window !== 'undefined') window.scrollTo = (() => {}) as typeof window.scrollTo;
+
+// React's development warnings that point at real bugs fail the test that triggers them (the browser shows them as errors
+// in the dev overlay; production builds stay silent, so the end-to-end tests cannot catch them).
+const REACT_BUGS = [/Encountered two children with the same key/, /Each child in a list should have a unique "key" prop/];
+const consoleError = console.error.bind(console);
+console.error = (...args: unknown[]) => {
+    const message = args.map(String).join(' ');
+    if (REACT_BUGS.some(pattern => pattern.test(message))) throw new Error(`React warning: ${message.slice(0, 300)}`);
+    consoleError(...args);
+};
