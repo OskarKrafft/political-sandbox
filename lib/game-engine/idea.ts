@@ -29,6 +29,7 @@ import { suggestedTalk } from './team';
 import { PARTY_COLORS, partyDisplayName } from '../types/enums';
 import { formatDistribution } from './world/distribution';
 import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
+import { landsView, type LandView } from './laender-view';
 
 const loop = new GameLoop();
 
@@ -97,7 +98,7 @@ export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
 export type IdeaFeedItem =
   | { kind: 'month'; round: number; label: string }
   | { kind: 'step'; round: number; text: string; tone: 'positive' | 'negative' | 'neutral' }
-  | { kind: 'vote'; round: number; body: string; passed: boolean; result: string; cards: { label: string; vote: ActorVote['vote']; weight: number; color: string }[]; reasons: string[] }
+  | { kind: 'vote'; round: number; body: string; passed: boolean; result: string; cards: { label: string; vote: ActorVote['vote']; weight: number; color: string }[]; reasons: string[]; lands?: LandView[] }
   | { kind: 'person'; round: number; name: string; party: string; color: string; text: string; note?: string }
   | { kind: 'group'; round: number; name: string; text: string }
   /** The chief of staff's line; `by` names the model when the Game Master wrote it (else the game's own line). */
@@ -431,11 +432,16 @@ function voteItem(world: World, proposal: Proposal, record: StageRecord): IdeaFe
     return (party && PARTY_COLORS[party]) || 'var(--color-muted-foreground)';
   };
   const cards = Object.entries(byActor).map(([actor, vote]) => ({ label: label(actor), vote: vote.vote, weight: vote.weight || 1, color: colour(actor) }));
+  // Those who did not vote yes first: they are the story of a vote (the map tells the rest of the Länder).
   const reasons = Object.entries(byActor)
     .filter(([, vote]) => vote.reason && (record.kind === 'coalition' || vote.vote !== 'yes' || record.passed))
+    .sort(([, a], [, b]) => Number(a.vote === 'yes') - Number(b.vote === 'yes'))
     .slice(0, 4)
     .map(([actor, vote]) => `${label(actor)}: ${vote.reason}`);
-  return { kind: 'vote', round: record.round, body: `${VOTE_BODY[record.kind] ?? record.kind}: ${proposal.title}`, passed: record.passed, result: record.note ?? '', cards, reasons };
+  return {
+    kind: 'vote', round: record.round, body: `${VOTE_BODY[record.kind] ?? record.kind}: ${proposal.title}`, passed: record.passed, result: record.note ?? '', cards, reasons,
+    ...(record.kind === 'bundesrat' ? { lands: landsView(world, record) } : {}),
+  };
 }
 
 /** What the month did to the idea: decisions, voices, campaigns, from the world's log and the bills' records. */

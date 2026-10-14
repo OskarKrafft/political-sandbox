@@ -10,6 +10,8 @@ import { findPerson, personName } from '@/lib/game-engine/world/persons';
 import { isOppositionMotion } from '@/lib/game-engine/world/parties';
 import { Check, Circle, CircleDot, Landmark, Megaphone, Scale, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { GermanyMap } from '@/components/map/GermanyMap';
+import { landsView } from '@/lib/game-engine/laender-view';
 
 const VOTE_LABELS = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
 const RECENT = 6;
@@ -76,7 +78,12 @@ function Records({ world, proposal, records }: { world: World; proposal: Proposa
         <li key={`${record.stage}:${record.round}`} className="text-xs">
           <p><span className="font-medium">{stages[record.stage]?.label ?? record.kind}</span> · {monthLabel(record.round)} · <span className={record.passed ? 'text-success' : 'text-destructive'}>{record.passed ? 'angenommen' : 'abgelehnt'}</span></p>
           <p className="text-muted-foreground">{record.note}</p>
-          <Votes world={world} record={record} />
+          {record.kind === 'bundesrat' && record.votes ? (
+            <div className="mt-1 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+              <GermanyMap lands={landsView(world, record)} mode="vote" label={`Bundesrat, ${monthLabel(record.round)}: ${proposal.title}`} />
+              <Votes world={world} record={record} />
+            </div>
+          ) : <Votes world={world} record={record} />}
         </li>
       ))}
     </ol>
@@ -109,6 +116,7 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
   const distribution = useMemo(() => formatDistribution(distributionImpact(world, changeImpact(world, proposal.changes).parameters)), [world, proposal]);
   if (!procedure) return null;
   const failed = preview.find(record => !record.passed);
+  const bundesrat = preview.find(record => record.kind === 'bundesrat' && record.votes);
   const months = remainingMonths(world, proposal);
   return (
     <article className="rounded-lg border border-border p-4" aria-label={`Gesetzentwurf: ${proposal.title}`}>
@@ -138,6 +146,13 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
           : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'}
       </p>
       {distribution && <p className="mt-1 text-xs text-muted-foreground">{distribution}.</p>}
+      {bundesrat && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium">Die Länder heute: {bundesrat.passed ? 'Mehrheit im Bundesrat' : 'keine Mehrheit im Bundesrat'}</summary>
+          <p className="mt-1 text-xs text-muted-foreground">{bundesrat.note}</p>
+          <GermanyMap className="mt-2 max-w-[260px]" lands={landsView(world, bundesrat)} mode="vote" label={`Bundesrat heute: ${proposal.title}`} />
+        </details>
+      )}
       <GameMasterNotes world={world} proposal={proposal} />
       <Voices world={world} proposal={proposal} />
       {(proposal.campaigns?.length ?? 0) > 0 && (

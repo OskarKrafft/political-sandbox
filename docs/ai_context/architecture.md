@@ -31,6 +31,9 @@ components/
   idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the
                                law's path, the feed with Stimmkarten and forks, with and without the idea; the debrief),
                                VoteCards (a vote as blue, red and white cards weighted by seats or Land votes)
+  map/GermanyMap.tsx           the sixteen Länder by government, by the Bundesrat's arithmetic or by their vote on a bill
+                               (focus or hover for government, votes and reason); in the idea mode's routes, feed and
+                               debrief and in the legislation panel
   ThemeSwitch.tsx              Hell, Dunkel, Wie das System
   common/Mark.tsx              the logo
   pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the Lagezentrum: briefing, the
@@ -107,6 +110,8 @@ lib/
     idea.ts                    the idea mode: routes, the autopilot month, forks (route, before a losing decision, after
                                a defeat, a motion on the same rule), the player's words as moves, the feed, the debrief;
                                a parallel world without the idea for comparison
+    laender-view.ts            the Länder for the map: government, Bundesrat votes, bloc, a vote's record or today's
+                               verdict on a draft (`previewEveryStage`)
     quick-start.ts             a government in one step (delegated negotiation, best-fitting team, calibrated world)
     briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
     team.ts                    projections of the team: offices with free assignments, bench, warnings (also what persons
@@ -123,6 +128,8 @@ lib/
   modules/press-interpretation parses the GM reading of a press release into acts
   modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
   modules/game-master          the GM's contract: vocabulary and answer schemas, prompts, validation, request hash
+                               (tasks interpret, judge, persons, narrate)
+  game-data/geo/laender.ts     the Länder outlines (deutschlandGeoJSON, public domain), projected once to SVG paths
   game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
                                and the persons' choices before a month ends); network and time live here, never in the engine
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a

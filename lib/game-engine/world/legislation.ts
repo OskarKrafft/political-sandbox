@@ -903,6 +903,23 @@ export function previewProcedure(world: World, proposal: Proposal): StageRecord[
 }
 
 /**
+ * Every stage of the procedure decided today, each as if the stages before it
+ * had passed (an objection is overridden only with a Bundestag majority behind
+ * it): the grand bargain search sees that a price which wins the partner may
+ * lose the Bundesrat, and the map shows the Länder on a bill that would fail
+ * earlier.
+ */
+export function previewEveryStage(world: World, proposal: Proposal, get: Getter = direct(world)): StageRecord[] {
+  const procedure = world.procedures?.[proposal.procedure];
+  if (!procedure) return [];
+  const records: StageRecord[] = [];
+  for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
+    records.push(decideStage(world, { ...proposal, stage, record: [...proposal.record, ...records].map(record => ({ ...record, passed: true })) }, get));
+  }
+  return records;
+}
+
+/**
  * A proposal as it would be introduced now (for previews of cards and
  * choices), with the interest groups' campaigns it will certainly draw: the
  * lobbying mechanic starts them in the month the bill is introduced, before

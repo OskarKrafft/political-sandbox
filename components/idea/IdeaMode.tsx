@@ -14,6 +14,8 @@ import { debrief, epilogueOf, ideaRoutes, ideaStances, narratedFeed, optionBlock
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
+import { GermanyMap } from '@/components/map/GermanyMap';
+import { bundesratPreview, landsView } from '@/lib/game-engine/laender-view';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 
@@ -146,6 +148,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
   const routes = useMemo(() => run.fork?.routes ?? ideaRoutes(world, run.changes), [run.fork, world, run.changes]);
   const stances = useMemo(() => ideaStances(world, run.changes), [world, run.changes]);
   const drafted = routes.find(route => route.id === 'drafted');
+  const bundesrat = useMemo(() => bundesratPreview(world, run.changes), [world, run.changes]);
   const payers = [...(drafted?.preview.distribution ?? [])].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
   const widest = Math.max(1, ...payers.map(entry => Math.abs(entry.euros)));
   const fork = run.fork;
@@ -204,6 +207,12 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           <p className="mt-3 text-sm font-medium">Dagegen</p>
           <div className="mt-1 flex flex-wrap gap-1.5">{stances.contra.length ? stances.contra.map(party => <PartyChip key={party.party} {...party} tone="nein" />) : <span className="text-sm text-muted-foreground">niemand</span>}</div>
         </Panel>
+        {bundesrat && (
+          <Panel title="Die Länder im Bundesrat">
+            <p className="text-xs text-muted-foreground">Wie die Landesregierungen heute stimmen würden, käme der Entwurf wie gedacht im Bundesrat an. {bundesrat.passed ? 'Er käme durch' : 'Er scheiterte'}: {bundesrat.note}</p>
+            <GermanyMap className="mt-3" lands={landsView(world, bundesrat)} mode="vote" label="Bundesrat heute, Entwurf wie gedacht" />
+          </Panel>
+        )}
         {payers.length > 0 && (
           <Panel title="Wer gewinnt, wer zahlt?">
             <p className="text-xs text-muted-foreground">Euro pro Haushalt und Monat, Durchschnitt der Gruppe, wenn der Entwurf wie gedacht voll wirkt.</p>
@@ -366,7 +375,7 @@ function PressItem({ items }: { items: PressFeedItem[] }) {
         <ul className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {items.map(item => (
             <li key={item.outlet} className="space-y-1 p-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{item.outlet}</p>
+              <p className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground">{item.outlet}</p>
               <p className={OUTLET_STYLE[item.outlet]}>{item.text}</p>
             </li>
           ))}
@@ -423,7 +432,12 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
       </div>
       <VoteCards cards={item.cards} label={`Abstimmung: ${item.body}`} />
       <p className="font-numeric text-xs text-muted-foreground">{item.result}</p>
-      {item.reasons.length > 0 && <ul className="space-y-0.5 text-xs text-muted-foreground">{item.reasons.map(reason => <li key={reason}><GlossaryText text={reason} /></li>)}</ul>}
+      {item.lands ? (
+        <div className="grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)]">
+          <GermanyMap lands={item.lands} mode="vote" label={`Karte: ${item.body}`} />
+          {item.reasons.length > 0 && <ul className="space-y-0.5 text-xs text-muted-foreground">{item.reasons.map(reason => <li key={reason}><GlossaryText text={reason} /></li>)}</ul>}
+        </div>
+      ) : item.reasons.length > 0 && <ul className="space-y-0.5 text-xs text-muted-foreground">{item.reasons.map(reason => <li key={reason}><GlossaryText text={reason} /></li>)}</ul>}
     </li>
   );
 }
@@ -472,8 +486,13 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
 function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: GameState) => void }) {
   const reset = useIdeaStore(store => store.reset);
   const written = useIdeaStore(store => store.epilogue);
+  const narrations = useIdeaStore(store => store.narrations);
   const result = useMemo(() => debrief(run), [run]);
   const epilogue = epilogueOf(run, written);
+  const feed = useMemo(() => narratedFeed(run, narrations), [run, narrations]);
+  const world = run.state.world!;
+  const bill = world.proposals?.find(proposal => proposal.id === run.proposals.at(-1));
+  const bundesrat = bill?.record.find(record => record.kind === 'bundesrat' && record.votes);
   return (
     <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-6 px-4 py-8 sm:px-6">
       <div className="space-y-2">
@@ -514,6 +533,12 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
             <ul className="list-disc space-y-1 pl-5 text-sm">{result.lessons.map(lesson => <li key={lesson}><GlossaryText text={lesson} /></li>)}</ul>
           </Panel>
         )}
+        {bundesrat && bill && (
+          <Panel title="Die Länder">
+            <p className="text-xs text-muted-foreground">{bundesrat.note}</p>
+            <GermanyMap className="mt-3" lands={landsView(world, bundesrat)} mode="vote" label={`Bundesrat: ${bill.title}`} />
+          </Panel>
+        )}
         {result.conditions.length > 0 && (
           <Panel title="Was es bräuchte">
             <ul className="list-disc space-y-1 pl-5 text-sm">{result.conditions.map(condition => <li key={condition}>{condition}</li>)}</ul>
@@ -525,6 +550,12 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
           </Panel>
         )}
       </div>
+      <details className="rounded-2xl border border-border bg-card">
+        <summary className="cursor-pointer px-5 py-3 font-semibold">Der ganze Verlauf</summary>
+        <ol className="space-y-3 border-t border-border px-5 py-4">
+          {groupPress(feed).map((entry, index) => (Array.isArray(entry) ? <PressItem key={index} items={entry} /> : <FeedItem key={index} item={entry} />))}
+        </ol>
+      </details>
       <div className="flex flex-wrap gap-3">
         <Button size="lg" onClick={() => onContinue(run.state)}>In dieser Welt weiterregieren</Button>
         <Button size="lg" variant="outline" onClick={reset}>Eine andere Idee</Button>

@@ -22,7 +22,7 @@ import type { Actor, ActorId, Institution, Proposal, RedLineJudgement, StageReco
 import { billTitle, capacity, draftCost, parameterStep, type BillDraft } from './bills';
 import {
   changeImpact, conferenceScore, decideStage, draftProposal, fiscalJudgement, judgeMargin, landsInterest, lineCrossings, oppositionAssessment, policyGain,
-  previewActs, procedureFor, pressure, refusesCooperation, scaleChanges, withProcedure, type ChangeImpact, type LineCrossing, type ProcedurePreview,
+  previewActs, previewEveryStage, procedureFor, pressure, refusesCooperation, scaleChanges, withProcedure, type ChangeImpact, type LineCrossing, type ProcedurePreview,
 } from './world/legislation';
 import { describeBill, partyGenitive } from './world/parties';
 import { actorsOfKind, wingsOf, type Getter } from './world/model';
@@ -120,21 +120,8 @@ interface Node {
   cost: BargainCost;
 }
 
-/**
- * Every stage of the procedure decided today, each as if the stages before it
- * had passed: the search sees that a price which wins the partner may lose
- * the Bundesrat.
- */
-function allStages(world: World, proposal: Proposal, get: Getter): StageRecord[] {
-  const procedure = world.procedures?.[proposal.procedure];
-  if (!procedure) return [];
-  const records: StageRecord[] = [];
-  for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
-    // Later stages see the earlier ones as passed (an objection is overridden only with a Bundestag majority behind it).
-    records.push(decideStage(world, { ...proposal, stage, record: records.map(record => ({ ...record, passed: true })) }, get));
-  }
-  return records;
-}
+/** Every stage decided today, each as if the earlier passed (see `previewEveryStage`). */
+const allStages = (world: World, proposal: Proposal, get: Getter): StageRecord[] => previewEveryStage(world, proposal, get);
 
 const shortfall = (record: StageRecord): number =>
   record.passed ? 0 : 1 + (record.votes && record.votes.required > 0 ? Math.max(0, Math.min(1, (record.votes.required - record.votes.yes) / record.votes.required)) : 1);

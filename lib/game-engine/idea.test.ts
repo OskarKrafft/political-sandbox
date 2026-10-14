@@ -65,7 +65,11 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     // The story: months, the coalition committee's no as Stimmkarten, voices and campaigns, the law.
     const votes = run.feed.filter(item => item.kind === 'vote');
     expect(votes[0]).toMatchObject({ kind: 'vote', passed: false });
-    expect(votes.some(item => item.kind === 'vote' && item.body.startsWith('Bundesrat') && item.passed)).toBe(true);
+    const bundesrat = votes.find(item => item.kind === 'vote' && item.body.startsWith('Bundesrat') && item.passed);
+    expect(bundesrat).toBeDefined();
+    // The Bundesrat's vote comes with the Länder for the map: each with its government, votes and its own vote.
+    expect(bundesrat?.kind === 'vote' && bundesrat.lands?.length).toBe(16);
+    expect(bundesrat?.kind === 'vote' && bundesrat.lands?.every(land => land.vote)).toBe(true);
     expect(run.feed.some(item => item.kind === 'person')).toBe(true);
     expect(run.feed.some(item => item.kind === 'group')).toBe(true);
     expect(run.feed.some(item => item.kind === 'step' && item.text.startsWith('Beschlossen'))).toBe(true);
