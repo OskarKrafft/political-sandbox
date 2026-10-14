@@ -18,7 +18,7 @@
  * "reward reflects the world").
  */
 
-import { assignmentTitle, freeAssignments, suggestedTalk, teamWarnings } from './team';
+import { assignmentTitle, contestView, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
 import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
 import type { Goal, GoalCondition } from '../types/world';
@@ -318,6 +318,14 @@ export function briefing(state: GameState): Briefing | null {
   if (world.fiscal && month < BUDGET_SEASON_START && month >= BUDGET_SEASON_START - 2) {
     agenda.push({ tone: 'neutral', text: `Im Juni: Haushaltsaufstellung für ${calendarYear(world, round) + 1}`, detail: 'Das Finanzministerium legt dann den Entwurf vor; die Lücke unter der Schuldenbremse entscheidet über den Spielraum.' });
   }
+  // A challenge for the chair: the manager has this month to act (owner, October 14).
+  const contest = contestView(world);
+  if (contest && !state.campaign.result) {
+    agenda.push({
+      tone: 'warning', text: `Kampfkandidatur: ${contest.challenger.name} gegen ${contest.holder.name}`,
+      detail: `Der Parteitag entscheidet im ${contest.decides}. ${contest.verdict} ${contest.backing === undefined ? 'Unter „Ihr Zug“ können Sie sich festlegen.' : contest.backing ? `Sie stehen hinter ${contest.backing === contest.holder.id ? contest.holder.name : contest.challenger.name}.` : 'Sie bleiben neutral.'}`,
+    });
+  }
   const bills = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && !world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'court'));
   const player = world.meta.player;
   for (const proposal of bills.filter(entry => entry.author === player || entry.agreedBy.includes(player))) agenda.push(billLine(world, proposal));
@@ -349,7 +357,7 @@ export function briefing(state: GameState): Briefing | null {
   const members = world.variables[`members.${player}`];
   const leadership = world.actors[player]?.traits.leadershipThreshold ?? 20;
   if (members !== undefined && members < leadership + 15) {
-    watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Mitgliederzustimmung ${Math.round(members)}; bei ${leadership} verliert die Führung ihr Amt.` });
+    watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Mitgliederzustimmung ${Math.round(members)}; bei ${leadership} entziehen Ihnen die Mitglieder das Vertrauen – dann endet das Spiel.` });
   }
   if (world.people) {
     const free = freeAssignments(world);

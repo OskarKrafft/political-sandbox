@@ -9,6 +9,9 @@ import { amend, assign } from '@/lib/game-engine/world/people';
 import { TeamPanel } from './TeamPanel';
 import { TeamMoves } from './TeamMoves';
 import { AssignmentDialog } from './AssignmentDialog';
+import { ContestCard } from './ContestCard';
+import { backContest } from '@/lib/game-engine/world/people';
+import { briefing } from '@/lib/game-engine/briefing';
 import { CabinetSelectionView } from '@/components/modules/coalition/CabinetSelectionView';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
@@ -28,6 +31,34 @@ function Harness({ initial }: { initial?: { person?: string; task?: AssignmentTa
 }
 
 describe('the team on screen (data model 2.10)', () => {
+  it('puts a challenge for the chair before the manager: who, when, how it would go today and why, and three choices', () => {
+    const state = governmentState(2, 4);
+    const world = structuredClone(state.world!);
+    world.people!.contest = { office: 'party_chair', challenger: 'spd-wiese', challengerOffice: null, holder: 'spd-esken', announced: 2, decides: 3 };
+    const onBack = vi.fn();
+    const { unmount } = renderWithI18n(<ContestCard world={world} onBack={onBack} blocked={null} />);
+    const card = screen.getByRole('region', { name: 'Kampfkandidatur um den Parteivorsitz' });
+    expect(card).toHaveTextContent('Saskia Esken');
+    expect(card).toHaveTextContent('Dirk Wiese');
+    expect(card).toHaveTextContent(/Parteitag im April 2025/);
+    expect(within(card).getByRole('status')).toHaveTextContent(/^Nach heutigem Stand (behält Saskia Esken|übernimmt Dirk Wiese) den Parteivorsitz \((knapp|klar|deutlich)\)\.$/);
+    expect(within(card).getByRole('list', { name: 'Was die Delegierten bewegt' })).toHaveTextContent('Stimmung der Flügel zur Parteiführung');
+    expect(card).toHaveTextContent('Ein Amt für Dirk Wiese');
+    fireEvent.click(within(card).getByRole('button', { name: 'Hinter Saskia Esken stellen' }));
+    expect(onBack).toHaveBeenCalledWith('spd-esken');
+    fireEvent.click(within(card).getByRole('button', { name: 'Neutral bleiben' }));
+    expect(onBack).toHaveBeenLastCalledWith(null);
+    unmount();
+
+    // Once the manager has said, the card says so; the briefing puts the contest on the desk.
+    const backed = backContest(world, 'spd-esken');
+    renderWithI18n(<ContestCard world={backed} onBack={onBack} blocked={null} />);
+    expect(screen.getByRole('region', { name: 'Kampfkandidatur um den Parteivorsitz' })).toHaveTextContent('Sie stehen hinter Saskia Esken.');
+    expect(screen.queryByRole('button', { name: 'Neutral bleiben' })).toBeNull();
+    const agenda = briefing({ ...state, world: backed })!.agenda;
+    expect(agenda).toContainEqual(expect.objectContaining({ tone: 'warning', text: 'Kampfkandidatur: Dirk Wiese gegen Saskia Esken', detail: expect.stringContaining('Sie stehen hinter Saskia Esken.') }));
+  });
+
   it('shows convictions, what persons might do on their own, and the other parties\' leading figures (G29)', () => {
     const world = structuredClone(governmentState(2, 4).world!);
     Object.assign(world.people!.persons['spd-wiese'], { ambition: 18, popularity: 50, loyalty: 6 });
@@ -36,8 +67,8 @@ describe('the team on screen (data model 2.10)', () => {
     renderWithI18n(<TeamPanel world={world} onAppoint={vi.fn()} blocked={null} />);
     const unrest = screen.getByRole('list', { name: 'Unruhe im Team' });
     const warnings = within(unrest).getAllByRole('listitem');
-    expect(warnings[0]).toHaveTextContent('Dirk Wiese könnte gegen Sie um den Vorsitz kandidieren');
-    expect(warnings[0]).toHaveTextContent('verlieren Sie, endet Ihre Amtszeit');
+    expect(warnings[0]).toHaveTextContent('Dirk Wiese könnte gegen Saskia Esken um den Parteivorsitz kandidieren');
+    expect(warnings[0]).toHaveTextContent('Ein Amt nimmt den Druck');
     expect(unrest).toHaveTextContent('Unbesetzt: Ministerium Finanzen');
     expect(screen.getByRole('listitem', { name: 'Amt: Ministerium Finanzen' })).toHaveTextContent('Unbesetzt: Das Ressort führen nur die Beamten.');
 

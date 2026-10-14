@@ -20,7 +20,7 @@ export const GLOSSARY: { term: string; text: string }[] = [
   { term: 'Rote Linie', text: 'Was eine Partei versprochen hat, nicht mitzutragen. Fest, aber nicht absolut: Krise und Haushaltsnot machen sie weicher, die nahende Wahl härter.' },
   { term: 'Festigkeit', text: 'Wie fest eine Partei eine rote Linie gerade hält (1 = so fest wie versprochen). Wo es darauf ankommt, schätzt der Game Master sie für den einzelnen Entwurf ein (×0,25 bis ×2).' },
   { term: 'Game Master', text: 'Übersetzt Ihre Ideen in Züge dieser Welt, schätzt rote Linien im Einzelfall ein und entscheidet, was Personen von sich aus tun. Ob etwas durchkommt, entscheiden Akteure und Verfahren.' },
-  { term: 'Kampfkandidatur', text: 'Jemand aus der eigenen Partei tritt gegen die Führung an. Die Delegierten entscheiden nach der Stimmung der Flügel; verliert die Führung, ist ihre Amtszeit vorbei.' },
+  { term: 'Kampfkandidatur', text: 'Jemand tritt gegen den Parteivorsitz an. Einen Monat später entscheidet der Parteitag nach der Stimmung der Flügel, der Beliebtheit und Ihrer Unterstützung.' },
   { term: 'Gefolgsleute', text: 'Abgeordnete, die einer Person folgen, wenn sie gegen die eigene Fraktion stimmt oder die Partei verlässt – eine Schätzung des Spiels.' },
   { term: 'Annäherung', text: 'Die Welt kennt das Instrument noch nicht genau so; der Game Master schlägt das Nächstbeste vor und vermerkt, was fehlt.' },
   { term: 'Problemdruck', text: 'Wie stark ein Problem die Menschen belastet (0 bis 100). Er wächst, wenn niemand handelt.' },

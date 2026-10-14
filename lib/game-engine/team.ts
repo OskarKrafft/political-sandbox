@@ -7,12 +7,13 @@
  * changes the world.
  */
 
-import type { AssignmentTask, Office, Person, Proposal, Skill, World } from '../types/world';
+import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
 import { freeSlots, officeFit, officeOf, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
 import { judgeProposal } from './world/legislation';
 import { talkPreview, talkTargets, type TalkTarget } from './world/people';
-import { baseActor, personOptions } from './world/persons';
+import { baseActor, decideContest, personOptions, type ContestForecast } from './world/persons';
+import { monthLabel } from './bills';
 
 type Tone = 'positive' | 'negative' | 'warning' | 'neutral';
 
@@ -128,7 +129,8 @@ export function personRisks(world: World): (TeamWarning & { person?: string })[]
     const action = option.action;
     const base = { person: id, rank: RISK_ORDER[action.kind], tone: 'warning' as const };
     if (action.kind === 'challenge') {
-      risks.push({ ...base, text: `${person.name} könnte gegen Sie um den Vorsitz kandidieren`, detail: 'Ehrgeizig, beliebt, wenig loyal – und die Mitglieder sind unzufrieden. Über eine Kampfkandidatur entscheiden die Delegierten nach der Stimmung der Flügel; verlieren Sie, endet Ihre Amtszeit.' });
+      const chair = people.offices.party_chair?.holder ? people.persons[people.offices.party_chair.holder] : null;
+      risks.push({ ...base, text: `${person.name} könnte gegen ${chair?.name ?? 'den Vorsitz'} um den Parteivorsitz kandidieren`, detail: 'Ehrgeizig, beliebt, wenig loyal – und die Mitglieder sind unzufrieden oder der Vorsitz deutlich weniger beliebt. Ein Amt nimmt den Druck; sonst entscheidet ein Parteitag einen Monat nach der Ankündigung.' });
     } else if (action.kind === 'defect') {
       risks.push({ ...base, text: `${person.name} erwägt, die Partei zu verlassen`, detail: `${option.label}. Wenig loyal und unzufrieden; ihre Überzeugungen liegen woanders näher. Mit einem Flügel in Aufruhr gehen Sitze mit.` });
     } else if (action.kind === 'resign') {
@@ -141,6 +143,55 @@ export function personRisks(world: World): (TeamWarning & { person?: string })[]
     }
   }
   return risks.sort((a, b) => a.rank - b.rank || a.text.localeCompare(b.text)).map(risk => ({ tone: risk.tone, text: risk.text, detail: risk.detail, person: risk.person }));
+}
+
+export interface ContestChoice {
+  /** Whom to back, or null for staying neutral. */
+  person: PersonId | null;
+  label: string;
+  consequence: string;
+}
+
+export interface ContestView {
+  holder: Person;
+  challenger: Person;
+  /** "Mai 2025": the month whose step decides. */
+  decides: string;
+  forecast: ContestForecast;
+  /** "Nach heutigem Stand behält Saskia Esken den Parteivorsitz (knapp)." */
+  verdict: string;
+  /** Whom the manager backs (null: neutral); undefined until they have said. */
+  backing: PersonId | null | undefined;
+  choices: ContestChoice[];
+  hint: string;
+}
+
+/** The pending challenge for the chair as the manager sees it: who, when, how it would go today, and what they can do. */
+export function contestView(world: World): ContestView | null {
+  const people = world.people;
+  const contest = people?.contest;
+  if (!people || !contest) return null;
+  const holder = people.persons[contest.holder];
+  const challenger = people.persons[contest.challenger];
+  if (!holder || !challenger) return null;
+  const forecast = decideContest(world, contest);
+  const margin = Math.abs(forecast.support);
+  const how = margin < 0.1 ? 'knapp' : margin < 0.3 ? 'klar' : 'deutlich';
+  const verdict = forecast.void ? 'Die Kampfkandidatur fällt aus.'
+    : forecast.withdraws ? `${challenger.name} hat ein Amt und wird die Kandidatur zurückziehen.`
+    : forecast.holderWins ? `Nach heutigem Stand behält ${holder.name} den Parteivorsitz (${how}).`
+    : `Nach heutigem Stand übernimmt ${challenger.name} den Parteivorsitz (${how}).`;
+  const wing = (person: Person) => (person.wing && world.actors[person.wing] ? `; ${world.actors[person.wing].displayName} merkt es sich` : '');
+  const backingWeight = model(world).persons.backingWeight.toLocaleString('de-DE');
+  return {
+    holder, challenger, decides: monthLabel(world, contest.decides), forecast, verdict, backing: contest.backing,
+    choices: [
+      { person: holder.id, label: `Hinter ${holder.name} stellen`, consequence: `Zählt bei den Delegierten (+${backingWeight}). ${challenger.name} nimmt es übel${wing(challenger)}.` },
+      { person: challenger.id, label: `Hinter ${challenger.name} stellen`, consequence: `Zählt bei den Delegierten (+${backingWeight}). ${holder.name} nimmt es übel${wing(holder)}.` },
+      { person: null, label: 'Neutral bleiben', consequence: 'Kostet nichts und bewegt nichts: Die Delegierten entscheiden allein.' },
+    ],
+    hint: `Ein Amt für ${challenger.name} (über „Umbesetzen“) – dann ist die Kandidatur vom Tisch.`,
+  };
 }
 
 export interface Belief { issue: string; text: string }

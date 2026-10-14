@@ -9,6 +9,7 @@ import { fieldMatch, officeFit, officeTitle } from '@/lib/game-engine/world/peop
 import { beliefs, beliefSource, bench, figureGroups, teamOffices, teamWarnings, type TeamOffice } from '@/lib/game-engine/team';
 import { ministersFactor } from '@/lib/game-engine/world/people-core';
 import { Monogram, PersonCard } from './PersonCard';
+import { ContestCard } from './ContestCard';
 import { ToneIcon } from '../ReportList';
 import { monthLabel } from '@/lib/game-engine/bills';
 
@@ -111,7 +112,13 @@ function OfficeTile({ world, entry, onAppoint, blocked }: { world: World; entry:
  * each develops, who is restless without one. Reshuffles show their
  * consequences before the player decides.
  */
-export function TeamPanel({ world, onAppoint, blocked }: { world: World; onAppoint: (office: string, person: string) => void; blocked: string | null }) {
+export function TeamPanel({ world, onAppoint, onBack, blocked }: {
+  world: World;
+  onAppoint: (office: string, person: string) => void;
+  /** Back a side in a challenge for the chair, or stay neutral (null). */
+  onBack?: (person: string | null) => void;
+  blocked: string | null;
+}) {
   const offices = teamOffices(world);
   const others = bench(world);
   const warnings = teamWarnings(world);
@@ -123,11 +130,12 @@ export function TeamPanel({ world, onAppoint, blocked }: { world: World; onAppoi
       <div>
         <h2 className="font-display text-xl font-semibold flex items-center gap-2"><Users className="w-5 h-5" aria-hidden="true" />Ihr Team</h2>
         <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-          Wer welches Amt hat, entscheidet, wie viel Ihre Regierung tragen kann, wie Gespräche über Ihre Entwürfe laufen und wie vertreten sich die Flügel fühlen. Menschen wachsen im Amt und an ihren Aufträgen; wer ehrgeizig ist und übergangen wird, wird unruhig.
+          Sie managen die Partei; Ihre Leute haben ein Eigenleben. Wer welches Amt hat, entscheidet, wie viel Ihre Regierung tragen kann, wie Gespräche über Ihre Entwürfe laufen und wie vertreten sich die Flügel fühlen. Menschen wachsen im Amt und an ihren Aufträgen; wer ehrgeizig ist und übergangen wird, wird unruhig.
           {' '}Die Fähigkeiten sind Schätzungen des Spiels, keine Urteile über reale Personen.
         </p>
         {ministers && <p className="text-xs text-muted-foreground mt-2">Gestaltungskraft: {ministers.label} ×{ministers.value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
       </div>
+      {onBack && <ContestCard world={world} onBack={onBack} blocked={blocked} />}
       {warnings.length > 0 && (
         <ul className="space-y-2" aria-label="Unruhe im Team">
           {warnings.map(warning => (
