@@ -59,7 +59,9 @@ The owner, after playing: the opening "gives a really bad first impression", the
 
 **Map data:** the Länder outlines come from *deutschlandGeoJSON* (public domain, Unlicense); the strongest party per Land and the Wahlkreise won by Zweitstimmen in 2025 from the Bundeszentrale für politische Bildung; the results from the Bundestag's report of the provisional official result. For the 299 Wahlkreise the game needs the Bundeswahlleiterin's geometry and results (Datenlizenz Deutschland, attribution required).
 
-**Found on the way, to fix in the rebuild:** the coalition screen hardcodes FDP 3.5 % and BSW 4.9 % (the result was 4.3 % and 4.97 %; `election-2025.ts` is right); the stage tracker of an opposition motion shows the coalition committee and the cabinet as passed although a motion skips them.
+**Found on the way (fixed October 14):** the coalition screen hardcoded FDP 3.5 % and BSW 4.9 % (now from `election-2025.ts`: 4.3 % and 4.97 %); the stage tracker of an opposition motion showed the coalition committee and the cabinet as passed although a motion skips them (now it starts in the Bundestag).
+
+**The owner's feedback on the prototype (October 14):** both themes, light and dark ("dark mode and regular mode both"); the cockpit must scale to the full game; the trend lines in the header were odd (trends only where there is history); playful is right, but less silly (no "Mama schreibt"); more dynamic elements: drag and drop to put people into positions, portraits of politicians, animation; a desktop app is welcome; the idea mode must let the player explore every path, including a grand bargain (built: "Tauschgeschäft").
 
 ### The game screen: Lagezentrum (October 2026)
 
@@ -158,83 +160,56 @@ High contrast, clear typography, consistent spacing. The interface should work f
 
 ## Color Palette
 
-### Foundation Colors
+Two themes from one set of tokens (`app/globals.css`, since October 14, 2026): **Plenum** (light) and **Lagezentrum bei Nacht** (dark). The theme is the attribute `data-theme` on `<html>`, set before the first paint from the player's choice or the system (`lib/theme-script.ts`, `lib/theme.ts`); the switch "Darstellung" (Hell, Dunkel, Wie das System) sits in the headers of the landing page, the coalition talks and the game. Tailwind's `dark:` variant follows the attribute. Components use tokens only (`bg-card`, `text-muted-foreground`, `bg-party-spd`); a hard-coded colour breaks one of the two themes.
 
-Based on Tailwind CSS v4 `@theme` directive in `app/globals.css`:
+### Foundation
 
-| Purpose | CSS Variable | HSL Value | Usage |
-|---------|--------------|-----------|-------|
-| Background | `--color-background` | `40 20% 98%` | Page background - warm off-white |
-| Foreground | `--color-foreground` | `220 25% 12%` | Primary text - near black with blue undertone |
-| Card | `--color-card` | `40 15% 96%` | Card backgrounds - subtle warmth |
-| Card Foreground | `--color-card-foreground` | `220 25% 12%` | Text on cards |
-| Muted | `--color-muted` | `40 10% 93%` | Muted backgrounds |
-| Muted Foreground | `--color-muted-foreground` | `220 10% 45%` | Secondary text |
-| Border | `--color-border` | `40 15% 88%` | Borders and dividers |
+| Purpose | Token | Plenum | Nacht |
+|---|---|---|---|
+| Page ground | `--color-background` | `#EDF1F6` | `#0B1422` |
+| Ink | `--color-foreground` | `#13213A` | `#EAF0F8` |
+| Panels and cards | `--color-card` | `#FFFFFF` | `#121E31` |
+| Raised surface, tracks | `--color-muted` / `--color-raised` | `#F5F7FA` | `#192840` |
+| Secondary text | `--color-muted-foreground` | `#4F5F79` | `#A3B2C8` |
+| Lines | `--color-border` | `#D3DAE5` | `#27385A` |
+| Primary (Ja-Blau) | `--color-primary`, `--color-ja` | `#1F5FCC` | `#5C9BFF` |
+| Nein-Rot | `--color-destructive`, `--color-nein` | `#C42F3C` | `#FF6474` |
+| Signal (live moments, warnings) | `--color-warning`, `--color-signal` | `#9C6200` | `#FFC24A` |
+| Success | `--color-success` | `#1E7A45` | `#5CC98A` |
+| Vote surfaces | `--color-ja-surface`, `--color-nein-surface`, `--color-signal-surface` | `#E3ECFA`, `#F9E3E5`, `#FFF8EA` | `#16305A`, `#3A1A24`, `#1E2A3C` |
+| Majority line (landing) | `--color-majority`, `--color-majority-ink` | `#B07A0B`, `#7A5208` | `#F2B544`, `#FFC24A` |
 
-### German National Colors
+Text contrast is at least 4.5:1 in both themes for ink, secondary text, primary, warning, success and destructive on cards and ground (checked when the tokens were set). Legacy HSL triples (`hsl(var(--border))`) are defined for both themes for the few inline styles that use them.
 
-Used sparingly for branding and neutral interface elements:
+### Party colours
 
-| Purpose | CSS Variable | HSL Value | Hex | Usage |
-|---------|--------------|-----------|-----|-------|
-| German Gold | `--color-german-gold` | `45 85% 55%` | `#EEBD2B` | Brand accents, highlights |
-| German Gold Muted | `--color-german-gold-muted` | `45 50% 70%` | - | Subtle gold tints |
-| German Red | `--color-german-red` | `0 72% 50%` | `#E30613` | Alert/warning accent |
-| German Dark | `--color-german-dark` | `0 0% 12%` | `#1F1F1F` | Dark backgrounds, logos |
+`PARTY_COLORS` (`lib/types/enums.ts`) holds token references (`var(--color-party-spd)`), so a party keeps its identity and stays legible on either ground: brighter in the dark theme (the Union light grey instead of near-black). Mix transparency with `color-mix(in srgb, <colour> 25%, transparent)`, never by appending hex digits.
 
-### Status Colors
+| Party | Token | Plenum | Nacht |
+|---|---|---|---|
+| CDU/CSU | `--color-party-cdu` | `#23272E` | `#C9CFD8` |
+| SPD | `--color-party-spd` | `#E3000F` | `#FF3341` |
+| Grüne | `--color-party-greens` | `#3E9B2F` | `#5CC24A` |
+| Die Linke | `--color-party-linke` | `#C8326E` | `#EC5C9C` |
+| AfD | `--color-party-afd` | `#0E9FDB` | `#27B2EC` |
+| BSW | `--color-party-bsw` | `#7D2A57` | `#B65488` |
+| FDP | `--color-party-fdp` | `#D9B800` | `#F2D53C` |
+| SSW | `--color-party-ssw` | `#1F4FA0` | `#5A86D6` |
 
-| Purpose | CSS Variable | HSL Value | Usage |
-|---------|--------------|-----------|-------|
-| Success | `--color-success` | `142 60% 40%` | Positive changes, gains |
-| Destructive | `--color-destructive` | `0 65% 50%` | Negative changes, crises |
-| Warning | `--color-warning` | `38 92% 50%` | Warnings, attention needed |
-| Info | `--color-info` | `210 75% 50%` | Informational elements |
-
-### German Party Colors (Official Branding)
-
-Authentic colors from each party's official branding. Use in charts, party labels, and election visualizations:
-
-| Party | CSS Variable | HSL Value | Hex | Usage |
-|-------|--------------|-----------|-----|-------|
-| **CDU/CSU** | `--color-party-cdu` | `0 0% 20%` | `#333333` | Dark gray/black |
-| **SPD** | `--color-party-spd` | `0 72% 51%` | `#E3000F` | Classic red |
-| **Grüne** | `--color-party-greens` | `142 55% 40%` | `#46962B` | Green |
-| **FDP** | `--color-party-fdp` | `48 95% 50%` | `#FFED00` | Yellow |
-| **AfD** | `--color-party-afd` | `210 80% 50%` | `#009EE0` | Light blue |
-| **Linke** | `--color-party-linke` | `330 70% 45%` | `#BE3075` | Magenta |
-| **BSW** | `--color-party-bsw` | `280 50% 40%` | `#8B2D8D` | Purple |
-| **SSW** | `--color-party-ssw` | `210 60% 45%` | `#003A70` | Dark blue |
-
-**Implementation Note**: Tailwind v4 auto-generates utility classes from `@theme` directive:
-- Use: `bg-party-spd`, `text-party-cdu`, `border-party-greens`
-- For inline styles (React): Use hex values directly (`#E3000F`)
+The German national colours (`--color-german-gold`, `-red`, `-dark`) remain for the coalition talks' accents; new screens do not use them.
 
 ---
 
 ## Typography
 
-### Font Stack
+One typeface, **Archivo** (variable: weight 100–900, width 62–125 %), self-hosted from `@fontsource-variable/archivo` (no request to a font service; works offline and in a desktop app). Its width axis is the voice:
 
-| Purpose | Font | Fallback | Weight |
-|---------|------|----------|--------|
-| **Display** | Sora | system-ui, sans-serif | 600-700 |
-| **Body** | DM Sans | system-ui, sans-serif | 400-500 |
-| **Data/Mono** | JetBrains Mono | monospace | 400-500 |
-
-**Configuration**: Defined in `app/[locale]/layout.tsx` using Next.js `localFont`
-
-### Type Scale
-
-| Element | Size | Weight | Usage |
-|---------|------|--------|-------|
-| **Display (H1)** | 2.5rem (40px) | 600 | Major section headers |
-| **H2** | 1.5rem (24px) | 600 | Panel headers |
-| **H3** | 1.25rem (20px) | 600 | Sub-sections |
-| **Body** | 1rem (16px) | 400 | General content |
-| **Small** | 0.875rem (14px) | 400 | Metadata, labels |
-| **Mono Data** | 0.875rem (14px) | 500 | Numbers, percentages |
+| Role | How | Where |
+|---|---|---|
+| Headlines | `font-display` or h1–h6: width 108–112 %, weight 700 | Screen titles, months, election night |
+| Text | Archivo at normal width, 400–500 | Everything that is read |
+| Numbers | `font-numeric`: width 88 %, tabular figures | Votes, seats, polls, money |
+| Code-like text | `font-mono`: the system's monospace | Press release drafts |
 
 ---
 
@@ -480,7 +455,7 @@ Using Tailwind defaults:
 |------|---------|
 | `app/globals.css` | Global styles, `@theme` directive, color definitions |
 | `tailwind.config.ts` | Tailwind configuration, animations, fonts |
-| `app/[locale]/layout.tsx` | Font definitions (Sora, DM Sans, JetBrains Mono) |
+| `app/[locale]/layout.tsx` | Archivo (self-hosted), the theme script before the first paint |
 | `components/ui/` | shadcn/ui base components |
 | `components/game/` | Game-specific components |
 
@@ -504,6 +479,12 @@ Using Tailwind defaults:
 ### v0.5: The Game Master (Oct 13, 2026)
 - **Added**: the Game Master panel in "Ihr Zug" (intent, reading, clarifying question, moves with the world's previews, red lines with judgements, gaps, earlier ideas); "Game Master wägt ab …" at month end; two glossary terms (Game Master, Annäherung)
 
+### v0.6: Two themes and one typeface (Oct 14, 2026)
+- **Added**: the light theme "Plenum" and the dark theme "Lagezentrum bei Nacht" from one set of tokens, with a switch (Hell, Dunkel, Wie das System) set before the first paint
+- **Changed**: Archivo (self-hosted, width axis) replaces Sora, DM Sans and JetBrains Mono; party colours are theme tokens
+- **Fixed**: the election result on the coalition screen comes from `election-2025.ts` (FDP 4.3 %, BSW 4.97 %); an opposition motion's stage tracker starts in the Bundestag
+- **Added**: the grand bargain cards ("Tauschgeschäft") in the workshop and under the Game Master's bill moves
+
 ### v0.4: Lagezentrum, the team and "Mehrheiten" (Oct 13, 2026)
 - **Added**: the Lagezentrum loop (briefing, the player's move, month report, dossiers), detail levels, terms in context
 - **Added**: the team (person cards with skills as pips, assignments, reshuffles with previews)
@@ -522,10 +503,8 @@ When player selects a party, consider dynamic accent theming:
 
 This should be an overlay on the neutral base, not a replacement.
 
-### Dark Mode
-A dark mode variant is defined in CSS but not currently active. Consider implementing for evening play sessions.
 
 ---
 
-**Last Updated**: October 13, 2026
+**Last Updated**: October 14, 2026
 **Status**: Active, comprehensive design system for all new components

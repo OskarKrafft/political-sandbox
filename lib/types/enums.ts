@@ -33,15 +33,21 @@ export const PARTY_DISPLAY_NAMES: Record<Party, string> = {
   SSW: 'SSW',
 } satisfies Record<KnownParty, string>;
 
+/**
+ * Party colours as theme tokens (app/globals.css): each party has a value for
+ * the light and the dark theme, so a colour stays legible on either ground.
+ * Usable wherever CSS takes a colour (style, SVG fill); mix transparency with
+ * `color-mix(…)`, never by appending hex digits.
+ */
 export const PARTY_COLORS: Record<Party, string> = {
-  SPD: '#E3000F',
-  CDU: '#151518',
-  GRUNE: '#46962b',
-  FDP: '#FFED00',
-  LINKE: '#BE3075',
-  AFD: '#009EE0',
-  BSW: '#FF8000',
-  SSW: '#002F5D',
+  SPD: 'var(--color-party-spd)',
+  CDU: 'var(--color-party-cdu)',
+  GRUNE: 'var(--color-party-greens)',
+  FDP: 'var(--color-party-fdp)',
+  LINKE: 'var(--color-party-linke)',
+  AFD: 'var(--color-party-afd)',
+  BSW: 'var(--color-party-bsw)',
+  SSW: 'var(--color-party-ssw)',
 } satisfies Record<KnownParty, string>;
 
 // ==========================================

@@ -129,7 +129,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                     <BargainingSituation ctx={situation} />
 
                     {/* Promises */}
-                    <div className="glass-card p-6 rounded-xl border border-white/5 shadow-lg backdrop-blur-md">
+                    <div className="glass-card p-6 rounded-xl border border-border shadow-lg backdrop-blur-md">
                         <h3 className="font-display font-bold text-lg mb-4 text-muted-foreground uppercase tracking-wider text-xs">Wahlversprechen</h3>
 
                         <div className="space-y-6">
@@ -140,7 +140,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 <ul className="space-y-2">
                                     {SPD_PROMISES.map(p => (
                                         <li key={p.id} className="text-xs bg-secondary/10 p-2 rounded border border-border/50 flex items-start gap-2">
-                                            {p.priority === 'high' && <span className="text-red-500 font-bold">!</span>}
+                                            {p.priority === 'high' && <span className="text-destructive font-bold">!</span>}
                                             <span className="text-foreground">{p.text}</span>
                                         </li>
                                     ))}
@@ -149,12 +149,12 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
                             <div>
                                 <h4 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
-                                    <div className="w-2 h-2 rounded-full bg-black" /> CDU (Partner)
+                                    <div className="w-2 h-2 rounded-full bg-party-cdu" /> CDU (Partner)
                                 </h4>
                                 <ul className="space-y-2">
                                     {CDU_PROMISES.map(p => (
                                         <li key={p.id} className="text-xs bg-secondary/10 p-2 rounded border border-border/50 flex items-start gap-2">
-                                            {p.priority === 'high' && <span className="text-amber-500 font-bold">!</span>}
+                                            {p.priority === 'high' && <span className="text-warning font-bold">!</span>}
                                             <span className="text-foreground">{p.text}</span>
                                         </li>
                                     ))}
@@ -167,15 +167,15 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                 {/* MIDDLE COLUMN: Ministries & Strategy (Span 4) */}
                 <div className="lg:col-span-4 space-y-6">
                     {/* General Strategy [NEW] */}
-                    <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md">
+                    <div className="glass-card p-6 rounded-2xl border border-border shadow-xl backdrop-blur-md">
                         <h3 className="font-display font-bold text-2xl mb-2 flex items-center gap-3">
-                            <span className="w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center text-sm font-bold shadow-lg">1</span>
+                            <span className="w-8 h-8 rounded-lg bg-foreground text-background flex items-center justify-center text-sm font-bold shadow-lg">1</span>
                             Gesamtstrategie
                         </h3>
                         <p className="text-sm text-muted-foreground mb-4">Ihre übergeordnete Vision für diese Koalition.</p>
                         <textarea
                             aria-label="Übergeordnete Strategie"
-                            className="w-full bg-secondary/20 border border-white/5 rounded-xl p-3 text-sm min-h-[100px] outline-none focus:ring-1 focus:ring-german-gold/50"
+                            className="w-full bg-secondary/20 border border-border rounded-xl p-3 text-sm min-h-[100px] outline-none focus:ring-1 focus:ring-german-gold/50"
                             placeholder="z.B. Sozialen Fortschritt sichern, aber keine neuen Schulden..."
                             value={generalStrategy}
                             onChange={(e) => setGeneralStrategy(e.target.value)}
@@ -185,7 +185,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                     <NegotiatingLine value={stance} onChange={setStance} />
 
 
-                    <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
+                    <div className="glass-card p-6 rounded-2xl border border-border shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-party-spd/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-party-spd/10 transition-colors duration-700 pointer-events-none" />
 
                         <div className="relative">
@@ -201,20 +201,20 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 {ministryPriority.map((m, idx) => (
                                     <div key={m} className={cn(
                                         "flex items-center justify-between p-4 rounded-xl border transition-all duration-300 group/item",
-                                        idx === 0 ? "bg-party-spd/10 border-party-spd/30 shadow-inner" : "bg-secondary/30 border-white/5 hover:bg-secondary/50"
+                                        idx === 0 ? "bg-party-spd/10 border-party-spd/30 shadow-inner" : "bg-secondary/30 border-border hover:bg-secondary/50"
                                     )}>
                                         <div className="flex items-center gap-4">
                                             <span className={cn(
                                                 "text-sm font-bold w-6 h-6 flex items-center justify-center rounded-full",
-                                                idx === 0 ? "bg-party-spd text-white" : "text-muted-foreground bg-black/20"
+                                                idx === 0 ? "bg-party-spd text-white" : "text-muted-foreground bg-muted"
                                             )}>{idx + 1}</span>
                                             <span className={cn("font-medium", idx === 0 && "text-foreground font-bold")}>{m}</span>
                                         </div>
                                         <div className="flex gap-1 opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 transition-opacity">
-                                            <Button size="icon" variant="ghost" aria-label={`${m} höher priorisieren`} className="h-8 w-8 hover:bg-white/10 rounded-full" onClick={() => handleMoveMinistry(idx, -1)} disabled={idx === 0}>
+                                            <Button size="icon" variant="ghost" aria-label={`${m} höher priorisieren`} className="h-8 w-8 hover:bg-muted rounded-full" onClick={() => handleMoveMinistry(idx, -1)} disabled={idx === 0}>
                                                 <ArrowUp className="w-4 h-4" />
                                             </Button>
-                                            <Button size="icon" variant="ghost" aria-label={`${m} niedriger priorisieren`} className="h-8 w-8 hover:bg-white/10 rounded-full" onClick={() => handleMoveMinistry(idx, 1)} disabled={idx === ministryPriority.length - 1}>
+                                            <Button size="icon" variant="ghost" aria-label={`${m} niedriger priorisieren`} className="h-8 w-8 hover:bg-muted rounded-full" onClick={() => handleMoveMinistry(idx, 1)} disabled={idx === ministryPriority.length - 1}>
                                                 <ArrowDown className="w-4 h-4" />
                                             </Button>
                                             <Button size="icon" variant="ghost" aria-label={`${m} entfernen`} className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleRemoveMinistry(idx)}>
@@ -225,14 +225,14 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 ))}
 
                                 {ministryPriority.length < 5 && (
-                                    <div className="mt-6 pt-6 border-t border-white/5 border-dashed">
+                                    <div className="mt-6 pt-6 border-t border-border border-dashed">
                                         <p className="text-xs font-medium text-muted-foreground mb-3 tracking-wide uppercase">Hinzufügen</p>
                                         <div className="flex flex-wrap gap-2">
                                             {AVAILABLE_MINISTRIES.filter(m => !ministryPriority.includes(m.ministry)).map(m => (
                                                 <button
                                                     key={m.ministry}
                                                     onClick={() => handleAddMinistry(m.ministry)}
-                                                    className="px-3 py-1.5 bg-secondary/30 hover:bg-party-spd/20 hover:text-party-spd border border-white/5 hover:border-party-spd/30 rounded-lg text-xs transition-all duration-200"
+                                                    className="px-3 py-1.5 bg-secondary/30 hover:bg-party-spd/20 hover:text-party-spd border border-border hover:border-party-spd/30 rounded-lg text-xs transition-all duration-200"
                                                 >
                                                     + {m.ministry}
                                                 </button>
@@ -249,14 +249,14 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                 <div className="lg:col-span-5 space-y-6">
 
                     {/* Section 3: Policy Budget & Guidelines */}
-                    <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
+                    <div className="glass-card p-6 rounded-2xl border border-border shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-german-gold/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-german-gold/10 transition-colors duration-700 pointer-events-none" />
 
                         <div className="relative">
                             <div className="flex justify-between items-start mb-6">
                                 <div>
                                     <h3 className="font-display font-bold text-2xl mb-2 flex items-center gap-3">
-                                        <span className="w-8 h-8 rounded-lg bg-german-gold text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-german-gold/20">3</span>
+                                        <span className="w-8 h-8 rounded-lg bg-secondary text-foreground flex items-center justify-center text-sm font-bold shadow-lg shadow-german-gold/20">3</span>
                                         Schwerpunkte & Guidelines
                                     </h3>
                                     <p className="text-sm text-muted-foreground">Verteilen Sie Ihr politisches Kapital.</p>
@@ -264,8 +264,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 <div className={cn(
                                     "text-sm font-mono font-bold px-3 py-1.5 rounded-lg border transition-colors",
                                     isBudgetValid
-                                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                                        : "bg-red-500/10 text-red-400 border-red-500/20 animate-pulse"
+                                        ? "bg-success/10 text-success border-success/20"
+                                        : "bg-destructive/10 text-destructive border-destructive/20 animate-pulse"
                                 )}>
                                     {currentBudgetUsage} / {POLICY_BUDGET}
                                 </div>
@@ -273,7 +273,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
                             <div className="space-y-6">
                                 {POLICY_CLUSTERS.map(domain => (
-                                    <div key={domain} className="space-y-2 p-3 bg-secondary/10 rounded-xl border border-white/5">
+                                    <div key={domain} className="space-y-2 p-3 bg-secondary/10 rounded-xl border border-border">
                                         <div className="flex justify-between text-sm items-end mb-1">
                                             <span className="font-bold text-foreground">{POLICY_CLUSTER_DISPLAY_NAMES[domain]}</span>
                                             <span className="text-muted-foreground font-mono text-xs">{policies[domain].value}</span>
@@ -298,7 +298,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                             type="text"
                                             aria-label={`Leitlinie: ${POLICY_CLUSTER_DISPLAY_NAMES[domain]}`}
                                             placeholder={`Spezifische Anweisung für ${POLICY_CLUSTER_DISPLAY_NAMES[domain]}... (z.B. "Kein Limit")`}
-                                            className="w-full bg-black/20 border border-white/5 rounded-lg px-3 py-2 text-xs text-secondary-foreground placeholder:text-muted-foreground/50 outline-none focus:border-german-gold/50 transition-colors"
+                                            className="w-full bg-muted border border-border rounded-lg px-3 py-2 text-xs text-secondary-foreground placeholder:text-muted-foreground/50 outline-none focus:border-german-gold/50 transition-colors"
                                             value={policies[domain].guideline}
                                             onChange={(e) => handleGuidelineChange(domain, e.target.value)}
                                         />
@@ -309,12 +309,12 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                     </div>
 
                     {/* Section 4: Negotiators */}
-                    <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-zinc-900/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-zinc-900/10 transition-colors duration-700 pointer-events-none" />
+                    <div className="glass-card p-6 rounded-2xl border border-border shadow-xl backdrop-blur-md relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
+                        <div className="absolute top-0 right-0 w-64 h-64 bg-foreground/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-foreground/10 transition-colors duration-700 pointer-events-none" />
 
                         <div className="relative">
                             <h3 className="font-display font-bold text-2xl mb-6 flex items-center gap-3">
-                                <span className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center text-sm font-bold shadow-lg shadow-zinc-900/20">4</span>
+                                <span className="w-8 h-8 rounded-lg bg-foreground text-background flex items-center justify-center text-sm font-bold shadow-lg shadow-foreground/10">4</span>
                                 Team
                             </h3>
 
@@ -323,11 +323,11 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                     const politician = NEGOTIATORS.find(person => person.id === currentId);
 
                                     return (
-                                        <div key={domain} className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5 hover:border-white/10 transition-all">
+                                        <div key={domain} className="flex items-center justify-between p-2 rounded-xl bg-muted border border-border hover:border-primary/30 transition-all">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold border border-white/10 shadow-sm relative overflow-hidden text-white">
+                                                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold border border-border shadow-sm relative overflow-hidden text-foreground">
                                                     <span className="z-10">{politician?.name.charAt(0)}</span>
-                                                    <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent" />
+                                                    <div className="absolute inset-0 bg-gradient-to-br from-foreground/5 to-transparent" />
                                                 </div>
                                                 <div className="min-w-0">
                                                     <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">{POLICY_CLUSTER_DISPLAY_NAMES[domain as PolicyCluster]}</div>
@@ -340,7 +340,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                                             onChange={(e) => handleNegotiatorChange(domain as PolicyCluster, e.target.value)}
                                                         >
                                                             {NEGOTIATORS.map(p => (
-                                                                <option key={p.id} value={p.id} className="bg-zinc-900 text-foreground">
+                                                                <option key={p.id} value={p.id} className="bg-card text-foreground">
                                                                     {p.name}
                                                                 </option>
                                                             ))}
@@ -359,7 +359,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                 </div>
             </div>
 
-            <div className="fixed bottom-0 left-0 right-0 px-4 py-3 sm:p-6 bg-background/80 backdrop-blur-xl border-t border-white/10 z-50">
+            <div className="fixed bottom-0 left-0 right-0 px-4 py-3 sm:p-6 bg-background/80 backdrop-blur-xl border-t border-border z-50">
                 <div className="max-w-7xl mx-auto flex justify-between items-center gap-3">
                     <Button variant="ghost" onClick={onBack} className="text-muted-foreground hover:text-foreground">
                         ← Zurück
@@ -405,7 +405,7 @@ const NEGOTIATING_LINES = [
 function NegotiatingLine({ value, onChange }: { value: number; onChange: (value: number) => void }) {
     const current = NEGOTIATING_LINES.find(line => line.value === value) ?? NEGOTIATING_LINES[1];
     return (
-        <div className="glass-card p-6 rounded-2xl border border-white/5 shadow-xl backdrop-blur-md">
+        <div className="glass-card p-6 rounded-2xl border border-border shadow-xl backdrop-blur-md">
             <h3 className="font-display font-bold text-lg mb-1" id="negotiating-line">Verhandlungslinie</h3>
             <p className="text-sm text-muted-foreground mb-4">Steuert Ihre Delegation im Schnellmodus und den „Wert für Ihr Mandat“, wenn Sie selbst verhandeln. Sie wirkt dort, wo Ihr Mandat und die Flügel Verschiedenes wollen.</p>
             <div role="radiogroup" aria-labelledby="negotiating-line" className="grid grid-cols-3 gap-2">
@@ -417,7 +417,7 @@ function NegotiatingLine({ value, onChange }: { value: number; onChange: (value:
                         aria-checked={line.value === current.value}
                         onClick={() => onChange(line.value)}
                         className={cn('rounded-lg border px-2 py-2 text-xs font-medium transition-colors',
-                            line.value === current.value ? 'border-party-spd bg-party-spd text-white' : 'border-white/10 bg-secondary/30 text-muted-foreground hover:text-foreground')}
+                            line.value === current.value ? 'border-party-spd bg-party-spd text-white' : 'border-border bg-secondary/30 text-muted-foreground hover:text-foreground')}
                     >
                         {line.label}
                     </button>
@@ -435,7 +435,7 @@ function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContex
     const priorities = [...ctx.scenario.issues].sort((a, b) => salience[b.id] - salience[a.id]).slice(0, 3);
     const { seats, memberVote } = ctx.scenario.params;
     return (
-        <div className="glass-card p-6 rounded-xl border border-white/5 shadow-lg backdrop-blur-md space-y-4" role="region" aria-label="Verhandlungslage">
+        <div className="glass-card p-6 rounded-xl border border-border shadow-lg backdrop-blur-md space-y-4" role="region" aria-label="Verhandlungslage">
             <h3 className="font-display font-bold text-muted-foreground uppercase tracking-wider text-xs">Verhandlungslage</h3>
             <div className="text-sm">
                 <p><strong>{seats[ctx.player]}</strong> SPD-Sitze, <strong>{seats[ctx.partner]}</strong> der Union.</p>

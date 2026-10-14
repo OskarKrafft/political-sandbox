@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/MajorityHemicycle';
 import { ELECTION_2025 } from '@/lib/game-data/election-2025';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 
 interface LandingPageProps {
   onStartGame: () => void;
@@ -54,6 +55,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame }) => {
         </span>
         <nav className="flex items-center gap-1 sm:gap-3" aria-label={t('navMonth')}>
           <a href="#monat" className="hidden rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary sm:inline">{t('navMonth')}</a>
+          <ThemeSwitch />
           <LanguageSwitcher />
         </nav>
       </header>

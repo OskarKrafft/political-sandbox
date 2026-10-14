@@ -56,7 +56,7 @@ const ElectionBarChart = ({
             party: 'Andere',
             seats: 0,
             percentage: aggregatedOtherPercentage,
-            color: '#94a3b8' // Grey
+            color: 'var(--color-muted-foreground)'
           }
         ];
       }
@@ -106,7 +106,7 @@ const ElectionBarChart = ({
                   backgroundColor: party.color,
                   opacity: isHighlighted ? 1 : isOther ? 0.4 : 0.85,
                   boxShadow: isHighlighted
-                    ? `0 8px 24px ${party.color}40`
+                    ? `0 8px 24px color-mix(in srgb, ${party.color} 25%, transparent)`
                     : '0 2px 8px rgba(0,0,0,0.05)',
                   minHeight: '4px',
                   backgroundImage: isOther ? 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.1) 5px, rgba(255,255,255,0.1) 10px)' : 'none'

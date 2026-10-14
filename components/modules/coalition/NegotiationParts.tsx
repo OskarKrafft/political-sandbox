@@ -17,11 +17,11 @@ export function PackageSummary({ ctx, pkg, declared }: { ctx: NegotiationContext
         {sides.map(party => {
           const held = ctx.ministries.filter(ministry => pkg.ministryAllocation[ministry] === party);
           return (
-            <div key={party} className={cn('rounded-xl border p-3', party === ctx.player ? 'border-party-spd/30 bg-party-spd/10' : 'border-white/10 bg-secondary/20')}>
+            <div key={party} className={cn('rounded-xl border p-3', party === ctx.player ? 'border-party-spd/30 bg-party-spd/10' : 'border-border bg-secondary/20')}>
               <p className="mb-2 text-sm font-bold">{partyName(ctx, party)} ({held.length}{party === ctx.leading ? ' + Kanzleramt' : ''})</p>
               <div className="flex flex-wrap gap-1.5">
                 {held.map(ministry => (
-                  <span key={ministry} className="rounded-md border border-white/10 bg-background/60 px-2 py-1 text-xs">
+                  <span key={ministry} className="rounded-md border border-border bg-background/60 px-2 py-1 text-xs">
                     {ministry}{declared === ministry ? ' ★' : ''}
                   </span>
                 ))}
@@ -36,7 +36,7 @@ export function PackageSummary({ ctx, pkg, declared }: { ctx: NegotiationContext
           {CLUSTERS.map(cluster => {
             const priority = pkg.policyPriorities[cluster];
             return (
-              <li key={cluster} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-secondary/10 px-3 py-2 text-sm">
+              <li key={cluster} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/10 px-3 py-2 text-sm">
                 <span>{clusterLabel(ctx, cluster)}</span>
                 <span className={cn('shrink-0 text-xs font-semibold', priority.owningParty === ctx.player ? 'text-party-spd' : 'text-foreground')}>
                   {partyName(ctx, priority.owningParty)} · {LEVEL_LABEL[priority.level]}
@@ -53,7 +53,7 @@ export function PackageSummary({ ctx, pkg, declared }: { ctx: NegotiationContext
 /** Member vote (forecast or result) with the wings' yes shares. */
 export function VoteSummary({ ctx, vote, title }: { ctx: NegotiationContext; vote: MemberVote; title: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-secondary/10 p-3 text-sm" aria-label={title} role="group">
+    <div className="rounded-xl border border-border bg-secondary/10 p-3 text-sm" aria-label={title} role="group">
       <div className="flex items-center justify-between">
         <span className="font-semibold">{title}</span>
         <span className={cn('font-display font-bold', vote.passed ? 'text-success' : 'text-destructive')}>{percent(vote.yes)} Ja</span>
@@ -80,7 +80,7 @@ export function NegotiationProtocol({ ctx, turns }: { ctx: NegotiationContext; t
   return (
     <ol className="space-y-2" aria-label="Verhandlungsverlauf">
       {turns.map((turn, index) => (
-        <li key={index} className="rounded-lg border border-white/5 bg-secondary/10 px-3 py-2 text-sm">
+        <li key={index} className="rounded-lg border border-border bg-secondary/10 px-3 py-2 text-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Runde {turn.round} · {partyName(ctx, turn.by)} · {MOVE_LABEL[turn.move]} · Mitgliedervotum {percent(turn.vote.yes)}
           </p>

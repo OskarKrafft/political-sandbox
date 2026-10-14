@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { Proposal, StageRecord, World } from '@/lib/types/world';
-import { atStage, changeImpact, decidedRound, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { atStage, changeImpact, decidedRound, firstStageFor, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { findPerson, personName } from '@/lib/game-engine/world/persons';
@@ -118,12 +118,13 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
       </div>
       <p className="text-xs text-muted-foreground mt-1">Entwurf: {world.actors[proposal.author]?.displayName ?? proposal.author} · {procedure.label} ({procedure.legalBasis})</p>
       <ol className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 text-xs" aria-label="Verfahrensstufen">
-        {procedure.stages.map((stage, index) => {
-          const state = index < proposal.stage ? 'passed' : index === proposal.stage ? 'current' : 'upcoming';
+        {/* An opposition motion starts in the Bundestag: the stages it skips are not shown, and only decided stages count as passed. */}
+        {procedure.stages.map((stage, index) => ({ stage, index })).filter(({ index }) => index >= firstStageFor(world, proposal.author, procedure)).map(({ stage, index }, position) => {
+          const state = proposal.record.some(record => record.stage === index && record.passed) ? 'passed' : index === proposal.stage ? 'current' : 'upcoming';
           const Icon = state === 'passed' ? Check : state === 'current' ? CircleDot : Circle;
           return (
             <li key={stage.label} className="flex items-center gap-1" aria-label={`${stage.label}: ${state === 'passed' ? 'passiert' : state === 'current' ? 'in Beratung' : 'ausstehend'}`}>
-              {index > 0 && <span className="text-muted-foreground" aria-hidden="true">→</span>}
+              {position > 0 && <span className="text-muted-foreground" aria-hidden="true">→</span>}
               <span className={cn('flex items-center gap-1 rounded-full border px-2 py-0.5', state === 'passed' ? 'border-success/40 text-success' : state === 'current' ? 'border-primary text-primary font-medium' : 'border-border text-muted-foreground')}>
                 <Icon className="w-3 h-3" aria-hidden="true" />{stage.label}
               </span>

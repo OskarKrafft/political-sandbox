@@ -91,7 +91,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
         </p>
       </div>
 
-      <section className="glass-card space-y-5 rounded-2xl border border-white/10 p-6" aria-label={draft ? 'Ihr Gegenangebot' : `Angebot der ${partner}`}>
+      <section className="glass-card space-y-5 rounded-2xl border border-border p-6" aria-label={draft ? 'Ihr Gegenangebot' : `Angebot der ${partner}`}>
         {!draft && (
           <div className="flex gap-4">
             <MessageSquareQuote className="mt-1 h-6 w-6 shrink-0 text-muted-foreground" />
@@ -112,7 +112,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
 
         <VoteSummary ctx={ctx} vote={shownVote} title={draft ? 'Mitgliedervotum (Prognose für Ihr Gegenangebot)' : 'Mitgliedervotum (Prognose)'} />
 
-        <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-4">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
           <Button variant="ghost" onClick={onBack}>
             <X className="mr-2 h-4 w-4" />Abbrechen
           </Button>
@@ -128,7 +128,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
               <Button variant="secondary" disabled={!canCounter} onClick={() => setDraft(clonePackage(onTable))}>
                 <FileText className="mr-2 h-4 w-4" />Gegenangebot erstellen
               </Button>
-              <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => update(acceptOffer(ctx, session))}>
+              <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => update(acceptOffer(ctx, session))}>
                 <CheckCircle2 className="mr-2 h-4 w-4" />Angebot annehmen
               </Button>
             </>
@@ -139,7 +139,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
         )}
       </section>
 
-      <details className="glass-card rounded-2xl border border-white/10 p-6">
+      <details className="glass-card rounded-2xl border border-border p-6">
         <summary className="cursor-pointer font-display font-semibold">Bisheriger Verlauf ({session.turns.length} Schritte)</summary>
         <div className="mt-4"><NegotiationProtocol ctx={ctx} turns={session.turns} /></div>
       </details>
@@ -172,7 +172,7 @@ function DraftEditor({ ctx, draft, declared, onToggleMinistry, onSetCluster }: {
                 aria-label={`${ministry}: ${partyName(ctx, draft.ministryAllocation[ministry] ?? ctx.partner)}`}
                 onClick={() => onToggleMinistry(ministry)}
                 className={cn('rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
-                  ours ? 'border-party-spd bg-party-spd text-white' : 'border-white/10 bg-secondary/30 text-muted-foreground hover:text-foreground')}
+                  ours ? 'border-party-spd bg-party-spd text-white' : 'border-border bg-secondary/30 text-muted-foreground hover:text-foreground')}
               >
                 {ministry}{declared === ministry ? ' ★' : ''}
               </button>
@@ -186,12 +186,12 @@ function DraftEditor({ ctx, draft, declared, onToggleMinistry, onSetCluster }: {
           {CLUSTERS.map(cluster => {
             const priority = draft.policyPriorities[cluster];
             return (
-              <li key={cluster} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-secondary/10 px-3 py-2 text-sm">
+              <li key={cluster} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/10 px-3 py-2 text-sm">
                 <span>{clusterLabel(ctx, cluster)}</span>
                 <span className="flex gap-2">
                   <select
                     aria-label={`Führung: ${clusterLabel(ctx, cluster)}`}
-                    className="rounded border border-white/10 bg-background px-2 py-1 text-xs"
+                    className="rounded border border-border bg-background px-2 py-1 text-xs"
                     value={priority.owningParty}
                     onChange={event => onSetCluster(cluster, event.target.value as Party, priority.level)}
                   >
@@ -199,7 +199,7 @@ function DraftEditor({ ctx, draft, declared, onToggleMinistry, onSetCluster }: {
                   </select>
                   <select
                     aria-label={`Gewicht: ${clusterLabel(ctx, cluster)}`}
-                    className="rounded border border-white/10 bg-background px-2 py-1 text-xs"
+                    className="rounded border border-border bg-background px-2 py-1 text-xs"
                     value={priority.level}
                     onChange={event => onSetCluster(cluster, priority.owningParty, event.target.value as PriorityLevel)}
                   >

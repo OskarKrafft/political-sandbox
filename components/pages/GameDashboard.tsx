@@ -39,6 +39,7 @@ import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
 import { ModelSettingsPanel } from '@/components/game/ModelSettingsPanel';
 import { DetailLevelSwitch, WelcomeDialog } from '@/components/game/DetailLevel';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { ToneIcon } from '@/components/game/ReportList';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { TeamMoves } from '@/components/game/team/TeamMoves';
@@ -203,6 +204,7 @@ export const GameDashboard = () => {
 
           <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
             <DetailLevelSwitch />
+            <ThemeSwitch />
             <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')} aria-label={t('reset')}>
               <RotateCcw className="w-4 h-4" />
             </Button>

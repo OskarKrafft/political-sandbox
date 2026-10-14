@@ -10,6 +10,8 @@ import { ActionCard } from './ActionCard';
 import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
 import { applyActs, enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
 import type { World } from '@/lib/types/world';
+import { partyOptions } from '@/lib/game-engine/world/parties';
+import { recordPersons } from '@/lib/game-engine/world/gm-records';
 
 const loop = new GameLoop();
 const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
@@ -47,6 +49,19 @@ describe('the legislation panel', () => {
     expect(failed).toHaveTextContent('gescheitert im Koalitionsausschuss');
     fireEvent.click(within(failed).getByText('Abstimmungen'));
     expect(failed).toHaveTextContent(/CDU\/CSU\s*Nein\s*gegen ihre Linie/);
+  });
+
+  it('starts an opposition motion\'s stage tracker in the Bundestag: no committee or cabinet shown as passed', () => {
+    const world = governmentState(2, 4).world!;
+    const action = partyOptions(world, world.meta.round + 1).GRUNE.find(option => option.action.kind === 'bill')!.action;
+    const tabled = stepWorld(recordPersons(world, [], undefined, { model: 'stub', hash: '1' }, [{ party: 'GRUNE', action, reason: 'Farbe bekennen.' }]));
+    const motion = tabled.proposals!.find(proposal => proposal.author === 'GRUNE')!;
+    renderWithI18n(<LegislationPanel world={tabled} />);
+    const bill = screen.getByRole('article', { name: `Gesetzentwurf: ${motion.title}` });
+    const stages = within(bill).getByRole('list', { name: 'Verfahrensstufen' });
+    expect(stages).not.toHaveTextContent('Koalitionsausschuss');
+    expect(stages).not.toHaveTextContent('Kabinett');
+    expect(within(stages).getAllByRole('listitem')[0]).toHaveAccessibleName(/^Bundestag.*: in Beratung$/);
   });
 
   it('records the seats and reasons of the Bundestag vote and the Länder in the Bundesrat', () => {

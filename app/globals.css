@@ -1,185 +1,321 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
-/* === Progressive Politics Sandbox - Design System ===
-   Aesthetic: Clean, Playful, Modern Strategy Game
-   Typography: Sora (display) + DM Sans (body) - friendly & approachable
+/* The dark theme is an attribute on <html>, set before the first paint (app/[locale]/layout.tsx). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-   Ported from Loveable implementation for premium UI/UX
+/* === Mehrheiten: design system (redesign of October 14, 2026) ===
+   Two themes from one set of tokens: "Plenum" (light: a clear parliamentary
+   day) and "Lagezentrum bei Nacht" (dark: the situation room on election
+   night). One typeface, Archivo, self-hosted (works offline and in a desktop
+   app); its width axis is the voice: expanded for headlines, condensed with
+   tabular figures for numbers, normal for text. Votes use the Bundestag's
+   cards: Ja blue, Nein red, Enthaltung white. See docs/ai_context/design_system.md.
 */
 
-/* Tailwind v4 Theme Configuration */
 @theme {
-  /* Core backgrounds - Clean, light institutional */
-  --color-background: hsl(40 20% 98%);
-  --color-foreground: hsl(220 25% 12%);
+  --font-sans: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Card surfaces - Subtle warmth */
-  --color-card: hsl(40 15% 96%);
-  --color-card-foreground: hsl(220 25% 12%);
-  --color-card-elevated: hsl(0 0% 100%);
-
-  /* Popover/overlay */
-  --color-popover: hsl(0 0% 100%);
-  --color-popover-foreground: hsl(220 25% 12%);
-
-  /* Primary - Neutral government blue for general use */
-  --color-primary: hsl(220 55% 45%);
-  --color-primary-foreground: hsl(0 0% 100%);
-  --color-primary-glow: hsl(220 55% 55%);
-
-  /* Secondary - Warm neutral */
-  --color-secondary: hsl(40 15% 92%);
-  --color-secondary-foreground: hsl(220 20% 25%);
-
-  /* Muted elements */
-  --color-muted: hsl(40 10% 93%);
-  --color-muted-foreground: hsl(220 10% 45%);
-
-  /* Accent - For highlights and emphasis */
-  --color-accent: hsl(40 15% 88%);
-  --color-accent-foreground: hsl(220 25% 12%);
-
-  /* Status colors */
-  --color-destructive: hsl(0 65% 50%);
-  --color-destructive-foreground: hsl(0 0% 100%);
-  --color-success: hsl(142 60% 40%);
-  --color-success-foreground: hsl(0 0% 100%);
-  --color-warning: hsl(38 92% 50%);
-  --color-warning-foreground: hsl(220 20% 12%);
-  --color-info: hsl(210 75% 50%);
-  --color-info-foreground: hsl(0 0% 100%);
-
-  /* Borders and inputs */
-  --color-border: hsl(40 15% 88%);
-  --color-input: hsl(40 15% 88%);
-  --color-ring: hsl(220 55% 45%);
-
-  /* Party colors - authentic German party colors */
-  --color-party-spd: hsl(0 72% 51%);
-  --color-party-cdu: hsl(0 0% 20%);
-  --color-party-greens: hsl(142 55% 40%);
-  --color-party-linke: hsl(330 70% 45%);
-  --color-party-afd: hsl(210 80% 50%);
-  --color-party-bsw: hsl(280 50% 40%);
-  --color-party-ssw: hsl(220 70% 40%);
-  --color-party-fdp: hsl(48 95% 50%);
-
-  /* Chart colors - for clear data visualization */
-  --color-chart-1: hsl(0 0% 20%);
-  --color-chart-2: hsl(210 80% 50%);
-  --color-chart-3: hsl(0 72% 51%);
-  --color-chart-4: hsl(142 55% 40%);
-  --color-chart-5: hsl(330 70% 45%);
-  --color-chart-6: hsl(280 50% 40%);
-  --color-chart-7: hsl(48 95% 50%);
-
-  /* German colors - subtle, elegant */
-  --color-german-gold: hsl(45 85% 55%);
-  --color-german-gold-muted: hsl(45 50% 70%);
-  --color-german-red: hsl(0 72% 50%);
-  --color-german-dark: hsl(0 0% 12%);
-  /* The majority line on the landing page: gold dark enough for 3:1 against the background */
-  --color-majority: hsl(42 90% 42%);
-  --color-majority-ink: hsl(40 80% 28%);
-  --color-landing-idle: hsl(220 14% 87%);
-
-  /* Sidebar */
-  --color-sidebar: hsl(40 15% 96%);
-  --color-sidebar-foreground: hsl(220 20% 25%);
-  --color-sidebar-primary: hsl(220 55% 45%);
-  --color-sidebar-primary-foreground: hsl(0 0% 100%);
-  --color-sidebar-accent: hsl(40 15% 92%);
-  --color-sidebar-accent-foreground: hsl(220 20% 25%);
-  --color-sidebar-border: hsl(40 15% 88%);
-  --color-sidebar-ring: hsl(220 55% 45%);
+  /* Plenum (light); the dark values follow below */
+  --color-background: #EDF1F6;
+  --color-foreground: #13213A;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #13213A;
+  --color-card-elevated: #FFFFFF;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #13213A;
+  --color-primary: #1F5FCC;
+  --color-primary-foreground: #FFFFFF;
+  --color-primary-glow: #4A80DD;
+  --color-secondary: #E4EAF2;
+  --color-secondary-foreground: #13213A;
+  --color-muted: #F5F7FA;
+  --color-muted-foreground: #4F5F79;
+  --color-accent: #DCE2EB;
+  --color-accent-foreground: #13213A;
+  --color-destructive: #C42F3C;
+  --color-destructive-foreground: #FFFFFF;
+  --color-success: #1E7A45;
+  --color-success-foreground: #FFFFFF;
+  --color-warning: #9C6200;
+  --color-warning-foreground: #FFFFFF;
+  --color-info: #1F5FCC;
+  --color-info-foreground: #FFFFFF;
+  --color-border: #D3DAE5;
+  --color-input: #C4CDDB;
+  --color-ring: #1F5FCC;
+  --color-party-spd: #E3000F;
+  --color-party-cdu: #23272E;
+  --color-party-greens: #3E9B2F;
+  --color-party-linke: #C8326E;
+  --color-party-afd: #0E9FDB;
+  --color-party-bsw: #7D2A57;
+  --color-party-ssw: #1F4FA0;
+  --color-party-fdp: #D9B800;
+  --color-chart-1: #23272E;
+  --color-chart-2: #0E9FDB;
+  --color-chart-3: #E3000F;
+  --color-chart-4: #3E9B2F;
+  --color-chart-5: #C8326E;
+  --color-chart-6: #7D2A57;
+  --color-chart-7: #D9B800;
+  --color-german-gold: #E3B42E;
+  --color-german-gold-muted: #E2C98A;
+  --color-german-red: #D2232A;
+  --color-german-dark: #1F1F1F;
+  --color-majority: #B07A0B;
+  --color-majority-ink: #7A5208;
+  --color-landing-idle: #D7DEE8;
+  --color-signal: #9C6200;
+  --color-signal-surface: #FFF8EA;
+  --color-ja: #1F5FCC;
+  --color-ja-surface: #E3ECFA;
+  --color-nein: #C42F3C;
+  --color-nein-surface: #F9E3E5;
+  --color-raised: #F5F7FA;
+  --color-sidebar: #FFFFFF;
+  --color-sidebar-foreground: #13213A;
+  --color-sidebar-primary: #1F5FCC;
+  --color-sidebar-primary-foreground: #FFFFFF;
+  --color-sidebar-accent: #E4EAF2;
+  --color-sidebar-accent-foreground: #13213A;
+  --color-sidebar-border: #D3DAE5;
+  --color-sidebar-ring: #1F5FCC;
 
   /* Radius */
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
   /* Container padding */
   --container-padding: 2rem;
 }
 
+:root {
+  color-scheme: light;
+}
+
+/* Lagezentrum bei Nacht (dark) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+    --color-background: #0B1422;
+    --color-foreground: #EAF0F8;
+    --color-card: #121E31;
+    --color-card-foreground: #EAF0F8;
+    --color-card-elevated: #192840;
+    --color-popover: #152238;
+    --color-popover-foreground: #EAF0F8;
+    --color-primary: #5C9BFF;
+    --color-primary-foreground: #0B1422;
+    --color-primary-glow: #86B5FF;
+    --color-secondary: #1E2A3C;
+    --color-secondary-foreground: #EAF0F8;
+    --color-muted: #192840;
+    --color-muted-foreground: #A3B2C8;
+    --color-accent: #22314B;
+    --color-accent-foreground: #EAF0F8;
+    --color-destructive: #FF6474;
+    --color-destructive-foreground: #0B1422;
+    --color-success: #5CC98A;
+    --color-success-foreground: #0B1422;
+    --color-warning: #FFC24A;
+    --color-warning-foreground: #0B1422;
+    --color-info: #5C9BFF;
+    --color-info-foreground: #0B1422;
+    --color-border: #27385A;
+    --color-input: #33476C;
+    --color-ring: #5C9BFF;
+    --color-party-spd: #FF3341;
+    --color-party-cdu: #C9CFD8;
+    --color-party-greens: #5CC24A;
+    --color-party-linke: #EC5C9C;
+    --color-party-afd: #27B2EC;
+    --color-party-bsw: #B65488;
+    --color-party-ssw: #5A86D6;
+    --color-party-fdp: #F2D53C;
+    --color-chart-1: #C9CFD8;
+    --color-chart-2: #27B2EC;
+    --color-chart-3: #FF3341;
+    --color-chart-4: #5CC24A;
+    --color-chart-5: #EC5C9C;
+    --color-chart-6: #B65488;
+    --color-chart-7: #F2D53C;
+    --color-german-gold: #F2C14A;
+    --color-german-gold-muted: #8D7640;
+    --color-german-red: #FF4D55;
+    --color-german-dark: #EAF0F8;
+    --color-majority: #F2B544;
+    --color-majority-ink: #FFC24A;
+    --color-landing-idle: #22314B;
+    --color-signal: #FFC24A;
+    --color-signal-surface: #1E2A3C;
+    --color-ja: #5C9BFF;
+    --color-ja-surface: #16305A;
+    --color-nein: #FF6474;
+    --color-nein-surface: #3A1A24;
+    --color-raised: #192840;
+    --color-sidebar: #121E31;
+    --color-sidebar-foreground: #EAF0F8;
+    --color-sidebar-primary: #5C9BFF;
+    --color-sidebar-primary-foreground: #0B1422;
+    --color-sidebar-accent: #1E2A3C;
+    --color-sidebar-accent-foreground: #EAF0F8;
+    --color-sidebar-border: #27385A;
+    --color-sidebar-ring: #5C9BFF;
+}
+
 @layer base {
   :root {
-    /* Legacy CSS variables for inline styles and components */
-    --background: 40 20% 98%;
-    --foreground: 220 25% 12%;
-    --card: 40 15% 96%;
-    --card-foreground: 220 25% 12%;
+    /* Legacy HSL triples for inline styles: hsl(var(--name)) */
+    --background: 213 33% 95%;
+    --foreground: 218 51% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 218 51% 15%;
     --card-elevated: 0 0% 100%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 25% 12%;
-    --primary: 220 55% 45%;
+    --popover-foreground: 218 51% 15%;
+    --primary: 218 74% 46%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 220 55% 55%;
-    --secondary: 40 15% 92%;
-    --secondary-foreground: 220 20% 25%;
-    --muted: 40 10% 93%;
-    --muted-foreground: 220 10% 45%;
-    --accent: 40 15% 88%;
-    --accent-foreground: 220 25% 12%;
-    --destructive: 0 65% 50%;
+    --primary-glow: 218 68% 58%;
+    --secondary: 214 35% 92%;
+    --secondary-foreground: 218 51% 15%;
+    --muted: 216 33% 97%;
+    --muted-foreground: 217 21% 39%;
+    --accent: 216 27% 89%;
+    --accent-foreground: 218 51% 15%;
+    --destructive: 355 61% 48%;
     --destructive-foreground: 0 0% 100%;
-    --success: 142 60% 40%;
+    --success: 145 61% 30%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 220 20% 12%;
-    --info: 210 75% 50%;
+    --warning: 38 100% 31%;
+    --warning-foreground: 0 0% 100%;
+    --info: 218 74% 46%;
     --info-foreground: 0 0% 100%;
-    --border: 40 15% 88%;
-    --input: 40 15% 88%;
-    --ring: 220 55% 45%;
-    --party-spd: 0 72% 51%;
-    --party-cdu: 0 0% 20%;
-    --party-greens: 142 55% 40%;
-    --party-linke: 330 70% 45%;
-    --party-afd: 210 80% 50%;
-    --party-bsw: 280 50% 40%;
-    --party-ssw: 220 70% 40%;
-    --party-fdp: 48 95% 50%;
-    --chart-1: 0 0% 20%;
-    --chart-2: 210 80% 50%;
-    --chart-3: 0 72% 51%;
-    --chart-4: 142 55% 40%;
-    --chart-5: 330 70% 45%;
-    --chart-6: 280 50% 40%;
-    --chart-7: 48 95% 50%;
-    --german-gold: 45 85% 55%;
-    --german-gold-muted: 45 50% 70%;
-    --german-red: 0 72% 50%;
+    --border: 217 26% 86%;
+    --input: 217 24% 81%;
+    --ring: 218 74% 46%;
+    --party-spd: 356 100% 45%;
+    --party-cdu: 218 14% 16%;
+    --party-greens: 112 53% 40%;
+    --party-linke: 336 60% 49%;
+    --party-afd: 198 88% 46%;
+    --party-bsw: 327 50% 33%;
+    --party-ssw: 218 68% 37%;
+    --party-fdp: 51 100% 43%;
+    --chart-1: 218 14% 16%;
+    --chart-2: 198 88% 46%;
+    --chart-3: 356 100% 45%;
+    --chart-4: 112 53% 40%;
+    --chart-5: 336 60% 49%;
+    --chart-6: 327 50% 33%;
+    --chart-7: 51 100% 43%;
+    --german-gold: 44 76% 54%;
+    --german-gold-muted: 43 60% 71%;
+    --german-red: 358 71% 48%;
     --german-dark: 0 0% 12%;
-
-    /* Gradients - Subtle German-inspired */
-    --gradient-hero: linear-gradient(135deg, hsl(45 30% 97%) 0%, hsl(40 20% 94%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(40 15% 98%) 100%);
-    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.9) 0%, hsl(0 0% 100% / 0.7) 100%);
-    --gradient-power: linear-gradient(135deg, hsl(0 0% 18%) 0%, hsl(0 0% 8%) 100%);
-    --gradient-gold: linear-gradient(135deg, hsl(45 85% 55%) 0%, hsl(38 80% 45%) 100%);
-
-    /* Shadows - Soft, professional */
-    --shadow-sm: 0 1px 3px hsl(220 20% 20% / 0.06);
-    --shadow-md: 0 4px 12px hsl(220 20% 20% / 0.08);
-    --shadow-lg: 0 8px 24px hsl(220 20% 20% / 0.1);
-
-    /* Sidebar */
-    --sidebar-background: 40 15% 96%;
-    --sidebar-foreground: 220 20% 25%;
-    --sidebar-primary: 220 55% 45%;
+    --majority: 40 88% 37%;
+    --majority-ink: 39 88% 25%;
+    --landing-idle: 215 27% 88%;
+    --signal: 38 100% 31%;
+    --signal-surface: 40 100% 96%;
+    --ja: 218 74% 46%;
+    --ja-surface: 217 70% 94%;
+    --nein: 355 61% 48%;
+    --nein-surface: 355 65% 93%;
+    --raised: 216 33% 97%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 218 51% 15%;
+    --sidebar-primary: 218 74% 46%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 40 15% 92%;
-    --sidebar-accent-foreground: 220 20% 25%;
-    --sidebar-border: 40 15% 88%;
-    --sidebar-ring: 220 55% 45%;
+    --sidebar-accent: 214 35% 92%;
+    --sidebar-accent-foreground: 218 51% 15%;
+    --sidebar-border: 217 26% 86%;
+    --sidebar-ring: 218 74% 46%;
+
+    /* Gradients and shadows */
+    --gradient-hero: linear-gradient(135deg, hsl(214 40% 97%) 0%, hsl(214 33% 94%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(214 33% 98%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.9) 0%, hsl(0 0% 100% / 0.7) 100%);
+    --gradient-power: linear-gradient(135deg, hsl(218 50% 16%) 0%, hsl(218 50% 9%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(43 76% 53%) 0%, hsl(38 80% 40%) 100%);
+    --shadow-sm: 0 1px 3px hsl(218 50% 15% / 0.07);
+    --shadow-md: 0 4px 14px hsl(218 50% 15% / 0.09);
+    --shadow-lg: 0 10px 28px hsl(218 50% 15% / 0.12);
   }
 
-  .dark {
-    /* Dark mode - if needed in future */
-    --background: 222 20% 8%;
-    --foreground: 45 20% 95%;
-    --card: 222 18% 12%;
-    --card-foreground: 45 20% 95%;
+  :root[data-theme="dark"] {
+    --background: 217 51% 9%;
+    --foreground: 214 50% 95%;
+    --card: 217 46% 13%;
+    --card-foreground: 214 50% 95%;
+    --card-elevated: 217 44% 17%;
+    --popover: 218 45% 15%;
+    --popover-foreground: 214 50% 95%;
+    --primary: 217 100% 68%;
+    --primary-foreground: 217 51% 9%;
+    --primary-glow: 217 100% 76%;
+    --secondary: 216 33% 18%;
+    --secondary-foreground: 214 50% 95%;
+    --muted: 217 44% 17%;
+    --muted-foreground: 216 25% 71%;
+    --accent: 218 38% 21%;
+    --accent-foreground: 214 50% 95%;
+    --destructive: 354 100% 70%;
+    --destructive-foreground: 217 51% 9%;
+    --success: 145 50% 57%;
+    --success-foreground: 217 51% 9%;
+    --warning: 40 100% 65%;
+    --warning-foreground: 217 51% 9%;
+    --info: 217 100% 68%;
+    --info-foreground: 217 51% 9%;
+    --border: 220 40% 25%;
+    --input: 219 36% 31%;
+    --ring: 217 100% 68%;
+    --party-spd: 356 100% 60%;
+    --party-cdu: 216 16% 82%;
+    --party-greens: 111 50% 53%;
+    --party-linke: 333 79% 64%;
+    --party-afd: 198 84% 54%;
+    --party-bsw: 328 40% 52%;
+    --party-ssw: 219 60% 60%;
+    --party-fdp: 50 87% 59%;
+    --chart-1: 216 16% 82%;
+    --chart-2: 198 84% 54%;
+    --chart-3: 356 100% 60%;
+    --chart-4: 111 50% 53%;
+    --chart-5: 333 79% 64%;
+    --chart-6: 328 40% 52%;
+    --chart-7: 50 87% 59%;
+    --german-gold: 42 87% 62%;
+    --german-gold-muted: 42 38% 40%;
+    --german-red: 357 100% 65%;
+    --german-dark: 214 50% 95%;
+    --majority: 39 87% 61%;
+    --majority-ink: 40 100% 65%;
+    --landing-idle: 218 38% 21%;
+    --signal: 40 100% 65%;
+    --signal-surface: 216 33% 18%;
+    --ja: 217 100% 68%;
+    --ja-surface: 217 61% 22%;
+    --nein: 354 100% 70%;
+    --nein-surface: 341 38% 16%;
+    --raised: 217 44% 17%;
+    --sidebar-background: 217 46% 13%;
+    --sidebar-foreground: 214 50% 95%;
+    --sidebar-primary: 217 100% 68%;
+    --sidebar-primary-foreground: 217 51% 9%;
+    --sidebar-accent: 216 33% 18%;
+    --sidebar-accent-foreground: 214 50% 95%;
+    --sidebar-border: 220 40% 25%;
+    --sidebar-ring: 217 100% 68%;
+
+    --gradient-hero: linear-gradient(135deg, hsl(216 52% 10%) 0%, hsl(216 46% 13%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(216 46% 13%) 0%, hsl(216 46% 11%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsl(216 46% 13% / 0.9) 0%, hsl(216 46% 13% / 0.7) 100%);
+    --gradient-power: linear-gradient(135deg, hsl(216 46% 18%) 0%, hsl(216 52% 8%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(41 86% 61%) 0%, hsl(38 80% 48%) 100%);
+    --shadow-sm: 0 1px 3px hsl(0 0% 0% / 0.35);
+    --shadow-md: 0 4px 14px hsl(0 0% 0% / 0.4);
+    --shadow-lg: 0 10px 28px hsl(0 0% 0% / 0.45);
   }
 }
 
@@ -189,25 +325,34 @@
   }
 
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-    font-family: 'DM Sans', system-ui, sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Headlines speak in the expanded width; text stays at normal width. */
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Sora', system-ui, sans-serif;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-stretch: 108%;
+    letter-spacing: -0.01em;
   }
 
   .font-display {
-    font-family: 'Sora', system-ui, sans-serif;
+    font-family: var(--font-display);
+    font-stretch: 112%;
+  }
+
+  /* Numbers: condensed, tabular, so columns line up and big figures stay compact. */
+  .font-numeric {
+    font-stretch: 88%;
+    font-variant-numeric: tabular-nums;
   }
 
   .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
   }
 }
 

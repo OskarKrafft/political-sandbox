@@ -1,26 +1,10 @@
 import type { Metadata } from "next";
-import { Sora, DM_Sans, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
+// Archivo with its width and weight axes, self-hosted: no request to a font service, and it works offline (a desktop app).
+import '@fontsource-variable/archivo/wdth.css';
 import "../globals.css";
-
-const sora = Sora({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
+import { THEME_SCRIPT } from '@/lib/theme-script';
 
 export const metadata: Metadata = {
   title: "Mehrheiten",
@@ -42,8 +26,12 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
-      <body className={`${sora.variable} ${dmSans.variable} ${jetbrainsMono.variable} antialiased`}>
+    <html lang={locale} data-theme="light" suppressHydrationWarning>
+      <head>
+        {/* Sets the light or dark theme before the first paint, from the player's choice or the system (lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="antialiased">
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>

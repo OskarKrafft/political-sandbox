@@ -9,7 +9,7 @@ import CoalitionOption from '@/components/game/CoalitionOption';
 import type { ElectionResult } from '@/lib/types/static-data';
 import type { CabinetAssignment, CoalitionState, CoalitionAgreement } from '@/lib/types/game-state';
 import type { Ministry, PolicyCluster } from '@/lib/types/enums';
-import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
+import { PARTY_COLORS, POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import type { NegotiationPrepData, NegotiationSession } from '@/lib/types/negotiation';
 import { negotiationContext, partyName, runDelegation, toAgreement, turnStatement } from '@/lib/game-engine/negotiation';
 import { roundDate } from '@/lib/game-engine/Campaign';
@@ -19,8 +19,13 @@ import { NegotiationPrepView } from './NegotiationPrepView';
 import { NegotiationView } from './NegotiationView';
 import { CabinetSelectionView } from './CabinetSelectionView';
 import { LEVEL_LABEL, NegotiationProtocol, VoteSummary } from './NegotiationParts';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 
 // Helper Logic for Coalitions
+/** The parties in the result chart, largest first, with the names the chart shows. */
+const CHART_ORDER = ['CDU', 'AFD', 'SPD', 'GRUNE', 'LINKE', 'BSW', 'FDP', 'SSW'];
+const CHART_NAMES: Record<string, string> = { CDU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUNE: 'Grüne', LINKE: 'Linke', BSW: 'BSW', FDP: 'FDP', SSW: 'SSW' };
+
 const calculateViableCoalitions = (election: ElectionResult, playerParty: string) => {
   const options = [];
   const playerSeats = election.results[playerParty]?.seats || 0;
@@ -44,15 +49,12 @@ const calculateViableCoalitions = (election: ElectionResult, playerParty: string
         {
           name: playerParty,
           seats: playerSeats,
-          color: playerParty === 'SPD' ? '#E3000F' : '#333333'
+          color: PARTY_COLORS[playerParty] ?? 'var(--color-muted-foreground)'
         },
         {
           name: partner === 'CDU/CSU' ? 'Union' : partner,
           seats: election.results[partner].seats,
-          color: partner === 'CDU/CSU' ? '#333333' :
-            partner === 'GRUNE' ? '#46962b' :
-              partner === 'LINKE' ? '#BE3075' :
-                partner === 'FDP' ? '#FFED00' : '#888888'
+          color: PARTY_COLORS[partner === 'CDU/CSU' ? 'CDU' : partner] ?? 'var(--color-muted-foreground)'
         }
       ].sort((a, b) => b.seats - a.seats),
       totalSeats: 630,
@@ -114,64 +116,12 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     setShowModeSelection(false);
   };
 
-  // Convert election data for chart
-  // Convert election data for chart - HARDCODED TO MATCH CEO SPEC EXACTLY
-  // Spec: CDU 28.6%, AFD 20.8%, SPD 16.4%, GRÜNE 11.6%, LINKE 8.8% (Seats), BSW 4.9%, FDP 3.5%, SSW 0.2% (No Seats), Other 5.2%
+  // The result as the chart shows it, from the canonical data (lib/game-data/election-2025.ts): no hard-coded shares.
   const chartParties = [
-    {
-      party: 'CDU/CSU',
-      seats: election.results['CDU/CSU']?.seats || 208,
-      percentage: 28.6,
-      color: '#333333'
-    },
-    {
-      party: 'AFD',
-      seats: election.results['AFD']?.seats || 152,
-      percentage: 20.8,
-      color: '#009EE0'
-    },
-    {
-      party: 'SPD',
-      seats: election.results['SPD']?.seats || 120,
-      percentage: 16.4,
-      color: '#E3000F'
-    },
-    {
-      party: 'GRÜNE',
-      seats: election.results['GRUNE']?.seats || 85,
-      percentage: 11.6,
-      color: '#46962b'
-    },
-    {
-      party: 'LINKE',
-      seats: election.results['LINKE']?.seats || 65,
-      percentage: 8.8,
-      color: '#BE3075'
-    },
-    {
-      party: 'BSW',
-      seats: 0,
-      percentage: 4.9,
-      color: '#FF8000'
-    },
-    {
-      party: 'FDP',
-      seats: 0,
-      percentage: 3.5,
-      color: '#FFED00'
-    },
-    {
-      party: 'SSW',
-      seats: 1,
-      percentage: 0.2,
-      color: '#003F87'
-    },
-    {
-      party: 'Sonstige',
-      seats: 0,
-      percentage: 5.2,
-      color: '#94a3b8'
-    }
+    ...CHART_ORDER.filter(id => election.results[id]).map(id => ({
+      party: CHART_NAMES[id], seats: election.results[id].seats, percentage: election.results[id].percentage, color: PARTY_COLORS[id],
+    })),
+    ...(election.results.Sonstige ? [{ party: 'Sonstige', seats: 0, percentage: election.results.Sonstige.percentage, color: 'var(--color-muted-foreground)' }] : []),
   ];
 
   const handleStartNegotiation = (data: NegotiationPrepData) => {
@@ -245,6 +195,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
           </div>
 
           <div className="flex items-center gap-4 sm:gap-6">
+            <ThemeSwitch />
             {step !== 'results' && (
               <Button
                 variant="ghost"
@@ -279,7 +230,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
           {/* Mode Selection Overlay */}
           {showModeSelection && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in">
-              <div className="bg-background border border-white/10 p-8 rounded-2xl max-w-lg w-full shadow-2xl space-y-6">
+              <div className="bg-background border border-border p-8 rounded-2xl max-w-lg w-full shadow-2xl space-y-6">
                 <div className="text-center">
                   <h2 className="text-2xl font-display font-bold mb-2">Verhandlungsmodus wählen</h2>
                   <p className="text-muted-foreground">Wie möchten Sie die Koalitionsverhandlungen führen?</p>
@@ -299,7 +250,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
                   <button
                     onClick={() => proceedToNegotiation('simulated')}
-                    className="flex flex-col items-start p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors text-left"
+                    className="flex flex-col items-start p-4 rounded-xl border border-border bg-muted hover:bg-muted transition-colors text-left"
                   >
                     <div className="flex items-center gap-2 font-bold mb-1 text-foreground">
                       <RotateCcw className="w-5 h-5" />
@@ -329,7 +280,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                   </p>
                 </div>
 
-                <div className="glass-card p-6 rounded-xl border border-white/5 shadow-2xl backdrop-blur-xl">
+                <div className="glass-card p-6 rounded-xl border border-border shadow-2xl backdrop-blur-xl">
                   <ElectionBarChart
                     parties={chartParties}
                     totalSeats={630} // MVP default
@@ -418,7 +369,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                   <p className="text-muted-foreground">
                     Die Union verfügt über 208 Sitze, die SPD über 120 Sitze. Gemeinsam würden beide Parteien mit 328 Sitzen eine komfortable Mehrheit von 52% erreichen.
                   </p>
-                  <p className="text-sm text-yellow-500 bg-yellow-500/10 p-3 rounded-lg border border-yellow-500/20">
+                  <p className="text-sm text-warning bg-warning/10 p-3 rounded-lg border border-warning/20">
                     ⚠ Trotz politischer Differenzen ist die Große Koalition die einzige mathematisch stabile Regierung.
                   </p>
                 </div>
@@ -517,14 +468,14 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                   {/* How the deal starts the government (computed by the negotiation engine) */}
                   {negotiationResult.assessment && (
                     <div className="grid gap-4 md:grid-cols-3" role="region" aria-label="Startbedingungen">
-                      <div className="rounded-xl border border-white/10 bg-secondary/10 p-3 text-sm">
+                      <div className="rounded-xl border border-border bg-secondary/10 p-3 text-sm">
                         <p className="text-muted-foreground">Zufriedenheit der Union</p>
                         <p className="font-display text-xl font-bold">{Math.round(negotiationResult.assessment.partnerSatisfaction)}</p>
                         <p className="text-xs text-muted-foreground">
                           {negotiationResult.assessment.partnerUtility >= negotiationResult.assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für die Union.
                         </p>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-secondary/10 p-3 text-sm">
+                      <div className="rounded-xl border border-border bg-secondary/10 p-3 text-sm">
                         <p className="text-muted-foreground">Stimmung der SPD-Mitglieder</p>
                         <p className="font-display text-xl font-bold">{Math.round(negotiationResult.assessment.memberApproval)}</p>
                         <p className="text-xs text-muted-foreground">
