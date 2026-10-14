@@ -28,6 +28,30 @@ function Harness({ initial }: { initial?: { person?: string; task?: AssignmentTa
 }
 
 describe('the team on screen (data model 2.10)', () => {
+  it('shows convictions, what persons might do on their own, and the other parties\' leading figures (G29)', () => {
+    const world = structuredClone(governmentState(2, 4).world!);
+    Object.assign(world.people!.persons['spd-wiese'], { ambition: 18, popularity: 50, loyalty: 6 });
+    world.variables['members.SPD'] = 25;
+    world.people!.offices['minister:Finanzen'] = { ...world.people!.offices['minister:Finanzen'], holder: null };
+    renderWithI18n(<TeamPanel world={world} onAppoint={vi.fn()} blocked={null} />);
+    const unrest = screen.getByRole('list', { name: 'Unruhe im Team' });
+    const warnings = within(unrest).getAllByRole('listitem');
+    expect(warnings[0]).toHaveTextContent('Dirk Wiese könnte gegen Sie um den Vorsitz kandidieren');
+    expect(warnings[0]).toHaveTextContent('verlieren Sie, endet Ihre Amtszeit');
+    expect(unrest).toHaveTextContent('Unbesetzt: Ministerium Finanzen');
+    expect(screen.getByRole('listitem', { name: 'Amt: Ministerium Finanzen' })).toHaveTextContent('Unbesetzt: Das Ressort führen nur die Beamten.');
+
+    const muetzenich = within(screen.getByRole('article', { name: 'Person: Rolf Mützenich' })).getByLabelText('Überzeugungen');
+    expect(muetzenich).toHaveTextContent('Schätzung des Spiels aus dem öffentlichen Profil');
+    expect(muetzenich).toHaveTextContent(`${world.issues.security_defence.label}: deutlich näher an „${world.issues.security_defence.lowPole}“ als der Flügel`);
+
+    const figures = screen.getByLabelText('Köpfe der anderen Parteien');
+    expect(within(figures).getByRole('heading', { name: 'CDU/CSU' })).toBeInTheDocument();
+    expect(within(figures).getByRole('listitem', { name: 'Person: Friedrich Merz' })).toHaveTextContent('führt die Partei');
+    expect(within(figures).getByRole('listitem', { name: 'Person: Markus Söder' })).toHaveTextContent('Ehrgeiz hoch');
+    expect(figures).toHaveTextContent('was sie im Spiel tun, ist Fiktion');
+  });
+
   it('shows every office with its holder, the bench, and a reshuffle\'s consequences before it happens', () => {
     const world = governmentState(2, 4).world!;
     const onAppoint = vi.fn();

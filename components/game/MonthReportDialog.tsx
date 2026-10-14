@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from 'react';
 import type { GameState } from '@/lib/types/game-state';
-import { monthReport } from '@/lib/game-engine/briefing';
+import { monthReport, type MonthReport } from '@/lib/game-engine/briefing';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,8 +11,8 @@ import { ReportList } from './ReportList';
 
 /**
  * The month report (vision 9.1: feedback and reward): what the month did to
- * the bills, the headline numbers and their causes, the events, the player's
- * goals and the rules now in force. Read from the world; nothing is invented.
+ * the bills, the headline numbers and their causes, the events, what the
+ * team and other persons did, the player's goals and the rules now in force. Read from the world; nothing is invented.
  */
 export function MonthReportDialog({ state, open, onOpenChange }: { state: GameState; open: boolean; onOpenChange: (open: boolean) => void }) {
   const level = useDetailLevel();
@@ -20,14 +20,16 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
   const report = useMemo(() => (open ? monthReport(state) : null), [open, state]);
   if (!report || !state.world) return null;
   const next = monthLabel(state.world, state.world.meta.round);
-  const sections = [
+  const sections: { title: string; lines: MonthReport['laws']; empty: string | null; note?: string }[] = [
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
     { title: 'Zahlen und warum sie sich bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Mitgliedern und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null },
     { title: 'Ihr Team', lines: report.team, empty: null },
+    { title: 'Personen', lines: report.persons, empty: null, note: report.personsBy === 'model' ? 'Wer handelt, hat der Game Master entschieden; was daraus folgt, berechnet die Welt.' : 'Wer handelt, haben die Regeln des Spiels entschieden (keine KI erreichbar); was daraus folgt, berechnet die Welt.' },
     { title: 'Jetzt voll in Kraft', lines: report.inForce, empty: null },
     { title: 'Ihre Ziele', lines: report.goals, empty: 'Keine eigenen Ziele erfasst.' },
-  ].filter(section => section.lines.length || section.empty);
+  ];
+  const shown = sections.filter(section => section.lines.length || section.empty);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Focus starts on "Weiter": Enter continues (as in turn summaries), and no term's explanation pops open on its own. */}
@@ -37,10 +39,11 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
           <DialogDescription>Was Ihre Züge und die Lage bewirkt haben – berechnet vom Weltmodell.</DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-6 py-2 pr-1">
-          {sections.map(section => (
+          {shown.map(section => (
             <section key={section.title} aria-label={section.title}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
-              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || section.title === 'Gesetzgebung' || section.title === 'Ihr Team'} />
+              {section.note && <p className="text-xs text-muted-foreground -mt-1 mb-2">{section.note}</p>}
+              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || section.title === 'Gesetzgebung' || section.title === 'Ihr Team' || section.title === 'Personen'} />
             </section>
           ))}
         </div>

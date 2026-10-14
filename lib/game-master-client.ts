@@ -6,14 +6,15 @@
  *
  * Without a model (no key, a failed call, an unreadable answer) the game does
  * not stall (owner, October 2026): readings fall back to the keyword search,
- * judgements to the rule-based firmness. The player is told which one they got.
+ * judgements to the rule-based firmness, the persons' choices to the rules.
+ * The player is told which one they got.
  */
 
 import type { GameState } from './types/game-state';
-import type { GmProvenance, GmReading, ProcedureStage, Proposal, World } from './types/world';
+import type { GmProvenance, GmReading, IssueId, PersonChoice, PersonId, ProcedureStage, Proposal, World } from './types/world';
 import type { JudgedLine } from './game-engine/world/gm-records';
-import { dueJudgements, gmVocabulary, judgeRequest, localReading, ruleFirmnessOf, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
-import { requestHash } from './modules/game-master';
+import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPersonChoices, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
+import { requestHash, type ParsedPersonChoice } from './modules/game-master';
 
 export type GmSource = 'model' | 'local';
 
@@ -120,4 +121,27 @@ export async function judgeDueBills(
     judged++;
   });
   return judged;
+}
+
+export type RecordPersons = (
+  choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance,
+) => void;
+
+/**
+ * Before the month ends (G29; owner: "immer KI"): asks the model which of the
+ * actions on offer the persons take in the coming step, and the convictions
+ * of new talents, and records the answer through `record` (a logged input;
+ * an answer in which nobody acts is recorded too, so the rules do not step
+ * in). Returns how many persons act, or null when no model answered — then
+ * the rules choose.
+ */
+export async function decidePersons(world: World, record: RecordPersons, fetcher: typeof fetch = fetch): Promise<number | null> {
+  const asked = personsRequest(world);
+  if (!asked || !(await checkGameMaster(fetcher))) return null;
+  const { status, data } = await post(asked.request, fetcher);
+  if (status !== 200 || !data?.ok || !Array.isArray(data.choices) || !data.provenance) return null;
+  const choices = toPersonChoices(asked.options, data.choices as ParsedPersonChoice[]);
+  const convictions = data.convictions && typeof data.convictions === 'object' ? data.convictions as Record<PersonId, Partial<Record<IssueId, number>>> : undefined;
+  record(choices, convictions, data.provenance as GmProvenance);
+  return choices.length;
 }

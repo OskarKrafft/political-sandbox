@@ -105,4 +105,19 @@ describe('the legislation panel', () => {
     fireEvent.click(within(failed).getByText('Abstimmungen'));
     expect(failed).toHaveTextContent(/Niederlande \(17,9 Mio\.\)\s*Nein\s*gegen ihre Linie bei Geld & Preise/);
   });
+
+  it('names who spoke for or against a bill in public and who broke ranks in the vote (G29)', () => {
+    const world = applyActs(governmentState(2, 4).world!, 'SPD', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] }], { id: 'wealth', title: 'Vermögensteuer' }).world;
+    const proposals = [...world.proposals!];
+    const index = proposals.length - 1;
+    proposals[index] = {
+      ...proposals[index],
+      voices: [{ person: 'csu-soeder', actor: 'CDU', stance: 'against', weight: 0.06, round: 2 }, { person: 'linke-reichinnek', actor: 'LINKE', stance: 'for', weight: 0.05, round: 2 }],
+      dissent: [{ person: 'spd-muetzenich', party: 'SPD', seats: 12, vote: 'no', round: 2 }],
+    };
+    renderWithI18n(<LegislationPanel world={{ ...world, proposals }} />);
+    const voices = screen.getByLabelText('Stimmen zum Entwurf');
+    expect(voices).toHaveTextContent('Öffentlich: Markus Söder (CDU/CSU) dagegen · Heidi Reichinnek (Die Linke) dafür');
+    expect(voices).toHaveTextContent('Rolf Mützenich und 11 weitere Abgeordnete der SPD stimmen mit Nein');
+  });
 });

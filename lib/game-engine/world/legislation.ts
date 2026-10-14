@@ -17,7 +17,7 @@ import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from
 import { distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
-import { dissentAt, voicePressure } from './persons';
+import { dissentAt, personName, voicePressure } from './persons';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
@@ -687,8 +687,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       const away = Math.min(seats, rebels.filter(entry => entry.party === party).reduce((sum, entry) => sum + entry.seats, 0));
       byActor[party] = { ...parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements), weight: seats - away };
       for (const entry of rebels.filter(rebel => rebel.party === party)) {
-        const name = world.people?.persons[entry.person]?.name ?? world.people?.figures?.[entry.person]?.name ?? entry.person;
-        byActor[`dissent:${entry.person}`] = { vote: entry.vote, weight: entry.seats, reason: `weichen von der ${world.actors[party]?.displayName ?? party} ab (um ${name})` };
+        byActor[`dissent:${entry.person}`] = { vote: entry.vote, weight: entry.seats, reason: `weichen von der ${world.actors[party]?.displayName ?? party} ab (um ${personName(world, entry.person)})` };
       }
     }
     const counts = tally(byActor);

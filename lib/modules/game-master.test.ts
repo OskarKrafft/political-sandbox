@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  gmInterpretUserPrompt, gmJudgeUserPrompt, parseGmJudgements, parseGmReading, requestHash,
-  type GmJudgeRequest, type GmVocabulary,
+  gmInterpretUserPrompt, gmJudgeUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt, parseGmJudgements, parseGmPersons, parseGmReading, requestHash,
+  type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary,
 } from './game-master';
 
 const VOCABULARY: GmVocabulary = {
@@ -136,5 +136,57 @@ describe('the Game Master judge contract', () => {
     expect(requestHash('a', 'b')).toBe(requestHash('a', 'b'));
     expect(requestHash('a', 'b')).not.toBe(requestHash('ab', ''));
     expect(requestHash('x')).toMatch(/^[0-9a-f]{8}$/);
+  });
+});
+
+describe('the persons contract (G29)', () => {
+  const request: GmPersonsRequest = {
+    task: 'persons',
+    situation: 'Juni 2025. Der Spieler führt die SPD.',
+    persons: [
+      { id: 'csu-soeder', name: 'Markus Söder', party: 'CDU/CSU', profile: 'Vorsitzender der CSU. Ehrgeiz 16/20', options: [
+        { ref: 'statement:proposal:2:0:against', label: 'Gegen „Vermögensteuer“ Stellung beziehen', motive: 0.74 },
+        { ref: 'leadership:criticise', label: 'Die eigene Parteiführung öffentlich kritisieren', motive: -0.2 },
+      ] },
+      { id: 'linke-reichinnek', name: 'Heidi Reichinnek', party: 'Die Linke', profile: 'Spitzenkandidatin', options: [{ ref: 'statement:proposal:2:0:for', label: 'Für „Vermögensteuer“ Stellung beziehen', motive: 0.98 }] },
+    ],
+    talents: [{ id: 'talent-hartwig', name: 'Lena Hartwig', party: 'SPD', profile: 'Landtagsabgeordnete (fiktiv)', issues: [
+      { id: 'climate_energy', label: 'Klima und Energie', lowPole: 'Langsamer Umbau', highPole: 'Schneller Umbau', wing: 0.7 },
+      { id: 'housing', label: 'Wohnen', lowPole: 'Markt', highPole: 'Regulierung', wing: 0.8 },
+    ] }],
+    limits: { statements: 2, dramatic: 1, criticisms: 2, spread: 0.2 },
+  };
+
+  it('accepts only the offered actions of the persons asked about, one each, and convictions within the spread', () => {
+    const answer = parseGmPersons({
+      choices: [
+        { person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Eine Vermögensteuer trifft den bayerischen Mittelstand.' },
+        { person: 'csu-soeder', ref: 'leadership:criticise', reason: 'zweite Wahl' },
+        { person: 'linke-reichinnek', ref: 'challenge', reason: 'nicht angeboten' },
+        { person: 'afd-weidel', ref: 'statement:proposal:2:0:against', reason: 'nicht gefragt' },
+        { person: 'linke-reichinnek', ref: null, reason: 'Abwarten.' },
+      ],
+      convictions: { 'talent-hartwig': { climate_energy: 0.5, housing: -0.05, migration: 0.1 }, 'cdu-merz': { budget_taxes: 0.1 } },
+    }, request);
+    expect(answer).toEqual({
+      choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Eine Vermögensteuer trifft den bayerischen Mittelstand.' }],
+      convictions: { 'talent-hartwig': { climate_energy: 0.2, housing: -0.05 } },
+    });
+    // Nobody acting is an answer too; an unreadable one is not.
+    expect(parseGmPersons({}, request)).toEqual({ choices: [], convictions: {} });
+    expect(parseGmPersons('kein json', request)).toBeNull();
+  });
+
+  it('tells the model the situation, the limits, each person\'s profile and offered actions, and the talents\' issues', () => {
+    expect(gmPersonsRequestSchema.safeParse(request).success).toBe(true);
+    expect(gmPersonsRequestSchema.safeParse({ ...request, persons: [], talents: [] }).success).toBe(false);
+    const prompt = gmPersonsUserPrompt(request);
+    expect(prompt).toContain('höchstens 2 Stellungnahmen, 2 Fälle öffentlicher Kritik an einer Parteiführung, 1 dramatische Schritte');
+    expect(prompt).toContain('csu-soeder — Markus Söder (CDU/CSU): Vorsitzender der CSU. Ehrgeiz 16/20');
+    expect(prompt).toContain('  statement:proposal:2:0:against | Gegen „Vermögensteuer“ Stellung beziehen | 0.74');
+    expect(prompt).toContain('Spielraum ±0.2');
+    expect(prompt).toContain('  climate_energy | Klima und Energie: Langsamer Umbau ↔ Schneller Umbau | Flügel bei 0.7');
+    expect(gmPersonsSystemPrompt()).toContain('Die meisten Personen tun in einem Monat nichts.');
+    expect(gmPersonsSystemPrompt()).toContain('Was reale Personen im Spiel tun, ist Fiktion.');
   });
 });

@@ -2,8 +2,9 @@
  * The team as the player sees it (data model 2.10): projections of the
  * world's people for the game screen – who holds which office and has
  * assignments left, who is without office and restless, what each person has
- * developed, and which talks could still save a bill. Nothing here changes
- * the world.
+ * developed, which talks could still save a bill, what persons might do on
+ * their own (G29) and the other parties' leading figures. Nothing here
+ * changes the world.
  */
 
 import type { AssignmentTask, Office, Person, Proposal, Skill, World } from '../types/world';
@@ -11,6 +12,7 @@ import { model } from './world/settings';
 import { freeSlots, officeFit, officeOf, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
 import { judgeProposal } from './world/legislation';
 import { talkPreview, talkTargets, type TalkTarget } from './world/people';
+import { baseActor, personOptions } from './world/persons';
 
 type Tone = 'positive' | 'negative' | 'warning' | 'neutral';
 
@@ -74,13 +76,20 @@ export function freeAssignments(world: World): number {
 
 export interface TeamWarning { tone: Tone; text: string; detail: string }
 
-/** People who are unhappy enough to matter soon: passed over, ambitious, and – worse – not loyal. */
+/**
+ * What deserves the player's attention in the team, most serious first: what
+ * persons might do on their own next month (a challenge for the chair,
+ * leaving the party, resigning, breaking ranks in a vote, public criticism),
+ * vacant offices, and people who are unhappy enough to matter soon.
+ */
 export function teamWarnings(world: World): TeamWarning[] {
   const people = world.people;
   if (!people) return [];
   const p = model(world).people;
-  return Object.values(people.persons)
-    .filter(person => !officeOf(people, person.id) && person.ambition > 10 && person.satisfaction < 40)
+  const risks = personRisks(world);
+  const named = new Set(risks.map(risk => risk.person));
+  const unhappy = Object.values(people.persons)
+    .filter(person => !named.has(person.id) && !officeOf(people, person.id) && person.ambition > 10 && person.satisfaction < 40)
     .sort((a, b) => a.satisfaction - b.satisfaction)
     .slice(0, 3)
     .map(person => ({
@@ -88,6 +97,86 @@ export function teamWarnings(world: World): TeamWarning[] {
       text: `${person.name} ist unzufrieden`,
       detail: `Ohne Amt und ehrgeizig${person.loyalty < p.criticismLoyalty ? '; wenig loyal – könnte die Parteiführung öffentlich kritisieren' : ''}. Ein Amt oder eine Umbesetzung ändert das.`,
     }));
+  return [...risks.map(({ tone, text, detail }) => ({ tone, text, detail })), ...unhappy];
+}
+
+const RISK_ORDER = { challenge: 0, defect: 1, resign: 2, vacant: 3, dissent: 4, leadership: 5, statement: 6 } as const;
+
+/**
+ * What the player's own people have a motive to do in the coming month (by
+ * the rules' estimate; with a model, the Game Master decides who acts), and
+ * the offices that stand vacant.
+ */
+export function personRisks(world: World): (TeamWarning & { person?: string })[] {
+  const people = world.people;
+  if (!people) return [];
+  const risks: (TeamWarning & { person?: string; rank: number })[] = [];
+  for (const office of Object.values(people.offices)) {
+    if (office.holder) continue;
+    risks.push({
+      rank: RISK_ORDER.vacant, tone: 'warning', text: `Unbesetzt: ${officeTitle(office)}`,
+      detail: office.kind === 'minister' ? 'Das Ressort führen nur die Beamten; das schwächt, was Ihre Regierung tragen kann. Neu besetzen über „Umbesetzen“.' : 'Neu besetzen über „Umbesetzen“.',
+    });
+  }
+  const options = personOptions(world, world.meta.round + 1);
+  for (const [id, list] of Object.entries(options)) {
+    const person = people.persons[id];
+    if (!person) continue;
+    const option = list.filter(entry => entry.motive > 0 && entry.action.kind !== 'statement' && !(entry.action.kind === 'leadership' && entry.action.stance === 'support'))
+      .sort((a, b) => RISK_ORDER[a.action.kind] - RISK_ORDER[b.action.kind])[0];
+    if (!option) continue;
+    const action = option.action;
+    const base = { person: id, rank: RISK_ORDER[action.kind], tone: 'warning' as const };
+    if (action.kind === 'challenge') {
+      risks.push({ ...base, text: `${person.name} könnte gegen Sie um den Vorsitz kandidieren`, detail: 'Ehrgeizig, beliebt, wenig loyal – und die Mitglieder sind unzufrieden. Über eine Kampfkandidatur entscheiden die Delegierten nach der Stimmung der Flügel; verlieren Sie, endet Ihre Amtszeit.' });
+    } else if (action.kind === 'defect') {
+      risks.push({ ...base, text: `${person.name} erwägt, die Partei zu verlassen`, detail: `${option.label}. Wenig loyal und unzufrieden; ihre Überzeugungen liegen woanders näher. Mit einem Flügel in Aufruhr gehen Sitze mit.` });
+    } else if (action.kind === 'resign') {
+      risks.push({ ...base, text: `${person.name} denkt an Rücktritt`, detail: 'Sehr unzufrieden oder gegen einen gerade beschlossenen Kurs. Das Amt fiele frei.' });
+    } else if (action.kind === 'dissent') {
+      const proposal = world.proposals?.find(entry => entry.id === action.proposal);
+      risks.push({ ...base, text: `${person.name} könnte gegen „${proposal?.title ?? 'einen Entwurf'}“ stimmen`, detail: `${option.label}. Die Abstimmung im Bundestag steht an; ein Gespräch, eine Änderung oder ein Amt ändert das.` });
+    } else if (action.kind === 'leadership') {
+      risks.push({ ...base, text: `${person.name} könnte die Parteiführung öffentlich kritisieren`, detail: person.wing ? 'Der eigene Flügel ist unzufrieden und findet in ihr oder ihm eine Stimme.' : 'Übergangen und wenig loyal.' });
+    }
+  }
+  return risks.sort((a, b) => a.rank - b.rank || a.text.localeCompare(b.text)).map(risk => ({ tone: risk.tone, text: risk.text, detail: risk.detail, person: risk.person }));
+}
+
+export interface Belief { issue: string; text: string }
+
+/** Where a person stands apart from their wing (or party), in words: "Sicherheit: näher an „Abrüstung“ als der Flügel". */
+export function beliefs(world: World, person: Person): Belief[] {
+  const base = baseActor(world, person);
+  const reference = base?.kind === 'wing' ? 'der Flügel' : 'die Partei';
+  return Object.entries(person.convictions ?? {})
+    .filter(([issue, offset]) => world.issues[issue] && Math.abs(offset ?? 0) >= 0.05)
+    .sort((a, b) => Math.abs(b[1] ?? 0) - Math.abs(a[1] ?? 0))
+    .map(([issue, offset]) => {
+      const definition = world.issues[issue];
+      const strength = Math.abs(offset!) >= 0.15 ? 'deutlich ' : '';
+      return { issue, text: `${definition.label}: ${strength}näher an „${offset! > 0 ? definition.highPole : definition.lowPole}“ als ${reference}` };
+    });
+}
+
+/** Where a person's convictions come from: an estimate for real people; for talents the Game Master or the rules. */
+export function beliefSource(world: World, person: Person): string {
+  if (person.real) return 'Schätzung des Spiels aus dem öffentlichen Profil';
+  const byModel = world.log.some(entry => entry.kind === 'persons' && !!entry.convictions?.[person.id]) && model(world).persons.talentsByGm >= 0.5;
+  return byModel ? 'vom Game Master gesetzt' : person.convictions ? 'nach den Regeln des Spiels' : 'noch offen';
+}
+
+export interface FigureGroup { party: string; name: string; figures: Person[] }
+
+/** The other parties' leading figures, by party (the largest first), and who left the player's party. */
+export function figureGroups(world: World): FigureGroup[] {
+  const figures = Object.values(world.people?.figures ?? {});
+  const parties = [...new Set(figures.map(person => person.party))]
+    .sort((a, b) => (world.variables[`seats.${b}`] ?? 0) - (world.variables[`seats.${a}`] ?? 0) || a.localeCompare(b));
+  return parties.map(party => ({
+    party, name: world.actors[party]?.displayName ?? party,
+    figures: figures.filter(person => person.party === party).sort((a, b) => Number(!!b.leads) - Number(!!a.leads) || b.popularity - a.popularity || a.name.localeCompare(b.name)),
+  }));
 }
 
 export interface TalkOption { proposal: Proposal; targets: TalkTarget[] }

@@ -11,15 +11,22 @@ const WINGS: Record<string, string> = { jusos: 'Jusos', seeheimer: 'Seeheimer Kr
 
 export const wingLabel = (wing?: string) => (wing ? WINGS[wing] ?? wing : null);
 
-/** Initials in a ring; a dashed ring marks a fictional person. */
-export function Monogram({ person, size = 'md' }: { person: Pick<Person, 'name' | 'real'>; size?: 'sm' | 'md' | 'lg' }) {
+/** Ring colours by party (literal classes, so the stylesheet keeps them). */
+const RINGS: Record<string, string> = {
+  SPD: 'ring-party-spd/70', CDU: 'ring-party-cdu/70', GRUNE: 'ring-party-greens/70', LINKE: 'ring-party-linke/70',
+  AFD: 'ring-party-afd/70', BSW: 'ring-party-bsw/70', FDP: 'ring-party-fdp/70', SSW: 'ring-party-ssw/70',
+};
+
+/** Initials in a ring in the party's colour; a dashed ring marks a fictional person. */
+export function Monogram({ person, size = 'md' }: { person: Pick<Person, 'name' | 'real'> & { party?: string }; size?: 'sm' | 'md' | 'lg' }) {
   const initials = person.name.split(' ').map(part => part[0]).filter(Boolean).slice(0, 2).join('');
   return (
     <span
       aria-hidden="true"
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full bg-card font-display font-semibold text-foreground ring-2 ring-offset-2 ring-offset-background',
-        person.real ? 'ring-party-spd/70' : 'ring-party-spd/40 outline-dashed outline-1 outline-muted-foreground outline-offset-4',
+        RINGS[person.party ?? 'SPD'] ?? RINGS.SPD,
+        !person.real && 'outline-dashed outline-1 outline-muted-foreground outline-offset-4',
         size === 'sm' ? 'h-8 w-8 text-xs' : size === 'lg' ? 'h-14 w-14 text-lg' : 'h-10 w-10 text-sm',
       )}
     >
@@ -54,12 +61,14 @@ export function SkillMeter({ skill, value, initial }: { skill: Skill; value: num
  * matter). The abilities are game estimates; for real people the card shows
  * their office at the start, never invented private matters.
  */
-export function PersonCard({ person, role, compact = false, className, children }: {
+export function PersonCard({ person, role, compact = false, className, beliefs, children }: {
   person: Person | (PersonDefinition & Partial<Pick<Person, 'satisfaction' | 'monthsInOffice' | 'initialSkills'>>);
   /** The office now, or a note such as "ohne Amt". */
   role?: string;
   compact?: boolean;
   className?: string;
+  /** Where the person stands apart from their wing, and where that estimate comes from (G29). */
+  beliefs?: { lines: string[]; source: string };
   children?: React.ReactNode;
 }) {
   const mood = person.satisfaction !== undefined ? personMood({ satisfaction: person.satisfaction }) : null;
@@ -84,6 +93,11 @@ export function PersonCard({ person, role, compact = false, className, children 
         {person.monthsInOffice ? <span>{person.monthsInOffice} {person.monthsInOffice === 1 ? 'Monat' : 'Monate'} im Amt</span> : null}
         {growth.length > 0 && <span className="text-success">entwickelt sich</span>}
       </div>
+      {beliefs && beliefs.lines.length > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground" aria-label="Überzeugungen">
+          <span className="text-foreground/80">Überzeugungen</span> ({beliefs.source}): {beliefs.lines.join('; ')}
+        </p>
+      )}
       {children}
     </article>
   );

@@ -24,6 +24,14 @@ const JUDGE = {
   bounds: { min: 0.25, max: 2 },
 };
 
+const PERSONS = {
+  task: 'persons',
+  situation: 'Juni 2025',
+  persons: [{ id: 'csu-soeder', name: 'Markus Söder', party: 'CDU/CSU', profile: 'Vorsitzender der CSU', options: [{ ref: 'statement:proposal:2:0:against', label: 'Gegen „Vermögensteuer“ Stellung beziehen', motive: 0.7 }] }],
+  talents: [],
+  limits: { statements: 2, dramatic: 1, criticisms: 2, spread: 0.2 },
+};
+
 const request = (body: unknown) => new NextRequest('http://localhost/api/game-master', { method: 'POST', body: JSON.stringify(body) });
 
 describe('POST /api/game-master', () => {
@@ -51,6 +59,7 @@ describe('POST /api/game-master', () => {
     expect((await POST(request({ task: 'interpret', text: '', vocabulary: VOCABULARY }))).status).toBe(400);
     expect((await POST(request({ task: 'judge', crossings: [] }))).status).toBe(400);
     expect((await POST(request({ task: 'rule' }))).status).toBe(400);
+    expect((await POST(request({ ...PERSONS, persons: [] }))).status).toBe(400);
   });
 
   it('interprets an intent: the validated reading with model, request hash and raw answer for the log', async () => {
@@ -71,6 +80,13 @@ describe('POST /api/game-master', () => {
     mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ judgements: [{ actor: 'CDU', line: 'Keine Vermögensteuer', factor: 9, reason: 'Kernversprechen.' }] }) } }] });
     const data = await (await POST(request(JUDGE))).json();
     expect(data).toMatchObject({ ok: true, judgements: [{ actor: 'CDU', line: 'Keine Vermögensteuer', factor: 2, reason: 'Kernversprechen.' }], provenance: { model: 'gpt-5-mini' } });
+  });
+
+  it('lets the persons choose among the offered actions (G29)', async () => {
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }, { person: 'csu-soeder', ref: 'defect:AFD', reason: 'erfunden' }] }) } }] });
+    const data = await (await POST(request(PERSONS))).json();
+    expect(data).toMatchObject({ ok: true, choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }], convictions: {}, provenance: { model: 'gpt-5-mini' } });
+    expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('statement:proposal:2:0:against');
   });
 
   it('survives unreadable output and failed calls, and honours a configured model', async () => {

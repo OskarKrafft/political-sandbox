@@ -7,8 +7,10 @@ import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { governmentState } from './test-helpers';
 import { GameLoop } from './GameLoop';
 import {
-  draftCrossings, dueJudgements, gmVocabulary, judgeRequest, localReading, resolveMove, resolveReading, ruleFirmnessOf, stageCrossings, stems,
+  draftCrossings, dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, resolveMove, resolveReading, ruleFirmnessOf, stageCrossings, stems,
+  toPersonChoices,
 } from './game-master';
+import { gmPersonsRequestSchema } from '../modules/game-master';
 import { changeImpact, coalitionStance, decideStage, draftProposal } from './world/legislation';
 import { directGetter } from './world/fiscal';
 import { gmGaps, intents, nextIntentId } from './world/gm-records';
@@ -252,5 +254,39 @@ describe('a campaign with the Game Master, replayed without a model', () => {
     expect(rebuilt.proposals).toEqual(world.proposals);
     expect(rebuilt.actors).toEqual(world.actors);
     expect(rebuilt.log).toEqual(world.log);
+  });
+});
+
+describe('the persons\' month with the Game Master (G29)', () => {
+  const state = loop.introduceBill(governmentState(4, 4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
+  const world = state.world!;
+  const proposal = world.proposals!.at(-1)!;
+
+  it('asks about every person with an action on offer, most motivated first, and about talents whose convictions are open', () => {
+    const asked = personsRequest(world)!;
+    expect(gmPersonsRequestSchema.safeParse(asked.request).success).toBe(true);
+    const { persons, talents } = asked.request;
+    expect(persons.map(person => person.id)).toEqual(expect.arrayContaining(['csu-soeder', 'linke-reichinnek']));
+    const best = persons.map(person => person.options[0].motive);
+    expect([...best].sort((a, b) => b - a)).toEqual(best);
+    const soeder = persons.find(person => person.id === 'csu-soeder')!;
+    expect(soeder.options).toContainEqual(expect.objectContaining({ ref: `statement:${proposal.id}:against` }));
+    expect(soeder.profile).toMatch(/Vorsitzender der CSU\. Ehrgeiz 16\/20, Loyalität 11\/20/);
+    expect(soeder.profile).toContain('Überzeugungen: Migration');
+    expect(talents.map(talent => talent.id)).toContain('talent-hartwig');
+    expect(talents[0].issues[0]).toMatchObject({ id: expect.any(String), wing: expect.any(Number) });
+    expect(asked.request.situation).toContain('Der Spieler führt die SPD');
+    // The player can leave talents to the rules.
+    expect(personsRequest(setModelValue(world, 'persons.talentsByGm', 0))!.request.talents).toEqual([]);
+  });
+
+  it('turns the model\'s refs back into the actions on offer', () => {
+    const asked = personsRequest(world)!;
+    const choices = toPersonChoices(asked.options, [
+      { person: 'csu-soeder', ref: `statement:${proposal.id}:against`, reason: 'Nicht mit Bayern.' },
+      { person: 'csu-soeder', ref: 'defect:AFD', reason: 'nicht angeboten' },
+      { person: 'niemand', ref: 'resign', reason: '' },
+    ]);
+    expect(choices).toEqual([{ person: 'csu-soeder', action: { kind: 'statement', proposal: proposal.id, stance: 'against' }, reason: 'Nicht mit Bayern.' }]);
   });
 });

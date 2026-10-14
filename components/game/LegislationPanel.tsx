@@ -6,7 +6,8 @@ import type { Proposal, StageRecord, World } from '@/lib/types/world';
 import { atStage, changeImpact, decidedRound, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
 import { roundDate } from '@/lib/game-engine/Campaign';
-import { Check, Circle, CircleDot, Landmark, Scale, Sparkles, X } from 'lucide-react';
+import { findPerson, personName } from '@/lib/game-engine/world/persons';
+import { Check, Circle, CircleDot, Landmark, Megaphone, Scale, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const VOTE_LABELS = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
@@ -17,6 +18,34 @@ const monthLabel = (round: number) => {
   return `${date.month.toString().padStart(2, '0')}/${date.year}`;
 };
 
+/** A voter in a record: an actor, or members who broke ranks around a person (G29). */
+const actorLabel = (world: World, actor: string) =>
+  actor.startsWith('dissent:') ? `${personName(world, actor.slice(8))} und Gefolgsleute` : world.actors[actor]?.displayName ?? actor;
+
+/** Persons who spoke for or against the bill in public, and members who announced to break ranks (G29). */
+function Voices({ world, proposal }: { world: World; proposal: Proposal }) {
+  const voices = proposal.voices ?? [];
+  const dissent = proposal.dissent ?? [];
+  if (!voices.length && !dissent.length) return null;
+  const party = (id: string) => { const person = findPerson(world, id); return person ? world.actors[person.party]?.displayName ?? person.party : ''; };
+  return (
+    <div className="mt-2 space-y-1 text-xs" aria-label="Stimmen zum Entwurf">
+      {voices.length > 0 && (
+        <p className="flex items-start gap-1.5">
+          <Megaphone className="w-3.5 h-3.5 mt-px shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>Öffentlich: {voices.map(voice => `${personName(world, voice.person)} (${party(voice.person)}) ${voice.stance === 'for' ? 'dafür' : 'dagegen'}`).join(' · ')}</span>
+        </p>
+      )}
+      {dissent.map(entry => (
+        <p key={`${entry.person}:${entry.round}`} className="flex items-start gap-1.5 text-warning">
+          <X className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+          <span>{personName(world, entry.person)} und {entry.seats > 1 ? `${entry.seats - 1} weitere Abgeordnete` : 'Abgeordnete'} der {world.actors[entry.party]?.displayName ?? entry.party} stimmen {entry.vote === 'no' ? 'mit Nein' : 'mit Ja'} ({monthLabel(entry.round)})</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function Votes({ world, record }: { world: World; record: StageRecord }) {
   if (!record.votes) return null;
   const rows = Object.entries(record.votes.byActor).sort((a, b) => b[1].weight - a[1].weight);
@@ -24,7 +53,7 @@ function Votes({ world, record }: { world: World; record: StageRecord }) {
     <ul className="mt-1 space-y-0.5">
       {rows.map(([actor, vote]) => (
         <li key={actor} className="grid grid-cols-[minmax(0,10rem)_3.5rem_minmax(0,1fr)] gap-2 text-xs">
-          <span className="truncate">{world.actors[actor]?.displayName ?? actor}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({record.kind === 'member_states' ? `${vote.weight.toLocaleString('de-DE')} Mio.` : vote.weight})</span>}</span>
+          <span className="truncate">{actorLabel(world, actor)}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({record.kind === 'member_states' ? `${vote.weight.toLocaleString('de-DE')} Mio.` : vote.weight})</span>}</span>
           <span className={cn(vote.vote === 'yes' ? 'text-success' : vote.vote === 'no' ? 'text-destructive' : 'text-muted-foreground')}>{VOTE_LABELS[vote.vote]}</span>
           <span className="text-muted-foreground">{vote.reason}</span>
         </li>
@@ -103,6 +132,7 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
       </p>
       {distribution && <p className="mt-1 text-xs text-muted-foreground">{distribution}.</p>}
       <GameMasterNotes world={world} proposal={proposal} />
+      <Voices world={world} proposal={proposal} />
       {(proposal.campaigns?.length ?? 0) > 0 && (
         <p className="mt-1 text-xs text-muted-foreground" aria-label="Kampagnen">
           {(['for', 'against'] as const).map(stance => {
@@ -138,6 +168,7 @@ function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) 
       </div>
       {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
       {level !== 'simple' && <GameMasterNotes world={world} proposal={proposal} />}
+      {level !== 'simple' && <Voices world={world} proposal={proposal} />}
       {level !== 'simple' && <details className="mt-1">
         <summary className="cursor-pointer text-xs text-muted-foreground">Abstimmungen</summary>
         <Records world={world} proposal={proposal} records={proposal.record} />

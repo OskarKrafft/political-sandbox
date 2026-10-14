@@ -14,6 +14,20 @@ const month = (state: GameState): GameState => { const next = loop.advanceRound(
 const card = ACTION_DECKS.government.find(entry => entry.id === 'gov-minimum-wage')!;
 
 describe('the monthly loop: briefing, month report, advisers (vision pillar 10)', () => {
+  it('reports what persons did on their own, and who chose it (G29)', () => {
+    const introduced = loop.introduceBill(governmentState(4, 4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
+    const ruled = monthReport(month(introduced))!;
+    expect(ruled.personsBy).toBe('rules');
+    expect(ruled.persons.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Markus Söder stellt sich gegen „/)]));
+    expect(ruled.events.some(line => line.text.startsWith('Markus Söder'))).toBe(false);
+
+    const proposal = introduced.world!.proposals!.at(-1)!;
+    const chosen = loop.recordPersons(introduced, [{ person: 'linke-reichinnek', action: { kind: 'statement', proposal: proposal.id, stance: 'for' }, reason: 'Wer viel hat, kann mehr beitragen.' }], undefined, { model: 'stub', hash: '1' });
+    const report = monthReport(month(chosen))!;
+    expect(report.personsBy).toBe('model');
+    expect(report.persons).toEqual([expect.objectContaining({ tone: 'neutral', text: expect.stringMatching(/^Heidi Reichinnek wirbt für „/), detail: expect.stringContaining('„Wer viel hat, kann mehr beitragen.“') })]);
+  });
+
   it('opens a month with what is on the desk and what deserves watching', () => {
     const state = withGoals(governmentState(1, 42));
     const brief = briefing(state)!;

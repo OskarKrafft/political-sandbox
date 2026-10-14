@@ -61,6 +61,10 @@ export interface MonthReport {
   inForce: ReportLine[];
   /** What the team did: the assignments of the month and how they went. */
   team: ReportLine[];
+  /** What persons did on their own (G29): the player's people and the other parties' figures. */
+  persons: ReportLine[];
+  /** Who chose what the persons did: the Game Master (a model) or the rules; null when nobody acted. */
+  personsBy: 'model' | 'rules' | null;
 }
 
 const HEADLINES = (world: World) => [
@@ -151,11 +155,22 @@ function numberLines(world: World, round: number): ReportLine[] {
   return lines;
 }
 
+/** What persons did on their own in the month (their own party's first); tone from the player's view. */
+function personLines(world: World, round: number): ReportLine[] {
+  const player = world.meta.player;
+  return world.log
+    .filter((entry): entry is Extract<World['log'][number], { kind: 'decision' }> => entry.kind === 'decision' && entry.round === round && entry.id.startsWith('person:'))
+    .sort((a, b) => Number(b.actor === player) - Number(a.actor === player))
+    .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description }));
+}
+
 function eventLines(world: World, round: number): ReportLine[] {
   return world.log.flatMap((entry): ReportLine[] => {
     if (entry.round !== round) return [];
     if (entry.kind === 'shock') return [{ tone: 'warning', text: entry.title, detail: entry.description }];
     if (entry.kind !== 'decision') return [];
+    // Persons' own acts have their section.
+    if (entry.id.startsWith('person:')) return [];
     // Bills and rulings are reported with the laws.
     if (/^(Beschlossen|Gescheitert|Bundesverfassungsgericht|Karlsruhe prüft)/.test(entry.title)) return [];
     const tone: Tone = entry.tone === 'positive' ? 'positive' : entry.tone === 'neutral' ? 'neutral' : 'negative';
@@ -226,6 +241,7 @@ export function monthReport(state: GameState): MonthReport | null {
   const world = state.world;
   if (!world || world.meta.round <= world.meta.startRound) return null;
   const round = world.meta.round;
+  const persons = personLines(world, round);
   return {
     round,
     month: monthLabel(world, round - 1),
@@ -237,6 +253,8 @@ export function monthReport(state: GameState): MonthReport | null {
     team: (world.people?.assignments ?? []).filter(entry => entry.round === round - 1).map(entry => ({
       tone: entry.tone, text: assignmentTitle(world, entry.person, entry.task), detail: entry.outcome,
     })),
+    persons,
+    personsBy: persons.length ? (world.log.some(entry => entry.kind === 'persons' && entry.round === round - 1) ? 'model' : 'rules') : null,
   };
 }
 

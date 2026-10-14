@@ -43,6 +43,9 @@ export function findPerson(world: World, id: PersonId): Person | null {
   return world.people?.persons[id] ?? world.people?.figures?.[id] ?? null;
 }
 
+/** A person's name, or their id when they are unknown (a save from another scenario). */
+export const personName = (world: World, id: PersonId): string => findPerson(world, id)?.name ?? id;
+
 /** The actor whose ideal a person starts from: their wing, or without one their party. */
 export function baseActor(world: World, person: Person): Actor | null {
   const wing = person.wing ? world.actors[person.wing] : undefined;
@@ -417,7 +420,7 @@ export function voicePressure(world: World, proposal: Pick<Proposal, 'voices'>, 
   const voices = (proposal.voices ?? []).filter(voice => voice.actor === actor);
   if (!voices.length) return { value: 0, reason: '' };
   const value = voices.reduce((sum, voice) => sum + (voice.stance === 'for' ? voice.weight : -voice.weight), 0);
-  const names = (stance: 'for' | 'against') => voices.filter(voice => voice.stance === stance).map(voice => findPerson(world, voice.person)?.name ?? voice.person);
+  const names = (stance: 'for' | 'against') => voices.filter(voice => voice.stance === stance).map(voice => personName(world, voice.person));
   const parts = [names('for').length ? `dafür: ${names('for').join(', ')}` : '', names('against').length ? `dagegen: ${names('against').join(', ')}` : ''].filter(Boolean);
   return { value, reason: `Stimmen aus den eigenen Reihen (${parts.join('; ')})` };
 }

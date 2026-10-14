@@ -15,6 +15,10 @@
  * 2. Judge of red lines: for a bill that crosses an actor's red line, a factor
  *    on the rule-based firmness within fixed bounds, with a reason. The vote
  *    itself is still computed by the model of the world.
+ * 3. Voice of the persons (G29; owner: "immer KI"): once a month, which of
+ *    the actions the engine offers each person takes (most do nothing), with
+ *    a reason in their voice, and the convictions of talents who came up,
+ *    within a spread. The consequences are computed by the world.
  *
  * Numbers in the answers are allowed only as parameters of rules (a tax rate)
  * and as the bounded firmness factor (data model 5).
@@ -297,6 +301,100 @@ export function gmJudgeUserPrompt(request: GmJudgeRequest): string {
     'Selbstverständnis der Parteien:',
     ...[...new Map(request.crossings.map(crossing => [crossing.actor, crossing])).values()].map(crossing => `${crossing.name}: ${crossing.identity}`),
   ].join('\n');
+}
+
+// ------------------------------------------------------------------
+// Persons as actors (G29)
+// ------------------------------------------------------------------
+
+export const gmPersonsRequestSchema = z.object({
+  task: z.literal('persons'),
+  situation: text(4_000),
+  persons: z.array(z.object({
+    id: text(120), name: text(160), party: text(120), profile: text(1_200),
+    options: z.array(z.object({ ref: text(200), label: text(300), motive: z.number() })).min(1).max(12),
+  })).max(40),
+  talents: z.array(z.object({
+    id: text(120), name: text(160), party: text(120), profile: text(600),
+    issues: z.array(z.object({ id: text(80), label: text(160), lowPole: text(160), highPole: text(160), wing: z.number() })).max(8),
+  })).max(12),
+  limits: z.object({ statements: z.number(), dramatic: z.number(), criticisms: z.number(), spread: z.number() }),
+  model: z.string().optional(),
+}).refine(request => request.persons.length + request.talents.length > 0);
+export type GmPersonsRequest = z.infer<typeof gmPersonsRequestSchema>;
+
+const personsAnswerSchema = z.object({
+  choices: z.array(z.object({ person: z.string(), ref: z.string().nullable().default(null), reason: z.string().max(600).default('') })).max(60).default([]),
+  convictions: z.record(z.string(), z.record(z.string(), z.number())).default({}),
+});
+
+export interface ParsedPersonChoice { person: string; ref: string; reason: string }
+export interface ParsedPersons { choices: ParsedPersonChoice[]; convictions: Record<string, Record<string, number>> }
+
+/**
+ * Validates the persons' answer: only persons asked about, only the actions
+ * offered to each (the first per person), a reason for each; convictions only
+ * for the talents asked about, on their issues, within the spread. The monthly
+ * limits are enforced by the engine.
+ */
+export function parseGmPersons(raw: unknown, request: Pick<GmPersonsRequest, 'persons' | 'talents' | 'limits'>): ParsedPersons | null {
+  const parsed = personsAnswerSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const offered = new Map(request.persons.map(person => [person.id, new Set(person.options.map(option => option.ref))]));
+  const seen = new Set<string>();
+  const choices: ParsedPersonChoice[] = [];
+  for (const choice of parsed.data.choices) {
+    if (!choice.ref || seen.has(choice.person) || !offered.get(choice.person)?.has(choice.ref)) continue;
+    seen.add(choice.person);
+    choices.push({ person: choice.person, ref: choice.ref, reason: choice.reason.trim().slice(0, 300) || 'Ohne Begründung.' });
+  }
+  const spread = request.limits.spread;
+  const convictions: Record<string, Record<string, number>> = {};
+  for (const talent of request.talents) {
+    const proposed = parsed.data.convictions[talent.id];
+    if (!proposed) continue;
+    const issues = new Set(talent.issues.map(issue => issue.id));
+    const bounded = Object.fromEntries(Object.entries(proposed)
+      .filter(([issue, value]) => issues.has(issue) && Number.isFinite(value))
+      .map(([issue, value]) => [issue, Math.round(Math.min(spread, Math.max(-spread, value)) * 1000) / 1000]));
+    if (Object.keys(bounded).length) convictions[talent.id] = bounded;
+  }
+  return { choices, convictions };
+}
+
+export function gmPersonsSystemPrompt(): string {
+  return [
+    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025. Du gibst den Personen der Parteien eine Stimme.',
+    'Für jede Person nennt das Spiel die Handlungen, für die sie in diesem Monat ein Motiv hat, mit einer Neigung nach den Regeln des Spiels (über 0: sie würde eher handeln). Entscheide, wer was tut — aus ihrem Profil, ihren Überzeugungen, ihrem Ehrgeiz und ihrer Loyalität und der Lage.',
+    '- Die meisten Personen tun in einem Monat nichts. Wähle nur, was zu der Person und der Lage passt; du darfst von der Neigung abweichen.',
+    '- Wähle für eine Person höchstens eine der angebotenen Handlungen, mit ihrem ref. Was nicht angeboten ist, gibt es nicht.',
+    '- Grenzen pro Monat (in der Reihenfolge deiner Liste angewandt): Stellungnahmen, öffentliche Kritik an einer Parteiführung (höchstens eine pro Flügel oder Partei), dramatische Schritte (Rücktritt, Kampfkandidatur, Parteiwechsel).',
+    '- Die Folgen berechnet das Spiel; du entscheidest nur, wer handelt. Begründe jede Handlung in einem Satz auf Deutsch, aus Sicht der Person, politisch und sachlich: keine Aussagen über Privatleben, keine Zitate realer Personen. Was reale Personen im Spiel tun, ist Fiktion.',
+    '- Für neue Talente setzt du Überzeugungen: je Thema eine Abweichung vom Flügel (oder der Partei) im angegebenen Spielraum, negativ zum ersten Pol, positiv zum zweiten. Passend zu Herkunft und Profil; nicht jedes Thema braucht eine Abweichung.',
+    'Antworte nur mit JSON: {"choices": [{"person": string, "ref": string, "reason": string}], "convictions": {"<talent id>": {"<issue id>": number}}}',
+  ].join('\n');
+}
+
+export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
+  const lines = [
+    `Lage:\n${request.situation}`,
+    `Grenzen in diesem Monat: höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
+  ];
+  if (request.persons.length) {
+    lines.push('Personen und angebotene Handlungen (ref | Handlung | Neigung):');
+    for (const person of request.persons) {
+      lines.push(`\n${person.id} — ${person.name} (${person.party}): ${person.profile}`);
+      for (const option of person.options) lines.push(`  ${option.ref} | ${option.label} | ${fmt(Math.round(option.motive * 100) / 100)}`);
+    }
+  }
+  if (request.talents.length) {
+    lines.push(`\nNeue Talente (Überzeugungen setzen; Spielraum ±${fmt(request.limits.spread)}):`);
+    for (const talent of request.talents) {
+      lines.push(`\n${talent.id} — ${talent.name} (${talent.party}): ${talent.profile}`);
+      for (const issue of talent.issues) lines.push(`  ${issue.id} | ${issue.label}: ${issue.lowPole} ↔ ${issue.highPole} | Flügel bei ${fmt(issue.wing)}`);
+    }
+  }
+  return lines.join('\n');
 }
 
 // ------------------------------------------------------------------

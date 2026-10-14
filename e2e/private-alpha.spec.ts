@@ -80,6 +80,16 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
         provenance: { model: 'stub', hash: '0000aaaa', raw: '{}' },
       } });
     }
+    if (body.task === 'persons') {
+      // The Union's figures speak against a wealth tax when it is on the table; otherwise nobody acts (the model's choice).
+      const against = (body.persons as { id: string; party: string; options: { ref: string; label: string }[] }[])
+        .filter(person => person.party === 'CDU/CSU')
+        .flatMap(person => person.options.filter(option => /^statement:.*:against$/.test(option.ref) && option.label.includes('Vermögensteuer')).map(option => ({ person: person.id, ref: option.ref })))[0];
+      return route.fulfill({ json: {
+        ok: true, choices: against ? [{ ...against, reason: 'Eine Substanzsteuer trifft den Mittelstand.' }] : [], convictions: {},
+        provenance: { model: 'stub', hash: '0000cccc', raw: '{}' },
+      } });
+    }
     return route.fulfill({ json: { ok: true, judgements: body.crossings.map((crossing: { actor: string; line: string }) => ({ actor: crossing.actor, line: crossing.line, factor: 0.25, reason: 'Als befristete Abgabe kann die Union zustimmen.' })), provenance: { model: 'stub', hash: '0000bbbb', raw: '{}' } } });
   });
 
@@ -369,13 +379,19 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(laws).toContainText('Gescheitert im Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer');
     await expect(laws).toContainText('Game Master zu CDU/CSU: „Keine Wiedereinführung der Vermögensteuer“');
     await expect(laws).toContainText('den Game Master nach einem Weg fragen');
+    // The Union's voice against the bill was the Game Master's choice; the world computed what followed.
+    const persons = report.getByRole('region', { name: 'Personen' });
+    await expect(persons).toContainText(/stellt sich gegen „Gesetz zur Änderung: Vermögensteuer“/);
+    await expect(persons).toContainText('Wer handelt, hat der Game Master entschieden');
     await report.getByRole('button', { name: /^Weiter in den / }).click();
-    expect(gmRequests.slice(before).map(entry => entry.task)).toEqual(['interpret', 'judge']);
-    expect(gmRequests.at(-1)!.crossings).toEqual([expect.objectContaining({ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer' })]);
+    expect(gmRequests.slice(before).map(entry => entry.task).sort()).toEqual(['interpret', 'judge', 'persons']);
+    expect(gmRequests.slice(before).find(entry => entry.task === 'judge')!.crossings).toEqual([expect.objectContaining({ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer' })]);
     const decided = await savedGame(page);
     expect(decided.world!.log.filter(entry => entry.kind === 'judgement')).toEqual([expect.objectContaining({ model: 'stub', hash: '0000bbbb' })]);
     const bill = decided.world!.proposals!.find(proposal => proposal.intent)!;
     expect(bill).toMatchObject({ status: 'failed' });
+    expect(bill.voices).toEqual([expect.objectContaining({ actor: 'CDU', stance: 'against' })]);
+    expect(decided.world!.log.filter(entry => entry.kind === 'persons').at(-1)).toMatchObject({ model: 'stub', hash: '0000cccc' });
     expect(bill.record[0].votes!.byActor.CDU.reason).toContain('Einschätzung des Game Masters ×0,25');
     // The idea and what the world could not represent stay in the history.
     await expect(gm.getByText(/Frühere Ideen \(1\) · 1 Lücke der Welt vermerkt/)).toBeVisible();

@@ -11,8 +11,8 @@ import { partyIds, wingsOf } from './world/model';
 import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, describeChanges } from './world/people';
 import { officeTitle } from './world/people-core';
 import { assignmentTitle } from './team';
-import type { AssignmentTask, GmProvenance, GmReading } from '../types/world';
-import { recordIntent, recordJudgements, type JudgedLine } from './world/gm-records';
+import type { AssignmentTask, GmProvenance, GmReading, IssueId, PersonChoice, PersonId } from '../types/world';
+import { recordIntent, recordJudgements, recordPersons, type JudgedLine } from './world/gm-records';
 
 /** What the Game Master adds to a bill: the player's idea and its judgements of red lines on the draft. */
 export interface BillFromGameMaster {
@@ -130,6 +130,12 @@ export class GameLoop {
     if (!state.world || state.campaign.result) return state;
     const world = recordJudgements(state.world, proposalId, lines, ruleFirmness, provenance);
     return world === state.world ? state : { ...state, world };
+  }
+
+  /** Logs what persons chose to do on their own (G29): the next step applies it; a replay reads it from the log. */
+  recordPersons(state: GameState, choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance): GameState {
+    if (!state.world || state.campaign.result) return state;
+    return { ...state, world: recordPersons(state.world, choices, convictions, provenance) };
   }
 
   /**

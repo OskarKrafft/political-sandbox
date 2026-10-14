@@ -1,4 +1,4 @@
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameDashboard } from './GameDashboard';
 import { useGameStore } from '@/lib/store/gameStore';
@@ -108,7 +108,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getByRole('region', { name: 'Ihr Team' })).toHaveTextContent('Ohne Amt');
     });
 
-    it('plays a card straight from the menu and then lets the player end the month, with its report', () => {
+    it('plays a card straight from the menu and then lets the player end the month, with its report', async () => {
         const loop = new GameLoop();
         const advanced = loop.advanceRound(governmentState(3));
         const state = { ...advanced, campaign: { ...advanced.campaign, pendingDilemma: null } };
@@ -117,8 +117,9 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.mouseDown(screen.getByRole('tab', { name: /Party Affairs|Parteiinternes/ }));
         fireEvent.click(screen.getByRole('button', { name: `${ACTION_DECKS.party[0].name} spielen` }));
         expect(playAction).toHaveBeenCalledWith(ACTION_DECKS.party[0]);
+        // Ending the month first asks whether a Game Master is there (here: no server), then the month ends.
         fireEvent.click(screen.getAllByRole('button', { name: /^Monat (ohne Karte )?beenden/ })[0]);
-        expect(advanceRound).toHaveBeenCalledOnce();
+        await waitFor(() => expect(advanceRound).toHaveBeenCalledOnce());
         expect(screen.getByRole('dialog', { name: /^Monatsbilanz / })).toBeDefined();
     });
 

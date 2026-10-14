@@ -48,12 +48,12 @@ import { teamBlockReason } from '@/lib/game-engine/GameLoop';
 import type { AssignmentTask } from '@/lib/types/world';
 import { GameMasterPanel } from '@/components/game/GameMasterPanel';
 import { dueJudgements } from '@/lib/game-engine/game-master';
-import { gameMasterAvailable, judgeDueBills } from '@/lib/game-master-client';
+import { decidePersons, gameMasterAvailable, judgeDueBills } from '@/lib/game-master-client';
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements } = useGameStore();
+  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   const [judging, setJudging] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
@@ -75,14 +75,15 @@ export const GameDashboard = () => {
   // The game screen opens at its top: the briefing comes first.
   useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
   // Ending the month opens its report: what the player's moves did (vision 9.1: feedback).
-  // Before the month ends, the Game Master judges red lines where a judgement could change a decision (logged; rule values without a model).
+  // Before the month ends, the Game Master judges red lines where a judgement could change a decision, and decides which of
+  // the actions on offer the persons take (G29: "immer KI"). Both are logged; without a model the rules decide.
   const endMonth = async () => {
     if (state.campaign.pendingDilemma || judging) return;
-    const due = world && gameMasterAvailable() ? dueJudgements(world) : [];
-    if (due.length && world) {
+    if (world && gameMasterAvailable()) {
+      const due = dueJudgements(world);
       setJudging(true);
       try {
-        await judgeDueBills(world, recordJudgements, due);
+        await Promise.all([judgeDueBills(world, recordJudgements, due), decidePersons(world, recordPersons)]);
       } finally {
         setJudging(false);
       }
@@ -172,7 +173,7 @@ export const GameDashboard = () => {
   const playedEvent = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
   const unavailable = world?.procedures ? workshopBlockReason(state) : 'In diesem älteren Spielstand nicht verfügbar.';
   const free = world?.procedures ? capacity(world) : null;
-  const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : judging ? 'Der Game Master wägt rote Linien ab …' : null;
+  const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : judging ? 'Der Game Master wägt ab: rote Linien und was die Personen tun …' : null;
   const menuOpen = !state.actionPlayed || menuShownRound === state.round.number;
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));

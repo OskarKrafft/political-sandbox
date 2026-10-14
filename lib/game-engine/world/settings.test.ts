@@ -18,8 +18,21 @@ describe('the player\'s own model values (owner: everything adjustable and clear
     const world = base();
     const definitions = settingDefinitions(world);
     const coefficients = definitions.filter(definition => !definition.id.startsWith('trait.') && !definition.id.startsWith('person.'));
-    // Every person's abilities and dispositions can be set too (data model 2.10).
-    expect(definitions.filter(definition => definition.id.startsWith('person.'))).toHaveLength(7 * Object.keys(world.people!.persons).length);
+    // Every person's abilities and dispositions can be set too (data model 2.10), and as actors (G29) their followers and
+    // convictions; the other parties' figures their ambition, loyalty, followers and convictions.
+    const ofPerson = (id: string) => definitions.filter(definition => definition.id.startsWith(`person.${id}.`)).map(definition => definition.id.slice(`person.${id}.`.length));
+    for (const person of Object.values(world.people!.persons)) {
+      expect(ofPerson(person.id)).toEqual(expect.arrayContaining(['negotiation', 'media', 'expertise', 'organisation', 'potential', 'ambition', 'loyalty']));
+    }
+    for (const person of [...Object.values(world.people!.persons), ...Object.values(world.people!.figures!)]) {
+      const own = ofPerson(person.id);
+      expect(own.includes('followers')).toBe(!!(person.seat || person.followers));
+      expect(own).toEqual(expect.arrayContaining(Object.keys(person.convictions ?? {}).map(issue => `conviction.${issue}`)));
+      expect(own.filter(id => id.startsWith('conviction.')).length).toBeGreaterThanOrEqual(4);
+    }
+    expect(ofPerson('cdu-merz').filter(id => !id.startsWith('conviction.'))).toEqual(['ambition', 'loyalty', 'followers']);
+    expect(settingDefinition(world, 'person.spd-muetzenich.conviction.security_defence')).toMatchObject({ group: 'persons', standard: -0.2, min: -0.5, max: 0.5, actor: 'Rolf Mützenich' });
+    expect(settingDefinition(world, 'person.csu-soeder.loyalty')).toMatchObject({ group: 'figures', standard: 11 });
     expect(coefficients.map(definition => definition.id).sort()).toEqual(modelPaths().map(entry => entry.path).sort());
     // No coefficient falls back to its internal name.
     expect(coefficients.filter(definition => definition.label === definition.id)).toEqual([]);
@@ -72,6 +85,25 @@ describe('the player\'s own model values (owner: everything adjustable and clear
     expect(redLineFirmness(softer, migration, directGetter(softer)).value).toBeCloseTo(0.3);
     const lax = setModelValue(world, 'trait.CDU.fiscalDiscipline', 0.5);
     expect(fiscalDisciplineNow(lax, lax.actors.CDU, directGetter(lax)).base).toBe(0.5);
+  });
+
+  it('lets the player set what a person believes and how many follow them, and the persons act on it (G29)', () => {
+    const world = base();
+    // Mützenich as a staunch supporter of armament instead of a sceptic.
+    const changed = setModelValue(world, 'person.spd-muetzenich.conviction.security_defence', 0.5);
+    expect(changed.people!.persons['spd-muetzenich'].convictions).toMatchObject({ security_defence: 0.5 });
+    expect(changed.log.at(-1)).toMatchObject({ kind: 'setting', setting: 'person.spd-muetzenich.conviction.security_defence', value: 0.5, from: -0.2 });
+    // A talent whose convictions the player set is no longer left to the Game Master.
+    const talent = setModelValue(world, 'person.talent-hartwig.conviction.climate_energy', 0.15);
+    expect(talent.people!.persons['talent-hartwig'].convictions).toEqual({ climate_energy: 0.15 });
+    const stepped = stepWorld(talent);
+    expect(stepped.people!.persons['talent-hartwig'].convictions).toEqual({ climate_energy: 0.15 });
+    // A figure's followers and loyalty, logged and replayed.
+    let figures = setModelValue(world, 'person.csu-soeder.followers', 30);
+    figures = setModelValue(figures, 'person.csu-soeder.loyalty', 4);
+    expect(figures.people!.figures!['csu-soeder']).toMatchObject({ followers: 30, loyalty: 4 });
+    const later = months(figures, 2);
+    expect(rebuildWorld(later, SCENARIO_2025)!.people).toEqual(later.people);
   });
 
   it('replays a game in which the player changed values mid-term, and the values make a difference', () => {

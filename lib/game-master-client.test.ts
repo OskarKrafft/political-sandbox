@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { governmentState } from './game-engine/test-helpers';
 import { GameLoop } from './game-engine/GameLoop';
-import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeDueBills, resetGameMasterAvailability } from './game-master-client';
+import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, resetGameMasterAvailability } from './game-master-client';
 
 const loop = new GameLoop();
 const respond = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -43,5 +43,29 @@ describe('calling the Game Master', () => {
     const none = gmFetch(false, () => respond(503, {}));
     expect(await judgeDueBills(introduced.world!, record, undefined, none)).toBe(0);
     expect((none as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(call => (call[1] as RequestInit | undefined)?.method === 'POST')).toEqual([]);
+  });
+
+  it('lets the model decide what persons do, records it, and the next month applies it', async () => {
+    const introduced = loop.introduceBill(governmentState(4, 4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
+    const proposal = introduced.world!.proposals!.at(-1)!;
+    const fetcher = gmFetch(true, body => respond(200, body.task === 'persons' ? {
+      ok: true, choices: [{ person: 'csu-soeder', ref: `statement:${proposal.id}:against`, reason: 'Nicht mit Bayern.' }],
+      convictions: { 'talent-hartwig': { climate_energy: 0.1 } }, provenance: { model: 'stub', hash: '2' },
+    } : { ok: false }));
+    let state = introduced;
+    const record = vi.fn((choices, convictions, provenance) => { state = loop.recordPersons(state, choices, convictions, provenance); });
+    expect(await decidePersons(introduced.world!, record, fetcher)).toBe(1);
+    expect(record).toHaveBeenCalledWith([{ person: 'csu-soeder', action: { kind: 'statement', proposal: proposal.id, stance: 'against' }, reason: 'Nicht mit Bayern.' }], { 'talent-hartwig': { climate_energy: 0.1 } }, { model: 'stub', hash: '2' });
+    const next = loop.advanceRound(state);
+    expect(next.world!.proposals!.find(entry => entry.id === proposal.id)!.voices!.map(voice => voice.person)).toEqual(['csu-soeder']);
+    expect(next.world!.people!.persons['talent-hartwig'].convictions).toEqual({ climate_energy: 0.1 });
+    expect(next.world!.log.some(entry => entry.kind === 'decision' && entry.description.includes('„Nicht mit Bayern.“'))).toBe(true);
+
+    // Without a model nothing is asked and the rules choose.
+    resetGameMasterAvailability();
+    const none = gmFetch(false, () => respond(503, {}));
+    expect(await decidePersons(introduced.world!, record, none)).toBeNull();
+    expect((none as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(call => (call[1] as RequestInit | undefined)?.method === 'POST')).toEqual([]);
+    expect(record).toHaveBeenCalledTimes(1);
   });
 });

@@ -15,7 +15,7 @@
  * range around the scenario's value; nothing outside the registry can be set.
  */
 
-import type { Actor, World } from '@/lib/types/world';
+import type { Actor, Person, World } from '@/lib/types/world';
 import { MODEL } from './constants';
 
 type Widen<T> = T extends number ? number : { readonly [K in keyof T]: Widen<T[K]> };
@@ -99,6 +99,7 @@ export const SETTING_GROUPS = [
   { id: 'member_states', label: 'EU-Mitgliedstaaten' },
   { id: 'people', label: 'Personal' },
   { id: 'persons', label: 'Personen (Fähigkeiten und Haltung)' },
+  { id: 'figures', label: 'Köpfe der anderen Parteien' },
   { id: 'persons_agency', label: 'Personen als Akteure' },
   { id: 'game_master', label: 'Game Master' },
 ] as const;
@@ -380,18 +381,41 @@ export function standardValue(world: World, id: string): number | undefined {
   return defaultAt(id);
 }
 
-/** A person's ability or disposition: `person.<id>.<attribute>`. */
+/**
+ * A person's ability or disposition: `person.<id>.<attribute>`; their
+ * followers in the Bundestag (`person.<id>.followers`) and a conviction, as an
+ * offset from their wing's ideal (`person.<id>.conviction.<issue>`, G29).
+ */
 const PERSON_ATTRIBUTES: Record<string, string> = {
   negotiation: 'Verhandlung', media: 'Auftritt', expertise: 'Fachkenntnis', organisation: 'Organisation',
   potential: 'Potenzial', ambition: 'Ehrgeiz', loyalty: 'Loyalität',
 };
+/** What matters about the other parties' figures: they hold none of the player's offices. */
+const FIGURE_ATTRIBUTES = ['ambition', 'loyalty'];
 const SKILL_KEYS = new Set(['negotiation', 'media', 'expertise', 'organisation']);
+const CONVICTION_RANGE = 0.5;
+
+const personEntry = (world: World, id: string): Person | undefined => world.people?.persons[id] ?? world.people?.figures?.[id];
 
 function personValue(world: World, id: string): number | undefined {
-  const [, person, attribute] = id.split('.');
-  const entry = world.people?.persons[person];
-  if (!entry || !PERSON_ATTRIBUTES[attribute]) return undefined;
+  const [, person, attribute, issue] = id.split('.');
+  const entry = personEntry(world, person);
+  if (!entry) return undefined;
+  if (attribute === 'conviction') return world.issues[issue] ? entry.convictions?.[issue] ?? 0 : undefined;
+  if (attribute === 'followers') return entry.followers ?? 0;
+  if (!PERSON_ATTRIBUTES[attribute]) return undefined;
   return SKILL_KEYS.has(attribute) ? entry.skills[attribute as keyof typeof entry.skills] : (entry as unknown as Record<string, number>)[attribute];
+}
+
+/** The issues on which a person's conviction can be set: those they hold one on, and the four their wing (or party) cares most about. */
+function convictionIssues(world: World, person: Person): string[] {
+  const wing = person.wing ? world.actors[person.wing] : undefined;
+  const base = wing && wing.party === person.party ? wing : world.actors[person.party];
+  const salient = Object.keys(world.issues)
+    .filter(issue => base?.preferences.ideal[issue] !== undefined)
+    .sort((a, b) => (base!.preferences.salience[b] ?? 0) - (base!.preferences.salience[a] ?? 0) || a.localeCompare(b))
+    .slice(0, 4);
+  return [...new Set([...Object.keys(person.convictions ?? {}).filter(issue => world.issues[issue]), ...salient])];
 }
 
 /** The value a world uses now. */
@@ -431,13 +455,27 @@ export function settingDefinitions(world: World): SettingDefinition[] {
     }
   }
   // People: abilities grow during the game, so the standard is the value before the player's first change.
-  for (const person of Object.values(world.people?.persons ?? {})) {
-    for (const [attribute, label] of Object.entries(PERSON_ATTRIBUTES)) {
-      const id = `person.${person.id}.${attribute}`;
-      const value = personValue(world, id)!;
-      const standard = standardValue(world, id) ?? value;
-      definitions.push({ id, kind: 'disposition', group: 'persons', label, actor: person.name, min: 1, max: 20, step: 0.5, standard, value, changed: Math.abs(value - standard) > 1e-12 });
+  const personSetting = (person: Person, group: SettingGroup, attribute: string, label: string, min: number, max: number, step: number) => {
+    const id = `person.${person.id}.${attribute}`;
+    const value = personValue(world, id)!;
+    const standard = standardValue(world, id) ?? value;
+    definitions.push({ id, kind: 'disposition', group, label, actor: person.name, min, max, step, standard, value, changed: Math.abs(value - standard) > 1e-12 });
+  };
+  // Persons as actors (G29): followers and convictions are game estimates, adjustable like abilities.
+  const agency = (person: Person, group: SettingGroup) => {
+    if (person.seat || person.followers) personSetting(person, group, 'followers', 'Gefolgsleute im Bundestag (Schätzung)', 0, 40, 1);
+    for (const issue of convictionIssues(world, person)) {
+      const definition = world.issues[issue];
+      personSetting(person, group, `conviction.${issue}`, `Überzeugung: ${definition.label} (Abweichung vom Flügel; + = „${definition.highPole}“)`, -CONVICTION_RANGE, CONVICTION_RANGE, 0.05);
     }
+  };
+  for (const person of Object.values(world.people?.persons ?? {})) {
+    for (const [attribute, label] of Object.entries(PERSON_ATTRIBUTES)) personSetting(person, 'persons', attribute, label, 1, 20, 0.5);
+    agency(person, 'persons');
+  }
+  for (const person of Object.values(world.people?.figures ?? {})) {
+    for (const attribute of FIGURE_ATTRIBUTES) personSetting(person, 'figures', attribute, PERSON_ATTRIBUTES[attribute], 1, 20, 0.5);
+    agency(person, 'figures');
   }
   return definitions;
 }
@@ -471,9 +509,10 @@ export function setModelValue(world: World, id: string, value: number): World {
     const [, actor, trait] = id.split('.');
     updated.actors[actor].traits[trait] = next;
   } else if (id.startsWith('person.')) {
-    const [, person, attribute] = id.split('.');
-    const target = updated.people!.persons[person];
-    if (SKILL_KEYS.has(attribute)) target.skills[attribute as keyof typeof target.skills] = next;
+    const [, person, attribute, issue] = id.split('.');
+    const target = updated.people!.persons[person] ?? updated.people!.figures![person];
+    if (attribute === 'conviction') target.convictions = { ...(target.convictions ?? {}), [issue]: next };
+    else if (SKILL_KEYS.has(attribute)) target.skills[attribute as keyof typeof target.skills] = next;
     else (target as unknown as Record<string, number>)[attribute] = next;
   } else {
     const settings = { ...(updated.settings ?? {}) };

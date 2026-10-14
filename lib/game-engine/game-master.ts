@@ -12,16 +12,18 @@
  *   game must not stall; it says plainly that it read keywords only);
  * - judgements of red lines: which crossings are worth a judgement ("wann es
  *   Sinn ergibt": when the judgement could change a decision, or how much a
- *   crossing the partner carries rankles), and the request for the judge.
+ *   crossing the partner carries rankles), and the request for the judge;
+ * - the persons' month (G29): the actions the engine offers each person, as a
+ *   request for the model, and its answer turned back into choices.
  *
  * Nothing here decides an outcome. Bills go through their procedures, cards
  * and assignments through the world's mechanics.
  */
 
-import type { ActorVote, AssignmentTask, GmMove, GmReading, Proposal, ProcedureStage, RedLineJudgement, World } from '../types/world';
+import type { ActorVote, AssignmentTask, GmMove, GmReading, Person, PersonChoice, PersonId, Proposal, ProcedureStage, RedLineJudgement, World } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
-import type { GmJudgeRequest, GmVocabulary } from '../modules/game-master';
+import type { GmJudgeRequest, GmPersonsRequest, GmVocabulary, ParsedPersonChoice } from '../modules/game-master';
 import { actionMenu, findCard, getCardBlockReason } from './action-availability';
 import { billBlockReason, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, type BillDraft } from './bills';
 import { briefing } from './briefing';
@@ -36,6 +38,7 @@ import { model } from './world/settings';
 import { wingsOf } from './world/model';
 import { directGetter } from './world/fiscal';
 import { judgementKey } from './world/gm-records';
+import { baseActor, personIdeal, personOptions, salientIssues, talentsWithoutConvictions, type PersonOption } from './world/persons';
 
 // ------------------------------------------------------------------
 // The vocabulary
@@ -474,4 +477,95 @@ export function judgeRequest(world: World, proposal: Proposal, crossings: Crossi
 /** The rule-based firmness of each crossing, keyed for `recordJudgements`. */
 export function ruleFirmnessOf(crossings: CrossingInfo[]): Record<string, number> {
   return Object.fromEntries(crossings.map(crossing => [judgementKey(crossing.actor, crossing.line), crossing.ruleFirmness]));
+}
+
+// ------------------------------------------------------------------
+// The persons' month (G29; owner: "immer KI")
+// ------------------------------------------------------------------
+
+const MAX_PERSONS = 40;
+const MAX_OPTIONS = 12;
+
+/** A person in a few German words for the model: role, wing, traits, where they stand apart, what they did lately. */
+export function personProfile(world: World, person: Person): string {
+  const office = person.party === world.meta.player && world.people ? officeOf(world.people, person.id) : null;
+  const base = baseActor(world, person);
+  const apart = Object.entries(person.convictions ?? {})
+    .filter(([issue, offset]) => Math.abs(offset ?? 0) >= 0.05 && world.issues[issue])
+    .map(([issue, offset]) => {
+      const definition = world.issues[issue];
+      return `${definition.label}: näher an „${offset! > 0 ? definition.highPole : definition.lowPole}“ als ${base?.kind === 'wing' ? 'der Flügel' : 'die Partei'}`;
+    });
+  const mood = person.wing ? world.variables[`wing.${person.wing}`] : undefined;
+  return [
+    office ? officeTitle(office) : person.role ?? person.background,
+    person.leads ? 'führt die Partei' : '',
+    person.wing && world.actors[person.wing] ? `Flügel: ${world.actors[person.wing].displayName}${mood !== undefined ? ` (Stimmung ${Math.round(mood)}/100)` : ''}` : '',
+    `Ehrgeiz ${Math.round(person.ambition)}/20, Loyalität ${Math.round(person.loyalty)}/20, Beliebtheit ${Math.round(person.popularity)}/100, Zufriedenheit ${Math.round(person.satisfaction)}/100`,
+    person.real ? '' : 'fiktive Person',
+    apart.length ? `Überzeugungen: ${apart.join('; ')}` : '',
+    person.history.length ? `Zuletzt: ${person.history.slice(-2).map(event => event.text).join('; ')}` : '',
+  ].filter(Boolean).join('. ').slice(0, 1_200);
+}
+
+export interface PersonsAsk {
+  request: GmPersonsRequest;
+  /** The actions offered per person, to turn the model's refs back into actions. */
+  options: Record<PersonId, PersonOption[]>;
+}
+
+/**
+ * What to ask the model at the end of the month: every person with an action
+ * on offer for the coming step (the most motivated first) and the talents
+ * whose convictions are open. Null when there is nothing to decide.
+ */
+export function personsRequest(world: World): PersonsAsk | null {
+  if (!world.people) return null;
+  const round = world.meta.round + 1;
+  const all = personOptions(world, round);
+  const ranked = Object.entries(all)
+    .map(([id, list]) => ({ id, list: [...list].sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, MAX_OPTIONS) }))
+    .sort((a, b) => b.list[0].motive - a.list[0].motive || a.id.localeCompare(b.id))
+    .slice(0, MAX_PERSONS);
+  const p = model(world).persons;
+  const talents = p.talentsByGm >= 0.5 ? talentsWithoutConvictions(world).slice(0, 12) : [];
+  if (!ranked.length && !talents.length) return null;
+  const party = (id: string) => world.actors[id]?.displayName ?? id;
+  const find = (id: string) => world.people!.persons[id] ?? world.people!.figures?.[id];
+  const player = world.meta.player;
+  const members = world.variables[`members.${player}`];
+  const situation = [
+    worldSituation(world),
+    `Der Spieler führt die ${party(player)}${members !== undefined ? `; Zustimmung der Mitglieder zur Führung: ${Math.round(members)}/100` : ''}.`,
+  ].join('\n');
+  return {
+    options: Object.fromEntries(ranked.map(entry => [entry.id, entry.list])),
+    request: {
+      task: 'persons',
+      situation,
+      persons: ranked.map(entry => {
+        const person = find(entry.id)!;
+        return {
+          id: person.id, name: person.name, party: party(person.party), profile: personProfile(world, person),
+          options: entry.list.map(option => ({ ref: option.ref, label: option.label, motive: Math.round(option.motive * 100) / 100 })),
+        };
+      }),
+      talents: talents.map(talent => ({
+        id: talent.id, name: talent.name, party: party(talent.party), profile: personProfile(world, talent),
+        issues: salientIssues(world, talent, 6).map(issue => ({
+          id: issue, label: world.issues[issue].label, lowPole: world.issues[issue].lowPole, highPole: world.issues[issue].highPole,
+          wing: Math.round((personIdeal(world, { ...talent, convictions: {} }, issue) ?? 0.5) * 100) / 100,
+        })),
+      })),
+      limits: { statements: p.statementsPerMonth, dramatic: p.dramaticPerMonth, criticisms: p.criticismsPerMonth, spread: p.talentSpread },
+    },
+  };
+}
+
+/** The model's answer as choices: each ref turned back into the action the engine offered. */
+export function toPersonChoices(options: Record<PersonId, PersonOption[]>, parsed: ParsedPersonChoice[]): PersonChoice[] {
+  return parsed.flatMap(choice => {
+    const option = options[choice.person]?.find(entry => entry.ref === choice.ref);
+    return option ? [{ person: choice.person, action: option.action, reason: choice.reason }] : [];
+  });
 }
