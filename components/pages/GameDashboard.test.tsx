@@ -54,15 +54,19 @@ describe('the game screen (Lagezentrum)', () => {
         store(mockState);
     });
 
-    it('shows the month, the metrics and the coalition phase', () => {
+    it('shows the month and the numbers that matter in the header, and the polls at a glance', () => {
         renderWithI18n(<GameDashboard />);
         expect(screen.getAllByText(/2025/).length).toBeGreaterThan(0);
-        const metrics = within(screen.getByRole('complementary'));
-        expect(metrics.getByText('61')).toBeDefined();
-        expect(metrics.getByText('77')).toBeDefined();
-        expect(metrics.getByText('65')).toBeDefined();
-        expect(screen.getByText(/governance/i)).toBeDefined();
-        fireEvent.click(screen.getAllByText(/Details/i)[0]);
+        const kpis = screen.getByRole('list', { name: 'Kennzahlen' });
+        expect(within(kpis).getByRole('listitem', { name: 'SPD in Umfragen: 15,2 %' })).toBeDefined();
+        expect(within(kpis).getByRole('listitem', { name: 'Zustimmung zur Regierung: 61' })).toBeDefined();
+        expect(within(kpis).getByRole('listitem', { name: 'Mitglieder: 77' })).toBeDefined();
+        expect(within(kpis).getByRole('listitem', { name: 'Koalition: 65' })).toBeDefined();
+        // No history yet: no trend lines.
+        expect(kpis.querySelector('polyline')).toBeNull();
+        const glance = screen.getByRole('complementary', { name: 'Lage auf einen Blick' });
+        expect(within(glance).getByRole('region', { name: 'Umfragen' })).toHaveTextContent('CDU28,5 %');
+        fireEvent.click(within(kpis).getByRole('button'));
         expect(screen.getByText(/Polling Trends/i)).toBeDefined();
     });
 

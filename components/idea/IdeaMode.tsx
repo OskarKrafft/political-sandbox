@@ -16,6 +16,7 @@ import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { Portrait } from '@/components/people/Portrait';
+import { Narrator, PressReview } from '@/components/press/PressReview';
 import { bundesratPreview, landsView } from '@/lib/game-engine/laender-view';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
@@ -362,43 +363,8 @@ function groupPress(feed: IdeaFeedItem[]): (IdeaFeedItem | PressFeedItem[])[] {
   return entries;
 }
 
-/** Each paper in its own register (lib/personas.ts): the tabloid shouts, the left daily winks, the broadsheet weighs. */
-const OUTLET_STYLE: Record<PressFeedItem['outlet'], string> = {
-  BILD: 'font-display text-[15px] font-black uppercase leading-tight tracking-tight',
-  taz: 'text-[15px] font-semibold italic leading-snug',
-  FAZ: 'text-[15px] font-medium leading-snug [font-stretch:88%]',
-};
-
 function PressItem({ items }: { items: PressFeedItem[] }) {
-  return (
-    <li className="animate-fade-in pl-[52px]">
-      <section aria-label="Pressespiegel" className="rounded-xl border border-border bg-background">
-        <ul className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {items.map(item => (
-            <li key={item.outlet} className="space-y-1 p-3">
-              <p className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground">{item.outlet}</p>
-              <p className={OUTLET_STYLE[item.outlet]}>{item.text}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">Schlagzeilen vom Game Master ({items[0].by}) – Fiktion. Die Welt liest sie nicht; was wirkt, rechnet sie selbst.</p>
-      </section>
-    </li>
-  );
-}
-
-/** The chief of staff: her latest line, who wrote it, and whether she is writing. */
-function Narrator({ text, by, writing, className }: { text?: string; by?: string; writing?: boolean; className?: string }) {
-  return (
-    <figure className={cn('rounded-2xl border border-border bg-muted p-4', className)}>
-      <figcaption className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <span>Ihre Büroleiterin</span>
-        {by && <span className="inline-flex items-center gap-1 font-normal normal-case tracking-normal" title={`Geschrieben vom Game Master (${by})`}><Sparkles className="h-3 w-3" aria-hidden="true" />KI</span>}
-      </figcaption>
-      {text && <blockquote className="mt-1 text-sm">{text}</blockquote>}
-      {writing && <p role="status" className="mt-1 text-xs text-muted-foreground"><span className="inline-flex gap-0.5 align-middle" aria-hidden="true"><span className="h-1 w-1 animate-pulse rounded-full bg-current" /><span className="h-1 w-1 animate-pulse rounded-full bg-current [animation-delay:150ms]" /><span className="h-1 w-1 animate-pulse rounded-full bg-current [animation-delay:300ms]" /></span> schreibt …</p>}
-    </figure>
-  );
+  return <li className="animate-fade-in pl-[52px]"><PressReview headlines={items} by={items[0].by} /></li>;
 }
 
 function FeedItem({ item }: { item: IdeaFeedItem }) {

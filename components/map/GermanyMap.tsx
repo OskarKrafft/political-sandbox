@@ -17,7 +17,8 @@ const governmentWords = (land: LandView) => land.names.join(', ');
 function fillOf(land: LandView | undefined, mode: MapMode, pattern: string): string {
   if (!land) return 'var(--color-muted)';
   if (mode === 'vote') return land.vote === 'yes' ? 'var(--color-ja)' : land.vote === 'no' ? 'var(--color-nein)' : land.vote === 'abstain' ? `url(#${pattern}-abstain)` : 'var(--color-muted)';
-  if (mode === 'bloc') return land.bloc === 'coalition' ? 'var(--color-primary)' : land.bloc === 'mixed' ? `url(#${pattern}-mixed)` : 'var(--color-muted)';
+  // Gold, the majority's colour: the votes the coalition can count on (not the Ja blue of a vote).
+  if (mode === 'bloc') return land.bloc === 'coalition' ? 'var(--color-majority)' : land.bloc === 'mixed' ? `url(#${pattern}-mixed)` : 'var(--color-muted)';
   return `color-mix(in oklab, ${partyColor(land.lead)} 70%, var(--color-card))`;
 }
 
@@ -58,7 +59,7 @@ export function GermanyMap({ lands, mode, label, numbers = true, className, lege
         <defs>
           <pattern id={`${id}-mixed`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="6" height="6" fill="var(--color-muted)" />
-            <rect width="3" height="6" fill="color-mix(in oklab, var(--color-primary) 55%, var(--color-card))" />
+            <rect width="3" height="6" fill="color-mix(in oklab, var(--color-majority) 60%, var(--color-card))" />
           </pattern>
           <pattern id={`${id}-abstain`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="6" height="6" fill="var(--color-card)" />
@@ -90,7 +91,7 @@ export function GermanyMap({ lands, mode, label, numbers = true, className, lege
         {numbers && ordered.map(shape => {
           const land = byId.get(shape.id)!;
           const at = shape.callout ?? shape.label;
-          const dark = mode === 'vote' ? land.vote === 'yes' || land.vote === 'no' : mode === 'bloc' && land.bloc === 'coalition';
+          const dark = mode === 'vote' && (land.vote === 'yes' || land.vote === 'no');
           return (
             <g key={`label-${shape.id}`} aria-hidden="true" className="pointer-events-none">
               {shape.callout && <line x1={shape.label.x} y1={shape.label.y} x2={at.x} y2={at.y} stroke="var(--color-foreground)" strokeWidth={0.8} />}
@@ -120,8 +121,8 @@ function Legend({ lands, mode }: { lands: LandView[]; mode: MapMode }) {
   if (mode === 'bloc') {
     return (
       <span className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
-        {item('var(--color-primary)', `Nur Koalition ${sum(land => land.bloc === 'coalition')}`)}
-        {item('color-mix(in oklab, var(--color-primary) 55%, var(--color-card))', `Gemischt ${sum(land => land.bloc === 'mixed')}`)}
+        {item('var(--color-majority)', `Nur Koalition ${sum(land => land.bloc === 'coalition')}`)}
+        {item('color-mix(in oklab, var(--color-majority) 60%, var(--color-card))', `Gemischt ${sum(land => land.bloc === 'mixed')}`)}
         {item('var(--color-muted)', `Ohne Koalition ${sum(land => land.bloc === 'opposition')}`)}
       </span>
     );

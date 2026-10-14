@@ -31,6 +31,10 @@ components/
   idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the
                                law's path, the feed with Stimmkarten and forks, with and without the idea; the debrief),
                                VoteCards (a vote as blue, red and white cards weighted by seats or Land votes)
+  cockpit/                     the game screen's parts: KpiStrip (key numbers, change, trend from the third month),
+                               PollsCard, BundesratCard, TeamOnDuty (the situation at a glance), LaenderPanel (the
+                               Länder area), MonthVoice (the papers and the chief of staff on the month)
+  press/PressReview.tsx        the papers' headlines (Pressespiegel) and the chief of staff (Narrator), shared
   people/                      Portrait (licensed photo, silhouette for real people, illustration for talents),
                                OfficeBoard (drag and drop of people onto offices: cabinet and team)
   election/ElectionNight.tsx   election night as a broadcast: the count, the result, the chamber, the evening's lines,
@@ -40,8 +44,9 @@ components/
                                debrief and in the legislation panel
   ThemeSwitch.tsx              Hell, Dunkel, Wie das System
   common/Mark.tsx              the logo
-  pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the Lagezentrum: briefing, the
-                               player's move with the team's assignments, dossiers as tabs), CampaignSummary (goal balance)
+  pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the cockpit: header with the key
+                               numbers, areas in a rail, the month as one stage with the situation at a glance),
+                               CampaignSummary (CampaignEnd: election night, then the goal balance)
   modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
                                (in person or delegated; protocol, member vote) → the team (CabinetSelectionView:
                                ministries and party offices, team check, suggestion)
@@ -116,6 +121,7 @@ lib/
                                a parallel world without the idea for comparison
     election.ts                election night: seats by Sainte-Laguë with the threshold, majorities without parties
                                others rule out, the evening's lines; the 2025 opening and the end of the term
+    cockpit.ts                 the cockpit's key numbers (change, trend only with history) and what waits on the desk
     laender-view.ts            the Länder for the map: government, Bundesrat votes, bloc, a vote's record or today's
                                verdict on a draft (`previewEveryStage`)
     quick-start.ts             a government in one step (delegated negotiation, best-fitting team, calibrated world)
@@ -139,6 +145,7 @@ lib/
   game-data/geo/laender.ts     the Länder outlines (deutschlandGeoJSON, public domain), projected once to SVG paths
   game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
                                and the persons' choices before a month ends); network and time live here, never in the engine
+  store/narrationStore.ts      the Game Master's words on the full game's months (beside the save, keyed by world and month)
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a
                                world the idea mode played); ideaStore (the idea mode's run, the months on autopilot with
                                the Game Master's decisions, the player's words at forks; persisted apart from the game);

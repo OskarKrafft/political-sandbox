@@ -535,3 +535,27 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
     return recommendation;
   });
 }
+
+// ------------------------------------------------------------------
+// The chief of staff (owner: "Yes" to an AI narrator; the game's own line without one)
+// ------------------------------------------------------------------
+
+/** The game's own line on the month just past, by what happened (the Game Master may replace it). */
+export function chiefOfStaffLine(report: MonthReport | null): string {
+  if (!report) return 'Erster Monat im Amt. Die Ministerien sind noch höflich – das gibt sich.';
+  const failed = report.laws.find(line => line.tone === 'negative');
+  const passed = report.laws.find(line => line.tone === 'positive');
+  const poll = report.numbers.find(line => /Umfrage/.test(line.text));
+  if (failed) return 'Ein Entwurf ist durchgefallen. In Berlin nennt man das Erfahrung sammeln.';
+  if (passed) return 'Es geht voran. Genießen Sie den Abend – morgen will die Fraktion das Nächste.';
+  if (poll?.tone === 'negative') return 'Die Umfragen geben nach. Niemand ruft an, um zu gratulieren – also alles wie immer.';
+  if (poll?.tone === 'positive') return 'Die Umfragen ziehen an. Die ersten Parteifreunde erinnern sich, dass sie immer schon dafür waren.';
+  if (report.persons.length) return 'Ihre Leute haben ein Eigenleben. Das ist gut – meistens.';
+  return 'Ruhiger Monat. In Berlin heißt das: Es wird verhandelt.';
+}
+
+/** The month's facts for the narrator, as the report states them. */
+export function monthFacts(report: MonthReport): string[] {
+  const line = (entry: ReportLine) => (entry.detail ? `${entry.text} (${entry.detail})` : entry.text);
+  return [...report.laws, ...report.numbers, ...report.events, ...report.persons, ...report.parties, ...report.team].map(line).slice(0, 30);
+}

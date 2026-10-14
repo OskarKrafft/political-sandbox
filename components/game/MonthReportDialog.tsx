@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { ReportList } from './ReportList';
+import { MonthVoice } from '@/components/cockpit/MonthVoice';
 
 /**
  * The month report (vision 9.1: feedback and reward): what the month did to
@@ -40,6 +41,7 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
           <DialogDescription>Was Ihre Züge und die Lage bewirkt haben – berechnet vom Weltmodell.</DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-6 py-2 pr-1">
+          <MonthVoice state={state} />
           {shown.map(section => (
             <section key={section.title} aria-label={section.title}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
