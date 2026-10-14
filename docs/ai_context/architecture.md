@@ -24,7 +24,8 @@ app/
   api/goals/route.ts           translates a player's goal into conditions over the world's measures
   api/game-master/route.ts     the Game Master: GET whether a model is configured (no model call); POST `interpret`
                                ("Ich möchte …" → a reading with moves), `judge` (red lines → bounded factors) or
-                               `persons` (which offered action each person takes; talents' convictions)
+                               `persons` (which offered action each person takes; talents' convictions) or
+                               `narrate` (the chief of staff's line and three papers' headlines: text only)
 components/
   landing/                     MajorityHemicycle (the landing's live chamber: pick a coalition, see 316 reached or missed)
   idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the

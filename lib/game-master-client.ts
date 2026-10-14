@@ -14,7 +14,7 @@ import type { GameState } from './types/game-state';
 import type { GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, PersonId, ProcedureStage, Proposal, World } from './types/world';
 import type { JudgedLine } from './game-engine/world/gm-records';
 import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPartyChoices, toPersonChoices, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
-import { requestHash, type ParsedPartyChoice, type ParsedPersonChoice } from './modules/game-master';
+import { requestHash, type GmNarrateRequest, type ParsedNarration, type ParsedPartyChoice, type ParsedPersonChoice } from './modules/game-master';
 import { failureText, type ModelCheck } from './modules/model-status';
 
 export type GmSource = 'model' | 'local';
@@ -180,4 +180,18 @@ export async function decidePersons(world: World, record: RecordPersons, fetcher
   const parties = toPartyChoices(asked.partyOptions, Array.isArray(data.parties) ? data.parties as ParsedPartyChoice[] : []);
   record(choices, convictions, data.provenance as GmProvenance, parties);
   return choices.length + parties.length;
+}
+
+export interface Narration extends ParsedNarration { provenance: GmProvenance }
+
+/**
+ * The chief of staff's line and the papers' headlines (owner: "Yes" to an AI
+ * narrator). Text only: nothing in the world reads it. Null without a model —
+ * then the game's own lines stand.
+ */
+export async function narrate(request: Omit<GmNarrateRequest, 'task' | 'previous' | 'headlines'> & Partial<Pick<GmNarrateRequest, 'previous' | 'headlines'>>, fetcher: typeof fetch = fetch): Promise<Narration | null> {
+  if (!request.facts.length || !(await checkGameMaster(fetcher))) return null;
+  const { status, data } = await post({ task: 'narrate', previous: [], headlines: true, ...request }, fetcher);
+  if (status !== 200 || !data?.ok || !data.narration || !data.provenance) return null;
+  return { ...(data.narration as ParsedNarration), provenance: data.provenance as GmProvenance };
 }

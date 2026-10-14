@@ -22,6 +22,10 @@
  *    offers each party other than the player's it takes (a motion, an
  *    initiative, a campaign; M3, third slice). The consequences are computed
  *    by the world.
+ * 4. Narrator (owner: "Yes" to an AI narrator): the chief of staff's line on
+ *    a month or an idea's end, and headlines of three papers — text only,
+ *    from the facts the world computed, without invented numbers; nothing in
+ *    the world reads it.
  *
  * Numbers in the answers are allowed only as parameters of rules (a tax rate)
  * and as the bounded firmness factor (data model 5).
@@ -422,6 +426,116 @@ export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
     }
   }
   return lines.join('\n');
+}
+
+// ------------------------------------------------------------------
+// Narrator: the chief of staff's line and the papers' headlines
+// ------------------------------------------------------------------
+
+/** The papers the narrator writes headlines for (media personas, lib/personas.ts). */
+export const NARRATION_OUTLETS = ['BILD', 'taz', 'FAZ'] as const;
+export type NarrationOutlet = (typeof NARRATION_OUTLETS)[number];
+
+export const gmNarrateRequestSchema = z.object({
+  task: z.literal('narrate'),
+  /** A month's story, or the end of an idea's run. */
+  occasion: z.enum(['month', 'debrief']),
+  month: text(60),
+  /** The player's idea in their words (idea mode). */
+  idea: text(600).optional(),
+  /** What happened, as the world computed it: one line each. */
+  facts: z.array(text(500)).min(1).max(30),
+  /** Where the SPD stands (and, in the idea mode, where it would stand without the idea). */
+  standing: text(1_000),
+  /** The narrator's own last lines, so that she does not repeat herself. */
+  previous: z.array(text(300)).max(4).default([]),
+  headlines: z.boolean().default(true),
+  model: z.string().optional(),
+});
+export type GmNarrateRequest = z.infer<typeof gmNarrateRequestSchema>;
+
+const narrateAnswerSchema = z.object({
+  aside: z.string().max(600).nullable().default(null),
+  headlines: z.array(z.object({ outlet: z.string(), text: z.string().max(400) })).max(6).default([]),
+});
+
+export interface ParsedNarration {
+  /** The chief of staff's line, or null when the model's line did not pass the checks. */
+  aside: string | null;
+  headlines: { outlet: NarrationOutlet; text: string }[];
+  /** What was dropped and why (kept with the answer). */
+  dropped: string[];
+}
+
+/** The longest line the narrator may speak, and the longest headline. */
+export const ASIDE_LIMIT = 260;
+export const HEADLINE_LIMIT = 120;
+
+/** Numbers the narrator may always use: the sixteen Länder, the Bundesrat's 69 votes, the term's years. */
+const KNOWN_NUMBERS = new Set(['16', '69', '630', '2025', '2026', '2027', '2028', '2029']);
+
+const numbersIn = (value: string): string[] =>
+  (value.match(/\d+(?:[.,]\d+)*/g) ?? []).map(number => number.replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
+
+/**
+ * Validates the narrator's answer. Text only, no effects: the line and the
+ * headlines are trimmed, held to their length, and dropped when they use a
+ * number the world did not give (vision 11.2: no invented figures) or a paper
+ * the game does not know. One headline per paper.
+ */
+export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, 'facts' | 'standing' | 'month' | 'idea' | 'headlines'>): ParsedNarration | null {
+  const parsed = narrateAnswerSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const given = new Set([...KNOWN_NUMBERS, ...[...request.facts, request.standing, request.month, request.idea ?? ''].flatMap(numbersIn)]);
+  const invented = (value: string) => numbersIn(value).find(number => !given.has(number));
+  const clean = (value: string) => value.trim().replace(/^[„"“»]+|[“"”«]+$/g, '').replace(/\s+/g, ' ').trim();
+  const dropped: string[] = [];
+
+  let aside: string | null = parsed.data.aside ? clean(parsed.data.aside) : null;
+  if (aside && aside.length > ASIDE_LIMIT) { dropped.push('Der Satz der Büroleiterin war zu lang.'); aside = null; }
+  if (aside && invented(aside)) { dropped.push(`Der Satz der Büroleiterin nannte eine Zahl, die die Welt nicht hergibt (${invented(aside)}).`); aside = null; }
+  if (aside !== null && aside.length < 8) aside = null;
+
+  const headlines: ParsedNarration['headlines'] = [];
+  if (request.headlines) {
+    for (const headline of parsed.data.headlines) {
+      const outlet = NARRATION_OUTLETS.find(name => name.toLowerCase() === headline.outlet.trim().toLowerCase());
+      const value = clean(headline.text);
+      if (!outlet || headlines.some(entry => entry.outlet === outlet) || value.length < 4) continue;
+      if (value.length > HEADLINE_LIMIT) { dropped.push(`Eine Schlagzeile (${outlet}) war zu lang.`); continue; }
+      const number = invented(value);
+      if (number) { dropped.push(`Eine Schlagzeile (${outlet}) nannte eine Zahl, die die Welt nicht hergibt (${number}).`); continue; }
+      headlines.push({ outlet, text: value });
+    }
+  }
+  return { aside, headlines, dropped };
+}
+
+export function gmNarrateSystemPrompt(): string {
+  return [
+    'Du schreibst für „Mehrheiten“, ein Politiksimulationsspiel über Deutschland ab 2025. Die Spielerin führt die SPD als Juniorpartner einer Koalition mit der CDU/CSU. Was im Spiel geschieht, ist Fiktion; berechnet hat es das Weltmodell.',
+    'Du sprichst als die Büroleiterin der Spielerin: loyal, illusionslos, trocken. Sie kennt Berlin seit zwanzig Jahren und hat jede Krise schon einmal gesehen. Ton: pointiert, mit trockenem Witz, aber glaubwürdig – die Einsätze sind echt.',
+    'Aufgabe:',
+    '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month") oder zum Ende der Idee (occasion "debrief"), direkt an die Spielerin. Kommentiere, was geschehen ist und was es für die Idee heißt; wiederhole dich nicht (deine letzten Sätze stehen dabei).',
+    '- "headlines": wenn der Monat Berichtenswertes hat, je eine Schlagzeile von BILD (Boulevard, emotional, Großbuchstaben, Ausrufezeichen), taz (links-alternativ, ironisch, gern ein Wortspiel) und FAZ (nüchtern, bürgerlich, ordnungspolitisch), höchstens 100 Zeichen. Sonst eine leere Liste.',
+    'Regeln:',
+    '- Nur, was in den Fakten steht. Erfinde keine Ereignisse, Personen, Zitate oder Zahlen; Zahlen nur, wie sie in den Fakten oder im Stand stehen.',
+    '- Du entscheidest nichts und sagst keine Wirkungen voraus (keine Umfragewerte, keine Prozente, die nicht dastehen).',
+    '- Reale Personen bleiben erkennbar und werden nicht lächerlich gemacht; keine Aussagen über Privatleben, keine erfundenen wörtlichen Zitate.',
+    '- Keine Parteinahme gegen Gruppen; Spott gilt dem Betrieb, nicht Menschen.',
+    'Antworte nur mit JSON: {"aside": string, "headlines": [{"outlet": "BILD" | "taz" | "FAZ", "text": string}]}',
+  ].join('\n');
+}
+
+export function gmNarrateUserPrompt(request: GmNarrateRequest): string {
+  return [
+    `Anlass: ${request.occasion === 'debrief' ? 'Ende des Durchspielens der Idee' : `Monat ${request.month}`}`,
+    ...(request.idea ? [`Die Idee der Spielerin: ${request.idea}`] : []),
+    `Was geschehen ist:\n${request.facts.map(fact => `- ${fact}`).join('\n')}`,
+    `Stand:\n${request.standing}`,
+    request.previous.length ? `Deine letzten Sätze:\n${request.previous.map(line => `- ${line}`).join('\n')}` : 'Deine letzten Sätze: (keine)',
+    request.headlines ? 'Schlagzeilen: ja, wenn berichtenswert.' : 'Schlagzeilen: nein (leere Liste).',
+  ].join('\n\n');
 }
 
 // ------------------------------------------------------------------

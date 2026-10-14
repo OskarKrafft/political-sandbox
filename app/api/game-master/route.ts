@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { callModel, checkModel, failureResponse, modelName } from '@/lib/server/model';
 import {
   gmInterpretRequestSchema, gmInterpretSystemPrompt, gmInterpretUserPrompt, gmJudgeRequestSchema, gmJudgeSystemPrompt, gmJudgeUserPrompt,
-  gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt, parseGmJudgements, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
+  gmNarrateRequestSchema, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
+  parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
 } from '@/lib/modules/game-master';
 
 interface Job {
@@ -39,16 +40,26 @@ function jobFor(body: unknown): Job | null {
       parse: json => { const answer = parseGmPersons(json, request); return answer ? { ...answer } : null; },
     };
   }
+  const narrate = gmNarrateRequestSchema.safeParse(body);
+  if (narrate.success) {
+    const request = narrate.data;
+    return {
+      requested: request.model, system: gmNarrateSystemPrompt(), user: gmNarrateUserPrompt(request),
+      parse: json => { const narration = parseGmNarration(json, request); return narration ? { narration } : null; },
+    };
+  }
   return null;
 }
 
 /**
- * The Game Master (vision Section 5). Three tasks:
+ * The Game Master (vision Section 5). Four tasks:
  * - `interpret`: the player's intent → a reading with moves, validated
  *   against the vocabulary the client sent;
  * - `judge`: the firmness of red lines a bill crosses → bounded factors;
  * - `persons`: which of the offered actions the persons take this month, and
- *   the convictions of new talents (G29).
+ *   the convictions of new talents (G29);
+ * - `narrate`: the chief of staff's line and three papers' headlines on a
+ *   month or an idea's end — text only, checked against the facts it was given.
  * Every answer carries the model, the request's hash and the raw answer, which
  * the game logs so that a replay never asks again. Without an API key the
  * route says so and the game falls back to its local search and rule values.

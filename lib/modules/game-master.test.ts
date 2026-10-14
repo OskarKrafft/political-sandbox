@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  gmInterpretUserPrompt, gmJudgeUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt, parseGmJudgements, parseGmPersons, parseGmReading, requestHash,
+  gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
+  parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, requestHash,
   type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary,
 } from './game-master';
 
@@ -208,5 +209,48 @@ describe('the persons contract (G29)', () => {
     expect(gmPersonsSystemPrompt()).toContain('Höchstens eine Handlung je Partei');
     expect(gmPersonsSystemPrompt()).toContain('Die meisten Personen tun in einem Monat nichts.');
     expect(gmPersonsSystemPrompt()).toContain('Was reale Personen im Spiel tun, ist Fiktion.');
+  });
+});
+
+describe('the narrator (owner: "Yes" to an AI narrator)', () => {
+  const request = gmNarrateRequestSchema.parse({
+    task: 'narrate', occasion: 'month', month: 'Oktober 2025', idea: 'Ich möchte die Vermögensteuer wieder einführen.',
+    facts: ['Bundesrat: Gesetz zur Änderung: Vermögensteuer: angenommen (47 von 69 Stimmen)', 'Steuersatz 0 → 0,5 %'],
+    standing: 'SPD in den Umfragen: 15,2 % (ohne die Idee: 14,9 %)',
+  });
+
+  it('keeps text only: a line and one headline per known paper, without numbers the world did not give', () => {
+    const parsed = parseGmNarration({
+      aside: '„Siebenundvierzig Länderstimmen. Mehr als 0,5 % Steuer hätte keiner unterschrieben.“',
+      headlines: [
+        { outlet: 'bild', text: 'JETZT KOMMT DIE NEIDSTEUER!' },
+        { outlet: 'BILD', text: 'Zweite BILD-Zeile' },
+        { outlet: 'taz', text: 'Reichtum, ein bisschen besteuert' },
+        { outlet: 'FAZ', text: 'Länder winken Vermögensteuer durch – 3 Milliarden Mehrbelastung' },
+        { outlet: 'Süddeutsche', text: 'Nicht im Spiel' },
+      ],
+    }, request);
+    expect(parsed).toEqual({
+      aside: 'Siebenundvierzig Länderstimmen. Mehr als 0,5 % Steuer hätte keiner unterschrieben.',
+      headlines: [{ outlet: 'BILD', text: 'JETZT KOMMT DIE NEIDSTEUER!' }, { outlet: 'taz', text: 'Reichtum, ein bisschen besteuert' }],
+      dropped: ['Eine Schlagzeile (FAZ) nannte eine Zahl, die die Welt nicht hergibt (3).'],
+    });
+    // A line with an invented figure is dropped (the game's own line stands); the facts' and the standing's figures are fine.
+    expect(parseGmNarration({ aside: 'Die SPD gewinnt 2 Punkte.' }, request)?.aside).toBeNull();
+    expect(parseGmNarration({ aside: '15,2 Prozent. Ohne die Idee wären es 14,9.' }, request)?.aside).toBe('15,2 Prozent. Ohne die Idee wären es 14,9.');
+    expect(parseGmNarration({ aside: 'x'.repeat(300) }, request)?.aside).toBeNull();
+    // No headlines when none were asked for; an unreadable answer is null.
+    expect(parseGmNarration({ aside: 'Gut.', headlines: [{ outlet: 'taz', text: 'Na also' }] }, { ...request, headlines: false })?.headlines).toEqual([]);
+    expect(parseGmNarration('kein json', request)).toBeNull();
+  });
+
+  it('tells the model the facts, the standing, its last lines and the rules of the voice', () => {
+    const prompt = gmNarrateUserPrompt({ ...request, previous: ['Ruhiger Monat.'] });
+    expect(prompt).toContain('Anlass: Monat Oktober 2025');
+    expect(prompt).toContain('- Bundesrat: Gesetz zur Änderung: Vermögensteuer: angenommen (47 von 69 Stimmen)');
+    expect(prompt).toContain('Deine letzten Sätze:\n- Ruhiger Monat.');
+    const system = gmNarrateSystemPrompt();
+    expect(system).toContain('Erfinde keine Ereignisse, Personen, Zitate oder Zahlen');
+    expect(system).toContain('Reale Personen bleiben erkennbar und werden nicht lächerlich gemacht');
   });
 });

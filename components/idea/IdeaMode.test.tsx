@@ -13,7 +13,7 @@ describe('the idea mode on screen', () => {
     // No model is configured: the keyword search reads, the rules decide, and the example's own rule stands in.
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available: false }) : respond(503, { error: 'no_model' }))));
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, problem: null, paused: false });
+    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, problem: null, paused: false, narrations: {}, narrating: null, epilogue: null });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -46,5 +46,37 @@ describe('the idea mode on screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Startseite' }));
     expect(onLeave).toHaveBeenCalled();
+  }, 30_000);
+
+  it('lets the Game Master narrate a month: the chief of staff\'s line and the papers\' headlines, marked as AI and fiction', async () => {
+    const narration = {
+      aside: 'Die Union sagt so nicht. Das ist in Koalitionen fast schon ein Vielleicht.',
+      headlines: [{ outlet: 'BILD', text: 'STEUER-STREIT IN DER KOALITION!' }, { outlet: 'taz', text: 'Reich bleibt reich' }, { outlet: 'FAZ', text: 'Union stoppt Vermögensteuer' }],
+      dropped: [],
+    };
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === 'GET') return respond(200, { available: true });
+      const body = JSON.parse(String(init?.body)) as { task: string };
+      asked.push(body.task);
+      return body.task === 'narrate' ? respond(200, { ok: true, narration, provenance: { model: 'gpt-test', hash: 'abc' } }) : respond(200, { ok: false, error: 'unreadable' });
+    }));
+    const store = useIdeaStore.getState();
+    await act(async () => { await store.submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
+    act(() => useIdeaStore.getState().chooseOption('drafted'));
+    await act(async () => { await useIdeaStore.getState().advance(); });
+    act(() => useIdeaStore.getState().chooseOption('proceed'));
+    useIdeaStore.setState({ paused: true });
+    await act(async () => { await useIdeaStore.getState().advance(); });
+    await waitFor(() => expect(Object.keys(useIdeaStore.getState().narrations)).toHaveLength(1));
+    expect(asked).toContain('narrate');
+
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const press = screen.getByRole('region', { name: 'Pressespiegel' });
+    expect(press).toHaveTextContent('STEUER-STREIT IN DER KOALITION!');
+    expect(press).toHaveTextContent('Schlagzeilen vom Game Master (gpt-test) – Fiktion.');
+    const narrator = screen.getByText('Ihre Büroleiterin').closest('figure')!;
+    expect(narrator).toHaveTextContent(narration.aside);
+    expect(within(narrator).getByTitle('Geschrieben vom Game Master (gpt-test)')).toBeInTheDocument();
   }, 30_000);
 });

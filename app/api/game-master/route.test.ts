@@ -89,6 +89,23 @@ describe('POST /api/game-master', () => {
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('statement:proposal:2:0:against');
   });
 
+  it('narrates a month: the chief of staff\'s line and headlines, checked against the facts it was given', async () => {
+    const NARRATE = {
+      task: 'narrate', occasion: 'month', month: 'Juni 2025', idea: 'Vermögensteuer',
+      facts: ['Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer: abgelehnt (CDU/CSU dagegen)'], standing: 'SPD in den Umfragen: 15,2 %',
+    };
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({
+      aside: 'Die Union sagt nicht Nein. Sie sagt: so nicht.',
+      headlines: [{ outlet: 'BILD', text: 'STEUER-HAMMER GESTOPPT!' }, { outlet: 'Spiegel', text: 'Erfunden' }, { outlet: 'FAZ', text: 'SPD verliert 4 Punkte' }],
+    }) } }] });
+    const data = await (await POST(request(NARRATE))).json();
+    expect(data).toMatchObject({ ok: true, narration: { aside: 'Die Union sagt nicht Nein. Sie sagt: so nicht.', headlines: [{ outlet: 'BILD', text: 'STEUER-HAMMER GESTOPPT!' }] }, provenance: { model: 'gpt-5-mini' } });
+    expect(data.narration.dropped[0]).toContain('(4)');
+    expect(mockCreate.mock.calls[0][0].messages[0].content).toContain('Büroleiterin');
+    expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer: abgelehnt');
+    expect((await POST(request({ ...NARRATE, facts: [] }))).status).toBe(400);
+  });
+
   it('survives unreadable output and failed calls, and honours a configured model', async () => {
     process.env.GM_MODEL = 'gpt-5';
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: 'kein json' } }] });

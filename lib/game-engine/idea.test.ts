@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GmReading, PartyAction, WorldChange } from '../types/world';
 import { GameLoop } from './GameLoop';
 import { quickGovernment } from './quick-start';
-import { choose, debrief, ideaRoutes, ideaStances, nextFork, optionBlock, startIdea, stepMonth, withWords, type IdeaRun } from './idea';
+import { choose, debrief, debriefNarration, epilogueOf, ideaRoutes, ideaStances, monthNarration, narratedFeed, nextFork, optionBlock, startIdea, stepMonth, withNarration, withWords, type IdeaRun } from './idea';
 import { recordPersons } from './world/gm-records';
 import { partyOptions } from './world/parties';
 
@@ -86,6 +86,45 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     const second = playWealthTax(8);
     expect(JSON.stringify(second.feed)).toBe(JSON.stringify(first.feed));
     expect(second.history).toEqual(first.history);
+  });
+
+  it('asks the narrator about a month from its facts and places her answer beside the story, never in the worlds', () => {
+    let run = startIdea(quickGovernment(4), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);
+    expect(monthNarration(run)).toBeNull();
+    run = choose(run, 'drafted');
+    run = autopilot(run);
+    expect(run.fork?.kind).toBe('before');
+    run = choose(run, 'proceed');
+    run = autopilot(run);
+    expect(run.fork?.kind).toBe('failed');
+    const asked = monthNarration(run)!;
+    expect(asked.ask).toMatchObject({ occasion: 'month', idea: 'Ich möchte die Vermögensteuer wieder einführen.', headlines: true });
+    expect(asked.ask.facts.some(fact => fact.startsWith('Koalitionsausschuss: ') && fact.includes('abgelehnt'))).toBe(true);
+    expect(asked.ask.facts.at(-1)).toBe('Die Spielerin muss jetzt entscheiden: Gescheitert im Koalitionsausschuss');
+    expect(asked.ask.standing).toMatch(/^SPD in den Umfragen: \d+,\d % \(ohne die Idee: \d+,\d %\)/);
+    expect(asked.ask.previous.length).toBeGreaterThan(0);
+
+    const before = JSON.stringify({ state: run.state, baseline: run.baseline });
+    const answer = { aside: 'So nicht, sagt die Union. Das heißt: anders vielleicht.', headlines: [{ outlet: 'BILD' as const, text: 'UNION STOPPT STEUER!' }, { outlet: 'FAZ' as const, text: 'Koalition vertagt Vermögensteuer' }], provenance: { model: 'gpt-test' } };
+    const narrated = withNarration(run, asked.at, answer);
+    const month = narrated.feed.slice(narrated.feed.findLastIndex(item => item.kind === 'month'));
+    // Her line replaces the game's own; the headlines come before it.
+    expect(month.filter(item => item.kind === 'aside')).toEqual([{ kind: 'aside', round: expect.any(Number), text: answer.aside, by: 'gpt-test' }]);
+    expect(month.slice(-3).map(item => item.kind)).toEqual(['press', 'press', 'aside']);
+    // Once per month; the worlds are untouched, and the overlay gives the same feed.
+    expect(withNarration(narrated, asked.at, { ...answer, aside: 'Noch einmal.' })).toBe(narrated);
+    expect(monthNarration(narrated)).toBeNull();
+    expect(JSON.stringify({ state: narrated.state, baseline: narrated.baseline })).toBe(before);
+    expect(narratedFeed(run, { [asked.at]: answer })).toEqual(narrated.feed);
+    // A month without a line from the model keeps the game's own.
+    expect(withNarration(run, asked.at, { aside: null, headlines: answer.headlines, provenance: answer.provenance }).feed.filter(item => item.kind === 'aside')).toEqual(run.feed.filter(item => item.kind === 'aside'));
+
+    // The last word: the debrief's facts, no headlines; the game's own line without a model.
+    const end = debriefNarration(run)!;
+    expect(end).toMatchObject({ occasion: 'debrief', headlines: false });
+    expect(end.facts[0]).toMatch(/^Gescheitert\. /);
+    expect(epilogueOf(run).text).toContain('Gescheitert ist eine Idee erst');
+    expect(epilogueOf(run, { text: 'Nächstes Mal mit Paket.', by: 'gpt-test' })).toEqual({ text: 'Nächstes Mal mit Paket.', by: 'gpt-test' });
   });
 
   it('asks for the SPD\'s line when the opposition tables the same rule, and turns the player\'s words into moves', () => {

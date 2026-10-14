@@ -9,8 +9,8 @@ import { quickGovernment } from '../game-engine/quick-start';
 import { draftChanges } from '../game-engine/bills';
 import { resolveReading } from '../game-engine/game-master';
 import { nextIntentId } from '../game-engine/world/gm-records';
-import { choose, nextFork, startIdea, stepMonth, withWords, type IdeaRun } from '../game-engine/idea';
-import { askGameMaster, decidePersons, gameMasterAvailable, judgeDueBills } from '../game-master-client';
+import { choose, debriefNarration, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
+import { askGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, narrate } from '../game-master-client';
 import { chooseSeed } from './gameStore';
 
 const loop = new GameLoop();
@@ -38,6 +38,16 @@ interface IdeaStore {
   /** A message when the idea could not be turned into a bill. */
   problem: string | null;
   paused: boolean;
+  /**
+   * The narrator's answers by month (the month marker's round): the chief of
+   * staff's line and the papers' headlines from the Game Master. Text beside
+   * the run, never part of its worlds.
+   */
+  narrations: Record<string, NarrationAnswer>;
+  /** The month the narrator is writing about, or null. */
+  narrating: number | null;
+  /** The chief of staff's last word on the run, from the Game Master. */
+  epilogue: { text: string; by: string } | null;
   openIdea: () => void;
   closeIdea: () => void;
   reset: () => void;
@@ -53,7 +63,10 @@ interface IdeaStore {
   showDebrief: () => void;
 }
 
-const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, problem: null, paused: false };
+const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, problem: null, paused: false, narrations: {}, narrating: null, epilogue: null };
+
+/** Whether two runs are the same play (a narration may have arrived in between, which changes no world). */
+const sameRun = (a: IdeaRun | null, b: IdeaRun | null) => !!a && !!b && a.text === b.text && a.startRound === b.startRound && a.state.round.number === b.state.round.number && a.answered.length === b.answered.length;
 
 /**
  * The idea mode's state (vision Section 10). The run holds two game states
@@ -62,13 +75,36 @@ const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: n
  */
 export const useIdeaStore = create<IdeaStore>()(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      /** Asks the narrator about the latest month, without holding up the autopilot. */
+      const narrateMonth = async (run: IdeaRun) => {
+        if (!gameMasterAvailable()) return;
+        const asked = monthNarration({ ...run, feed: narratedFeed(run, get().narrations) });
+        if (!asked || get().narrations[asked.at]) return;
+        set({ narrating: asked.at });
+        const answer = await narrate(asked.ask).catch(() => null);
+        const current = get().run;
+        set(store => ({ narrating: store.narrating === asked.at ? null : store.narrating }));
+        if (!answer || !current || current.text !== run.text || current.startRound !== run.startRound) return;
+        set(store => ({ narrations: { ...store.narrations, [asked.at]: { aside: answer.aside, headlines: answer.headlines, provenance: { model: answer.provenance.model } } } }));
+      };
+      /** Asks for the chief of staff's last word once the run is over. */
+      const narrateEnd = async (run: IdeaRun) => {
+        if (!gameMasterAvailable() || get().epilogue) return;
+        const ask = debriefNarration({ ...run, feed: narratedFeed(run, get().narrations) });
+        if (!ask) return;
+        const answer = await narrate(ask).catch(() => null);
+        const current = get().run;
+        if (!answer?.aside || !current || current.text !== run.text || current.startRound !== run.startRound) return;
+        set({ epilogue: { text: answer.aside, by: answer.provenance.model } });
+      };
+      return {
       ...INITIAL,
       openIdea: () => set({ open: true }),
       closeIdea: () => set({ open: false }),
       reset: () => set({ ...INITIAL, open: true }),
       setPaused: (paused) => set({ paused }),
-      showDebrief: () => set({ phase: 'debrief' }),
+      showDebrief: () => { set({ phase: 'debrief' }); const run = get().run; if (run) void narrateEnd(run); },
 
       submitIdea: async (text, preset) => {
         const words = text.trim();
@@ -91,7 +127,7 @@ export const useIdeaStore = create<IdeaStore>()(
           return;
         }
         const run = startIdea(state, words, changes, intent);
-        set({ run, reading, phase: 'routes', busy: null, paused: false });
+        set({ run, reading, phase: 'routes', busy: null, paused: false, narrations: {}, narrating: null, epilogue: null });
       },
 
       chooseOption: (optionId) => {
@@ -100,6 +136,7 @@ export const useIdeaStore = create<IdeaStore>()(
         const wasRoute = run.fork.kind === 'route';
         const next = choose(run, optionId);
         set({ run: next, ...(wasRoute ? { phase: 'play' as IdeaPhase } : {}), ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
+        if (next.outcome !== 'running') void narrateEnd(next);
       },
 
       advance: async () => {
@@ -121,9 +158,10 @@ export const useIdeaStore = create<IdeaStore>()(
           }
         }
         // The player may have reset or closed the mode while the model answered.
-        if (get().run !== start) { set({ busy: null }); return; }
+        if (!sameRun(get().run, start)) { set({ busy: null }); return; }
         const next = stepMonth(run);
         set({ run: next, busy: null, ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
+        void narrateMonth(next).then(() => (next.outcome !== 'running' ? narrateEnd(next) : undefined));
       },
 
       answerInWords: async (text) => {
@@ -133,16 +171,17 @@ export const useIdeaStore = create<IdeaStore>()(
         set({ busy: 'Der Game Master liest Ihre Antwort …' });
         const answer = await askGameMaster(run.state, words);
         const current = get().run;
-        if (current !== run) { set({ busy: null }); return; }
+        if (!sameRun(current, run)) { set({ busy: null }); return; }
         const state = loop.recordIntent(run.state, words, answer.reading, answer.provenance);
         set({ run: withWords({ ...run, state }, answer.reading), busy: null });
       },
-    }),
+    };
+    },
     {
       name: 'mehrheiten-idea-v1',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (store) => ({ open: store.open, phase: store.phase, run: store.run, reading: store.reading }),
+      partialize: (store) => ({ open: store.open, phase: store.phase, run: store.run, reading: store.reading, narrations: store.narrations, epilogue: store.epilogue }),
     },
   ),
 );

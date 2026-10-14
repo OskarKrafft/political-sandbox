@@ -28,6 +28,7 @@ import { motionView, pendingMotions } from './motions';
 import { suggestedTalk } from './team';
 import { PARTY_COLORS, partyDisplayName } from '../types/enums';
 import { formatDistribution } from './world/distribution';
+import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
 
 const loop = new GameLoop();
 
@@ -99,7 +100,10 @@ export type IdeaFeedItem =
   | { kind: 'vote'; round: number; body: string; passed: boolean; result: string; cards: { label: string; vote: ActorVote['vote']; weight: number; color: string }[]; reasons: string[] }
   | { kind: 'person'; round: number; name: string; party: string; color: string; text: string; note?: string }
   | { kind: 'group'; round: number; name: string; text: string }
-  | { kind: 'aside'; round: number; text: string };
+  /** The chief of staff's line; `by` names the model when the Game Master wrote it (else the game's own line). */
+  | { kind: 'aside'; round: number; text: string; by?: string }
+  /** A paper's headline, written by the Game Master (fiction, text only). */
+  | { kind: 'press'; round: number; outlet: NarrationOutlet; text: string; by: string };
 
 export interface IdeaOption {
   id: string;
@@ -604,4 +608,122 @@ export function ideaStances(world: World, changes: WorldChange[]): { pro: { part
     if (vote?.vote === 'yes') pro.push(entry); else if (vote?.vote === 'no') contra.push(entry);
   }
   return { pro, contra };
+}
+
+// ------------------------------------------------------------------
+// The narrator (owner: "Yes" to an AI narrator): text only, never read by the world
+// ------------------------------------------------------------------
+
+export type NarrationAsk = Pick<GmNarrateRequest, 'occasion' | 'month' | 'idea' | 'facts' | 'standing' | 'previous' | 'headlines'>;
+export interface NarrationAnswer { aside: string | null; headlines: { outlet: NarrationOutlet; text: string }[]; provenance: { model: string } }
+
+/** The month marker's index and the end of its segment (the next marker or the end of the feed). */
+function segmentOf(feed: IdeaFeedItem[], at: number): [number, number] {
+  let start = -1;
+  feed.forEach((item, index) => { if (item.kind === 'month' && item.round === at) start = index; });
+  if (start < 0) return [-1, -1];
+  const next = feed.findIndex((item, index) => index > start && item.kind === 'month');
+  return [start, next < 0 ? feed.length : next];
+}
+
+/** One feed item as a fact for the narrator, in the world's own words. */
+function factOf(item: IdeaFeedItem): string | null {
+  if (item.kind === 'step') return item.text;
+  if (item.kind === 'vote') return `${item.body}: ${item.passed ? 'angenommen' : 'abgelehnt'}${item.result ? ` (${item.result})` : ''}${item.reasons.length ? `. Gründe: ${item.reasons.slice(0, 2).join('; ')}` : ''}`;
+  if (item.kind === 'person') return `${item.name} (${item.party}) ${item.text}${item.note ? ` – „${item.note}“` : ''}`;
+  if (item.kind === 'group') return `${item.name}: ${item.text}`;
+  return null;
+}
+
+function standingOf(run: IdeaRun): string {
+  const last = run.history.at(-1);
+  if (!last) return '';
+  const partner = run.state.world?.actors[partnerOf(run.state)]?.displayName ?? 'Union';
+  return [
+    `SPD in den Umfragen: ${pct(last.spd)} % (ohne die Idee: ${pct(last.spdBase)} %)`,
+    `Zufriedenheit der ${partner}: ${Math.round(last.partner)} von 100 (ohne die Idee: ${Math.round(last.partnerBase)})`,
+    `Stabilität der Koalition: ${Math.round(last.stability)} von 100 (ohne die Idee: ${Math.round(last.stabilityBase)})`,
+  ].join('\n');
+}
+
+const previousAsides = (run: IdeaRun) => run.feed.filter((item): item is Extract<IdeaFeedItem, { kind: 'aside' }> => item.kind === 'aside').slice(-3).map(item => item.text);
+
+/**
+ * What the narrator is asked about the latest month: the month's facts from
+ * the feed (decisions, votes, voices, campaigns) and where the idea's bill
+ * stands. Null before the first bill. Pass the narrated feed so that her
+ * earlier lines are known.
+ */
+export function monthNarration(run: IdeaRun): { at: number; ask: NarrationAsk } | null {
+  const marker = [...run.feed].reverse().find(item => item.kind === 'month');
+  const bill = latest(run);
+  if (!marker || marker.kind !== 'month' || !bill) return null;
+  const [start, end] = segmentOf(run.feed, marker.round);
+  const items = run.feed.slice(start + 1, end);
+  if (items.some(item => item.kind === 'press' || (item.kind === 'aside' && item.by))) return null;
+  const world = run.state.world!;
+  const facts = items.map(factOf).filter((fact): fact is string => !!fact);
+  if (bill.status === 'pending') facts.push(`„${bill.title}“ liegt jetzt ${atStage(world.procedures?.[bill.procedure]?.stages[bill.stage])}.`);
+  if (run.fork) facts.push(`Die Spielerin muss jetzt entscheiden: ${run.fork.title}`);
+  return {
+    at: marker.round,
+    ask: { occasion: 'month', month: marker.label, idea: run.text.slice(0, 600), facts: facts.slice(0, 30), standing: standingOf(run), previous: previousAsides(run), headlines: facts.length > 1 },
+  };
+}
+
+/**
+ * The narrator's answer in the month's story: her line replaces the game's own
+ * (or joins a month that had none), the headlines come before it. A month is
+ * narrated once; an empty answer changes nothing.
+ */
+export function withNarration(run: IdeaRun, at: number, answer: NarrationAnswer): IdeaRun {
+  const [start, end] = segmentOf(run.feed, at);
+  if (start < 0 || (!answer.aside && !answer.headlines.length)) return run;
+  const items = run.feed.slice(start + 1, end);
+  if (items.some(item => item.kind === 'press' || (item.kind === 'aside' && item.by))) return run;
+  const round = items.find(item => item.kind !== 'month')?.round ?? at;
+  const by = answer.provenance.model;
+  const rest = items.filter(item => item.kind !== 'aside');
+  const own = items.filter(item => item.kind === 'aside');
+  const segment: IdeaFeedItem[] = [
+    ...rest,
+    ...answer.headlines.map(headline => ({ kind: 'press' as const, round, outlet: headline.outlet, text: headline.text, by })),
+    ...(answer.aside ? [{ kind: 'aside' as const, round, text: answer.aside, by }] : own),
+  ];
+  return { ...run, feed: [...run.feed.slice(0, start + 1), ...segment, ...run.feed.slice(end)] };
+}
+
+/** The run's story with the narrator's answers, month by month (the store keeps them beside the run). */
+export function narratedFeed(run: IdeaRun, narrations: Record<string, NarrationAnswer>): IdeaFeedItem[] {
+  return Object.entries(narrations).reduce((current, [at, answer]) => withNarration(current, Number(at), answer), run).feed;
+}
+
+const EPILOGUES: Record<IdeaRun['outcome'], string> = {
+  enacted: 'Gesetz ist Gesetz. Ab morgen fragt niemand mehr, wie es zustande kam – nur noch, ob es wirkt.',
+  stopped: 'Abgebrochen ist nicht gescheitert. Aber erklären Sie das mal der Fraktion.',
+  timeout: 'Ein Jahr, viele Gespräche, kein Beschluss. Willkommen in der Koalition.',
+  running: 'Noch ist nichts entschieden. Das ist in Berlin der Normalzustand.',
+};
+
+/** The chief of staff's last word: the Game Master's, or the game's own line for the outcome. */
+export function epilogueOf(run: IdeaRun, written?: { text: string; by: string } | null): { text: string; by?: string } {
+  if (written) return written;
+  const bill = latest(run);
+  if (run.outcome === 'running' && bill?.status === 'failed') return { text: 'Gescheitert ist eine Idee erst, wenn niemand mehr über sie redet. Über diese wird noch geredet.' };
+  return { text: EPILOGUES[run.outcome] };
+}
+
+/** What the narrator is asked at the end of a run: the debrief's facts. */
+export function debriefNarration(run: IdeaRun): NarrationAsk | null {
+  if (!latest(run)) return null;
+  const result = debrief(run);
+  const facts = [
+    `${result.title}. ${result.lead}`,
+    ...result.changes.map(change => `Neue Regel: ${change}`),
+    ...result.path.map(step => `${step.label}: ${step.state === 'passed' ? 'angenommen' : step.state === 'failed' ? 'abgelehnt' : 'offen'}${step.note ? ` (${step.note})` : ''}`),
+    ...result.lessons,
+    ...result.decisions.map(decision => `Entscheidung der Spielerin (${decision.fork}): ${decision.label}`),
+  ];
+  const world = run.state.world!;
+  return { occasion: 'debrief', month: monthLabel(world, world.meta.round), idea: run.text.slice(0, 600), facts: facts.slice(0, 30), standing: standingOf(run), previous: previousAsides(run), headlines: false };
 }

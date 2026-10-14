@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 // Archivo with its width and weight axes, self-hosted: no request to a font service, and it works offline (a desktop app).
 import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/archivo/wdth-italic.css';
 import "../globals.css";
 import { THEME_SCRIPT } from '@/lib/theme-script';
 

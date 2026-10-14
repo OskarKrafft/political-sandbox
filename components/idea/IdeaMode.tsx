@@ -10,7 +10,7 @@ import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { useIdeaStore, type IdeaPhase } from '@/lib/store/ideaStore';
-import { debrief, ideaRoutes, ideaStances, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
+import { debrief, epilogueOf, ideaRoutes, ideaStances, narratedFeed, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
@@ -252,7 +252,10 @@ function PlayPhase({ run }: { run: IdeaRun }) {
   const procedure = bill ? world.procedures?.[bill.procedure] : undefined;
   const last = run.history.at(-1)!;
   const partnerName = world.actors[world.meta.partner ?? 'CDU']?.displayName ?? 'Union';
-  const lastAside = [...run.feed].reverse().find((item): item is Extract<IdeaFeedItem, { kind: 'aside' }> => item.kind === 'aside');
+  const narrations = useIdeaStore(store => store.narrations);
+  const narrating = useIdeaStore(store => store.narrating);
+  const feed = useMemo(() => narratedFeed(run, narrations), [run, narrations]);
+  const lastAside = [...feed].reverse().find((item): item is Extract<IdeaFeedItem, { kind: 'aside' }> => item.kind === 'aside');
 
   return (
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
@@ -296,7 +299,7 @@ function PlayPhase({ run }: { run: IdeaRun }) {
           </div>
         </div>
         <ol className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
-          {run.feed.map((item, index) => <FeedItem key={index} item={item} />)}
+          {groupPress(feed).map((entry, index) => (Array.isArray(entry) ? <PressItem key={index} items={entry} /> : <FeedItem key={index} item={entry} />))}
           {busy && <li role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</li>}
           {run.fork && <li><ForkCard run={run} fork={run.fork} /></li>}
           <li ref={listEnd} aria-hidden="true" />
@@ -316,12 +319,7 @@ function PlayPhase({ run }: { run: IdeaRun }) {
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">„Ohne“: dieselbe Welt ohne Ihre Idee, nach den Regeln des Spiels gerechnet.</p>
         </Panel>
-        {lastAside && (
-          <figure className="rounded-2xl border border-border bg-muted p-4">
-            <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</figcaption>
-            <blockquote className="mt-1 text-sm">{lastAside.text}</blockquote>
-          </figure>
-        )}
+        {(lastAside || narrating !== null) && <Narrator text={lastAside?.text} by={lastAside?.by} writing={narrating !== null} />}
       </aside>
     </main>
   );
@@ -338,6 +336,58 @@ function Compare({ label, value, base, unit = '', digits = 0 }: { label: string;
         <span className="font-numeric text-xs text-muted-foreground">ohne: {fmt(base)}{unit}{Math.abs(delta) >= 10 ** -digits / 2 && <span className={cn('ml-1 font-semibold', delta > 0 ? 'text-success' : 'text-destructive')}>{delta > 0 ? '+' : '−'}{fmt(Math.abs(delta))}</span>}</span>
       </dd>
     </div>
+  );
+}
+
+type PressFeedItem = Extract<IdeaFeedItem, { kind: 'press' }>;
+
+/** Consecutive headlines become one press review. */
+function groupPress(feed: IdeaFeedItem[]): (IdeaFeedItem | PressFeedItem[])[] {
+  const entries: (IdeaFeedItem | PressFeedItem[])[] = [];
+  for (const item of feed) {
+    const last = entries.at(-1);
+    if (item.kind === 'press' && Array.isArray(last)) last.push(item);
+    else entries.push(item.kind === 'press' ? [item] : item);
+  }
+  return entries;
+}
+
+/** Each paper in its own register (lib/personas.ts): the tabloid shouts, the left daily winks, the broadsheet weighs. */
+const OUTLET_STYLE: Record<PressFeedItem['outlet'], string> = {
+  BILD: 'font-display text-[15px] font-black uppercase leading-tight tracking-tight',
+  taz: 'text-[15px] font-semibold italic leading-snug',
+  FAZ: 'text-[15px] font-medium leading-snug [font-stretch:88%]',
+};
+
+function PressItem({ items }: { items: PressFeedItem[] }) {
+  return (
+    <li className="animate-fade-in pl-[52px]">
+      <section aria-label="Pressespiegel" className="rounded-xl border border-border bg-background">
+        <ul className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {items.map(item => (
+            <li key={item.outlet} className="space-y-1 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{item.outlet}</p>
+              <p className={OUTLET_STYLE[item.outlet]}>{item.text}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">Schlagzeilen vom Game Master ({items[0].by}) – Fiktion. Die Welt liest sie nicht; was wirkt, rechnet sie selbst.</p>
+      </section>
+    </li>
+  );
+}
+
+/** The chief of staff: her latest line, who wrote it, and whether she is writing. */
+function Narrator({ text, by, writing, className }: { text?: string; by?: string; writing?: boolean; className?: string }) {
+  return (
+    <figure className={cn('rounded-2xl border border-border bg-muted p-4', className)}>
+      <figcaption className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <span>Ihre Büroleiterin</span>
+        {by && <span className="inline-flex items-center gap-1 font-normal normal-case tracking-normal" title={`Geschrieben vom Game Master (${by})`}><Sparkles className="h-3 w-3" aria-hidden="true" />KI</span>}
+      </figcaption>
+      {text && <blockquote className="mt-1 text-sm">{text}</blockquote>}
+      {writing && <p role="status" className="mt-1 text-xs text-muted-foreground"><span className="inline-flex gap-0.5 align-middle" aria-hidden="true"><span className="h-1 w-1 animate-pulse rounded-full bg-current" /><span className="h-1 w-1 animate-pulse rounded-full bg-current [animation-delay:150ms]" /><span className="h-1 w-1 animate-pulse rounded-full bg-current [animation-delay:300ms]" /></span> schreibt …</p>}
+    </figure>
   );
 }
 
@@ -359,8 +409,9 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
     return <li className={cn(base, 'pl-[52px] text-sm')}><strong>{item.name}:</strong> {item.text}</li>;
   }
   if (item.kind === 'aside') {
-    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}>{item.text}</li>;
+    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}><span className="sr-only">Ihre Büroleiterin: </span>{item.text}</li>;
   }
+  if (item.kind === 'press') return null;
   if (item.kind === 'step') {
     return <li className={cn(base, 'rounded-lg border px-3 py-2 text-sm', item.tone === 'positive' ? 'border-success/40 bg-ja-surface' : item.tone === 'negative' ? 'border-destructive/40 bg-nein-surface' : 'border-border bg-muted')}>{item.text}</li>;
   }
@@ -420,7 +471,9 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
 
 function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: GameState) => void }) {
   const reset = useIdeaStore(store => store.reset);
+  const written = useIdeaStore(store => store.epilogue);
   const result = useMemo(() => debrief(run), [run]);
+  const epilogue = epilogueOf(run, written);
   return (
     <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-6 px-4 py-8 sm:px-6">
       <div className="space-y-2">
@@ -428,6 +481,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         <h1 className="font-display text-[clamp(2rem,5vw,3.2rem)] font-bold leading-tight">{result.title}</h1>
         <p className="max-w-3xl text-lg">{result.lead}</p>
         {result.changes.length > 0 && <ul className="max-w-3xl list-disc space-y-0.5 pl-5">{result.changes.map(change => <li key={change}>{change}</li>)}</ul>}
+        <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Mit Ihrer Idee und ohne">
