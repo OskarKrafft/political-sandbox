@@ -11,8 +11,9 @@ import { recordPersons } from './gm-records';
 import { setModelValue } from './settings';
 import { model } from './settings';
 import {
-  allPersons, decideContest, personIdeal, personOptions, ruleChoices, ruleConvictions, talentsWithoutConvictions, validChoices,
+  allPersons, decideContest, limitOf, personIdeal, personOptions, personsLimits, ruleChoices, ruleConvictions, talentsWithoutConvictions, validChoices,
 } from './persons';
+import { situationReport } from '../situation-report';
 import { appoint, appointmentBlockReason, backContest, backingBlockReason } from './people';
 
 const base = (seed = 4): World => structuredClone(governmentState(2, seed).world!);
@@ -281,19 +282,47 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     expect(rebuilt.proposals).toEqual(world.proposals);
   });
 
+  it('lets the situation set how much public conflict a month carries (owner: "vom Kontext abhängig")', () => {
+    const world = base();
+    const calm = personsLimits(world);
+    // No bill on the table: few statements; members content: criticism and drama at their base.
+    expect(calm.statements.factors).toContainEqual({ label: '0 strittige Entwürfe', value: 0.5 });
+    expect(limitOf(calm.statements)).toBe(1);
+    const busy = personsLimits(applyActs(introduce(world), 'SPD', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 16 }] }], { id: 'wage', title: 'Mindestlohn' }).world);
+    expect(busy.statements.value).toBeGreaterThan(calm.statements.value);
+    const unrest = structuredClone(world);
+    unrest.variables['members.SPD'] = 25;
+    const restless = personsLimits(unrest);
+    expect(restless.criticisms.value).toBeGreaterThan(calm.criticisms.value);
+    expect(restless.dramatic.factors).toContainEqual({ label: 'Unruhe in der Partei', value: model(world).persons.turmoilFactor });
+    expect(limitOf(restless.dramatic)).toBeGreaterThan(limitOf(calm.dramatic));
+    // The election raises the temperature.
+    const late = personsLimits(world, undefined, world.meta.electionRound! - 1);
+    expect(late.criticisms.factors.find(factor => factor.label === 'Wahl naht')!.value).toBeGreaterThan(1);
+    // The same limits hold for the rules and a model's answer, and "Verhalten nach Lage" shows them with their factors.
+    const report = situationReport(unrest).find(section => section.id === 'persons')!;
+    expect(report.rows.map(row => row.subject)).toEqual(['Stellungnahmen', 'Öffentliche Kritik', 'Dramatische Schritte']);
+    expect(report.rows[2].now).toMatch(/→ höchstens \d+$/);
+  });
+
   it('keeps a game of rules-only persons within its limits over two years', () => {
     let world = base(3);
     const seats = totalSeats(world);
-    const caps = model(world).persons;
+    const criticism = new Set<number>();
     for (let month = 0; month < 24; month++) {
+      const limits = personsLimits(world);
       world = stepWorld(world);
       const acts = world.log.filter(entry => entry.kind === 'decision' && entry.round === world.meta.round && entry.id.startsWith('person:'));
       const dramatic = acts.filter(entry => /:(resign|challenge|defect)$/.test(entry.id));
       const statements = acts.filter(entry => entry.id.endsWith(':statement'));
-      expect(dramatic.length).toBeLessThanOrEqual(caps.dramaticPerMonth);
-      expect(statements.length).toBeLessThanOrEqual(caps.statementsPerMonth);
+      // The month's limits as the situation set them before the step (the step itself moves only the clock before persons act).
+      expect(dramatic.length).toBeLessThanOrEqual(limitOf(limits.dramatic));
+      expect(statements.length).toBeLessThanOrEqual(limitOf(limits.statements));
+      criticism.add(Math.round(limits.criticisms.value * 100));
       expect(totalSeats(world)).toBe(seats);
     }
+    // The limits moved with the situation over two years (the members' mood, the polls, the election).
+    expect(criticism.size).toBeGreaterThan(1);
     expect(world.log.some(entry => entry.kind === 'decision' && entry.id.startsWith('person:'))).toBe(true);
     for (const person of allPersons(world)) {
       for (const issue of Object.keys(world.issues)) {

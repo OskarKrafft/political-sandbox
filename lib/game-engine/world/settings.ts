@@ -257,13 +257,13 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'people.criticismCooldown': ['people', 'Öffentliche Kritik: Monate bis zur nächsten'],
   'persons.statementStake': ['persons_agency', 'Stellungnahme: nötiger Einsatz (Entscheidungseinheiten)'],
   'persons.voiceWeight': ['persons_agency', 'Stellungnahme: Gewicht in der Entscheidung der eigenen Partei'],
-  'persons.statementsPerMonth': ['persons_agency', 'Stellungnahmen pro Monat (höchstens)'],
+  'persons.statementsPerMonth': ['persons_agency', 'Stellungnahmen pro Monat (Grundwert; die Lage verschiebt ihn)'],
   'persons.statementIntensity': ['persons_agency', 'Stellungnahme: Aufmerksamkeit der Geschichte'],
   'persons.dissentStake': ['persons_agency', 'Abweichen: nötiger Einsatz gegen die Parteilinie'],
   'persons.loyaltyCost': ['persons_agency', 'Kosten je Loyalitätspunkt über 10, wenn jemand gegen die Partei handelt'],
   'persons.disciplineCost': ['persons_agency', 'Zusätzliche Kosten des Abweichens in einer Regierungspartei'],
   'persons.criticiseMood': ['persons_agency', 'Kritik an der Führung: Flügelstimmung (oder Mitglieder) unter'],
-  'persons.criticismsPerMonth': ['persons_agency', 'Öffentliche Kritik an einer Führung pro Monat (höchstens)'],
+  'persons.criticismsPerMonth': ['persons_agency', 'Öffentliche Kritik an einer Führung pro Monat (Grundwert; die Lage verschiebt ihn)'],
   'persons.voiceCooldown': ['persons_agency', 'Monate zwischen zwei Stellungnahmen derselben Person'],
   'persons.resignSatisfaction': ['persons_agency', 'Rücktritt unter dieser Zufriedenheit'],
   'persons.resignStake': ['persons_agency', 'Rücktritt über ein Gesetz mit diesem Verlust an Überzeugung'],
@@ -282,7 +282,12 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'persons.defectMinPoll': ['persons_agency', 'Parteiwechsel nur zu Parteien mit mindestens diesem Umfragewert (%)'],
   'persons.splitMood': ['persons_agency', 'Abspaltung: Flügelstimmung, unter der Abgeordnete folgen'],
   'persons.cooldown': ['persons_agency', 'Monate zwischen zwei Handlungen derselben Person'],
-  'persons.dramaticPerMonth': ['persons_agency', 'Rücktritte, Kampfkandidaturen und Austritte pro Monat (höchstens)'],
+  'persons.dramaticPerMonth': ['persons_agency', 'Rücktritte, Kampfkandidaturen und Austritte pro Monat (Grundwert; die Lage verschiebt ihn)'],
+  'persons.attentionPerBill': ['persons_agency', 'Aufmerksamkeit: Stellungnahmen je strittigem Entwurf'],
+  'persons.attentionElection': ['persons_agency', 'Aufmerksamkeit: mehr Streit vor der Wahl'],
+  'persons.attentionCrisis': ['persons_agency', 'Aufmerksamkeit: mehr Wortmeldungen in der Krise'],
+  'persons.unrestScale': ['persons_agency', 'Aufmerksamkeit: Punkte Mitgliederzustimmung unter Start, die die Kritik verdoppeln'],
+  'persons.turmoilFactor': ['persons_agency', 'Aufmerksamkeit: dramatische Schritte bei Unruhe in der Partei (×)'],
   'persons.talentsByGm': ['persons_agency', 'Überzeugungen von Talenten setzt der Game Master (1 = ja, 0 = die Regeln: Abweichungen vom Flügel)'],
   'persons.talentSpread': ['persons_agency', 'Spielraum für Überzeugungen von Talenten (Abweichung vom Flügel)'],
   'gm.minFactor': ['game_master', 'Rote Linien: kleinster Faktor des Game Masters auf die Festigkeit'],
@@ -302,7 +307,7 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['gm.judgeAll', 'persons.challengeLead', 'persons.contestDefeat', 'persons.criticismsPerMonth', 'persons.voiceCooldown', 'persons.statementsPerMonth', 'persons.cooldown', 'persons.dramaticPerMonth', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
+const INTEGER = new Set(['gm.judgeAll', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',

@@ -368,7 +368,8 @@ export function gmPersonsSystemPrompt(): string {
     'Für jede Person nennt das Spiel die Handlungen, für die sie in diesem Monat ein Motiv hat, mit einer Neigung nach den Regeln des Spiels (über 0: sie würde eher handeln). Entscheide, wer was tut — aus ihrem Profil, ihren Überzeugungen, ihrem Ehrgeiz und ihrer Loyalität und der Lage.',
     '- Die meisten Personen tun in einem Monat nichts. Wähle nur, was zu der Person und der Lage passt; du darfst von der Neigung abweichen.',
     '- Wähle für eine Person höchstens eine der angebotenen Handlungen, mit ihrem ref. Was nicht angeboten ist, gibt es nicht.',
-    '- Grenzen pro Monat (in der Reihenfolge deiner Liste angewandt): Stellungnahmen, öffentliche Kritik an einer Parteiführung (höchstens eine pro Flügel oder Partei), dramatische Schritte (Rücktritt, Kampfkandidatur, Parteiwechsel).',
+    '- Grenzen pro Monat, je nach Lage (in der Reihenfolge deiner Liste angewandt): Stellungnahmen (eine pro Partei und Seite eines Entwurfs), öffentliche Kritik an einer Parteiführung (höchstens eine pro Flügel oder Partei), dramatische Schritte (Rücktritt, Kampfkandidatur, Parteiwechsel).',
+    '- Die Spielerin ist die Managerin ihrer Partei, keine Person darin. Eine Kampfkandidatur richtet sich gegen die Parteivorsitzende; der Parteitag entscheidet einen Monat später.',
     '- Die Folgen berechnet das Spiel; du entscheidest nur, wer handelt. Begründe jede Handlung in einem Satz auf Deutsch, aus Sicht der Person, politisch und sachlich: keine Aussagen über Privatleben, keine Zitate realer Personen. Was reale Personen im Spiel tun, ist Fiktion.',
     '- Für neue Talente setzt du Überzeugungen: je Thema eine Abweichung vom Flügel (oder der Partei) im angegebenen Spielraum, negativ zum ersten Pol, positiv zum zweiten. Passend zu Herkunft und Profil; nicht jedes Thema braucht eine Abweichung.',
     'Antworte nur mit JSON: {"choices": [{"person": string, "ref": string, "reason": string}], "convictions": {"<talent id>": {"<issue id>": number}}}',
@@ -378,7 +379,7 @@ export function gmPersonsSystemPrompt(): string {
 export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
   const lines = [
     `Lage:\n${request.situation}`,
-    `Grenzen in diesem Monat: höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
+    `Grenzen in diesem Monat (aus der Lage: strittige Entwürfe, Stimmung der Mitglieder, Umfragen, Krise, Wahl): höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
   ];
   if (request.persons.length) {
     lines.push('Personen und angebotene Handlungen (ref | Handlung | Neigung):');

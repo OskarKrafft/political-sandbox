@@ -15,6 +15,7 @@ import { capacity } from './bills';
 import { directGetter, assumptionValue } from './world/fiscal';
 import { coalitionClimate } from './world/legislation';
 import { beyondRedLine, partyIds, redLineValue } from './world/model';
+import { limitOf, personsLimits } from './world/persons';
 import { agreementBandNow, consentedCrossing, fiscalDisciplineNow, pocketbookWeight, redLineFirmness, taxIncreaseLimitNow, type Factor, type Situational } from './world/situation';
 
 export interface SituationRow {
@@ -27,7 +28,7 @@ export interface SituationRow {
 }
 
 export interface SituationSection {
-  id: 'capacity' | 'discipline' | 'tax_limit' | 'red_lines' | 'agreement' | 'pocketbook';
+  id: 'capacity' | 'persons' | 'discipline' | 'tax_limit' | 'red_lines' | 'agreement' | 'pocketbook';
   title: string;
   explanation: string;
   rows: SituationRow[];
@@ -75,6 +76,17 @@ export function situationReport(world: World): SituationSection[] {
       id: 'capacity', title: 'Gestaltungskraft',
       explanation: 'Wie viele Vorhaben Ihre Regierung zugleich durch die Verfahren tragen kann. Jeder eigene Entwurf bindet einen Teil, bis er entschieden ist.',
       rows: [{ subject: 'Ihre Regierung', base: num(available.total.base, 0), now: `${num(available.total.value, 0)} (frei ${num(available.free, 0)})`, factors: available.total.factors }],
+    });
+  }
+
+  // Persons as actors (G29): how much public conflict the month carries (owner: it depends on what is going on).
+  if (world.people) {
+    const limits = personsLimits(world);
+    const row = (subject: string, value: Situational) => ({ subject, base: num(value.base, 1), now: `${num(value.value, 1)} → höchstens ${limitOf(value)}`, factors: value.factors });
+    sections.push({
+      id: 'persons', title: 'Personen: was ein Monat an Streit trägt',
+      explanation: 'Wie viele Personen in einem Monat öffentlich Stellung beziehen, ihre Führung kritisieren oder einen dramatischen Schritt tun (Rücktritt, Kampfkandidatur, Parteiwechsel): ein Grundwert, verschoben von strittigen Entwürfen, der Wahl, einer Krise, der Stimmung der Mitglieder und den Umfragen. Wer handelt, entscheiden Motive und der Game Master.',
+      rows: [row('Stellungnahmen', limits.statements), row('Öffentliche Kritik', limits.criticisms), row('Dramatische Schritte', limits.dramatic)],
     });
   }
 

@@ -38,7 +38,7 @@ import { model } from './world/settings';
 import { wingsOf } from './world/model';
 import { directGetter } from './world/fiscal';
 import { judgementKey } from './world/gm-records';
-import { baseActor, personIdeal, personOptions, salientIssues, talentsWithoutConvictions, type PersonOption } from './world/persons';
+import { baseActor, limitOf, personIdeal, personOptions, personsLimits, salientIssues, talentsWithoutConvictions, type PersonOption } from './world/persons';
 
 // ------------------------------------------------------------------
 // The vocabulary
@@ -528,6 +528,7 @@ export function personsRequest(world: World): PersonsAsk | null {
     .sort((a, b) => b.list[0].motive - a.list[0].motive || a.id.localeCompare(b.id))
     .slice(0, MAX_PERSONS);
   const p = model(world).persons;
+  const limits = personsLimits(world, all);
   const talents = p.talentsByGm >= 0.5 ? talentsWithoutConvictions(world).slice(0, 12) : [];
   if (!ranked.length && !talents.length) return null;
   const party = (id: string) => world.actors[id]?.displayName ?? id;
@@ -557,7 +558,7 @@ export function personsRequest(world: World): PersonsAsk | null {
           wing: Math.round((personIdeal(world, { ...talent, convictions: {} }, issue) ?? 0.5) * 100) / 100,
         })),
       })),
-      limits: { statements: p.statementsPerMonth, dramatic: p.dramaticPerMonth, criticisms: p.criticismsPerMonth, spread: p.talentSpread },
+      limits: { statements: limitOf(limits.statements), dramatic: limitOf(limits.dramatic), criticisms: limitOf(limits.criticisms), spread: p.talentSpread },
     },
   };
 }

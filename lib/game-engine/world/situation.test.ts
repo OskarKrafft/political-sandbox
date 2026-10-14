@@ -133,7 +133,8 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   it('shows every situational value with its disposition and factors (transparent where it shapes play)', () => {
     const world = crisis(electionIn(base(), 3));
     const report = situationReport(world);
-    expect(report.map(section => section.id)).toEqual(['capacity', 'discipline', 'tax_limit', 'red_lines', 'agreement', 'pocketbook']);
+    expect(report.map(section => section.id)).toEqual(['capacity', 'persons', 'discipline', 'tax_limit', 'red_lines', 'agreement', 'pocketbook']);
+    expect(labels(report.find(section => section.id === 'persons')!.rows[0].factors)).toEqual(expect.arrayContaining(['Krise', 'Wahl naht']));
     const discipline = report.find(section => section.id === 'discipline')!;
     expect(discipline.rows.find(row => row.subject === 'SPD')).toMatchObject({ base: '0,4' });
     expect(labels(discipline.rows.find(row => row.subject === 'SPD')!.factors)).toEqual(expect.arrayContaining(['führt das Finanzministerium', 'Krise', 'Wahl naht']));
@@ -142,8 +143,8 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     expect(tax.rows[0].base).toMatch(/^0,2 % des BIP \([\d,]+ Mrd\. €\)$/);
     expect(report.find(section => section.id === 'agreement')!.rows[0].subject).toMatch(/\((hohe|mittlere|niedrige) Priorität, (SPD|CDU\/CSU)\)$/);
     expect(report.find(section => section.id === 'pocketbook')!.rows).toHaveLength(8);
-    // Without fiscal core, procedures, partner and assumptions only the red lines remain.
-    expect(situationReport({ ...world, fiscal: undefined, assumptions: {}, procedures: undefined, meta: { ...world.meta, partner: null } } as World).map(section => section.id)).toEqual(['red_lines']);
+    // Without fiscal core, procedures, partner, assumptions and people only the red lines remain.
+    expect(situationReport({ ...world, fiscal: undefined, assumptions: {}, procedures: undefined, people: undefined, meta: { ...world.meta, partner: null } } as World).map(section => section.id)).toEqual(['red_lines']);
   });
 
   it('turns the same tax increase from tolerated to a red line as the election comes closer, month by month', () => {

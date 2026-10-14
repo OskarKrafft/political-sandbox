@@ -27,6 +27,7 @@ import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
 import { changeImpact, isCourtCase, judgeProposal, type ChangeImpact } from './legislation';
 import { officeOf, officeTitle } from './people-core';
 import { seededHash } from './people-model';
+import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 
 // ------------------------------------------------------------------
 // Who the persons are and what they believe
@@ -346,7 +347,7 @@ export function ruleChoices(world: World, round: number, options = personOptions
     .map(([person, list]) => ({ person, option: [...list].sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref))[0] }))
     .filter(entry => entry.option && entry.option.motive > 0)
     .sort((a, b) => b.option.motive - a.option.motive || a.person.localeCompare(b.person));
-  const caps = monthlyCaps(world);
+  const caps = monthlyCaps(world, personsLimits(world, options, round));
   const choices: PersonChoice[] = [];
   for (const { person, option } of best) {
     if (!caps.admit(person, option.action)) continue;
@@ -355,13 +356,68 @@ export function ruleChoices(world: World, round: number, options = personOptions
   return choices;
 }
 
+export interface PersonsLimits {
+  statements: Situational;
+  criticisms: Situational;
+  dramatic: Situational;
+}
+
+/** A limit as a whole number of acts. */
+export const limitOf = (value: Situational): number => Math.max(0, Math.round(value.value));
+
 /**
- * The month's limits, the same for rules and model: statements (one per
- * party and side on a bill), public criticism of a leadership (at most one
- * per wing or party), dramatic acts.
+ * How much public conflict the month carries (owner, October 14: "das sollte
+ * vom Kontext und den Entwicklungen in der Welt abhängen"): a base number of
+ * statements, public criticism and dramatic acts, scaled by what is going on —
+ * contested bills, the coming election, a crisis, unrest among the members,
+ * the polls, parties in turmoil. Disposition × situation, as everywhere; the
+ * factors are shown in "Verhalten nach Lage".
  */
-function monthlyCaps(world: World) {
+export function personsLimits(world: World, options: Record<PersonId, PersonOption[]> = personOptions(world, world.meta.round + 1), round = world.meta.round + 1): PersonsLimits {
   const p = model(world).persons;
+  const get = (id: string) => world.variables[id] ?? 0;
+  const closeness = electionCloseness(world, round);
+  const election = { label: 'Wahl naht', value: 1 + p.attentionElection * closeness };
+  const crisis = { label: 'Krise', value: recentCrisis(world, get, round) ? 1 + p.attentionCrisis : 1 };
+  const contested = new Set(Object.values(options).flatMap(list => list.filter(option => option.action.kind === 'statement').map(option => (option.action as { proposal: string }).proposal))).size;
+  const player = world.meta.player;
+  const members = world.variables[`members.${player}`];
+  const startMembers = world.meta.start?.targets.members ?? members ?? 50;
+  const unrest = members === undefined ? 1 : Math.min(2.5, Math.max(0.5, 1 + (startMembers - members) / p.unrestScale));
+  const pollShare = (party: string) => {
+    const now = world.variables[`poll.${party}`];
+    const start = world.variables[`reference.poll.${party}`];
+    return now !== undefined && start ? (start - now) / start : 0;
+  };
+  const polls = Math.min(2, Math.max(0.5, 1 + 3 * pollShare(player)));
+  const leadershipThreshold = world.actors[player]?.traits.leadershipThreshold ?? 20;
+  const turmoil = members !== undefined && members <= leadershipThreshold + p.challengeMargin ? p.turmoilFactor : 1;
+  const falling = actorsOfKind(world, 'party').filter(party => pollShare(party.id) > p.pollDrop).length;
+  return {
+    statements: combine(p.statementsPerMonth, [
+      { label: contested === 1 ? 'ein strittiger Entwurf' : `${contested} strittige Entwürfe`, value: Math.min(2.5, Math.max(0.5, 0.5 + p.attentionPerBill * contested)) },
+      election, crisis,
+    ]),
+    criticisms: combine(p.criticismsPerMonth, [
+      { label: 'Stimmung der Mitglieder', value: unrest },
+      { label: 'eigene Umfragen', value: polls },
+      election,
+    ]),
+    dramatic: combine(p.dramaticPerMonth, [
+      { label: 'Unruhe in der Partei', value: turmoil },
+      { label: falling === 1 ? 'eine Partei im Umfragetief' : `${falling} Parteien im Umfragetief`, value: 1 + 0.5 * falling },
+      election,
+    ]),
+  };
+}
+
+/**
+ * The month's limits, the same for rules and model, from the situation:
+ * statements (one per party and side on a bill), public criticism of a
+ * leadership (at most one per wing or party), dramatic acts.
+ */
+function monthlyCaps(world: World, limits: PersonsLimits) {
+  const caps = { statements: limitOf(limits.statements), criticisms: limitOf(limits.criticisms), dramatic: limitOf(limits.dramatic) };
   let statements = 0;
   let dramatic = 0;
   let criticism = 0;
@@ -373,15 +429,15 @@ function monthlyCaps(world: World) {
       if (action.kind === 'statement') {
         // One voice per party and side on a bill in a month.
         const side = `${person?.party}:${action.proposal}:${action.stance}`;
-        if (sides.has(side) || statements >= p.statementsPerMonth) return false;
+        if (sides.has(side) || statements >= caps.statements) return false;
         sides.add(side);
         statements++;
         return true;
       }
-      if (DRAMATIC.has(action.kind)) return dramatic++ < p.dramaticPerMonth;
+      if (DRAMATIC.has(action.kind)) return dramatic++ < caps.dramatic;
       if (action.kind === 'leadership' && action.stance === 'criticise') {
         const group = person?.wing ?? person?.party ?? personId;
-        if (voices.has(group) || criticism >= p.criticismsPerMonth) return false;
+        if (voices.has(group) || criticism >= caps.criticisms) return false;
         voices.add(group);
         criticism++;
       }
@@ -396,7 +452,7 @@ function monthlyCaps(world: World) {
  * within a cap): it was told the limits.
  */
 export function validChoices(world: World, round: number, choices: PersonChoice[], options = personOptions(world, round)): PersonChoice[] {
-  const caps = monthlyCaps(world);
+  const caps = monthlyCaps(world, personsLimits(world, options, round));
   const accepted: PersonChoice[] = [];
   const seen = new Set<string>();
   for (const choice of choices) {

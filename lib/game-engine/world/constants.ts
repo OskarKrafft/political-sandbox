@@ -351,7 +351,7 @@ export const MODEL = {
     statementStake: 0.1,
     /** Decision units a statement adds to (or takes from) their party's or wing's judgement, at popularity 50 (× 0.5 + popularity/100; chairs ×1.5). */
     voiceWeight: 0.06,
-    /** At most this many statements per month across all persons, and months between two statements of one person. */
+    /** Statements per month across all persons with one contested bill (the situation scales it), and months between two statements of one person. */
     statementsPerMonth: 2,
     voiceCooldown: 2,
     /** Attention of a statement's story, at popularity 50. */
@@ -364,7 +364,7 @@ export const MODEL = {
     disciplineCost: 0.15,
     /** A wing below this mood (or, without a wing, the members) finds a voice against the leadership (being passed over: see people.criticism*); in a governing party, rebels in a vote need their wing below this mood + 10. */
     criticiseMood: 40,
-    /** At most this many public criticisms of a leadership per month (one per wing or party). */
+    /** Public criticisms of a leadership per month at the members' starting mood (one per wing or party; the situation scales it). */
     criticismsPerMonth: 2,
     /** An office holder resigns below this satisfaction, or over a law that costs them more than this stake. */
     resignSatisfaction: 12,
@@ -395,8 +395,18 @@ export const MODEL = {
     splitMood: 25,
     /** Months between two acts of the same person (statements excepted). */
     cooldown: 4,
-    /** At most this many dramatic acts (resignation, challenge, leaving) per month. */
+    /** Dramatic acts (resignation, challenge, leaving) per month in a calm month; the situation scales it. */
     dramaticPerMonth: 1,
+    /** Attention for statements per contested bill (factor 0.5 + this × bills, 0.5–2.5). */
+    attentionPerBill: 0.5,
+    /** How much more public conflict the coming election brings (× 1 + this × closeness). */
+    attentionElection: 0.5,
+    /** How much more speaking out a crisis brings (× 1 + this). */
+    attentionCrisis: 0.25,
+    /** Points of member approval below the start that double public criticism (factor 0.5–2.5). */
+    unrestScale: 20,
+    /** Dramatic acts when the members' approval is near the statute's threshold (×). */
+    turmoilFactor: 2,
     /** 1: the Game Master sets the convictions of talents who come up; 0 (or without a model): the rules, deterministic offsets from the wing (owner: "Game Master entscheidet für Nachwuchs (einstellbar)"). */
     talentsByGm: 1,
     /** How far a talent's conviction may lie from the wing's ideal (0–1 scale), for the Game Master and the rules. */

@@ -34,7 +34,7 @@ export interface Situational {
 
 const VISIBLE = 0.005;
 
-function combine(base: number, factors: Factor[]): Situational {
+export function combine(base: number, factors: Factor[]): Situational {
   return {
     base,
     value: factors.reduce((value, factor) => value * factor.value, base),
