@@ -49,8 +49,8 @@ export const PressReleaseModule = ({ onClose, onComplete, initialText = '' }: Pr
                 })
             });
 
-            const data = await response.json() as MediaSimulationOutput & { error?: string };
-            if (!response.ok || data.error) throw new Error(data.error || 'Simulation failed');
+            const data = await response.json() as MediaSimulationOutput & { error?: string; message?: string };
+            if (!response.ok || data.error) throw new Error(data.message || data.error || 'Simulation failed');
             setResults(data);
         } catch (error) {
             console.error('Simulation failed:', error);

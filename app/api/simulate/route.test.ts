@@ -47,7 +47,7 @@ describe('POST /api/simulate', () => {
         expect(data.error).toBeDefined();
     });
 
-    it('should return 500 if API key is missing', async () => {
+    it('should say plainly that no model is configured', async () => {
         delete process.env.OPENAI_API_KEY;
 
         const request = new NextRequest('http://localhost/api/simulate', {
@@ -58,8 +58,9 @@ describe('POST /api/simulate', () => {
         const response = await POST(request);
         const data = await response.json();
 
-        expect(response.status).toBe(500);
-        expect(data.error).toContain('API key');
+        expect(response.status).toBe(503);
+        expect(data.error).toBe('no_model');
+        expect(data.message).toContain('OPENAI_API_KEY');
     });
 
     it('should return valid response structure', async () => {
@@ -169,7 +170,8 @@ describe('POST /api/simulate', () => {
         const response = await POST(request);
         const data = await response.json();
 
-        expect(response.status).toBe(500);
-        expect(data.error).toBe('OpenAI Down');
+        expect(response.status).toBe(502);
+        expect(data.error).toBe('unknown');
+        expect(data.message).toContain('OpenAI Down');
     });
 });

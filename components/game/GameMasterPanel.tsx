@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Check, FilePen, Handshake, Landmark, Loader2, Play, Scale, Sparkles, UserRound, Wand2 } from 'lucide-react';
+import { BookOpen, Check, FilePen, Handshake, Landmark, Loader2, Play, PlugZap, Scale, Sparkles, UserRound, Wand2 } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { AssignmentTask, GmMove, GmProvenance, GmReading } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
-import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeLines, type GmAnswer, type Judged } from '@/lib/game-master-client';
+import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeLines, lastModelFailure, testModelConnection, type GmAnswer, type Judged } from '@/lib/game-master-client';
+import type { ModelCheck } from '@/lib/modules/model-status';
 import { draftCrossings, judgesAll, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
 import { draftChanges, monthLabel, previewBill, type BillDraft } from '@/lib/game-engine/bills';
 import { findCard } from '@/lib/game-engine/action-availability';
@@ -46,6 +47,39 @@ const ICONS: Record<GmMove['kind'], typeof Landmark> = { bill: Landmark, card: P
  * shows what each would do before the player takes it. Whether it succeeds is
  * decided by actors and procedures, never by the GM.
  */
+/**
+ * The AI connection at a glance, with a one-click test (owner, October 14:
+ * the connection failed silently in a playtest). The test makes one tiny call.
+ */
+export function ModelConnection({ onResult }: { onResult?: (available: boolean) => void }) {
+  const [check, setCheck] = useState<ModelCheck | null>(null);
+  const [testing, setTesting] = useState(false);
+  const failure = lastModelFailure();
+  const test = async () => {
+    setTesting(true);
+    try {
+      const result = await testModelConnection();
+      setCheck(result);
+      onResult?.(!!result.ok);
+    } finally {
+      setTesting(false);
+    }
+  };
+  const seconds = (ms?: number) => (ms === undefined ? '' : `, ${(ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} s`);
+  const text = check
+    ? check.ok ? `KI verbunden: ${check.model}${seconds(check.ms)}.` : `KI nicht verbunden: ${check.message ?? 'unbekannter Fehler'}`
+    : failure ? `Letzter KI-Aufruf fehlgeschlagen: ${failure}` : null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <Button type="button" size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" disabled={testing} onClick={() => void test()}>
+        {testing ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <PlugZap className="w-3.5 h-3.5" aria-hidden="true" />}
+        {testing ? 'Teste …' : 'KI-Verbindung testen'}
+      </Button>
+      {text && <span role="status" className={check?.ok ? 'text-success' : 'text-muted-foreground'}>{text}</span>}
+    </div>
+  );
+}
+
 export function GameMasterPanel({ state, ...handlers }: { state: GameState } & GameMasterHandlers) {
   const level = useDetailLevel();
   const [text, setText] = useState('');
@@ -110,6 +144,7 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
         <p id="gm-hint" className="text-xs text-muted-foreground">
           {available ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: Der Game Master sucht nach Stichworten in Regeln, Aktionen und Personen.'}
         </p>
+        <ModelConnection onResult={setAvailable} />
         {!text && !current && (
           <div className="flex flex-wrap gap-1.5" aria-label="Beispiele">
             {EXAMPLES.map(example => (
@@ -190,8 +225,13 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
       )}
       {moves.length > 0 && reading.note && <p className="text-xs text-muted-foreground">{reading.note}</p>}
 
+      {source !== 'model' && (
+        <p className="rounded-lg border border-warning/50 bg-warning/5 p-3 text-xs" role="status">
+          <span className="font-medium">Stichwortsuche statt KI.</span> {fallback}
+        </p>
+      )}
       <p className="text-xs text-muted-foreground border-t border-border pt-2">
-        {source === 'model' ? `Lesart von ${provenance.model}` : `Ohne KI (${fallback}): Stichwortsuche`} · im Protokoll{level === 'expert' ? ` · Anfrage ${provenance.hash}` : ''}
+        {source === 'model' ? `Lesart von ${provenance.model}` : 'Lesart der Stichwortsuche'} · im Protokoll{level === 'expert' ? ` · Anfrage ${provenance.hash}` : ''}
       </p>
     </article>
   );

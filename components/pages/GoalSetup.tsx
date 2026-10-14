@@ -12,7 +12,7 @@ import {
 export type TranslationResponse =
   | { ok: true; summary: string; conditions: GoalCondition[]; note: string; interpretation: { model: string; raw: string } }
   | { ok: false; note: string; interpretation?: { model: string; raw: string } }
-  | { error: 'no_model' | 'model_failed' | 'invalid_request' };
+  | { error: string; message?: string };
 
 export type Translate = (text: string, vocabulary: GoalMeasureOption[]) => Promise<TranslationResponse>;
 
@@ -30,7 +30,7 @@ type Status =
   | { kind: 'proposal'; draft: GoalDraft; note: string }
   | { kind: 'rejected'; note: string }
   | { kind: 'unavailable' }
-  | { kind: 'failed' };
+  | { kind: 'failed'; message?: string };
 
 /**
  * The player sets their own goals for the legislative period. Free text is
@@ -55,7 +55,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi }: {
     setStatus({ kind: 'loading' });
     try {
       const answer = await translate(text.trim(), vocabulary);
-      if ('error' in answer) setStatus({ kind: answer.error === 'no_model' ? 'unavailable' : 'failed' });
+      if ('error' in answer) setStatus(answer.error === 'no_model' ? { kind: 'unavailable' } : { kind: 'failed', message: answer.message });
       else if (answer.ok) setStatus({ kind: 'proposal', draft: { text: text.trim(), summary: answer.summary, conditions: answer.conditions, interpretation: answer.interpretation }, note: answer.note });
       else setStatus({ kind: 'rejected', note: answer.note });
     } catch {
@@ -123,7 +123,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi }: {
           )}
           {status.kind === 'failed' && (
             <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm" role="status">
-              Die Übersetzung ist fehlgeschlagen. Versuchen Sie es noch einmal oder wählen Sie einen Vorschlag.
+              Die Übersetzung ist fehlgeschlagen{status.message ? `: ${status.message}` : '.'} Versuchen Sie es noch einmal oder wählen Sie einen Vorschlag.
             </p>
           )}
         </section>

@@ -15,6 +15,7 @@ import type { GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, Perso
 import type { JudgedLine } from './game-engine/world/gm-records';
 import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPartyChoices, toPersonChoices, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
 import { requestHash, type ParsedPartyChoice, type ParsedPersonChoice } from './modules/game-master';
+import { failureText, type ModelCheck } from './modules/model-status';
 
 export type GmSource = 'model' | 'local';
 
@@ -54,7 +55,39 @@ export function checkGameMaster(fetcher: typeof fetch = fetch): Promise<boolean>
   return checked;
 }
 
-const TIMEOUT_MS = 60_000;
+/** Longer than the server's own limit (120 s by default), so the server's answer, not the browser, reports a timeout. */
+const TIMEOUT_MS = 150_000;
+
+/** The last failure of a model call in this session, for the connection status (null after a success). */
+let lastFailure: string | null = null;
+export const lastModelFailure = (): string | null => lastFailure;
+
+/** Why a call did not bring a model's answer, in words the player can act on. */
+function failureReason(status: number, data: Record<string, unknown> | null): string {
+  if (typeof data?.message === 'string' && data.message) return data.message;
+  if (status === 503) return failureText('no_key');
+  if (status === 0) return 'Die KI hat nicht rechtzeitig geantwortet, oder der Spielserver ist nicht erreichbar.';
+  if (status === 200) return failureText('unreadable');
+  return failureText(typeof data?.error === 'string' ? data.error : 'unknown');
+}
+
+/**
+ * Tests the connection with one tiny model call ("KI-Verbindung testen"):
+ * key, model and network. A success lets the session ask the model again.
+ */
+export async function testModelConnection(fetcher: typeof fetch = fetch): Promise<ModelCheck> {
+  try {
+    const response = await fetcher('/api/game-master?check=1', { method: 'GET' });
+    const data = await response.json() as ModelCheck;
+    if (data.available === false) noModel = true;
+    if (data.ok) { noModel = false; checked = Promise.resolve(true); lastFailure = null; } else lastFailure = data.message ?? failureText(data.error);
+    return data;
+  } catch {
+    const check: ModelCheck = { available: false, error: 'network', message: 'Der Spielserver ist nicht erreichbar.' };
+    lastFailure = check.message!;
+    return check;
+  }
+}
 
 async function post(body: unknown, fetcher: typeof fetch): Promise<{ status: number; data: Record<string, unknown> | null }> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -65,8 +98,10 @@ async function post(body: unknown, fetcher: typeof fetch): Promise<{ status: num
     });
     const data = await response.json().catch(() => null) as Record<string, unknown> | null;
     if (response.status === 503) noModel = true;
+    lastFailure = response.status === 200 && data?.ok ? null : failureReason(response.status, data);
     return { status: response.status, data };
   } catch {
+    lastFailure = failureReason(0, null);
     return { status: 0, data: null };
   } finally {
     if (timer) clearTimeout(timer);
@@ -79,13 +114,12 @@ function local(state: GameState, text: string, fallback: string): GmAnswer {
 
 /** Asks the GM to read an intent; falls back to the keyword search. */
 export async function askGameMaster(state: GameState, text: string, fetcher: typeof fetch = fetch): Promise<GmAnswer> {
-  if (!(await checkGameMaster(fetcher))) return local(state, text, noModel ? 'kein KI-Modell eingerichtet' : 'die KI war nicht erreichbar');
+  if (!(await checkGameMaster(fetcher))) return local(state, text, noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.');
   const { status, data } = await post({ task: 'interpret', text, vocabulary: gmVocabulary(state) }, fetcher);
   if (status === 200 && data?.ok && data.reading && data.provenance) {
     return { reading: data.reading as GmReading, provenance: data.provenance as GmProvenance, source: 'model' };
   }
-  const reason = status === 503 ? 'kein KI-Modell eingerichtet' : status === 200 ? 'die Antwort der KI war nicht lesbar' : 'die KI war nicht erreichbar';
-  return local(state, text, reason);
+  return local(state, text, failureReason(status, data));
 }
 
 export interface Judged { lines: JudgedLine[]; ruleFirmness: Record<string, number>; provenance: GmProvenance }

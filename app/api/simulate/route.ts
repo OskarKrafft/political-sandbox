@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import OpenAI from 'openai';
+import { callModel, failureResponse, modelName } from '@/lib/server/model';
+import { failureText } from '@/lib/modules/model-status';
 import { z } from 'zod';
 import { getPersona } from '@/lib/personas';
 import type {
@@ -34,24 +35,16 @@ const parseMediaResponse = (content: string): MediaPersonaOutput => {
 
 export async function POST(request: Request) {
     try {
-        const apiKey = process.env.OPENAI_API_KEY;
-        if (!apiKey) {
-            return NextResponse.json({ error: 'OpenAI API key not configured' }, { status: 500 });
+        if (!process.env.OPENAI_API_KEY?.trim()) {
+            return NextResponse.json({ error: 'no_model', message: failureText('no_key') }, { status: 503 });
         }
 
-        const openai = new OpenAI({
-            apiKey: apiKey,
-        });
-
-        const parsedRequest = requestSchema.safeParse(await request.json());
+        const parsedRequest = requestSchema.safeParse(await request.json().catch(() => null));
         if (!parsedRequest.success) {
             return NextResponse.json({ error: 'Invalid press release request' }, { status: 400 });
         }
         const { pressRelease, model, locale } = parsedRequest.data;
-
-        // Validate model
-        const validModels = ['gpt-4o', 'gpt-5-nano', 'gpt-5-mini', 'gpt-5'];
-        const selectedModel = model && validModels.includes(model) ? model : 'gpt-5-nano';
+        const selectedModel = modelName(model);
 
         // Define the simulation tasks
         const tasks = [
@@ -63,14 +56,8 @@ export async function POST(request: Request) {
         // Run media simulations in parallel
         const mediaResults = await Promise.all(
             tasks.map(async (task) => {
-                const completion = await openai.chat.completions.create({
-                    model: selectedModel,
-                    messages: [
-                        { role: 'system', content: task.system },
-                        { role: 'user', content: `Here is the press release:\n\n${pressRelease}` },
-                    ],
-                });
-                return { key: task.key, content: completion.choices[0].message.content || '' };
+                const answer = await callModel({ system: task.system, user: `Here is the press release:\n\n${pressRelease}`, json: false, model: selectedModel });
+                return { key: task.key, content: answer.raw };
             })
         );
 
@@ -92,17 +79,13 @@ export async function POST(request: Request) {
     ${result.faz}
     `;
 
-        const analystCompletion = await openai.chat.completions.create({
+        const analyst = await callModel({
+            system: getPersona('analyst', locale),
+            user: `Hier ist die ursprüngliche Pressemitteilung:\n\n${pressRelease}\n\nUnd hier sind die simulierten Medienreaktionen:\n\n${mediaContext}`,
             model: selectedModel,
-            messages: [
-                { role: 'system', content: getPersona('analyst', locale) },
-                { role: 'user', content: `Hier ist die ursprüngliche Pressemitteilung:\n\n${pressRelease}\n\nUnd hier sind die simulierten Medienreaktionen:\n\n${mediaContext}` },
-            ],
-
-            response_format: { type: "json_object" }
         });
 
-        const analystContent = analystCompletion.choices[0].message.content || '{}';
+        const analystContent = analyst.raw || '{}';
         let analystData: Record<string, unknown>;
         try {
             const parsedAnalystData: unknown = JSON.parse(analystContent);
@@ -134,8 +117,6 @@ export async function POST(request: Request) {
 
         return NextResponse.json(finalResult);
     } catch (error: unknown) {
-        console.error('Simulation error:', error);
-        const message = error instanceof Error ? error.message : 'Internal Server Error';
-        return NextResponse.json({ error: message }, { status: 500 });
+        return failureResponse(error);
     }
 }

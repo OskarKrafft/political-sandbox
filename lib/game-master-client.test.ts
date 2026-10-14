@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { governmentState } from './game-engine/test-helpers';
 import { GameLoop } from './game-engine/GameLoop';
-import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, resetGameMasterAvailability } from './game-master-client';
+import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, lastModelFailure, resetGameMasterAvailability, testModelConnection } from './game-master-client';
 import { personsRequest } from './game-engine/game-master';
 
 const loop = new GameLoop();
@@ -28,7 +28,7 @@ describe('calling the Game Master', () => {
 
   it('falls back to the keyword search when the answer cannot be read', async () => {
     const answer = await askGameMaster(governmentState(4, 4), 'Ich möchte den Mindestlohn auf 15 Euro anheben', gmFetch(true, () => respond(200, { ok: false, error: 'unreadable' })));
-    expect(answer).toMatchObject({ source: 'local', fallback: 'die Antwort der KI war nicht lesbar', provenance: { model: 'local' } });
+    expect(answer).toMatchObject({ source: 'local', fallback: 'Die Antwort der KI war nicht lesbar.', provenance: { model: 'local' } });
     expect(answer.reading.moves[0]).toMatchObject({ kind: 'bill', changes: [{ institution: 'minimum_wage', value: 15 }] });
   });
 
@@ -76,5 +76,22 @@ describe('calling the Game Master', () => {
     expect(await decidePersons(introduced.world!, record, none)).toBeNull();
     expect((none as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(call => (call[1] as RequestInit | undefined)?.method === 'POST')).toEqual([]);
     expect(record).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the AI connection test (owner, October 14: "make sure this is an AI-centric game")', () => {
+  it('reports what works and what failed, and remembers the last failure for the status line', async () => {
+    resetGameMasterAvailability();
+    const ok = vi.fn(() => respond(200, { available: true, ok: true, model: 'gpt-5-mini', ms: 1800 })) as unknown as typeof fetch;
+    expect(await testModelConnection(ok)).toMatchObject({ ok: true, model: 'gpt-5-mini' });
+    expect(lastModelFailure()).toBeNull();
+    const rejected = vi.fn(() => respond(200, { available: true, ok: false, error: 'auth', message: 'Der API-Schlüssel wurde abgelehnt.' })) as unknown as typeof fetch;
+    expect(await testModelConnection(rejected)).toMatchObject({ ok: false, error: 'auth' });
+    expect(lastModelFailure()).toBe('Der API-Schlüssel wurde abgelehnt.');
+    // A failed reading says why, in the player's words.
+    resetGameMasterAvailability();
+    const timedOut = gmFetch(true, () => respond(504, { error: 'timeout', message: 'Die KI hat zu lange gebraucht und wurde abgebrochen.' }));
+    const answer = await askGameMaster(governmentState(4, 4), 'Ich möchte eine Vermögensteuer', timedOut);
+    expect(answer).toMatchObject({ source: 'local', fallback: 'Die KI hat zu lange gebraucht und wurde abgebrochen.' });
   });
 });

@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server';
-import OpenAI from 'openai';
+import { callModel, checkModel, failureResponse, modelName } from '@/lib/server/model';
 import {
   gmInterpretRequestSchema, gmInterpretSystemPrompt, gmInterpretUserPrompt, gmJudgeRequestSchema, gmJudgeSystemPrompt, gmJudgeUserPrompt,
   gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt, parseGmJudgements, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
 } from '@/lib/modules/game-master';
-
-const VALID_MODELS = ['gpt-4o', 'gpt-5-nano', 'gpt-5-mini', 'gpt-5'];
 
 interface Job {
   requested?: string;
@@ -56,35 +54,32 @@ function jobFor(body: unknown): Job | null {
  * route says so and the game falls back to its local search and rule values.
  */
 export async function POST(request: Request) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: 'no_model' }, { status: 503 });
+  if (!process.env.OPENAI_API_KEY?.trim()) return NextResponse.json({ error: 'no_model' }, { status: 503 });
 
   const job = jobFor(await request.json().catch(() => null));
   if (!job) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
 
-  const configured = process.env.GM_MODEL && VALID_MODELS.includes(process.env.GM_MODEL) ? process.env.GM_MODEL : 'gpt-5-mini';
-  const model = job.requested && VALID_MODELS.includes(job.requested) ? job.requested : configured;
+  const model = modelName(job.requested);
   const hash = requestHash(model, job.system, job.user);
-
   try {
-    const completion = await new OpenAI({ apiKey, timeout: 60_000 }).chat.completions.create({
-      model,
-      messages: [{ role: 'system', content: job.system }, { role: 'user', content: job.user }],
-      response_format: { type: 'json_object' },
-    });
-    const raw = completion.choices[0].message.content ?? '{}';
+    const answer = await callModel({ system: job.system, user: job.user, model });
     let json: unknown = null;
-    try { json = JSON.parse(raw); } catch { json = null; }
-    const provenance = { model, hash, raw: raw.slice(0, RAW_LIMIT) };
-    const answer = job.parse(json);
-    return answer ? NextResponse.json({ ok: true, ...answer, provenance }) : NextResponse.json({ ok: false, error: 'unreadable', provenance });
+    try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
+    const provenance = { model: answer.model, hash, raw: answer.raw.slice(0, RAW_LIMIT) };
+    const parsed = job.parse(json);
+    return parsed ? NextResponse.json({ ok: true, ...parsed, provenance }) : NextResponse.json({ ok: false, error: 'unreadable', provenance });
   } catch (error: unknown) {
-    console.error('Game Master error:', error);
-    return NextResponse.json({ error: 'model_failed' }, { status: 502 });
+    return failureResponse(error);
   }
 }
 
-/** Whether a model is configured: the game asks once per session instead of probing with a paid call. */
-export async function GET() {
-  return NextResponse.json({ available: !!process.env.OPENAI_API_KEY });
+/**
+ * Whether a model is configured (free: no model call). With `?check=1` the
+ * route makes one tiny call and reports whether key, model and network work,
+ * and how long it took ("KI-Verbindung testen").
+ */
+export async function GET(request: Request) {
+  const check = new URL(request.url).searchParams.get('check') === '1';
+  if (check) return NextResponse.json(await checkModel());
+  return NextResponse.json({ available: !!process.env.OPENAI_API_KEY?.trim() });
 }

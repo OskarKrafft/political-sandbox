@@ -93,7 +93,7 @@ describe('the Game Master panel', () => {
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'den Mindestlohn auf 15 Euro anheben' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
     const reading = await screen.findByRole('article', { name: 'Lesart des Game Masters' });
-    expect(reading).toHaveTextContent('Ohne KI (kein KI-Modell eingerichtet): Stichwortsuche');
+    expect(reading).toHaveTextContent('Stichwortsuche statt KI. Kein KI-Schlüssel eingerichtet: OPENAI_API_KEY fehlt in .env.local');
     expect(within(reading).getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Gesetzlicher Mindestlohn/ })).toHaveTextContent(/Mindestlohn: .*12,82 → 15 €\/h/);
     expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte den Mindestlohn auf 15 Euro anheben', expect.anything(), expect.objectContaining({ model: 'local' }));
     await waitFor(() => expect(screen.getByText(/Ohne KI-Modell: Der Game Master sucht nach Stichworten/)).toBeInTheDocument());
@@ -115,5 +115,14 @@ describe('the Game Master panel', () => {
     fireEvent.click(within(question).getByRole('button', { name: 'Über Leistungen' }));
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(2));
     expect(posts(fetchMock)[1].text).toBe('Ich möchte Familien entlasten – Über Steuern oder über Leistungen? Über Leistungen');
+  });
+
+  it('tests the AI connection on request and says what is wrong (owner: the connection failed silently)', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => respond(200, String(url).includes('check=1')
+      ? { available: true, ok: false, error: 'quota', message: 'Das Kontingent des API-Schlüssels ist erschöpft (Abrechnung bei OpenAI prüfen).' }
+      : { available: true })));
+    renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'KI-Verbindung testen' }));
+    expect(await screen.findByText(/KI nicht verbunden: Das Kontingent des API-Schlüssels ist erschöpft/)).toBeInTheDocument();
   });
 });

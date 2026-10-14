@@ -49,9 +49,9 @@ describe('POST /api/game-master', () => {
   });
 
   it('tells the game whether a model is configured, without calling one', async () => {
-    expect(await (await GET()).json()).toEqual({ available: true });
+    expect(await (await GET(new NextRequest('http://localhost/api/game-master'))).json()).toEqual({ available: true });
     delete process.env.OPENAI_API_KEY;
-    expect(await (await GET()).json()).toEqual({ available: false });
+    expect(await (await GET(new NextRequest('http://localhost/api/game-master'))).json()).toEqual({ available: false });
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
@@ -93,8 +93,24 @@ describe('POST /api/game-master', () => {
     process.env.GM_MODEL = 'gpt-5';
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: 'kein json' } }] });
     expect(await (await POST(request(JUDGE))).json()).toMatchObject({ ok: false, error: 'unreadable', provenance: { model: 'gpt-5' } });
-    mockCreate.mockRejectedValueOnce(new Error('timeout'));
+    mockCreate.mockRejectedValueOnce(new Error('Request timed out.'));
     const failed = await POST(request({ task: 'interpret', text: 'Vermögensteuer', vocabulary: VOCABULARY }));
-    expect(failed.status).toBe(502);
+    expect(failed.status).toBe(504);
+    expect(await failed.json()).toMatchObject({ error: 'timeout', message: expect.stringContaining('zu lange') });
+    // A rejected key is named as such, so the player knows what to fix.
+    mockCreate.mockRejectedValueOnce(Object.assign(new Error('Incorrect API key provided'), { status: 401 }));
+    const rejected = await POST(request({ task: 'interpret', text: 'Vermögensteuer', vocabulary: VOCABULARY }));
+    expect(await rejected.json()).toMatchObject({ error: 'auth', message: expect.stringContaining('Schlüssel wurde abgelehnt') });
+  });
+
+  it('tests the connection on request with one tiny call and reports what works', async () => {
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"ok": true}' } }] });
+    const ok = await (await GET(new NextRequest('http://localhost/api/game-master?check=1'))).json();
+    expect(ok).toMatchObject({ available: true, ok: true, model: 'gpt-5-mini', ms: expect.any(Number) });
+    mockCreate.mockRejectedValueOnce(Object.assign(new Error('The model `gpt-9` does not exist'), { status: 404 }));
+    const missing = await (await GET(new NextRequest('http://localhost/api/game-master?check=1'))).json();
+    expect(missing).toMatchObject({ available: true, ok: false, error: 'model', message: expect.stringContaining('nicht verfügbar') });
+    delete process.env.OPENAI_API_KEY;
+    expect(await (await GET(new NextRequest('http://localhost/api/game-master?check=1'))).json()).toMatchObject({ available: false, error: 'no_key' });
   });
 });
