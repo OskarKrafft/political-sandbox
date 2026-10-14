@@ -20,10 +20,10 @@
  * and assignments through the world's mechanics.
  */
 
-import type { ActorVote, AssignmentTask, GmMove, GmReading, Person, PersonChoice, PersonId, Proposal, ProcedureStage, RedLineJudgement, World } from '../types/world';
+import type { Actor, ActorId, ActorVote, AssignmentTask, GmMove, GmReading, PartyChoice, Person, PersonChoice, PersonId, Proposal, ProcedureStage, RedLineJudgement, World } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
-import type { GmJudgeRequest, GmPersonsRequest, GmVocabulary, ParsedPersonChoice } from '../modules/game-master';
+import type { GmJudgeRequest, GmPersonsRequest, GmVocabulary, ParsedPartyChoice, ParsedPersonChoice } from '../modules/game-master';
 import { actionMenu, findCard, getCardBlockReason } from './action-availability';
 import { billBlockReason, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, type BillDraft } from './bills';
 import { briefing } from './briefing';
@@ -39,6 +39,7 @@ import { wingsOf } from './world/model';
 import { directGetter } from './world/fiscal';
 import { judgementKey } from './world/gm-records';
 import { baseActor, limitOf, personIdeal, personOptions, personsLimits, salientIssues, talentsWithoutConvictions, type PersonOption } from './world/persons';
+import { isGoverning, partiesLimit, partyOptions, type PartyOption } from './world/parties';
 
 // ------------------------------------------------------------------
 // The vocabulary
@@ -512,6 +513,25 @@ export interface PersonsAsk {
   request: GmPersonsRequest;
   /** The actions offered per person, to turn the model's refs back into actions. */
   options: Record<PersonId, PersonOption[]>;
+  /** The actions offered per party (M3, third slice). */
+  partyOptions: Record<ActorId, PartyOption[]>;
+}
+
+const MAX_PARTY_OPTIONS = 5;
+
+/** A party for the model: its self-image, its standing and its last acts. */
+export function partyProfile(world: World, party: Actor): string {
+  const poll = world.variables[`poll.${party.id}`];
+  const seats = world.variables[`seats.${party.id}`];
+  const satisfaction = world.variables[`satisfaction.${party.id}`];
+  const recent = world.log.filter(entry => entry.kind === 'decision' && entry.actor === party.id && entry.id.startsWith('party:')).slice(-2).map(entry => (entry.kind === 'decision' ? entry.title : ''));
+  return [
+    (party.identity ?? '').slice(0, 400),
+    poll !== undefined ? `Umfrage ${pct(poll)} %` : '',
+    seats ? `${Math.round(seats)} Sitze` : 'nicht im Bundestag',
+    satisfaction !== undefined ? `Zufriedenheit mit der Koalition ${Math.round(satisfaction)}/100` : '',
+    recent.length ? `Zuletzt: ${recent.join('; ')}` : '',
+  ].filter(Boolean).join('. ').slice(0, 800);
 }
 
 /**
@@ -530,7 +550,11 @@ export function personsRequest(world: World): PersonsAsk | null {
   const p = model(world).persons;
   const limits = personsLimits(world, all);
   const talents = p.talentsByGm >= 0.5 ? talentsWithoutConvictions(world).slice(0, 12) : [];
-  if (!ranked.length && !talents.length) return null;
+  const offered = world.procedures ? partyOptions(world, round) : {};
+  const parties = Object.entries(offered)
+    .map(([id, list]) => ({ id, list: [...list].sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, MAX_PARTY_OPTIONS) }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  if (!ranked.length && !talents.length && !parties.length) return null;
   const party = (id: string) => world.actors[id]?.displayName ?? id;
   const find = (id: string) => world.people!.persons[id] ?? world.people!.figures?.[id];
   const player = world.meta.player;
@@ -541,6 +565,7 @@ export function personsRequest(world: World): PersonsAsk | null {
   ].join('\n');
   return {
     options: Object.fromEntries(ranked.map(entry => [entry.id, entry.list])),
+    partyOptions: Object.fromEntries(parties.map(entry => [entry.id, entry.list])),
     request: {
       task: 'persons',
       situation,
@@ -558,9 +583,27 @@ export function personsRequest(world: World): PersonsAsk | null {
           wing: Math.round((personIdeal(world, { ...talent, convictions: {} }, issue) ?? 0.5) * 100) / 100,
         })),
       })),
-      limits: { statements: limitOf(limits.statements), dramatic: limitOf(limits.dramatic), criticisms: limitOf(limits.criticisms), spread: p.talentSpread },
+      parties: parties.map(entry => {
+        const actor = world.actors[entry.id];
+        return {
+          id: entry.id, name: actor.displayName, role: isGoverning(world, entry.id) ? 'Koalitionspartner' : 'Opposition', profile: partyProfile(world, actor),
+          options: entry.list.map(option => ({ ref: option.ref, label: option.label, motive: Math.round(option.motive * 100) / 100 })),
+        };
+      }),
+      limits: {
+        statements: limitOf(limits.statements), dramatic: limitOf(limits.dramatic), criticisms: limitOf(limits.criticisms), spread: p.talentSpread,
+        parties: limitOf(partiesLimit(world, round)),
+      },
     },
   };
+}
+
+/** The model's answer for the parties: each ref turned back into the action the engine offered. */
+export function toPartyChoices(options: Record<ActorId, PartyOption[]>, parsed: ParsedPartyChoice[]): PartyChoice[] {
+  return parsed.flatMap(choice => {
+    const option = options[choice.party]?.find(entry => entry.ref === choice.ref);
+    return option ? [{ party: choice.party, action: option.action, reason: choice.reason }] : [];
+  });
 }
 
 /** The model's answer as choices: each ref turned back into the action the engine offered. */

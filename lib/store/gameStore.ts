@@ -1,4 +1,4 @@
-import type { AssignmentTask, GmProvenance, GmReading, IssueId, PersonChoice, PersonId } from '../types/world';
+import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, PersonId } from '../types/world';
 import { nextIntentId, type JudgedLine } from '../game-engine/world/gm-records';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -45,7 +45,7 @@ export interface GameStore {
   /** Logs the Game Master's judgements of red lines on a pending bill. */
   recordJudgements: (proposalId: string, lines: JudgedLine[], ruleFirmness: Record<string, number>, provenance: GmProvenance) => void;
   /** What persons chose to do on their own this month (G29; a logged input). */
-  recordPersons: (choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance) => void;
+  recordPersons: (choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance, parties?: PartyChoice[]) => void;
   setAssumption: (id: string, option: string) => void;
   /** Sets one of the model's values (a coefficient or an actor's disposition); logged like an assumption. */
   setModelValue: (id: string, value: number) => void;
@@ -195,8 +195,8 @@ export const useGameStore = create<GameStore>()(
         return judged === store.state ? {} : { state: judged };
       }),
 
-      recordPersons: (choices, convictions, provenance) => set((store) => {
-        const recorded = gameLoop.recordPersons(store.state, choices, convictions, provenance);
+      recordPersons: (choices, convictions, provenance, parties) => set((store) => {
+        const recorded = gameLoop.recordPersons(store.state, choices, convictions, provenance, parties);
         return recorded === store.state ? {} : { state: recorded };
       }),
 

@@ -18,7 +18,10 @@
  * 3. Voice of the persons (G29; owner: "immer KI"): once a month, which of
  *    the actions the engine offers each person takes (most do nothing), with
  *    a reason in their voice, and the convictions of talents who came up,
- *    within a spread. The consequences are computed by the world.
+ *    within a spread — and, in the same call, which of the actions the engine
+ *    offers each party other than the player's it takes (a motion, an
+ *    initiative, a campaign; M3, third slice). The consequences are computed
+ *    by the world.
  *
  * Numbers in the answers are allowed only as parameters of rules (a tax rate)
  * and as the bounded firmness factor (data model 5).
@@ -318,18 +321,25 @@ export const gmPersonsRequestSchema = z.object({
     id: text(120), name: text(160), party: text(120), profile: text(600),
     issues: z.array(z.object({ id: text(80), label: text(160), lowPole: text(160), highPole: text(160), wing: z.number() })).max(8),
   })).max(12),
-  limits: z.object({ statements: z.number(), dramatic: z.number(), criticisms: z.number(), spread: z.number() }),
+  // The parties other than the player's (M3, third slice): motions, initiatives and campaigns on offer.
+  parties: z.array(z.object({
+    id: text(40), name: text(120), role: text(60), profile: text(800),
+    options: z.array(z.object({ ref: text(200), label: text(300), motive: z.number() })).min(1).max(8),
+  })).max(12).default([]),
+  limits: z.object({ statements: z.number(), dramatic: z.number(), criticisms: z.number(), spread: z.number(), parties: z.number().default(0) }),
   model: z.string().optional(),
-}).refine(request => request.persons.length + request.talents.length > 0);
+}).refine(request => request.persons.length + request.talents.length + request.parties.length > 0);
 export type GmPersonsRequest = z.infer<typeof gmPersonsRequestSchema>;
 
 const personsAnswerSchema = z.object({
   choices: z.array(z.object({ person: z.string(), ref: z.string().nullable().default(null), reason: z.string().max(600).default('') })).max(60).default([]),
   convictions: z.record(z.string(), z.record(z.string(), z.number())).default({}),
+  parties: z.array(z.object({ party: z.string(), ref: z.string().nullable().default(null), reason: z.string().max(600).default('') })).max(24).default([]),
 });
 
 export interface ParsedPersonChoice { person: string; ref: string; reason: string }
-export interface ParsedPersons { choices: ParsedPersonChoice[]; convictions: Record<string, Record<string, number>> }
+export interface ParsedPartyChoice { party: string; ref: string; reason: string }
+export interface ParsedPersons { choices: ParsedPersonChoice[]; convictions: Record<string, Record<string, number>>; parties: ParsedPartyChoice[] }
 
 /**
  * Validates the persons' answer: only persons asked about, only the actions
@@ -337,7 +347,7 @@ export interface ParsedPersons { choices: ParsedPersonChoice[]; convictions: Rec
  * for the talents asked about, on their issues, within the spread. The monthly
  * limits are enforced by the engine.
  */
-export function parseGmPersons(raw: unknown, request: Pick<GmPersonsRequest, 'persons' | 'talents' | 'limits'>): ParsedPersons | null {
+export function parseGmPersons(raw: unknown, request: Pick<GmPersonsRequest, 'persons' | 'talents' | 'limits'> & { parties?: GmPersonsRequest['parties'] }): ParsedPersons | null {
   const parsed = personsAnswerSchema.safeParse(raw);
   if (!parsed.success) return null;
   const offered = new Map(request.persons.map(person => [person.id, new Set(person.options.map(option => option.ref))]));
@@ -359,7 +369,15 @@ export function parseGmPersons(raw: unknown, request: Pick<GmPersonsRequest, 'pe
       .map(([issue, value]) => [issue, Math.round(Math.min(spread, Math.max(-spread, value)) * 1000) / 1000]));
     if (Object.keys(bounded).length) convictions[talent.id] = bounded;
   }
-  return { choices, convictions };
+  const offeredToParties = new Map((request.parties ?? []).map(party => [party.id, new Set(party.options.map(option => option.ref))]));
+  const acted = new Set<string>();
+  const parties: ParsedPartyChoice[] = [];
+  for (const choice of parsed.data.parties) {
+    if (!choice.ref || acted.has(choice.party) || !offeredToParties.get(choice.party)?.has(choice.ref)) continue;
+    acted.add(choice.party);
+    parties.push({ party: choice.party, ref: choice.ref, reason: choice.reason.trim().slice(0, 300) || 'Ohne Begründung.' });
+  }
+  return { choices, convictions, parties };
 }
 
 export function gmPersonsSystemPrompt(): string {
@@ -372,7 +390,8 @@ export function gmPersonsSystemPrompt(): string {
     '- Die Spielerin ist die Managerin ihrer Partei, keine Person darin. Eine Kampfkandidatur richtet sich gegen die Parteivorsitzende; der Parteitag entscheidet einen Monat später.',
     '- Die Folgen berechnet das Spiel; du entscheidest nur, wer handelt. Begründe jede Handlung in einem Satz auf Deutsch, aus Sicht der Person, politisch und sachlich: keine Aussagen über Privatleben, keine Zitate realer Personen. Was reale Personen im Spiel tun, ist Fiktion.',
     '- Für neue Talente setzt du Überzeugungen: je Thema eine Abweichung vom Flügel (oder der Partei) im angegebenen Spielraum, negativ zum ersten Pol, positiv zum zweiten. Passend zu Herkunft und Profil; nicht jedes Thema braucht eine Abweichung.',
-    'Antworte nur mit JSON: {"choices": [{"person": string, "ref": string, "reason": string}], "convictions": {"<talent id>": {"<issue id>": number}}}',
+    '- Auch die Parteien außer der des Spielers handeln: ein Antrag im Bundestag (Opposition), eine Initiative im Koalitionsausschuss (Koalitionspartner) oder eine Kampagne. Höchstens eine Handlung je Partei, insgesamt nicht mehr als die Grenze; die meisten Parteien tun in einem Monat nichts davon. Wähle, was zu ihrem Selbstverständnis, ihrer Lage in den Umfragen und ihrer Rolle passt; die Begründung aus Sicht der Partei in einem Satz.',
+    'Antworte nur mit JSON: {"choices": [{"person": string, "ref": string, "reason": string}], "convictions": {"<talent id>": {"<issue id>": number}}, "parties": [{"party": string, "ref": string, "reason": string}]}',
   ].join('\n');
 }
 
@@ -393,6 +412,13 @@ export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
     for (const talent of request.talents) {
       lines.push(`\n${talent.id} — ${talent.name} (${talent.party}): ${talent.profile}`);
       for (const issue of talent.issues) lines.push(`  ${issue.id} | ${issue.label}: ${issue.lowPole} ↔ ${issue.highPole} | Flügel bei ${fmt(issue.wing)}`);
+    }
+  }
+  if (request.parties.length) {
+    lines.push(`\nParteien und angebotene Handlungen (höchstens ${request.limits.parties} in diesem Monat; ref | Handlung | Neigung):`);
+    for (const party of request.parties) {
+      lines.push(`\n${party.id} — ${party.name} (${party.role}): ${party.profile}`);
+      for (const option of party.options) lines.push(`  ${option.ref} | ${option.label} | ${fmt(Math.round(option.motive * 100) / 100)}`);
     }
   }
   return lines.join('\n');

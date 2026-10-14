@@ -154,7 +154,14 @@ describe('the persons contract (G29)', () => {
       { id: 'climate_energy', label: 'Klima und Energie', lowPole: 'Langsamer Umbau', highPole: 'Schneller Umbau', wing: 0.7 },
       { id: 'housing', label: 'Wohnen', lowPole: 'Markt', highPole: 'Regulierung', wing: 0.8 },
     ] }],
-    limits: { statements: 2, dramatic: 1, criticisms: 2, spread: 0.2 },
+    parties: [
+      { id: 'GRUNE', name: 'Grüne', role: 'Opposition', profile: 'Klimaschutz und Bürgerrechte. Umfrage 11 %', options: [
+        { ref: 'bill:climate_policy.co2Price=95', label: 'Antrag der Grünen: Klimapolitik – CO₂-Preis 55 → 95 €/t', motive: 0.41 },
+        { ref: 'campaign:climate_energy', label: 'Kampagne gegen den Regierungskurs: Klima und Energie', motive: 0.2 },
+      ] },
+      { id: 'CDU', name: 'CDU/CSU', role: 'Koalitionspartner', profile: 'Volkspartei der Mitte', options: [{ ref: 'campaign:migration', label: 'Profil gegen die SPD: Migration', motive: 0.1 }] },
+    ],
+    limits: { statements: 2, dramatic: 1, criticisms: 2, spread: 0.2, parties: 1 },
   };
 
   it('accepts only the offered actions of the persons asked about, one each, and convictions within the spread', () => {
@@ -167,25 +174,38 @@ describe('the persons contract (G29)', () => {
         { person: 'linke-reichinnek', ref: null, reason: 'Abwarten.' },
       ],
       convictions: { 'talent-hartwig': { climate_energy: 0.5, housing: -0.05, migration: 0.1 }, 'cdu-merz': { budget_taxes: 0.1 } },
+      parties: [
+        { party: 'GRUNE', ref: 'bill:climate_policy.co2Price=95', reason: 'Die Koalition muss Farbe bekennen.' },
+        { party: 'GRUNE', ref: 'campaign:climate_energy', reason: 'zweite Wahl' },
+        { party: 'CDU', ref: 'bill:wealth_tax.ratePct=0', reason: 'nicht angeboten' },
+        { party: 'AFD', ref: 'campaign:migration', reason: 'nicht gefragt' },
+      ],
     }, request);
     expect(answer).toEqual({
       choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Eine Vermögensteuer trifft den bayerischen Mittelstand.' }],
       convictions: { 'talent-hartwig': { climate_energy: 0.2, housing: -0.05 } },
+      parties: [{ party: 'GRUNE', ref: 'bill:climate_policy.co2Price=95', reason: 'Die Koalition muss Farbe bekennen.' }],
     });
     // Nobody acting is an answer too; an unreadable one is not.
-    expect(parseGmPersons({}, request)).toEqual({ choices: [], convictions: {} });
+    expect(parseGmPersons({}, request)).toEqual({ choices: [], convictions: {}, parties: [] });
     expect(parseGmPersons('kein json', request)).toBeNull();
   });
 
   it('tells the model the situation, the limits, each person\'s profile and offered actions, and the talents\' issues', () => {
     expect(gmPersonsRequestSchema.safeParse(request).success).toBe(true);
-    expect(gmPersonsRequestSchema.safeParse({ ...request, persons: [], talents: [] }).success).toBe(false);
+    expect(gmPersonsRequestSchema.safeParse({ ...request, persons: [], talents: [], parties: [] }).success).toBe(false);
+    // A month in which only the parties have something to decide is still asked.
+    expect(gmPersonsRequestSchema.safeParse({ ...request, persons: [], talents: [] }).success).toBe(true);
     const prompt = gmPersonsUserPrompt(request);
     expect(prompt).toContain('höchstens 2 Stellungnahmen, 2 Fälle öffentlicher Kritik an einer Parteiführung, 1 dramatische Schritte');
     expect(prompt).toContain('csu-soeder — Markus Söder (CDU/CSU): Vorsitzender der CSU. Ehrgeiz 16/20');
     expect(prompt).toContain('  statement:proposal:2:0:against | Gegen „Vermögensteuer“ Stellung beziehen | 0.74');
     expect(prompt).toContain('Spielraum ±0.2');
     expect(prompt).toContain('  climate_energy | Klima und Energie: Langsamer Umbau ↔ Schneller Umbau | Flügel bei 0.7');
+    expect(prompt).toContain('Parteien und angebotene Handlungen (höchstens 1 in diesem Monat; ref | Handlung | Neigung):');
+    expect(prompt).toContain('GRUNE — Grüne (Opposition): Klimaschutz und Bürgerrechte. Umfrage 11 %');
+    expect(prompt).toContain('  bill:climate_policy.co2Price=95 | Antrag der Grünen: Klimapolitik – CO₂-Preis 55 → 95 €/t | 0.41');
+    expect(gmPersonsSystemPrompt()).toContain('Höchstens eine Handlung je Partei');
     expect(gmPersonsSystemPrompt()).toContain('Die meisten Personen tun in einem Monat nichts.');
     expect(gmPersonsSystemPrompt()).toContain('Was reale Personen im Spiel tun, ist Fiktion.');
   });

@@ -8,7 +8,7 @@ import { governmentState } from './test-helpers';
 import { GameLoop } from './GameLoop';
 import {
   draftCrossings, dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, resolveMove, resolveReading, ruleFirmnessOf, stageCrossings, stems,
-  toPersonChoices,
+  toPartyChoices, toPersonChoices,
 } from './game-master';
 import { gmPersonsRequestSchema } from '../modules/game-master';
 import { changeImpact, coalitionStance, decideStage, draftProposal } from './world/legislation';
@@ -286,6 +286,25 @@ describe('the persons\' month with the Game Master (G29)', () => {
     expect(asked.request.situation).toContain('Der Spieler führt die SPD');
     // The player can leave talents to the rules.
     expect(personsRequest(setModelValue(world, 'persons.talentsByGm', 0))!.request.talents).toEqual([]);
+  });
+
+  it('asks about the parties too: each other party with its offered motions, initiatives and campaigns, and the month\'s limit', () => {
+    const { request, partyOptions } = personsRequest(world)!;
+    const ids = request.parties.map(party => party.id);
+    expect(ids).not.toContain('SPD');
+    expect(ids).toEqual(expect.arrayContaining(['GRUNE', 'LINKE']));
+    const grune = request.parties.find(party => party.id === 'GRUNE')!;
+    expect(grune).toMatchObject({ name: 'Grüne', role: 'Opposition' });
+    expect(grune.profile).toMatch(/Umfrage [\d,]+ %/);
+    expect(grune.options.map(option => option.ref)).toEqual(partyOptions.GRUNE.map(option => option.ref));
+    expect(request.limits.parties).toBeGreaterThan(0);
+
+    const ref = grune.options[0].ref;
+    const choices = toPartyChoices(partyOptions, [
+      { party: 'GRUNE', ref, reason: 'Die Koalition muss Farbe bekennen.' },
+      { party: 'LINKE', ref: 'bill:no_such.rule=1', reason: 'nicht angeboten' },
+    ]);
+    expect(choices).toEqual([{ party: 'GRUNE', action: partyOptions.GRUNE[0].action, reason: 'Die Koalition muss Farbe bekennen.' }]);
   });
 
   it('turns the model\'s refs back into the actions on offer', () => {
