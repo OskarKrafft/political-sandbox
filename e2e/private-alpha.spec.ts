@@ -211,7 +211,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const playedState = await savedGame(page);
     expect(playedState.round.number).toBe(2);
     expect(playedState.actionPlayed).toBe(true);
-    expect(playedState.world!.proposals![0].record).toEqual([]);
+    // Other parties table their own motions too: find the player's bill by its title.
+    expect(playedState.world!.proposals!.find(proposal => proposal.title === 'Gesetz zur Erhöhung des Mindestlohns')!.record).toEqual([]);
     await page.getByRole('banner').getByRole('button', { name: 'Monat beenden' }).click();
     const report = page.getByRole('dialog', { name: 'Monatsbilanz März 2025' });
     await expect(report.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gesetz zur Erhöhung des Mindestlohns');
@@ -223,7 +224,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const afterAction = await savedGame(page);
     expect(afterAction.round.number).toBe(3);
     // A bill, not a decree: the coalition committee has decided its first stage, nothing is enacted yet.
-    const bill = afterAction.world!.proposals![0];
+    const bill = afterAction.world!.proposals!.find(proposal => proposal.author === 'SPD')!;
     expect(bill).toMatchObject({ title: 'Gesetz zur Erhöhung des Mindestlohns', author: 'SPD', procedure: 'federal_law' });
     expect(bill.record[0]).toMatchObject({ kind: 'coalition' });
     expect(afterAction.world!.institutions.minimum_wage.parameters.hourlyEur).toBe(government.world!.institutions.minimum_wage.parameters.hourlyEur);
@@ -387,8 +388,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(gmRequests.slice(before).map(entry => entry.task).sort()).toEqual(['interpret', 'judge', 'persons']);
     expect(gmRequests.slice(before).find(entry => entry.task === 'judge')!.crossings).toEqual([expect.objectContaining({ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer' })]);
     const decided = await savedGame(page);
-    expect(decided.world!.log.filter(entry => entry.kind === 'judgement')).toEqual([expect.objectContaining({ model: 'stub', hash: '0000bbbb' })]);
     const bill = decided.world!.proposals!.find(proposal => proposal.intent)!;
+    // Other parties' motions may have been judged in earlier months; this bill was judged once.
+    expect(decided.world!.log.filter(entry => entry.kind === 'judgement' && entry.proposal === bill.id)).toEqual([expect.objectContaining({ model: 'stub', hash: '0000bbbb' })]);
     expect(bill).toMatchObject({ status: 'failed' });
     expect(bill.voices).toEqual([expect.objectContaining({ actor: 'CDU', stance: 'against' })]);
     expect(decided.world!.log.filter(entry => entry.kind === 'persons').at(-1)).toMatchObject({ model: 'stub', hash: '0000cccc' });
@@ -444,7 +446,8 @@ test('negotiation preparation enforces the budget and minimum ministry count', a
 });
 
 test('a complete campaign preserves dilemmas and consequences and reaches the election review', async ({ page }, testInfo) => {
-  test.setTimeout(120_000);
+  // 56 months in which every party and person acts and votes are cast: about two minutes on a fast machine.
+  test.setTimeout(240_000);
   const errors: string[] = [];
   const requests: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -521,6 +524,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   const labels: Record<ActionDeckId, string> = { government: 'Regierungsgeschäfte', party: 'Parteiinternes', media: 'Medien & Öffentlichkeit', economy: 'Wirtschaftspolitik' };
   // A cooperative strategy, chosen from the visible/saved game through real controls only.
   const prefer = ['agreement', 'build', 'retraining', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'];
+  let freed: string | null = null;
   for (let turns = 0; turns < 60; turns++) {
     state = await savedGame(page);
     if (state.campaign.result) break;
@@ -529,6 +533,15 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
       const options = dilemmaFor(pending, state.world)!.choices;
       const choice = options.find(option => prefer.includes(option.id)) ?? options[0];
       await page.getByRole('button', { name: `Wählen: ${choice.title}`, exact: true }).click();
+      state = await savedGame(page);
+    }
+    // Once, the manager lets the group vote freely on an opposition motion (M3, third slice).
+    const motions = page.getByRole('region', { name: 'Anträge der Opposition' }).getByRole('article').filter({ has: page.getByRole('button', { name: 'Abstimmung freigeben' }) });
+    if (!freed && !state.campaign.pendingDilemma && await motions.count()) {
+      const motion = motions.first();
+      freed = await motion.getAttribute('aria-label');
+      await motion.getByRole('button', { name: 'Abstimmung freigeben' }).click();
+      await expect(motion.getByRole('button', { name: 'Abstimmung freigeben' })).toHaveAttribute('aria-pressed', 'true');
       state = await savedGame(page);
     }
     const decks: ActionDeckId[] = state.memberApproval < 45 ? ['party', 'government', 'economy', 'media']
@@ -547,6 +560,10 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect(ended.campaign.result?.reason).toBe('election');
   expect(ended.campaign.decisions.length).toBeGreaterThan(12);
   expect(ended.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
+  // The free vote was cast by wings in the Bundestag.
+  const free = ended.world!.proposals!.find(proposal => proposal.lines?.SPD === 'free')!;
+  expect(free.title).toBe(freed);
+  expect(Object.keys(free.record.find(entry => entry.kind === 'bundestag')!.votes!.byActor).some(actor => actor.startsWith('free:SPD:'))).toBe(true);
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bilanz der Legislatur');
   expect(ended.campaign.result!.goals).toHaveLength(2);

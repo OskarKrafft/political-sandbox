@@ -24,7 +24,7 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
-import { changeImpact, isCourtCase, judgeProposal, type ChangeImpact } from './legislation';
+import { changeImpact, isCourtCase, judgeProposal, refusesCooperation, type ChangeImpact } from './legislation';
 import { officeOf, officeTitle } from './people-core';
 import { seededHash } from './people-model';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
@@ -255,7 +255,9 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
       // One voice per party and side on a bill (the most motivated speaks), and not every month from the same person.
       const spoken = (proposal.voices ?? []).some(voice => voice.person === person.id || (findPerson(world, voice.person)?.party === person.party && voice.stance === stance));
       const recent = person.lastVoice !== undefined && round - person.lastVoice < p.voiceCooldown;
-      if (Math.abs(gain) >= p.statementStake && (againstLine || !ownBill) && !spoken && !recent) {
+      // Nobody speaks up for a motion of a party their own party refuses to work with (the firewall binds its members).
+      const shunned = stance === 'for' && refusesCooperation(world, person.party, proposal.author);
+      if (Math.abs(gain) >= p.statementStake && (againstLine || !ownBill) && !spoken && !recent && !shunned) {
         // Speaking matters most where one's own party (or wing) decides the bill now.
         const motive = Math.abs(gain) * standing(person) - p.statementStake - (againstLine ? loyaltyCost(world, person) : 0)
           + (decidesNow(world, proposal, person) ? p.statementStake * 2 : 0);
@@ -272,7 +274,7 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
         const wants = gain > 0 ? 'for' : 'against';
         const budget = /budget/.test(proposal.procedure);
         // The party's firewall binds its members too: no one breaks ranks to pass another party's motion it refuses to work with.
-        const firewall = wants === 'for' && (world.actors[person.party]?.traits[`cooperation_${proposal.author}`] ?? 1) <= 0;
+        const firewall = wants === 'for' && refusesCooperation(world, person.party, proposal.author);
         if (line !== null && wants !== line && !firewall && (!governing || mood === undefined || mood < p.criticiseMood + 10)) {
           const motive = Math.abs(gain) - p.dissentStake - loyaltyCost(world, person) - (governing ? p.disciplineCost * (budget ? 3 : 1) : 0);
           if (motive > -p.dissentStake) options.push({ ref: `dissent:${proposal.id}`, action: { kind: 'dissent', proposal: proposal.id }, label: `Mit ${seats} Abgeordneten gegen die eigene Fraktion stimmen: „${proposal.title}“`, motive });

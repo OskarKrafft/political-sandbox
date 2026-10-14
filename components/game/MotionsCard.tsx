@@ -38,12 +38,13 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
                 </p>
               )}
             </div>
-            <ul className="grid gap-2 sm:grid-cols-3" aria-label={`Linie der SPD zu ${proposal.title}`}>
+            {view.firewall && <p className="text-xs text-muted-foreground">{view.firewall}</p>}
+            <ul className={`grid gap-2 ${view.options.length > 1 ? 'sm:grid-cols-3' : 'sm:grid-cols-1 sm:max-w-sm'}`} aria-label={`Linie der SPD zu ${proposal.title}`}>
               {view.options.map(option => {
                 const chosen = option.vote === current;
                 return (
                   <li key={option.vote} className={`rounded-lg border p-3 flex flex-col gap-2 ${chosen ? 'border-primary bg-primary/5' : 'border-border bg-background'}`}>
-                    <Button size="sm" variant={chosen ? 'default' : 'outline'} aria-pressed={chosen} disabled={!!blocked || chosen} onClick={() => onLine(proposal.id, option.vote)}>
+                    <Button size="sm" variant={chosen ? 'default' : 'outline'} aria-pressed={chosen} disabled={!!blocked || chosen} className={chosen ? 'disabled:opacity-100' : undefined} onClick={() => onLine(proposal.id, option.vote)}>
                       {option.label}
                     </Button>
                     <p className="text-xs"><span className={option.passes ? 'text-success' : 'text-muted-foreground'}>Heute: {option.outcome}</span></p>

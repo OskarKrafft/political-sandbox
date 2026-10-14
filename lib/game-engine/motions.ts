@@ -9,7 +9,7 @@
 import type { Party } from '../types/enums';
 import type { PartyLine, Proposal, StageRecord, World } from '../types/world';
 import { monthLabel } from './bills';
-import { changeImpact, decideStage, policyGain } from './world/legislation';
+import { changeImpact, decideStage, policyGain, refusesCooperation } from './world/legislation';
 import { describeChanges } from './world/people';
 import { isOppositionMotion } from './world/parties';
 import { model } from './world/settings';
@@ -27,6 +27,8 @@ export interface LineOption {
 
 export interface MotionView {
   proposal: Proposal;
+  /** Why only the coalition line is open (a firewall), or null. */
+  firewall: string | null;
   author: string;
   changes: string;
   /** "im Juni 2026" or "Ende dieses Monats". */
@@ -64,7 +66,8 @@ export function motionView(world: World, proposal: Proposal): MotionView {
   const stake = model(world).parties.wingStake;
   const remembering = wings.filter(entry => entry.gain >= stake).map(entry => entry.wing.displayName);
   const partnerName = partner ? world.actors[partner]?.displayName ?? partner : '';
-  const options = (['no', 'yes', 'free'] as PartyLine[]).map(vote => {
+  const lines: PartyLine[] = firewallReason(world, proposal.author) ? ['no'] : ['no', 'yes', 'free'];
+  const options = lines.map(vote => {
     const record = decideStage(world, { ...proposal, lines: { ...(proposal.lines ?? {}), [player]: vote } });
     const partnerNo = !!partner && record.votes?.byActor[partner]?.vote === 'no';
     const freeYes = Object.entries(record.votes?.byActor ?? {}).filter(([actor, entry]) => actor === `free:${player}:yes` && entry.weight > 0).reduce((sum, [, entry]) => sum + entry.weight, 0);
@@ -75,8 +78,10 @@ export function motionView(world: World, proposal: Proposal): MotionView {
         : freeYes > 0 && partnerNo ? `${freeYes} SPD-Abgeordnete stimmen dafür; die ${partnerName} nimmt es übel, aber weniger als eine Zustimmung.` : 'Die Flügel stimmen nach ihrer Überzeugung; niemand nimmt es übel.';
     return { vote, label: LABELS[vote], outcome: tallyText(record), passes: record.passed, consequence };
   });
+  const firewall = firewallReason(world, proposal.author);
   return {
     proposal,
+    firewall,
     author: world.actors[proposal.author]?.displayName ?? proposal.author,
     changes: describeChanges(world, proposal.changes),
     decides: due <= world.meta.round + 1 ? 'Ende dieses Monats' : `im ${monthLabel(world, due)}`,
@@ -87,10 +92,22 @@ export function motionView(world: World, proposal: Proposal): MotionView {
   };
 }
 
+/** "Die SPD stimmt keinem Antrag der AfD zu …": a firewall the player set (or kept) in the model's values. */
+export function firewallReason(world: World, author: string): string | null {
+  const player = world.meta.player;
+  if (!refusesCooperation(world, player, author)) return null;
+  const name = world.actors[author]?.displayName ?? author;
+  return `Die ${world.actors[player]?.displayName ?? player} stimmt keinem Antrag der ${name} zu – auch nicht in freier Abstimmung (Unvereinbarkeit; einstellbar unter „Modellwerte“ › Parteien).`;
+}
+
 /** Why the player cannot set this line now, or null. */
 export function lineBlockReason(world: World, proposalId: string, vote: PartyLine): string | null {
   const proposal = pendingMotions(world).find(entry => entry.id === proposalId);
   if (!proposal) return 'Über diesen Antrag ist schon entschieden.';
+  if (vote !== 'no') {
+    const firewall = firewallReason(world, proposal.author);
+    if (firewall) return firewall;
+  }
   if ((proposal.lines?.[world.meta.player] ?? 'no') === vote && proposal.lines?.[world.meta.player] !== undefined) return 'Diese Linie gilt bereits.';
   return null;
 }

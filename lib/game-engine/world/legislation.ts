@@ -545,15 +545,23 @@ export function memberStateStance(world: World, state: Actor, impact: ChangeImpa
   return { vote: 'yes', weight: state.weight, reason: ratification ? 'ratifiziert' : `für ihre Linie${label}` };
 }
 
+/**
+ * A firewall: a party that votes for nothing another party moves (a political
+ * norm, adjustable as the trait `cooperation_<party>`; 0 = never). It binds
+ * the party's leadership too: no line, free vote or dissent gets around it.
+ */
+export function refusesCooperation(world: World, party: string, author: string): boolean {
+  return party !== author && (world.actors[party]?.traits[`cooperation_${author}`] ?? 1) <= 0;
+}
+
 /** How a party votes in parliament: governing parties follow the coalition decision. */
 function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[], proposal?: Pick<Proposal, 'author' | 'lines'>): ActorVote {
   const governing = world.meta.governingParties.includes(party);
   const line = proposal?.lines?.[party];
   if (proposal && proposal.author === party) return { vote: 'yes', weight: 0, reason: 'eigener Antrag' };
+  if (proposal && refusesCooperation(world, party, proposal.author)) return { vote: 'no', weight: 0, reason: `keine Zusammenarbeit mit der ${world.actors[proposal.author]?.displayName ?? proposal.author}` };
   if (line === 'yes' || line === 'no') return { vote: line, weight: 0, reason: line === 'yes' ? 'Entscheidung der Parteiführung: Zustimmung' : 'Entscheidung der Parteiführung: Ablehnung' };
-  // A firewall: some parties vote for nothing another party moves (a political norm, adjustable as `cooperation_<party>`).
   const cooperation = proposal ? world.actors[party]?.traits[`cooperation_${proposal.author}`] ?? 1 : 1;
-  if (cooperation <= 0) return { vote: 'no', weight: 0, reason: `keine Zusammenarbeit mit der ${world.actors[proposal!.author]?.displayName ?? proposal!.author}` };
   if (!governing) return oppositionStance(world, party, impact, get, 0, lobby, judgements);
   // A coalition bill: the governing parties carry it. A motion from the opposition: the coalition rejects it together, unless a
   // governing party wants it so much that it votes with the opposition (M3, third slice).
@@ -729,7 +737,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       total += seats;
       const away = Math.min(seats, rebels.filter(entry => entry.party === party).reduce((sum, entry) => sum + entry.seats, 0));
       const stance = parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements, proposal);
-      if (proposal.lines?.[party] === 'free') {
+      if (proposal.lines?.[party] === 'free' && !refusesCooperation(world, party, proposal.author)) {
         // A free vote: each wing's share of the group votes on the merits.
         const split = freeVote(world, party as Party, impact, get, seats - away);
         if (split.yes > 0) byActor[`free:${party}:yes`] = { vote: 'yes', weight: split.yes, reason: `Abstimmung freigegeben – dafür: ${split.yesWings.join(', ')}` };

@@ -7,7 +7,8 @@ import { applyActs, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
 import { recordPersons } from './gm-records';
 import { model, setModelValue } from './settings';
-import { limitOf } from './persons';
+import { limitOf, personOptions } from './persons';
+import { lineBlockReason, motionView } from '../motions';
 import {
   actingParties, isOppositionMotion, partiesLimit, partyGenitive, partyOptions, rulePartyChoices, validPartyChoices,
 } from './parties';
@@ -133,11 +134,29 @@ describe('parties as actors (M3, third slice; vision pillar 6, G15, G17)', () =>
     expect(seats).toBe(free.variables['seats.SPD']);
   });
 
-  it('keeps the firewall: the Union votes for no motion of the AfD', () => {
+  it('keeps the firewall: the Union votes for no motion of the AfD, nor does the SPD – not even in a free vote', () => {
     const tabled = motion(base(), 'AFD');
+    // Nobody from the Union or the SPD speaks up for it either.
+    const offered = personOptions(tabled.world, tabled.world.meta.round + 1);
+    const backers = Object.entries(offered).filter(([, list]) => list.some(option => option.ref === `statement:${tabled.id}:for`)).map(([person]) => person);
+    expect(backers.filter(person => /^(cdu|csu|spd)-/.test(person))).toEqual([]);
     const { record } = untilDecided(tabled.world, tabled.id, 'bundestag');
     expect(record.votes!.byActor.CDU).toMatchObject({ vote: 'no', reason: 'keine Zusammenarbeit mit der AfD' });
-    expect(Object.keys(record.votes!.byActor).some(actor => actor.startsWith('dissent:cdu'))).toBe(false);
+    expect(Object.keys(record.votes!.byActor).some(actor => actor.startsWith('dissent:'))).toBe(false);
+
+    // The manager is offered only the coalition line; a line set anyway does not get around the norm.
+    expect(lineBlockReason(tabled.world, tabled.id, 'free')).toMatch(/^Die SPD stimmt keinem Antrag der AfD zu/);
+    expect(lineBlockReason(tabled.world, tabled.id, 'no')).toBeNull();
+    expect(motionView(tabled.world, find(tabled.world, tabled.id)).options.map(option => option.vote)).toEqual(['no']);
+    const forced = applyActs(tabled.world, 'SPD', [{ kind: 'line', proposal: tabled.id, vote: 'free' }], { id: 'vote', title: 'Abstimmung' }).world;
+    const votes = untilDecided(forced, tabled.id, 'bundestag').record.votes!.byActor;
+    expect(votes.SPD).toMatchObject({ vote: 'no', reason: 'keine Zusammenarbeit mit der AfD' });
+    expect(Object.keys(votes).some(actor => actor.startsWith('free:'))).toBe(false);
+
+    // The norm is a setting: without it, the leadership's line counts.
+    const open = setModelValue(forced, 'trait.SPD.cooperation_AFD', 1);
+    expect(open).not.toBe(forced);
+    expect(lineBlockReason(open, tabled.id, 'yes')).toBeNull();
   });
 
   it('puts the partner\'s initiative to the coalition committee, where the player\'s line decides and a block is remembered', () => {

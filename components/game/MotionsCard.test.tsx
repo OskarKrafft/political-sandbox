@@ -9,11 +9,11 @@ import { partyOptions } from '@/lib/game-engine/world/parties';
 import { motionView } from '@/lib/game-engine/motions';
 import { MotionsCard } from './MotionsCard';
 
-/** A world in which the Greens tabled a motion (by a logged choice) that now waits for the Bundestag. */
-function withMotion(): World {
+/** A world in which a party tabled a motion (by a logged choice) that now waits for the Bundestag. */
+function withMotion(party = 'GRUNE'): World {
   const world = governmentState(2, 4).world!;
-  const action = partyOptions(world, world.meta.round + 1).GRUNE.find(option => option.action.kind === 'bill')!.action;
-  return stepWorld(recordPersons(world, [], undefined, { model: 'stub', hash: '1' }, [{ party: 'GRUNE', action, reason: 'Farbe bekennen.' }]));
+  const action = partyOptions(world, world.meta.round + 1)[party].find(option => option.action.kind === 'bill')!.action;
+  return stepWorld(recordPersons(world, [], undefined, { model: 'stub', hash: '1' }, [{ party, action, reason: 'Farbe bekennen.' }]));
 }
 
 describe('the opposition\'s motions on screen (M3, third slice)', () => {
@@ -36,6 +36,15 @@ describe('the opposition\'s motions on screen (M3, third slice)', () => {
     expect(onLine).toHaveBeenCalledWith(motion.id, 'yes');
     fireEvent.click(within(options).getByRole('button', { name: 'Abstimmung freigeben' }));
     expect(onLine).toHaveBeenLastCalledWith(motion.id, 'free');
+  });
+
+  it('offers only the coalition line on a motion of a party the SPD does not cooperate with, and says why', () => {
+    const world = withMotion('AFD');
+    const motion = world.proposals!.find(proposal => proposal.author === 'AFD')!;
+    renderWithI18n(<MotionsCard world={world} onLine={vi.fn()} blocked={null} />);
+    const article = screen.getByRole('article', { name: motion.title });
+    expect(within(article).getAllByRole('button')).toHaveLength(1);
+    expect(article).toHaveTextContent('Die SPD stimmt keinem Antrag der AfD zu – auch nicht in freier Abstimmung');
   });
 
   it('shows nothing without motions, and no choices while blocked', () => {
