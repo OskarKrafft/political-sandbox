@@ -1,5 +1,15 @@
 # Changelog
 
+## Neues Erlebnis: Ideen-Modus und Neugestaltung (ab 14. Okt. 2026)
+
+- **Vom Owner entschieden (14. Okt. 2026, nach dem eigenen Anspielen):**
+  - Die Oberfläche wird von Grund auf neu gestaltet: „state of the art, easy to read, easy to play“, ohne die Komplexität der Engine zu opfern; die ersten Minuten sollen Spannung, Spaß und eine Geschichte bieten statt Formulare. Bleiben: Logo, Name „Mehrheiten“, der erste Bildschirm der Startseite, die Bundestags-Animation.
+  - Ein zweiter Zugang zum Spiel, der **Ideen-Modus**: mit einer einzelnen Idee kommen und sie in der vollen Welt durchspielen – „Ja, ergänzen“ als Modus in der Produktvision (Abschnitt 10).
+  - Reihenfolge: „Idea mode first“ (nach einer neuen Design-Grundlage), dann die Eröffnung und das Cockpit.
+  - Steuerung im Ideen-Modus: „Autopilot, stops at forks“ – alles außerhalb der Idee läuft von selbst, die Spielerin entscheidet nur, wo es um ihre Idee geht.
+  - Ton: „Wry, but believable“ – echte Einsätze, pointierte Schlagzeilen, trockener Witz; reale Personen bleiben erkennbar und werden nicht lächerlich gemacht.
+- **Behoben:** doppelte React-Schlüssel auf dem Spielbildschirm (Werkstatt und Auftragsdialog hatten beide `0`); Tests schlagen jetzt bei jeder solchen Warnung fehl.
+
 ## Meilenstein 3, dritter Schritt: Parteien als Akteure (14. Okt. 2026)
 
 - **Vom Owner entschieden (14. Okt. 2026, auf den Vorschlag nach der Produktvision):**
