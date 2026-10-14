@@ -1,54 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–31 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha) are in the history of this file.
-
----
-
-## Session 32: Player Experience in the Product Vision (Oct 12, 2026)
-**Status**: COMPLETED
-**Agent**: Codex
-**Goal**: Incorporate the owner's explicit ambition for excellent, inclusive and enjoyable player experience, and retain their interim playtest feedback beside the existing review.
-
-### Work Log
-
-* Added vision pillar 10, expanded the player-experience and game-design section, and added experience acceptance scenarios and definition-of-done criteria. Preserve causal effects, ideological openness, optional depth and the same world across presentation levels.
-* Recorded the owner's report of insufficient current playability separately from Codex's observed usability issues in the existing M2 review. Added G27 and aligned the design system, cross-cutting roadmap track, testing strategy and playtest guide.
-* Documentation only; checked the diff, local links and document structure. No implementation tests rerun; earlier test results remain evidence for the unchanged reviewed build.
-
-### Context Handoff
-
-*   **Branch**: `codex/player-experience-vision`, based on the review commit `ff8fb7d`; no merge or push.
-*   **Current State**: owner-approved player-experience ambition is now part of the North Star. Current game behaviour and R1–R3 are unchanged; G27 is open. Session 30's pending model decisions remain pending.
-*   **Next Step**: use the new criteria in planning and observed playtests, starting with orientation, meaningful decisions and feedback. Benchmark major flows against relevant contemporary games, include varied player profiles, and validate proposed improvements before closing G27. Continue the agreed slice G direction with these experience requirements; this session does not approve a specific redesign.
-
----
-
-## Session 33: Milestone 2, Seventh Slice — The Lagezentrum, Model Values and Review R1–R3 (Oct 13, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: Answer the owner's playtest ("noch nicht ausreichend spielbar") and vision pillar 10 with a rebuilt monthly loop; fix the review's findings; build the core of slice G (every model value inspectable and adjustable).
-
-### Work Log
-
-*   Owner decisions through questions (changelog): Lagezentrum layout (briefing, the player's move, dossiers as tabs; "dem SOTA … 1 klingt erstmal ganz gut"), a month report after "Monat beenden", an action menu instead of drawing cards, an expedited supplementary budget for R2. Earlier answers for slice G applied: detail level changes display and adjustability only; values settable at any time and logged.
-*   R1–R3: composed procedures (`composeProcedures`, `procedureFor`, `Procedure.addendum`, registration on introduction), 0-month stages decided in the same month (`decideDueStage` in `mechanics.ts`), emergency credit without lag, `billTiming` and the too-late block, cabinet chemistry labelled a preview, exact value inputs in the workshop.
-*   Model values: `world/settings.ts` (284 definitions in 14 groups, `model(world)`, `setModelValue`, `changedSettings`, `formatSetting`), `World.settings`, log entry and replay input `setting`, store action; expert tab `ModelSettingsPanel`; the final balance marks a campaign played with own values.
-*   Player experience: `briefing.ts` (briefing, month report with "Was jetzt?", recommendations), `MonthBriefing`, `AdviserPanel`, `ActionMenu` (`actionMenu`, `findCard`), `MonthReportDialog` (focus on "Weiter"), `DetailLevel` (switch, welcome; `uiPreferences` store per browser), `GlossaryText` with 17 terms, `ReportList`; `GameDashboard` rebuilt (dossier tabs controlled, introduced bills confirmed, the menu folds after the card); `HandPanel`/`ActionDeck` removed; playing a card no longer ends the month. Detail gating in World, Budget, Legislation, Why and Workshop panels.
-*   Mobile pass: no horizontal scrolling at 390 px on landing, coalition preparation and game screen; header not sticky on phones; "Gesamtstrategie".
-*   Docs: changelog, data model (2.4, 2.5, 3, 6, 8), architecture, roadmap, design system (Lagezentrum and dated category references), gap register (G25–G27 updated, new G28; R1/R2 debt removed; hand and composite-procedure debt added), testing strategy, README, playtest guide (focused route for the new loop), review status note.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 227 tests (37 files).
-*   Production build and Playwright 3/3 (the alpha path through welcome, briefing, menu, month report, simple and expert levels and a model value set in the browser; the full campaign ending every month through the report).
-*   Bot campaigns (seeds 3 and 8): passive 14.7–14.8 % SPD, cooperative 16.6–16.8 %, confrontation collapses in month 17 — unchanged from slice F; a bot that always follows the first recommendation ends at 21.6–22 % with the coalition intact (stability 23 and 61).
-*   Screenshots at 1440 px and 390 px reviewed (briefing, played state, month report, model values, phone).
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-player-experience`, based on `codex/player-experience-vision` (`0056d98`); not merged, not pushed (the GitHub app cannot see the private repository yet).
-*   **Owner decisions needed** (changelog): composed procedures and `Procedure.addendum`; the expedited procedure's durations; `World.settings` and the `setting` log entry; the recommendation weights; still open from slice F: firmness numbers and `WorldMeta.electionRound`.
-*   **Next Step**: an observed playtest of the new loop (G27, route in the playtest guide); then the proposed next slice — what the player can do between cards (talks with the partner, wings, Länder and interest groups about pending bills; amendments and side payments, G24), the remaining adjustable values (stage durations, institution effects), Länder budgets.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) are in the history of this file.
 
 ---
 
@@ -166,4 +118,34 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m3-game-master`, pushed; not merged.
 *   **Owner decisions needed**: `party_chair`, `Contest`, `backing` as kinds; start values (changelog).
 *   **Next Step**: the next M3 slice chosen from the vision — see the plan sent to the owner (parties as actors: the partner and the opposition choose among their legal actions, pillar 6 and Section 5).
+
+---
+
+## Session 38: Milestone 3, Third Slice — Parties as Actors (Oct 14, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The next M3 step the owner left to the vision: the other parties act on their own (pillar 6, Section 5; G15, G17), with the SPD's vote on opposition motions as the player's decision.
+
+### Work Log
+
+*   Owner decisions (changelog): "Ja, Parteien als Akteure"; the SPD's vote on opposition motions "Sie, als Entscheidung"; the pace "Nach Lage, wie bei Personen".
+*   Engine: `lib/game-engine/world/parties.ts` — `partyOptions` (bills from every rule open to a party, towards its ideal; wedge bonus for the opposition, the SPD's loss for the partner; campaigns where the course is far and the issue presses), `partiesLimit` (situational), `rulePartyChoices`, `validPartyChoices`, the `parties` mechanic (phase 6.5), `voteConsequences`. `firstStageFor` (motions straight to the Bundestag), `parliamentaryStance` (own motion, firewall `refusesCooperation`, lines, coalition discipline, the partner breaking ranks for a large gain, the SPD only by the player), free votes by wings. Types `PartyAction`, `PartyChoice`, `PartyLine`, act `line`, `Proposal.lines`, `parties` in the `persons` entry; traits `cooperation_AFD`, `cooperation_LINKE`; model values `parties.*`.
+*   The partner's initiatives replace `PARTNER_AGENDA` (`awaitingAnswer`, `partnerInitiativeDilemma`: agree, soften to half, block). Forecasts pin other actors' rule choices.
+*   GM: the persons' call carries the parties (`parties[]`, `limits.parties`), parsed and logged; client, loop and store pass them through.
+*   UI: `MotionsCard` in "Ihr Zug" (three lines with today's outcome and who remembers; a firewall leaves one), `GameLoop.setLine`, "Parteien" in the month report, motions on the briefing's desk, glossary.
+*   Fixes found on the way: the SPD judged motions itself and voted with the opposition on consolidation motions — the Union's grudge then blocked the 2029 budget in cooperative runs; now the SPD keeps the coalition line unless the player decides. A screenshot showed Söder backing an AfD motion: firewalls now bind statements, dissent, lines and free votes.
+*   Docs: changelog, data model (2.2, 3, 4, 5, 6, 8), architecture, roadmap, gap register (G15, G17, G9, engineering debt), design system, testing strategy, README, playtest guide.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 314 tests (48 files); Playwright 3/3 in the sandbox (the campaign path sets a free vote through the card; about 2.2 minutes, limit raised to four).
+*   Bot runs (seeds 3, 8, 11): passive 13.0–13.2 % SPD, cooperative 18.2–18.7 % (a budget every year, stability 38–61), confrontation breaks the coalition in month 18–19; about 31 party bills and 65 campaigns in 55 months; every opposition motion fails.
+*   Screenshots of the card (desktop and phone) and the month report checked.
+
+### Context Handoff
+
+*   **Branch**: `feature/m3-game-master`, pushed; not merged.
+*   **Owner decisions needed**: the new kinds (`line` act, `PartyLine`, `Proposal.lines`, `PartyAction`/`PartyChoice`, `parties` in the `persons` entry, `cooperation_<party>` traits) and the start values (`parties.*`, the firewalls of the 2025 scenario); whether to delete `PARTNER_AGENDA`; older items in the changelog.
+*   **Observation for the owner:** in the bot runs, confrontation reaches 20.5–20.8 % for the SPD when the coalition breaks — more than cooperating until the election (18.2–18.7 %). The early election rewards a sharp profile; whether breaking the coalition should cost more (or count as a defeat in the balance) is a design question, not changed here.
+*   **Next Step**: an observed playtest of the parties (guide updated); then the next M3 step (parties that bargain, advisers as agents, procedural routes for the GM).
 
