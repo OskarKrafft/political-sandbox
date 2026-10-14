@@ -353,6 +353,8 @@ export interface FiscalImpact {
   /** Change in federal tax revenue (part of `counted`, with the opposite sign). */
   federalRevenue: number;
   laenderRevenue: number;
+  /** Change in federal borrowing in all (spending minus revenue), including what the debt brake exempts (defence above its threshold, special funds). */
+  borrowing: number;
 }
 
 /** The value given to abolishing the debt brake when a party weighs it: the current gap plus 5 % of GDP of room (authored). */
@@ -397,5 +399,5 @@ export function fiscalImpact(world: World, parameters: { institution: string; pa
     : newRules === Number.POSITIVE_INFINITY ? Math.max(0, get('budget.gap')) + ABOLITION_ROOM_SHARE * gdp
     : exempt === Number.POSITIVE_INFINITY ? -(Math.max(0, get('budget.gap')) + ABOLITION_ROOM_SHARE * gdp)
     : newRules - exempt;
-  return { counted, allowance, specialFund, federalRevenue: b.federalRevenue - a.federalRevenue, laenderRevenue: b.laenderRevenue - a.laenderRevenue };
+  return { counted, allowance, specialFund, federalRevenue: b.federalRevenue - a.federalRevenue, laenderRevenue: b.laenderRevenue - a.laenderRevenue, borrowing };
 }

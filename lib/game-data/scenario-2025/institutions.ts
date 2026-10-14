@@ -165,7 +165,11 @@ const SPECS: Spec[] = [
     problems: [{ issue: 'climate_energy', parameter: 'priceEur', perUnit: 0.00005 }],
     // About 13 million subscribers: one euro per month costs the average household about 3.8 € a year.
     incidence: [{ parameter: 'priceEur', channel: 'public_services', eurPerUnit: -3.8 }],
-    costs: [{ parameter: 'subsidyBn', bnPerUnit: 1, line: 'other' }],
+    // A lower price must be paid for: one euro a month is about 160 million € a year in fares (13.5 million subscribers),
+    // and the Bund bears half the shortfall as it shares the ticket's deficit with the Länder (authored estimate, without
+    // the extra riders a lower price draws; the Länder's half is not modelled). Found with the grand bargain search:
+    // without it, a free ticket cost the budget nothing.
+    costs: [{ parameter: 'subsidyBn', bnPerUnit: 1, line: 'other' }, { parameter: 'priceEur', bnPerUnit: -0.08, line: 'other' }],
   },
   {
     id: 'top_income_tax', label: 'Spitzensteuersatz', legalLevel: 'statute', issue: 'budget_taxes', lag: 12,

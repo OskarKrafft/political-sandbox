@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { FilePen, Plus, RotateCcw, Scale, X } from 'lucide-react';
+import { BargainFinder } from './BargainFinder';
 
 const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const bn = (value: number) => `${value > 0.05 ? '+' : value < -0.05 ? '−' : '±'}${de(Math.abs(value))} Mrd. €`;
@@ -83,6 +84,8 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
     setChanges(current => current.filter(change => change.institution !== id));
   };
   const reset = () => { setSelected([]); setChanges([]); setTitle(''); setChoice(''); };
+  // A package from the grand bargain search replaces the draft: the player sees its full preview before introducing it.
+  const adopt = (package_: BillDraft) => { setSelected([...new Set(package_.changes.map(change => change.institution))]); setChanges(package_.changes); setTitle(''); };
   const procedure = preview?.procedure;
   const winners = [...(procedure?.distribution ?? [])].sort((a, b) => b.euros - a.euros);
   const notable = winners.filter(entry => Math.abs(entry.euros) >= 2);
@@ -220,6 +223,9 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">{procedure.legalBasis}</p>
+                  {!procedure.passes && preview && (
+                    <BargainFinder key={JSON.stringify(preview.changes)} world={world} changes={preview.changes} onAdopt={adopt} adoptLabel="In den Entwurf übernehmen" blockOf={candidate => billBlockReason(state, candidate)} />
+                  )}
                 </Section>
                 {procedure.risks.length > 0 && (
                   <Section title="Verfassungsrisiko">
@@ -230,7 +236,8 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                 )}
                 {preview?.fiscal && (
                   <Section title="Haushalt (pro Jahr, voll wirksam)">
-                    <p>Bund: {preview.fiscal.counted > 0.05 ? `${bn(-preview.fiscal.counted)} Saldo – braucht Gegenfinanzierung unter der Schuldenbremse` : preview.fiscal.counted < -0.05 ? `${bn(-preview.fiscal.counted)} Saldo – entlastet den Haushalt` : 'kaum Wirkung auf den Saldo'}</p>
+                    <p>Bund: {preview.fiscal.counted > 0.05 ? `${bn(-preview.fiscal.counted)} Saldo – braucht Gegenfinanzierung unter der Schuldenbremse` : preview.fiscal.counted < -0.05 ? `${bn(-preview.fiscal.counted)} Saldo – entlastet den Haushalt` : 'kaum Wirkung auf den Saldo unter der Schuldenbremse'}</p>
+                    {preview.fiscal.borrowing - preview.fiscal.counted > 0.5 && <p>Dazu {bn(preview.fiscal.borrowing - preview.fiscal.counted).replace('+', '')} neue Kredite, die die Schuldenbremse ausnimmt (Verteidigung über der Schwelle, Sondervermögen)</p>}
                     {Math.abs(preview.fiscal.laenderRevenue) >= 0.05 && <p>Länder und Gemeinden: {bn(preview.fiscal.laenderRevenue)} Einnahmen</p>}
                     {Math.abs(preview.fiscal.allowance) >= 0.05 && <p>{preview.fiscal.allowance > 0 ? 'Lockert die Schuldenbremse' : 'Verschärft die Schuldenbremse'}</p>}
                   </Section>

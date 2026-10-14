@@ -19,6 +19,7 @@ import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { intents, toJudgements } from '@/lib/game-engine/world/gm-records';
 import type { BillFromGameMaster } from '@/lib/game-engine/GameLoop';
 import { GlossaryText } from './GlossaryText';
+import { BargainFinder } from './BargainFinder';
 import { ToneIcon } from './ReportList';
 
 export interface GameMasterHandlers {
@@ -305,6 +306,9 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
         </p>
       )}
       {preview && level !== 'simple' && formatDistribution(preview.procedure?.distribution ?? []) && <p className="text-muted-foreground">{formatDistribution(preview.procedure?.distribution ?? [])}.</p>}
+      {preview?.procedure && !preview.procedure.passes && (
+        <BargainFinder key={JSON.stringify(changes)} world={world} changes={changes} judgements={judgements} onAdopt={package_ => handlers.onOpenWorkshop(package_)} adoptLabel="In der Werkstatt öffnen" />
+      )}
       {preview && preview.timing && <p className="text-muted-foreground">Bindet {Math.round(preview.cost)} Gestaltungskraft (frei {Math.round(preview.capacity.free)}) · Beschluss frühestens im {monthLabel(world, preview.timing.decidedRound)}</p>}
       {crossings.length > 0 && (
         <div className="rounded-lg bg-muted/40 p-2 space-y-1" aria-label="Rote Linien">

@@ -192,11 +192,17 @@ describe('the Game Master as judge of red lines', () => {
 
   it('judges a draft before it is introduced, and the bill keeps that judgement', () => {
     const state = governmentState(4, 4);
-    const draft = draftProposal(state.world!, 'SPD', tax, 'Vermögensteuer')!;
+    // A small wealth tax draws no campaign: the CDU's red line alone decides, so a judgement could matter.
+    const draft = draftProposal(state.world!, 'SPD', [set('wealth_tax', 'ratePct', 0.1)], 'Vermögensteuer')!;
     const crossings = draftCrossings(state.world!, draft);
     // The player sees every line the draft crosses on its way; the GM is asked only where a judgement could matter.
     expect(crossings.filter(crossing => crossing.matters).map(crossing => `${crossing.actor}: ${crossing.line}`)).toEqual([`CDU: ${WEALTH}`]);
     expect(crossings).toContainEqual(expect.objectContaining({ actor: 'AFD', line: 'Keine Vermögensteuer', matters: false }));
+    // At half a per cent the business associations campaign against it (the preview counts the campaigns a bill will draw):
+    // their pressure keeps the CDU against it however soft the line, so no judgement could change the vote.
+    const larger = draftProposal(state.world!, 'SPD', tax, 'Vermögensteuer')!;
+    expect(larger.campaigns?.map(campaign => `${campaign.actor}:${campaign.stance}`)).toContain('wirtschaftsverbaende:against');
+    expect(draftCrossings(state.world!, larger).filter(crossing => crossing.matters)).toEqual([]);
     const introduced = loop.introduceBill(state, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] }, {
       judgements: { lines: [{ actor: 'CDU', line: WEALTH, factor: 0.3, reason: 'Befristet und mit Freibeträgen.' }], ruleFirmness: ruleFirmnessOf(crossings), provenance: PROVENANCE },
     });

@@ -95,6 +95,8 @@ lib/
     GameLoop.ts                resolveAction / introduceBill / resolveDilemma / assignTask / appoint / amendBill /
                                advanceRound; syncProjections
     bills.ts                   the bill workshop: draftable rules, drafts, titles, capacity, timing, block reasons, previews
+    bargains.ts                the grand bargain search: what blocking deciders would want for a failing draft, judged
+                               through the whole procedure, with its cost to the SPD (a preview; nothing is written)
     briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
     team.ts                    projections of the team: offices with free assignments, bench, warnings (also what persons
                                might do, vacant offices), moods, growth, convictions in words, the other parties'

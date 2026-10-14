@@ -14,7 +14,7 @@ import type {
 } from '@/lib/types/world';
 import { model } from './settings';
 import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
-import { distributionImpact, type DistributionEntry } from './distribution';
+import { campaignStances, distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
 import { dissentAt, personName, voicePressure } from './persons';
@@ -377,8 +377,23 @@ export function constitutionalRisk(world: World, changes: WorldChange[]): Review
  * the federal budget: spending or tax cuts that the debt brake cannot carry,
  * consolidation that closes a gap, and loosening the rule itself.
  */
+/**
+ * A bill's fiscal impact, computed once per change set and getter: every
+ * decider at a stage (each party in each Land in the Bundesrat) asks for it.
+ * Pure for a given impact and getter, so the memo cannot go stale.
+ */
+const fiscalMemo = new WeakMap<ChangeImpact, WeakMap<Getter, FiscalImpact | null>>();
+function fiscalOf(world: World, impact: ChangeImpact, get: Getter): FiscalImpact | null {
+  let byGetter = fiscalMemo.get(impact);
+  if (!byGetter) { byGetter = new WeakMap(); fiscalMemo.set(impact, byGetter); }
+  if (byGetter.has(get)) return byGetter.get(get) ?? null;
+  const value = fiscalImpact(world, impact.parameters, get);
+  byGetter.set(get, value);
+  return value;
+}
+
 export function fiscalJudgement(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): { score: number; reason: string; fiscal: FiscalImpact | null } {
-  const fiscal = fiscalImpact(world, impact.parameters, get);
+  const fiscal = fiscalOf(world, impact, get);
   const discipline = fiscal ? fiscalDisciplineNow(world, actor, get).value : 0;
   if (!fiscal || discipline <= 0) return { score: 0, reason: '', fiscal };
   const gdp = get('macro.gdp');
@@ -459,6 +474,11 @@ export function coalitionClimate(world: World, decider: ActorId, author: ActorId
 
 /** A governing party judging another governing party's proposal in the coalition committee. */
 export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
+  return coalitionAssessment(world, decider, author, impact, get, lobby, judgements).vote;
+}
+
+/** The coalition partner's verdict with the number behind it (at or above 0 it agrees): the grand bargain search measures how close a package comes. */
+export function coalitionAssessment(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): { vote: ActorVote; score: number } {
   const actor = world.actors[decider];
   let policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
   const climate = coalitionClimate(world, decider, author, get);
@@ -489,7 +509,7 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
   const score = model(world).legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
-  if (lines.length && score < 0) return { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') };
+  if (lines.length && score < 0) return { score, vote: { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') } };
   const parts = [
     acceptedLines(lines),
     policy >= 0 ? 'inhaltlich vertretbar' : 'gegen ihre Linie',
@@ -498,17 +518,28 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
     goodwill >= 0.05 ? 'gutes Koalitionsklima' : goodwill <= -0.05 ? 'angespanntes Koalitionsklima' : '',
     reciprocity >= 0.05 ? 'frühere Zugeständnisse' : reciprocity <= -0.05 ? 'offene Rechnungen' : '',
   ].filter(Boolean);
-  return { vote: score >= 0 ? 'yes' : 'no', weight: 1, reason: `${parts.join(', ')}${agreementNote}` };
+  return { score, vote: { vote: score >= 0 ? 'yes' : 'no', weight: 1, reason: `${parts.join(', ')}${agreementNote}` } };
 }
 
 /** A party outside the government judging a proposal on its merits, with some reluctance to help the government. */
 export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
+  return oppositionAssessment(world, party, impact, get, landInterest, lobby, judgements).vote;
+}
+
+/** An opposition party's verdict with its margin to a yes (above 0 it votes for the bill). */
+export function oppositionAssessment(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): { vote: ActorVote; margin: number } {
   const actor = world.actors[party];
   const lines = lineCrossings(world, actor, impact, get, judgements);
   const policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
   const fiscal = fiscalJudgement(world, actor, impact, get);
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
   const score = policy + fiscal.score + landInterest + lobby.value - model(world).legislation.oppositionReluctance - lineCost;
+  const vote = oppositionVote(world, score, lines, policy, fiscal, landInterest, lobby);
+  // With a red line crossed the party votes yes above 0, otherwise above the band in which it abstains.
+  return { vote, margin: lines.length ? score : score - model(world).legislation.abstainBand };
+}
+
+function oppositionVote(world: World, score: number, lines: LineCrossing[], policy: number, fiscal: { score: number; reason: string }, landInterest: number, lobby: Lobby): ActorVote {
   if (lines.length) {
     return score > 0
       ? { vote: 'yes', weight: 0, reason: acceptedLines(lines) }
@@ -561,6 +592,12 @@ export function partyDative(world: World, party: string): string {
   if (name === 'Grüne') return 'den Grünen';
   if (name === 'BSW' || name === 'SSW') return `dem ${name}`;
   return `der ${name}`;
+}
+
+/** What a bill does to the Länder's revenue (€ bn a year) and what that weighs for a party in a Land government. */
+export function landsInterest(world: World, impact: ChangeImpact, get: Getter = direct(world)): { laenderRevenue: number; landInterest: number } {
+  const laenderRevenue = fiscalOf(world, impact, get)?.laenderRevenue ?? 0;
+  return { laenderRevenue, landInterest: model(world).legislation.laenderRevenueWeight * laenderRevenue };
 }
 
 /** How a party votes in parliament: governing parties follow the coalition decision. */
@@ -626,10 +663,16 @@ function tally(byActor: Record<ActorId, ActorVote>) {
 /** A wing at the party conference: the change on its merits and its mood towards the leadership, plus the player's talks. */
 export function conferenceStance(world: World, wingId: string, impact: ChangeImpact, get: Getter = direct(world), talk: Lobby = NO_LOBBY): ActorVote {
   const wing = world.actors[wingId];
-  const mood = get(`wing.${wingId}`);
-  const score = model(world).legislation.policyWeight * policyGain(world, wing, impact, get) + model(world).legislation.conferenceMoodWeight * (mood - 50) / 50 + talk.value;
+  const score = conferenceScore(world, wingId, impact, get, talk);
   const reason = score >= 0 ? 'folgt der Parteiführung' : 'verweigert der Parteiführung die Gefolgschaft';
   return { vote: score >= 0 ? 'yes' : 'no', weight: wing.weight, reason: talk.reason ? `${reason} (${talk.reason})` : reason };
+}
+
+/** A wing's verdict as a number (at or above 0 it follows the leadership). */
+export function conferenceScore(world: World, wingId: string, impact: ChangeImpact, get: Getter = direct(world), talk: Lobby = NO_LOBBY): number {
+  const wing = world.actors[wingId];
+  const mood = get(`wing.${wingId}`);
+  return model(world).legislation.policyWeight * policyGain(world, wing, impact, get) + model(world).legislation.conferenceMoodWeight * (mood - 50) / 50 + talk.value;
 }
 
 /**
@@ -652,6 +695,24 @@ export function judgeProposal(world: World, proposal: Proposal, actor: string, e
     return coalitionStance(world, actor as Party, proposal.author, impact, direct(world), added(pressure(world, proposal, actor)), proposal.judgements);
   }
   return oppositionStance(world, actor as Party, impact, direct(world), 0, added(pressure(world, proposal, actor)), proposal.judgements);
+}
+
+/**
+ * The same judgement as a margin: how far the decider is from a yes (at or
+ * above 0 it agrees; for an opposition party: votes for it). Null if the actor
+ * has no say. The grand bargain search measures with it how close a package
+ * comes, so that it can add what moves a decider most.
+ */
+export function judgeMargin(world: World, proposal: Proposal, actor: string, impact = changeImpact(world, proposal.changes), get: Getter = direct(world)): number | null {
+  const target = world.actors[actor];
+  if (!target) return null;
+  if (target.kind === 'wing') return conferenceScore(world, actor, impact, get, pressure(world, proposal, actor));
+  if (target.kind !== 'party') return null;
+  if (world.meta.governingParties.includes(actor as Party)) {
+    if (actor === proposal.author || proposal.agreedBy.includes(actor as Party)) return null;
+    return coalitionAssessment(world, actor as Party, proposal.author, impact, get, pressure(world, proposal, actor), proposal.judgements).score;
+  }
+  return oppositionAssessment(world, actor as Party, impact, get, 0, pressure(world, proposal, actor), proposal.judgements).margin;
 }
 
 /** A bill's changes scaled towards today's rules (an amendment that meets a decider halfway). */
@@ -773,9 +834,8 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     let total = 0;
     // The Länder defend their revenue: a bill that costs them more than they tolerate loses the support even of
     // the federal coalition's parties; opposition parties in a Land government weigh the Land's revenue.
-    const laenderRevenue = fiscalImpact(world, impact.parameters, get)?.laenderRevenue ?? 0;
+    const { laenderRevenue, landInterest } = landsInterest(world, impact, get);
     const lossNote = `Einnahmeausfälle der Länder (${fmtBn(laenderRevenue)} pro Jahr)`;
-    const landInterest = model(world).legislation.laenderRevenueWeight * laenderRevenue;
     for (const land of actorsOfKind(world, 'land_government')) {
       total += land.weight;
       const stances = (land.government ?? []).map(party => {
@@ -842,13 +902,25 @@ export function previewProcedure(world: World, proposal: Proposal): StageRecord[
   return records.slice(proposal.record.length);
 }
 
-/** A proposal as it would be introduced now (for previews of cards and choices). */
+/**
+ * A proposal as it would be introduced now (for previews of cards and
+ * choices), with the interest groups' campaigns it will certainly draw: the
+ * lobbying mechanic starts them in the month the bill is introduced, before
+ * its first decision, so an honest preview counts their pressure (found with
+ * the grand bargain search, October 14: a deal that passed by a hair in the
+ * preview failed a month later under the campaigns).
+ */
 export function draftProposal(world: World, author: ActorId, changes: WorldChange[], title: string, agreedBy: ActorId[] = []): Proposal | null {
   const procedure = procedureFor(world, changes);
   if (!procedure) return null;
+  const round = world.meta.round;
+  const campaigns = campaignStances(world, changeImpact(world, changes).parameters)
+    .filter(entry => world.actors[entry.group])
+    .map(entry => ({ actor: entry.group, stance: entry.stance, strength: world.actors[entry.group].weight, round }));
   return {
-    id: `draft:${world.meta.round}`, title, author, changes, procedure: procedure.id, stage: 0, stageStartedRound: world.meta.round,
-    status: 'pending', createdRound: world.meta.round, sourceLogId: '', agreedBy: [...new Set([author, ...agreedBy])], record: [],
+    id: `draft:${round}`, title, author, changes, procedure: procedure.id, stage: 0, stageStartedRound: round,
+    status: 'pending', createdRound: round, sourceLogId: '', agreedBy: [...new Set([author, ...agreedBy])], record: [],
+    ...(campaigns.length ? { campaigns } : {}),
   };
 }
 
