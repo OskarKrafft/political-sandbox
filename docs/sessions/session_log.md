@@ -4,35 +4,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 35: Milestone 3, First Slice — The Game Master (Oct 13, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: Build the agreed first GM slice: free text into moves the world previews, and the GM as judge of red-line firmness.
-
-### Work Log
-
-*   **Recovery:** the conversation's context was compacted at 23:16 and the summary restarted from slice G; the cloud workspace was reset. Everything up to `c9a8048` (17:28, pushed) was intact; work after it had not been pushed and was lost. The GitHub app now has access: cloned directly, branch `feature/m3-game-master` pushed after every step.
-*   Owner decisions re-asked (changelog): "Alles, was ein Zug sein kann"; judgements "wann es Sinn ergibt"; bounds ×0.25–×2; keyword search without a model. After the presentation: the new kinds confirmed ("so festschreiben"); "öfter fragen" — every crossed line at a decided stage is judged (model value `gm.judgeAll`, default 1); next: persons as actors (G29).
-*   Contract `lib/modules/game-master.ts` (vocabulary, interpret and judge schemas, prompts, validation, request hash); route `app/api/game-master/route.ts` (GET availability, POST interpret/judge); types `lib/types/world/game-master.ts`, log entries `intent` and `judgement`, `Proposal.intent`/`judgements`, `propose.intent`; `world/gm-records.ts`; judgements in `redLineFirmness`, `lineCrossings`, the stances, `decideStage`, previews and the coalition's resentment; model values `gm.*`.
-*   Engine `lib/game-engine/game-master.ts`: vocabulary, `resolveMove`, `localReading`, `stageCrossings`, `judgementMatters`, `dueJudgements`, `draftCrossings`, `judgeRequest`. Client `lib/game-master-client.ts` (availability once per session, fallbacks, `judgeDueBills`). UI `GameMasterPanel` in "Ihr Zug", month end judges due bills, LegislationPanel shows the idea and judgements, month report lists them, glossary terms, press release takes the GM's draft.
-*   Fix: the header's month in a UTC server time zone (it showed the previous month).
-*   Docs: changelog, data model (3, 4, 5, 6, 8), architecture, roadmap (Level 3 begun, M3 next), gap register (G11 narrowed, G27 note, new G30, GM engineering debt), testing strategy, design system (GM pattern, v0.5), README, playtest guide (GM route), AGENTS.md map.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 276 tests (45 files).
-*   Production build and Playwright 3/3 in the sandbox (mocked fonts): the alpha path asks the stubbed GM for a wealth tax, introduces its route, sees the preview say a judgement would not tip the Union's no, gets the line judged before the month ends (the Union still says no, the record names the GM's factor) and keeps the gap; the complete campaign makes no model call.
-*   Screenshots at 1440 px and 390 px of the panel with four moves and a gap; no horizontal scrolling.
-*   No live model evaluation (no key in this environment).
-
-### Context Handoff
-
-*   **Branch**: `feature/m3-game-master` (based on `feature/m2-people`), pushed; not merged.
-*   **Owner decisions needed** (changelog): the 25 % threshold for new judgements, the keyword search's guesses; older open items unchanged.
-*   **Next Step**: persons as actors (G29; owner's choice), with an observed playtest of the GM with and without a key (route in the playtest guide) and a first live evaluation of the litmus intents alongside; then procedural routes for the pathfinder.
-
----
-
 ## Session 36: Milestone 3, Second Slice — Persons as Actors (Oct 13–14, 2026)
 **Status**: COMPLETED
 **Agent**: Claude
@@ -143,4 +114,31 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **To try**: pull, `npm install` (new font package), `.env.local` in the working folder, "KI-Verbindung testen"; on the landing page "Eine Idee durchspielen"; in the game the workshop's "Tauschgeschäft suchen"; the theme switch top right.
 *   **Owner decisions needed**: whether the cushion and the bargain search's constants should become model values; the narrator's voice (authored lines now; a model voice later?); still open from Session 38 (new kinds of the parties slice, `parties.*` start values, `PARTNER_AGENDA`), and the coalition break as a context-dependent process (proposed, not built).
 *   **Next Step**: the full game's cockpit on the new foundation (scaled to the whole game), people with portraits and drag and drop, maps (Bundesrat first), the election night; procedural routes in the idea mode (G31).
+
+## Session 40: Narrator, Map, Election Night, Portraits and the Cockpit (Oct 14, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The owner's "Yes yes and go. Be ambitious!": the bargain search's settings as model values, an AI narrator, then the full game's cockpit on the new design, portraits with drag and drop, a Bundesrat map and election night.
+
+### Work Log
+
+*   Bargain search limits → model values (group "Tauschgeschäft (Suche)"; `bargains.*`).
+*   Narrator: Game Master task `narrate` (contract, route, client) — the chief of staff's line and BILD/taz/FAZ headlines from the facts the world computed; the route drops a line or headline with a number the facts lack. Idea mode (overlay beside the run, epilogue in the debrief), full game (`narrationStore`, after every month; month report and stage), election night (`occasion: 'election'`).
+*   Map: `lib/game-data/geo/laender.ts` (deutschlandGeoJSON, public domain), `laender-view.ts`, `previewEveryStage` (shared with the bargain search), `GermanyMap` (government, bloc in gold, vote); in idea routes/feed/debrief, the legislation panel, the cockpit's Bundesrat card and the new Länder area.
+*   Election night: `lib/game-engine/election.ts` (Sainte-Laguë with threshold, reproduces the 21st Bundestag; majorities without ruled-out partners; the evening's lines), `components/election/ElectionNight.tsx`; replaces "Das Wahlergebnis liegt vor." and precedes the term's balance (once per ended campaign); 2021 shares in `election-2025.ts`.
+*   Portraits and drag and drop: `components/people/Portrait.tsx` (photo / silhouette / illustration), `lib/game-data/portraits.{ts,json}` and `scripts/fetch-portraits.mjs`; `OfficeBoard` (dnd-kit) in the cabinet and the team (drop → reshuffle preview), `placeInTeam`, `fitVerdict`.
+*   Cockpit: `GameDashboard` rebuilt — header with `KpiStrip`, areas as a vertical tablist, the month as one stage (`MonthVoice`, briefing, move) with the situation at a glance; phone bar for "Monat beenden"; `MetricsSidebar` and `ElectionBarChart` removed.
+*   Docs: changelog, design system (narrator and press, election night, portraits and DnD, maps, cockpit), data model, architecture, roadmap, gap register (G27, G31, new G32, engineering debt), README.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 355 tests (59 files); Playwright 4/4 on a production build (the first flow now drags a person into an office, visits the Länder area and checks the month's narration).
+*   Screenshots: idea mode with narrator, press and maps (light, dark, phone), election night (light, dark, phone), cabinet drag and drop, the cockpit (month, Länder, team; light, dark, phone).
+
+### Context Handoff
+
+*   **Branch**: `feature/experience-redesign`, pushed; not merged.
+*   **To try**: pull, `npm install` (new: `@dnd-kit/core`); "Regierung bilden" opens election night; in the game the cockpit (Länder area, drag a person in the Team area by its grip); with `.env.local` the narrator writes after every month. Portraits: run `node scripts/fetch-portraits.mjs` on a machine with network, check every match, commit `public/portraits/` and `lib/game-data/portraits.json`.
+*   **Owner decisions needed**: portraits as licensed photos or silhouettes, never drawn likenesses of real people (recorded as "noch zu bestätigen"); still open from Sessions 38–39 (parties-slice kinds, `parties.*` start values, `PARTNER_AGENDA`, the coalition break as a process).
+*   **Next Step**: an observed playtest of the new opening, cockpit and idea mode (G27); procedural routes in the idea mode (G31); Landtag elections and more map modes (G32); a desktop app (Tauri) later.
 
