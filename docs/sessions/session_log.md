@@ -1,26 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–30 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation) are in the history of this file.
-
----
-
-## Session 31: Review and Playtest of the M2 Alpha (Oct 12, 2026)
-**Status**: COMPLETED
-**Agent**: Codex
-**Goal**: Review Claude's latest work against the updated vision, check for interrupted edits, and playtest the current version.
-
-### Work Log
-
-* Reviewed clean revision `58dd7c6` on `feature/m2-situational`; no partial slice G implementation found. Read the vision, contracts, architecture and handoff before review.
-* Existing checks passed: 215 Vitest tests, lint, TypeScript, production build and 3 Playwright tests (including the full campaign). Build needed access to Google Fonts; missing Playwright Chromium was installed. No live model calls.
-* Manual seed-42 playtest: default delegated negotiation, seven ministers, two suggested goals, workshop, failed minimum-wage bill, first dilemma, reload, June budget and August enactment/partner initiative.
-* Reported R1: a party statute bundled with rail spending bypasses the party conference; R2: July emergency credit expires before becoming effective; R3: cabinet teams/chemistry do not affect the world despite the UI claim. Verified with three temporary multi-round probes, then removed them. Added the review, focused playtest route, G26 and engineering-debt entries. Gameplay unchanged.
-
-### Context Handoff
-
-*   **Branch**: `codex/review-current-alpha`, based on `58dd7c6`; documentation only, no merge or push.
-*   **Current State**: playable M2 alpha, with the three findings in `docs/reviews/20261012_review_m2_alpha.md`. Existing pending owner decisions from Session 30 remain unchanged. A local production review server was started on port 3001 with live AI calls disabled.
-*   **Next Step**: address R1/R2 and the R3 label, conduct the focused owner playtest, then continue the approved planning direction for slice G. Do not infer approval for a new procedure-composition or personnel model from this review.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–31 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha) are in the history of this file.
 
 ---
 
@@ -160,4 +140,30 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m3-game-master`, pushed; not merged.
 *   **Owner decisions needed** (changelog): the new kinds of this slice; whether a lost challenge should end the campaign; the starting estimates (convictions, followers, caps, thresholds); older items unchanged.
 *   **Next Step**: a first live run with a key (does the model choose plausibly and in character, how often does it let nobody act, cost per month); the owner's playtest (persons route in the guide); then the proposed next M3 work: advisers and the partner as model-backed actors (G15, G28), procedural routes for the pathfinder, voices (G16).
+
+---
+
+## Session 37: The Player as the Party's Manager (Oct 14, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Apply the owner's answers to the persons slice: the player manages the party (the chair is a squad position, a challenge is announced and managed), and how much persons do follows the situation.
+
+### Work Log
+
+*   Owner decisions (changelog): kinds of the persons slice confirmed; the player is "der Manager der Partei, ähnlich wie bei Football Manager … der Squad entfaltet ein Eigenleben"; challenges announced with a month to act; the chair filled only at the start or when vacant; limits "vom Kontext abhängig"; the next step left to the vision.
+*   Chair: office kind `party_chair` (Esken at the start), appointment rules, `leadershipLostTo` and `loseLeadership` removed. Contest: `PeopleState.contest`, announcement by the `persons` mechanic, `decideContest` (forecast and decision), `applyContest` (win, defeat, withdrawal after an office, void), input `backing` (`backContest`, replayed), GameLoop/store `backContest`.
+*   Situational limits: `personsLimits` (statements, criticism, dramatic acts as base × situation), used by rules, validation and the GM's request; a section in "Verhalten nach Lage"; five model values plus three for the contest.
+*   UI: `ContestCard` in "Ihr Zug" (forecast, factors, three choices with consequences, the office hint), briefing agenda, warnings wording, rules text, README, glossary (Kampfkandidatur), Team intro.
+*   Docs: changelog, data model (2.10), architecture, gap register (G29), design system, testing strategy, playtest guide.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 301 tests (46 files); Playwright 3/3 in the sandbox.
+*   Bot runs (seeds 3, 8, 11) against the previous evening: vote shares within ±0.2 points, confrontation one month later; more statements when more bills are pending.
+
+### Context Handoff
+
+*   **Branch**: `feature/m3-game-master`, pushed; not merged.
+*   **Owner decisions needed**: `party_chair`, `Contest`, `backing` as kinds; start values (changelog).
+*   **Next Step**: the next M3 slice chosen from the vision — see the plan sent to the owner (parties as actors: the partner and the opposition choose among their legal actions, pillar 6 and Section 5).
 

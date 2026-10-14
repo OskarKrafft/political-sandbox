@@ -10,7 +10,7 @@ Build: `feature/m3-game-master`. If possible **with** `OPENAI_API_KEY` (the GM t
 2. Introduce a contested bill (by the Game Master or the workshop: a wealth tax, a higher top tax rate, a cut in defence spending). End the month and read **Personen** in the Monatsbilanz: who spoke, for or against, and with which reason? Does the note say whether the Game Master or the rules decided? Is a reason ever out of character, or does it say something about a real person that should not be said?
 3. Open the bill under **Gesetzgebung**: are the public voices there, and does the player understand that a voice weighs in that party's decision?
 4. Play on to a Bundestag vote on a bill the left or right of the SPD dislikes. Did anyone announce to break ranks (a warning in the team, then "… stimmen mit Nein" on the bill)? Did the player try to prevent it (a talk, an amendment, an office)?
-5. Watch the **Unruhe im Team**: if a challenge or a defection is announced, ask what the player will do — and whether they feel it is fair that a successful challenge ends their term.
+5. Watch the **Unruhe im Team**: if a challenge for the chair is announced, the card in **Ihr Zug** shows the forecast and three choices. Ask what the player will do and why (back the chair, back the challenger, stay neutral, or offer the challenger an office) — and whether the role "you manage the party, the chair is one of your people" is clear.
 6. Record: one act that made the world feel alive, one that felt random, one person who should have acted and did not, and whether one statement a month per side is too much, too little or right.
 
 ## Focused owner playtest of the Game Master (October 13, night)
