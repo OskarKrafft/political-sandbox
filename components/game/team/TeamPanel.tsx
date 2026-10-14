@@ -6,7 +6,8 @@ import type { Person, World } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
 import { appointmentBlockReason, appointmentPreview } from '@/lib/game-engine/world/people';
 import { fieldMatch, officeFit, officeTitle } from '@/lib/game-engine/world/people-core';
-import { beliefs, beliefSource, bench, figureGroups, teamOffices, teamWarnings, type TeamOffice } from '@/lib/game-engine/team';
+import { beliefs, beliefSource, bench, figureGroups, fitVerdict, teamOffices, teamWarnings, type TeamOffice } from '@/lib/game-engine/team';
+import { DragHandle, DropZone, OfficeBoard, type BoardPerson } from '@/components/people/OfficeBoard';
 import { ministersFactor } from '@/lib/game-engine/world/people-core';
 import { Monogram, PersonCard } from './PersonCard';
 import { ContestCard } from './ContestCard';
@@ -33,18 +34,23 @@ function History({ world, person }: { world: World; person: Person }) {
 }
 
 /** Choose someone else for an office and see what follows before deciding. */
-function Reshuffle({ world, officeId, onAppoint, blocked }: { world: World; officeId: string; onAppoint: (office: string, person: string) => void; blocked: string | null }) {
+function Reshuffle({ world, officeId, onAppoint, blocked, preset, onDone }: {
+  world: World; officeId: string; onAppoint: (office: string, person: string) => void; blocked: string | null;
+  /** The person dropped on this office: the choice opens with them and their consequences. */
+  preset?: string;
+  onDone?: () => void;
+}) {
   const people = world.people!;
   const office = people.offices[officeId];
   const candidates = useMemo(() => Object.values(people.persons)
     .filter(person => person.id !== office.holder)
     .map(person => ({ person, fit: officeFit(person, office), match: fieldMatch(person, office) }))
     .sort((a, b) => b.fit - a.fit), [people, office]);
-  const [choice, setChoice] = useState('');
+  const [choice, setChoice] = useState(preset ?? '');
   const preview = choice ? appointmentPreview(world, officeId, choice) : null;
   const reason = blocked ?? (choice ? appointmentBlockReason(world, officeId, choice) : null);
   return (
-    <details className="mt-3">
+    <details className="mt-3" open={preset ? true : undefined}>
       <summary className="cursor-pointer text-xs font-medium text-primary">Umbesetzen …</summary>
       <div className="mt-2 space-y-2">
         <select className={selectClass} value={choice} onChange={event => setChoice(event.target.value)} aria-label={`Neu besetzen: ${officeTitle(office)}`}>
@@ -59,7 +65,10 @@ function Reshuffle({ world, officeId, onAppoint, blocked }: { world: World; offi
           </ul>
         )}
         {reason && choice && <p className="text-xs text-warning">{reason}</p>}
-        <Button size="sm" disabled={!choice || !!reason} onClick={() => { onAppoint(officeId, choice); setChoice(''); }}>Umbesetzen</Button>
+        <div className="flex gap-2">
+          <Button size="sm" disabled={!choice || !!reason} onClick={() => { onAppoint(officeId, choice); setChoice(''); onDone?.(); }}>Umbesetzen</Button>
+          {preset && <Button size="sm" variant="ghost" onClick={() => { setChoice(''); onDone?.(); }}>Verwerfen</Button>}
+        </div>
       </div>
     </details>
   );
@@ -88,21 +97,36 @@ function FigureCard({ world, person }: { world: World; person: Person }) {
   );
 }
 
-function OfficeTile({ world, entry, onAppoint, blocked }: { world: World; entry: TeamOffice; onAppoint: (office: string, person: string) => void; blocked: string | null }) {
+function OfficeTile({ world, entry, onAppoint, blocked, dragging, dropped, onDone }: {
+  world: World; entry: TeamOffice; onAppoint: (office: string, person: string) => void; blocked: string | null;
+  dragging: BoardPerson | null;
+  /** Someone dropped here, waiting for the player to confirm. */
+  dropped?: string;
+  onDone: () => void;
+}) {
   const { office, person, free } = entry;
   const title = officeTitle(office);
+  const candidate = dragging && dragging.id !== person?.id ? world.people!.persons[dragging.id] : undefined;
+  const hint = candidate ? fitVerdict(candidate, office) : null;
   return (
-    <li aria-label={`Amt: ${title}`} className="rounded-2xl border border-border bg-card p-4">
-      <div className="flex items-baseline justify-between gap-2 mb-2">
-        <h4 className="font-display font-semibold">{title}</h4>
-        {person && <span className="text-xs text-muted-foreground tabular-nums">{free} von {office.slots} {office.slots === 1 ? 'Auftrag' : 'Aufträgen'} frei</span>}
-      </div>
-      {person ? (
-        <PersonCard person={person} role={office.kind === 'minister' && !fieldMatch(person, office) ? 'fachfremd im Ressort' : undefined} beliefs={beliefsOf(world, person)}>
-          <History world={world} person={person} />
-        </PersonCard>
-      ) : <p className="text-sm text-warning">{office.kind === 'minister' ? 'Unbesetzt: Das Ressort führen nur die Beamten.' : 'Unbesetzt.'}</p>}
-      <Reshuffle world={world} officeId={office.id} onAppoint={onAppoint} blocked={blocked} />
+    <li aria-label={`Amt: ${title}`} className="list-none">
+      <DropZone id={office.id} hint={hint?.text} tone={hint?.tone} className="h-full rounded-2xl">
+        <div className="h-full rounded-2xl border border-border bg-card p-4">
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <h4 className="font-display font-semibold">{title}</h4>
+            <span className="flex items-center gap-1">
+              {person && <span className="text-xs text-muted-foreground tabular-nums">{free} von {office.slots} {office.slots === 1 ? 'Auftrag' : 'Aufträgen'} frei</span>}
+              {person && <DragHandle person={{ id: person.id, name: person.name, party: person.party, real: person.real }} />}
+            </span>
+          </div>
+          {person ? (
+            <PersonCard person={person} role={office.kind === 'minister' && !fieldMatch(person, office) ? 'fachfremd im Ressort' : undefined} beliefs={beliefsOf(world, person)}>
+              <History world={world} person={person} />
+            </PersonCard>
+          ) : <p className="text-sm text-warning">{office.kind === 'minister' ? 'Unbesetzt: Das Ressort führen nur die Beamten.' : 'Unbesetzt.'}</p>}
+          <Reshuffle key={dropped ?? 'none'} world={world} officeId={office.id} onAppoint={onAppoint} blocked={blocked} preset={dropped} onDone={onDone} />
+        </div>
+      </DropZone>
     </li>
   );
 }
@@ -124,7 +148,10 @@ export function TeamPanel({ world, onAppoint, onBack, blocked }: {
   const warnings = teamWarnings(world);
   const ministers = ministersFactor(world);
   const groups = figureGroups(world);
+  const [dropped, setDropped] = useState<{ office: string; person: string } | null>(null);
+  const boardPeople = useMemo(() => new Map(Object.values(world.people?.persons ?? {}).map(person => [person.id, { id: person.id, name: person.name, party: person.party, real: person.real }])), [world.people]);
   if (!world.people) return null;
+  const officeTitles = new Map(offices.map(entry => [entry.office.id, officeTitle(entry.office)]));
   return (
     <section aria-label="Ihr Team" className="space-y-6">
       <div>
@@ -146,21 +173,35 @@ export function TeamPanel({ world, onAppoint, onBack, blocked }: {
           ))}
         </ul>
       )}
-      <div>
-        <h3 className="font-display text-base font-semibold mb-3">Ämter</h3>
-        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {offices.map(entry => <OfficeTile key={entry.office.id} world={world} entry={entry} onAppoint={onAppoint} blocked={blocked} />)}
-        </ul>
-      </div>
-      <div>
-        <h3 className="font-display text-base font-semibold mb-1">Ohne Amt</h3>
-        <p className="text-xs text-muted-foreground mb-3">Eine Berufung geben Sie oben über „Umbesetzen“ im jeweiligen Amt.</p>
-        <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {others.map(person => (
-            <li key={person.id}><PersonCard person={person} role="ohne Amt" compact beliefs={beliefsOf(world, person)}><History world={world} person={person} /></PersonCard></li>
-          ))}
-        </ul>
-      </div>
+      <OfficeBoard
+        people={boardPeople}
+        placeName={id => officeTitles.get(id) ?? id}
+        onDrop={(person, place) => { if (officeTitles.has(place) && world.people!.offices[place]?.holder !== person) setDropped({ office: place, person }); }}
+      >
+        {dragging => (
+          <>
+            <div>
+              <h3 className="font-display text-base font-semibold mb-1">Ämter</h3>
+              <p className="text-xs text-muted-foreground mb-3">Ziehen Sie jemanden am Griff auf ein Amt: Sie sehen die Folgen, bevor Sie umbesetzen. Oder wählen Sie unter „Umbesetzen …“.</p>
+              <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                {offices.map(entry => <OfficeTile key={entry.office.id} world={world} entry={entry} onAppoint={onAppoint} blocked={blocked} dragging={dragging} dropped={dropped?.office === entry.office.id ? dropped.person : undefined} onDone={() => setDropped(null)} />)}
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-display text-base font-semibold mb-1">Ohne Amt</h3>
+              <p className="text-xs text-muted-foreground mb-3">Am Griff in ein Amt ziehen – oder oben über „Umbesetzen“ im jeweiligen Amt.</p>
+              <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                {others.map(person => (
+                  <li key={person.id} className="relative">
+                    <DragHandle person={boardPeople.get(person.id)!} className="absolute right-2 top-2 z-10" />
+                    <PersonCard person={person} role="ohne Amt" compact beliefs={beliefsOf(world, person)}><History world={world} person={person} /></PersonCard>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </OfficeBoard>
       {groups.length > 0 && (
         <div aria-label="Köpfe der anderen Parteien">
           <h3 className="font-display text-base font-semibold mb-1 flex items-center gap-2"><Landmark className="w-4 h-4" aria-hidden="true" />Köpfe der anderen Parteien</h3>

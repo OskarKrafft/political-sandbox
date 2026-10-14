@@ -15,6 +15,7 @@ import { gameMasterAvailable } from '@/lib/game-master-client';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
 import { GermanyMap } from '@/components/map/GermanyMap';
+import { Portrait } from '@/components/people/Portrait';
 import { bundesratPreview, landsView } from '@/lib/game-engine/laender-view';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
@@ -406,10 +407,9 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
     return <li className={cn(base, 'flex items-center gap-3 pt-2')}><span className="font-display text-sm font-bold">{item.label}</span><span className="h-px flex-1 bg-border" aria-hidden="true" /></li>;
   }
   if (item.kind === 'person') {
-    const initials = item.name.split(' ').map(part => part[0]).slice(0, 2).join('');
     return (
       <li className={cn(base, 'flex gap-3')}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] bg-muted text-sm font-bold" style={{ borderColor: item.color }} aria-hidden="true">{initials}</span>
+        <Portrait person={{ id: item.id, name: item.name, party: item.partyId, real: item.real ?? true }} size="md" />
         <p className="text-sm"><strong>{item.name}</strong> <span className="text-muted-foreground">({item.party})</span> {item.text}{item.note && <span className="block text-muted-foreground">„{item.note}“</span>}</p>
       </li>
     );

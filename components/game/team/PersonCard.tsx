@@ -6,33 +6,15 @@ import { formatSkill, grown, personMood } from '@/lib/game-engine/team';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { cn } from '@/lib/utils';
 import { ToneIcon } from '../ReportList';
+import { Portrait, type PortraitPerson } from '@/components/people/Portrait';
 
 const WINGS: Record<string, string> = { jusos: 'Jusos', seeheimer: 'Seeheimer Kreis', parlamentarische_linke: 'Parlamentarische Linke' };
 
 export const wingLabel = (wing?: string) => (wing ? WINGS[wing] ?? wing : null);
 
-/** Ring colours by party (literal classes, so the stylesheet keeps them). */
-const RINGS: Record<string, string> = {
-  SPD: 'ring-party-spd/70', CDU: 'ring-party-cdu/70', GRUNE: 'ring-party-greens/70', LINKE: 'ring-party-linke/70',
-  AFD: 'ring-party-afd/70', BSW: 'ring-party-bsw/70', FDP: 'ring-party-fdp/70', SSW: 'ring-party-ssw/70',
-};
-
-/** Initials in a ring in the party's colour; a dashed ring marks a fictional person. */
-export function Monogram({ person, size = 'md' }: { person: Pick<Person, 'name' | 'real'> & { party?: string }; size?: 'sm' | 'md' | 'lg' }) {
-  const initials = person.name.split(' ').map(part => part[0]).filter(Boolean).slice(0, 2).join('');
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full bg-card font-display font-semibold text-foreground ring-2 ring-offset-2 ring-offset-background',
-        RINGS[person.party ?? 'SPD'] ?? RINGS.SPD,
-        !person.real && 'outline-dashed outline-1 outline-muted-foreground outline-offset-4',
-        size === 'sm' ? 'h-8 w-8 text-xs' : size === 'lg' ? 'h-14 w-14 text-lg' : 'h-10 w-10 text-sm',
-      )}
-    >
-      {initials}
-    </span>
-  );
+/** The person's portrait (a licensed photo, a neutral silhouette for a real person, an illustration for a talent). */
+export function Monogram({ person, size = 'md' }: { person: PortraitPerson; size?: 'sm' | 'md' | 'lg' }) {
+  return <Portrait person={person} size={size} />;
 }
 
 /** A skill as five pips (four points each) with its word; experts also see the number. */

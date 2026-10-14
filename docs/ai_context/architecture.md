@@ -31,6 +31,8 @@ components/
   idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the
                                law's path, the feed with Stimmkarten and forks, with and without the idea; the debrief),
                                VoteCards (a vote as blue, red and white cards weighted by seats or Land votes)
+  people/                      Portrait (licensed photo, silhouette for real people, illustration for talents),
+                               OfficeBoard (drag and drop of people onto offices: cabinet and team)
   election/ElectionNight.tsx   election night as a broadcast: the count, the result, the chamber, the evening's lines,
                                majorities and the chief of staff (the 2025 opening; the end of the term)
   map/GermanyMap.tsx           the sixteen Länder by government, by the Bundesrat's arithmetic or by their vote on a bill
@@ -133,6 +135,7 @@ lib/
   modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
   modules/game-master          the GM's contract: vocabulary and answer schemas, prompts, validation, request hash
                                (tasks interpret, judge, persons, narrate)
+  game-data/portraits.*        licensed photos of real politicians (empty until fetched with scripts/fetch-portraits.mjs)
   game-data/geo/laender.ts     the Länder outlines (deutschlandGeoJSON, public domain), projected once to SVG paths
   game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
                                and the persons' choices before a month ends); network and time live here, never in the engine

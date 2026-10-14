@@ -137,8 +137,21 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(swearIn).toBeDisabled();
     // The SPD's ministries plus the parliamentary group and the general secretary.
     await expect(page.getByRole('group')).toHaveCount(negotiated.spdMinistries.length + 3);
+    // Drag and drop: a person from the bench onto an office (the pointer moves past the activation distance first).
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const pistorius = await page.getByRole('button', { name: /^Boris Pistorius verschieben/ }).boundingBox();
+    const finance = await page.getByRole('group', { name: 'Finanzen' }).boundingBox();
+    await page.mouse.move(pistorius!.x + 30, pistorius!.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(pistorius!.x + 50, pistorius!.y + 30, { steps: 5 });
+    await page.mouse.move(finance!.x + finance!.width / 2, finance!.y + finance!.height / 2, { steps: 20 });
+    // While carried, every office says how well the person would fit it.
+    await expect(page.getByText(/^passt/).first()).toBeVisible();
+    await page.mouse.up();
+    await expect(page.getByLabel('Besetzung: Ministerium Finanzen')).toHaveValue('spd-pistorius');
     await page.getByLabel('Besetzung: Ministerium Finanzen').selectOption('spd-klingbeil');
-    await expect(page.getByRole('article', { name: 'Person: Lars Klingbeil' })).toContainText('Verhandlung');
+    await expect(page.getByRole('group', { name: 'Finanzen' })).toContainText('Lars Klingbeil');
+    await expect(page.getByRole('group', { name: 'Finanzen' })).toContainText('Verhandlung');
     await page.getByRole('button', { name: 'Team vorschlagen' }).click();
     await expect(page.getByLabel('Besetzung: Ministerium Finanzen')).toHaveValue('spd-klingbeil');
     await expect(page.getByLabel('Besetzung: Fraktionsvorsitz')).not.toHaveValue('spd-klingbeil');

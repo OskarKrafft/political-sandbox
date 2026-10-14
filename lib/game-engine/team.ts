@@ -9,7 +9,7 @@
 
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
-import { freeSlots, officeFit, officeOf, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
+import { fieldMatch, freeSlots, officeFit, officeOf, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
 import { judgeProposal } from './world/legislation';
 import { talkPreview, talkTargets, type TalkTarget } from './world/people';
 import { baseActor, decideContest, personOptions, type ContestForecast } from './world/persons';
@@ -44,6 +44,33 @@ export function strengths(person: Pick<Person, 'skills'>): string[] {
     .sort((a, b) => b.value - a.value)
     .slice(0, 2)
     .map(entry => `${SKILL_LABELS[entry.skill]} ${skillLevel(entry.value)}`);
+}
+
+/**
+ * A person dropped on a place in a team being formed (office id → person id):
+ * on the bench they leave their office; on an office they take it, and whoever
+ * held it takes their old office (a swap) or goes to the bench.
+ */
+export function placeInTeam(team: Record<string, PersonId>, person: PersonId, place: string, bench = 'bench'): Record<string, PersonId> {
+  const next = { ...team };
+  const from = Object.keys(next).find(key => next[key] === person);
+  if (place === bench) { if (from) delete next[from]; return next; }
+  if (from === place) return next;
+  const occupant = next[place];
+  if (from) delete next[from];
+  next[place] = person;
+  if (from && occupant) next[from] = occupant;
+  return next;
+}
+
+/** How well a person would fit an office, in words, for drag and drop and pickers. */
+export function fitVerdict(person: Pick<Person, 'skills' | 'fields' | 'startOffice'>, office: Pick<Office, 'id' | 'kind' | 'ministry'>): { text: string; tone: 'good' | 'neutral' | 'weak' } {
+  const fit = officeFit(person, office);
+  const word = fit >= 15 ? 'passt sehr gut' : fit >= 12 ? 'passt gut' : fit >= 9 ? 'passt' : 'passt kaum';
+  const field = office.kind === 'minister' ? (fieldMatch(person, office) ? 'kennt das Fachgebiet' : 'fachfremd') : null;
+  const known = person.startOffice === office.id ? 'kennt das Amt' : null;
+  const tone = field === 'fachfremd' || fit < 9 ? 'weak' : fit >= 12 ? 'good' : 'neutral';
+  return { text: [word, known, field].filter(Boolean).join(', '), tone };
 }
 
 export interface TeamOffice { office: Office; person: Person | null; free: number; fit: number }

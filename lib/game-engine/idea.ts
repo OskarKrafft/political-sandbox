@@ -99,7 +99,7 @@ export type IdeaFeedItem =
   | { kind: 'month'; round: number; label: string }
   | { kind: 'step'; round: number; text: string; tone: 'positive' | 'negative' | 'neutral' }
   | { kind: 'vote'; round: number; body: string; passed: boolean; result: string; cards: { label: string; vote: ActorVote['vote']; weight: number; color: string }[]; reasons: string[]; lands?: LandView[] }
-  | { kind: 'person'; round: number; name: string; party: string; color: string; text: string; note?: string }
+  | { kind: 'person'; round: number; id?: string; partyId?: string; real?: boolean; name: string; party: string; color: string; text: string; note?: string }
   | { kind: 'group'; round: number; name: string; text: string }
   /** The chief of staff's line; `by` names the model when the Game Master wrote it (else the game's own line). */
   | { kind: 'aside'; round: number; text: string; by?: string }
@@ -459,7 +459,7 @@ export function monthFeed(before: World, after: World, proposalIds: string[]): I
       const person = after.people?.persons[id] ?? after.people?.figures?.[id];
       if (!person) continue;
       const note = entry.description.match(/„([^“]+)“\s*$/)?.[1];
-      items.push({ kind: 'person', round, name: person.name, party: partyDisplayName(person.party), color: PARTY_COLORS[person.party] ?? 'var(--color-muted-foreground)', text: entry.title.replace(person.name, '').trim(), ...(note ? { note } : {}) });
+      items.push({ kind: 'person', round, id: person.id, partyId: person.party, real: person.real, name: person.name, party: partyDisplayName(person.party), color: PARTY_COLORS[person.party] ?? 'var(--color-muted-foreground)', text: entry.title.replace(person.name, '').trim(), ...(note ? { note } : {}) });
     } else if (entry.id.startsWith('campaign:')) {
       const group = after.actors[entry.actor ?? ''];
       items.push({ kind: 'group', round, name: group?.displayName ?? entry.actor ?? '', text: entry.title.replace(`${group?.displayName ?? ''}: `, '') });
