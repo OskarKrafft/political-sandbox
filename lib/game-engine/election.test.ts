@@ -1,0 +1,66 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { allocateSeats, closingNight, compatibleBy, electionNight, majorities, openingNight } from './election';
+import { ELECTION_2025 } from '../game-data/election-2025';
+import { governmentState } from './test-helpers';
+
+describe('election night: seats, majorities and the evening\'s lines from the shares alone', () => {
+  it('allocates seats by Sainte-Laguë with the five-percent threshold and reproduces the 21st Bundestag', () => {
+    const shares = Object.fromEntries(Object.entries(ELECTION_2025.results).map(([party, result]) => [party, result.percentage]));
+    expect(allocateSeats(shares)).toEqual({ CDU: 208, AFD: 152, SPD: 120, GRUNE: 85, LINKE: 64, SSW: 1, FDP: 0, BSW: 0 });
+    // A party under five percent gets nothing, the SSW is exempt; the seats always add up.
+    const seats = allocateSeats({ A: 40, B: 30, C: 4.9, SSW: 0.3, D: 24.8 }, 100);
+    expect(seats.C).toBe(0);
+    expect(seats.SSW).toBe(0);
+    expect(Object.values(seats).reduce((sum, value) => sum + value, 0)).toBe(100);
+  });
+
+  it('finds majorities without parties others refuse to work with, and without a third party that is not needed', () => {
+    const seats = { CDU: 208, AFD: 152, SPD: 120, GRUNE: 85, LINKE: 64, SSW: 1 };
+    const names = { CDU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUNE: 'Grüne', LINKE: 'Linke', SSW: 'SSW' };
+    const noAfd = (a: string, b: string) => a !== 'AFD' && b !== 'AFD';
+    expect(majorities(seats, names, 316, noAfd).map(entry => entry.names)).toEqual(['CDU/CSU + SPD', 'CDU/CSU + Grüne + Linke']);
+    expect(majorities(seats, names, 316, () => true)[0]).toEqual({ parties: ['CDU', 'AFD'], names: 'CDU/CSU + AfD', seats: 360 });
+    // With the scenario's incompatibilities (the Union rules out the Left), only the grand coalition remains.
+    expect(openingNight().majorities.map(entry => entry.names)).toEqual(['CDU/CSU + SPD']);
+  });
+
+  it('tells the 2025 night from the official result and the changes since 2021', () => {
+    const night = openingNight();
+    expect(night.parties.slice(0, 3).map(party => [party.id, party.share, party.seats, Math.round(party.delta! * 10) / 10])).toEqual([['CDU', 28.6, 208, 4.5], ['AFD', 20.8, 152, 10.5], ['SPD', 16.4, 120, -9.3]]);
+    expect(night.parties.find(party => party.id === 'BSW')).toMatchObject({ delta: null, out: true, seats: 0 });
+    expect(night.lines).toEqual([
+      'CDU/CSU stärkste Kraft mit 28,6 % (+4,5).',
+      'AfD auf Platz zwei mit 20,8 % (+10,5).',
+      'Zugewinne für Die Linke: +3,9 Punkte.',
+      'Verluste für Grüne: −3,2 Punkte.',
+      'BSW scheitert denkbar knapp an der Fünf-Prozent-Hürde: 4,97 %.',
+      'FDP fliegt aus dem Bundestag: 4,3 % (−7,2).',
+      'SPD: 16,4 % (−9,3), 120 Sitze.',
+      'Mehrheit zu zweit: CDU/CSU + SPD (328).',
+    ]);
+    expect(night.aside).toContain('führt an uns kein Weg vorbei');
+  });
+
+  it('closes the term with the game\'s final shares, seats by the electoral law and the changes since 2025', () => {
+    const state = governmentState(2, 4);
+    expect(closingNight(state)).toBeNull();
+    const voteShares = { SPD: 21, CDU: 27, GRUNE: 12, FDP: 4.2, LINKE: 9, AFD: 20, BSW: 6.6, SSW: 0.2 };
+    const ended = { ...state, campaign: { ...state.campaign, result: { reason: 'election' as const, endedAt: { number: 56, month: 9, year: 2029 }, voteShares, goals: [] } } };
+    const night = closingNight(ended)!;
+    expect(night.title).toBe('Bundestagswahl 2029');
+    expect(night.parties.reduce((sum, party) => sum + party.seats, 0)).toBe(630);
+    expect(night.parties.find(party => party.id === 'SPD')?.delta).toBeCloseTo(4.6, 5);
+    expect(night.parties.find(party => party.id === 'FDP')?.seats).toBe(0);
+    expect(night.lines).toEqual([
+      'CDU/CSU stärkste Kraft mit 27,0 % (−1,6).',
+      'SPD auf Platz zwei mit 21,0 % (+4,6), 138 Sitze.',
+      'BSW zieht in den Bundestag ein: 6,6 % (+1,6).',
+      'FDP bleibt draußen: 4,2 % (−0,1).',
+      'Mehrheit zu zweit: CDU/CSU + SPD (316).',
+    ]);
+    // The world's incompatibilities decide which majorities count.
+    expect(night.majorities.every(entry => !entry.parties.includes('AFD'))).toBe(true);
+    expect(electionNight({ title: 't', date: 'd', shares: { SPD: 60, CDU: 40 }, names: {}, player: 'SPD', compatible: compatibleBy({}) }).aside).toContain('kein Weg vorbei');
+  });
+});

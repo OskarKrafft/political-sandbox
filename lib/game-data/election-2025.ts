@@ -24,3 +24,12 @@ export const ELECTION_2025: ElectionResult = {
     Sonstige: { seats: 0, percentage: 4.4 },
   },
 };
+
+/**
+ * Second-vote shares at the previous Bundestag election (26 September 2021,
+ * final official result, Bundeswahlleiter); CDU 18.9 % and CSU 5.2 % together.
+ * The BSW did not stand. For the changes on election night.
+ */
+export const PREVIOUS_ELECTION_2021: Record<string, number> = {
+  SPD: 25.7, CDU: 24.1, GRUNE: 14.8, FDP: 11.5, AFD: 10.3, LINKE: 4.9, SSW: 0.1,
+};

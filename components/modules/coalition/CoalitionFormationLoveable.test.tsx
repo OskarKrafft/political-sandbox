@@ -39,23 +39,19 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         expect(container).toBeTruthy();
     });
 
-    it('displays election results step', () => {
-        const { getAllByText } = renderWithI18n(
-            <CoalitionFormationLoveable
-                election={mockElection}
-                onCoalitionFormed={() => { }}
-            />
-        );
-
-        // Advance timers to trigger isLoaded state
-        act(() => {
-            vi.advanceTimersByTime(200);
-        });
-
-        // Initial step shows "Das Wahlergebnis liegt vor."
-        expect(getAllByText(/Wahlergebnis/i).length).toBeGreaterThan(0);
-        // Shows the "Koalitionsoptionen prüfen" button
-        expect(getAllByText(/Koalitionsoptionen/i).length).toBeGreaterThan(0);
+    it('opens with election night: the official result, the changes since 2021 and the majorities', () => {
+        renderWithI18n(<CoalitionFormationLoveable election={ELECTION_2025} onCoalitionFormed={() => { }} />);
+        act(() => { vi.advanceTimersByTime(200); });
+        expect(screen.getByRole('heading', { level: 1, name: 'Bundestagswahl 2025' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+        expect(screen.getByRole('img', { name: /^Ergebnis: CDU\/CSU 28,6 % \(\+4,5\), 208 Sitze; AfD 20,8 % \(\+10,5\), 152 Sitze; SPD 16,4 % \(−9,3\), 120 Sitze/ })).toBeInTheDocument();
+        const lines = screen.getByRole('list', { name: 'Die Lage am Wahlabend' });
+        expect(lines).toHaveTextContent('BSW scheitert denkbar knapp an der Fünf-Prozent-Hürde: 4,97 %.');
+        expect(lines).toHaveTextContent('Mehrheit zu zweit: CDU/CSU + SPD (328).');
+        expect(screen.getByRole('region', { name: 'Rechnerische Mehrheiten' })).toHaveTextContent('CDU/CSU + SPD328');
+        expect(screen.getByText(/führt an uns kein Weg vorbei/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Koalitionsoptionen prüfen' }));
+        expect(screen.getByRole('button', { name: /CDU \+ SPD/ })).toBeInTheDocument();
     });
 
     it('handles interactions without crashing', () => {

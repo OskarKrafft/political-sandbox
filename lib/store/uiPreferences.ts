@@ -27,9 +27,12 @@ interface UiPreferences {
   welcomed: boolean;
   /** The last month whose report the player has seen (so a report opens once per month). */
   reportSeenRound: number;
+  /** The ended campaign whose election night the player has watched (so it plays once). */
+  nightSeen: string | null;
   setDetailLevel: (level: DetailLevel) => void;
   setWelcomed: (welcomed: boolean) => void;
   setReportSeen: (round: number) => void;
+  setNightSeen: (key: string) => void;
 }
 
 export const useUiPreferences = create<UiPreferences>()(
@@ -38,9 +41,11 @@ export const useUiPreferences = create<UiPreferences>()(
       detailLevel: 'advanced',
       welcomed: false,
       reportSeenRound: 0,
+      nightSeen: null,
       setDetailLevel: (detailLevel) => set({ detailLevel }),
       setWelcomed: (welcomed) => set({ welcomed }),
       setReportSeen: (reportSeenRound) => set({ reportSeenRound }),
+      setNightSeen: (nightSeen) => set({ nightSeen }),
     }),
     { name: 'political-sandbox-ui', version: 1 },
   ),

@@ -41,7 +41,9 @@ const E2E_MANDATE: NegotiationPrepData = {
 async function prepareNegotiations(page: Page) {
   await page.goto(`/de?seed=${SEED}`);
   await page.getByRole('button', { name: 'Regierung bilden', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Das Wahlergebnis liegt vor.' })).toBeVisible();
+  // Election night: the official result as a broadcast, then the coalition options.
+  await expect(page.getByRole('heading', { level: 1, name: 'Bundestagswahl 2025' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Rechnerische Mehrheiten' })).toContainText('CDU/CSU + SPD');
   await page.getByRole('button', { name: 'Koalitionsoptionen prüfen' }).click();
   await expect(page.getByRole('button', { name: /SPD \+ GRUNE/ })).toBeDisabled();
   await page.getByRole('button', { name: /CDU \+ SPD/ }).click();
@@ -79,6 +81,10 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
         },
         provenance: { model: 'stub', hash: '0000aaaa', raw: '{}' },
       } });
+    }
+    if (body.task === 'narrate') {
+      // The chief of staff on election night: text only, the world never reads it.
+      return route.fulfill({ json: { ok: true, narration: { aside: 'Wir sind gebraucht. Das ist mehr, als das Ergebnis verspricht.', headlines: [], dropped: [] }, provenance: { model: 'stub', hash: '0000dddd', raw: '{}' } } });
     }
     if (body.task === 'persons') {
       // The Union's figures speak against a wealth tax when it is on the table; otherwise nobody acts (the model's choice).
@@ -564,7 +570,12 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   const free = ended.world!.proposals!.find(proposal => proposal.lines?.SPD === 'free')!;
   expect(free.title).toBe(freed);
   expect(Object.keys(free.record.find(entry => entry.kind === 'bundestag')!.votes!.byActor).some(actor => actor.startsWith('free:SPD:'))).toBe(true);
+  // Election night at the end of the term: the game's final shares as seats, then the balance.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bundestagswahl 2029');
+  await expect(page.getByRole('list', { name: 'Die Lage am Wahlabend' })).toContainText('stärkste Kraft', { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Zur Bilanz der Legislatur' }).click();
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Simulierte Stimmenverteilung' })).toContainText('Sitze');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bilanz der Legislatur');
   expect(ended.campaign.result!.goals).toHaveLength(2);
   expect(ended.campaign.result!.goals[1].met).toBe(true);

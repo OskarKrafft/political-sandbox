@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ChevronRight, RotateCcw, BrainCircuit } from 'lucide-react';
-import ElectionBarChart from '@/components/game/ElectionBarChart';
 import CoalitionOption from '@/components/game/CoalitionOption';
 import type { ElectionResult } from '@/lib/types/static-data';
 import type { CabinetAssignment, CoalitionState, CoalitionAgreement } from '@/lib/types/game-state';
@@ -20,11 +19,10 @@ import { NegotiationView } from './NegotiationView';
 import { CabinetSelectionView } from './CabinetSelectionView';
 import { LEVEL_LABEL, NegotiationProtocol, VoteSummary } from './NegotiationParts';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
+import { ElectionNight } from '@/components/election/ElectionNight';
+import { openingNight } from '@/lib/game-engine/election';
 
 // Helper Logic for Coalitions
-/** The parties in the result chart, largest first, with the names the chart shows. */
-const CHART_ORDER = ['CDU', 'AFD', 'SPD', 'GRUNE', 'LINKE', 'BSW', 'FDP', 'SSW'];
-const CHART_NAMES: Record<string, string> = { CDU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUNE: 'Grüne', LINKE: 'Linke', BSW: 'BSW', FDP: 'FDP', SSW: 'SSW' };
 
 const calculateViableCoalitions = (election: ElectionResult, playerParty: string) => {
   const options = [];
@@ -102,6 +100,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const [showModeSelection, setShowModeSelection] = useState(false);
 
   const coalitionOptions = calculateViableCoalitions(election, 'SPD');
+  const night = useMemo(() => openingNight(election), [election]);
 
   useEffect(() => {
     setTimeout(() => setIsLoaded(true), 100);
@@ -115,14 +114,6 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     setDelegationSession(null);
     setShowModeSelection(false);
   };
-
-  // The result as the chart shows it, from the canonical data (lib/game-data/election-2025.ts): no hard-coded shares.
-  const chartParties = [
-    ...CHART_ORDER.filter(id => election.results[id]).map(id => ({
-      party: CHART_NAMES[id], seats: election.results[id].seats, percentage: election.results[id].percentage, color: PARTY_COLORS[id],
-    })),
-    ...(election.results.Sonstige ? [{ party: 'Sonstige', seats: 0, percentage: election.results.Sonstige.percentage, color: 'var(--color-muted-foreground)' }] : []),
-  ];
 
   const handleStartNegotiation = (data: NegotiationPrepData) => {
     setPrepData(data);
@@ -179,6 +170,19 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
   if (!isLoaded) return null;
 
+  // Step 1: election night, as a broadcast of the official result (its own full screen).
+  if (step === 'results') {
+    return (
+      <ElectionNight
+        night={night}
+        kicker="Wahlabend"
+        continueLabel="Koalitionsoptionen prüfen"
+        onContinue={() => setStep('options')}
+        note="Vorläufiges amtliches Endergebnis (Bundeswahlleiterin), Zweitstimmen; Veränderung gegenüber 2021 in Prozentpunkten. 630 Sitze nach dem Wahlrecht von 2023."
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-party-spd/20 relative">
       <div className="container mx-auto px-4 py-8 lg:py-12 max-w-7xl">
@@ -186,7 +190,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
         <header className="flex flex-wrap items-center justify-between gap-4 mb-12 animate-fade-in">
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-party-spd to-red-700 shadow-lg shadow-party-spd/20 flex items-center justify-center text-white font-bold text-xl transition-transform hover:scale-105 duration-300`}>
-              {step === 'results' ? '1' : '2'}
+              2
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Koalitionsphase</p>
@@ -196,7 +200,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
           <div className="flex items-center gap-4 sm:gap-6">
             <ThemeSwitch />
-            {step !== 'results' && (
+            {(
               <Button
                 variant="ghost"
                 size="sm"
@@ -267,37 +271,6 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
 
           <div className="max-w-5xl mx-auto">
-
-            {/* Step 1: Election Results */}
-            {step === 'results' && !showModeSelection && (
-              <div className="space-y-8">
-                <div className="text-center space-y-4">
-                  <h1 className="font-display text-3xl lg:text-4xl tracking-tight">
-                    Das <span className="text-german-gold">Wahlergebnis</span> liegt vor.
-                  </h1>
-                  <p className="text-muted-foreground max-w-2xl mx-auto">
-                    Deutschland hat gewählt. Die Karten sind neu gemischt. Analysieren Sie die Sitzverteilung im 21. Deutschen Bundestag.
-                  </p>
-                </div>
-
-                <div className="glass-card p-6 rounded-xl border border-border shadow-2xl backdrop-blur-xl">
-                  <ElectionBarChart
-                    parties={chartParties}
-                    totalSeats={630} // MVP default
-                    majorityLine={316}
-                    highlightParty="SPD"
-                    showSeats={false}
-                  />
-                </div>
-
-                <div className="flex justify-center">
-                  <Button variant="default" size="lg" onClick={() => setStep('options')} className="group">
-                    Koalitionsoptionen prüfen
-                    <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                </div>
-              </div>
-            )}
 
             {/* Step 2: Coalition Options */}
             {step === 'options' && (

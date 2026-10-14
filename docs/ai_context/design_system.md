@@ -76,6 +76,8 @@ The first screens built on the redesign's tokens, following the prototype on the
 
 **The narrator and the press (October 14):** the chief of staff's line closes a month in the feed (italic, muted) and sits in the right column as "Ihre Büroleiterin", with a small "KI" mark and the model's name in its title when the Game Master wrote it, and three pulsing dots while she writes. Headlines appear as a **Pressespiegel**: one bordered strip, three cells side by side (stacked on a phone), each paper in its own register — BILD in the display face, black and in capitals; taz in italics; FAZ narrower and plain — with a footnote that they are fiction written by the Game Master and not read by the world. The debrief opens with her last word and keeps the whole story ("Der ganze Verlauf") one click away.
 
+**Election night (October 14):** the 2025 opening and the end of the term are a broadcast (`ElectionNight`): a slim top bar with a red "Live" badge (then "Ergebnis"), the kicker and the clock running from 18:00; the title as the headline; the result as columns in party colours as on television (rows on a phone, so every name and number stays readable), shares and changes fading in when the count is done, parties under the threshold at half strength; the chamber filling seat by seat in the Bundestag's seating order with the gold majority line; then the evening's lines one by one as lower thirds (a left rule in primary), the majorities, and the chief of staff. The count is one orchestrated moment (about four seconds): the clock and the constituencies count up, the columns and the chamber grow to the result — no invented forecasts on the way. "Überspringen" and reduced motion show the result at once; "Koalitionsoptionen prüfen" or "Zur Bilanz der Legislatur" continue at any time. The end-of-term night plays once (remembered per ended campaign).
+
 **Maps (October 14):** `GermanyMap` shows the sixteen Länder as one SVG (outlines from deutschlandGeoJSON, public domain) in three modes: by government (the leading party's colour mixed 70 % into the card colour), by the Bundesrat's arithmetic (Länder of the coalition parties alone in primary, mixed governments hatched, the rest muted) and by a vote (Ja blue, Nein red, abstention hatched white — the Stimmkarten colours). Each Land carries its Bundesrat votes as a number; Bremen, Hamburg and Berlin get their label outside with a thin line. Every Land is focusable (Tab) and hoverable: the caption then reads its government, votes and, for a vote, its reason; otherwise the caption is the legend with the vote totals. The same sentences are each Land's accessible name. Used for today's Bundesrat on a draft (idea routes; "Die Länder heute" on a pending bill), for a decided Bundesrat vote (feed, debrief, a bill's record).
 
 Category references: live election tickers and data journalism for the feed and the comparison; *Reigns* and *Suzerain* for a single decision in focus with its stakes; the Bundestag's own voting cards for votes. What we do not copy: a timeline that narrates outcomes the world did not compute — every feed item comes from the log, the bills' records and the persons' and parties' acts.
@@ -269,7 +271,7 @@ The foundation of the UI. Every major content block is a card.
 
 ### Data Visualization
 
-**Charts** (`components/game/PollTrendChart.tsx`, `ElectionBarChart.tsx`):
+**Charts** (`components/game/PollTrendChart.tsx`):
 - Use Recharts library
 - Apply party colors for each party's data
 - Neutral gray for grid lines (10% opacity)
@@ -425,7 +427,7 @@ Using Tailwind defaults:
 ### Game-Specific Components
 
 **Active**:
-- `MajorityHemicycle` (landing), `PersonCard`/`Monogram`/`SkillMeter`, `TeamMoves`, `AssignmentDialog`, `TeamPanel`, `MonthBriefing`, `AdviserPanel`, `ActionMenu`, `MonthReportDialog`, `DetailLevelSwitch`/`WelcomeDialog`, `GlossaryText`, `ReportList`/`ToneIcon`, `ModelSettingsPanel`, `BillWorkshop`, `LegislationPanel`, `BudgetPanel`, `WorldPanel`, `WhyPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `ElectionBarChart`, `Hemicycle`
+- `MajorityHemicycle` (landing), `PersonCard`/`Monogram`/`SkillMeter`, `TeamMoves`, `AssignmentDialog`, `TeamPanel`, `MonthBriefing`, `AdviserPanel`, `ActionMenu`, `MonthReportDialog`, `DetailLevelSwitch`/`WelcomeDialog`, `GlossaryText`, `ReportList`/`ToneIcon`, `ModelSettingsPanel`, `BillWorkshop`, `LegislationPanel`, `BudgetPanel`, `WorldPanel`, `WhyPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `Hemicycle`, `ElectionNight`, `GermanyMap`
 
 **Reference**: `components/game/` folder
 

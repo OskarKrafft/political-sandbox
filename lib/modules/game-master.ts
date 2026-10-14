@@ -438,8 +438,8 @@ export type NarrationOutlet = (typeof NARRATION_OUTLETS)[number];
 
 export const gmNarrateRequestSchema = z.object({
   task: z.literal('narrate'),
-  /** A month's story, or the end of an idea's run. */
-  occasion: z.enum(['month', 'debrief']),
+  /** A month's story, the end of an idea's run, or an election night. */
+  occasion: z.enum(['month', 'debrief', 'election']),
   month: text(60),
   /** The player's idea in their words (idea mode). */
   idea: text(600).optional(),
@@ -516,7 +516,7 @@ export function gmNarrateSystemPrompt(): string {
     'Du schreibst für „Mehrheiten“, ein Politiksimulationsspiel über Deutschland ab 2025. Die Spielerin führt die SPD als Juniorpartner einer Koalition mit der CDU/CSU. Was im Spiel geschieht, ist Fiktion; berechnet hat es das Weltmodell.',
     'Du sprichst als die Büroleiterin der Spielerin: loyal, illusionslos, trocken. Sie kennt Berlin seit zwanzig Jahren und hat jede Krise schon einmal gesehen. Ton: pointiert, mit trockenem Witz, aber glaubwürdig – die Einsätze sind echt.',
     'Aufgabe:',
-    '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month") oder zum Ende der Idee (occasion "debrief"), direkt an die Spielerin. Kommentiere, was geschehen ist und was es für die Idee heißt; wiederhole dich nicht (deine letzten Sätze stehen dabei).',
+    '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month"), zum Ende der Idee (occasion "debrief") oder am Wahlabend (occasion "election"), direkt an die Spielerin. Kommentiere, was geschehen ist und was es für die Idee heißt; wiederhole dich nicht (deine letzten Sätze stehen dabei).',
     '- "headlines": wenn der Monat Berichtenswertes hat, je eine Schlagzeile von BILD (Boulevard, emotional, Großbuchstaben, Ausrufezeichen), taz (links-alternativ, ironisch, gern ein Wortspiel) und FAZ (nüchtern, bürgerlich, ordnungspolitisch), höchstens 100 Zeichen. Sonst eine leere Liste.',
     'Regeln:',
     '- Nur, was in den Fakten steht. Erfinde keine Ereignisse, Personen, Zitate oder Zahlen; Zahlen nur, wie sie in den Fakten oder im Stand stehen.',
@@ -529,7 +529,7 @@ export function gmNarrateSystemPrompt(): string {
 
 export function gmNarrateUserPrompt(request: GmNarrateRequest): string {
   return [
-    `Anlass: ${request.occasion === 'debrief' ? 'Ende des Durchspielens der Idee' : `Monat ${request.month}`}`,
+    `Anlass: ${request.occasion === 'debrief' ? 'Ende des Durchspielens der Idee' : request.occasion === 'election' ? `Wahlabend, ${request.month}` : `Monat ${request.month}`}`,
     ...(request.idea ? [`Die Idee der Spielerin: ${request.idea}`] : []),
     `Was geschehen ist:\n${request.facts.map(fact => `- ${fact}`).join('\n')}`,
     `Stand:\n${request.standing}`,

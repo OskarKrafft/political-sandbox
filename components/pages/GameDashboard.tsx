@@ -9,7 +9,7 @@ import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { CAMPAIGN_END_ROUND, campaignPhase } from '@/lib/game-engine/Campaign';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DilemmaPanel, GameRules, ImplementationQueue } from '@/components/game/CampaignPanel';
-import { CampaignSummary } from './CampaignSummary';
+import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
 import { RotateCcw } from 'lucide-react';
 import type {
@@ -170,7 +170,7 @@ export const GameDashboard = () => {
     setActiveModuleCard(null);
   };
 
-  if (state.campaign.result) return <CampaignSummary state={state} onRestart={resetGame} />;
+  if (state.campaign.result) return <CampaignEnd state={state} onRestart={resetGame} />;
 
   const pendingDecision = !!state.campaign.pendingDilemma;
   const playedEvent = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;

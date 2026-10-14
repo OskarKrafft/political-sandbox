@@ -31,6 +31,8 @@ components/
   idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the
                                law's path, the feed with Stimmkarten and forks, with and without the idea; the debrief),
                                VoteCards (a vote as blue, red and white cards weighted by seats or Land votes)
+  election/ElectionNight.tsx   election night as a broadcast: the count, the result, the chamber, the evening's lines,
+                               majorities and the chief of staff (the 2025 opening; the end of the term)
   map/GermanyMap.tsx           the sixteen Länder by government, by the Bundesrat's arithmetic or by their vote on a bill
                                (focus or hover for government, votes and reason); in the idea mode's routes, feed and
                                debrief and in the legislation panel
@@ -110,6 +112,8 @@ lib/
     idea.ts                    the idea mode: routes, the autopilot month, forks (route, before a losing decision, after
                                a defeat, a motion on the same rule), the player's words as moves, the feed, the debrief;
                                a parallel world without the idea for comparison
+    election.ts                election night: seats by Sainte-Laguë with the threshold, majorities without parties
+                               others rule out, the evening's lines; the 2025 opening and the end of the term
     laender-view.ts            the Länder for the map: government, Bundesrat votes, bloc, a vote's record or today's
                                verdict on a draft (`previewEveryStage`)
     quick-start.ts             a government in one step (delegated negotiation, best-fitting team, calibrated world)
