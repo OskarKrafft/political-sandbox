@@ -98,7 +98,7 @@ export type PersonAction =
   | { kind: 'dissent'; proposal: string }
   /** Gives up their office or role. */
   | { kind: 'resign' }
-  /** Challenges the party's chair; the wings decide (for the player's party: the player's leadership is at stake). */
+  /** Challenges the party's chair (in the player's party: announced, the delegates decide a month later). */
   | { kind: 'challenge' }
   /** Leaves the party for another; a seat goes with them. */
   | { kind: 'defect'; party: Party };
@@ -111,7 +111,13 @@ export interface PersonChoice {
   reason: string;
 }
 
-export type OfficeKind = 'minister' | 'group_leader' | 'general_secretary';
+/**
+ * The party chair is a squad position like the others (owner, October 14: the
+ * player is the party's manager, not a person in the squad). The manager fills
+ * it at the start and when it falls vacant; a chair in office is elected by
+ * the party conference and can only be removed by a challenge.
+ */
+export type OfficeKind = 'party_chair' | 'minister' | 'group_leader' | 'general_secretary';
 
 export interface Office {
   id: string;
@@ -161,6 +167,26 @@ export interface PeopleState {
   assignments: Assignment[];
   /** Names from which fictional talents who come up during the game are drawn (from the scenario). */
   talentPool?: TalentPool;
+  /** A challenge for an office of the party that the delegates have yet to decide (G29). */
+  contest?: Contest;
+}
+
+/**
+ * A challenge for the party chair (owner, October 14: announced, with a month
+ * for the manager to act): the challenger, the holder, when it was announced
+ * and in which step the party conference decides, and whom the manager backs.
+ */
+export interface Contest {
+  office: string;
+  challenger: PersonId;
+  /** The office the challenger held when announcing (an office offered since may make them withdraw). */
+  challengerOffice: string | null;
+  holder: PersonId;
+  announced: number;
+  /** The round in whose step the delegates decide. */
+  decides: number;
+  /** The manager's public backing: a person, or null for staying neutral; absent until the manager says. */
+  backing?: PersonId | null;
 }
 
 export interface TalentPool {

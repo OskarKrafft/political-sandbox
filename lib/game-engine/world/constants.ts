@@ -373,9 +373,15 @@ export const MODEL = {
     challengeAmbition: 14,
     challengePopularity: 35,
     challengeMargin: 12,
+    /** A challenge also when the challenger is this much more popular than the chair (points), even with content members. */
+    challengeLead: 15,
+    /** At the party conference: how much the manager's public backing moves the delegates (decision units). */
+    backingWeight: 0.15,
+    /** Satisfaction a challenger loses with a defeat. */
+    contestDefeat: 20,
     /** At the vote on a challenge: how far the challenger's own wing leans to them (decision units). */
     challengerWing: 0.3,
-    /** At the vote on a challenge: decision units per 100 points of the challenger's popularity above 30. */
+    /** At the vote on a challenge: decision units per 100 points of popularity between holder and challenger. */
     challengerPopularity: 0.5,
     /** Other parties: a challenge or a chair's resignation needs the party's poll this share below its start. */
     pollDrop: 0.25,

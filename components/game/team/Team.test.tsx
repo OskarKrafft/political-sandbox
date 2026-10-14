@@ -103,7 +103,8 @@ describe('the team on screen (data model 2.10)', () => {
     renderWithI18n(<CabinetSelectionView obtainedMinistries={['Finanzen', 'Verteidigung', 'Wohnen']} onFormCabinet={onForm} onBack={vi.fn()} />);
     const swear = screen.getByRole('button', { name: 'Regierung vereidigen' });
     expect(swear).toBeDisabled();
-    expect(screen.getAllByRole('group')).toHaveLength(5);
+    // The chair, the ministries, the parliamentary group and the party headquarters.
+    expect(screen.getAllByRole('group')).toHaveLength(6);
     fireEvent.click(screen.getByRole('button', { name: 'Team vorschlagen' }));
     expect(swear).toBeEnabled();
     expect(screen.getByLabelText('Besetzung: Ministerium Verteidigung')).toHaveValue('spd-pistorius');
@@ -112,7 +113,7 @@ describe('the team on screen (data model 2.10)', () => {
     fireEvent.click(swear);
     expect(onForm).toHaveBeenCalledWith(
       expect.objectContaining({ Verteidigung: 'spd-pistorius', Finanzen: 'spd-kukies' }),
-      expect.objectContaining({ general_secretary: 'talent-hartwig', group_leader: 'spd-klingbeil' }),
+      expect.objectContaining({ party_chair: 'spd-esken', general_secretary: 'talent-hartwig', group_leader: 'spd-klingbeil' }),
     );
   });
 });

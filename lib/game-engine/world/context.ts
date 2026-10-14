@@ -34,8 +34,6 @@ export interface MechanicContext {
   remember(actor: string, entry: MemoryEntry): void;
   /** Replaces the squad (careers and moods of the player's people). */
   setPeople(people: PeopleState): void;
-  /** A challenger has won the chair of the player's party (G29); the campaign rules end the player's leadership. */
-  loseLeadership(person: string): void;
 }
 
 export interface MechanicDefinition {
@@ -132,7 +130,6 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       target.memory = [...target.memory, entry];
     },
     setPeople(people) { allowed('people'); world.people = people; },
-    loseLeadership(person) { allowed('meta'); if (!world.meta.leadershipLostTo) world.meta.leadershipLostTo = { person, round: world.meta.round }; },
   };
   mechanic.run(ctx);
 }

@@ -270,8 +270,11 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'persons.challengeAmbition': ['persons_agency', 'Kampfkandidatur: nötiger Ehrgeiz'],
   'persons.challengePopularity': ['persons_agency', 'Kampfkandidatur: nötige Beliebtheit'],
   'persons.challengeMargin': ['persons_agency', 'Kampfkandidatur: Mitgliederzustimmung höchstens so weit über der Schwelle'],
-  'persons.challengerWing': ['persons_agency', 'Kampfkandidatur: Neigung des eigenen Flügels zum Herausforderer'],
-  'persons.challengerPopularity': ['persons_agency', 'Kampfkandidatur: Gewicht der Beliebtheit des Herausforderers'],
+  'persons.challengeLead': ['persons_agency', 'Kampfkandidatur auch bei so viel mehr Beliebtheit als der Vorsitz (Punkte)'],
+  'persons.backingWeight': ['persons_agency', 'Parteitag: Gewicht Ihrer Unterstützung'],
+  'persons.contestDefeat': ['persons_agency', 'Unterlegene Herausforderung: Verlust an Zufriedenheit'],
+  'persons.challengerWing': ['persons_agency', 'Kampfkandidatur: Neigung der Flügel zu ihren eigenen Leuten'],
+  'persons.challengerPopularity': ['persons_agency', 'Kampfkandidatur: Gewicht des Unterschieds an Beliebtheit'],
   'persons.pollDrop': ['persons_agency', 'Andere Parteien: Umfrageverlust für Machtkämpfe und Rücktritte (Anteil)'],
   'persons.defectLoyalty': ['persons_agency', 'Parteiwechsel: Loyalität unter'],
   'persons.defectSatisfaction': ['persons_agency', 'Parteiwechsel: Zufriedenheit unter'],
@@ -299,7 +302,7 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['gm.judgeAll', 'persons.criticismsPerMonth', 'persons.voiceCooldown', 'persons.statementsPerMonth', 'persons.cooldown', 'persons.dramaticPerMonth', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
+const INTEGER = new Set(['gm.judgeAll', 'persons.challengeLead', 'persons.contestDefeat', 'persons.criticismsPerMonth', 'persons.voiceCooldown', 'persons.statementsPerMonth', 'persons.cooldown', 'persons.dramaticPerMonth', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',

@@ -294,6 +294,12 @@ export function appointmentBlockReason(world: World, officeId: string, personId:
   const person = people.persons[personId];
   if (!office || !person) return 'Unbekanntes Amt oder unbekannte Person.';
   if (office.holder === personId) return `${person.name} hat dieses Amt bereits.`;
+  // The chair is elected by the party conference (owner, October 14): the manager fills it at the start and when it falls vacant.
+  if (office.kind === 'party_chair' && office.holder) {
+    return `Den Parteivorsitz wählt der Parteitag: ${people.persons[office.holder]?.name ?? 'Die Vorsitzende'} bleibt im Amt, bis sie zurücktritt oder eine Kampfkandidatur verliert.`;
+  }
+  if (officeOf(people, personId)?.kind === 'party_chair') return `${person.name} führt die Partei; der Vorsitz ist kein Amt, das Sie tauschen können.`;
+  if (people.contest && office.kind === 'party_chair') return 'Über den Vorsitz entscheidet gerade der Parteitag.';
   return null;
 }
 
@@ -396,5 +402,48 @@ export function amend(world: World, proposalId: string, actor: ActorId, personId
   proposal.changes = scaleChanges(next, before, scale);
   proposal.amendments = [...(proposal.amendments ?? []), { round: next.meta.round, actor, person: personId, scale, before }];
   next.log.push({ id: `amendment:${next.meta.round}:${next.log.length}`, round: next.meta.round, kind: 'amendment', proposal: proposalId, actor, person: personId, scale });
+  return next;
+}
+
+// ------------------------------------------------------------------
+// A challenge for the chair: the manager's public backing (owner, October 14)
+// ------------------------------------------------------------------
+
+/** Why the manager cannot take a side (or stay neutral) in the pending contest now, or null. */
+export function backingBlockReason(world: World, personId: PersonId | null): string | null {
+  const contest = world.people?.contest;
+  if (!contest) return 'Es läuft keine Kampfkandidatur.';
+  if (contest.backing !== undefined) return 'Sie haben sich in dieser Kampfkandidatur schon festgelegt.';
+  if (personId !== null && personId !== contest.holder && personId !== contest.challenger) return 'Diese Person kandidiert nicht.';
+  return null;
+}
+
+/**
+ * The manager backs a side in the pending challenge for the chair, or stays
+ * neutral (a logged input). Backing weighs with the delegates; the side not
+ * backed takes it badly and their wing remembers, the backed side's wing sees
+ * a concession. Neutrality costs nothing and wins nothing.
+ */
+export function backContest(world: World, personId: PersonId | null): World {
+  if (backingBlockReason(world, personId)) return world;
+  const next = structuredClone(world);
+  const people = next.people!;
+  const contest = people.contest!;
+  const round = next.meta.round;
+  const player = next.meta.player;
+  contest.backing = personId;
+  if (personId !== null) {
+    const backed = people.persons[personId];
+    const other = people.persons[personId === contest.holder ? contest.challenger : contest.holder];
+    other.satisfaction = clampMood(other.satisfaction - model(next).people.dismissal / 2);
+    other.history.push({ round, text: `Die Parteiführung stellt sich hinter ${backed.name}`, tone: 'negative' });
+    if (other.wing && next.actors[other.wing]) {
+      next.actors[other.wing].memory.push({ id: `backing:${round}:${other.id}`, round, from: player, kind: 'unilateral', size: 1, note: `Die Parteiführung stellt sich gegen ${other.name}` });
+    }
+    if (backed.wing && next.actors[backed.wing] && backed.wing !== other.wing) {
+      next.actors[backed.wing].memory.push({ id: `backing:${round}:${backed.id}`, round, from: player, kind: 'concession', size: 1, note: `Die Parteiführung stellt sich hinter ${backed.name}` });
+    }
+  }
+  next.log.push({ id: `backing:${round}:${next.log.length}`, round, kind: 'backing', person: personId });
   return next;
 }

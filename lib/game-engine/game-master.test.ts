@@ -34,7 +34,8 @@ describe('the Game Master\'s vocabulary', () => {
     expect(vocabulary.rules.some(rule => rule.ref.startsWith('rule:budget_law'))).toBe(false);
     expect(vocabulary.cards).toContainEqual(expect.objectContaining({ ref: 'card:press_conference', press: true }));
     expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-pistorius', office: 'office:minister:Verteidigung', free: 1 }));
-    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-esken', free: 0 }));
+    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-esken', office: 'office:party_chair', free: 2 }));
+    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-wiese', free: 0 }));
     expect(vocabulary.bases.map(base => base.ref)).toEqual(['wing:jusos', 'wing:seeheimer', 'wing:parlamentarische_linke', 'members']);
     expect(vocabulary.bills).toEqual([]);
   });
@@ -64,11 +65,13 @@ describe('moves in the live game', () => {
     const played = { ...state, actionPlayed: true };
     expect(resolveMove(played, { kind: 'card', card: 'media-tv-interview', rationale: '' })).toMatchObject({ title: 'Fernsehinterview geben', block: 'Diesen Monat haben Sie schon eine Karte gespielt.' });
     expect(resolveMove(state, { kind: 'card', card: 'invented', rationale: '' }).block).toBe('Diese Aktion gibt es nicht mehr.');
-    expect(resolveMove(state, { kind: 'assignment', person: 'spd-esken', task: { kind: 'appearance', issue: 'labour' }, rationale: '' }).block).toMatch(/hat kein Amt/);
+    expect(resolveMove(state, { kind: 'assignment', person: 'spd-wiese', task: { kind: 'appearance', issue: 'labour' }, rationale: '' }).block).toMatch(/hat kein Amt/);
     expect(resolveMove(state, { kind: 'assignment', person: 'spd-pistorius', task: { kind: 'appearance', issue: 'security_defence' }, rationale: '' }))
       .toMatchObject({ kindLabel: 'Auftrag', title: 'Boris Pistorius: Auftritt zu Sicherheit & Verteidigung', block: null });
     expect(resolveMove(state, { kind: 'appointment', office: 'minister:Verteidigung', person: 'spd-pistorius', rationale: '' }).block).toMatch(/bereits/);
-    expect(resolveMove(state, { kind: 'appointment', office: 'minister:Verteidigung', person: 'spd-esken', rationale: '' })).toMatchObject({ kindLabel: 'Personalentscheidung', block: null });
+    expect(resolveMove(state, { kind: 'appointment', office: 'minister:Verteidigung', person: 'spd-wiese', rationale: '' })).toMatchObject({ kindLabel: 'Personalentscheidung', block: null });
+    // The chair is elected by the party conference: the GM cannot propose to replace it either.
+    expect(resolveMove(state, { kind: 'appointment', office: 'party_chair', person: 'spd-wiese', rationale: '' }).block).toMatch(/^Den Parteivorsitz wählt der Parteitag/);
   });
 });
 

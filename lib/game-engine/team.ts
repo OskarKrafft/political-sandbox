@@ -51,7 +51,7 @@ export interface TeamOffice { office: Office; person: Person | null; free: numbe
 export function teamOffices(world: World): TeamOffice[] {
   const people = world.people;
   if (!people) return [];
-  const order = (office: Office) => (office.kind === 'group_leader' ? 0 : office.kind === 'general_secretary' ? 1 : 2);
+  const order = (office: Office) => (office.kind === 'party_chair' ? 0 : office.kind === 'group_leader' ? 1 : office.kind === 'general_secretary' ? 2 : 3);
   return Object.values(people.offices)
     .sort((a, b) => order(a) - order(b))
     .map(office => {

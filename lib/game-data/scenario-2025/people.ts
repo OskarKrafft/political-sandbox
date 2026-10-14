@@ -48,7 +48,7 @@ export const PEOPLE_2025: PersonDefinition[] = [
     fields: ['aussen_europa_verteidigung', 'wirtschaft_arbeit_finanzen'], skills: { negotiation: 15, media: 13, expertise: 11, organisation: 15 }, potential: 17, ambition: 16, loyalty: 15, popularity: 45,
   }),
   spd({
-    id: 'spd-esken', name: 'Saskia Esken', background: 'Parteivorsitzende seit 2019', wing: 'parlamentarische_linke',
+    id: 'spd-esken', name: 'Saskia Esken', background: 'Parteivorsitzende seit 2019 (gemeinsam mit Lars Klingbeil)', wing: 'parlamentarische_linke', startOffice: 'party_chair',
     fields: ['bildung_zukunft_innovation', 'staat_gesellschaft_recht'], skills: { negotiation: 10, media: 11, expertise: 11, organisation: 12 }, potential: 13, ambition: 12, loyalty: 11, popularity: 30,
   }),
   spd({

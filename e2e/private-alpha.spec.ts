@@ -130,7 +130,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const swearIn = page.getByRole('button', { name: 'Regierung vereidigen' });
     await expect(swearIn).toBeDisabled();
     // The SPD's ministries plus the parliamentary group and the general secretary.
-    await expect(page.getByRole('group')).toHaveCount(negotiated.spdMinistries.length + 2);
+    await expect(page.getByRole('group')).toHaveCount(negotiated.spdMinistries.length + 3);
     await page.getByLabel('Besetzung: Ministerium Finanzen').selectOption('spd-klingbeil');
     await expect(page.getByRole('article', { name: 'Person: Lars Klingbeil' })).toContainText('Verhandlung');
     await page.getByRole('button', { name: 'Team vorschlagen' }).click();
@@ -462,7 +462,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
   await page.getByRole('button', { name: 'Kabinett bilden' }).click({ timeout: 10_000 });
   const ministries = page.getByRole('group');
-  await expect(ministries).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length + 2);
+  await expect(ministries).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length + 3);
   await page.getByRole('button', { name: 'Team vorschlagen' }).click();
   await page.getByRole('button', { name: 'Regierung vereidigen' }).click();
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }).click();

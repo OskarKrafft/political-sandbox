@@ -44,7 +44,7 @@ describe('the game screen (Lagezentrum)', () => {
     const advanceRound = vi.fn();
     const mockUseGameStore = useGameStore as unknown as Mock;
     const store = (state: GameState, extra: Record<string, unknown> = {}) => mockUseGameStore.mockReturnValue({
-        state, resetGame: vi.fn(), resolveDilemma: vi.fn(), playAction, advanceRound, introduceBill: vi.fn(), setAssumption: vi.fn(), setModelValue: vi.fn(), assignTask: vi.fn(), appoint: vi.fn(), amendBill: vi.fn(), ...extra,
+        state, resetGame: vi.fn(), resolveDilemma: vi.fn(), playAction, advanceRound, introduceBill: vi.fn(), setAssumption: vi.fn(), setModelValue: vi.fn(), assignTask: vi.fn(), appoint: vi.fn(), backContest: vi.fn(), amendBill: vi.fn(), ...extra,
     });
 
     beforeEach(() => {

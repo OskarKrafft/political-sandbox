@@ -205,6 +205,13 @@ export type LogEntry =
     person: PersonId;
     scale: number;
   }
+  | {
+    /** The manager backs a side in a pending challenge for the party chair, or stays neutral (an input). */
+    id: string;
+    round: number;
+    kind: 'backing';
+    person: PersonId | null;
+  }
   | ({
     /**
      * The Game Master read the player's intent (vision Section 5): the text as
@@ -293,8 +300,6 @@ export interface WorldMeta {
   agreement: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>>;
   /** Set when an actor ends the coalition; read by the campaign rules. */
   coalitionEndedBy: Party | null;
-  /** Set when a challenger wins the player's party's chair (G29); read by the campaign rules. */
-  leadershipLostTo?: { person: PersonId; round: number };
   /** Round of the next general election (situational behaviour before it); absent in older saves. */
   electionRound?: number;
   /** The start the world was created from (absent in saves from before replay from the log). */

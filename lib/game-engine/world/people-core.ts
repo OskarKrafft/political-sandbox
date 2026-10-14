@@ -43,11 +43,12 @@ export function ministryFields(ministry: string): PolicyCluster[] {
   return MINISTRY_FIELDS[ministry] ?? [];
 }
 
-/** The offices of the player's party: its ministries, the parliamentary group and the party's headquarters. */
+/** The offices of the player's party: the chair, its ministries, the parliamentary group and the party's headquarters. */
 export function officesFor(world: { meta: Pick<World['meta'], 'player' | 'ministries' | 'round'> }): Office[] {
   const { player, ministries, round } = world.meta;
   const own = Object.entries(ministries).filter(([, party]) => party === player).map(([ministry]) => ministry);
   return [
+    { id: 'party_chair', kind: 'party_chair', label: 'Parteivorsitz', holder: null, since: round, slots: 2 },
     ...own.map((ministry): Office => ({ id: `minister:${ministry}`, kind: 'minister', label: ministry, ministry, holder: null, since: round, slots: 1 })),
     { id: 'group_leader', kind: 'group_leader', label: 'Fraktionsvorsitz', holder: null, since: round, slots: 2 },
     { id: 'general_secretary', kind: 'general_secretary', label: 'Generalsekretariat', holder: null, since: round, slots: 2 },
@@ -67,11 +68,13 @@ export function officeFit(person: Pick<Person, 'skills' | 'fields' | 'startOffic
   const known = person.startOffice === office.id ? 1.5 : 0;
   if (office.kind === 'minister') return known + 0.6 * expertise * (fieldMatch(person, office) ? 1 : 0.75) + 0.2 * negotiation + 0.2 * organisation;
   if (office.kind === 'group_leader') return known + 0.5 * negotiation + 0.3 * organisation + 0.2 * media;
+  if (office.kind === 'party_chair') return known + 0.4 * media + 0.35 * negotiation + 0.25 * organisation;
   return known + 0.45 * media + 0.45 * organisation + 0.1 * negotiation;
 }
 
 /** The skills an office trains month by month. */
 export const OFFICE_SKILLS: Record<Office['kind'], Skill[]> = {
+  party_chair: ['media', 'negotiation'],
   minister: ['expertise'],
   group_leader: ['negotiation', 'organisation'],
   general_secretary: ['media', 'organisation'],

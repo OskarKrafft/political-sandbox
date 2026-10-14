@@ -8,7 +8,7 @@ import { asSentence, formatPreview } from './world/legislation';
 import { applyActs, stepWorld } from './world/engine';
 import { round1 } from './world/math';
 import { partyIds, wingsOf } from './world/model';
-import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, describeChanges } from './world/people';
+import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, backContest, backingBlockReason, describeChanges } from './world/people';
 import { officeTitle } from './world/people-core';
 import { assignmentTitle } from './team';
 import type { AssignmentTask, GmProvenance, GmReading, IssueId, PersonChoice, PersonId } from '../types/world';
@@ -153,6 +153,21 @@ export class GameLoop {
   }
 
   /** Puts a person into an office (a reshuffle); the consequences follow from the people involved. */
+  /** The manager backs a side in the challenge for the chair, or stays neutral (null); the delegates decide next month. */
+  backContest(state: GameState, personId: string | null): GameState {
+    if (!state.world || state.campaign.result || backingBlockReason(state.world, personId)) return state;
+    const world = backContest(state.world, personId);
+    const name = personId ? world.people!.persons[personId]?.name ?? personId : null;
+    return {
+      ...state, world,
+      events: [...state.events, {
+        id: `backing:${state.round.number}:${world.log.length}`, round: state.round.number,
+        title: name ? `Die Parteiführung stellt sich hinter ${name}` : 'Die Parteiführung bleibt in der Kampfkandidatur neutral',
+        description: 'Über den Vorsitz entscheidet der Parteitag im nächsten Monat.', type: 'neutral',
+      }],
+    };
+  }
+
   appoint(state: GameState, officeId: string, personId: string): GameState {
     if (!state.world || teamBlockReason(state) || appointmentBlockReason(state.world, officeId, personId)) return state;
     const world = appoint(state.world, officeId, personId);

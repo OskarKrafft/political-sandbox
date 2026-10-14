@@ -4,7 +4,7 @@
  *
  * The log records every input to the world: acts (cards, situation choices,
  * press releases), assumption changes, model values, the player's actions on
- * their people (assignments, appointments, amendments), the Game Master's
+ * their people (assignments, appointments, amendments, backing in a contest), the Game Master's
  * readings and judgements and the persons' own choices, each with its round.
  * Shocks and actor decisions are outputs; a replay regenerates them from the
  * seed. Rebuilding therefore needs the start (`meta.start`), the scenario and
@@ -15,11 +15,11 @@ import type { Party } from '@/lib/types/enums';
 import type { LogEntry, World } from '@/lib/types/world';
 import { applyActs, createWorld, setAssumption, stepWorld, type ScenarioDefinition } from './engine';
 import { setModelValue } from './settings';
-import { amend, appoint, assign } from './people';
+import { amend, appoint, assign, backContest } from './people';
 import { applyIntentEntry, applyJudgementEntry, applyPersonsEntry } from './gm-records';
 
-type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' | 'persons' }>;
-const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement', 'persons']);
+type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' | 'persons' | 'backing' }>;
+const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement', 'persons', 'backing']);
 
 function inputsByRound(world: World): Map<number, InputEntry[]> {
   const byRound = new Map<number, InputEntry[]>();
@@ -79,6 +79,7 @@ function applyInput(world: World, entry: InputEntry, fixed?: { id: string; optio
   if (entry.kind === 'assignment') return assign(world, entry.person, entry.task);
   if (entry.kind === 'appointment') return appoint(world, entry.office, entry.person);
   if (entry.kind === 'amendment') return amend(world, entry.proposal, entry.actor, entry.person, entry.scale);
+  if (entry.kind === 'backing') return backContest(world, entry.person);
   // The Game Master's answers come from the log: no model is asked again (pillar 9).
   if (entry.kind === 'intent') return applyIntentEntry(world, entry);
   if (entry.kind === 'judgement') return applyJudgementEntry(world, entry);

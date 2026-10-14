@@ -52,6 +52,8 @@ export interface GameStore {
   /** The team (data model 2.10): an assignment, a reshuffle, an amendment after a talk. */
   assignTask: (personId: string, task: AssignmentTask) => void;
   appoint: (officeId: string, personId: string) => void;
+  /** Back a side in the challenge for the chair, or stay neutral (null). */
+  backContest: (personId: string | null) => void;
   amendBill: (proposalId: string, actor: string, personId: string, scale: number) => void;
   /** Stores the player's goals; invalid drafts are rejected as a whole. */
   setGoals: (goals: GoalDraft[]) => void;
@@ -148,6 +150,7 @@ export const useGameStore = create<GameStore>()(
 
       assignTask: (personId, task) => set((store) => ({ state: gameLoop.assignTask(store.state, personId, task) })),
       appoint: (officeId, personId) => set((store) => ({ state: gameLoop.appoint(store.state, officeId, personId) })),
+      backContest: (personId) => set((store) => ({ state: gameLoop.backContest(store.state, personId) })),
       amendBill: (proposalId, actor, personId, scale) => set((store) => ({ state: gameLoop.amendBill(store.state, proposalId, actor, personId, scale) })),
 
       setHand: (hand) => set((store) => store.state.campaign.result ? {} : ({
