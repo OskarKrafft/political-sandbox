@@ -4,37 +4,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 34: Milestone 2, Eighth Slice — "Mehrheiten", the Team and the 2025 Start Values (Oct 13, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: The owner's next slice — "zwischen den karten und personalpolitik … wie ein Football Manager Game aber halt für die Politik" — plus a landing page that is "viel ansprechender" under a new name, and a calibration fix found on the way.
-
-### Work Log
-
-*   Owner decisions through questions (changelog): real 2025 roster with fictional talents; "your people are your budget" (assignments per office and month); the name "Mehrheiten". The owner asked when the Game Master comes and would like it to judge red-line firmness; proposed to start M3 next.
-*   Landing: `components/landing/MajorityHemicycle.tsx` (630 seats, coalition chips, 316 line, count-up, live verdict, one orchestrated animation, reduced motion), `LandingPage` rewritten, messages, tokens `--color-majority*`, global reduced-motion rule; Documentation view removed; title "Mehrheiten".
-*   Calibration: the election data and first polls held seat shares; now the 2025 vote shares (G14 note on the missing "others").
-*   Squad engine (data model 2.10): `lib/types/world/people.ts`, `world/people-core.ts`, `people-model.ts` (`personnel` mechanic, phase 95), `people.ts` (assignments, talks with price, amendments, appointments), `scenario-2025/people.ts` (21 real, 6 fictional), `MODEL.people`, settings groups `people` and `persons`, capability `people`, log inputs and replay, capacity factor from ministers' expertise, `Proposal.talks`/`amendments`.
-*   UI: `components/game/team/` (PersonCard, TeamMoves, AssignmentDialog, TeamPanel), `CabinetSelectionView` rewritten (offices incl. party offices, team check, suggestion), `lib/game-engine/team.ts`, briefing/report/adviser integration, Team tab; legacy politicians, cabinet panel and coalition logic removed.
-*   Review at 390 px: skills shown on phones when forming the team, team buttons in a grid, an info icon for neutral lines (the empty circle read as a radio button); the suggestion now keeps incumbents (Miersch stays general secretary).
-*   Balance: a bot sending every office holder on TV monthly reached 33 % (from 20 %); capped at one TV slot and one members' mobilisation per month (model values).
-*   Docs: changelog, data model (2.2 note, new 2.10, Section 3 talks and amendments, 2.5 count, Section 8 row), architecture, roadmap (eighth slice done; GM proposed next), design system (team, landing, motion, v0.4), gap register (G26 largely closed, G24 and G25/G27 updated, G14 note, new G29, sandbox and greedy-suggestion debt), testing strategy, README, playtest guide (team route).
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 242 tests (40 files).
-*   Production build and Playwright 3/3 (sandbox run with mocked fonts): the alpha path forms the team by hand and by suggestion, gives an appearance and reshuffles in the browser.
-*   Bot campaigns (seeds 3 and 8): passive 13.7/13.9 % SPD, cooperative 15.7/15.8 %, confrontation collapses in month 17, adviser 20.7/20.4 %, adviser plus the whole team 24.5/25.3 % with fewer failed bills (5/6 instead of 8/11).
-*   Screenshots at 390 px reviewed (team formation, assignments in the move, dialog, Team tab; landing earlier in the session); no horizontal scrolling.
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-people` (based on `feature/m2-player-experience`), pushed to origin; not merged.
-*   **Owner decisions** (end of session): Game Master next; the team's effect size and the skill estimates are fine; persons as actors "bald nachziehen" (soon, not a lasting stepping stone). Still open: formal confirmation of the new kinds; the plan for the first GM slice (to be presented before building, per AGENTS.md).
-*   **Next Step**: M3's first slice — free text "Ich möchte …" into workshop drafts (validated, previewed, logged, replayed without a model call) and the GM judging red-line firmness within bounds. Observed playtests of the loop, the team and the landing page (G27; route in the playtest guide).
-
----
-
 ## Session 35: Milestone 3, First Slice — The Game Master (Oct 13, 2026)
 **Status**: COMPLETED
 **Agent**: Claude
@@ -148,4 +117,30 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Owner decisions needed**: the new kinds (`line` act, `PartyLine`, `Proposal.lines`, `PartyAction`/`PartyChoice`, `parties` in the `persons` entry, `cooperation_<party>` traits) and the start values (`parties.*`, the firewalls of the 2025 scenario); whether to delete `PARTNER_AGENDA`; older items in the changelog.
 *   **Observation for the owner:** in the bot runs, confrontation reaches 20.5–20.8 % for the SPD when the coalition breaks — more than cooperating until the election (18.2–18.7 %). The early election rewards a sharp profile; whether breaking the coalition should cost more (or count as a defeat in the balance) is a design question, not changed here.
 *   **Next Step**: an observed playtest of the parties (guide updated); then the next M3 step (parties that bargain, advisers as agents, procedural routes for the GM).
+
+## Session 39: The Grand Bargain, Two Themes and the Idea Mode (Oct 14, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The owner's feedback on the redesign prototype: AI connection that works and says why not; every path for an idea, including a grand bargain; light and dark; then the idea mode in the real app.
+
+### Work Log
+
+*   AI connection: `lib/server/model.ts` and `lib/modules/model-status.ts` classify every failure; reasoning effort low, timeouts 120 s server / 150 s client; "KI-Verbindung testen" in the GM panel.
+*   Grand bargain: `lib/game-engine/bargains.ts` — prices from the blocking deciders' preferences at every failing stage, packages judged through all stages with a cushion (checked: every offered package for six ideas was enacted), prices lowered as far as they hold, ranked by the SPD's cost; `BargainFinder` in the workshop and under the GM's failing bill moves. `legislation.ts` exposes the deciders' numbers and computes a bill's fiscal impact once per stage.
+*   Found on the way: previews now count the lobby campaigns a bill will draw (a bargain failed a month later without them); a cheaper Deutschlandticket costs the budget (0.08 bn € per euro); the budget preview names credit the debt brake exempts.
+*   Themes and type: tokens for "Plenum" and "Lagezentrum bei Nacht", `data-theme` before the first paint, `ThemeSwitch`; party colours as tokens; Archivo self-hosted (`@fontsource-variable/archivo`), so builds no longer need Google Fonts. Fixed the hardcoded FDP/BSW shares and the motion stage tracker.
+*   Idea mode: `lib/game-engine/idea.ts` (routes, forks, autopilot month, feed, debrief), `quick-start.ts`, `lib/store/ideaStore.ts`, `components/idea/` (IdeaMode, VoteCards), landing entry, `gameStore.adoptState`.
+*   Docs: changelog (two entries), data model, architecture, roadmap, design system (palette, typography, idea mode, v0.6), gap register (G17, G24, G25, new G31, engineering debt), README (idea mode, Tauschgeschäft).
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 333 tests (53 files); Playwright 4/4 (new: `e2e/idea-mode.spec.ts`, about 9 s) on a production build in the sandbox (Chromium via a local config, not committed).
+*   Screenshots of the workshop's bargain list, all coalition steps and the game in both themes, and the idea mode (desktop light and dark, phone) checked.
+
+### Context Handoff
+
+*   **Branch**: `feature/experience-redesign`, pushed; not merged.
+*   **To try**: pull, `npm install` (new font package), `.env.local` in the working folder, "KI-Verbindung testen"; on the landing page "Eine Idee durchspielen"; in the game the workshop's "Tauschgeschäft suchen"; the theme switch top right.
+*   **Owner decisions needed**: whether the cushion and the bargain search's constants should become model values; the narrator's voice (authored lines now; a model voice later?); still open from Session 38 (new kinds of the parties slice, `parties.*` start values, `PARTNER_AGENDA`), and the coalition break as a context-dependent process (proposed, not built).
+*   **Next Step**: the full game's cockpit on the new foundation (scaled to the whole game), people with portraits and drag and drop, maps (Bundesrat first), the election night; procedural routes in the idea mode (G31).
 

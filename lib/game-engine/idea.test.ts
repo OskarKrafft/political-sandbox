@@ -1,0 +1,123 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import type { GmReading, PartyAction, WorldChange } from '../types/world';
+import { GameLoop } from './GameLoop';
+import { quickGovernment } from './quick-start';
+import { choose, debrief, ideaRoutes, ideaStances, nextFork, optionBlock, startIdea, stepMonth, withWords, type IdeaRun } from './idea';
+import { recordPersons } from './world/gm-records';
+import { partyOptions } from './world/parties';
+
+const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
+
+/** The autopilot as the screen runs it: months until a fork or the end. */
+function autopilot(run: IdeaRun, months = 14): IdeaRun {
+  let current = run;
+  for (let guard = 0; guard < months && current.outcome === 'running' && !current.fork; guard++) {
+    const fork = nextFork(current);
+    if (fork) return { ...current, fork };
+    current = stepMonth(current);
+  }
+  return current;
+}
+
+/** Plays the wealth tax: as drafted, let the committee vote, then the cheapest bargain to the end. */
+function playWealthTax(seed = 4): IdeaRun {
+  let run = startIdea(quickGovernment(seed), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);
+  run = choose(run, 'drafted');
+  run = autopilot(run);
+  expect(run.fork?.kind).toBe('before');
+  run = choose(run, 'proceed');
+  run = autopilot(run);
+  expect(run.fork?.kind).toBe('failed');
+  const bargain = run.fork!.options.find(option => option.id.startsWith('bargain'));
+  expect(bargain, 'a bargain after the defeat').toBeDefined();
+  run = choose(run, bargain!.id);
+  return autopilot(run);
+}
+
+describe('the idea mode: one idea through the full world (vision Section 10)', () => {
+  it('offers routes computed by the world: as drafted, halfway and a bargain, each with its verdict', () => {
+    const run = startIdea(quickGovernment(4), 'Vermögensteuer', WEALTH_TAX);
+    expect(run.fork?.kind).toBe('route');
+    const routes = ideaRoutes(run.state.world!, WEALTH_TAX);
+    expect(routes.map(route => route.id).slice(0, 2)).toEqual(['drafted', 'halfway']);
+    expect(routes[0]).toMatchObject({ passes: false, verdict: 'Scheitert nach heutigem Stand im Koalitionsausschuss' });
+    const bargain = routes.find(route => route.id.startsWith('bargain'));
+    expect(bargain?.passes).toBe(true);
+    expect(bargain?.prices?.[0].who).toContain('CDU/CSU');
+    expect(run.fork!.options.map(option => option.id)).toEqual(routes.map(route => route.id));
+    // Who is for and against today, by each party's own judgement.
+    const stances = ideaStances(run.state.world!, WEALTH_TAX);
+    expect(stances.pro.map(entry => entry.party)).toEqual(expect.arrayContaining(['SPD', 'GRUNE', 'LINKE']));
+    expect(stances.contra.map(entry => entry.party)).toEqual(expect.arrayContaining(['CDU', 'AFD']));
+  });
+
+  it('plays on autopilot, stops at forks, and carries a bargain to the law after a defeat (multi-round)', () => {
+    const run = playWealthTax();
+    expect(run.outcome).toBe('enacted');
+    const bill = run.state.world!.proposals!.find(proposal => proposal.id === run.proposals.at(-1))!;
+    expect(bill.status).toBe('enacted');
+    expect(run.proposals).toHaveLength(2);
+    // The world without the idea has neither bill and keeps the old rule.
+    expect(run.baseline.world!.proposals?.some(proposal => run.proposals.includes(proposal.id) && proposal.title === bill.title)).toBe(false);
+    expect(run.baseline.world!.institutions.wealth_tax.parameters.ratePct).toBe(0);
+    expect(run.state.world!.institutions.wealth_tax.parameters.ratePct).toBeGreaterThan(0);
+    // The story: months, the coalition committee's no as Stimmkarten, voices and campaigns, the law.
+    const votes = run.feed.filter(item => item.kind === 'vote');
+    expect(votes[0]).toMatchObject({ kind: 'vote', passed: false });
+    expect(votes.some(item => item.kind === 'vote' && item.body.startsWith('Bundesrat') && item.passed)).toBe(true);
+    expect(run.feed.some(item => item.kind === 'person')).toBe(true);
+    expect(run.feed.some(item => item.kind === 'group')).toBe(true);
+    expect(run.feed.some(item => item.kind === 'step' && item.text.startsWith('Beschlossen'))).toBe(true);
+    expect(run.history.length).toBeGreaterThan(3);
+    // The debrief: what happened, against the world without it, and why.
+    const result = debrief(run);
+    expect(result.title).toMatch(/^Beschlossen nach \d+ Monaten$/);
+    expect(result.path.every(step => step.state === 'passed')).toBe(true);
+    expect(result.lessons[0]).toContain('scheiterte im Koalitionsausschuss');
+    expect(result.effects.map(effect => effect.label)).toEqual(['SPD in den Umfragen', 'Zufriedenheit der CDU/CSU', 'Stabilität der Koalition']);
+    expect(result.lead).toBe('„Gesetz zur Änderung: Vermögensteuer und weiterer Regeln“ ist Gesetz – 5 Regeln ändern sich.');
+    expect(result.changes[0]).toMatch(/^Vermögensteuer: Steuersatz 0 → 0,5 %/);
+    expect(result.decisions.map(decision => decision.label)[1]).toBe('Abstimmen lassen');
+  });
+
+  it('is deterministic: the same seed and choices tell the same story', () => {
+    const first = playWealthTax(8);
+    const second = playWealthTax(8);
+    expect(JSON.stringify(second.feed)).toBe(JSON.stringify(first.feed));
+    expect(second.history).toEqual(first.history);
+  });
+
+  it('asks for the SPD\'s line when the opposition tables the same rule, and turns the player\'s words into moves', () => {
+    const government = quickGovernment(4);
+    const start = government.world!;
+    // The idea is a rule the Left also wants to move; the Left tables its motion first (a logged choice of the party).
+    const left = (partyOptions(start, start.meta.round + 1).LINKE ?? []).find(option => option.action.kind === 'bill')!.action as Extract<PartyAction, { kind: 'bill' }>;
+    const idea: WorldChange[] = [{ kind: 'set_parameter', institution: left.institution, parameter: left.parameter, value: left.value }];
+    let run = startIdea(government, 'Wie die Linke, nur mit uns', idea);
+    const tabled = { ...run.state, world: recordPersons(start, [], undefined, { model: 'stub', hash: '1' }, [{ party: 'LINKE', action: left, reason: 'Jetzt oder nie.' }]) };
+    run = { ...run, state: new GameLoop().advanceRound(tabled) };
+    expect(run.state.world!.proposals!.some(proposal => proposal.author === 'LINKE')).toBe(true);
+    run = choose(run, 'drafted');
+    run = autopilot(run, 2);
+    expect(run.fork?.kind).toBe('motion');
+    expect(run.fork!.options.map(option => option.id)).toEqual(['no', 'yes', 'free']);
+    run = choose(run, 'free');
+    expect(run.feed.at(-1)).toMatchObject({ kind: 'step', text: 'Die SPD-Linie: Abstimmung freigeben.' });
+    expect(run.state.world!.proposals!.find(proposal => proposal.author === 'LINKE')!.lines?.SPD).toBe('free');
+    // The motion is not asked about twice.
+    expect(nextFork(run)?.kind).not.toBe('motion');
+
+    // At a fork the Game Master's moves join the options, checked like any move: a second bill on the same rule clashes.
+    const fork = { id: 'test', kind: 'before' as const, round: run.state.round.number, title: 'Test', body: '', options: [] };
+    const reading: GmReading = {
+      summary: 'Sie wollen nachlegen.', level: 'Bundesgesetz', anchors: [], gaps: ['Ein Volksentscheid auf Bundesebene'], note: '',
+      moves: [{ kind: 'bill', label: 'Nachlegen', rationale: 'Mehr Druck.', changes: [{ institution: left.institution, parameter: left.parameter, value: left.value }] }],
+    };
+    const answered = withWords({ ...run, fork }, reading);
+    const option = answered.fork!.options.find(entry => entry.id === 'gm:0');
+    expect(option?.label).toContain('Gesetzentwurf');
+    expect(optionBlock(answered, option!)).toMatch(/ändert diese Regel bereits/);
+    expect(answered.fork!.words).toEqual({ summary: 'Sie wollen nachlegen.', gaps: ['Ein Volksentscheid auf Bundesebene'] });
+  });
+});

@@ -37,6 +37,14 @@ Die Datei muss in dem Ordner liegen, in dem `npm run dev` läuft (bei einem zwei
 
 Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar: Der Game Master sucht dann nur nach Stichworten (und sagt das), rote Linien gelten mit ihrer Festigkeit nach Regel, was Personen und Parteien von sich aus tun, entscheiden die Regeln des Spiels, die Pressemitteilung liefert eine Fehlermeldung, und Ziele werden aus Vorschlägen gewählt statt frei übersetzt.
 
+## Eine Idee durchspielen
+
+Auf der Startseite **„Eine Idee durchspielen“** wählen und in eigenen Worten sagen, was die SPD durchsetzen soll (oder ein Beispiel antippen: Vermögensteuer, Mindestlohn 15 €, Investitionen raus aus der Schuldenbremse, Spitzensteuersatz, Mietpreisbremse). Das Spiel bildet in einem Schritt die Regierung (die Delegation verhandelt, das Team wird vorgeschlagen), der Game Master liest die Idee und macht daraus einen Gesetzentwurf. Dann:
+
+1. **Wege:** wie gedacht, als halber Schritt oder als Tauschgeschäft – jeder mit dem Verfahren, dem heutigen Stand und dem Preis; daneben, wer heute dafür und dagegen ist und wer gewinnt oder zahlt.
+2. **Durchspielen:** Monat für Monat auf Autopilot. Links der Weg des Gesetzes, in der Mitte, was geschieht – Stellungnahmen, Kampagnen der Verbände, Abstimmungen als Stimmkarten (blau Ja, rot Nein, weiß Enthaltung) –, rechts der Vergleich mit derselben Welt ohne Ihre Idee. Das Spiel hält an, wo es um Ihre Idee geht: vor einer Entscheidung, die heute verloren ginge (ein Gespräch führen, auf den genannten Preis abschwächen, abstimmen lassen), nach einer Niederlage (mit einem Paket neu ansetzen, kleiner neu ansetzen, auswerten) oder wenn die Opposition dieselbe Regel zur Abstimmung stellt. An jeder Stelle können Sie auch in eigenen Worten antworten – der Game Master macht daraus Züge. Mit KI entscheidet er auch, was die anderen tun; ohne KI die Regeln.
+3. **Bilanz:** was beschlossen wurde, was es gebracht und gekostet hat (mit und ohne Idee), woran es hing und was es bräuchte. Danach können Sie in derselben Welt weiterregieren.
+
 ## Eine vollständige Kampagne spielen
 
 1. Auf der Startseite „Regierung bilden“ wählen und das Wahlergebnis ansehen.

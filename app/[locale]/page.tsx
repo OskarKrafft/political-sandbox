@@ -6,9 +6,14 @@ import { CoalitionFormationLoveable } from '@/components/modules/coalition/Coali
 import { LandingPage } from '@/components/pages/LandingPage';
 import { GameDashboard } from '@/components/pages/GameDashboard';
 import { GoalSetup } from '@/components/pages/GoalSetup';
+import { IdeaMode } from '@/components/idea/IdeaMode';
+import { useIdeaStore } from '@/lib/store/ideaStore';
 
 export default function Home() {
-  const { state, startGame, advanceRound, formGovernment, setGoals } = useGameStore();
+  const { state, startGame, advanceRound, formGovernment, setGoals, adoptState } = useGameStore();
+  const ideaOpen = useIdeaStore(store => store.open);
+  const openIdea = useIdeaStore(store => store.openIdea);
+  const closeIdea = useIdeaStore(store => store.closeIdea);
   const isClient = useSyncExternalStore(
     () => () => undefined,
     () => true,
@@ -18,9 +23,14 @@ export default function Home() {
   // The saved game lives in the browser: render once it can be read (no flash of a dark screen).
   if (!isClient) return <div className="min-h-screen bg-background" aria-busy="true" />;
 
+  // The idea mode (vision Section 10): one idea through the full world; afterwards the full game can take over its world.
+  if (ideaOpen && !state.gameStarted) {
+    return <IdeaMode onLeave={closeIdea} onContinue={world => { adoptState(world); closeIdea(); }} />;
+  }
+
   // STATE 1: New Game - Show Landing Page
   if (!state.gameStarted) {
-    return <LandingPage onStartGame={startGame} />;
+    return <LandingPage onStartGame={startGame} onStartIdea={openIdea} />;
   }
 
   // STATE 2: Round 1 - Coalition Formation

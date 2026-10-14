@@ -18,7 +18,8 @@
 
 ```
 app/
-  [locale]/page.tsx            entry; switches landing → coalition → goals → dashboard → summary
+  [locale]/page.tsx            entry; switches landing → coalition → goals → dashboard → summary, or landing → idea mode
+                               (→ goals → dashboard in the idea's world)
   api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
   api/goals/route.ts           translates a player's goal into conditions over the world's measures
   api/game-master/route.ts     the Game Master: GET whether a model is configured (no model call); POST `interpret`
@@ -26,6 +27,11 @@ app/
                                `persons` (which offered action each person takes; talents' convictions)
 components/
   landing/                     MajorityHemicycle (the landing's live chamber: pick a coalition, see 316 reached or missed)
+  idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the
+                               law's path, the feed with Stimmkarten and forks, with and without the idea; the debrief),
+                               VoteCards (a vote as blue, red and white cards weighted by seats or Land votes)
+  ThemeSwitch.tsx              Hell, Dunkel, Wie das System
+  common/Mark.tsx              the logo
   pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the Lagezentrum: briefing, the
                                player's move with the team's assignments, dossiers as tabs), CampaignSummary (goal balance)
   modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
@@ -97,6 +103,10 @@ lib/
     bills.ts                   the bill workshop: draftable rules, drafts, titles, capacity, timing, block reasons, previews
     bargains.ts                the grand bargain search: what blocking deciders would want for a failing draft, judged
                                through the whole procedure, with its cost to the SPD (a preview; nothing is written)
+    idea.ts                    the idea mode: routes, the autopilot month, forks (route, before a losing decision, after
+                               a defeat, a motion on the same rule), the player's words as moves, the feed, the debrief;
+                               a parallel world without the idea for comparison
+    quick-start.ts             a government in one step (delegated negotiation, best-fitting team, calibrated world)
     briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
     team.ts                    projections of the team: offices with free assignments, bench, warnings (also what persons
                                might do, vacant offices), moods, growth, convictions in words, the other parties'
@@ -114,8 +124,11 @@ lib/
   modules/game-master          the GM's contract: vocabulary and answer schemas, prompts, validation, request hash
   game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
                                and the persons' choices before a month ends); network and time live here, never in the engine
-  store/                       gameStore (dispatches to GameLoop, persists, picks the seed); uiPreferences (detail
-                               level and welcome, per browser, not part of the save)
+  store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a
+                               world the idea mode played); ideaStore (the idea mode's run, the months on autopilot with
+                               the Game Master's decisions, the player's words at forks; persisted apart from the game);
+                               uiPreferences (detail level and welcome, per browser, not part of the save)
+  theme.ts, theme-script.ts    light and dark theme: the choice per browser, the attribute set before the first paint
 e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 ```
 

@@ -6,9 +6,12 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/MajorityHemicycle';
 import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
+import { Mark } from '@/components/common/Mark';
 
 interface LandingPageProps {
   onStartGame: () => void;
+  /** The second way in: one idea, played through the full world (vision Section 10). */
+  onStartIdea?: () => void;
 }
 
 // The 2025 Bundestag as it sits, seen from the president's chair: left to right.
@@ -27,23 +30,12 @@ const PARTIES: HemicycleParty[] = SEATING
 const STEPS = ['read', 'move', 'majority', 'consequences'] as const;
 const FACTS = ['parliament', 'process', 'money', 'households', 'actors', 'assumptions'] as const;
 
-/** The mark: a chamber with the majority line through its middle. */
-function Mark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 18" className={className} aria-hidden="true">
-      <path d="M2 17a14 14 0 0 1 28 0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <path d="M9 17a7 7 0 0 1 14 0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
-      <line x1="16" y1="1" x2="16" y2="17" stroke="var(--color-majority)" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 /**
  * The first screen: what the game is, in the time it takes to put a coalition
  * together. Its centre is the 2025 Bundestag, in which visitors try to reach a
  * majority; below, how a month plays and what the world computes.
  */
-export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartIdea }) => {
   const t = useTranslations('LandingPage');
 
   return (
@@ -68,11 +60,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame }) => {
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">{t('sub')}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" className="h-12 px-7 text-base" onClick={onStartGame}>{t('start')}</Button>
-              <Button size="lg" variant="outline" className="h-12 px-6 text-base" asChild>
-                <a href="#monat">{t('how')}</a>
-              </Button>
+              {onStartIdea && <Button size="lg" variant="outline" className="h-12 px-6 text-base" onClick={onStartIdea}>{t('idea')}</Button>}
             </div>
-            <p className="mt-4 text-sm text-muted-foreground">{t('reassure')}</p>
+            <p className="mt-4 text-sm text-muted-foreground">{onStartIdea ? `${t('ideaHint')} ` : ''}{t('reassure')}</p>
           </div>
 
           <div className="min-w-0 rounded-[28px] border border-border bg-card-elevated px-4 pb-6 pt-5 shadow-[0_1px_2px_hsl(220_25%_12%/0.04),0_12px_40px_-12px_hsl(220_25%_12%/0.12)] sm:px-8 sm:pt-7">

@@ -60,6 +60,8 @@ export interface GameStore {
   /** Stores the player's goals; invalid drafts are rejected as a whole. */
   setGoals: (goals: GoalDraft[]) => void;
   devSkipToDashboard: () => void;
+  /** Continues in a world the idea mode played (the same seed, log and history): the full game takes over. */
+  adoptState: (state: GameState) => void;
 }
 
 const gameLoop = new GameLoop();
@@ -222,6 +224,7 @@ export const useGameStore = create<GameStore>()(
         return { state: { ...store.state, world: setGoals(world, goals, store.state.round.number) } };
       }),
 
+      adoptState: (adopted) => set(() => (adopted.world ? { state: adopted } : {})),
       devSkipToDashboard: () => set(() => {
         const initialState = { ...createInitialState(), gameStarted: true };
         const coalition: CoalitionState = {

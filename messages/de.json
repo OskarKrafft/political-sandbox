@@ -43,6 +43,7 @@
         "lead": "Regieren heißt, Mehrheiten zu finden: in der eigenen Partei, in der Koalition, im Bundestag und im Bundesrat.",
         "sub": "Deutschland nach der Bundestagswahl 2025. Sie führen die SPD durch die Koalitionsverhandlungen und regieren bis zur nächsten Wahl – in einer Welt, die jede Folge durchrechnet und ihre Annahmen offenlegt.",
         "start": "Regierung bilden",
+        "idea": "Eine Idee durchspielen",
         "how": "So spielt sich ein Monat",
         "reassure": "Kein Konto, keine Installation: Der Spielstand bleibt in Ihrem Browser.",
         "tryIt": "Welche Parteien kommen auf 316 Sitze?",
@@ -107,7 +108,8 @@
         "honest": "Ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen – keine Prognose.",
         "closing": "Die Stimmen sind ausgezählt. Die Union lädt zu Gesprächen ein.",
         "closingCta": "Mit dem Wahlergebnis beginnen",
-        "footer": "Mehrheiten – Kampagnen-Alpha. Reale Parteien und Personen erscheinen wie zu Beginn 2025; was sie im Spiel tun, ist Fiktion."
+        "footer": "Mehrheiten – Kampagnen-Alpha. Reale Parteien und Personen erscheinen wie zu Beginn 2025; was sie im Spiel tun, ist Fiktion.",
+        "ideaHint": "Oder mit einer einzigen Idee kommen: Das Spiel spielt sie in der ganzen Welt durch."
     },
     "NewsTicker": {
         "items": {

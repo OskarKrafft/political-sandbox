@@ -43,6 +43,7 @@
         "lead": "Governing means finding majorities: in your own party, in the coalition, in the Bundestag and in the Bundesrat.",
         "sub": "Germany after the 2025 federal election. You lead the SPD through coalition talks and govern until the next election – in a world that computes every consequence and shows its assumptions.",
         "start": "Form a government",
+        "idea": "Play one idea through",
         "how": "How a month plays",
         "reassure": "No account, nothing to install: your game stays in your browser.",
         "tryIt": "Which parties reach 316 seats?",
@@ -107,7 +108,8 @@
         "honest": "A model with stated, mostly estimated assumptions – not a forecast.",
         "closing": "The votes are counted. The Union invites you to talks.",
         "closingCta": "Start with the election result",
-        "footer": "Mehrheiten – campaign alpha. Real parties and people appear as at the start of 2025; what they do in the game is fiction."
+        "footer": "Mehrheiten – campaign alpha. Real parties and people appear as at the start of 2025; what they do in the game is fiction.",
+        "ideaHint": "Or bring a single idea: the game plays it through the whole world."
     },
     "NewsTicker": {
         "items": {

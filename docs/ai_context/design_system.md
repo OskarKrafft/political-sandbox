@@ -63,6 +63,19 @@ The owner, after playing: the opening "gives a really bad first impression", the
 
 **The owner's feedback on the prototype (October 14):** both themes, light and dark ("dark mode and regular mode both"); the cockpit must scale to the full game; the trend lines in the header were odd (trends only where there is history); playful is right, but less silly (no "Mama schreibt"); more dynamic elements: drag and drop to put people into positions, portraits of politicians, animation; a desktop app is welcome; the idea mode must let the player explore every path, including a grand bargain (built: "Tauschgeschäft").
 
+### The idea mode (October 14, 2026, first version)
+
+The first screens built on the redesign's tokens, following the prototype on the design canvas. One header for all four steps: the mark, "Eine Idee durchspielen", the steps as a short ordered list (Idee, Wege, Durchspielen, Bilanz; the current one bold, `aria-current="step"`), the theme switch and the way back.
+
+| Step | Pattern |
+|---|---|
+| Idee | One question as the headline ("Was soll die SPD durchsetzen?"), a large field "Ich möchte …" with a strong border, examples as chips that fill the field, one primary button; beside it, how it works in four numbered steps and whether a model answers. |
+| Wege | The reading as the headline (the model's summary, or the player's own words when only the keyword search read them), the procedure and the change as facts, the Game Master's note as a quote. Each route is a card: kicker ("Wie gedacht", "Der halbe Schritt", "Tauschgeschäft"), the idea as it goes in, today's verdict in success or warning colour, a bargain's prices as a list per party and stage, what it costs the SPD; the route that passes gets the filled button. Beside: who is for and against (party chips on Ja or Nein surfaces with the party's colour as a stripe) and who wins or pays (bars in Ja or Nein colour, euros per household and month). |
+| Durchspielen | Three columns that collapse to one on a phone: the law's path (stages with check, cross, current, open), the feed and the comparison. The feed reads like a live ticker: a month rule, people with monogram rings in their party's colour, groups, the narrator in italics, steps on tinted surfaces, votes as **Stimmkarten** (`VoteCards`: segments weighted by seats or Land votes, Ja blue, Nein red, abstention white, the voter's colour as a stripe on top; the label reads the vote in words). A fork is a card with a signal border: "Ihre Entscheidung", the question, the situation, the options as large buttons with today's outcome and details underneath, and a field "Oder in eigenen Worten" for the Game Master; focus moves to the question when it appears. Pause and "Bis zur nächsten Entscheidung" pace the autopilot; reduced motion shows items without animation. The comparison column shows each number with and without the idea and the difference in success or destructive colour. |
+| Bilanz | The outcome as the headline ("Beschlossen nach 6 Monaten"), the changes rule by rule, then panels: with and without, the law's path, why it went as it went, what it would take, the player's decisions; the primary action continues in the same world. |
+
+Category references: live election tickers and data journalism for the feed and the comparison; *Reigns* and *Suzerain* for a single decision in focus with its stakes; the Bundestag's own voting cards for votes. What we do not copy: a timeline that narrates outcomes the world did not compute — every feed item comes from the log, the bills' records and the persons' and parties' acts.
+
 ### The game screen: Lagezentrum (October 2026)
 
 Built after the owner's playtest ("noch nicht ausreichend spielbar") and his choices of October 13. The screen follows the loop of vision 9.1 from top to bottom; each step answers one question.

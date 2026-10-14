@@ -1,0 +1,480 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, Check, Circle, CircleDot, FastForward, Loader2, Pause, Play, Sparkles, X } from 'lucide-react';
+import type { GameState } from '@/lib/types/game-state';
+import type { WorldChange } from '@/lib/types/world';
+import { Button } from '@/components/ui/button';
+import { Mark } from '@/components/common/Mark';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
+import { GlossaryText } from '@/components/game/GlossaryText';
+import { cn } from '@/lib/utils';
+import { useIdeaStore, type IdeaPhase } from '@/lib/store/ideaStore';
+import { debrief, ideaRoutes, ideaStances, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
+import { gameMasterAvailable } from '@/lib/game-master-client';
+import { monthLabel } from '@/lib/game-engine/bills';
+import { VoteCards } from './VoteCards';
+
+const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
+
+/** Examples that fill the field; their own rule stands in when only the keyword search answers. */
+const EXAMPLES: { label: string; text: string; changes: WorldChange[] }[] = [
+  { label: 'Eine Vermögensteuer einführen', text: 'Ich möchte die Vermögensteuer wieder einführen.', changes: [set('wealth_tax', 'ratePct', 1)] },
+  { label: 'Mindestlohn auf 15 Euro', text: 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.', changes: [set('minimum_wage', 'hourlyEur', 15)] },
+  { label: 'Investitionen raus aus der Schuldenbremse', text: 'Ich möchte Investitionen von der Schuldenbremse ausnehmen.', changes: [set('debt_brake', 'investmentShare', 1)] },
+  { label: 'Spitzensteuersatz auf 49 Prozent', text: 'Ich möchte den Spitzensteuersatz auf 49 Prozent anheben.', changes: [set('top_income_tax', 'topRatePct', 49)] },
+  { label: 'Mietpreisbremse verschärfen', text: 'Ich möchte die Mietpreisbremse deutlich verschärfen.', changes: [set('rent_regulation', 'strictness', 0.8)] },
+];
+
+const HOWTO = [
+  { title: 'Idee sagen', text: 'In Ihren Worten. Der Game Master macht daraus einen Gesetzentwurf.' },
+  { title: 'Weg wählen', text: 'Wie gedacht, als halber Schritt oder als Tauschgeschäft – jeder vorher durchgerechnet.' },
+  { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Sie entscheiden, wo es um Ihre Idee geht.' },
+  { title: 'Auswerten', text: 'Was es gebracht hat, was es gekostet hat, woran es hing – und was es gebraucht hätte.' },
+];
+
+const STEPS: { phase: IdeaPhase; label: string }[] = [
+  { phase: 'idea', label: 'Idee' }, { phase: 'routes', label: 'Wege' }, { phase: 'play', label: 'Durchspielen' }, { phase: 'debrief', label: 'Bilanz' },
+];
+
+/**
+ * The idea mode (vision Section 10): bring one idea and play it through the
+ * full world. Four steps — the idea, the routes, the play on autopilot with
+ * forks, the debrief — and at the end the choice to go on governing in the
+ * same world.
+ */
+export function IdeaMode({ onLeave, onContinue }: { onLeave: () => void; onContinue: (state: GameState) => void }) {
+  const phase = useIdeaStore(store => store.phase);
+  const run = useIdeaStore(store => store.run);
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <header className="border-b border-border bg-card/80 backdrop-blur-lg">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Mark className="h-5 w-8 text-foreground" />
+            <span className="font-display text-lg font-semibold">Mehrheiten</span>
+            <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Eine Idee durchspielen</span>
+          </div>
+          <ol aria-label="Ablauf" className="order-3 flex w-full items-center gap-4 text-sm sm:order-2 sm:w-auto">
+            {STEPS.map(step => {
+              const index = STEPS.findIndex(entry => entry.phase === phase);
+              const own = STEPS.findIndex(entry => entry.phase === step.phase);
+              return (
+                <li key={step.phase} aria-current={step.phase === phase ? 'step' : undefined} className={cn('flex items-center gap-2', own === index ? 'font-semibold text-foreground' : own < index ? 'text-foreground' : 'text-muted-foreground')}>
+                  <span className={cn('h-2 w-2 rounded-full', own <= index ? 'bg-primary' : 'bg-border')} aria-hidden="true" />{step.label}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="order-2 flex items-center gap-2 sm:order-3">
+            <ThemeSwitch />
+            <Button variant="ghost" size="sm" className="gap-1.5" onClick={onLeave}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Startseite</Button>
+          </div>
+        </div>
+      </header>
+      {phase === 'idea' || !run ? <IdeaInput /> : phase === 'routes' ? <RoutesPhase run={run} /> : phase === 'play' ? <PlayPhase run={run} /> : <DebriefPhase run={run} onContinue={onContinue} />}
+    </div>
+  );
+}
+
+function IdeaInput() {
+  const submit = useIdeaStore(store => store.submitIdea);
+  const busy = useIdeaStore(store => store.busy);
+  const problem = useIdeaStore(store => store.problem);
+  const [text, setText] = useState('');
+  const [preset, setPreset] = useState<WorldChange[] | undefined>(undefined);
+  return (
+    <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:py-16">
+      <section className="space-y-5">
+        <h1 className="font-display text-[clamp(2.2rem,6vw,3.6rem)] font-bold leading-[1.02]">Was soll die SPD durchsetzen?</h1>
+        <p className="max-w-2xl text-lg text-muted-foreground">Bringen Sie eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Sie entscheiden nur dort, wo es um Ihre Idee geht.</p>
+        <form className="space-y-4" onSubmit={event => { event.preventDefault(); void submit(text, preset); }}>
+          <label htmlFor="idea-text" className="block text-sm font-medium">Ich möchte …</label>
+          <textarea
+            id="idea-text"
+            value={text}
+            rows={3}
+            onChange={event => { setText(event.target.value); setPreset(undefined); }}
+            placeholder="zum Beispiel: eine Vermögensteuer einführen"
+            className="w-full max-w-3xl resize-none rounded-2xl border-2 border-foreground/80 bg-card px-5 py-4 text-xl leading-snug text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-2xl"
+          />
+          <div className="flex flex-wrap gap-2" aria-label="Beispiele">
+            {EXAMPLES.map(example => (
+              <button key={example.label} type="button" onClick={() => { setText(example.text); setPreset(example.changes); }}
+                className="rounded-full border border-border bg-card px-3.5 py-2 text-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary">
+                {example.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="lg" className="h-12 px-7 text-base" disabled={!text.trim() || !!busy}>Durchspielen</Button>
+            {busy && <span role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</span>}
+          </div>
+          {problem && <p role="alert" className="max-w-3xl rounded-lg border border-warning/40 bg-signal-surface p-3 text-sm">{problem}</p>}
+        </form>
+      </section>
+      <aside className="rounded-3xl border border-border bg-card p-6 sm:p-7">
+        <h2 className="text-lg font-semibold">So läuft es ab</h2>
+        <ol className="mt-4 space-y-4">
+          {HOWTO.map((step, index) => (
+            <li key={step.title} className="flex gap-3">
+              <span className="font-numeric flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-sm font-bold">{index + 1}</span>
+              <span><strong className="block">{step.title}</strong><span className="text-sm text-muted-foreground">{step.text}</span></span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-5 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach können Sie in derselben Welt die ganze Legislatur weiterspielen.</p>
+        <p className="mt-2 text-xs text-muted-foreground">{gameMasterAvailable() ? 'Mit KI: Der Game Master liest Ihre Worte und entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
+      </aside>
+    </main>
+  );
+}
+
+function Panel({ title, children, className, labelledBy }: { title?: string; children: ReactNode; className?: string; labelledBy?: string }) {
+  return (
+    <section className={cn('rounded-2xl border border-border bg-card p-5', className)} aria-label={labelledBy ? undefined : title}>
+      {title && <h2 className="mb-3 text-base font-semibold">{title}</h2>}
+      {children}
+    </section>
+  );
+}
+
+function RoutesPhase({ run }: { run: IdeaRun }) {
+  const reading = useIdeaStore(store => store.reading);
+  const chooseOption = useIdeaStore(store => store.chooseOption);
+  const world = run.state.world!;
+  const routes = useMemo(() => run.fork?.routes ?? ideaRoutes(world, run.changes), [run.fork, world, run.changes]);
+  const stances = useMemo(() => ideaStances(world, run.changes), [world, run.changes]);
+  const drafted = routes.find(route => route.id === 'drafted');
+  const payers = [...(drafted?.preview.distribution ?? [])].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
+  const widest = Math.max(1, ...payers.map(entry => Math.abs(entry.euros)));
+  const fork = run.fork;
+  return (
+    <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="space-y-6">
+        <section className="space-y-3">
+          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Der Game Master liest Ihre Idee' : 'Ihre Idee, gelesen nach Stichworten'}</p>
+          <h1 className="font-display text-[clamp(1.8rem,4vw,2.8rem)] font-bold leading-tight">{reading?.source === 'model' ? reading.summary : run.text}</h1>
+          {drafted && (
+            <ul className="list-disc space-y-1 pl-5 text-base">
+              <li>{drafted.preview.procedure} ({drafted.preview.legalBasis}).</li>
+              <li>{drafted.change}.</li>
+              {drafted.preview.risks[0] && <li><GlossaryText text={`Verfassungsrisiko: ${drafted.preview.risks[0].basis}. ${drafted.preview.risks[0].precedent}`} /></li>}
+            </ul>
+          )}
+          {reading?.note && (
+            <figure className="rounded-xl border border-border bg-muted p-4">
+              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Game Master</figcaption>
+              <blockquote className="mt-1 text-base">{reading.note}</blockquote>
+            </figure>
+          )}
+          {reading?.fallback && <p className="text-sm text-warning">Stichwortsuche statt KI: {reading.fallback}</p>}
+        </section>
+        <section aria-labelledby="routes-title" className="space-y-3">
+          <h2 id="routes-title" className="text-xl font-semibold">{routes.length === 1 ? 'Ein Weg' : `${routes.length} Wege`}</h2>
+          {fork?.kind === 'route' && fork.options.map(option => {
+            const route = routes.find(entry => entry.id === option.id);
+            const block = optionBlock(run, option);
+            return (
+              <article key={option.id} aria-label={route?.kicker ?? option.label} className="grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{route?.kicker}</p>
+                  <h3 className="text-lg font-semibold leading-snug">{route?.headline}</h3>
+                  <p className={cn('text-sm font-medium', route?.passes ? 'text-success' : 'text-warning')}>{route?.verdict}</p>
+                  {route?.prices?.map(group => (
+                    <div key={group.who} className="text-sm">
+                      <p className="text-muted-foreground">Der Preis {group.who}:</p>
+                      <ul className="list-disc pl-5">{group.items.map(item => <li key={item}>{item}</li>)}</ul>
+                    </div>
+                  ))}
+                  {route?.why && <p className="text-sm text-muted-foreground">{route.why}</p>}
+                  {block && <p className="text-sm text-warning">{block}</p>}
+                </div>
+                <Button size="lg" className="h-12" variant={route?.passes ? 'default' : 'outline'} disabled={!!block} onClick={() => chooseOption(option.id)}>Durchspielen</Button>
+              </article>
+            );
+          })}
+        </section>
+      </div>
+      <aside className="space-y-6">
+        <Panel title="Wer ist dafür, wer dagegen?">
+          <p className="text-xs text-muted-foreground">Nach den eigenen Zielen und roten Linien jeder Partei, heute, für den Entwurf wie gedacht.</p>
+          <p className="mt-3 text-sm font-medium">Dafür</p>
+          <div className="mt-1 flex flex-wrap gap-1.5">{stances.pro.map(party => <PartyChip key={party.party} {...party} tone="ja" />)}</div>
+          <p className="mt-3 text-sm font-medium">Dagegen</p>
+          <div className="mt-1 flex flex-wrap gap-1.5">{stances.contra.length ? stances.contra.map(party => <PartyChip key={party.party} {...party} tone="nein" />) : <span className="text-sm text-muted-foreground">niemand</span>}</div>
+        </Panel>
+        {payers.length > 0 && (
+          <Panel title="Wer gewinnt, wer zahlt?">
+            <p className="text-xs text-muted-foreground">Euro pro Haushalt und Monat, Durchschnitt der Gruppe, wenn der Entwurf wie gedacht voll wirkt.</p>
+            <ul className="mt-3 space-y-2">
+              {payers.map(entry => (
+                <li key={entry.segment} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                  <span className="truncate">{entry.label}</span>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${(Math.abs(entry.euros) / widest) * 100}%`, background: entry.euros < 0 ? 'var(--color-nein)' : 'var(--color-ja)' }} /></span>
+                  <span className="font-numeric text-right">{entry.euros > 0 ? '+' : '−'}{Math.abs(Math.round(entry.euros)).toLocaleString('de-DE')} €</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+      </aside>
+    </main>
+  );
+}
+
+function PartyChip({ name, color, tone }: { name: string; color: string; tone: 'ja' | 'nein' }) {
+  return <span className={cn('rounded-md px-2 py-1 text-sm', tone === 'ja' ? 'bg-ja-surface' : 'bg-nein-surface')} style={{ borderLeft: `3px solid ${color}` }}>{name}</span>;
+}
+
+function PlayPhase({ run }: { run: IdeaRun }) {
+  const advance = useIdeaStore(store => store.advance);
+  const busy = useIdeaStore(store => store.busy);
+  const paused = useIdeaStore(store => store.paused);
+  const setPaused = useIdeaStore(store => store.setPaused);
+  // Fast until the next fork: remembered as the number of answered forks when the player asked for it.
+  const [fastFrom, setFastFrom] = useState<number | null>(null);
+  const fast = fastFrom !== null && fastFrom === run.answered.length;
+  const world = run.state.world!;
+  const running = run.outcome === 'running' && !run.fork;
+
+  // The autopilot: one month at a time, paced so the story can be read; faster until the next decision on request.
+  useEffect(() => {
+    if (!running || busy || paused) return;
+    const timer = setTimeout(() => void advance(), fast ? 60 : 1500);
+    return () => clearTimeout(timer);
+  }, [running, busy, paused, fast, advance, run]);
+
+  const listEnd = useRef<HTMLLIElement | null>(null);
+  useEffect(() => { listEnd.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }, [run.feed.length, run.fork]);
+
+  const bill = world.proposals?.find(proposal => proposal.id === run.proposals.at(-1));
+  const procedure = bill ? world.procedures?.[bill.procedure] : undefined;
+  const last = run.history.at(-1)!;
+  const partnerName = world.actors[world.meta.partner ?? 'CDU']?.displayName ?? 'Union';
+  const lastAside = [...run.feed].reverse().find((item): item is Extract<IdeaFeedItem, { kind: 'aside' }> => item.kind === 'aside');
+
+  return (
+    <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)_280px]">
+      <aside className="space-y-4 lg:sticky lg:top-4">
+        <Panel>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Der Weg des Gesetzes</p>
+          <h2 className="mt-1 text-base font-semibold leading-snug">{bill?.title ?? 'Noch kein Entwurf'}</h2>
+          {procedure && bill && (
+            <ol className="mt-3 space-y-2" aria-label="Verfahrensstufen">
+              {procedure.stages.map((stage, index) => {
+                const record = bill.record.find(entry => entry.stage === index);
+                const state = record ? (record.passed ? 'passed' : 'failed') : bill.status === 'pending' && index === bill.stage ? 'current' : bill.status === 'pending' && index > bill.stage ? 'open' : 'skipped';
+                if (state === 'skipped') return null;
+                const Icon = state === 'passed' ? Check : state === 'failed' ? X : state === 'current' ? CircleDot : Circle;
+                return (
+                  <li key={stage.label} className="flex gap-2 text-sm" aria-label={`${stage.label}: ${state === 'passed' ? 'angenommen' : state === 'failed' ? 'abgelehnt' : state === 'current' ? 'in Beratung' : 'ausstehend'}`}>
+                    <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', state === 'passed' ? 'text-success' : state === 'failed' ? 'text-destructive' : state === 'current' ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
+                    <span><span className="font-medium">{stage.label}</span>{record?.note && <span className="block text-xs text-muted-foreground">{record.note}</span>}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Panel>
+        <Panel>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gerechnet, nicht erzählt</p>
+          <p className="mt-1 text-sm text-muted-foreground">Jede Reaktion folgt aus Interessen, roten Linien und Verfahren im Weltmodell. Kein Ereignis hat ein festes Ergebnis.</p>
+        </Panel>
+      </aside>
+
+      <section aria-label="Was geschieht" className="flex min-h-[60vh] flex-col overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
+          <h2 className="text-lg font-semibold">Was geschieht</h2>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" className="gap-1.5" disabled={!running} onClick={() => setPaused(!paused)}>
+              {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}{paused ? 'Weiter' : 'Pause'}
+            </Button>
+            <Button size="sm" variant="outline" className="gap-1.5" disabled={!running} onClick={() => { setPaused(false); setFastFrom(run.answered.length); }}>
+              <FastForward className="h-3.5 w-3.5" aria-hidden="true" />Bis zur nächsten Entscheidung
+            </Button>
+          </div>
+        </div>
+        <ol className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          {run.feed.map((item, index) => <FeedItem key={index} item={item} />)}
+          {busy && <li role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</li>}
+          {run.fork && <li><ForkCard run={run} fork={run.fork} /></li>}
+          <li ref={listEnd} aria-hidden="true" />
+        </ol>
+      </section>
+
+      <aside className="space-y-4 lg:sticky lg:top-4">
+        <Panel>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stand</p>
+          <p className="font-display text-2xl font-bold">{monthLabel(world, world.meta.round)}</p>
+        </Panel>
+        <Panel title="Mit Ihrer Idee und ohne">
+          <dl className="space-y-3 text-sm">
+            <Compare label="SPD in den Umfragen" value={last.spd} base={last.spdBase} unit=" %" digits={1} />
+            <Compare label={`Zufriedenheit der ${partnerName}`} value={last.partner} base={last.partnerBase} />
+            <Compare label="Stabilität der Koalition" value={last.stability} base={last.stabilityBase} />
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">„Ohne“: dieselbe Welt ohne Ihre Idee, nach den Regeln des Spiels gerechnet.</p>
+        </Panel>
+        {lastAside && (
+          <figure className="rounded-2xl border border-border bg-muted p-4">
+            <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</figcaption>
+            <blockquote className="mt-1 text-sm">{lastAside.text}</blockquote>
+          </figure>
+        )}
+      </aside>
+    </main>
+  );
+}
+
+function Compare({ label, value, base, unit = '', digits = 0 }: { label: string; value: number; base: number; unit?: string; digits?: number }) {
+  const delta = value - base;
+  const fmt = (number: number) => number.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  return (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="flex items-baseline justify-between gap-2">
+        <span className="font-numeric text-xl font-semibold">{fmt(value)}{unit}</span>
+        <span className="font-numeric text-xs text-muted-foreground">ohne: {fmt(base)}{unit}{Math.abs(delta) >= 10 ** -digits / 2 && <span className={cn('ml-1 font-semibold', delta > 0 ? 'text-success' : 'text-destructive')}>{delta > 0 ? '+' : '−'}{fmt(Math.abs(delta))}</span>}</span>
+      </dd>
+    </div>
+  );
+}
+
+function FeedItem({ item }: { item: IdeaFeedItem }) {
+  const base = 'animate-fade-in';
+  if (item.kind === 'month') {
+    return <li className={cn(base, 'flex items-center gap-3 pt-2')}><span className="font-display text-sm font-bold">{item.label}</span><span className="h-px flex-1 bg-border" aria-hidden="true" /></li>;
+  }
+  if (item.kind === 'person') {
+    const initials = item.name.split(' ').map(part => part[0]).slice(0, 2).join('');
+    return (
+      <li className={cn(base, 'flex gap-3')}>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] bg-muted text-sm font-bold" style={{ borderColor: item.color }} aria-hidden="true">{initials}</span>
+        <p className="text-sm"><strong>{item.name}</strong> <span className="text-muted-foreground">({item.party})</span> {item.text}{item.note && <span className="block text-muted-foreground">„{item.note}“</span>}</p>
+      </li>
+    );
+  }
+  if (item.kind === 'group') {
+    return <li className={cn(base, 'pl-[52px] text-sm')}><strong>{item.name}:</strong> {item.text}</li>;
+  }
+  if (item.kind === 'aside') {
+    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}>{item.text}</li>;
+  }
+  if (item.kind === 'step') {
+    return <li className={cn(base, 'rounded-lg border px-3 py-2 text-sm', item.tone === 'positive' ? 'border-success/40 bg-ja-surface' : item.tone === 'negative' ? 'border-destructive/40 bg-nein-surface' : 'border-border bg-muted')}>{item.text}</li>;
+  }
+  return (
+    <li className={cn(base, 'space-y-2 rounded-xl border border-border bg-background p-3')}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <strong className="text-sm">{item.body}</strong>
+        <span className={cn('text-sm font-semibold', item.passed ? 'text-success' : 'text-destructive')}>{item.passed ? 'angenommen' : 'abgelehnt'}</span>
+      </div>
+      <VoteCards cards={item.cards} label={`Abstimmung: ${item.body}`} />
+      <p className="font-numeric text-xs text-muted-foreground">{item.result}</p>
+      {item.reasons.length > 0 && <ul className="space-y-0.5 text-xs text-muted-foreground">{item.reasons.map(reason => <li key={reason}><GlossaryText text={reason} /></li>)}</ul>}
+    </li>
+  );
+}
+
+function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
+  const chooseOption = useIdeaStore(store => store.chooseOption);
+  const answerInWords = useIdeaStore(store => store.answerInWords);
+  const busy = useIdeaStore(store => store.busy);
+  const [words, setWords] = useState('');
+  const heading = useRef<HTMLHeadingElement | null>(null);
+  useEffect(() => { heading.current?.focus(); }, [fork.id]);
+  return (
+    <div role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in space-y-3 rounded-2xl border-2 border-signal bg-signal-surface p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-signal">Ihre Entscheidung</p>
+      <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none">{fork.title}</h3>
+      <p className="text-sm"><GlossaryText text={fork.body} /></p>
+      {fork.words && (
+        <p className="rounded-lg border border-border bg-card p-3 text-sm"><Sparkles className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Was diese Welt noch nicht kennt: {fork.words.gaps.join('; ')}</span>}</p>
+      )}
+      <div className="grid gap-2">
+        {fork.options.map(option => {
+          const block = optionBlock(run, option) ?? option.block ?? null;
+          return (
+            <button key={option.id} type="button" disabled={!!block || !!busy} onClick={() => chooseOption(option.id)}
+              className="flex flex-col gap-1 rounded-xl border-2 border-border bg-card px-4 py-3 text-left hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
+              <span className="font-semibold">{option.label}</span>
+              <span className="text-sm text-muted-foreground"><GlossaryText text={option.preview} /></span>
+              {option.details && option.details.length > 0 && (
+                <span className="block space-y-0.5 text-sm">{option.details.map(line => <span key={line} className="block">{line}</span>)}</span>
+              )}
+              {block && <span className="text-xs text-warning">{block}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <form className="flex flex-col gap-2 sm:flex-row" onSubmit={event => { event.preventDefault(); void answerInWords(words); setWords(''); }}>
+        <label htmlFor={`words-${fork.id}`} className="sr-only">Oder in eigenen Worten</label>
+        <input id={`words-${fork.id}`} value={words} onChange={event => setWords(event.target.value)} placeholder="Oder in eigenen Worten: „Ich gehe mit der Idee in eine Talkshow“ …"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary" />
+        <Button type="submit" size="sm" variant="secondary" className="gap-1.5" disabled={!words.trim() || !!busy}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Game Master fragen</Button>
+      </form>
+    </div>
+  );
+}
+
+function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: GameState) => void }) {
+  const reset = useIdeaStore(store => store.reset);
+  const result = useMemo(() => debrief(run), [run]);
+  return (
+    <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-6 px-4 py-8 sm:px-6">
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">Auswertung nach {result.months} {result.months === 1 ? 'Monat' : 'Monaten'}</p>
+        <h1 className="font-display text-[clamp(2rem,5vw,3.2rem)] font-bold leading-tight">{result.title}</h1>
+        <p className="max-w-3xl text-lg">{result.lead}</p>
+        {result.changes.length > 0 && <ul className="max-w-3xl list-disc space-y-0.5 pl-5">{result.changes.map(change => <li key={change}>{change}</li>)}</ul>}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Mit Ihrer Idee und ohne">
+          <dl className="space-y-3 text-sm">
+            {result.effects.map(effect => (
+              <div key={effect.label}>
+                <dt className="text-muted-foreground">{effect.label}</dt>
+                <dd className="flex items-baseline justify-between gap-2">
+                  <span className="font-numeric text-xl font-semibold">{effect.with}</span>
+                  <span className="font-numeric text-xs text-muted-foreground">ohne: {effect.without}{Math.abs(effect.delta) >= 0.05 && <span className={cn('ml-1 font-semibold', effect.delta > 0 ? 'text-success' : 'text-destructive')}>{effect.delta > 0 ? '+' : '−'}{Math.abs(effect.delta).toLocaleString('de-DE', { maximumFractionDigits: 1 })}</span>}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+        {result.path.length > 0 && (
+          <Panel title="Der Weg des Gesetzes">
+            <ol className="space-y-2 text-sm">
+              {result.path.map(step => (
+                <li key={step.label} className="flex gap-2">
+                  {step.state === 'passed' ? <Check className="mt-0.5 h-4 w-4 text-success" aria-hidden="true" /> : step.state === 'failed' ? <X className="mt-0.5 h-4 w-4 text-destructive" aria-hidden="true" /> : <Circle className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                  <span><strong>{step.label}</strong>{step.note && <span className="block text-muted-foreground">{step.note}</span>}</span>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        )}
+        {result.lessons.length > 0 && (
+          <Panel title="Woran es hing">
+            <ul className="list-disc space-y-1 pl-5 text-sm">{result.lessons.map(lesson => <li key={lesson}><GlossaryText text={lesson} /></li>)}</ul>
+          </Panel>
+        )}
+        {result.conditions.length > 0 && (
+          <Panel title="Was es bräuchte">
+            <ul className="list-disc space-y-1 pl-5 text-sm">{result.conditions.map(condition => <li key={condition}>{condition}</li>)}</ul>
+          </Panel>
+        )}
+        {result.decisions.length > 0 && (
+          <Panel title="Ihre Entscheidungen" className="lg:col-span-2">
+            <ol className="space-y-2 text-sm">{result.decisions.map((decision, index) => <li key={index}><span className="block text-muted-foreground">{decision.fork}</span>{decision.label}</li>)}</ol>
+          </Panel>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button size="lg" onClick={() => onContinue(run.state)}>In dieser Welt weiterregieren</Button>
+        <Button size="lg" variant="outline" onClick={reset}>Eine andere Idee</Button>
+      </div>
+    </main>
+  );
+}
