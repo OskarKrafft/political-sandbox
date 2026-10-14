@@ -5,8 +5,10 @@
  */
 
 import type { Party } from '@/lib/types/enums';
-import type { ActorAct, World } from '@/lib/types/world';
+import type { ActorAct, LogEntry, World } from '@/lib/types/world';
 import { applyActs, forkForForecast, stepWorld } from './engine';
+import { ruleChoices } from './persons';
+import { rulePartyChoices } from './parties';
 
 /** Long enough for a federal law to pass its procedure (about five months) and start to work. */
 export const FORECAST_ROUNDS = 6;
@@ -33,18 +35,47 @@ function metrics(world: World): { id: string; label: string; unit?: string; thre
   ].filter(metric => world.variables[metric.id] !== undefined);
 }
 
-function run(world: World, rounds: number): World {
+type PersonsEntry = Extract<LogEntry, { kind: 'persons' }>;
+
+/**
+ * What persons and parties do of their own accord in the coming month, as
+ * the rules would choose it — unless a choice is already logged for it (the
+ * Game Master's, which both branches share anyway).
+ */
+function initiatives(world: World): PersonsEntry | null {
+  if (world.log.some(entry => entry.kind === 'persons' && entry.round === world.meta.round)) return null;
+  const round = world.meta.round + 1;
+  return {
+    id: `forecast:persons:${world.meta.round}`, round: world.meta.round, kind: 'persons',
+    choices: world.people ? ruleChoices(world, round) : [], parties: world.procedures ? rulePartyChoices(world, round) : [], model: 'forecast', hash: '',
+  };
+}
+
+/**
+ * Steps a branch month by month. Other actors' own initiatives are pinned:
+ * the baseline's choices (persons speaking out, parties tabling motions) are
+ * given to every branch, which keeps those still possible there — so the
+ * difference shows what the acts do, all else equal, and not the noise of
+ * different spontaneous acts set off by a small difference.
+ */
+function run(world: World, rounds: number, pins?: (PersonsEntry | null)[]): { world: World; pins: (PersonsEntry | null)[] } {
   let current = world;
-  for (let index = 0; index < rounds; index++) current = stepWorld(current, { recordHistory: false });
-  return current;
+  const used: (PersonsEntry | null)[] = [];
+  for (let index = 0; index < rounds; index++) {
+    const entry = pins ? pins[index] ?? null : initiatives(current);
+    used.push(entry);
+    if (entry) current = { ...current, log: [...current.log, { ...entry, round: current.meta.round }] };
+    current = stepWorld(current, { recordHistory: false });
+  }
+  return { world: current, pins: used };
 }
 
 /** Forecasts several alternatives against one shared baseline (doing nothing). */
 export function forecastAlternatives(world: World, actor: Party, alternatives: ActorAct[][], rounds = FORECAST_ROUNDS): ForecastItem[][] {
-  const baseline = run(forkForForecast(world), rounds);
+  const { world: baseline, pins } = run(forkForForecast(world), rounds);
   const list = metrics(world);
   return alternatives.map(acts => {
-    const outcome = run(applyActs(forkForForecast(world), actor, acts, { id: 'forecast', title: 'Prognose' }).world, rounds);
+    const { world: outcome } = run(applyActs(forkForForecast(world), actor, acts, { id: 'forecast', title: 'Prognose' }).world, rounds, pins);
     return list.map(metric => ({ metric: metric.id, label: metric.label, unit: metric.unit, threshold: metric.threshold, delta: outcome.variables[metric.id] - baseline.variables[metric.id] }));
   });
 }

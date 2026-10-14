@@ -7,6 +7,7 @@ import { atStage, changeImpact, decidedRound, isCourtCase, previewProcedure, rem
 import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { findPerson, personName } from '@/lib/game-engine/world/persons';
+import { isOppositionMotion } from '@/lib/game-engine/world/parties';
 import { Check, Circle, CircleDot, Landmark, Megaphone, Scale, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -19,8 +20,13 @@ const monthLabel = (round: number) => {
 };
 
 /** A voter in a record: an actor, or members who broke ranks around a person (G29). */
-const actorLabel = (world: World, actor: string) =>
-  actor.startsWith('dissent:') ? `${personName(world, actor.slice(8))} und Gefolgsleute` : world.actors[actor]?.displayName ?? actor;
+const actorLabel = (world: World, actor: string) => {
+  if (actor.startsWith('dissent:')) return `${personName(world, actor.slice(8))} und Gefolgsleute`;
+  // A free vote: "SPD (frei) – dafür".
+  const free = actor.match(/^free:(.+):(yes|no)$/);
+  if (free) return `${world.actors[free[1]]?.displayName ?? free[1]} (frei) – ${free[2] === 'yes' ? 'dafür' : 'dagegen'}`;
+  return world.actors[actor]?.displayName ?? actor;
+};
 
 /** Persons who spoke for or against the bill in public, and members who announced to break ranks (G29). */
 function Voices({ world, proposal }: { world: World; proposal: Proposal }) {
@@ -177,13 +183,33 @@ function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) 
   );
 }
 
+/** The opposition's motions (M3, third slice): those still before the Bundestag, and the latest decided, with how the SPD voted. */
+function Motions({ world, motions }: { world: World; motions: Proposal[] }) {
+  const pending = motions.filter(proposal => proposal.status === 'pending');
+  const decided = motions.filter(proposal => proposal.status !== 'pending').sort((a, b) => decidedRound(b) - decidedRound(a));
+  const passed = decided.filter(proposal => proposal.status === 'enacted').length;
+  return (
+    <div className="mt-5 border-t border-border pt-4" aria-label="Anträge der Opposition">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">Anträge der Opposition</h3>
+        <span className="text-xs text-muted-foreground">{pending.length} im Verfahren · {passed} angenommen · {decided.length - passed} abgelehnt</span>
+      </div>
+      {pending.length > 0 && <div className="grid lg:grid-cols-2 gap-3 mt-3">{pending.map(proposal => <PendingBill key={proposal.id} world={world} proposal={proposal} />)}</div>}
+      {decided.length > 0 && <ul className="grid lg:grid-cols-2 gap-2 mt-3">{decided.slice(0, 4).map(proposal => <DecidedBill key={proposal.id} world={world} proposal={proposal} />)}</ul>}
+    </div>
+  );
+}
+
 /**
  * "Gesetzgebung": every proposal on its way through coalition committee,
  * cabinet, Bundestag and Bundesrat (vision pillar 7) — where it stands, how
  * it would fare today, and who voted how and why once it is decided.
  */
 export function LegislationPanel({ world }: { world: World }) {
-  const proposals = world.proposals ?? [];
+  // The opposition's motions are listed apart: the counts are the government's record (M3, third slice).
+  const all = world.proposals ?? [];
+  const motions = all.filter(proposal => isOppositionMotion(world, proposal));
+  const proposals = all.filter(proposal => !isOppositionMotion(world, proposal));
   const pending = proposals.filter(proposal => proposal.status === 'pending');
   const decided = proposals.filter(proposal => proposal.status !== 'pending').sort((a, b) => decidedRound(b) - decidedRound(a));
   const laws = decided.filter(proposal => !isCourtCase(world, proposal));
@@ -207,6 +233,7 @@ export function LegislationPanel({ world }: { world: World }) {
           <ul className="grid lg:grid-cols-2 gap-2 mt-2">{decided.slice(0, RECENT).map(proposal => <DecidedBill key={proposal.id} world={world} proposal={proposal} />)}</ul>
         </div>
       )}
+      {motions.length > 0 && <Motions world={world} motions={motions} />}
     </section>
   );
 }

@@ -20,7 +20,8 @@ function playedGame(): GameState {
       state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
       continue;
     }
-    if (month === 6) state = { ...state, world: setAssumption(state.world!, 'retrospective_voting', 'strong') };
+    // Once, from the seventh month on (a situation may take the month itself).
+    if (month >= 6 && state.world!.assumptions.retrospective_voting.current !== 'strong') state = { ...state, world: setAssumption(state.world!, 'retrospective_voting', 'strong') };
     const card = getAvailableCards(state, month % 2 ? 'economy' : 'government').find(candidate => candidate.execution.kind === 'immediate');
     if (card) state = loop.resolveAction({ ...state, hand: [card] }, card);
     state = loop.advanceRound(state);

@@ -127,8 +127,9 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     expect(rail.effectiveRound).toBeGreaterThan(rail.decidedRound);
     // Multi-round: the July draft becomes effective in its year.
     let state = loop.introduceBill(july, emergency);
+    const id = state.world!.proposals!.at(-1)!.id;
     for (let i = 0; i < 2; i++) state = month(state);
-    const bill = state.world!.proposals!.at(-1)!;
+    const bill = state.world!.proposals!.find(proposal => proposal.id === id)!;
     expect(bill.record.map(record => record.kind)).toEqual(['coalition', 'cabinet', 'bundestag', 'bundesrat']);
     if (bill.status === 'enacted') expect(state.world!.variables['debtBrake.emergency']).toBe(1);
   });

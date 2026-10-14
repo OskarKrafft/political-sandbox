@@ -412,6 +412,33 @@ export const MODEL = {
     /** How far a talent's conviction may lie from the wing's ideal (0–1 scale), for the Game Master and the rules. */
     talentSpread: 0.2,
   },
+  /** Parties as actors (M3, third slice): what the other parties do on their own initiative, and how much. */
+  parties: {
+    /** A governing party votes for an opposition motion only if it gains more than this (decision units, × its willingness to cooperate with the author) — against coalition discipline. */
+    breakRanks: 1.5,
+    /** A party tables a bill when it gains at least this much (decision units). */
+    billStake: 0.3,
+    /** How much an opposition party values a motion that splits the coalition: × the gain of the player's most sympathetic wing. */
+    wedgeWeight: 0.5,
+    /** Months before a party tables another bill (the partner: before its next initiative). */
+    billCooldown: 6,
+    /** Months before a party tables a bill on the same rule again. */
+    retryCooldown: 18,
+    /** The partner's first initiative comes no earlier than this round. */
+    initiativeStart: 6,
+    /** A party campaigns against the government's course on an issue when the distance × salience exceeds this. */
+    campaignStake: 0.08,
+    /** Months between two campaigns of the same party. */
+    campaignCooldown: 3,
+    /** Attention of a campaign's story. */
+    campaignIntensity: 0.15,
+    /** Acts of all parties together in a calm month; the situation scales it (election, crisis, coalition climate). */
+    actsPerMonth: 1.5,
+    /** How much more the coalition partner acts when it is unhappy (× when its satisfaction is below 40). */
+    partnerTension: 1.5,
+    /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
+    wingStake: 0.15,
+  },
   /** The Game Master (M3): how far its judgements may move the model, and when it judges again. */
   gm: {
     /** Bounds of the GM's factor on a red line's rule-based firmness (owner, October 2026: ×0.25 to ×2). */

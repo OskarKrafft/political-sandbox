@@ -546,10 +546,50 @@ export function memberStateStance(world: World, state: Actor, impact: ChangeImpa
 }
 
 /** How a party votes in parliament: governing parties follow the coalition decision. */
-function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
-  return world.meta.governingParties.includes(party)
-    ? { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' }
-    : oppositionStance(world, party, impact, get, 0, lobby, judgements);
+function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[], proposal?: Pick<Proposal, 'author' | 'lines'>): ActorVote {
+  const governing = world.meta.governingParties.includes(party);
+  const line = proposal?.lines?.[party];
+  if (proposal && proposal.author === party) return { vote: 'yes', weight: 0, reason: 'eigener Antrag' };
+  if (line === 'yes' || line === 'no') return { vote: line, weight: 0, reason: line === 'yes' ? 'Entscheidung der Parteiführung: Zustimmung' : 'Entscheidung der Parteiführung: Ablehnung' };
+  // A firewall: some parties vote for nothing another party moves (a political norm, adjustable as `cooperation_<party>`).
+  const cooperation = proposal ? world.actors[party]?.traits[`cooperation_${proposal.author}`] ?? 1 : 1;
+  if (cooperation <= 0) return { vote: 'no', weight: 0, reason: `keine Zusammenarbeit mit der ${world.actors[proposal!.author]?.displayName ?? proposal!.author}` };
+  if (!governing) return oppositionStance(world, party, impact, get, 0, lobby, judgements);
+  // A coalition bill: the governing parties carry it. A motion from the opposition: the coalition rejects it together, unless a
+  // governing party wants it so much that it votes with the opposition (M3, third slice).
+  const coalitionBill = !proposal || (world.meta.governingParties as string[]).includes(proposal.author) || proposal.author === world.meta.player;
+  if (coalitionBill) return { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' };
+  // The player's party leaves the coalition line only by the player's decision (owner: "Sie, als Entscheidung").
+  if (party === world.meta.player) return { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: ohne andere Entscheidung der Parteiführung lehnt die SPD Anträge der Opposition mit der Koalition ab' };
+  const gain = cooperation * (model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact, get) + lobby.value);
+  return gain > model(world).parties.breakRanks
+    ? { vote: 'yes', weight: 0, reason: `stimmt mit der Opposition – der Antrag ist ihr wichtiger als die Koalitionsdisziplin${lobby.reason ? ` (${lobby.reason})` : ''}` }
+    : { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: Anträge der Opposition lehnt die Koalition gemeinsam ab' };
+}
+
+/**
+ * Where a bill enters its procedure: a governing party's bill (or the
+ * player's) goes through the coalition committee and the cabinet; an
+ * opposition party's motion goes straight to the Bundestag (M3, third slice).
+ */
+export function firstStageFor(world: Pick<World, 'meta'>, author: string, procedure: Pick<Procedure, 'stages'>): number {
+  const governing = (world.meta.governingParties as string[]).includes(author) || author === world.meta.player;
+  if (governing) return 0;
+  const bundestag = procedure.stages.findIndex(stage => stage.kind === 'bundestag');
+  return bundestag >= 0 ? bundestag : 0;
+}
+
+/** A free vote in a party's group: each wing's share of the seats votes by what the bill does to its ideal (whole seats). */
+export function freeVote(world: World, party: Party, impact: ChangeImpact, get: Getter, seats: number): { yes: number; no: number; yesWings: string[]; noWings: string[] } {
+  const wings = wingsOf(world, party);
+  if (!wings.length) {
+    const gain = policyGain(world, world.actors[party], impact, get);
+    return gain > 0 ? { yes: seats, no: 0, yesWings: [world.actors[party]?.displayName ?? party], noWings: [] } : { yes: 0, no: seats, yesWings: [], noWings: [world.actors[party]?.displayName ?? party] };
+  }
+  const weight = wings.reduce((sum, wing) => sum + wing.weight, 0) || 1;
+  const yesWings = wings.filter(wing => policyGain(world, wing, impact, get) > 0);
+  const yes = Math.round(seats * yesWings.reduce((sum, wing) => sum + wing.weight, 0) / weight);
+  return { yes, no: seats - yes, yesWings: yesWings.map(wing => wing.displayName), noWings: wings.filter(wing => !yesWings.includes(wing)).map(wing => wing.displayName) };
 }
 
 export const ruleRequired = (rule: ProcedureStage['rule'], total: number): number =>
@@ -623,9 +663,12 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const deciders = world.meta.governingParties.filter(party => party !== proposal.author && !proposal.agreedBy.includes(party));
     const byActor: Record<ActorId, ActorVote> = {};
     for (const party of world.meta.governingParties) {
-      byActor[party] = deciders.includes(party)
-        ? coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements)
-        : { vote: 'yes', weight: 1, reason: party === proposal.author ? 'eigener Vorschlag' : 'hat bereits zugestimmt' };
+      // A line the party's leadership set (for the player's party: the player, M3 third slice) decides; otherwise the party judges.
+      const line = proposal.lines?.[party];
+      byActor[party] = !deciders.includes(party)
+        ? { vote: 'yes', weight: 1, reason: party === proposal.author ? 'eigener Vorschlag' : 'hat bereits zugestimmt' }
+        : line === 'yes' || line === 'no' ? { vote: line, weight: 1, reason: line === 'yes' ? 'Entscheidung der Parteiführung: zugestimmt' : 'Entscheidung der Parteiführung: abgelehnt' }
+        : coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements);
     }
     const counts = tally(byActor);
     const passed = counts.no === 0 && counts.abstain === 0;
@@ -685,7 +728,15 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       if (seats <= 0) continue;
       total += seats;
       const away = Math.min(seats, rebels.filter(entry => entry.party === party).reduce((sum, entry) => sum + entry.seats, 0));
-      byActor[party] = { ...parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements), weight: seats - away };
+      const stance = parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements, proposal);
+      if (proposal.lines?.[party] === 'free') {
+        // A free vote: each wing's share of the group votes on the merits.
+        const split = freeVote(world, party as Party, impact, get, seats - away);
+        if (split.yes > 0) byActor[`free:${party}:yes`] = { vote: 'yes', weight: split.yes, reason: `Abstimmung freigegeben – dafür: ${split.yesWings.join(', ')}` };
+        if (split.no > 0) byActor[`free:${party}:no`] = { vote: 'no', weight: split.no, reason: `Abstimmung freigegeben – dagegen: ${split.noWings.join(', ')}` };
+      } else {
+        byActor[party] = { ...stance, weight: seats - away };
+      }
       for (const entry of rebels.filter(rebel => rebel.party === party)) {
         byActor[`dissent:${entry.person}`] = { vote: entry.vote, weight: entry.seats, reason: `weichen von der ${world.actors[party]?.displayName ?? party} ab (um ${personName(world, entry.person)})` };
       }

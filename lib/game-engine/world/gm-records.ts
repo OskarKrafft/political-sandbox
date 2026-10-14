@@ -5,7 +5,7 @@
  * never asks a model again (pillar 9).
  */
 
-import type { GmProvenance, GmReading, IssueId, LogEntry, PersonChoice, PersonId, RedLineJudgement, World } from '@/lib/types/world';
+import type { GmProvenance, GmReading, IssueId, LogEntry, PartyChoice, PersonChoice, PersonId, RedLineJudgement, World } from '@/lib/types/world';
 import { gmFactor } from './situation';
 
 type IntentEntry = Extract<LogEntry, { kind: 'intent' }>;
@@ -82,11 +82,12 @@ export const judgementKey = (actor: string, line: string): string => `${actor}\u
  */
 export function recordPersons(
   world: World, choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance,
+  parties?: PartyChoice[],
 ): World {
   const round = world.meta.round;
   const entry: PersonsEntry = {
     id: `persons:${round}:${world.log.length}`, round, kind: 'persons', choices,
-    ...(convictions && Object.keys(convictions).length ? { convictions } : {}), ...provenance,
+    ...(convictions && Object.keys(convictions).length ? { convictions } : {}), ...(parties ? { parties } : {}), ...provenance,
   };
   return applyPersonsEntry(world, entry);
 }

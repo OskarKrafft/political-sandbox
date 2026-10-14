@@ -14,6 +14,7 @@ import type { Goal } from './goals';
 import type { Procedure, Proposal } from './procedures';
 import type { BudgetLineDefinition } from './fiscal';
 import type { GmProvenance, GmReading, RedLineJudgement } from './game-master';
+import type { PartyChoice } from './parties';
 
 export type IssueId = string;
 export type ActorId = string;
@@ -228,9 +229,10 @@ export type LogEntry =
   } & GmProvenance)
   | ({
     /**
-     * What persons chose to do on their own this month (G29; owner: "immer
-     * KI"): the choices of a model among the actions the engine offered, and
-     * the convictions it set for new talents. An input: the `persons`
+     * What persons (and, since the third slice of M3, parties) chose to do
+     * on their own this month (G29; owner: "immer KI"): the choices of a
+     * model among the actions the engine offered, and the convictions it set
+     * for new talents. An input: the `persons`
      * mechanic applies it at the start of the next step; without such an
      * entry the rules choose.
      */
@@ -239,6 +241,8 @@ export type LogEntry =
     kind: 'persons';
     choices: PersonChoice[];
     convictions?: Record<PersonId, Partial<Record<IssueId, number>>>;
+    /** What the other parties chose to do this month (M3, third slice); absent: the rules choose. */
+    parties?: PartyChoice[];
   } & GmProvenance)
   | ({
     /**

@@ -1,3 +1,5 @@
+import { isOppositionMotion } from '@/lib/game-engine/world/parties';
+import { isCourtCase } from '@/lib/game-engine/world/legislation';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
@@ -123,8 +125,10 @@ describe('campaign decisions and review', () => {
     state = month(loop.resolveAction({ ...state, hand: [fairTax] }, fairTax));
     for (let step = 0; step < 5; step++) state = month(state);
     state.campaign.decisions.push({ instanceId: 'test:4', dilemmaId: 'tax', choiceId: 'wealth', round: 4, title: 'Verteilungskonflikt', choiceTitle: 'Beiträge großer Vermögen' });
-    const bills = state.world!.proposals!;
+    // (The other parties table their own bills meanwhile; the player's are those the SPD authored.)
+    const bills = state.world!.proposals!.filter(bill => bill.author === 'SPD');
     expect(bills.map(bill => [bill.title, bill.status])).toEqual([['Bildungschancen-Gesetz', 'enacted'], ['Steuergerechtigkeitsreform', 'failed']]);
+    const others = state.world!.proposals!.filter(bill => bill.author !== 'SPD' && !isOppositionMotion(state.world!, bill));
     const final = { ...state, round: roundDate(56) };
     renderWithI18n(<CampaignSummary state={concludeCampaign(final)} onRestart={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
@@ -133,7 +137,9 @@ describe('campaign decisions and review', () => {
     expect(within(balance).getByRole('listitem', { name: 'Ziel: Mehr Geld für Schulen' })).toHaveTextContent('erreicht');
     expect(within(balance).getByRole('listitem', { name: 'Ziel: Vermögensteuer einführen' })).toHaveTextContent('verfehlt');
     const laws = screen.getByRole('region', { name: 'Gesetzgebungsbilanz' });
-    expect(laws).toHaveTextContent('1 Gesetz beschlossen · 1 gescheitert');
+    const enacted = 1 + others.filter(bill => bill.status === 'enacted').length;
+    const failed = 1 + others.filter(bill => bill.status === 'failed').length;
+    expect(laws).toHaveTextContent(`${enacted} ${enacted === 1 ? 'Gesetz' : 'Gesetze'} beschlossen · ${failed} gescheitert`);
     expect(laws).toHaveTextContent(/Steuergerechtigkeitsreform.*im Koalitionsausschuss/);
     expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).toHaveTextContent('Startchancen- und Bildungsprogramm');
     expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).not.toHaveTextContent('Vermögensteuer');
@@ -161,7 +167,10 @@ describe('campaign decisions and review', () => {
     renderWithI18n(<CampaignSummary state={concludeCampaign({ ...state, world, round: roundDate(56) })} onRestart={vi.fn()} />);
     const laws = screen.getByRole('region', { name: 'Gesetzgebungsbilanz' });
     expect(laws).toHaveTextContent(/Bundesverfassungsgericht\s*Richtervorlage: Bürgergeld \/ Grundsicherung · für nichtig erklärt/);
-    expect(laws).toHaveTextContent('0 Gesetze beschlossen · 0 gescheitert');
+    // Only the government's bills count here (the partner's initiatives included); the opposition's motions are listed apart.
+    const government = (world.proposals ?? []).filter(bill => !isCourtCase(world, bill) && !isOppositionMotion(world, bill));
+    expect(laws).toHaveTextContent(`${government.filter(bill => bill.status === 'enacted').length} Gesetz`);
+    if ((world.proposals ?? []).some(bill => isOppositionMotion(world, bill))) expect(laws).toHaveTextContent('Anträge der Opposition');
     const economy = screen.getByRole('region', { name: 'Haushalt und Wirtschaft' });
     expect(economy).toHaveTextContent(/Wer gewonnen, wer verloren hat.*Prekär Beschäftigte & Geringverdienende\+\d+ €/);
   });

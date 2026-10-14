@@ -92,6 +92,21 @@ const PARTNER_REACTIONS: Partial<Record<InteractionKind, number>> = {
 
 const PARTY_ORDER: Party[] = ['SPD', 'CDU', 'GRUNE', 'FDP', 'LINKE', 'AFD', 'BSW', 'SSW'];
 
+/**
+ * Willingness to vote for another party's motion (0 = never; absent = 1):
+ * the 2025 firewalls — the CDU's resolutions of 2018 against any cooperation
+ * with the AfD and the Linke, and the other democratic parties' refusal to
+ * pass anything with AfD votes. Political norms, not physics: adjustable.
+ */
+const COOPERATION: Partial<Record<Party, Partial<Record<Party, number>>>> = {
+  CDU: { AFD: 0, LINKE: 0 },
+  SPD: { AFD: 0 },
+  GRUNE: { AFD: 0 },
+  FDP: { AFD: 0, LINKE: 0 },
+  LINKE: { AFD: 0 },
+  SSW: { AFD: 0 },
+};
+
 export function partyActors(): Actor[] {
   return PARTY_ORDER.map(id => ({
     id,
@@ -116,6 +131,7 @@ export function partyActors(): Actor[] {
       /** How little the party values consolidation through higher taxes rather than cuts (0 = indifferent, 1 = only cuts count). */
       taxAversion: TAX_AVERSION[id] ?? 0.3,
       ...(TAX_INCREASE_LIMIT[id] !== undefined ? { taxIncreaseLimitPct: TAX_INCREASE_LIMIT[id] } : {}),
+      ...Object.fromEntries(Object.entries(COOPERATION[id] ?? {}).map(([other, value]) => [`cooperation_${other}`, value])),
     },
     reactions: PARTNER_REACTIONS,
     redLines: RED_LINES[id] ?? [],

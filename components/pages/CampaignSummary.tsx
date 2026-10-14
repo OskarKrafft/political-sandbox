@@ -9,6 +9,7 @@ import { reformStatus } from '@/lib/game-engine/action-availability';
 import { decidedRound, isCourtCase, stagePhrase } from '@/lib/game-engine/world/legislation';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { formatParameter } from '@/lib/game-engine/world/changes';
+import { isOppositionMotion } from '@/lib/game-engine/world/parties';
 import { changedSettings, formatSetting } from '@/lib/game-engine/world/settings';
 
 const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -29,7 +30,9 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
   const reforms = REFORM_CARDS.filter(card => reformStatus(state, card) === 'enacted');
   const world = state.world;
   const cases = (world?.proposals ?? []).filter(proposal => world && isCourtCase(world, proposal) && proposal.status !== 'pending');
-  const bills = [...(world?.proposals ?? [])].filter(proposal => !world || !isCourtCase(world, proposal)).sort((a, b) => decidedRound(a) - decidedRound(b));
+  // The government's record; the opposition's motions are counted apart (M3, third slice).
+  const motions = world ? (world.proposals ?? []).filter(proposal => isOppositionMotion(world, proposal)) : [];
+  const bills = [...(world?.proposals ?? [])].filter(proposal => !world || (!isCourtCase(world, proposal) && !isOppositionMotion(world, proposal))).sort((a, b) => decidedRound(a) - decidedRound(b));
   const enactedBills = bills.filter(bill => bill.status === 'enacted');
   const failedBills = bills.filter(bill => bill.status === 'failed');
   const openBills = bills.filter(bill => bill.status === 'pending');
@@ -91,6 +94,14 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
           {failedBills.length ? <ul className="space-y-2 text-sm">{failedBills.map(bill => <li key={bill.id}>{bill.title} <span className="text-muted-foreground">· {authorName(bill.author)} · {stagePhrase(world, bill)}</span><p className="text-xs text-muted-foreground">{bill.record.at(-1)?.note}</p></li>)}</ul> : <p className="text-sm text-muted-foreground">Kein Entwurf ist gescheitert.</p>}
         </div>
       </div>
+      {motions.length > 0 && (() => {
+        const accepted = motions.filter(motion => motion.status === 'enacted');
+        return <>
+          <h3 className="font-semibold text-sm mt-5 mb-2">Anträge der Opposition</h3>
+          <p className="text-sm text-muted-foreground">{motions.length} eingebracht · {accepted.length} angenommen · {motions.filter(motion => motion.status === 'failed').length} abgelehnt</p>
+          {accepted.length > 0 && <ul className="space-y-1 text-sm mt-2">{accepted.map(motion => <li key={motion.id}>{motion.title} <span className="text-muted-foreground">· {month(decidedRound(motion))}</span></li>)}</ul>}
+        </>;
+      })()}
       {cases.length > 0 && <>
         <h3 className="font-semibold text-sm mt-5 mb-2">Bundesverfassungsgericht</h3>
         <ul className="space-y-2 text-sm">{cases.map(entry => <li key={entry.id}>{entry.title} <span className="text-muted-foreground">· {entry.status === 'enacted' ? 'für nichtig erklärt' : 'verfassungsgemäß'} · {month(decidedRound(entry))}</span><p className="text-xs text-muted-foreground">{entry.record.at(-1)?.note}</p></li>)}</ul>

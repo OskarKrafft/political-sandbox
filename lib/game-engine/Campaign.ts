@@ -1,11 +1,10 @@
 import type { GameState, RoundInfo } from '../types/game-state';
 import type { CampaignDecision, PendingDilemma } from '../types/campaign';
-import type { World } from '../types/world';
-import { CAMPAIGN_DILEMMAS, PARTNER_AGENDA, type AgendaItem } from '../game-data/campaign-events';
+import type { Proposal, World } from '../types/world';
+import { CAMPAIGN_DILEMMAS } from '../game-data/campaign-events';
 import { BUDGET_DRAFT, BUDGET_PARTNER, type BudgetParams } from '../game-data/budget-events';
 import { calendarMonth, calendarYear, monthsToNextBudgetYear, projectBudget } from './world/fiscal';
 import { evaluateGoal } from './goals';
-import { changeImpact, policyGain } from './world/legislation';
 
 export const CAMPAIGN_END_ROUND = 56;
 export const CAMPAIGN_START_ROUND = 48;
@@ -16,9 +15,6 @@ export const ISSUE_PRESSURE_THRESHOLD = 0.07;
 export const ISSUE_COOLDOWN = 12;
 /** Minimum months between two situations that are not calendar or crisis driven. */
 export const SITUATION_GAP = 2;
-/** The coalition partner brings its own initiative at most every this many months. */
-export const INITIATIVE_INTERVAL = 6;
-export const INITIATIVE_START = 6;
 
 export function roundDate(number: number): RoundInfo {
   const monthIndex = number; // Round 1 = February (zero-based month 1).
@@ -65,31 +61,18 @@ export function concludeCampaign(state: GameState): GameState {
 const lastDecisionRound = (decisions: CampaignDecision[], predicate: (decision: CampaignDecision) => boolean): number =>
   decisions.filter(predicate).reduce((last, decision) => Math.max(last, decision.round), -Infinity);
 
-/** Gain in the partner's own policy utility if an agenda item passed in full. */
-export function agendaGain(world: World, item: AgendaItem): number {
-  const actor = world.actors[item.actor];
-  if (!actor || !world.institutions[item.change.institution]) return -Infinity;
-  const impact = changeImpact(world, [{ kind: 'adjust_parameter', ...item.change }]);
-  if (!impact.parameters.some(change => Math.abs(change.to - change.from) > 1e-9)) return -Infinity;
-  return policyGain(world, actor, impact);
-}
-
 /**
- * The partner's rule-based initiative choice: the agenda item that improves
- * its own policy utility most and has not been on the table recently.
+ * A partner's bill in the coalition committee that the SPD has not answered
+ * yet (neither by a line nor in a situation): the player answers before the
+ * committee decides.
  */
-export function choosePartnerInitiative(world: World, decisions: CampaignDecision[], round: number): AgendaItem | null {
+export function awaitingAnswer(world: World, decisions: CampaignDecision[]): Proposal | null {
   const partner = world.meta.partner;
   if (!partner || world.meta.coalitionEndedBy) return null;
-  const candidates = PARTNER_AGENDA
-    .filter(item => item.actor === partner)
-    .filter(item => round - lastDecisionRound(decisions, decision => decision.dilemmaId === `initiative:${item.id}`) >= 18)
-    // Nothing that is already on its way through parliament.
-    .filter(item => !(world.proposals ?? []).some(proposal => proposal.status === 'pending' && proposal.changes.some(change => change.institution === item.change.institution)))
-    .map(item => ({ item, gain: agendaGain(world, item) }))
-    .filter(candidate => candidate.gain > 0)
-    .sort((a, b) => b.gain - a.gain);
-  return candidates[0]?.item ?? null;
+  const player = world.meta.player;
+  return (world.proposals ?? []).find(proposal => proposal.status === 'pending' && proposal.author === partner && !proposal.agreedBy.includes(player)
+    && world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'coalition' && !proposal.lines?.[player]
+    && !decisions.some(decision => decision.dilemmaId === `initiative:${proposal.id}`)) ?? null;
 }
 
 /** The finance ministry drafts next year's budget from June; a failed draft can be tried again after this many months. */
@@ -164,13 +147,11 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
   const budget = budgetSituation(state);
   if (budget) return budget;
 
-  if (round - lastDecisionRound(decisions, () => true) < SITUATION_GAP) return null;
+  // The partner's initiative waits for the SPD's answer in the coalition committee (M3, third slice: the partner chose it itself).
+  const initiative = awaitingAnswer(world, decisions);
+  if (initiative) return make(`initiative:${initiative.id}`);
 
-  const lastInitiative = lastDecisionRound(decisions, decision => decision.dilemmaId.startsWith('initiative:'));
-  if (round >= INITIATIVE_START && round - lastInitiative >= INITIATIVE_INTERVAL) {
-    const item = choosePartnerInitiative(world, decisions, round);
-    if (item) return make(`initiative:${item.id}`);
-  }
+  if (round - lastDecisionRound(decisions, () => true) < SITUATION_GAP) return null;
 
   const pressured = CAMPAIGN_DILEMMAS
     .filter(dilemma => dilemma.trigger.kind === 'issue')

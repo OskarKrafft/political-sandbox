@@ -34,7 +34,7 @@ describe('the legislative process (vision pillar 7)', () => {
     expect(world.proposals![0].status).toBe('enacted');
     expect(world.institutions.infrastructure_fund.parameters.bnPerYear).toBe(15);
     expect(world.institutions.infrastructure_fund.history.at(-1)).toMatchObject({ from: 0, to: 15, round: world.meta.round });
-    expect(world.log.at(-1)).toMatchObject({ kind: 'decision', title: 'Beschlossen: Infrastrukturpaket', tone: 'positive' });
+    expect(world.log.find(entry => entry.kind === 'decision' && entry.title === 'Beschlossen: Infrastrukturpaket')).toMatchObject({ round: world.meta.round, tone: 'positive' });
   });
 
   it('counts the Bundestag by seats and lets a constitutional amendment fail without two thirds', () => {
@@ -190,16 +190,20 @@ describe('the legislative process (vision pillar 7)', () => {
     expect(procedureFor(world, [adjust('minimum_wage', 'hourlyEur', 1), set('debt_brake', 'investmentShare', 0.5)])!.id).toBe('constitutional_amendment');
 
     // Multi-round: nothing changes before the party conference has decided.
+    // (Other parties table their own motions meanwhile: the package is looked up by its id.)
+    let packageId = '';
     const run = (start: World) => {
       let current = applyActs(start, 'SPD', [{ kind: 'propose', title: 'Paket', changes }], { id: 'package', title: 'Paket' }).world;
-      for (let month = 0; month < 10 && current.proposals!.at(-1)!.status === 'pending'; month++) {
+      packageId = current.proposals!.at(-1)!.id;
+      const pkg = (state: World) => state.proposals!.find(proposal => proposal.id === packageId)!;
+      for (let month = 0; month < 10 && pkg(current).status === 'pending'; month++) {
         current = stepWorld(current);
-        if (current.proposals!.at(-1)!.status === 'pending') expect(current.institutions.spd_member_vote.parameters.enabled).toBe(0);
+        if (pkg(current).status === 'pending') expect(current.institutions.spd_member_vote.parameters.enabled).toBe(0);
       }
       return current;
     };
     const decided = run(world);
-    const bill = decided.proposals!.at(-1)!;
+    const bill = decided.proposals!.find(proposal => proposal.id === packageId)!;
     expect(bill.record.map(record => record.kind)).toEqual(['coalition', 'cabinet', 'bundestag', 'bundesrat', 'party_conference']);
     expect(decided.institutions.spd_member_vote.parameters.enabled).toBe(bill.status === 'enacted' ? 1 : 0);
     // A party that will not follow its leadership can stop the whole package at its conference, the law included.
@@ -211,11 +215,13 @@ describe('the legislative process (vision pillar 7)', () => {
   it('passes a supplementary budget with an emergency in an expedited procedure, several stages in one month (review R2)', () => {
     const world = base(6);
     const introduced = applyActs(world, 'SPD', [{ kind: 'propose', title: 'Nachtragshaushalt', changes: [set('emergency_borrowing', 'amountBn', 1), set('emergency_borrowing', 'validForYear', 2025)] }], { id: 'supplementary', title: 'Nachtragshaushalt' }).world;
-    expect(introduced.proposals!.at(-1)!.procedure).toBe('emergency_budget');
+    const id = introduced.proposals!.at(-1)!.id;
+    const find = (state: World) => state.proposals!.find(proposal => proposal.id === id)!;
+    expect(find(introduced).procedure).toBe('emergency_budget');
     const first = stepWorld(introduced);
-    expect(first.proposals!.at(-1)!.record.map(record => `${record.kind}:${record.round}`)).toEqual(['coalition:7', 'cabinet:7']);
+    expect(find(first).record.map(record => `${record.kind}:${record.round}`)).toEqual(['coalition:7', 'cabinet:7']);
     const second = stepWorld(first);
-    const bill = second.proposals!.at(-1)!;
+    const bill = find(second);
     expect(bill.record.map(record => `${record.kind}:${record.round}`)).toEqual(['coalition:7', 'cabinet:7', 'bundestag:8', 'bundesrat:8']);
     if (bill.status === 'enacted') {
       // A credit authorisation applies at once, in its own year.

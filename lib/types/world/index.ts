@@ -7,3 +7,4 @@ export * from './procedures';
 export * from './fiscal';
 export * from './people';
 export * from './game-master';
+export * from './parties';

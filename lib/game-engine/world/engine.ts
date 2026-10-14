@@ -16,7 +16,7 @@ import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
 import { CORE_MECHANICS } from './mechanics';
 import { applyChange, formatParameter } from './changes';
-import { changeImpact, procedureFor, type ChangeImpact } from './legislation';
+import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
 import { calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
 import {
   actorsOfKind, approvalGroups, definitionFor, issueIds, outletTone, partyIds, partyUtilityGroups, perceivedStance,
@@ -478,6 +478,19 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
           stance: null, channel: 'press', intensity: 0.1 * act.size, sourceLogId: logId,
         }));
       }
+    } else if (act.kind === 'line') {
+      // The party's line on a pending bill where it decides next (M3, third slice); a softened yes scales the bill first.
+      const index = (next.proposals ?? []).findIndex(proposal => proposal.id === act.proposal && proposal.status === 'pending');
+      if (index >= 0) {
+        const proposal = { ...next.proposals![index] };
+        if (act.scale !== undefined && act.scale > 0 && act.scale < 1) {
+          proposal.changes = scaleChanges(next, proposal.changes, act.scale);
+          if (!proposal.title.endsWith('(Kompromiss)')) proposal.title = `${proposal.title} (Kompromiss)`;
+        }
+        proposal.lines = { ...(proposal.lines ?? {}), [actor]: act.vote };
+        next.proposals = next.proposals!.map((entry, position) => (position === index ? proposal : entry));
+        facts.push(`Linie der ${next.actors[actor]?.displayName ?? actor} zu „${proposal.title}“: ${LINE_LABELS[act.vote]}${act.scale !== undefined && act.scale < 1 ? ` (auf ${Math.round(act.scale * 100)} % abgeschwächt)` : ''}`);
+      }
     } else if (act.kind === 'mobilise') {
       const id = `mobilisation.${actor}`;
       next.variables[id] = Math.min(1, next.variables[id] + model(next).mobilisation[act.intensity]);
@@ -509,11 +522,13 @@ function introduceProposal(world: World, author: Party, changes: WorldChange[], 
   const proposals = world.proposals ?? [];
   world.proposals = [...proposals, {
     id: `proposal:${round}:${proposals.length}`, title, author, changes: structuredClone(changes), procedure: procedure.id,
-    stage: 0, stageStartedRound: round, status: 'pending', createdRound: round, sourceLogId: logId,
+    stage: firstStageFor(world, author, procedure), stageStartedRound: round, status: 'pending', createdRound: round, sourceLogId: logId,
     agreedBy: [...new Set([author, ...agreedBy])], record: [], ...(intent ? { intent: { ...intent } } : {}),
   }];
   return moving.map(change => `Vorschlag (${procedure.label}): ${describe(change)}`);
 }
+
+const LINE_LABELS = { yes: 'dafür', no: 'dagegen', free: 'Abstimmung freigegeben' } as const;
 
 /**
  * Enacts changes without a procedure: for seeding a scenario with historical

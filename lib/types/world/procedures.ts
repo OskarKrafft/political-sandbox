@@ -12,6 +12,7 @@ import type { ActorId } from './core';
 import type { WorldChange } from './institutions';
 import type { RedLineJudgement } from './game-master';
 import type { Amendment, Dissent, Talk, Voice } from './people';
+import type { PartyLine } from './acts';
 
 export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court'
   /** The other EU member states (intergovernmental conference, ratification). */
@@ -117,6 +118,8 @@ export interface Proposal {
   voices?: Voice[];
   /** Members of parliament who break ranks at its next Bundestag vote (G29). */
   dissent?: Dissent[];
+  /** The line a party's leadership set on the bill (M3, third slice): it decides that party's vote where the party decides. */
+  lines?: Partial<Record<ActorId, PartyLine>>;
   /** The player's idea in their own words, when the bill came from the Game Master. */
   intent?: { id: string; text: string };
 }

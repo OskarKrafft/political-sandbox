@@ -54,8 +54,9 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     expect(reports[0]).toMatchObject({ round: 2, month: 'Februar 2025' });
     expect(reports[0].laws[0]).toMatchObject({ tone: 'positive', text: 'Gesetz zur Erhöhung des Mindestlohns: Koalitionsausschuss passiert', detail: 'Als Nächstes im Kabinett, Entscheidung frühestens im Juli 2025.' });
     expect(reports[0].events.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Gewerkschaften: Kampagne für/)]));
-    const decided = reports.flatMap(report => report.laws).find(line => /^(Beschlossen|Gescheitert)/.test(line.text))!;
-    expect(decided.text).toMatch(/Gesetz zur Erhöhung des Mindestlohns$/);
+    // (Motions of the opposition are reported with the laws too; the player's bill is looked up by its title.)
+    const decided = reports.flatMap(report => report.laws).find(line => /^(Beschlossen|Gescheitert).*Gesetz zur Erhöhung des Mindestlohns$/.test(line.text))!;
+    expect(decided).toBeDefined();
     // Goals carry how far they are from their target.
     expect(reports[0].goals.find(line => line.text.endsWith('Mindestlohn 15 €'))).toMatchObject({ text: 'Ziel offen: Mindestlohn 15 €', detail: expect.stringMatching(/– noch 2,18 €\/h entfernt$/) });
     // Every line is grounded in the world: numbers only when they moved, each with its drivers.

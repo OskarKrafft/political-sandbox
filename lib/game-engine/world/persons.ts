@@ -191,9 +191,20 @@ function bundestagDue(world: World, proposal: Proposal, round: number): boolean 
   return !!stage && stage.kind === 'bundestag' && round - proposal.stageStartedRound >= stage.months;
 }
 
-/** A party's line on a bill: its own vote if it decides, else for (the author, a consenting partner, coalition discipline in parliament). */
-function partyLine(world: World, proposal: Proposal, party: string): 'for' | 'against' {
+/** Whether a bill comes from the coalition (the player's or a governing party's), not from the opposition. */
+const coalitionBill = (world: World, proposal: Proposal) => proposal.author === world.meta.player || (world.meta.governingParties as string[]).includes(proposal.author);
+
+/**
+ * A party's line on a bill: the author and those who agreed are for it; a line
+ * the leadership set counts (a free vote has none); a governing party rejects
+ * opposition motions by coalition discipline; otherwise its own judgement.
+ */
+function partyLine(world: World, proposal: Proposal, party: string): 'for' | 'against' | null {
   if (proposal.author === party || proposal.agreedBy.includes(party)) return 'for';
+  const line = proposal.lines?.[party];
+  if (line === 'free') return null;
+  if (line) return line === 'yes' ? 'for' : 'against';
+  if ((world.meta.governingParties as string[]).includes(party) && !coalitionBill(world, proposal)) return 'against';
   const vote = judgeProposal(world, proposal, party);
   return !vote || vote.vote === 'yes' ? 'for' : 'against';
 }
@@ -238,7 +249,8 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
       // Speak on a bill that touches their convictions, once per bill — news when it goes against one's own party's line or comes
       // from another party; backing one's own party's bill is routine and no story.
       const stance = gain > 0 ? 'for' : 'against';
-      const againstLine = partyLine(world, proposal, person.party) !== stance;
+      const currentLine = partyLine(world, proposal, person.party);
+      const againstLine = currentLine !== null && currentLine !== stance;
       const ownBill = proposal.author === person.party || proposal.agreedBy.includes(person.party);
       // One voice per party and side on a bill (the most motivated speaks), and not every month from the same person.
       const spoken = (proposal.voices ?? []).some(voice => voice.person === person.id || (findPerson(world, voice.person)?.party === person.party && voice.stance === stance));
@@ -256,10 +268,12 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
       const mood = person.wing ? world.variables[`wing.${person.wing}`] : undefined;
       if (rested && !bound && seats > 0 && bundestagDue(world, proposal, round) && !(proposal.dissent ?? []).some(entry => entry.person === person.id)) {
         const governing = (world.meta.governingParties as string[]).includes(person.party);
-        const line = governing ? 'for' : partyLine(world, proposal, person.party);
+        const line = governing && coalitionBill(world, proposal) ? 'for' : partyLine(world, proposal, person.party);
         const wants = gain > 0 ? 'for' : 'against';
         const budget = /budget/.test(proposal.procedure);
-        if (wants !== line && (!governing || mood === undefined || mood < p.criticiseMood + 10)) {
+        // The party's firewall binds its members too: no one breaks ranks to pass another party's motion it refuses to work with.
+        const firewall = wants === 'for' && (world.actors[person.party]?.traits[`cooperation_${proposal.author}`] ?? 1) <= 0;
+        if (line !== null && wants !== line && !firewall && (!governing || mood === undefined || mood < p.criticiseMood + 10)) {
           const motive = Math.abs(gain) - p.dissentStake - loyaltyCost(world, person) - (governing ? p.disciplineCost * (budget ? 3 : 1) : 0);
           if (motive > -p.dissentStake) options.push({ ref: `dissent:${proposal.id}`, action: { kind: 'dissent', proposal: proposal.id }, label: `Mit ${seats} Abgeordneten gegen die eigene Fraktion stimmen: „${proposal.title}“`, motive });
         }
@@ -423,6 +437,7 @@ function monthlyCaps(world: World, limits: PersonsLimits) {
   let criticism = 0;
   const voices = new Set<string>();
   const sides = new Set<string>();
+  const rebels = new Set<string>();
   return {
     admit(personId: PersonId, action: PersonAction): boolean {
       const person = findPerson(world, personId);
@@ -435,6 +450,13 @@ function monthlyCaps(world: World, limits: PersonsLimits) {
         return true;
       }
       if (DRAMATIC.has(action.kind)) return dramatic++ < caps.dramatic;
+      if (action.kind === 'dissent') {
+        // One group per party breaks ranks on a bill in a month (the first, strongest): the others follow it.
+        const group = `${person?.party}:${action.proposal}`;
+        if (rebels.has(group)) return false;
+        rebels.add(group);
+        return true;
+      }
       if (action.kind === 'leadership' && action.stance === 'criticise') {
         const group = person?.wing ?? person?.party ?? personId;
         if (voices.has(group) || criticism >= caps.criticisms) return false;
@@ -668,7 +690,8 @@ export const personsMechanic: MechanicDefinition = {
         const impact = changeImpact(world, proposal.changes);
         const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
         const position = issue ? Math.min(1, Math.max(0, (world.variables[`policy.${issue}`] ?? 0.5) + (action.stance === 'for' ? impact.course[issue] : 0))) : null;
-        const againstLine = partyLine(world, proposal, person.party) !== action.stance;
+        const currentLine = partyLine(world, proposal, person.party);
+        const againstLine = currentLine !== null && currentLine !== action.stance;
         const title = `${person.name} ${action.stance === 'for' ? 'wirbt für' : 'stellt sich gegen'} „${proposal.title}“`;
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue, subject: person.party as Party, frame: againstLine ? 'conflict' : 'mobilisation', stance: position, channel: 'press', intensity: intensity(p.statementIntensity) }));
         person.lastVoice = round;

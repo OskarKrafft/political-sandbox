@@ -210,13 +210,17 @@ describe('a campaign with the Game Master, replayed without a model', () => {
   /** Eight months: a reading, a bill from it with a judgement on the draft, a judgement at a month's end, cards and situations. */
   function played(): GameState {
     let state = loop.advanceRound(governmentState(1, 9));
+    // (A situation may take a month: the reading and the second intent come in the first free month from the second and fourth on.)
+    let asked = false;
+    let council = false;
     for (let month = 0; month < 8 && !state.campaign.result; month++) {
       const pending = state.campaign.pendingDilemma;
       if (pending) {
         state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
         continue;
       }
-      if (month === 1) {
+      if (month >= 1 && !asked) {
+        asked = true;
         const text = 'Ich möchte die Vermögensteuer wieder einführen';
         const reading: GmReading = localReading(state, text);
         const id = nextIntentId(state.world!);
@@ -224,7 +228,8 @@ describe('a campaign with the Game Master, replayed without a model', () => {
         const [move] = resolveReading(state, reading);
         state = loop.introduceBill(state, move.draft!, { intent: { id, text } });
       }
-      if (month === 3) {
+      if (month >= 3 && !council) {
+        council = true;
         const reading: GmReading = { summary: 'Ein Bürgerrat', level: 'Grundgesetzänderung', anchors: [], moves: [], gaps: ['Ein Bürgerrat per Los existiert nicht.'], note: '' };
         state = loop.recordIntent(state, 'Ich möchte einen Bürgerrat per Los', reading, PROVENANCE);
       }

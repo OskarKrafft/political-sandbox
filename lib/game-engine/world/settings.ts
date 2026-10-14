@@ -101,6 +101,7 @@ export const SETTING_GROUPS = [
   { id: 'persons', label: 'Personen (Fähigkeiten und Haltung)' },
   { id: 'figures', label: 'Köpfe der anderen Parteien' },
   { id: 'persons_agency', label: 'Personen als Akteure' },
+  { id: 'parties_agency', label: 'Parteien als Akteure' },
   { id: 'game_master', label: 'Game Master' },
 ] as const;
 export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
@@ -288,6 +289,18 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'persons.attentionCrisis': ['persons_agency', 'Aufmerksamkeit: mehr Wortmeldungen in der Krise'],
   'persons.unrestScale': ['persons_agency', 'Aufmerksamkeit: Punkte Mitgliederzustimmung unter Start, die die Kritik verdoppeln'],
   'persons.turmoilFactor': ['persons_agency', 'Aufmerksamkeit: dramatische Schritte bei Unruhe in der Partei (×)'],
+  'parties.breakRanks': ['parties_agency', 'Regierungspartei stimmt einem Oppositionsantrag nur bei diesem Gewinn zu (Entscheidungseinheiten)'],
+  'parties.billStake': ['parties_agency', 'Antrag: nötiger Gewinn für die Partei (Entscheidungseinheiten)'],
+  'parties.wedgeWeight': ['parties_agency', 'Opposition: Gewicht eines Antrags, der die Koalition spaltet'],
+  'parties.billCooldown': ['parties_agency', 'Monate zwischen zwei Anträgen einer Partei'],
+  'parties.retryCooldown': ['parties_agency', 'Monate, bevor eine Partei dieselbe Regel erneut beantragt'],
+  'parties.initiativeStart': ['parties_agency', 'Erste Initiative des Koalitionspartners frühestens in Runde'],
+  'parties.campaignStake': ['parties_agency', 'Kampagne: nötiger Abstand zum Regierungskurs × Bedeutung'],
+  'parties.campaignCooldown': ['parties_agency', 'Monate zwischen zwei Kampagnen einer Partei'],
+  'parties.campaignIntensity': ['parties_agency', 'Kampagne: Aufmerksamkeit der Geschichte'],
+  'parties.actsPerMonth': ['parties_agency', 'Eigene Schritte der Parteien pro Monat (Grundwert; die Lage verschiebt ihn)'],
+  'parties.partnerTension': ['parties_agency', 'Mehr Schritte, wenn der Koalitionspartner unzufrieden ist (×)'],
+  'parties.wingStake': ['parties_agency', 'Flügel merkt sich ein Nein zu einem Antrag ab diesem Gewinn'],
   'persons.talentsByGm': ['persons_agency', 'Überzeugungen von Talenten setzt der Game Master (1 = ja, 0 = die Regeln: Abweichungen vom Flügel)'],
   'persons.talentSpread': ['persons_agency', 'Spielraum für Überzeugungen von Talenten (Abweichung vom Flügel)'],
   'gm.minFactor': ['game_master', 'Rote Linien: kleinster Faktor des Game Masters auf die Festigkeit'],
@@ -307,7 +320,7 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['gm.judgeAll', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
+const INTEGER = new Set(['gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
@@ -330,6 +343,8 @@ const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> 
   candour: { label: 'Offenheit', max: 2 },
   treatyAversion: { label: 'Hürde gegen Vertragsänderungen', max: 2 },
   ratificationRisk: { label: 'Risiko bei der Ratifikation', max: 4 },
+  cooperation_AFD: { label: 'Stimmt Anträgen der AfD zu (0 = nie, Brandmauer)', max: 1 },
+  cooperation_LINKE: { label: 'Stimmt Anträgen der Linken zu (0 = nie)', max: 1 },
 };
 const TRAIT_GROUP: Partial<Record<Actor['kind'], SettingGroup>> = { party: 'parties', wing: 'wings', media_outlet: 'outlets', member_state: 'member_states' };
 

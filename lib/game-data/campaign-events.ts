@@ -1,5 +1,6 @@
 import type { CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
-import type { ActorAct, World, WorldChange } from '../types/world';
+import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
+import { describeBill } from '../game-engine/world/parties';
 import { budgetDilemma, isBudgetDilemma, type BudgetParams } from './budget-events';
 
 /*
@@ -241,9 +242,10 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
 ];
 
 /**
- * The coalition partner's own agenda. The partner proposes the item that
- * gains it the most (a rule-based actor decision); the player decides
- * whether to agree, water it down or block it.
+ * The coalition partner's former authored agenda (before the third slice of
+ * M3). Kept only so that saves with one of these situations still pending can
+ * resolve it; new initiatives come from the partner's own choice among the
+ * whole rule vocabulary (`partnerInitiativeDilemma`).
  */
 export interface AgendaItem {
   id: string;
@@ -282,6 +284,40 @@ export function initiativeDilemma(item: AgendaItem): CampaignDilemma {
   return { id: `initiative:${item.id}`, title: item.title, description: item.description, trigger: { kind: 'initiative', actor: item.actor, item: item.id }, choices };
 }
 
+/**
+ * The partner's initiative waiting for the SPD's answer in the coalition
+ * committee (M3, third slice): the partner chose it (a model or the rules,
+ * from the whole rule vocabulary); the player agrees, softens it to half its
+ * reach or blocks it. The committee then decides with the SPD's line.
+ */
+export function partnerInitiativeDilemma(world: World, proposal: Proposal): CampaignDilemma {
+  const partner = proposal.author;
+  const name = world.actors[partner]?.displayName ?? partner;
+  const change = proposal.changes[0];
+  const institution = change ? world.institutions[change.institution] : undefined;
+  const issue = institution?.issue;
+  const what = change && change.kind === 'set_parameter'
+    ? describeBill(world, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value }) : proposal.title;
+  const origin = world.log.find(entry => entry.id === proposal.sourceLogId);
+  const reason = origin?.kind === 'decision' ? origin.description.match(/„[^“]+“$/)?.[0] ?? '' : '';
+  const line = (vote: 'yes' | 'no', scale?: number): ActorAct => ({ kind: 'line', proposal: proposal.id, vote, ...(scale !== undefined ? { scale } : {}) });
+  const choices: DilemmaChoice[] = [
+    { id: 'agree', title: 'Zustimmen', description: 'Die Initiative im Koalitionsausschuss mittragen; danach entscheiden Bundestag und Bundesrat.', acts: [
+      line('yes'), { kind: 'interact', target: partner, interaction: 'concession', size: 1, ...(issue ? { issue } : {}) },
+    ] },
+    { id: 'soften', title: 'Abschwächen', description: 'Zustimmen, aber nur mit halber Reichweite – ein Kompromiss, den beide tragen.', acts: [
+      line('yes', 0.5), { kind: 'interact', target: partner, interaction: 'cooperation', size: 1, ...(issue ? { issue } : {}) },
+    ] },
+    { id: 'block', title: 'Blockieren', description: 'Im Koalitionsausschuss ablehnen — gegen den Willen des Partners, der es sich merkt.', acts: [
+      line('no'), { kind: 'interact', target: partner, interaction: 'public_conflict', size: 1, ...(issue ? { issue } : {}) },
+    ] },
+  ];
+  return {
+    id: `initiative:${proposal.id}`, title: `Die ${name} bringt eine Initiative ein: ${institution?.label ?? proposal.title}`,
+    description: `${what}.${reason ? ` ${reason}` : ''}`, trigger: { kind: 'initiative', actor: partner as 'CDU', item: proposal.id }, choices,
+  };
+}
+
 export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntries([
   ...CAMPAIGN_DILEMMAS.map(dilemma => [dilemma.id, dilemma] as const),
   ...PARTNER_AGENDA.map(item => [`initiative:${item.id}`, initiativeDilemma(item)] as const),
@@ -290,5 +326,9 @@ export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntrie
 /** The situation a pending dilemma stands for: authored, a partner initiative, or the budget draft built from its stored numbers. */
 export function dilemmaFor(pending: PendingDilemma, world: World | null | undefined): CampaignDilemma | null {
   if (isBudgetDilemma(pending)) return world && pending.params ? budgetDilemma(world, pending.params as unknown as BudgetParams) : null;
+  if (pending.dilemmaId.startsWith('initiative:proposal:')) {
+    const proposal = world?.proposals?.find(entry => `initiative:${entry.id}` === pending.dilemmaId);
+    return world && proposal ? partnerInitiativeDilemma(world, proposal) : null;
+  }
   return DILEMMAS_BY_ID[pending.dilemmaId] ?? null;
 }

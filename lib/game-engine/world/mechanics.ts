@@ -21,6 +21,7 @@ import {
 import { announced, credibilityLevel, formatRate, independenceThreat, mandateInForce, nextCredibility, nextExpectations, policyRateDecision } from './monetary';
 import { consentedCrossing, crossingLaw, judgementFor, redLineFirmness } from './situation';
 import { personsMechanic } from './persons';
+import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 
 const DRIVER_FLOOR = 0.005;
@@ -814,6 +815,8 @@ const lobbying: MechanicDefinition = {
 function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: World, original: Proposal, stage: ProcedureStage, stages: ProcedureStage[], round: number): Proposal {
     const record = decideStage(world, original, ctx.get);
     const proposal: Proposal = { ...original, record: [...original.record, record] };
+    // What the SPD's vote leaves with the partner and the wings (M3, third slice).
+    voteConsequences(ctx, world, original, record);
     if (stage.kind === 'court') {
       // The court's judgement: a voided law returns to its former state; either way the ruling is news.
       proposal.status = record.passed ? 'enacted' : 'failed';
@@ -900,5 +903,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition, personnel,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition, personnel,
 ].sort((a, b) => a.phase - b.phase);

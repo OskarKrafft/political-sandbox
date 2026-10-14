@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import {
-  agendaGain, budgetSituation, CAMPAIGN_END_ROUND, choosePartnerInitiative, concludeCampaign, INITIATIVE_START,
+  awaitingAnswer, budgetSituation, CAMPAIGN_END_ROUND, concludeCampaign,
   ISSUE_PRESSURE_THRESHOLD, issuePressure, nextDilemma, normalizeVoteShares, roundDate,
 } from './Campaign';
 import { getAvailableCards, getCardBlockReason } from './action-availability';
@@ -10,6 +10,7 @@ import { CAMPAIGN_DILEMMAS, DILEMMAS_BY_ID, PARTNER_AGENDA, dilemmaFor } from '.
 import { BUDGET_DRAFT, BUDGET_PARTNER } from '../game-data/budget-events';
 import { projectBudget } from './world/fiscal';
 import type { GameState } from '../types/game-state';
+import { applyActs } from './world/engine';
 import { governmentState } from './test-helpers';
 import { setGoals } from './goals';
 
@@ -76,8 +77,12 @@ describe('campaign rules', () => {
     const decided = { ...crisis, campaign: { ...crisis.campaign, decisions: [{ instanceId: 'c:8', dilemmaId: 'coalition-crisis', choiceId: 'mediate', round: 8, title: '', choiceTitle: '' }] } };
     expect(nextDilemma(decided)?.dilemmaId).not.toBe('coalition-crisis');
 
-    const initiative = budgeted(governmentState(INITIATIVE_START));
-    expect(nextDilemma(initiative)?.dilemmaId).toMatch(/^initiative:/);
+    // The partner's own initiative in the coalition committee waits for the SPD's answer.
+    const initiative = budgeted(governmentState(6));
+    initiative.world = applyActs(initiative.world!, 'CDU', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'migration_policy', parameter: 'strictness', value: 0.75 }], title: 'Initiative der CDU/CSU: Migrationspolitik' }], { id: 'cdu', title: 'Initiative' }).world;
+    const waiting = awaitingAnswer(initiative.world, []);
+    expect(waiting).toMatchObject({ author: 'CDU', stage: 0 });
+    expect(nextDilemma(initiative)?.dilemmaId).toBe(`initiative:${waiting!.id}`);
 
     const pressured = budgeted(governmentState(9));
     // The partner's last initiative was recent enough, and the last situation is two months back.
@@ -91,15 +96,30 @@ describe('campaign rules', () => {
     expect(nextDilemma(pressured)?.dilemmaId).toBe('housing');
   });
 
-  it('lets the partner propose what gains it the most, never an item that does not help it', () => {
-    const world = governmentState(6).world!;
-    const item = choosePartnerInitiative(world, [], 6)!;
-    const gains = PARTNER_AGENDA.map(candidate => agendaGain(world, candidate));
-    expect(agendaGain(world, item)).toBe(Math.max(...gains));
-    expect(agendaGain(world, item)).toBeGreaterThan(0);
-    const dilemma = DILEMMAS_BY_ID[`initiative:${item.id}`];
+  it('lets the player answer the partner\'s own initiative: agree, soften to half its reach, or block in the coalition committee', () => {
+    const state = budgeted(governmentState(6));
+    state.world = applyActs(state.world!, 'CDU', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'migration_policy', parameter: 'strictness', value: 0.75 }], title: 'Initiative der CDU/CSU: Migrationspolitik' }], { id: 'cdu', title: 'Initiative' }).world;
+    const pending = nextDilemma(state)!;
+    const dilemma = dilemmaFor(pending, state.world)!;
+    const label = state.world.institutions.migration_policy.label;
+    expect(dilemma.title).toBe(`Die CDU/CSU bringt eine Initiative ein: ${label}`);
+    expect(dilemma.description).toMatch(new RegExp(`^${label}: .* 0,5 → 0,75`));
     expect(dilemma.choices.map(choice => choice.id)).toEqual(['agree', 'soften', 'block']);
     expect(dilemma.choices[2].acts.every(act => act.kind !== 'propose')).toBe(true);
+    // Softened: the bill is halved and the SPD agrees; the committee then passes it with the SPD's line.
+    const softened = loop.resolveDilemma({ ...state, campaign: { ...state.campaign, pendingDilemma: pending } }, pending.instanceId, 'soften');
+    const bill = softened.world!.proposals!.find(entry => entry.author === 'CDU')!;
+    expect(bill).toMatchObject({ lines: { SPD: 'yes' }, title: 'Initiative der CDU/CSU: Migrationspolitik (Kompromiss)' });
+    expect(bill.changes[0]).toMatchObject({ value: 0.625 });
+    expect(awaitingAnswer(softened.world!, softened.campaign.decisions)).toBeNull();
+    const decided = loop.advanceRound(softened);
+    expect(decided.world!.proposals!.find(entry => entry.id === bill.id)!.record[0]).toMatchObject({ kind: 'coalition', passed: true });
+    // Blocked: the committee fails it and the partner remembers.
+    const blocked = loop.advanceRound(loop.resolveDilemma({ ...state, campaign: { ...state.campaign, pendingDilemma: pending } }, pending.instanceId, 'block'));
+    const failed = blocked.world!.proposals!.find(entry => entry.id === bill.id)!;
+    expect(failed).toMatchObject({ status: 'failed' });
+    expect(failed.record[0].votes!.byActor.SPD).toMatchObject({ vote: 'no', reason: 'Entscheidung der Parteiführung: abgelehnt' });
+    expect(blocked.world!.actors.CDU.memory.some(entry => entry.note?.includes('blockiert'))).toBe(true);
   });
 
   it('describes every situation choice as acts, never as metric changes', () => {
@@ -137,7 +157,7 @@ describe('campaign rules', () => {
     expect(getCardBlockReason({ ...reformed, round: roundDate(30) }, reform)).toBe('Liegt im Gesetzgebungsverfahren: Koalitionsausschuss.');
     // The Union blocks the tax reform in the coalition committee; after a cooling-off period it can be introduced again.
     const blocked = loop.advanceRound(reformed);
-    const bill = blocked.world!.proposals!.at(-1)!;
+    const bill = blocked.world!.proposals!.find(proposal => proposal.title === 'Steuergerechtigkeitsreform')!;
     expect(bill).toMatchObject({ status: 'failed', record: [expect.objectContaining({ kind: 'coalition', passed: false })] });
     const again = bill.record[0].round + 4;
     expect(getCardBlockReason({ ...blocked, campaign: { ...blocked.campaign, pendingDilemma: null } }, reform)).toBe(`Gescheitert im Koalitionsausschuss; ab Runde ${again} erneut einbringbar.`);

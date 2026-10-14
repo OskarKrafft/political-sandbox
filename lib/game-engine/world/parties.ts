@@ -1,0 +1,344 @@
+/**
+ * Parties as actors (M3, third slice; vision pillar 6 and Section 5; G15, G17).
+ *
+ * Every party other than the player's acts on its own initiative. The engine
+ * derives what each could do from the world — no authored agenda (vision
+ * 11.2, shortcut 4): a bill that moves one rule towards the party's ideal,
+ * from the whole vocabulary of rules in force, or a public campaign against
+ * the government's course on an issue it cares about. Its motive is computed:
+ * what the bill gains it (for the opposition also how much it splits the
+ * coalition; for the partner also whether the SPD could carry it), how far
+ * the course has drifted and how pressing the issue is.
+ *
+ * Who does what is chosen by a model among these actions (logged with the
+ * persons' choices; owner: "immer KI") or, without one, by the rules; how
+ * much happens follows the situation. What becomes of a bill is decided by
+ * its procedure: the partner's goes to the coalition committee (the player
+ * answers), the opposition's straight to the Bundestag, where the player sets
+ * the SPD's line (owner: "Sie, als Entscheidung").
+ */
+
+import type { Party } from '@/lib/types/enums';
+import type {
+  Actor, ActorId, Institution, MemoryEntry, Narrative, ParameterDefinition, PartyAction, PartyChoice, Proposal, StageRecord, World, WorldChange,
+} from '@/lib/types/world';
+import type { MechanicContext, MechanicDefinition } from './context';
+import { model } from './settings';
+import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
+import { changeImpact, firstStageFor, isCourtCase, policyGain, procedureFor } from './legislation';
+import { formatParameter } from './changes';
+import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
+import { limitOf } from './persons';
+
+/** Rules an opposition party can move by a motion in the Bundestag; the partner also by the government's own regulation. */
+const OPPOSITION_PROCEDURES = new Set(['federal_law', 'consent_law', 'constitutional_amendment']);
+const PARTNER_PROCEDURES = new Set([...OPPOSITION_PROCEDURES, 'executive']);
+/** Set by the budget cycle or set automatically, never by a party's bill. */
+const EXCLUDED_PARAMETERS = new Set(['budget_law.enactedForYear', 'emergency_borrowing.validForYear', 'emergency_borrowing.amountBn']);
+
+export interface PartyOption {
+  /** Stable reference for a model's choice ("bill:wealth_tax.ratePct=1", "campaign:migration"). */
+  ref: string;
+  action: PartyAction;
+  /** In German, for the player and the model. */
+  label: string;
+  /** The rules' estimate of how strongly the party wants it (above 0 it would act). */
+  motive: number;
+}
+
+export const isGoverning = (world: World, party: string): boolean => (world.meta.governingParties as string[]).includes(party);
+
+/** A motion of a party outside the government (not the player's, not the coalition's, not a court case). */
+export const isOppositionMotion = (world: World, proposal: Proposal): boolean =>
+  proposal.author !== world.meta.player && !isGoverning(world, proposal.author) && world.actors[proposal.author]?.kind === 'party' && !isCourtCase(world, proposal);
+
+/** The parties that act on their own: every party but the player's, in the Bundestag or polling above the threshold of relevance. */
+export function actingParties(world: World): Actor[] {
+  return actorsOfKind(world, 'party')
+    .filter(party => party.id !== world.meta.player)
+    .filter(party => (world.variables[`poll.${party.id}`] ?? 0) >= model(world).persons.defectMinPoll)
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** "der Linken", "der Grünen", "des BSW": a party's name after "Antrag" or "Initiative". */
+export function partyGenitive(world: World, party: string): string {
+  const name = world.actors[party]?.displayName ?? party;
+  if (name === 'Die Linke') return 'der Linken';
+  if (name === 'Grüne') return 'der Grünen';
+  if (name === 'BSW' || name === 'SSW') return `des ${name}`;
+  return `der ${name}`;
+}
+
+/** The round of the party's last act of a kind (from the log), or −∞. */
+function lastAct(world: World, party: string, kind: PartyAction['kind']): number {
+  const suffix = `:${party}:${kind}`;
+  return world.log.reduce((last, entry) => (entry.kind === 'decision' && entry.id.startsWith('party:') && entry.id.endsWith(suffix) ? Math.max(last, entry.round) : last), -Infinity);
+}
+
+/** A grid step for a parameter (about a hundred positions), as in the bill workshop. */
+function stepOf(definition: ParameterDefinition): number {
+  if (definition.unit === '0/1') return 1;
+  const raw = (definition.max - definition.min) / 100;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map(factor => factor * magnitude).find(step => step >= raw) ?? magnitude * 10;
+}
+
+const snap = (value: number, step: number) => Math.round(value / step) * step;
+
+/** Values a party might ask for: a quarter or half of the range either way (rounded to the grid), or the switch flipped. */
+function candidateValues(institution: Institution, parameter: string): number[] {
+  const definition = institution.parameterDefinitions[parameter];
+  const current = institution.parameters[parameter];
+  if (definition.unit === '0/1') return [current >= 0.5 ? 0 : 1];
+  const range = definition.max - definition.min;
+  const step = stepOf(definition);
+  const values = [-0.5, -0.25, 0.25, 0.5].map(share => Math.min(definition.max, Math.max(definition.min, snap(current + share * range, step))));
+  return [...new Set(values)].filter(value => Math.abs(value - current) > 1e-9);
+}
+
+/** "Vermögensteuer: Steuersatz 0 → 1 %" */
+export function describeBill(world: World, action: Extract<PartyAction, { kind: 'bill' }>): string {
+  const institution = world.institutions[action.institution];
+  const definition = institution?.parameterDefinitions[action.parameter];
+  if (!institution || !definition) return `${action.institution}.${action.parameter}`;
+  return `${institution.label}: ${definition.label} ${formatParameter(institution.parameters[action.parameter], definition.unit)} → ${formatParameter(action.value, definition.unit)} ${definition.unit}`;
+}
+
+/** The title a party's bill carries in the procedures. */
+export function partyBillTitle(world: World, party: string, action: Extract<PartyAction, { kind: 'bill' }>): string {
+  const label = world.institutions[action.institution]?.label ?? action.institution;
+  return `${isGoverning(world, party) ? 'Initiative' : 'Antrag'} ${partyGenitive(world, party)}: ${label}`;
+}
+
+const billChange = (action: Extract<PartyAction, { kind: 'bill' }>): WorldChange => ({ kind: 'set_parameter', institution: action.institution, parameter: action.parameter, value: action.value });
+
+/**
+ * What each party could do in the step that begins at `round` (for the
+ * client: the world's round + 1), with the rules' estimate of its motive.
+ * Parties without any are left out.
+ */
+export function partyOptions(world: World, round: number): Record<ActorId, PartyOption[]> {
+  const result: Record<ActorId, PartyOption[]> = {};
+  const p = model(world).parties;
+  const weight = model(world).legislation.policyWeight;
+  const player = world.meta.player;
+  const playerWings = wingsOf(world, player as Party);
+  const partner = world.meta.partner && !world.meta.coalitionEndedBy ? world.actors[world.meta.partner] : null;
+  const playerActor = world.actors[player];
+  const keyOf = (proposal: Proposal) => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`);
+  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending').flatMap(keyOf));
+  // A party does not table the same rule again soon after it failed.
+  const tried = (party: string) => new Set((world.proposals ?? []).filter(proposal => proposal.author === party && round - proposal.createdRound < p.retryCooldown).flatMap(keyOf));
+  const closeness = electionCloseness(world, round);
+  const issues = issueIds(world);
+
+  for (const party of actingParties(world)) {
+    const options: PartyOption[] = [];
+    const governing = isGoverning(world, party.id);
+    const seats = world.variables[`seats.${party.id}`] ?? 0;
+
+    // Bills: the opposition's motions need seats; the partner's initiatives wait for the government to settle in.
+    const rested = round - lastAct(world, party.id, 'bill') >= p.billCooldown;
+    const allowed = governing ? PARTNER_PROCEDURES : OPPOSITION_PROCEDURES;
+    if (rested && seats > 0 && (!governing || round >= p.initiativeStart)) {
+      const bills: PartyOption[] = [];
+      const recent = tried(party.id);
+      for (const institution of Object.values(world.institutions)) {
+        if (!institution.amendment || !allowed.has(institution.amendment) || !world.procedures?.[institution.amendment]) continue;
+        for (const parameter of Object.keys(institution.parameterDefinitions)) {
+          const key = `${institution.id}.${parameter}`;
+          if (EXCLUDED_PARAMETERS.has(key) || pending.has(key) || recent.has(key)) continue;
+          let best: PartyOption | null = null;
+          for (const value of candidateValues(institution, parameter)) {
+            const action: Extract<PartyAction, { kind: 'bill' }> = { kind: 'bill', institution: institution.id, parameter, value };
+            const impact = changeImpact(world, [billChange(action)]);
+            const gain = weight * policyGain(world, party, impact);
+            if (gain <= 0) continue;
+            let motive = gain - p.billStake;
+            if (!governing && partner) {
+              // A motion that splits the coalition: one of the player's wings would want it, the partner would not.
+              const wedge = Math.max(0, ...playerWings.map(wing => weight * policyGain(world, wing, impact)));
+              if (wedge > 0 && policyGain(world, partner, impact) < 0) motive += p.wedgeWeight * wedge;
+            }
+            if (governing && playerActor) motive += 0.3 * Math.min(0, weight * policyGain(world, playerActor, impact));
+            if (!best || motive > best.motive) best = { ref: `bill:${key}=${value}`, action, label: `${partyBillTitle(world, party.id, action)} – ${describeBill(world, action)}`, motive };
+          }
+          if (best) bills.push(best);
+        }
+      }
+      options.push(...bills.sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, 3));
+    }
+
+    // Campaigns: where the government's course is far from the party's ideal on an issue it cares about and that presses.
+    if (round - lastAct(world, party.id, 'campaign') >= p.campaignCooldown) {
+      const total = issues.reduce((sum, issue) => sum + (party.preferences.salience[issue] ?? 0), 0) || 1;
+      const campaigns = issues.flatMap(issue => {
+        const ideal = party.preferences.ideal[issue];
+        const course = world.variables[`policy.${issue}`];
+        if (ideal === undefined || course === undefined) return [];
+        const score = ((party.preferences.salience[issue] ?? 0) / total) * Math.abs(ideal - course) * (1 + (world.variables[`problem.${issue}`] ?? 0)) * (1 + 0.5 * closeness);
+        if (score < p.campaignStake / 2) return [];
+        const label = `${governing ? 'Profil gegen die SPD' : 'Kampagne gegen den Regierungskurs'}: ${world.issues[issue]?.label ?? issue}`;
+        return [{ ref: `campaign:${issue}`, action: { kind: 'campaign' as const, issue }, label, motive: (score - p.campaignStake) * 10 }];
+      });
+      options.push(...campaigns.sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, 2));
+    }
+    if (options.length) result[party.id] = options;
+  }
+  return result;
+}
+
+/**
+ * How much the parties do in a month (owner: as for persons, "nach Lage"): a
+ * base number of acts, scaled by the coming election, a crisis and an unhappy
+ * coalition partner. Each party acts at most once a month.
+ */
+export function partiesLimit(world: World, round = world.meta.round + 1): Situational {
+  const p = model(world).parties;
+  const get = (id: string) => world.variables[id] ?? 0;
+  const partner = world.meta.partner;
+  const satisfaction = partner ? world.variables[`satisfaction.${partner}`] : undefined;
+  return combine(p.actsPerMonth, [
+    { label: 'Wahl naht', value: 1 + model(world).persons.attentionElection * electionCloseness(world, round) },
+    { label: 'Krise', value: recentCrisis(world, get, round) ? 1 + model(world).persons.attentionCrisis : 1 },
+    { label: 'Unmut des Koalitionspartners', value: satisfaction !== undefined && satisfaction < 40 ? p.partnerTension : 1 },
+  ]);
+}
+
+/** The rules' choice when no model chose: each party's strongest motive above zero, the strongest first, within the month's limit. */
+export function rulePartyChoices(world: World, round: number, options = partyOptions(world, round)): PartyChoice[] {
+  const limit = limitOf(partiesLimit(world, round));
+  return Object.entries(options)
+    .map(([party, list]) => ({ party, option: [...list].sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref))[0] }))
+    .filter(entry => entry.option && entry.option.motive > 0)
+    .sort((a, b) => b.option.motive - a.option.motive || a.party.localeCompare(b.party))
+    .slice(0, limit)
+    .map(({ party, option }) => ({ party, action: option.action, reason: '' }));
+}
+
+const sameAction = (a: PartyAction, b: PartyAction): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** A model's choices held to the offered actions, one per party, within the month's limit (the model's order counts). */
+export function validPartyChoices(world: World, round: number, choices: PartyChoice[], options = partyOptions(world, round)): PartyChoice[] {
+  const limit = limitOf(partiesLimit(world, round));
+  const seen = new Set<string>();
+  const accepted: PartyChoice[] = [];
+  for (const choice of choices) {
+    if (!choice.action || seen.has(choice.party) || accepted.length >= limit) continue;
+    if (!(options[choice.party] ?? []).some(option => sameAction(option.action, choice.action!))) continue;
+    seen.add(choice.party);
+    accepted.push(choice);
+  }
+  return accepted;
+}
+
+function story(world: World, base: Omit<Narrative, 'tones'>): Narrative {
+  return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)])) };
+}
+
+/**
+ * The parties' month (phase 6.5, after the persons and before the legislation):
+ * the choices a model logged for this step, or the rules' choices. A bill
+ * enters its procedure (the partner's the coalition committee, the
+ * opposition's the Bundestag); a campaign is a story that sharpens the party's
+ * profile on the issue.
+ */
+export const partiesMechanic: MechanicDefinition = {
+  id: 'parties', label: 'Parteien handeln', phase: 6.5,
+  reads: ['seats.*', 'poll.*', 'policy.*', 'problem.*', 'satisfaction.*', 'macro.*', 'profile.*', 'profileStrength.*'],
+  writes: ['profile.*', 'profileStrength.*'], assumptions: [],
+  capabilities: ['proposals', 'narratives', 'log'],
+  run(ctx) {
+    const world = ctx.world;
+    if (!world.procedures) return;
+    const round = world.meta.round;
+    const logged = [...world.log].reverse().find((entry): entry is Extract<World['log'][number], { kind: 'persons' }> => entry.kind === 'persons' && entry.round === round - 1);
+    const options = partyOptions(world, round);
+    const choices = logged?.parties ? validPartyChoices(world, round, logged.parties, options) : rulePartyChoices(world, round, options);
+    if (!choices.length) return;
+    const proposals = [...(world.proposals ?? [])];
+    const narratives: Narrative[] = [];
+    for (const choice of [...choices].sort((a, b) => a.party.localeCompare(b.party))) {
+      const party = world.actors[choice.party];
+      const action = choice.action;
+      if (!party || !action) continue;
+      const why = choice.reason ? ` „${choice.reason}“` : '';
+      const id = `party:${round}:${party.id}:${action.kind}`;
+      if (action.kind === 'bill') {
+        const changes = [billChange(action)];
+        const procedure = procedureFor(world, changes);
+        if (!procedure || !world.procedures[procedure.id]) continue;
+        const title = partyBillTitle(world, party.id, action);
+        const stage = firstStageFor(world, party.id, procedure);
+        proposals.push({
+          id: `proposal:${round}:${proposals.length}`, title, author: party.id, changes, procedure: procedure.id, stage, stageStartedRound: round,
+          status: 'pending', createdRound: round, sourceLogId: id, agreedBy: [party.id as Party], record: [],
+        });
+        const where = isGoverning(world, party.id)
+          ? 'Sie geht in den Koalitionsausschuss; die SPD muss antworten.'
+          : `Der Antrag geht direkt in den ${procedure.stages[stage]?.label ?? 'Bundestag'}; Sie bestimmen, wie die SPD abstimmt.`;
+        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${party.displayName} bringt ein: ${title}`, description: `${describeBill(world, action)}. ${where}${why}`, tone: 'neutral' });
+        const institution = world.institutions[action.institution];
+        narratives.push(story(world, {
+          id, round, title: `${party.displayName}: ${title}`, issue: institution?.issue ?? null, subject: party.id as Party, frame: 'profile',
+          stance: institution?.issue ? party.preferences.ideal[institution.issue] ?? null : null, channel: 'press', intensity: model(world).parties.campaignIntensity * 0.8,
+        }));
+      } else {
+        const ideal = party.preferences.ideal[action.issue] ?? null;
+        const label = world.issues[action.issue]?.label ?? action.issue;
+        const title = isGoverning(world, party.id) ? `${party.displayName} profiliert sich gegen die SPD: ${label}` : `${party.displayName} greift die Regierung an: ${label}`;
+        narratives.push(story(world, {
+          id, round, title, issue: action.issue, subject: party.id as Party, frame: isGoverning(world, party.id) ? 'conflict' : 'profile',
+          stance: ideal, channel: 'press', intensity: model(world).parties.campaignIntensity,
+        }));
+        // The campaign sharpens the party's profile on the issue, as any message does.
+        const profileId = `profile.${party.id}.${action.issue}`;
+        const strengthId = `profileStrength.${party.id}.${action.issue}`;
+        if (ideal !== null && world.variables[profileId] !== undefined && world.variables[strengthId] !== undefined) {
+          const shift = model(world).profileShift.medium;
+          const strength = ctx.get(strengthId);
+          ctx.set(profileId, (ctx.get(profileId) * strength + ideal * shift) / (strength + shift));
+          ctx.set(strengthId, Math.min(model(world).profileMaxStrength, strength + shift));
+        }
+        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title, description: `Eine Kampagne in den Medien.${why}`, tone: 'neutral' });
+      }
+    }
+    ctx.setProposals(proposals);
+    if (narratives.length) ctx.setNarratives([...world.narratives, ...narratives]);
+  },
+};
+
+/**
+ * What the SPD's vote on a bill leaves behind (M3, third slice), called when
+ * a stage is decided: in the Bundestag on an opposition motion, wings that
+ * wanted it remember a no; the partner remembers a shifting majority (the SPD
+ * voting with the opposition) or, less, a free vote that helped the motion.
+ * In the coalition committee, a governing party whose bill was blocked
+ * remembers who blocked it.
+ */
+export function voteConsequences(ctx: MechanicContext, world: World, proposal: Proposal, record: StageRecord): void {
+  const player = world.meta.player;
+  const round = world.meta.round;
+  const partner = world.meta.partner;
+  const votes = record.votes?.byActor ?? {};
+  const remember = (actor: string, entry: Omit<MemoryEntry, 'id' | 'round'>) => world.actors[actor] && ctx.remember(actor, { id: `vote:${proposal.id}:${record.stage}:${actor}`, round, ...entry });
+  if (record.kind === 'coalition' && !record.passed && isGoverning(world, proposal.author)) {
+    const blocker = Object.entries(votes).find(([actor, vote]) => actor !== proposal.author && vote.vote !== 'yes')?.[0];
+    if (blocker) remember(proposal.author, { from: blocker, kind: 'unilateral', size: 1, note: `${world.actors[blocker]?.displayName ?? blocker} blockiert „${proposal.title}“` });
+    return;
+  }
+  if (record.kind !== 'bundestag' || isGoverning(world, proposal.author) || proposal.author === player) return;
+  const author = world.actors[proposal.author]?.displayName ?? proposal.author;
+  const free = Object.entries(votes).filter(([actor]) => actor.startsWith(`free:${player}:`));
+  const spdYes = free.length ? free.some(([actor, vote]) => actor.endsWith(':yes') && vote.weight > 0) : votes[player]?.vote === 'yes';
+  const partnerNo = !!partner && votes[partner]?.vote === 'no';
+  if (!free.length && votes[player]?.vote === 'no') {
+    const impact = changeImpact(world, proposal.changes);
+    for (const wing of wingsOf(world, player as Party)) {
+      const gain = model(world).legislation.policyWeight * policyGain(world, wing, impact);
+      if (gain >= model(world).parties.wingStake) remember(wing.id, { from: player, kind: 'unilateral', size: 1, note: `Die SPD stimmt gegen „${proposal.title}“ (${author})` });
+    }
+  } else if (spdYes && partner && partnerNo) {
+    remember(partner, { from: player, kind: 'unilateral', size: free.length ? 1 : 2, note: free.length ? `Die SPD gibt die Abstimmung über „${proposal.title}“ frei` : `Wechselnde Mehrheit: Die SPD stimmt mit der Opposition für „${proposal.title}“` });
+  }
+}

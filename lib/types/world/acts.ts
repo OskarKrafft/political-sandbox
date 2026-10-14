@@ -41,7 +41,18 @@ export type ActorAct =
     size: 1 | 2 | 3;
     issue?: IssueId;
   }
-  | { kind: 'mobilise'; intensity: Intensity };
+  | { kind: 'mobilise'; intensity: Intensity }
+  /**
+   * Sets the acting party's line on a pending bill where it decides next
+   * (M3, third slice; owner: the player decides how the SPD votes): in the
+   * coalition committee yes or no (with `scale` below 1 it agrees to a
+   * softened version: the bill's changes are scaled towards the status quo),
+   * in the Bundestag yes, no or a free vote.
+   */
+  | { kind: 'line'; proposal: string; vote: PartyLine; scale?: number };
+
+/** A party's line on a bill: for, against, or a free vote of its members. */
+export type PartyLine = 'yes' | 'no' | 'free';
 
 /** Situation choices and cards resolve into acts plus player-facing facts. */
 export interface ActDefinition {

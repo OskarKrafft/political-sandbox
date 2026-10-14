@@ -168,7 +168,9 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   const world = state.world!;
   const changes = draftChanges(world, draft);
   if (!changes.length) return 'Der Entwurf ändert noch nichts an den geltenden Regeln.';
-  const pending = (world.proposals ?? []).filter(proposal => proposal.status === 'pending');
+  // Only the coalition's own bills clash; an opposition motion on the same rule does not stop the government's bill.
+  const pending = (world.proposals ?? []).filter(proposal => proposal.status === 'pending'
+    && (proposal.author === world.meta.player || (world.meta.governingParties as string[]).includes(proposal.author)));
   for (const change of changes) {
     const clash = pending.find(proposal => proposal.changes.some(other => other.institution === change.institution && other.parameter === change.parameter));
     if (clash) return `„${clash.title}“ ändert diese Regel bereits und ist noch im Verfahren.`;
