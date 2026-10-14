@@ -44,6 +44,7 @@ import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { TeamMoves } from '@/components/game/team/TeamMoves';
 import { TeamPanel } from '@/components/game/team/TeamPanel';
 import { ContestCard } from '@/components/game/team/ContestCard';
+import { MotionsCard } from '@/components/game/MotionsCard';
 import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
 import { teamBlockReason } from '@/lib/game-engine/GameLoop';
 import type { AssignmentTask } from '@/lib/types/world';
@@ -54,7 +55,7 @@ import { decidePersons, gameMasterAvailable, judgeDueBills } from '@/lib/game-ma
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest } = useGameStore();
+  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   const [judging, setJudging] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
@@ -289,6 +290,7 @@ export const GameDashboard = () => {
               {!pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
               {!pendingDecision && world?.people && <ContestCard world={world} onBack={backContest} blocked={teamBlocked} />}
+              {!pendingDecision && world?.procedures && <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : null} />}
               {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} />}
 
               {!pendingDecision && (

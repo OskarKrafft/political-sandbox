@@ -300,7 +300,7 @@ export const partiesMechanic: MechanicDefinition = {
           ctx.set(profileId, (ctx.get(profileId) * strength + ideal * shift) / (strength + shift));
           ctx.set(strengthId, Math.min(model(world).profileMaxStrength, strength + shift));
         }
-        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title, description: `Eine Kampagne in den Medien.${why}`, tone: 'neutral' });
+        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title, description: `Eine Kampagne in den Medien.${why}`, tone: 'negative' });
       }
     }
     ctx.setProposals(proposals);

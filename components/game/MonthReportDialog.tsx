@@ -12,7 +12,7 @@ import { ReportList } from './ReportList';
 /**
  * The month report (vision 9.1: feedback and reward): what the month did to
  * the bills, the headline numbers and their causes, the events, what the
- * team and other persons did, the player's goals and the rules now in force. Read from the world; nothing is invented.
+ * team, other persons and the other parties did, the player's goals and the rules now in force. Read from the world; nothing is invented.
  */
 export function MonthReportDialog({ state, open, onOpenChange }: { state: GameState; open: boolean; onOpenChange: (open: boolean) => void }) {
   const level = useDetailLevel();
@@ -26,6 +26,7 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
     { title: 'Ereignisse', lines: report.events, empty: null },
     { title: 'Ihr Team', lines: report.team, empty: null },
     { title: 'Personen', lines: report.persons, empty: null, note: report.personsBy === 'model' ? 'Wer handelt, hat der Game Master entschieden; was daraus folgt, berechnet die Welt.' : 'Wer handelt, haben die Regeln des Spiels entschieden (keine KI erreichbar); was daraus folgt, berechnet die Welt.' },
+    { title: 'Parteien', lines: report.parties ?? [], empty: null, note: report.partiesBy === 'model' ? 'Was die anderen Parteien tun, hat der Game Master entschieden; was daraus folgt, entscheiden Verfahren und Welt.' : 'Was die anderen Parteien tun, haben die Regeln des Spiels entschieden; was daraus folgt, entscheiden Verfahren und Welt.' },
     { title: 'Jetzt voll in Kraft', lines: report.inForce, empty: null },
     { title: 'Ihre Ziele', lines: report.goals, empty: 'Keine eigenen Ziele erfasst.' },
   ];
@@ -43,7 +44,7 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
             <section key={section.title} aria-label={section.title}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
               {section.note && <p className="text-xs text-muted-foreground -mt-1 mb-2">{section.note}</p>}
-              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || section.title === 'Gesetzgebung' || section.title === 'Ihr Team' || section.title === 'Personen'} />
+              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Gesetzgebung', 'Ihr Team', 'Personen', 'Parteien'].includes(section.title)} />
             </section>
           ))}
         </div>

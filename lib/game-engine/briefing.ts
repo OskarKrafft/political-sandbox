@@ -20,7 +20,8 @@
 
 import { assignmentTitle, contestView, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
-import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
+import type { ActorAct, PartyLine, Proposal, World, WorldChange } from '../types/world';
+import { isOppositionMotion } from './world/parties';
 import type { Goal, GoalCondition } from '../types/world';
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { dilemmaFor } from '../game-data/campaign-events';
@@ -65,6 +66,9 @@ export interface MonthReport {
   persons: ReportLine[];
   /** Who chose what the persons did: the Game Master (a model) or the rules; null when nobody acted. */
   personsBy: 'model' | 'rules' | null;
+  /** What the other parties did on their own (M3, third slice): motions, initiatives, campaigns. */
+  parties: ReportLine[];
+  partiesBy: 'model' | 'rules' | null;
 }
 
 const HEADLINES = (world: World) => [
@@ -164,13 +168,20 @@ function personLines(world: World, round: number): ReportLine[] {
     .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description }));
 }
 
+/** What the other parties did on their own in the month; tone from the player's view. */
+function partyLines(world: World, round: number): ReportLine[] {
+  return world.log
+    .filter((entry): entry is Extract<World['log'][number], { kind: 'decision' }> => entry.kind === 'decision' && entry.round === round && entry.id.startsWith('party:'))
+    .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description }));
+}
+
 function eventLines(world: World, round: number): ReportLine[] {
   return world.log.flatMap((entry): ReportLine[] => {
     if (entry.round !== round) return [];
     if (entry.kind === 'shock') return [{ tone: 'warning', text: entry.title, detail: entry.description }];
     if (entry.kind !== 'decision') return [];
-    // Persons' own acts have their section.
-    if (entry.id.startsWith('person:')) return [];
+    // Persons' and parties' own acts have their sections.
+    if (entry.id.startsWith('person:') || entry.id.startsWith('party:')) return [];
     // Bills and rulings are reported with the laws.
     if (/^(Beschlossen|Gescheitert|Bundesverfassungsgericht|Karlsruhe prüft)/.test(entry.title)) return [];
     const tone: Tone = entry.tone === 'positive' ? 'positive' : entry.tone === 'neutral' ? 'neutral' : 'negative';
@@ -242,6 +253,8 @@ export function monthReport(state: GameState): MonthReport | null {
   if (!world || world.meta.round <= world.meta.startRound) return null;
   const round = world.meta.round;
   const persons = personLines(world, round);
+  const parties = partyLines(world, round);
+  const logged = [...world.log].reverse().find((entry): entry is Extract<World['log'][number], { kind: 'persons' }> => entry.kind === 'persons' && entry.round === round - 1);
   return {
     round,
     month: monthLabel(world, round - 1),
@@ -254,7 +267,9 @@ export function monthReport(state: GameState): MonthReport | null {
       tone: entry.tone, text: assignmentTitle(world, entry.person, entry.task), detail: entry.outcome,
     })),
     persons,
-    personsBy: persons.length ? (world.log.some(entry => entry.kind === 'persons' && entry.round === round - 1) ? 'model' : 'rules') : null,
+    personsBy: persons.length ? (logged ? 'model' : 'rules') : null,
+    parties,
+    partiesBy: parties.length ? (logged?.parties ? 'model' : 'rules') : null,
   };
 }
 
@@ -284,6 +299,8 @@ export function phaseTitle(state: GameState): string {
   return 'Die Reformbilanz wächst';
 }
 
+const LINE_TEXT: Record<PartyLine, string> = { no: 'mit der Koalition ablehnen', yes: 'zustimmen', free: 'Abstimmung freigegeben' };
+
 function billLine(world: World, proposal: Proposal): ReportLine {
   const player = world.meta.player;
   const own = proposal.author === player || proposal.agreedBy.includes(player);
@@ -292,11 +309,15 @@ function billLine(world: World, proposal: Proposal): ReportLine {
   const months = remainingMonths(world, proposal);
   const failing = previewProcedure(world, proposal).find(record => !record.passed);
   const verdict = failing ? `nach heutigem Stand scheitert er ${atStage(procedure?.stages[failing.stage])}` : 'nach heutigem Stand geht er durch';
-  const author = own ? '' : ` (${world.actors[proposal.author]?.displayName ?? proposal.author})`;
+  // A party's own bill carries its name in the title ("Antrag der Grünen: …").
+  const motion = isOppositionMotion(world, proposal);
+  const author = own || proposal.title.startsWith('Antrag ') || proposal.title.startsWith('Initiative ') ? '' : ` (${world.actors[proposal.author]?.displayName ?? proposal.author})`;
+  const line = proposal.lines?.[player];
+  const hint = motion ? (line ? ` Linie der SPD: ${LINE_TEXT[line]}.` : ' Unter „Ihr Zug“ legen Sie die Linie der SPD fest.') : '';
   return {
     tone: own ? (failing ? 'warning' : 'positive') : 'neutral',
     text: `${proposal.title}${author}: ${stage ? atStage(stage) : 'im Verfahren'}`,
-    detail: `${months ? `Beschluss frühestens im ${monthLabel(world, world.meta.round + months)}; ` : ''}${verdict}${failing?.note ? ` – ${asSentence(failing.note)}` : '.'}`,
+    detail: `${months ? `Beschluss frühestens im ${monthLabel(world, world.meta.round + months)}; ` : ''}${verdict}${failing?.note ? ` – ${asSentence(failing.note)}` : '.'}${hint}`,
   };
 }
 

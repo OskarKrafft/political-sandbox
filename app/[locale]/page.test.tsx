@@ -43,7 +43,7 @@ describe('Landing Page UI', () => {
             setModelValue: vi.fn(),
             assignTask: vi.fn(),
             appoint: vi.fn(),
-            backContest: vi.fn(),
+            backContest: vi.fn(), setLine: vi.fn(),
             amendBill: vi.fn(),
             setGoals: vi.fn(),
         };

@@ -1,5 +1,5 @@
 import type { ActionCard, ActionOutcome, GameEvent, GameState } from '../types/game-state';
-import type { SPDFaction } from '../types/enums';
+import type { Party, SPDFaction } from '../types/enums';
 import { CAMPAIGN_END_ROUND, concludeCampaign, nextDilemma } from './Campaign';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { findCard, getCardBlockReason } from './action-availability';
@@ -11,7 +11,8 @@ import { partyIds, wingsOf } from './world/model';
 import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, backContest, backingBlockReason, describeChanges } from './world/people';
 import { officeTitle } from './world/people-core';
 import { assignmentTitle } from './team';
-import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, PersonId } from '../types/world';
+import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId } from '../types/world';
+import { lineBlockReason } from './motions';
 import { recordIntent, recordJudgements, recordPersons, type JudgedLine } from './world/gm-records';
 
 /** What the Game Master adds to a bill: the player's idea and its judgements of red lines on the draft. */
@@ -164,6 +165,25 @@ export class GameLoop {
         id: `backing:${state.round.number}:${world.log.length}`, round: state.round.number,
         title: name ? `Die Parteiführung stellt sich hinter ${name}` : 'Die Parteiführung bleibt in der Kampfkandidatur neutral',
         description: 'Über den Vorsitz entscheidet der Parteitag im nächsten Monat.', type: 'neutral',
+      }],
+    };
+  }
+
+  /**
+   * The SPD's line on an opposition motion in the Bundestag (M3, third slice;
+   * owner: "Sie, als Entscheidung"): a logged act, it does not end the month;
+   * it can be changed until the vote.
+   */
+  setLine(state: GameState, proposalId: string, vote: PartyLine): GameState {
+    if (!state.world || state.campaign.result || state.campaign.pendingDilemma || lineBlockReason(state.world, proposalId, vote)) return state;
+    const proposal = state.world.proposals!.find(entry => entry.id === proposalId)!;
+    const { world } = applyActs(state.world, state.world.meta.player as Party, [{ kind: 'line', proposal: proposalId, vote }], { id: `line:${proposalId}`, title: `Abstimmung: ${proposal.title}` });
+    const titles: Record<PartyLine, string> = { no: 'Die SPD lehnt mit der Koalition ab', yes: 'Die SPD stimmt mit der Opposition', free: 'Die SPD gibt die Abstimmung frei' };
+    return {
+      ...state, world,
+      events: [...state.events, {
+        id: `line:${proposalId}:${state.round.number}:${world.log.length}`, round: state.round.number,
+        title: `${titles[vote]}: ${proposal.title}`, description: 'Entscheidung der Parteiführung; der Bundestag stimmt ab, wenn der Antrag an der Reihe ist.', type: 'neutral',
       }],
     };
   }

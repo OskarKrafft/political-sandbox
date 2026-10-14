@@ -6,6 +6,7 @@ import { GameLoop } from './GameLoop';
 import { briefing, goalLines, monthReport, phaseTitle, recommendations } from './briefing';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
+import { partyOptions } from './world/parties';
 
 const loop = new GameLoop();
 const minimumWageGoal = { text: 'Mindestlohn 15 €', summary: 'Mindestlohn mindestens 15 €', conditions: [{ measure: { kind: 'parameter' as const, institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=' as const, target: 15 }] };
@@ -26,6 +27,30 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const report = monthReport(month(chosen))!;
     expect(report.personsBy).toBe('model');
     expect(report.persons).toEqual([expect.objectContaining({ tone: 'neutral', text: expect.stringMatching(/^Heidi Reichinnek wirbt für „/), detail: expect.stringContaining('„Wer viel hat, kann mehr beitragen.“') })]);
+  });
+
+  it('reports what the other parties did, and puts their motions on the agenda with the SPD\'s line (M3, third slice)', () => {
+    const start = governmentState(4, 4);
+    const action = partyOptions(start.world!, start.world!.meta.round + 1).GRUNE.find(option => option.action.kind === 'bill')!.action;
+    const chosen = loop.recordPersons(start, [], undefined, { model: 'stub', hash: '1' }, [{ party: 'GRUNE', action, reason: 'Die Koalition muss Farbe bekennen.' }]);
+    const next = month(chosen);
+    const report = monthReport(next)!;
+    expect(report.partiesBy).toBe('model');
+    expect(report.parties).toEqual([expect.objectContaining({ text: expect.stringMatching(/^Grüne bringt ein: Antrag der Grünen: /), detail: expect.stringContaining('„Die Koalition muss Farbe bekennen.“') })]);
+    expect(report.events.some(line => line.text.startsWith('Grüne bringt ein'))).toBe(false);
+
+    const motion = next.world!.proposals!.find(proposal => proposal.author === 'GRUNE')!;
+    const agenda = briefing(next)!.agenda.find(line => line.text.startsWith(motion.title))!;
+    expect(agenda.text).not.toContain('(Grüne)');
+    expect(agenda.detail).toContain('Unter „Ihr Zug“ legen Sie die Linie der SPD fest.');
+    const decided = loop.setLine(next, motion.id, 'free');
+    expect(decided.events.at(-1)!.title).toBe(`Die SPD gibt die Abstimmung frei: ${motion.title}`);
+    expect(briefing(decided)!.agenda.find(line => line.text.startsWith(motion.title))!.detail).toContain('Linie der SPD: Abstimmung freigegeben.');
+    // The line is a logged act; setting it again changes nothing, nor does a line on a bill that is not a motion.
+    expect(decided.world!.log.at(-1)).toMatchObject({ kind: 'action', acts: [{ kind: 'line', proposal: motion.id, vote: 'free' }] });
+    expect(loop.setLine(decided, motion.id, 'free')).toBe(decided);
+    const own = loop.introduceBill(next, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
+    expect(loop.setLine(own, own.world!.proposals!.at(-1)!.id, 'yes')).toBe(own);
   });
 
   it('opens a month with what is on the desk and what deserves watching', () => {
