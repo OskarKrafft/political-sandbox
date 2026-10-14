@@ -7,6 +7,7 @@ import { governmentState } from './test-helpers';
 import { billBlockReason, draftChanges } from './bills';
 import { bargainCost, findBargains } from './bargains';
 import { previewActs } from './world/legislation';
+import { setModelValue } from './world/settings';
 
 const loop = new GameLoop();
 const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
@@ -96,6 +97,18 @@ describe('the grand bargain: what it would take to carry an idea (vision pillar 
     expect(cut.price).toBeLessThan(0);
     expect(cut.lines.map(line => line.label)).toContain('Kein Abbau der sozialen Sicherung');
     expect(cut.rank).toBeGreaterThan(alone.rank);
+  });
+
+  it('reads its own limits from the model values the player can adjust', () => {
+    const world = governmentState(2, 4).world!;
+    const standard = findBargains(world, WEALTH_TAX);
+    expect(Math.max(...standard.bargains.map(bargain => bargain.asks.length))).toBeGreaterThan(1);
+    // At most one price per package.
+    const single = findBargains(setModelValue(world, 'bargains.maxPrices', 1), WEALTH_TAX);
+    expect(single.bargains.every(bargain => bargain.asks.length <= 1)).toBe(true);
+    // Asks never go further toward the asking party's ideal than the share the player allows.
+    const modest = findBargains(setModelValue(world, 'bargains.maxShare', 0.25), WEALTH_TAX);
+    expect(JSON.stringify(modest.bargains)).not.toBe(JSON.stringify(standard.bargains));
   });
 
   it('carries a package through its procedure once the player introduces it (multi-round)', () => {

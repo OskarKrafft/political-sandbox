@@ -103,6 +103,7 @@ export const SETTING_GROUPS = [
   { id: 'persons_agency', label: 'Personen als Akteure' },
   { id: 'parties_agency', label: 'Parteien als Akteure' },
   { id: 'game_master', label: 'Game Master' },
+  { id: 'bargains', label: 'Tauschgeschäft (Suche)' },
 ] as const;
 export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
@@ -303,6 +304,12 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.wingStake': ['parties_agency', 'Flügel merkt sich ein Nein zu einem Antrag ab diesem Gewinn'],
   'persons.talentsByGm': ['persons_agency', 'Überzeugungen von Talenten setzt der Game Master (1 = ja, 0 = die Regeln: Abweichungen vom Flügel)'],
   'persons.talentSpread': ['persons_agency', 'Spielraum für Überzeugungen von Talenten (Abweichung vom Flügel)'],
+  'bargains.cushionCoalition': ['bargains', 'Puffer im Koalitionsausschuss: so weit über einem Ja muss der Partner liegen'],
+  'bargains.cushionBundestag': ['bargains', 'Puffer im Bundestag: Anteil der Sitze über der nötigen Mehrheit'],
+  'bargains.cushionBundesrat': ['bargains', 'Puffer im Bundesrat: Länderstimmen über der nötigen Mehrheit'],
+  'bargains.maxShare': ['bargains', 'Größter Preis: Anteil am Spielraum einer Regel'],
+  'bargains.maxPrices': ['bargains', 'Höchstens so viele Preise in einem Paket'],
+  'bargains.pricesPerBlocker': ['bargains', 'Geprüfte Preise je blockierender Partei und Schritt'],
   'gm.minFactor': ['game_master', 'Rote Linien: kleinster Faktor des Game Masters auf die Festigkeit'],
   'gm.maxFactor': ['game_master', 'Rote Linien: größter Faktor des Game Masters auf die Festigkeit'],
   'gm.rejudgeShift': ['game_master', 'Neue Einschätzung, wenn sich die Festigkeit nach Regel um diesen Anteil verschoben hat'],
@@ -320,9 +327,9 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
+const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
-const SHARE = new Set(['fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
+const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
   'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop']);
 

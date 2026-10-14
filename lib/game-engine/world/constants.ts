@@ -439,6 +439,24 @@ export const MODEL = {
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
   },
+  /**
+   * The grand bargain search (October 14; owner: "yes" to making it adjustable): what it offers, not what the
+   * world does — the procedure still decides what passes.
+   */
+  bargains: {
+    /** A package is offered only if the coalition partner's verdict is at least this far above a yes (decision units). */
+    cushionCoalition: 0.1,
+    /** … and the Bundestag has this share of all seats to spare. */
+    cushionBundestag: 0.02,
+    /** … and the Bundesrat this many Land votes to spare. */
+    cushionBundesrat: 3,
+    /** The largest price, as a share of a rule's range. */
+    maxShare: 0.75,
+    /** The most prices in one package. */
+    maxPrices: 4,
+    /** Prices the search weighs per blocking party and step. */
+    pricesPerBlocker: 6,
+  },
   /** The Game Master (M3): how far its judgements may move the model, and when it judges again. */
   gm: {
     /** Bounds of the GM's factor on a red line's rule-based firmness (owner, October 2026: ×0.25 to ×2). */

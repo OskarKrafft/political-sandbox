@@ -33,10 +33,8 @@ import { model } from './world/settings';
 const ASK_PROCEDURES = new Set(['federal_law', 'consent_law', 'executive']);
 /** Set by the budget cycle, automatically or by an emergency, never as a price. */
 const EXCLUDED = new Set(['budget_law', 'emergency_borrowing']);
-/** How far a price may move a rule: a tenth, a quarter, half or three quarters of its range. */
-const SHARES = [0.1, 0.25, 0.5, 0.75];
-const MAX_ASKS = 4;
-const ASKS_PER_BLOCKER = 6;
+/** How far a price may move a rule: a tenth, a quarter, half, three quarters or all of its range, up to the model value `bargains.maxShare`. */
+const SHARES = [0.1, 0.25, 0.5, 0.75, 1];
 const BLOCKERS_PER_STEP = 2;
 const MIN_GAIN = 0.02;
 
@@ -145,14 +143,14 @@ const keyOf = (scale: number, asks: BargainAsk[]): string =>
   [`x${scale}`, ...asks.map(ask => `${ask.change.institution}.${ask.change.parameter}=${ask.change.value}`).sort()].join('|');
 
 /** The values a party might ask for on a rule: steps of its range either way (on the workshop's grid), or a switch flipped. */
-function askValues(institution: Institution, parameter: string): number[] {
+function askValues(institution: Institution, parameter: string, maxShare: number): number[] {
   const definition = institution.parameterDefinitions[parameter];
   const current = institution.parameters[parameter];
   if (definition.unit === '0/1') return [current >= 0.5 ? 0 : 1];
   if (definition.unit === 'Jahr') return [];
   const step = parameterStep(definition);
   const range = definition.max - definition.min;
-  const values = SHARES.flatMap(share => [current - share * range, current + share * range])
+  const values = SHARES.filter(share => share <= maxShare + 1e-9).flatMap(share => [current - share * range, current + share * range])
     .map(value => Math.min(definition.max, Math.max(definition.min, Math.round(value / step) * step)))
     .map(value => Math.round(value * 1e6) / 1e6);
   return [...new Set(values)].filter(value => Math.abs(value - current) > 1e-9);
@@ -251,7 +249,7 @@ function asksOf(world: World, node: Node, blocker: Blocker, idea: WorldChange[],
       const key = `${institution.id}.${parameter}`;
       if (taken.has(key) || pending.has(key)) continue;
       let best: (BargainAsk & { efficiency: number }) | null = null;
-      for (const value of askValues(institution, parameter)) {
+      for (const value of askValues(institution, parameter, model(world).bargains.maxShare)) {
         const change: SetChange = { kind: 'set_parameter', institution: institution.id, parameter, value };
         if (weight * policyGain(world, actor, changeImpact(world, [change])) <= MIN_GAIN) continue;
         const gain = weight * policyGain(world, actor, changeImpact(world, [...node.changes, change])) - before;
@@ -268,7 +266,7 @@ function asksOf(world: World, node: Node, blocker: Blocker, idea: WorldChange[],
   }
   return asks
     .sort((a, b) => b.efficiency - a.efficiency || keyOf(1, [a]).localeCompare(keyOf(1, [b])))
-    .slice(0, ASKS_PER_BLOCKER)
+    .slice(0, model(world).bargains.pricesPerBlocker)
     .map(ask => ({ party: ask.party, at: ask.at, change: ask.change, label: ask.label, gain: ask.gain }));
 }
 
@@ -281,7 +279,7 @@ function asksOf(world: World, node: Node, blocker: Blocker, idea: WorldChange[],
  * campaigns a bill draws counted in the preview, every package offered for six
  * ideas (two seeds, two months) was enacted.
  */
-const CUSHION = { coalition: 0.1, bundestagShare: 0.02, bundesrat: 3 };
+
 
 /** Votes to spare at a chamber's stage (for an objection: Länder votes short of an objection). */
 function slack(record: StageRecord, rule: string | undefined): number {
@@ -313,12 +311,12 @@ function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: num
       // One party decides: how far it is from a yes with a cushion is the measure (capped).
       found = (world.meta.governingParties as string[])
         .filter(party => party !== author && !proposal.agreedBy.includes(party as Party))
-        .map(party => ({ party, at: 'coalition' as const, weight: 1, margin: (judgeMargin(scope, proposal, party, impact, get) ?? 0) - CUSHION.coalition }))
+        .map(party => ({ party, at: 'coalition' as const, weight: 1, margin: (judgeMargin(scope, proposal, party, impact, get) ?? 0) - model(world).bargains.cushionCoalition }))
         .filter(blocker => blocker.margin < 0);
       const short = -found.reduce((sum, blocker) => sum + blocker.margin, 0);
       missing = found.length ? (record.passed ? 0 : 1) + Math.min(1, short / 2) : record.passed ? 0 : 1;
     } else if ((record.kind === 'bundestag' || record.kind === 'bundesrat') && record.votes) {
-      const cushion = record.kind === 'bundesrat' ? CUSHION.bundesrat : Math.ceil(CUSHION.bundestagShare * record.votes.total);
+      const cushion = record.kind === 'bundesrat' ? model(world).bargains.cushionBundesrat : Math.ceil(model(world).bargains.cushionBundestag * record.votes.total);
       const spare = slack(record, stages[record.stage]?.rule);
       if (!record.passed) missing = shortfall(record);
       else if (spare < cushion) missing = 0.5 * (cushion - spare) / cushion;
@@ -370,7 +368,7 @@ function trimmed(world: World, author: ActorId, idea: WorldChange[], node: Node,
       const ask = current.asks[index];
       const institution = world.institutions[ask.change.institution];
       const from = institution.parameters[ask.change.parameter];
-      const smaller = askValues(institution, ask.change.parameter)
+      const smaller = askValues(institution, ask.change.parameter, model(world).bargains.maxShare)
         .filter(value => Math.sign(value - from) === Math.sign(ask.change.value - from) && Math.abs(value - from) < Math.abs(ask.change.value - from) - 1e-9)
         .sort((a, b) => Math.abs(a - from) - Math.abs(b - from));
       let best = current;
@@ -434,7 +432,7 @@ export function findBargains(world: World, idea: WorldChange[], options: { limit
   if (secure) return { alone, secure, bargains: [], partial: [], judged };
 
   let frontier = roots.filter(node => !node.passes);
-  for (let depth = 1; depth <= MAX_ASKS && frontier.length; depth++) {
+  for (let depth = 1; depth <= model(world).bargains.maxPrices && frontier.length; depth++) {
     const next: { node: Node; parent: Node }[] = [];
     for (const parent of frontier) {
       for (const blocker of parent.blockers) {

@@ -1,5 +1,14 @@
 # Changelog
 
+## Die Suche einstellbar, die nächsten Schritte entschieden (14. Okt. 2026)
+
+- **Vom Owner entschieden** („Yes yes and go. Be ambitious!“ auf die zwei Fragen nach dem Ideen-Modus):
+  - Die Grenzen der Tauschgeschäft-Suche werden **Modellwerte**, die die Spielerin einstellen kann.
+  - Die Sätze der Büroleiterin kommen **von der KI** (mit vorgeschriebenen Sätzen, wenn keine KI läuft).
+  - Weiter mit dem Cockpit des vollen Spiels im neuen Design, Porträts und Ziehen in Ämter, einer Karte von Deutschland mit dem Bundesrat und dem Wahlabend; danach Verfahrenswege im Ideen-Modus, eine Desktop-App später.
+- **Die Suche einstellbar:** neue Gruppe „Tauschgeschäft (Suche)“ mit sechs Modellwerten – Puffer im Koalitionsausschuss (0,1), im Bundestag (2 % der Stimmen), im Bundesrat (3 Stimmen), wie weit ein Preis höchstens zum Ideal der verlangenden Partei geht (75 % des Wegs; erlaubt sind jetzt auch 100 %), wie viele Preise ein Paket höchstens hat (4) und wie viele Preise je fehlender Stimme geprüft werden (6). Vorher feste Zahlen im Code. Wer den Puffer senkt, sieht mehr Pakete, die im nächsten Monat kippen können; wer mehr Preise erlaubt, wartet länger auf die Suche.
+- **Tests:** `bargains.test.ts` prüft, dass die Suche ihre Grenzen aus den Modellwerten liest.
+
 ## Der Ideen-Modus, hell und dunkel (14. Okt. 2026)
 
 - **Der Ideen-Modus** (Produktvision Abschnitt 10; Owner: „Idea mode first“, „Autopilot, stops at forks“, „Wry, but believable“): Auf der Startseite steht neben „Regierung bilden“ jetzt **„Eine Idee durchspielen“**. Vier Schritte:
