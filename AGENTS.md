@@ -88,7 +88,7 @@ npm run test:e2e       # Playwright on a production build (port 3100)
 
 Model-backed features need `OPENAI_API_KEY` in `.env.local` (never committed). The rest of the game runs without it. Append `?seed=<number>` to the URL to make a game's world reproducible.
 
-Where the world lives: meta-model types in `lib/types/world/`, the engine and mechanics in `lib/game-engine/world/`, the 2025 starting library in `lib/game-data/scenario-2025/`, the coalition talks in `lib/game-engine/negotiation/`, the player's goals in `lib/game-engine/goals.ts` (translation contract: `lib/modules/goal-interpretation.ts`), the Game Master in `lib/game-engine/game-master.ts` (contract: `lib/modules/game-master.ts`; route: `app/api/game-master/route.ts`; client: `lib/game-master-client.ts`). To add a mechanic, declare its reads, writes and assumptions; the runtime rejects anything else.
+Where the world lives: meta-model types in `lib/types/world/`, the engine and mechanics in `lib/game-engine/world/`, the 2025 starting library in `lib/game-data/scenario-2025/`, the coalition talks in `lib/game-engine/negotiation/`, the player's goals in `lib/game-engine/goals.ts` (translation contract: `lib/modules/goal-interpretation.ts`), the Game Master in `lib/game-engine/game-master.ts` (contract: `lib/modules/game-master.ts`; route: `app/api/game-master/route.ts`; client: `lib/game-master-client.ts`), persons as actors in `lib/game-engine/world/persons.ts`. To add a mechanic, declare its reads, writes and assumptions; the runtime rejects anything else.
 
 ## 8. German political context
 

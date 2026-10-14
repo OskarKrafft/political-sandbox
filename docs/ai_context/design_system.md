@@ -65,7 +65,7 @@ Built for M3's first slice: the player says what they want, in their own words, 
 | Act | "Einbringen" / "Spielen" / "Beauftragen" / "Umbesetzen …" (two steps) — the move is confirmed in place ("Eingebracht – das Dossier Gesetzgebung verfolgt den Entwurf"); "In der Werkstatt anpassen" opens the workshop with the route. |
 | Remember | "Was diese Welt noch nicht kennt" (a dashed box: gaps are kept for the world's growth); the footer names the model or "Ohne KI … Stichwortsuche" and that the reading is in the log; "Frühere Ideen" lists earlier readings with their gaps. |
 
-At month end the header button reads "Game Master wägt ab …" while due judgements are asked; the month report lists them under Gesetzgebung ("Game Master zu CDU/CSU: …"), and after a blocked bill "Was jetzt?" suggests asking the GM for a face-saving route.
+At month end the header button reads "Game Master wägt ab …" while due judgements and the persons' choices are asked; the month report lists them under Gesetzgebung ("Game Master zu CDU/CSU: …"), and after a blocked bill "Was jetzt?" suggests asking the GM for a face-saving route.
 
 Category references (October 2026, patterns, not looks): *command palettes* (Raycast, VS Code) — intent in words, then concrete actions to choose from, never an action taken silently; *Into the Breach* — the consequence of a move is shown before it is taken; *Crusader Kings III* — a clear "why" next to every opinion, here the GM's reason next to its factor; *Suzerain* — politics in plain language, answers as choices. What we do not copy: a chat that narrates outcomes. The GM proposes; the world decides.
 
@@ -81,7 +81,17 @@ Built for the owner's request of October 13: personnel "like a Football Manager 
 | The assignment (`AssignmentDialog`) | Who? (a select with free assignments) → What? (four radio cards; closed ones say why, e.g. "Die Sendeplätze dieses Monats sind vergeben") → the details (bill and decider, issue by salience, wing or members) → a **preview** computed from the world → the answer at once, with "Entwurf so ändern" when a decider names a price. Neutral lines use an info icon, never an empty circle (it read as a radio button). |
 | The dossier (`TeamPanel`, tab "Team") | Restlessness first (warnings), then the offices with each holder's card, history and **"Umbesetzen …"**: choose a person and read the consequences (who loses the office, which wing remembers, settling in) before confirming. Below, the bench ("Ohne Amt"). |
 
-Category references (October 2026, patterns, not looks): *Football Manager* — attributes on a fixed scale in words and pips, development over time, the squad's mood and players who go to the press when left out; *Crusader Kings III* — people with traits whose opinions follow how they are treated; *Suzerain* — politicians as people with records, not stats only. What we do not copy: overall ratings, star scores or a "chemistry" bonus the world does not compute.
+**Persons as actors (M3, second slice).** People act on their own, and the screen shows it where it matters, never as a separate feed:
+
+| Where | Pattern |
+|---|---|
+| Month report | A section **"Personen"** after "Ihr Team": one line per act ("Markus Söder stellt sich gegen „…“"), the party and the person's reason in quotes; a note under the heading says who decided ("Wer handelt, hat der Game Master entschieden; was daraus folgt, berechnet die Welt." or the rules, when no model answered). Reasons are shown at every detail level. |
+| A bill | Under the GM's notes: "Öffentlich: Markus Söder (CDU/CSU) dagegen · Heidi Reichinnek (Die Linke) dafür" (a megaphone icon) and, in the warning colour, members who break ranks ("… und 11 weitere Abgeordnete der SPD stimmen mit Nein"). In the vote record they are their own row ("… und Gefolgsleute"). |
+| A person's card | "Überzeugungen (Schätzung des Spiels aus dem öffentlichen Profil): Sicherheit & Verteidigung: deutlich näher an „…“ als der Flügel" — words, never offsets; the source changes for talents ("vom Game Master gesetzt", "nach den Regeln des Spiels"). |
+| Unrest | The team's warnings put what persons might do first: a challenge for the chair ("… verlieren Sie, endet Ihre Amtszeit"), a defection, a resignation, a vacant office, a dissent on a coming vote, criticism; the briefing shows the first two. |
+| The other parties | **"Köpfe der anderen Parteien"** at the end of the team tab, by party (the largest first): compact cards with a monogram ring in the party's colour, "führt die Partei", role at the start, popularity, ambition in a word, convictions in words and the latest act. The note says roles are as of the start, what they do is fiction, ambition and convictions are estimates. |
+
+Category references (October 2026, patterns, not looks): *Football Manager* — attributes on a fixed scale in words and pips, development over time, the squad's mood and players who go to the press when left out; *Crusader Kings III* — people with traits whose opinions follow how they are treated, and vassals who plot when the ruler is weak (our challenges); *Suzerain* — politicians as people with records, not stats only. What we do not copy: overall ratings, star scores or a "chemistry" bonus the world does not compute.
 
 ### The landing page: Mehrheiten (October 2026)
 

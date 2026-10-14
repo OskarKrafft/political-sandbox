@@ -157,7 +157,7 @@ export function TeamPanel({ world, onAppoint, blocked }: { world: World; onAppoi
         <div aria-label="Köpfe der anderen Parteien">
           <h3 className="font-display text-base font-semibold mb-1 flex items-center gap-2"><Landmark className="w-4 h-4" aria-hidden="true" />Köpfe der anderen Parteien</h3>
           <p className="text-xs text-muted-foreground mb-3 max-w-3xl">
-            Sie handeln auch: beziehen Stellung zu Entwürfen, stimmen abweichend, fordern ihre Führung heraus. Ihre Rollen sind der Stand zu Spielbeginn; was sie im Spiel tun, ist Fiktion. Überzeugungen sind Schätzungen des Spiels.
+            Sie handeln auch: beziehen Stellung zu Entwürfen, stimmen abweichend, fordern ihre Führung heraus. Ihre Rollen sind der Stand zu Spielbeginn; was sie im Spiel tun, ist Fiktion. Ehrgeiz und Überzeugungen sind Schätzungen des Spiels.
           </p>
           <div className="space-y-4">
             {groups.map(group => (

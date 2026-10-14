@@ -1,36 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–29 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop) are in the history of this file.
-
----
-
-## Session 30: Milestone 2, Sixth Slice — Disposition × Situation and Capacity (Oct 11, 2026)
-**Status**: COMPLETED (slice F of M2)
-**Agent**: Claude
-**Goal**: Apply the owner's new design rule — every behavioural parameter is a disposition times the situation, transparent where it shapes play — and replace "one bill per month" with the government's capacity.
-
-### Work Log
-
-*   Owner decisions taken through questions (recorded in the changelog): slice B confirmed with the demand that values be adjustable and transparent; slice C confirmed; fiscal discipline, the tax limit, the agreement's reach and the pocketbook weight become situational ("only the situation", no opportunism trait); bills bind capacity (Gestaltungskraft); annual budget stays with the summer situation, a supplementary budget with an emergency can be drafted. Ambition for the next slice: everything adjustable and clear, with detail levels.
-*   Engine: `world/situation.ts` (election closeness from `WorldMeta.electionRound`, `fiscalDisciplineNow`, `taxIncreaseLimitNow`, `agreementBandNow`, `pocketbookWeight`, `billCost`, `agendaCapacity`, `formatFactors`); `coalitionClimate` extracted in `legislation.ts`; reasons name the situational factors; rule-based red lines (`RedLine.institution/parameter`, `redLineValue`, `beyondRedLine`) with "no wealth tax" for CDU/CSU, FDP, AfD; `bills.ts` capacity and costs, supplementary budget (`validForYear` set automatically), `pendingPhrase`; `GameLoop.introduceBill` no longer uses the month.
-*   Second round of owner answers: factors fine as starting values ("möglichst dynamisch und transparent"); red lines must be dynamic too ("Parteien sind flexibler als man denkt"); slice G: detail level changes display and adjustability only, values adjustable at any time and logged.
-*   Red lines firm, not absolute: `redLineFirmness` (crisis, budget gap for fiscal lines, election; no climate, to avoid counting goodwill twice), `lineCrossings` replaces the veto in coalition committee and Bundestag, the tax limit costs by overshoot, `consentedCrossing` halves the partner's resentment for laws it carried; `redLineStatus` and a "Festigkeit roter Linien" section.
-*   UI: capacity box in the workshop with its factors; "Verhalten nach Lage" in the situation panel (`situation-report.ts`); firmness next to the partner's red lines; rules text.
-*   Tests: `situation.test.ts` (8, including a multi-round run), `WorldPanel.test.tsx`, bill and workshop tests for capacity and the supplementary budget, e2e (bill without month, capacity, situation panel).
-*   Docs: data model (3, 4, 8, 9.2), architecture, roadmap (incl. the agreed next slice), gap register (G12, new G25), testing strategy, README, playtest guide, changelog.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 215 tests.
-*   Production build and Playwright 3/3.
-*   The seeded cooperative campaigns of `simulation.test.ts` end at the election with stability 62 and 39 (seed 8: in a crisis with a large gap the Union carries the wealth tax reform; the line rankles, halved).
-*   Bot campaigns (seeds 3, 8; same script run on the slice E commit for comparison): card strategies unchanged within a few tenths (cooperative ≈ 16.7 % SPD, passive ≈ 14.8 %, confrontation collapses in month 17). A bot that drafts three bills a month blindly is stopped by capacity 7–8 times and breaks the coalition in month 27 (SPD ≈ 26 %); one that drafts only what the preview says passes introduces 8–10 bills and ends at ≈ 17.3 %.
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-situational` (based on `feature/m2-bill-workshop`).
-*   **Owner decisions needed**: the firmness numbers; rule-based red lines and `WorldMeta.electionRound` as vocabulary (changelog). Factors and capacity are accepted as starting values.
-*   **Next Step**: the agreed slice G — every model value inspectable and adjustable by detail level (simple, advanced, expert), adjustments logged like assumptions for replay; then Länder budgets, EU legislation, the Game Master.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–30 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation) are in the history of this file.
 
 ---
 
@@ -159,3 +129,35 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `feature/m3-game-master` (based on `feature/m2-people`), pushed; not merged.
 *   **Owner decisions needed** (changelog): the 25 % threshold for new judgements, the keyword search's guesses; older open items unchanged.
 *   **Next Step**: persons as actors (G29; owner's choice), with an observed playtest of the GM with and without a key (route in the playtest guide) and a first live evaluation of the litmus intents alongside; then procedural routes for the pathfinder.
+
+---
+
+## Session 36: Milestone 3, Second Slice — Persons as Actors (Oct 13–14, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Close the stepping stone of the squad (G29): persons act on their own, with motives the engine computes and choices the Game Master makes.
+
+### Work Log
+
+*   Owner decisions (changelog): actions "Alles", persons of "Alle" parties, convictions "Flügel und Schätzung, Game Master entscheidet für Nachwuchs (einstellbar)", decisions "Immer KI".
+*   Types: `PeopleState.figures`, person fields (`convictions`, `role`, `leads`, `seat`, `followers`, `left`, `lastAct`, `lastVoice`), `PersonAction`, `PersonChoice`, `Voice`, `Dissent`, `Proposal.voices`/`dissent`, `WorldMeta.leadershipLostTo`, log entry `persons`. Scenario: convictions and followers for SPD people, 16 figures of the other parties.
+*   Engine `world/persons.ts`: `personOptions` (motives), `ruleChoices`, `validChoices` (the model's order counts), monthly caps, the `persons` mechanic (phase 6: voices, dissent, criticism and support, resignation, challenge, defection; talents' convictions); voices in `pressure()`, dissent in the Bundestag tally; capability `meta` (`loseLeadership`) and a party revolt in `concludeCampaign`; public criticism moved out of `personnel`. Replay of `persons` entries.
+*   GM task `persons` (contract, route, `personsRequest`, `toPersonChoices`, `decidePersons` at month end together with the judgements), `GameLoop`/store `recordPersons`.
+*   UI: month report "Personen" with who decided; voices and dissent on bills and in vote records; convictions with their source on cards; warnings (challenge, defection, resignation, vacant office, dissent, criticism) in the team and the briefing; "Köpfe der anderen Parteien"; party-coloured monograms.
+*   Model values: 27 `persons.*`; convictions, followers and the figures' ambition and loyalty adjustable (`person.<id>.conviction.<issue>`, `person.<id>.followers`).
+*   Tuning with rules-only bots (seeds 3, 8, 11) against the previous commit: statement spam and mass criticism removed (one voice per party and side, criticism from a frustrated wing, office holders bound, budget discipline ×3); course-aware defection and no regional parties as destinations.
+*   Docs: changelog, data model (2.10, 3, 5, 6, 8), architecture, roadmap, gap register (G17, G26, G29), testing strategy, design system, README, playtest guide (persons route).
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 296 tests (46 files).
+*   Production build and Playwright 3/3 in the sandbox (mocked fonts): the stubbed GM lets the Union speak against the wealth tax, the month report shows it under "Personen" with "Wer handelt, hat der Game Master entschieden"; the complete campaign makes no model call.
+*   Screenshots at 1440 px and 390 px of the month report, a bill with voices, a card with convictions and the figures; no horizontal scrolling.
+*   No live model evaluation (no key in this environment): the prompts for the persons' choices are untested against a real model.
+
+### Context Handoff
+
+*   **Branch**: `feature/m3-game-master`, pushed; not merged.
+*   **Owner decisions needed** (changelog): the new kinds of this slice; whether a lost challenge should end the campaign; the starting estimates (convictions, followers, caps, thresholds); older items unchanged.
+*   **Next Step**: a first live run with a key (does the model choose plausibly and in character, how often does it let nobody act, cost per month); the owner's playtest (persons route in the guide); then the proposed next M3 work: advisers and the partner as model-backed actors (G15, G28), procedural routes for the pathfinder, voices (G16).
+
