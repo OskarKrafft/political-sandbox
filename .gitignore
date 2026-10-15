@@ -47,3 +47,6 @@ legacy_game
 
 # claude
 .claude/settings.local.json
+
+# eval reports (evals/recorded/ is committed: real model answers as fixtures)
+/evals/reports/
