@@ -340,6 +340,15 @@ export const MODEL = {
     criticismThreshold: 25,
     criticismLoyalty: 12,
     criticismCooldown: 6,
+    /**
+     * A party chair who also runs a ministry (where the party's statute allows
+     * it): the share of their expertise the ministry still gets, and how much
+     * more their talks with the coalition partner count — they speak for the
+     * party and sit at the cabinet table. Authored estimates of a contested
+     * trade-off (owner, October 15); each office also allows one assignment fewer.
+     */
+    doubleOfficeFocus: 0.85,
+    cabinetChairWeight: 1.25,
   },
   /**
    * Persons as actors (G29): when people act on their own, and how much it
@@ -375,6 +384,8 @@ export const MODEL = {
     challengeMargin: 12,
     /** A challenge also when the challenger is this much more popular than the chair (points), even with content members. */
     challengeLead: 15,
+    /** A chair who sits in the cabinet carries the coalition's compromises: with unhappy members, a challenger's motive grows by this (decision units). */
+    cabinetChairExposure: 0.5,
     /** At the party conference: how much the manager's public backing moves the delegates (decision units). */
     backingWeight: 0.15,
     /** Satisfaction a challenger loses with a defeat. */

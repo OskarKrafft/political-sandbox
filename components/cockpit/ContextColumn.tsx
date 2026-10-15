@@ -6,8 +6,7 @@ import type { GameState } from '@/lib/types/game-state';
 import type { Party } from '@/lib/types/enums';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import { bundesratBlocs, landsView } from '@/lib/game-engine/laender-view';
-import { teamOffices } from '@/lib/game-engine/team';
-import { officeTitle } from '@/lib/game-engine/world/people-core';
+import { teamOnDuty } from '@/lib/game-engine/team';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { Portrait } from '@/components/people/Portrait';
 import { Button } from '@/components/ui/button';
@@ -70,21 +69,22 @@ export function BundesratCard({ state, onOpen }: { state: GameState; onOpen: () 
 export function TeamOnDuty({ state, onAssign }: { state: GameState; onAssign: (person: string) => void }) {
   const world = state.world;
   if (!world?.people) return null;
-  const offices = teamOffices(world).filter(entry => entry.person);
+  // One line per person: a chair who also runs a ministry has one diary for both offices.
+  const offices = teamOnDuty(world).map(entry => ({ ...entry, id: entry.person.id }));
   return (
     <Card title="Ihr Team im Dienst" label="Ihr Team im Dienst">
       <ul className="space-y-1">
-        {offices.map(({ office, person, free }) => (
-          <li key={office.id}>
-            <button type="button" onClick={() => onAssign(person!.id)} disabled={!free} aria-label={`${person!.name}, ${officeTitle(office)}: ${free} ${free === 1 ? 'Auftrag' : 'Aufträge'} frei`}
+        {offices.map(({ id, person, title, free, slots }) => (
+          <li key={id}>
+            <button type="button" onClick={() => onAssign(person.id)} disabled={!free} aria-label={`${person.name}, ${title}: ${free} ${free === 1 ? 'Auftrag' : 'Aufträge'} frei`}
               className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left hover:bg-muted disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-primary">
-              <Portrait person={person!} size="sm" />
+              <Portrait person={person} size="sm" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium leading-tight">{person!.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{officeTitle(office)}</span>
+                <span className="block truncate text-sm font-medium leading-tight">{person.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{title}</span>
               </span>
               <span className="flex gap-0.5" aria-hidden="true">
-                {Array.from({ length: office.slots }, (_, index) => <span key={index} className={cn('h-2 w-2 rounded-full', index < free ? 'bg-primary' : 'bg-muted-foreground/30')} />)}
+                {Array.from({ length: slots }, (_, index) => <span key={index} className={cn('h-2 w-2 rounded-full', index < free ? 'bg-primary' : 'bg-muted-foreground/30')} />)}
               </span>
             </button>
           </li>

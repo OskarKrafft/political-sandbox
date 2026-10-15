@@ -14,7 +14,10 @@ import type { ActorId, Person, TalentPool, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind } from './model';
-import { OFFICE_SKILLS, SKILL_LABELS, SKILLS, officeOf, skillLevel } from './people-core';
+import { OFFICE_SKILLS, SKILL_LABELS, SKILLS, officeOf, officesOf, officeTitle, secondOffice, separationBars, separationStatute, separationWords, skillLevel } from './people-core';
+import { calendarMonth as monthOfRound, calendarYear } from './fiscal';
+
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 export * from './people-core';
 
@@ -84,7 +87,7 @@ export const personnel: MechanicDefinition = {
       const office = officeOf(people, person.id);
       if (office) {
         person.monthsInOffice += 1;
-        for (const skill of OFFICE_SKILLS[office.kind]) {
+        for (const skill of new Set(officesOf(people, person.id).flatMap(held => OFFICE_SKILLS[held.kind]))) {
           person.skills[skill] = Math.min(20, person.skills[skill] + p.officeGrowth * Math.max(0, person.potential - person.skills[skill]));
         }
         if (person.satisfaction < p.satisfactionTarget) person.satisfaction = Math.min(p.satisfactionTarget, person.satisfaction + p.satisfactionInOffice);
@@ -97,6 +100,31 @@ export const personnel: MechanicDefinition = {
 
       // Public criticism of the leadership is now the person's own choice (persons.ts, G29).
     }
+    // Office and mandate: a chair whose second office the party's statute bars must give one up within its transition period.
+    const chairId = people.offices.party_chair?.holder ?? null;
+    const second = chairId ? secondOffice(people, chairId) : null;
+    if (chairId && second && separationBars(world, player, second.kind)) {
+      const chair = people.persons[chairId];
+      const transition = Math.round(separationStatute(world, player)?.parameters.transition ?? 0);
+      if (people.incompatibility?.person !== chairId || people.incompatibility.office !== second.id) {
+        people.incompatibility = { person: chairId, office: second.id, deadline: round + transition };
+        if (transition > 0) {
+          const until = (r: number) => `${MONTHS[monthOfRound(r) - 1]} ${calendarYear(world, r)}`;
+          ctx.appendLog({ id: `personnel:${round}:incompatibility`, round, kind: 'decision', actor: player, title: `Satzung: ${chair.name} muss ein Amt abgeben`,
+            description: `Die Satzung trennt ${separationWords(second.kind)}. Bis ${until(round + transition)} gibt ${chair.name} den Vorsitz oder das ${officeTitle(second)} ab – sonst fällt das ${officeTitle(second)} frei.`, tone: 'negative' });
+        }
+      }
+      if (round >= people.incompatibility.deadline) {
+        people.offices[second.id] = { ...people.offices[second.id], holder: null };
+        chair.history.push({ round, text: `Gibt das ${officeTitle(second)} ab (Satzung)`, tone: 'neutral' });
+        ctx.appendLog({ id: `personnel:${round}:separation`, round, kind: 'decision', actor: player, title: `${chair.name} gibt das ${officeTitle(second)} ab`,
+          description: `Die Satzung trennt ${separationWords(second.kind)}; ${chair.name} bleibt Parteivorsitz. Das ${officeTitle(second)} muss neu besetzt werden.`, tone: 'neutral' });
+        delete people.incompatibility;
+      }
+    } else if (people.incompatibility) {
+      delete people.incompatibility;
+    }
+
     // A new talent each January from the second year on.
     const talents = Object.values(people.persons).filter(person => !person.real).length;
     // Round 1 is February of the start year (2025 scenario): the calendar month of a round.

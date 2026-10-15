@@ -239,6 +239,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'people.settlingFactor': ['people', 'Einarbeitung: Faktor auf die Fachkenntnis'],
   'people.settlingMonths': ['people', 'Einarbeitung: Monate'],
   'people.capacitySpread': ['people', 'Gestaltungskraft je Punkt Fachkenntnis der Ministerinnen und Minister'],
+  'people.doubleOfficeFocus': ['people', 'Parteivorsitz und Ministerium zugleich: Anteil der Fachkenntnis, den das Ressort bekommt'],
+  'people.cabinetChairWeight': ['people', 'Parteivorsitz am Kabinettstisch: Faktor auf Gespräche mit dem Koalitionspartner'],
   'people.capacityCenter': ['people', 'Gestaltungskraft: Fachkenntnis, bei der sie unverändert bleibt'],
   'people.appearancesPerMonth': ['people', 'Auftritt: Sendeplätze der Partei pro Monat'],
   'people.mobilisationsPerMonth': ['people', 'Basisarbeit: Mobilisierungen der Mitglieder pro Monat'],
@@ -273,6 +275,7 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'persons.challengePopularity': ['persons_agency', 'Kampfkandidatur: nötige Beliebtheit'],
   'persons.challengeMargin': ['persons_agency', 'Kampfkandidatur: Mitgliederzustimmung höchstens so weit über der Schwelle'],
   'persons.challengeLead': ['persons_agency', 'Kampfkandidatur auch bei so viel mehr Beliebtheit als der Vorsitz (Punkte)'],
+  'persons.cabinetChairExposure': ['persons_agency', 'Kampfkandidatur: Zuschlag, wenn der Vorsitz am Kabinettstisch sitzt und die Mitglieder unzufrieden sind'],
   'persons.backingWeight': ['persons_agency', 'Parteitag: Gewicht Ihrer Unterstützung'],
   'persons.contestDefeat': ['persons_agency', 'Unterlegene Herausforderung: Verlust an Zufriedenheit'],
   'persons.challengerWing': ['persons_agency', 'Kampfkandidatur: Neigung der Flügel zu ihren eigenen Leuten'],
@@ -331,7 +334,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {

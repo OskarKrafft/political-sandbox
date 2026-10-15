@@ -6,7 +6,7 @@
  */
 
 import type { PolicyCluster } from '@/lib/types/enums';
-import type { ActorId, Office, PeopleState, Person, PersonDefinition, PersonId, Proposal, Skill, TalentPool, World } from '@/lib/types/world';
+import type { ActorId, Institution, Office, PeopleState, Person, PersonDefinition, PersonId, Proposal, Skill, TalentPool, World } from '@/lib/types/world';
 import { model } from './settings';
 import { clamp } from './math';
 
@@ -53,6 +53,73 @@ export function officesFor(world: { meta: Pick<World['meta'], 'player' | 'minist
     { id: 'group_leader', kind: 'group_leader', label: 'Fraktionsvorsitz', holder: null, since: round, slots: 2 },
     { id: 'general_secretary', kind: 'general_secretary', label: 'Generalsekretariat', holder: null, since: round, slots: 2 },
   ];
+}
+
+// ------------------------------------------------------------------
+// Office and mandate (owner, October 15): the party chair may hold a second
+// office — a ministry or the parliamentary group — unless the party's own
+// statute separates them. The statute is an institution of the world
+// (`office_separation_<party>`), changed only by that party's conference.
+// ------------------------------------------------------------------
+
+/** The offices the party chair may hold besides the chair. */
+export const SECOND_OFFICES: Office['kind'][] = ['minister', 'group_leader'];
+
+/** A party's statute on office and mandate, if the world has one. */
+export function separationStatute(world: Pick<World, 'institutions'>, party: string): Institution | null {
+  return world.institutions?.[`office_separation_${party.toLowerCase()}`] ?? null;
+}
+
+/** Whether the party's statute bars its chair from also holding an office of this kind. */
+export function separationBars(world: Pick<World, 'institutions'>, party: string, kind: Office['kind']): boolean {
+  if (!SECOND_OFFICES.includes(kind)) return kind !== 'party_chair';
+  const statute = separationStatute(world, party);
+  if (!statute) return false;
+  return (kind === 'minister' ? statute.parameters.government : statute.parameters.groupChair) >= 0.5;
+}
+
+/** What the statute separates, in words ("Parteivorsitz und Regierungsamt"). */
+export function separationWords(kind: Office['kind']): string {
+  return kind === 'minister' ? 'Parteivorsitz und Regierungsamt' : kind === 'group_leader' ? 'Parteivorsitz und Fraktionsvorsitz' : 'Parteivorsitz und Generalsekretariat';
+}
+
+/** Every office a person holds (the chair first). */
+export function officesOf(people: PeopleState, person: PersonId): Office[] {
+  return Object.values(people.offices).filter(office => office.holder === person);
+}
+
+/** The office the party chair holds besides the chair, if any. */
+export function secondOffice(people: PeopleState, person: PersonId): Office | null {
+  const held = officesOf(people, person);
+  return held.some(office => office.kind === 'party_chair') ? held.find(office => office.kind !== 'party_chair') ?? null : null;
+}
+
+/** "Parteivorsitz und Ministerium Finanzen" */
+export function officesTitle(people: PeopleState, person: PersonId): string {
+  return officesOf(people, person).map(office => officeTitle(office)).join(' und ');
+}
+
+/** The chair also sits at the cabinet table. */
+export function chairInCabinet(people: PeopleState | undefined, person: PersonId): boolean {
+  return !!people && people.offices.party_chair?.holder === person && secondOffice(people, person)?.kind === 'minister';
+}
+
+/**
+ * Whether a team (office → person) is one the party's statute allows: every
+ * person in one office, except the chair, who may hold one second office of
+ * a kind the statute does not bar.
+ */
+export function validTeam(world: Pick<World, 'meta'> & Partial<Pick<World, 'institutions'>>, team: Record<string, PersonId>, offices: Pick<Office, 'id' | 'kind'>[]): boolean {
+  const chair = team.party_chair;
+  const kinds = new Map(offices.map(office => [office.id, office.kind]));
+  const counts = new Map<PersonId, string[]>();
+  for (const [office, person] of Object.entries(team)) counts.set(person, [...(counts.get(person) ?? []), office]);
+  return [...counts.entries()].every(([person, held]) => {
+    if (held.length === 1) return true;
+    if (held.length > 2 || person !== chair) return false;
+    const kind = kinds.get(held.find(office => office !== 'party_chair') ?? '');
+    return !!kind && SECOND_OFFICES.includes(kind) && !separationBars({ institutions: world.institutions ?? {} }, world.meta.player, kind);
+  });
 }
 
 /** Whether a person knows the field an office works on. */
@@ -106,25 +173,26 @@ export function recommendedTeam(persons: Pick<Person, 'id' | 'skills' | 'fields'
 }
 
 /** Builds the squad: persons from their definitions, offices from the ministries, holders from the chosen team. */
-export function createPeople(world: Pick<World, 'meta'>, definitions: PersonDefinition[], team?: Record<string, PersonId>, talentPool?: TalentPool, figures: PersonDefinition[] = []): PeopleState | undefined {
+export function createPeople(world: Pick<World, 'meta'> & Partial<Pick<World, 'institutions'>>, definitions: PersonDefinition[], team?: Record<string, PersonId>, talentPool?: TalentPool, figures: PersonDefinition[] = []): PeopleState | undefined {
   if (!definitions.length) return undefined;
   const offices = officesFor(world);
   const known = new Set(definitions.map(definition => definition.id));
-  const chosen = team && Object.values(team).every(id => known.has(id)) && new Set(Object.values(team)).size === Object.values(team).length
+  // The chair may also hold a ministry or the group, as far as the party's statute allows (owner, October 15).
+  const chosen = team && Object.values(team).every(id => known.has(id)) && validTeam(world, team, offices)
     ? team : {};
   const fallback = recommendedTeam(definitions.filter(definition => !Object.values(chosen).includes(definition.id)), offices.filter(office => !chosen[office.id]));
   const holders = { ...fallback, ...chosen };
   const round = world.meta.round;
   const persons: Record<PersonId, Person> = {};
   for (const definition of definitions) {
-    const office = offices.find(candidate => holders[candidate.id] === definition.id);
+    const held = offices.filter(candidate => holders[candidate.id] === definition.id);
     persons[definition.id] = {
       ...structuredClone(definition),
       initialSkills: { ...definition.skills },
       basePopularity: definition.popularity,
-      satisfaction: office ? 65 : 55,
+      satisfaction: held.length ? 65 : 55,
       monthsInOffice: 0,
-      history: office ? [{ round, text: `Amt bei Regierungsbildung: ${officeTitle(office)}`, tone: 'positive' }] : [],
+      history: held.length ? [{ round, text: `${held.length > 1 ? 'Ämter' : 'Amt'} bei Regierungsbildung: ${held.map(officeTitle).join(' und ')}`, tone: 'positive' }] : [],
     };
   }
   // The other parties' leading figures act too (G29) but hold none of the player's offices.
@@ -158,14 +226,22 @@ export function officeOf(people: PeopleState, person: PersonId): Office | null {
 /** Assignments a person in office still has this month. */
 export function freeSlots(world: World, office: Office): number {
   const used = (world.people?.assignments ?? []).filter(entry => entry.office === office.id && entry.round === world.meta.round).length;
-  return Math.max(0, office.slots - used);
+  return Math.max(0, officeSlots(world, office) - used);
+}
+
+/** Assignments an office allows per month: one fewer (at least one) when its holder also holds another office — two offices, one diary. */
+export function officeSlots(world: Pick<World, 'people'>, office: Office): number {
+  const double = !!office.holder && !!world.people && officesOf(world.people, office.holder).length > 1;
+  return double ? Math.max(1, office.slots - 1) : office.slots;
 }
 
 /** A minister's expertise as it counts in office: field knowledge and settling in. */
 export function effectiveExpertise(world: World, office: Office, person: Person): number {
   const p = model(world).people;
   const settling = office.appointed && world.meta.round - office.since < p.settlingMonths ? p.settlingFactor : 1;
-  return person.skills.expertise * (fieldMatch(person, office) ? 1 : 0.8) * settling;
+  // A minister who also chairs the party gives the ministry only part of the week.
+  const focus = world.people?.offices.party_chair?.holder === person.id && office.kind === 'minister' ? p.doubleOfficeFocus : 1;
+  return person.skills.expertise * (fieldMatch(person, office) ? 1 : 0.8) * settling * focus;
 }
 
 /**

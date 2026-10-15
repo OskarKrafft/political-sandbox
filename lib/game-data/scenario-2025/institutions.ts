@@ -23,6 +23,8 @@ interface Spec {
   revenues?: RevenueEffect[];
   incidence?: IncidenceEffect[];
   review?: ReviewRule[];
+  /** A party statute: the party whose conference alone can change it. */
+  party?: string;
 }
 
 const p = (label: string, unit: string, reference: number, min: number, max: number): ParameterDefinition => ({ label, unit, reference, min, max });
@@ -383,12 +385,41 @@ const SPECS: Spec[] = [
       { issue: 'money', parameter: 'outputWeight', perUnit: 0.3 },
     ],
   },
+  // Office and mandate (owner, October 15: "bei manchen Parteien gibt es keine Trennung von Amt und Mandat, bei manchen schon").
+  // The statutes as they stood at the start in February 2025 (sources in the changelog). Only the party's own conference changes them.
+  separation('SPD', 'SPD', { government: 0, groupChair: 0, transition: 0 },
+    'Das Organisationsstatut der SPD kennt keine Trennung von Amt und Mandat: Parteivorsitz, Fraktionsvorsitz und Regierungsamt dürfen in einer Hand liegen. Ob Vorsitz und Ministeramt getrennt gehören, ist in der Partei umstritten; ändern kann es nur ein Parteitag.'),
+  separation('CDU', 'CDU/CSU', { government: 0, groupChair: 0, transition: 0 },
+    'Die Satzungen von CDU und CSU kennen keine Trennung von Amt und Mandat: Vorsitz, Fraktionsvorsitz und Regierungsamt dürfen zusammenfallen (Friedrich Merz führte Partei und Bundestagsfraktion zugleich, Markus Söder Partei und bayerische Staatsregierung).'),
+  separation('GRUNE', 'Grüne', { government: 1, groupChair: 1, transition: 8 },
+    'Bundessatzung von Bündnis 90/Die Grünen (§ 17): Mitglieder des Bundesvorstands dürfen keiner Bundes- oder Landesregierung und nicht der EU-Kommission angehören und nicht Fraktionsvorsitzende im Bundestag, einem Landtag oder dem Europaparlament sein; höchstens ein Drittel darf Abgeordnete sein. Wer ein solches Amt erlangt, muss binnen acht Monaten eines der beiden abgeben.'),
+  separation('LINKE', 'Die Linke', { government: 0, groupChair: 0, transition: 0 },
+    'Bundessatzung der Linken (§ 32 Abs. 4): Der Parteivorstand darf mehrheitlich nicht aus Mandatsträgern bestehen – Abgeordneten und Regierungsmitgliedern (§ 6). Für die Vorsitzenden selbst gilt keine Trennung.'),
+  separation('AFD', 'AfD', { government: 0, groupChair: 0, transition: 0 },
+    'Die Bundessatzung der AfD kennt keine Trennung von Amt und Mandat: Die Bundessprecher Alice Weidel und Tino Chrupalla führen zugleich die Bundestagsfraktion.'),
   {
     id: 'spd_member_vote', label: 'SPD-Mitgliederentscheid über den Regierungskurs', legalLevel: 'party_statute', issue: 'democracy_society', lag: 1,
     description: 'Parteistatut: Die Mitglieder stimmen über zentrale Richtungsentscheidungen der Regierungsbeteiligung ab.',
     parameters: { enabled: p('Eingeführt', '0/1', 0, 0, 1) },
   },
 ];
+
+/** Whether a party's chair may also hold a government office or chair the parliamentary group, and the transition period. */
+function separation(party: string, name: string, values: { government: number; groupChair: number; transition: number }, description: string): Spec {
+  return {
+    id: separationStatuteId(party), label: `Trennung von Amt und Mandat (${name})`, legalLevel: 'party_statute', issue: 'democracy_society', lag: 1, party, description,
+    parameters: {
+      government: p('Parteivorsitz und Regierungsamt getrennt', '0/1', values.government, 0, 1),
+      groupChair: p('Parteivorsitz und Fraktionsvorsitz getrennt', '0/1', values.groupChair, 0, 1),
+      transition: p('Übergangsfrist, um eines der Ämter abzugeben', 'Monate', values.transition, 0, 12),
+    },
+  };
+}
+
+/** The id of a party's statute on office and mandate. */
+export function separationStatuteId(party: string): string {
+  return `office_separation_${party.toLowerCase()}`;
+}
 
 export function scenarioInstitutions(): Institution[] {
   return SPECS.map(spec => {
@@ -402,6 +433,7 @@ export function scenarioInstitutions(): Institution[] {
       history: [], provenance: 'scenario',
       amendment: AMENDMENT_OVERRIDES[spec.id]?.procedure ?? DEFAULT_AMENDMENT[spec.legalLevel] ?? 'federal_law',
       amendmentBasis: AMENDMENT_OVERRIDES[spec.id]?.basis,
+      ...(spec.party ? { party: spec.party } : {}),
     };
   });
 }

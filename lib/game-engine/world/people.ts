@@ -14,9 +14,9 @@ import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Office, 
 import { model } from './settings';
 import { applyActs, makeNarrative } from './engine';
 import { changeImpact, judgeProposal, ruleRequired, scaleChanges } from './legislation';
-import { formatParameter } from './changes';
+import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
-import { fieldMatch, freeSlots, ministryFields, officeOf, officeTitle } from './people-core';
+import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
 
 /** Parties the player's party does not negotiate with (2025: the SPD rules out deals with the AfD). */
 const EXCLUDED: Partial<Record<Party, Party[]>> = { SPD: ['AFD'] };
@@ -73,11 +73,21 @@ function billFields(world: World, proposal: Proposal): string[] {
 }
 
 /** What a talk by this person adds to a decider's assessment of the bill. */
-export function talkValue(world: World, person: Person, proposal: Proposal): number {
+export function talkValue(world: World, person: Person, proposal: Proposal, actor?: ActorId): number {
   const p = model(world).people;
   const skill = p.talkFloor + (1 - p.talkFloor) * Math.min(20, person.skills.negotiation) / 20;
   const own = billFields(world, proposal).some(field => person.fields.includes(field));
-  return p.talkWeight * skill * (own ? p.fieldBonus : 1);
+  // A chair at the cabinet table speaks for the party and the government at once: the partner listens more (owner, October 15).
+  const partner = !!actor && actor !== world.meta.player && (world.meta.governingParties as string[]).includes(actor);
+  const cabinet = partner && chairInCabinet(world.people, person.id) ? p.cabinetChairWeight : 1;
+  return p.talkWeight * skill * (own ? p.fieldBonus : 1) * cabinet;
+}
+
+/** The office through which a person carries out a task: ministry work through the ministry, anything else through an office with time left. */
+export function taskOffice(world: World, personId: PersonId, task: AssignmentTask): Office | null {
+  const held = world.people ? officesOf(world.people, personId) : [];
+  if (task.kind === 'ministry') return held.find(office => office.kind === 'minister') ?? null;
+  return held.find(office => freeSlots(world, office) > 0) ?? held[0] ?? null;
 }
 
 /**
@@ -107,7 +117,7 @@ export function describeChanges(world: World, changes: WorldChange[]): string {
     if (!institution || !definition) return change.institution;
     const from = institution.parameters[change.parameter];
     const to = change.kind === 'set_parameter' ? change.value : from + change.by;
-    return `${institution.label}: ${definition.label} ${formatParameter(from, definition.unit)} → ${formatParameter(to, definition.unit)} ${definition.unit}`;
+    return `${institution.label}: ${parameterChangeText(definition.label, definition.unit, from, to)}`;
   }).join(', ');
 }
 
@@ -120,7 +130,7 @@ export interface TalkPreview {
 
 /** What a talk would do before the player commits to it. */
 export function talkPreview(world: World, proposal: Proposal, actor: ActorId, person: Person): TalkPreview {
-  const value = talkValue(world, person, proposal);
+  const value = talkValue(world, person, proposal, actor);
   return {
     value,
     before: judgeProposal(world, proposal, actor),
@@ -150,9 +160,10 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
   if (!people) return 'In diesem älteren Spielstand nicht verfügbar.';
   const person = people.persons[personId];
   if (!person) return 'Unbekannte Person.';
-  const office = officeOf(people, personId);
-  if (!office) return `${person.name} hat kein Amt; Aufträge geben Sie Ihrem Team in seinen Ämtern.`;
-  if (!freeSlots(world, office)) return `${person.name} hat diesen Monat keine freien Aufträge mehr.`;
+  if (!officeOf(people, personId)) return `${person.name} hat kein Amt; Aufträge geben Sie Ihrem Team in seinen Ämtern.`;
+  if (task.kind === 'ministry' && !officesOf(people, personId).some(held => held.kind === 'minister')) return 'Ressortarbeit leisten nur Ministerinnen und Minister.';
+  const office = taskOffice(world, personId, task)!;
+  if (!freeSlots(world, office)) return `${person.name} hat diesen Monat keine freien Aufträge mehr${officesOf(people, personId).length > 1 ? ' – zwei Ämter, ein Kalender' : ''}.`;
   if (task.kind === 'talk') {
     const proposal = world.proposals?.find(entry => entry.id === task.proposal);
     if (!proposal || proposal.status !== 'pending') return 'Dieser Entwurf ist nicht mehr im Verfahren.';
@@ -195,6 +206,7 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
   const source = (title: string) => ({ id: `assignment:${personId}:${round}:${world.log.length}`, title });
   const name = world.people!.persons[personId].name;
   const original = world.people!.persons[personId];
+  const officeId = taskOffice(world, personId, task)!.id;
 
   let acts: ActorAct[] = [];
   let title = '';
@@ -219,14 +231,14 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
   const next = acts.length ? applyActs(world, player, acts, source(title)).world : structuredClone(world);
   const people = next.people!;
   const person = people.persons[personId];
-  const office = officeOf(people, personId)!;
+  const office = people.offices[officeId];
   let outcome = '';
   let tone: Assignment['tone'] = 'neutral';
   let price: number | undefined;
 
   if (task.kind === 'talk') {
     const proposal = next.proposals!.find(entry => entry.id === task.proposal)!;
-    const value = talkValue(next, person, proposal);
+    const value = talkValue(next, person, proposal, task.actor);
     proposal.talks = [...(proposal.talks ?? []), { actor: task.actor, person: personId, round, value }];
     const actorName = next.actors[task.actor]?.displayName ?? task.actor;
     const verdict = judgeProposal(next, proposal, task.actor);
@@ -298,9 +310,28 @@ export function appointmentBlockReason(world: World, officeId: string, personId:
   if (office.kind === 'party_chair' && office.holder) {
     return `Den Parteivorsitz wählt der Parteitag: ${people.persons[office.holder]?.name ?? 'Die Vorsitzende'} bleibt im Amt, bis sie zurücktritt oder eine Kampfkandidatur verliert.`;
   }
-  if (officeOf(people, personId)?.kind === 'party_chair') return `${person.name} führt die Partei; der Vorsitz ist kein Amt, das Sie tauschen können.`;
+  // The chair may take a second office — a ministry or the group — where the party's statute allows it (owner, October 15).
+  if (people.offices.party_chair?.holder === personId) {
+    if (!SECOND_OFFICES.includes(office.kind)) return `${person.name} führt die Partei; ${officeTitle(office)} und Vorsitz zugleich gehen nicht.`;
+    if (separationBars(world, world.meta.player, office.kind)) {
+      return `Die Satzung der ${world.actors[world.meta.player]?.displayName ?? world.meta.player} trennt ${separationWords(office.kind)}: ${person.name} müsste erst den Vorsitz abgeben – oder ein Parteitag ändert die Satzung.`;
+    }
+  }
   if (people.contest && office.kind === 'party_chair') return 'Über den Vorsitz entscheidet gerade der Parteitag.';
   return null;
+}
+
+/**
+ * The office an appointee leaves for the new one: for the chair, their second
+ * office (the chair stays); none for a minister or group leader who takes the
+ * vacant chair and may keep their office under the party's statute.
+ */
+function leftOffice(world: World, officeId: string, personId: PersonId): Office | null {
+  const people = world.people!;
+  if (people.offices.party_chair?.holder === personId) return secondOffice(people, personId);
+  const current = officeOf(people, personId);
+  if (current && people.offices[officeId]?.kind === 'party_chair' && SECOND_OFFICES.includes(current.kind) && !separationBars(world, world.meta.player, current.kind)) return null;
+  return current;
 }
 
 export interface AppointmentPreview {
@@ -319,16 +350,25 @@ export function appointmentPreview(world: World, officeId: string, personId: Per
   const office = people.offices[officeId];
   const person = people.persons[personId];
   const previous = office.holder ? people.persons[office.holder] : null;
-  const current = officeOf(people, personId);
+  const current = leftOffice(world, officeId, personId);
   const p = model(world).people;
   const consequences: string[] = [];
   const wing = (entry: Person) => (entry.wing ? world.actors[entry.wing]?.displayName : null);
+  const chair = people.offices.party_chair?.holder === personId;
+  // The previous holder is the chair giving up a second office: they keep the chair.
+  const chairGivesUp = !!previous && people.offices.party_chair?.holder === previous.id;
   consequences.push(`${person.name}: Zufriedenheit +${p.appointment}${wing(person) ? `; die ${wing(person)} sieht sich vertreten` : ''}.`);
-  if (previous && current) consequences.push(`${previous.name} wechselt ins ${officeTitle(current)}.`);
-  if (previous && !current) consequences.push(`${previous.name} verliert das Amt: Zufriedenheit −${p.dismissal}${wing(previous) ? `; Unmut in der ${wing(previous)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
+  const keeps = office.kind === 'party_chair' && !current && !!officeOf(people, personId);
+  if (keeps) consequences.push(`${person.name} behält das ${officeTitle(officeOf(people, personId)!)}: Die Satzung erlaubt Vorsitz und dieses Amt zugleich – zwei Ämter, ein Kalender.`);
+  if (chair && !current) {
+    consequences.push(`${person.name} bleibt Parteivorsitz: zwei Ämter, ein Kalender – je Amt ein Auftrag weniger${office.kind === 'minister' ? `, ${Math.round(p.doubleOfficeFocus * 100)} % der Fachkenntnis fürs Ressort, mehr Gewicht im Koalitionsausschuss; die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.`);
+  }
+  if (previous && chairGivesUp) consequences.push(`${previous.name} gibt das ${officeTitle(office)} ab und bleibt Parteivorsitz.`);
+  else if (previous && current) consequences.push(`${previous.name} wechselt ins ${officeTitle(current)}.`);
+  if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} verliert das Amt: Zufriedenheit −${p.dismissal}${wing(previous) ? `; Unmut in der ${wing(previous)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
   if (!previous && current) consequences.push(`Das ${officeTitle(current)} wird frei.`);
   if (office.kind === 'minister') consequences.push(`Einarbeitung: ${p.settlingMonths} Monate mit ${Math.round(p.settlingFactor * 100)} % der Fachkenntnis${fieldMatch(person, office) ? '' : '; das Fachgebiet passt nicht'}.`);
-  return { dismissed: previous && !current ? previous : null, swapped: previous && current ? previous : null, vacated: !previous && current ? current : null, consequences };
+  return { dismissed: previous && !current && !chairGivesUp ? previous : null, swapped: previous && current && !chairGivesUp ? previous : null, vacated: !previous && current ? current : null, consequences };
 }
 
 /**
@@ -346,19 +386,29 @@ export function appoint(world: World, officeId: string, personId: PersonId): Wor
   const p = model(next).people;
   const office = people.offices[officeId];
   const previousId = office.holder;
-  const current = officeOf(people, personId);
+  const current = leftOffice(next, officeId, personId);
   const person = people.persons[personId];
+  const chairGivesUp = !!previousId && people.offices.party_chair?.holder === previousId;
 
   office.holder = personId;
   office.since = round;
   office.appointed = true;
-  if (current) { current.holder = previousId; current.since = round; current.appointed = true; }
+  // A swap: the previous holder takes the appointee's old office (the chair only one it may hold beside the chair).
+  if (current) {
+    const allowed = !chairGivesUp || (SECOND_OFFICES.includes(current.kind) && !separationBars(next, player, current.kind));
+    current.holder = allowed ? previousId : null;
+    current.since = round;
+    current.appointed = true;
+  }
   person.satisfaction = clampMood(person.satisfaction + p.appointment);
   person.history.push({ round, text: `Neu im Amt: ${officeTitle(office)}`, tone: 'positive' });
   if (person.wing && next.actors[person.wing]) {
     next.actors[person.wing].memory.push({ id: `appointment:${round}:${personId}`, round, from: player, kind: 'concession', size: 1, note: `${person.name} wird ${officeTitle(office)}` });
   }
-  if (previousId) {
+  if (previousId && chairGivesUp) {
+    // The chair hands over the second office and keeps the party: no dismissal.
+    people.persons[previousId].history.push({ round, text: `Gibt das ${officeTitle(office)} ab, bleibt Parteivorsitz`, tone: 'neutral' });
+  } else if (previousId) {
     const previous = people.persons[previousId];
     if (current) {
       previous.history.push({ round, text: `Wechsel ins ${officeTitle(current)}`, tone: 'neutral' });

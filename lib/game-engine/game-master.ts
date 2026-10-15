@@ -31,7 +31,7 @@ import { CAMPAIGN_END_ROUND } from './Campaign';
 import { teamBlockReason } from './GameLoop';
 import { assignmentTitle, strengths } from './team';
 import { changeImpact, decideStage, isCourtCase, judgeProposal, lineCrossings, TAX_LIMIT_LINE } from './world/legislation';
-import { freeSlots, officeOf, officeTitle } from './world/people-core';
+import { freeSlots, officeOf, officesOf, officesTitle, officeTitle } from './world/people-core';
 import { appointmentBlockReason, assignmentBlockReason, describeChanges, talkTargets } from './world/people';
 import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCrisis } from './world/situation';
 import { model } from './world/settings';
@@ -95,8 +95,8 @@ export function gmVocabulary(state: GameState): GmVocabulary {
     const office = officeOf(people, person.id);
     return {
       ref: `person:${person.id}`, name: person.name,
-      ...(office ? { office: `office:${office.id}`, officeLabel: officeTitle(office) } : {}),
-      free: office ? freeSlots(world, office) : 0,
+      ...(office ? { office: `office:${office.id}`, officeLabel: officesTitle(people, person.id) } : {}),
+      free: officesOf(people, person.id).reduce((sum, held) => sum + freeSlots(world, held), 0),
       skills: strengths(person).join(' · '),
       fields: person.fields.map(field => POLICY_CLUSTER_DISPLAY_NAMES[field] ?? field).join(', '),
       ...(person.wing ? { wing: world.actors[person.wing]?.displayName ?? person.wing } : {}),
@@ -499,7 +499,7 @@ export function personProfile(world: World, person: Person): string {
     });
   const mood = person.wing ? world.variables[`wing.${person.wing}`] : undefined;
   return [
-    office ? officeTitle(office) : person.role ?? person.background,
+    office ? officesTitle(world.people!, person.id) : person.role ?? person.background,
     person.leads ? 'führt die Partei' : '',
     person.wing && world.actors[person.wing] ? `Flügel: ${world.actors[person.wing].displayName}${mood !== undefined ? ` (Stimmung ${Math.round(mood)}/100)` : ''}` : '',
     `Ehrgeiz ${Math.round(person.ambition)}/20, Loyalität ${Math.round(person.loyalty)}/20, Beliebtheit ${Math.round(person.popularity)}/100, Zufriedenheit ${Math.round(person.satisfaction)}/100`,

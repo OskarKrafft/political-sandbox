@@ -163,6 +163,11 @@ export interface Institution {
   amendment?: string;
   /** Why this procedure applies (legal basis), shown to the player. */
   amendmentBasis?: string;
+  /**
+   * A party statute belongs to its party: only that party's conference can
+   * change it (the statutes on office and mandate, owner, October 15).
+   */
+  party?: string;
 }
 
 /** Structural change to the world. Never a metric delta. */

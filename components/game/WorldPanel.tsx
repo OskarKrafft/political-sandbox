@@ -8,6 +8,7 @@ import { formatFactors } from '@/lib/game-engine/world/situation';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { grownRules } from '@/lib/game-engine/world/extensions';
 import { monthLabel } from '@/lib/game-engine/bills';
+import { statuteViews } from '@/lib/game-engine/team';
 
 const pct = (value: number) => `${Math.round(value * 100)}`;
 
@@ -27,6 +28,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
   const level = useDetailLevel();
   const situation = level === 'simple' ? [] : situationReport(world);
   const grown = grownRules(world);
+  const statutes = statuteViews(world);
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Lagebild">
@@ -70,6 +72,18 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
           </li>
         ))}</ul>
       </div>}
+
+      {statutes.length > 0 && <details>
+        <summary className="cursor-pointer text-sm font-semibold">Amt und Mandat in den Parteien</summary>
+        <p className="text-xs text-muted-foreground mt-2">Ob die Parteispitze zugleich regieren oder die Fraktion führen darf, regelt jede Partei in ihrer Satzung – ändern kann es nur ihr eigener Parteitag. Stand zu Beginn: Februar 2025.</p>
+        <ul className="mt-2 space-y-1.5 text-sm">{statutes.map(statute => (
+          <li key={statute.id} className="rounded-lg bg-muted/40 px-3 py-2">
+            <p className="font-medium">{statute.name}{statute.own ? ' (Ihre Partei)' : ''}{statute.changed ? ' · geändert' : ''}</p>
+            <p className="text-xs">{statute.rule}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{statute.description}</p>
+          </li>
+        ))}</ul>
+      </details>}
 
       {situation.length > 0 && <details>
         <summary className="cursor-pointer text-sm font-semibold">Verhalten nach Lage</summary>

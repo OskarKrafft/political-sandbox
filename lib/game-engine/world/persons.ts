@@ -25,7 +25,7 @@ import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
 import { changeImpact, isCourtCase, judgeProposal, refusesCooperation, type ChangeImpact } from './legislation';
-import { officeOf, officeTitle } from './people-core';
+import { chairInCabinet, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, separationBars, separationStatute } from './people-core';
 import { seededHash } from './people-model';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 
@@ -309,7 +309,7 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
           .map(proposal => personGain(world, person, changeImpact(world, proposal.changes)))
           .reduce((worst, gain) => Math.min(worst, gain), 0);
         const motive = Math.max((p.resignSatisfaction - person.satisfaction) / 10, (-law - p.resignStake) / Math.max(1e-9, p.resignStake)) - loyaltyCost(world, person);
-        if (motive > -0.5) options.push({ ref: 'resign', action: { kind: 'resign' }, label: `Vom Amt zurücktreten (${officeTitle(office)})`, motive });
+        if (motive > -0.5) options.push({ ref: 'resign', action: { kind: 'resign' }, label: `${officesOf(people, person.id).length > 1 ? 'Von den Ämtern' : 'Vom Amt'} zurücktreten (${officesTitle(people, person.id)})`, motive });
       } else if (!own && person.leads && pollDropped(world, person.party, p.pollDrop * 1.5)) {
         options.push({ ref: 'resign', action: { kind: 'resign' }, label: `Als ${person.role ?? 'Vorsitz'} zurücktreten`, motive: 0.2 });
       }
@@ -322,8 +322,10 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
         const unrest = members !== undefined && members <= leadershipThreshold + p.challengeMargin;
         const eclipse = !!chair && person.popularity >= chair.popularity + p.challengeLead;
         if (own && chair && chair.id !== person.id && !people.contest && person.popularity >= p.challengePopularity && person.loyalty < 14 && (unrest || eclipse)) {
+          // A chair at the cabinet table carries the coalition's compromises: unhappy members turn on them more readily (owner, October 15).
+          const exposed = unrest && chairInCabinet(people, chair.id) ? p.cabinetChairExposure : 0;
           const motive = (person.ambition - 12) / 8 + Math.max(0, (leadershipThreshold + p.challengeMargin - (members ?? 100)) / p.challengeMargin)
-            + Math.max(0, (person.popularity - chair.popularity) / 40) - person.loyalty / 20;
+            + Math.max(0, (person.popularity - chair.popularity) / 40) - person.loyalty / 20 + exposed;
           options.push({ ref: 'challenge', action: { kind: 'challenge' }, label: `Gegen ${chair.name} um den Parteivorsitz kandidieren`, motive });
         } else if (!own && pollDropped(world, person.party, p.pollDrop) && allPersons(world).some(other => other.party === person.party && other.leads)) {
           options.push({ ref: 'challenge', action: { kind: 'challenge' }, label: 'Den Vorsitz der eigenen Partei beanspruchen', motive: (person.ambition - 13) / 8 - person.loyalty / 40 });
@@ -615,7 +617,10 @@ function applyContest(world: World, contest: Contest, decided: ContestForecast, 
     narratives.push(story(world, { id: `person:${round}:contest`, round, title, issue: null, subject: player as Party, frame: 'conflict', stance: null, channel: 'press', intensity: 0.25 }));
     log('decided', title, `Die Delegierten bleiben beim bisherigen Vorsitz (${reasons}).`, tone);
   } else {
-    const former = officeOf(people, challenger.id);
+    // The new chair keeps a ministry or the group where the party's statute allows it (and has the statute's transition period where it does not).
+    const held = officeOf(people, challenger.id);
+    const keeps = !!held && SECOND_OFFICES.includes(held.kind) && (!separationBars(world, player, held.kind) || (separationStatute(world, player)?.parameters.transition ?? 0) > 0);
+    const former = keeps ? null : held;
     if (former) people.offices[former.id] = { ...former, holder: null };
     people.offices[contest.office] = { ...people.offices[contest.office], holder: challenger.id, since: round, appointed: true };
     holder.satisfaction = Math.max(0, holder.satisfaction - p.people.dismissal);
@@ -624,7 +629,7 @@ function applyContest(world: World, contest: Contest, decided: ContestForecast, 
     challenger.history.push({ round, text: 'Zum Parteivorsitz gewählt', tone: 'positive' });
     const title = `Machtwechsel: ${challenger.name} übernimmt den Parteivorsitz von ${holder.name}`;
     narratives.push(story(world, { id: `person:${round}:contest`, round, title, issue: null, subject: player as Party, frame: 'conflict', stance: null, channel: 'press', intensity: 0.35 }));
-    log('decided', title, `Die Delegierten folgen der Herausforderung (${reasons}).${former ? ` Das Amt ${officeTitle(former)} ist frei.` : ''}`, tone);
+    log('decided', title, `Die Delegierten folgen der Herausforderung (${reasons}).${former ? ` Das Amt ${officeTitle(former)} ist frei.` : held ? ` ${challenger.name} bleibt zugleich ${officeTitle(held)}.` : ''}`, tone);
   }
 }
 
@@ -728,17 +733,17 @@ export const personsMechanic: MechanicDefinition = {
       } else if (action.kind === 'resign') {
         person.lastAct = round;
         const office = person.party === player ? officeOf(people, person.id) : null;
+        const what = office ? officesTitle(people, person.id) : person.role ?? 'Amt';
         if (office) {
-          people.offices[office.id] = { ...office, holder: null };
+          for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null };
           person.satisfaction = Math.max(0, person.satisfaction - 10);
         }
-        const what = office ? officeTitle(office) : person.role ?? 'Amt';
         if (!office) { person.role = person.role ? `${person.role} (zurückgetreten)` : undefined; person.leads = false; }
         const title = `${person.name} tritt zurück (${what})`;
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.25) }));
         person.history.push({ round, text: `Rücktritt: ${what}`, tone: 'negative' });
         if (office && person.wing && world.actors[person.wing]) ctx.remember(person.wing, { id: `person:${round}:${person.id}:${person.wing}`, round, from: player, kind: 'unilateral', size: 1, note: title });
-        log(title, `${office ? 'Das Amt ist frei; es muss neu besetzt werden.' : `Die ${partyName} sucht neue Köpfe.`}${why}`, person.party === player ? 'negative' : 'neutral');
+        log(title, `${office ? (what.includes(' und ') ? 'Die Ämter sind frei; sie müssen neu besetzt werden.' : 'Das Amt ist frei; es muss neu besetzt werden.') : `Die ${partyName} sucht neue Köpfe.`}${why}`, person.party === player ? 'negative' : 'neutral');
       } else if (action.kind === 'challenge') {
         person.lastAct = round;
         if (person.party === player) {
@@ -765,8 +770,7 @@ export const personsMechanic: MechanicDefinition = {
         if (!target) continue;
         person.lastAct = round;
         const from = person.party as Party;
-        const office = from === player ? officeOf(people, person.id) : null;
-        if (office) people.offices[office.id] = { ...office, holder: null };
+        if (from === player) for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null };
         // A wing in revolt follows with the followers' seats: a split.
         const wingMood = person.wing ? world.variables[`wing.${person.wing}`] : undefined;
         const seats = Math.min(world.variables[`seats.${from}`] ?? 0, wingMood !== undefined && wingMood < p.splitMood ? Math.max(1, person.followers ?? 0) : person.seat ? 1 : 0);

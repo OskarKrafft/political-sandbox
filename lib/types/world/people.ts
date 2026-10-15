@@ -169,6 +169,12 @@ export interface PeopleState {
   talentPool?: TalentPool;
   /** A challenge for an office of the party that the delegates have yet to decide (G29). */
   contest?: Contest;
+  /**
+   * The party chair holds a second office the party's statute bars (after the
+   * statute changed, or a challenger won the chair): by `deadline` one of the
+   * two must go, or the second office falls vacant (owner, October 15).
+   */
+  incompatibility?: { person: PersonId; office: string; deadline: number };
 }
 
 /**

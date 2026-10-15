@@ -104,7 +104,7 @@ function OfficeTile({ world, entry, onAppoint, blocked, dragging, dropped, onDon
   dropped?: string;
   onDone: () => void;
 }) {
-  const { office, person, free } = entry;
+  const { office, person, free, slots, also } = entry;
   const title = officeTitle(office);
   const candidate = dragging && dragging.id !== person?.id ? world.people!.persons[dragging.id] : undefined;
   const hint = candidate ? fitVerdict(candidate, office) : null;
@@ -115,12 +115,12 @@ function OfficeTile({ world, entry, onAppoint, blocked, dragging, dropped, onDon
           <div className="flex items-baseline justify-between gap-2 mb-2">
             <h4 className="font-display font-semibold">{title}</h4>
             <span className="flex items-center gap-1">
-              {person && <span className="text-xs text-muted-foreground tabular-nums">{free} von {office.slots} {office.slots === 1 ? 'Auftrag' : 'Aufträgen'} frei</span>}
+              {person && <span className="text-xs text-muted-foreground tabular-nums">{free} von {slots} {slots === 1 ? 'Auftrag' : 'Aufträgen'} frei</span>}
               {person && <DragHandle person={{ id: person.id, name: person.name, party: person.party, real: person.real }} />}
             </span>
           </div>
           {person ? (
-            <PersonCard person={person} role={office.kind === 'minister' && !fieldMatch(person, office) ? 'fachfremd im Ressort' : undefined} beliefs={beliefsOf(world, person)}>
+            <PersonCard person={person} role={[also ? `zugleich ${also}` : '', office.kind === 'minister' && !fieldMatch(person, office) ? 'fachfremd im Ressort' : ''].filter(Boolean).join(' · ') || undefined} beliefs={beliefsOf(world, person)}>
               <History world={world} person={person} />
             </PersonCard>
           ) : <p className="text-sm text-warning">{office.kind === 'minister' ? 'Unbesetzt: Das Ressort führen nur die Beamten.' : 'Unbesetzt.'}</p>}

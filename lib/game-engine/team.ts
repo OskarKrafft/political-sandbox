@@ -9,7 +9,7 @@
 
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
-import { fieldMatch, freeSlots, officeFit, officeOf, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
+import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
 import { judgeProposal } from './world/legislation';
 import { talkPreview, talkTargets, type TalkTarget } from './world/people';
 import { baseActor, decideContest, personOptions, type ContestForecast } from './world/persons';
@@ -73,7 +73,13 @@ export function fitVerdict(person: Pick<Person, 'skills' | 'fields' | 'startOffi
   return { text: [word, known, field].filter(Boolean).join(', '), tone };
 }
 
-export interface TeamOffice { office: Office; person: Person | null; free: number; fit: number }
+export interface TeamOffice {
+  office: Office; person: Person | null; free: number; fit: number;
+  /** Assignments this office allows per month (one fewer when its holder holds two offices). */
+  slots: number;
+  /** The holder's other office ("Parteivorsitz"), when they hold two. */
+  also?: string;
+}
 
 /** The offices in the order the player reads them: the party's, then the ministries. */
 export function teamOffices(world: World): TeamOffice[] {
@@ -84,7 +90,8 @@ export function teamOffices(world: World): TeamOffice[] {
     .sort((a, b) => order(a) - order(b))
     .map(office => {
       const person = office.holder ? people.persons[office.holder] : null;
-      return { office, person, free: person ? freeSlots(world, office) : 0, fit: person ? officeFit(person, office) : 0 };
+      const other = person ? officesOf(people, person.id).find(held => held.id !== office.id) : undefined;
+      return { office, person, free: person ? freeSlots(world, office) : 0, fit: person ? officeFit(person, office) : 0, slots: officeSlots(world, office), ...(other ? { also: officeTitle(other) } : {}) };
     });
 }
 
@@ -95,6 +102,42 @@ export function bench(world: World): Person[] {
   return Object.values(people.persons)
     .filter(person => !officeOf(people, person.id))
     .sort((a, b) => b.popularity - a.popularity || a.name.localeCompare(b.name));
+}
+
+/** A person in office as the player assigns them: one diary for all their offices (the chair may hold two). */
+export interface OnDuty { person: Person; offices: Office[]; title: string; free: number; slots: number }
+
+/** The team on duty, one entry per person, in the order of their first office. */
+export function teamOnDuty(world: World): OnDuty[] {
+  const entries = teamOffices(world).filter(entry => entry.person);
+  return [...new Set(entries.map(entry => entry.person!.id))].map(id => {
+    const held = entries.filter(entry => entry.person!.id === id);
+    return {
+      person: held[0].person!, offices: held.map(entry => entry.office), title: held.map(entry => officeTitle(entry.office)).join(' und '),
+      free: held.reduce((sum, entry) => sum + entry.free, 0), slots: held.reduce((sum, entry) => sum + entry.slots, 0),
+    };
+  });
+}
+
+/** A party's rule on office and mandate as the player reads it. */
+export interface StatuteView { id: string; party: string; name: string; rule: string; description: string; own: boolean; changed: boolean }
+
+/** How the parties separate office and mandate (owner, October 15), the player's party first. */
+export function statuteViews(world: World): StatuteView[] {
+  return Object.values(world.institutions)
+    .filter(institution => institution.party && institution.id.startsWith('office_separation_'))
+    .map(institution => {
+      const { government, groupChair, transition } = institution.parameters;
+      const parts = [government >= 0.5 ? 'Regierungsamt' : '', groupChair >= 0.5 ? 'Fraktionsvorsitz' : ''].filter(Boolean);
+      const rule = parts.length
+        ? `Vorsitz getrennt von ${parts.join(' und ')}${transition > 0 ? ` · ${Math.round(transition)} Monate Übergangsfrist` : ''}`
+        : 'Keine Trennung: Vorsitz, Fraktionsvorsitz und Regierungsamt dürfen zusammenfallen';
+      return {
+        id: institution.id, party: institution.party!, name: world.actors[institution.party!]?.displayName ?? institution.party!, rule,
+        description: institution.description, own: institution.party === world.meta.player, changed: institution.history.length > 0,
+      };
+    })
+    .sort((a, b) => Number(b.own) - Number(a.own) || a.name.localeCompare(b.name, 'de'));
 }
 
 /** Assignments the team still has this month. */
@@ -125,7 +168,13 @@ export function teamWarnings(world: World): TeamWarning[] {
       text: `${person.name} ist unzufrieden`,
       detail: `Ohne Amt und ehrgeizig${person.loyalty < p.criticismLoyalty ? '; wenig loyal – könnte die Parteiführung öffentlich kritisieren' : ''}. Ein Amt oder eine Umbesetzung ändert das.`,
     }));
-  return [...risks.map(({ tone, text, detail }) => ({ tone, text, detail })), ...unhappy];
+  // The party's statute demands that the chair give up one of two offices.
+  const due = people.incompatibility;
+  const statute = due && people.persons[due.person] && people.offices[due.office]
+    ? [{ tone: 'warning' as const, text: `${people.persons[due.person].name} muss ein Amt abgeben`,
+      detail: `Die Satzung trennt Parteivorsitz und ${people.offices[due.office].kind === 'minister' ? 'Regierungsamt' : 'Fraktionsvorsitz'}. Bis ${monthLabel(world, due.deadline)} ${due.deadline <= world.meta.round + 1 ? '(nächster Monat) ' : ''}besetzen Sie das ${officeTitle(people.offices[due.office])} neu – sonst fällt es frei.` }]
+    : [];
+  return [...statute, ...risks.map(({ tone, text, detail }) => ({ tone, text, detail })), ...unhappy];
 }
 
 const RISK_ORDER = { challenge: 0, defect: 1, resign: 2, vacant: 3, dissent: 4, leadership: 5, statement: 6 } as const;

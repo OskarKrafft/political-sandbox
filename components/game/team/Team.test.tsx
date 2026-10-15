@@ -146,5 +146,16 @@ describe('the team on screen (data model 2.10)', () => {
       expect.objectContaining({ Verteidigung: 'spd-pistorius', Finanzen: 'spd-kukies' }),
       expect.objectContaining({ party_chair: 'spd-esken', general_secretary: 'talent-hartwig', group_leader: 'spd-klingbeil' }),
     );
+
+    // The SPD's statute lets the chair also run a ministry (owner, October 15): she keeps the chair, and the team check says what it costs.
+    const finance = screen.getByLabelText('Besetzung: Ministerium Finanzen');
+    expect(within(finance).getByRole('option', { name: /^Saskia Esken.*\(zusätzlich zum Parteivorsitz\)$/ })).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Besetzung: Generalsekretariat')).getByRole('option', { name: /^Saskia Esken.*\(anderswo eingeplant\)$/ })).toBeInTheDocument();
+    fireEvent.change(finance, { target: { value: 'spd-esken' } });
+    expect(screen.getByLabelText('Besetzung: Parteivorsitz')).toHaveValue('spd-esken');
+    expect(screen.getByText('Saskia Esken: Parteivorsitz und Ministerium Finanzen')).toBeInTheDocument();
+    expect(screen.getByText(/Zwei Ämter, ein Kalender/)).toBeInTheDocument();
+    fireEvent.click(swear);
+    expect(onForm).toHaveBeenLastCalledWith(expect.objectContaining({ Finanzen: 'spd-esken' }), expect.objectContaining({ party_chair: 'spd-esken' }));
   });
 });

@@ -4,9 +4,10 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import type { Ministry } from '@/lib/types/enums';
-import type { Office, PersonDefinition } from '@/lib/types/world';
+import type { Office, PersonDefinition, World } from '@/lib/types/world';
 import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
-import { fieldMatch, officeFit, officesFor, officeTitle, recommendedTeam } from '@/lib/game-engine/world/people-core';
+import { scenarioInstitutions } from '@/lib/game-data/scenario-2025/institutions';
+import { fieldMatch, officeFit, officesFor, officeTitle, recommendedTeam, validTeam } from '@/lib/game-engine/world/people-core';
 import { MODEL } from '@/lib/game-engine/world/constants';
 import { fitVerdict, placeInTeam, strengths } from '@/lib/game-engine/team';
 import { SkillMeter, wingLabel } from '@/components/game/team/PersonCard';
@@ -32,10 +33,29 @@ function expertiseFactor(offices: Office[], team: Record<string, string>, people
     if (!ministers.length) return null;
     const average = ministers.reduce((sum, office) => {
         const person = people.get(team[office.id])!;
-        return sum + person.skills.expertise * (fieldMatch(person, office) ? 1 : 0.8);
+        // A chair who also runs a ministry gives it part of the week.
+        return sum + person.skills.expertise * (fieldMatch(person, office) ? 1 : 0.8) * (team.party_chair === person.id ? MODEL.people.doubleOfficeFocus : 1);
     }, 0) / ministers.length;
     const value = Math.min(1.2, Math.max(0.8, 1 + MODEL.people.capacitySpread * (average - MODEL.people.capacityCenter) / 8));
     return { average, value };
+}
+
+/** The party's statutes at the start: whether the chair may also run a ministry or the group (owner, October 15). */
+const STATUTES = { meta: { player: 'SPD' }, institutions: Object.fromEntries(scenarioInstitutions().map(institution => [institution.id, institution])) } as unknown as Pick<World, 'meta' | 'institutions'>;
+
+/**
+ * Puts a person into an office. They leave their other offices — except that
+ * the chair keeps the chair (or a new chair their ministry or group) where
+ * the statute allows both.
+ */
+function placed(team: Record<string, string>, office: string, person: string, offices: Office[]): Record<string, string> {
+    const without = (keep: string | null) => Object.fromEntries(Object.entries(team).filter(([key, value]) => value !== person || key === keep));
+    const held = Object.entries(team).filter(([key, value]) => value === person && key !== office).map(([key]) => key);
+    for (const keep of [...held].sort((a, b) => Number(b === 'party_chair') - Number(a === 'party_chair'))) {
+        const candidate = { ...without(keep), [office]: person };
+        if (validTeam(STATUTES, candidate, offices)) return candidate;
+    }
+    return { ...without(null), [office]: person };
 }
 
 /**
@@ -56,11 +76,13 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
     const wingCounts = [...new Set(wings)].map(wing => `${wing} ${wings.filter(entry => entry === wing).length}`);
 
     const choose = (office: string, person: string) => setTeam(current => {
+        if (person) return placed(current, office, person, offices);
         const next = { ...current };
-        for (const [key, value] of Object.entries(next)) if (value === person) delete next[key];
-        if (person) next[office] = person; else delete next[office];
+        delete next[office];
         return next;
     });
+    const chair = team.party_chair ? people.get(team.party_chair) : undefined;
+    const chairSecond = chair ? offices.find(office => office.id !== 'party_chair' && team[office.id] === chair.id) : undefined;
     /** A drop: onto the bench frees the person; onto an office seats them there, and whoever sat there takes their old place. */
     const drop = (person: string, place: string) => setTeam(current => placeInTeam(current, person, place, BENCH));
     const submit = () => {
@@ -110,8 +132,9 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                     <option value="">Person wählen</option>
                                     {candidates.map(({ person }) => {
                                         const elsewhere = chosen.has(person.id) && team[office.id] !== person.id;
+                                        const both = elsewhere && validTeam(STATUTES, { ...team, [office.id]: person.id }, offices);
                                         const note = office.kind === 'minister' ? (fieldMatch(person, office) ? 'kennt das Fachgebiet' : 'fachfremd') : strengths(person)[0];
-                                        return <option key={person.id} value={person.id}>{person.name}{person.startOffice === office.id ? ' – im Amt' : ''} – {note}{elsewhere ? ' (anderswo eingeplant)' : ''}</option>;
+                                        return <option key={person.id} value={person.id}>{person.name}{person.startOffice === office.id ? ' – im Amt' : ''} – {note}{both ? ` (zusätzlich zum ${office.kind === 'party_chair' ? 'bisherigen Amt' : 'Parteivorsitz'})` : elsewhere ? ' (anderswo eingeplant)' : ''}</option>;
                                     })}
                                 </select>
                               </div>
@@ -152,6 +175,13 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                 <dt className="text-muted-foreground">Fachkenntnis der Ministerinnen und Minister</dt>
                                 <dd className="font-medium">{factor ? `Ø ${factor.average.toLocaleString('de-DE', { maximumFractionDigits: 1 })} – Gestaltungskraft ×${factor.value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '–'}</dd>
                             </div>
+                            {chair && chairSecond && (
+                                <div>
+                                    <dt className="text-muted-foreground">Doppelrolle</dt>
+                                    <dd className="font-medium">{chair.name}: Parteivorsitz und {officeTitle(chairSecond)}</dd>
+                                    <dd className="text-xs text-muted-foreground">Die SPD-Satzung erlaubt das. Zwei Ämter, ein Kalender: je Amt ein Auftrag weniger{chairSecond.kind === 'minister' ? `, ${Math.round(MODEL.people.doubleOfficeFocus * 100)} % der Fachkenntnis fürs Ressort, dafür mehr Gewicht im Koalitionsausschuss – und die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.</dd>
+                                </div>
+                            )}
                             <div>
                                 <dt className="text-muted-foreground">Flügel im Team</dt>
                                 <dd className="font-medium">{wingCounts.length ? wingCounts.join(' · ') : '–'}</dd>

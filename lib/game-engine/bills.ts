@@ -51,7 +51,9 @@ export interface BillDraft {
 export function draftableInstitutions(world: World): Institution[] {
   return Object.values(world.institutions)
     .filter(institution => !BUDGET_CYCLE.has(institution.id) && !!institution.amendment && !!world.procedures?.[institution.amendment]
-      && Object.keys(institution.parameterDefinitions).length > 0)
+      && Object.keys(institution.parameterDefinitions).length > 0
+      // Another party's statute is for its own conference.
+      && (!institution.party || institution.party === world.meta.player))
     .sort((a, b) => (world.issues[a.issue]?.label ?? a.issue).localeCompare(world.issues[b.issue]?.label ?? b.issue, 'de') || a.label.localeCompare(b.label, 'de'));
 }
 
@@ -168,6 +170,9 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   const world = state.world!;
   const changes = draftChanges(world, draft);
   if (!changes.length) return 'Der Entwurf ändert noch nichts an den geltenden Regeln.';
+  // A party's statute is changed only by its own conference (owner, October 15).
+  const foreign = changes.map(change => world.institutions[change.institution]).find(institution => institution?.party && institution.party !== world.meta.player);
+  if (foreign) return `„${foreign.label}“ ist die Satzung einer anderen Partei: Ändern kann sie nur deren eigener Parteitag.`;
   // Only the coalition's own bills clash; an opposition motion on the same rule does not stop the government's bill.
   const pending = (world.proposals ?? []).filter(proposal => proposal.status === 'pending'
     && (proposal.author === world.meta.player || (world.meta.governingParties as string[]).includes(proposal.author)));

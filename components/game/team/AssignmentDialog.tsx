@@ -6,9 +6,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { assignmentBlockReason, describeChanges, implementationsInProgress, talkPreview } from '@/lib/game-engine/world/people';
 import { scaleChanges } from '@/lib/game-engine/world/legislation';
-import { officeTitle, skillLevel } from '@/lib/game-engine/world/people-core';
+import { skillLevel } from '@/lib/game-engine/world/people-core';
 import { model } from '@/lib/game-engine/world/settings';
-import { assignmentTitle, talkOptions, teamOffices } from '@/lib/game-engine/team';
+import { assignmentTitle, talkOptions, teamOnDuty } from '@/lib/game-engine/team';
 import { wingsOf } from '@/lib/game-engine/world/model';
 import { cn } from '@/lib/utils';
 import { ToneIcon } from '../ReportList';
@@ -40,7 +40,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   /** Why the team cannot act at all now. */
   blocked?: string | null;
 }) {
-  const holders = useMemo(() => teamOffices(world).filter(entry => entry.person), [world]);
+  const holders = useMemo(() => teamOnDuty(world), [world]);
   const firstFree = holders.find(entry => entry.free > 0)?.person?.id ?? holders[0]?.person?.id ?? '';
   const talks = useMemo(() => talkOptions(world), [world]);
   const issues = useMemo(() => Object.values(world.issues)
@@ -101,7 +101,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
       const close = person.wing === task.target;
       return [{ tone: 'neutral' as const, text: `Ein Gespräch, das der Flügel ${close ? 'als Gespräch unter Vertrauten' : 'als Zeichen der Einbindung'} wahrnimmt (Organisation ${skillLevel(organisation)}).` }];
     }
-    const office = entry?.office;
+    const office = entry?.offices.find(held => held.kind === 'minister');
     const running = office ? implementationsInProgress(world, office) : [];
     return [{ tone: 'neutral' as const, text: `Je ein Monat früher: ${running.map(item => item.label).join(', ')}.` }];
   }, [world, person, task, reason, entry, p]);
@@ -149,8 +149,8 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
               <span className="text-sm font-medium">Wer?</span>
               <select className={selectClass} value={personId} onChange={event => setPersonId(event.target.value)} aria-label="Person">
                 {holders.map(candidate => (
-                  <option key={candidate.person!.id} value={candidate.person!.id}>
-                    {candidate.person!.name} – {officeTitle(candidate.office)} ({candidate.free} von {candidate.office.slots} frei)
+                  <option key={candidate.person.id} value={candidate.person.id}>
+                    {candidate.person.name} – {candidate.title} ({candidate.free} von {candidate.slots} frei)
                   </option>
                 ))}
               </select>
@@ -160,7 +160,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
               <legend className="text-sm font-medium mb-1.5">Was?</legend>
               {KINDS.map(entry => {
                 const disabled = entry.kind === 'talk' ? !talks.length
-                  : entry.kind === 'ministry' ? holders.find(candidate => candidate.person?.id === personId)?.office.kind !== 'minister'
+                  : entry.kind === 'ministry' ? !holders.find(candidate => candidate.person.id === personId)?.offices.some(office => office.kind === 'minister')
                   : entry.kind === 'appearance' ? slotsLeft === 0 : false;
                 const hint = entry.kind === 'talk' && !talks.length ? 'Gerade liegt kein eigener Entwurf vor, über den jemand noch entscheidet.'
                   : entry.kind === 'appearance' ? (slotsLeft === 0 ? 'Die Sendeplätze dieses Monats sind vergeben.' : `${entry.hint} Noch ${slotsLeft} von ${p.appearancesPerMonth} Sendeplätzen frei.`)
