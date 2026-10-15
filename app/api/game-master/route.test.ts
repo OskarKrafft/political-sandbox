@@ -109,6 +109,14 @@ describe('POST /api/game-master', () => {
     expect(data).toMatchObject({ ok: true, draft: { id: 'gen_chatbot_verbot', procedure: 'federal_law', issue: 'economy_industry', routes: [{ label: 'Verbot', values: { strictness: 1 } }] }, provenance: { model: 'gpt-5-mini' } });
     expect(mockCreate.mock.calls[0][0].messages[0].content).toContain('Regelschmied');
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('Was der Welt dafür fehlt: Keine Regel für KI.');
+    // A draft that makes no rule of this world gets one more try, told why (owner's live run: "nicht lesbar").
+    mockCreate.mockClear();
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({ possible: true, label: 'Chatbot-Verbot', issue: 'issue:economy_industry', parameters: [{ key: 'strictness', label: 'Strenge', min: 0, max: 1, reference: 0 }], positions: [], routes: [{ label: 'Verbot', values: { strictness: 1 } }] }) } }] });
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({ possible: true, label: 'Chatbot-Verbot', issue: 'issue:economy_industry', parameters: [{ key: 'strictness', label: 'Strenge', min: 0, max: 1, reference: 0 }], positions: [{ issue: 'issue:economy_industry', parameter: 'strictness', perUnit: 0.2 }], routes: [{ label: 'Verbot', values: { strictness: 1 } }] }) } }] });
+    const repaired = await (await POST(request(EXTEND))).json();
+    expect(repaired).toMatchObject({ ok: true, draft: { id: 'gen_chatbot_verbot', positions: [{ perUnit: 0.2 }] } });
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+    expect(mockCreate.mock.calls[1][0].messages[1].content).toContain('Dein Entwurf ließ sich nicht verwenden: Der Entwurf sagte nicht, wohin die Regel die Politik');
     // A reasoned refusal is passed on as such.
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({ possible: false, reason: 'Eine Rede ist keine Regel.' }) } }] });
     expect(await (await POST(request(EXTEND))).json()).toMatchObject({ ok: true, refused: 'Eine Rede ist keine Regel.' });

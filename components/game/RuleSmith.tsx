@@ -165,7 +165,7 @@ export function GrowWorld({ world, intent, gap, onGrow, then, adoptLabel }: {
   return (
     <div className="rounded-lg border border-border bg-muted/30 p-3" aria-live="polite">
       {phase.kind === 'drafting' ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Das Grundsatzreferat entwirft die Regel in der Sprache dieser Welt …</p>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Das Grundsatzreferat entwirft die Regel in der Sprache dieser Welt … (das kann ein, zwei Minuten dauern)</p>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-sm">

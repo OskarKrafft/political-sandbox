@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { World } from '@/lib/types/world';
 import { SCENARIO_2025 } from '@/lib/game-data/scenario-2025';
-import { normalizeRuleDraft, parseRuleDraft, RULE_LIMITS } from '@/lib/modules/rule-smith';
+import { normalizeRuleDraft, parseRuleDraft, readRuleAnswer, RULE_LIMITS } from '@/lib/modules/rule-smith';
 import { governmentState } from '../test-helpers';
 import { GameLoop } from '../GameLoop';
 import { previewBill } from '../bills';
@@ -54,11 +54,34 @@ describe('the world grows: the rule smith, first slice (M4, data level)', () => 
       'Eine Wirkung bezog sich auf etwas, das die Welt nicht kennt, und wurde weggelassen.',
     ]));
     // No effect on policy, no issue the world knows, or no route: no rule. A refusal is passed on.
-    expect(normalizeRuleDraft({ ...draftAnswer(), positions: [] }, catalog)).toBeNull();
-    expect(normalizeRuleDraft({ ...draftAnswer(), issue: 'issue:space' }, catalog)).toBeNull();
-    expect(normalizeRuleDraft({ ...draftAnswer(), routes: [{ label: 'Nichts', values: { strictness: 0 } }] }, catalog)).toBeNull();
+    expect(normalizeRuleDraft({ ...draftAnswer(), positions: [] }, catalog)).toEqual({ invalid: expect.stringMatching(/^Der Entwurf sagte nicht, wohin die Regel die Politik/) });
+    expect(normalizeRuleDraft({ ...draftAnswer(), issue: 'issue:space' }, catalog)).toEqual({ invalid: 'Das Politikfeld „issue:space“ kennt diese Welt nicht.' });
+    expect(normalizeRuleDraft({ ...draftAnswer(), routes: [{ label: 'Nichts', values: { strictness: 0 } }] }, catalog)).toEqual({ invalid: expect.stringMatching(/^Der Entwurf sagte nicht, welchen Wert die Idee/) });
     expect(parseRuleDraft({ possible: false, reason: 'Eine Rede ist keine Regel.' }, { catalog })).toEqual({ refused: 'Eine Rede ist keine Regel.' });
     expect(parseRuleDraft('kein json', { catalog })).toBeNull();
+  });
+
+  it('reads a model\'s answer leniently: numbers as text, nulls, long texts, a wrapper, names instead of references (owner\'s live run)', () => {
+    const catalog = ruleCatalog(governmentState(3).world!);
+    const result = parseRuleDraft({ rule: {
+      possible: true, label: 'Tempolimit auf Autobahnen', description: 'x'.repeat(900), legalLevel: 'statute', procedure: 'Einspruchsgesetz', basis: null,
+      issue: 'Klima & Energie', lag: '3', approximation: null,
+      parameters: [{ key: 'speed limit', label: 'Tempolimit', unit: 'km/h', min: '0', max: '1', reference: null }],
+      positions: [{ issue: 'climate_energy', parameter: 'Tempolimit', perUnit: '0,2' }, { issue: 'issue:climate_energy', parameter: 'speed limit' }],
+      problems: [{ issue: 'Klima & Energie', parameter: 'speedLimit', perUnit: -0.002, assumption: null }],
+      revenues: [{ parameter: 'speedLimit', bnPerUnit: 0.1, level: 'Länder', channel: null }],
+      routes: [{ label: 'Tempo 130', values: [{ parameter: 'speedLimit', value: '1' }] }],
+      sources: [null, 'UBA 2023'],
+    } }, { catalog });
+    expect(result && 'draft' in result).toBe(true);
+    const draft = (result as { draft: ReturnType<typeof draftFor> }).draft;
+    expect(draft).toMatchObject({ label: 'Tempolimit auf Autobahnen', issue: 'climate_energy', procedure: 'federal_law', lag: 3, sources: ['UBA 2023'] });
+    expect(draft.description).toHaveLength(600);
+    expect(draft.parameters.speedLimit).toMatchObject({ min: 0, max: 1, reference: 0 });
+    expect(draft.positions).toEqual([{ issue: 'climate_energy', parameter: 'speedLimit', perUnit: 0.2 }]);
+    expect(draft.problems).toEqual([{ issue: 'climate_energy', parameter: 'speedLimit', perUnit: -0.002 }]);
+    expect(draft.revenues).toEqual([{ parameter: 'speedLimit', bnPerUnit: 0.1, level: 'laender' }]);
+    expect(draft.routes).toEqual([{ label: 'Tempo 130', values: { speedLimit: 1 } }]);
   });
 
   it('adds the rule as an ordinary institution: bills set it, procedures decide it by the actors\' own preferences', () => {
@@ -120,5 +143,5 @@ describe('the world grows: the rule smith, first slice (M4, data level)', () => 
 });
 
 function draftAnswer() {
-  return { ...ANSWER, reason: '', costs: [], revenues: [], problems: ANSWER.problems.map(problem => ({ ...problem })) } as Parameters<typeof normalizeRuleDraft>[0];
+  return readRuleAnswer(ANSWER)!;
 }

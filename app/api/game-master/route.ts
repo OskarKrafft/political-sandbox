@@ -5,7 +5,7 @@ import {
   gmNarrateRequestSchema, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
 } from '@/lib/modules/game-master';
-import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseRuleDraft } from '@/lib/modules/rule-smith';
+import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseRuleDraft, ruleRepairPrompt } from '@/lib/modules/rule-smith';
 
 interface Job {
   requested?: string;
@@ -13,6 +13,8 @@ interface Job {
   user: string;
   /** The validated answer as the response's fields, or null when it is unreadable. */
   parse(json: unknown): Record<string, unknown> | null;
+  /** For an answer that did not make a valid result: what to tell the model so that it can try once more. */
+  repair?(parsed: Record<string, unknown> | null): string | null;
 }
 
 /** Which task the body asks for, validated against its contract. */
@@ -46,7 +48,9 @@ function jobFor(body: unknown): Job | null {
     const request = extend.data;
     return {
       requested: request.model, system: gmExtendSystemPrompt(), user: gmExtendUserPrompt(request),
-      parse: json => { const result = parseRuleDraft(json, request); return result ? ('draft' in result ? { draft: result.draft } : { refused: result.refused }) : null; },
+      parse: json => { const result = parseRuleDraft(json, request); return result ? { ...result } : null; },
+      // A draft that does not make a rule of this world gets one more try, told why (owner's first live run).
+      repair: parsed => (!parsed ? ruleRepairPrompt('Die Antwort war kein lesbares JSON-Objekt.') : typeof parsed.invalid === 'string' ? ruleRepairPrompt(parsed.invalid) : null),
     };
   }
   const narrate = gmNarrateRequestSchema.safeParse(body);
@@ -82,14 +86,21 @@ export async function POST(request: Request) {
   if (!job) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
 
   const model = modelName(job.requested);
-  const hash = requestHash(model, job.system, job.user);
   try {
-    const answer = await callModel({ system: job.system, user: job.user, model });
-    let json: unknown = null;
-    try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
-    const provenance = { model: answer.model, hash, raw: answer.raw.slice(0, RAW_LIMIT) };
-    const parsed = job.parse(json);
-    return parsed ? NextResponse.json({ ok: true, ...parsed, provenance }) : NextResponse.json({ ok: false, error: 'unreadable', provenance });
+    const ask = async (user: string) => {
+      const answer = await callModel({ system: job.system, user, model });
+      let json: unknown = null;
+      try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
+      return { parsed: job.parse(json), provenance: { model: answer.model, hash: requestHash(model, job.system, user), raw: answer.raw.slice(0, RAW_LIMIT) } };
+    };
+    let result = await ask(job.user);
+    const problem = job.repair?.(result.parsed) ?? null;
+    if (problem) {
+      console.warn('Model answer did not hold, asking once more:', problem, result.provenance.raw.slice(0, 600));
+      result = await ask(`${job.user}\n\n${problem}`);
+    }
+    if (!result.parsed) console.warn('Unreadable model answer:', result.provenance.raw.slice(0, 600));
+    return result.parsed ? NextResponse.json({ ok: true, ...result.parsed, provenance: result.provenance }) : NextResponse.json({ ok: false, error: 'unreadable', provenance: result.provenance });
   } catch (error: unknown) {
     return failureResponse(error);
   }

@@ -90,9 +90,9 @@ export async function testModelConnection(fetcher: typeof fetch = fetch): Promis
   }
 }
 
-async function post(body: unknown, fetcher: typeof fetch): Promise<{ status: number; data: Record<string, unknown> | null }> {
+async function post(body: unknown, fetcher: typeof fetch, timeoutMs = TIMEOUT_MS): Promise<{ status: number; data: Record<string, unknown> | null }> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), TIMEOUT_MS) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const response = await fetcher('/api/game-master', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller?.signal,
@@ -211,10 +211,12 @@ export type RuleAnswer =
  */
 export async function draftRule(world: World, text: string, gap?: string, fetcher: typeof fetch = fetch): Promise<RuleAnswer> {
   if (!(await checkGameMaster(fetcher))) return { failure: noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.' };
-  const { status, data } = await post({ task: 'extend', text, ...(gap ? { gap: gap.slice(0, 600) } : {}), catalog: ruleCatalog(world) }, fetcher);
+  // A draft may take a second try on the server (told what was wrong): wait for both.
+  const { status, data } = await post({ task: 'extend', text, ...(gap ? { gap: gap.slice(0, 600) } : {}), catalog: ruleCatalog(world) }, fetcher, 2 * TIMEOUT_MS);
   if (status === 200 && data?.ok && data.provenance) {
     if (data.draft) return { draft: data.draft as RuleDraft, provenance: data.provenance as GmProvenance };
     if (typeof data.refused === 'string') return { refused: data.refused, provenance: data.provenance as GmProvenance };
+    if (typeof data.invalid === 'string') return { failure: `Der Entwurf passte nicht zu dieser Welt: ${data.invalid}` };
   }
   return { failure: failureReason(status, data) };
 }

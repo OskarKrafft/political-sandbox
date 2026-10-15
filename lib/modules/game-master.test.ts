@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, unknownPerson, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
+  gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, unknownPerson, withoutRefs, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, requestHash,
   type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary,
 } from './game-master';
@@ -273,5 +273,11 @@ describe('the narrator (owner: "Yes" to an AI narrator)', () => {
     const system = gmNarrateSystemPrompt();
     expect(system).toContain('Erfinde keine Ereignisse, Personen, Zitate oder Zahlen');
     expect(system).toContain('Reale Personen bleiben erkennbar und werden nicht lächerlich gemacht');
+  });
+
+  it('keeps the game\'s references out of the chief of staff\'s words (owner\'s live run)', () => {
+    expect(withoutRefs('Es existiert kein Regelparameter für Geschwindigkeitsbegrenzungen (z. B. rule:speed_limit.autobahnKmH) in der Welt; daher nur angenähert.'))
+      .toBe('Es existiert kein Regelparameter für Geschwindigkeitsbegrenzungen in der Welt; daher nur angenähert.');
+    expect(withoutRefs('Für die Option bill:EU_regulation fehlt das Verfahren.')).toBe('Für die Option fehlt das Verfahren.');
   });
 });

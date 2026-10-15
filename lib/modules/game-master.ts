@@ -105,6 +105,18 @@ const interpretAnswerSchema = z.object({
 export const MAX_BILL_ROUTES = 3;
 export const MAX_MOVES = 6;
 
+/**
+ * The chief of staff speaks in words, not in the game's references: "(z. B.
+ * rule:speed_limit.kmh)" and bare references are taken out of what the player
+ * reads (owner's live run, October 15).
+ */
+export function withoutRefs(text: string): string {
+  return text
+    .replace(/\s*\((?:z\.\s*B\.\s*|etwa\s+|e\.\s*g\.\s*)?(?:rule|bill|card|person|actor|issue|office|wing|channel|line|procedure):[^)]*\)/gi, '')
+    .replace(/\b(?:rule|bill|card|person|actor|issue|office|wing|channel|line|procedure):[A-Za-z0-9_.:-]+/g, '')
+    .replace(/\s+([.,;:])/g, '$1').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
 const strip = (ref: string | undefined, prefix: string): string | null => (ref && ref.startsWith(`${prefix}:`) ? ref.slice(prefix.length + 1) : null);
 
 /**
@@ -133,7 +145,7 @@ export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReadin
     const parsedMove = moveSchema.safeParse(candidate);
     if (!parsedMove.success) { dropped++; continue; }
     const move = parsedMove.data;
-    const rationale = move.rationale.trim();
+    const rationale = withoutRefs(move.rationale);
     if (move.type === 'bill') {
       if (routes >= MAX_BILL_ROUTES) continue;
       const changes = [];
@@ -172,15 +184,15 @@ export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReadin
 
   if (dropped) notes.push(dropped === 1 ? 'Ein Vorschlag passte nicht zu den Regeln und Personen dieser Welt und wurde verworfen.' : `${dropped} Vorschläge passten nicht zu den Regeln und Personen dieser Welt und wurden verworfen.`);
   if (clamped) notes.push('Werte außerhalb des möglichen Bereichs wurden auf die Grenze gesetzt.');
-  const question = answer.question && answer.question.text.trim() ? { text: answer.question.text.trim(), options: answer.question.options.map(option => option.trim()).filter(Boolean) } : undefined;
+  const question = answer.question && answer.question.text.trim() ? { text: withoutRefs(answer.question.text), options: answer.question.options.map(option => withoutRefs(option)).filter(Boolean) } : undefined;
   return {
-    summary: answer.summary.trim() || (answer.understood ? 'Ihre Idee in Zügen dieser Welt.' : 'Die Idee lässt sich so noch nicht in Züge übersetzen.'),
+    summary: withoutRefs(answer.summary) || (answer.understood ? 'Ihre Idee in Zügen dieser Welt.' : 'Die Idee lässt sich so noch nicht in Züge übersetzen.'),
     level: answer.level.trim(),
     anchors: answer.anchors.map(anchor => anchor.trim()).filter(Boolean),
     ...(question && question.options.length >= 2 ? { question } : {}),
     moves,
-    gaps: answer.gaps.map(gap => gap.trim()).filter(Boolean),
-    note: [answer.note.trim(), ...notes].filter(Boolean).join(' '),
+    gaps: answer.gaps.map(gap => withoutRefs(gap)).filter(Boolean),
+    note: [withoutRefs(answer.note), ...notes].filter(Boolean).join(' '),
   };
 }
 

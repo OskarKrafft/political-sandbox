@@ -92,30 +92,96 @@ export function ruleId(label: string): string {
 // The model's answer and its validation
 // ------------------------------------------------------------------
 
-const num = z.number().finite();
-const ruleAnswerSchema = z.object({
-  possible: z.boolean().default(true),
-  /** Why no rule can express the idea (then the rest is ignored). */
-  reason: z.string().max(800).default(''),
-  label: z.string().max(120).default(''),
-  description: z.string().max(600).default(''),
-  legalLevel: z.string().max(40).default('statute'),
-  procedure: z.string().max(120).default(''),
-  basis: z.string().max(400).default(''),
-  issue: z.string().max(120).default(''),
-  lag: num.default(6),
-  parameters: z.array(z.object({ key: z.string().max(40), label: z.string().max(120), unit: z.string().max(40).default(''), min: num, max: num, reference: num })).max(6).default([]),
-  positions: z.array(z.object({ issue: z.string().max(120), parameter: z.string().max(40), perUnit: num })).max(10).default([]),
-  problems: z.array(z.object({ issue: z.string().max(120), parameter: z.string().max(40), perUnit: num, assumption: z.string().max(160).optional() })).max(10).default([]),
-  costs: z.array(z.object({ parameter: z.string().max(40), bnPerUnit: num, line: z.string().max(120).optional(), channel: z.string().max(120).optional() })).max(10).default([]),
-  revenues: z.array(z.object({ parameter: z.string().max(40), bnPerUnit: num, level: z.enum(['federal', 'laender']).default('federal'), channel: z.string().max(120).optional() })).max(10).default([]),
-  incidence: z.array(z.object({ parameter: z.string().max(40), channel: z.string().max(120), eurPerUnit: num })).max(10).default([]),
-  routes: z.array(z.object({ label: z.string().max(60), values: z.record(z.string(), num) })).max(6).default([]),
-  uncertainty: z.string().max(900).default(''),
-  approximation: z.string().max(600).optional(),
-  sources: z.array(z.string().max(240)).max(8).default([]),
-});
-export type RuleAnswer = z.infer<typeof ruleAnswerSchema>;
+/**
+ * The model's answer as the rule smith reads it. Read leniently (owner's
+ * first live run, October 15: a valid draft was lost as "nicht lesbar"):
+ * numbers may come as strings, absent fields as null, texts too long are cut,
+ * a draft wrapped in another object is unwrapped, and an effect that does not
+ * fit is dropped on its own instead of failing the whole answer.
+ */
+export interface RuleAnswer {
+  possible: boolean;
+  reason: string;
+  label: string;
+  description: string;
+  legalLevel: string;
+  procedure: string;
+  basis: string;
+  issue: string;
+  lag: number;
+  parameters: { key: string; label: string; unit: string; min: number; max: number; reference: number }[];
+  positions: { issue: string; parameter: string; perUnit: number }[];
+  problems: { issue: string; parameter: string; perUnit: number; assumption?: string }[];
+  costs: { parameter: string; bnPerUnit: number; line?: string; channel?: string }[];
+  revenues: { parameter: string; bnPerUnit: number; level: 'federal' | 'laender'; channel?: string }[];
+  incidence: { parameter: string; channel: string; eurPerUnit: number }[];
+  routes: { label: string; values: Record<string, number> }[];
+  uncertainty: string;
+  approximation?: string;
+  sources: string[];
+}
+
+const absent = (value: unknown) => (value === null ? undefined : value);
+const num = z.preprocess(value => (typeof value === 'string' ? Number(value.replace(/[\s%€]/g, '').replace(',', '.')) : value), z.number().finite());
+const words = (max: number) => z.preprocess(value => (typeof value === 'number' ? String(value) : absent(value)), z.string().optional()).transform(value => (value ?? '').trim().slice(0, max));
+const maybe = (max: number) => z.preprocess(absent, z.string().optional()).transform(value => value?.trim().slice(0, max) || undefined);
+
+const itemSchemas = {
+  parameters: z.object({ key: words(40), label: words(120), unit: words(40), min: num, max: num, reference: z.preprocess(absent, num.optional()) }),
+  positions: z.object({ issue: words(160), parameter: words(120), perUnit: num }),
+  problems: z.object({ issue: words(160), parameter: words(120), perUnit: num, assumption: maybe(160) }),
+  costs: z.object({ parameter: words(120), bnPerUnit: num, line: maybe(120), channel: maybe(120) }),
+  revenues: z.object({
+    parameter: words(120), bnPerUnit: num, channel: maybe(120),
+    level: z.preprocess(value => (typeof value === 'string' && /l(ä|ae|a)nder|land/i.test(value) ? 'laender' : 'federal'), z.enum(['federal', 'laender'])),
+  }),
+  incidence: z.object({ parameter: words(120), channel: words(120), eurPerUnit: num }),
+  routes: z.object({
+    label: words(60),
+    // An object of values, or a list of { parameter | key, value }.
+    values: z.preprocess(value => (Array.isArray(value)
+      ? Object.fromEntries(value.flatMap(entry => (entry && typeof entry === 'object' ? [[String((entry as Record<string, unknown>).parameter ?? (entry as Record<string, unknown>).key ?? ''), (entry as Record<string, unknown>).value]] : [])))
+      : value), z.record(z.string(), z.unknown())),
+  }),
+};
+
+/** Items of a list that fit their schema; the others are dropped one by one. */
+function items<T extends z.ZodTypeAny>(list: unknown, schema: T, max: number): z.infer<T>[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap(entry => { const parsed = schema.safeParse(entry); return parsed.success ? [parsed.data] : []; }).slice(0, max);
+}
+
+/** Reads the model's JSON into an answer; null when it is no object at all. */
+export function readRuleAnswer(raw: unknown): RuleAnswer | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  let source = raw as Record<string, unknown>;
+  // A draft wrapped in another object ({"rule": {...}}) is unwrapped.
+  if (!('label' in source) && !('possible' in source)) {
+    const inner = Object.values(source).find(value => value && typeof value === 'object' && !Array.isArray(value) && ('label' in (value as object) || 'parameters' in (value as object)));
+    if (inner) source = inner as Record<string, unknown>;
+  }
+  const text = (key: string, max: number) => words(max).parse(source[key]);
+  const lag = num.safeParse(source.lag);
+  return {
+    possible: source.possible !== false && source.possible !== 'false',
+    reason: text('reason', 800), label: text('label', 120), description: text('description', 600),
+    legalLevel: text('legalLevel', 40) || 'statute', procedure: text('procedure', 120), basis: text('basis', 400), issue: text('issue', 160),
+    lag: lag.success ? lag.data : 6,
+    parameters: items(source.parameters, itemSchemas.parameters, 6).map(entry => ({ ...entry, reference: entry.reference ?? Math.min(entry.min, entry.max) })),
+    positions: items(source.positions, itemSchemas.positions, 10),
+    problems: items(source.problems, itemSchemas.problems, 10),
+    costs: items(source.costs, itemSchemas.costs, 10),
+    revenues: items(source.revenues, itemSchemas.revenues, 10),
+    incidence: items(source.incidence, itemSchemas.incidence, 10),
+    routes: items(source.routes, itemSchemas.routes, 6).map(route => ({
+      label: route.label,
+      values: Object.fromEntries(Object.entries(route.values).flatMap(([key, value]) => { const parsed = num.safeParse(value); return parsed.success ? [[key, parsed.data]] : []; })),
+    })),
+    uncertainty: text('uncertainty', 900),
+    ...(maybe(600).parse(source.approximation) ? { approximation: maybe(600).parse(source.approximation) } : {}),
+    sources: (Array.isArray(source.sources) ? source.sources : []).flatMap(entry => (typeof entry === 'string' && entry.trim() ? [entry.trim().slice(0, 240)] : [])).slice(0, 8),
+  };
+}
 
 const strip = (ref: string | undefined, prefix: string): string => (ref ?? '').trim().replace(new RegExp(`^${prefix}:`), '');
 const camel = (key: string): string => {
@@ -124,16 +190,18 @@ const camel = (key: string): string => {
 };
 const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 4 });
 
-export type RuleResult = { draft: RuleDraft } | { refused: string };
+/** A draft; a reasoned refusal from the model; or why the answer does not make a rule of this world. */
+export type RuleResult = { draft: RuleDraft } | { refused: string } | { invalid: string };
 
 /**
  * Holds a drafted rule to the catalog and to the scale of the scenario's
  * rules. Unknown references are dropped, oversized effects scaled down, values
- * held to their ranges — each with a note. Returns null when no rule remains
- * (no known issue, no parameter, no effect on policy, no route).
+ * held to their ranges — each with a note. Says why when no rule remains (no
+ * known issue, no parameter, no effect on policy, no route). Issues, channels
+ * and parameters are found by reference or by name.
  */
-export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): RuleResult | null {
-  if (!answer.possible) return answer.reason.trim() ? { refused: answer.reason.trim() } : null;
+export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): RuleResult {
+  if (!answer.possible) return { refused: answer.reason.trim() || 'Die KI sieht keine Regel, die diese Idee fassen könnte.' };
   const notes: string[] = [];
   const issues = new Set(catalog.issues.map(issue => strip(issue.ref, 'issue')));
   const channels = new Set(catalog.channels.map(channel => strip(channel.ref, 'channel')));
@@ -141,9 +209,22 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   const assumptions = new Set(catalog.assumptions.map(assumption => strip(assumption.ref, 'assumption')));
   const procedures = new Map(catalog.procedures.map(procedure => [strip(procedure.ref, 'procedure'), procedure]));
 
+  // References by id ("issue:housing", "housing") or by name ("Wohnen & Mieten").
+  const byName = (entries: { ref: string; label: string }[], prefix: string, known: Set<string>) => (value: string | undefined): string => {
+    const id = strip(value, prefix);
+    if (known.has(id)) return id;
+    const wanted = (value ?? '').trim().toLowerCase();
+    const found = wanted ? entries.find(entry => entry.label.toLowerCase() === wanted) ?? entries.find(entry => entry.label.toLowerCase().includes(wanted) || wanted.includes(entry.label.toLowerCase())) : undefined;
+    return found ? strip(found.ref, prefix) : id;
+  };
+  const issueOf = byName(catalog.issues, 'issue', issues);
+  const channelOf = byName(catalog.channels, 'channel', channels);
+  const lineOf = byName(catalog.lines, 'line', lines);
+
   const label = answer.label.trim();
-  const issue = strip(answer.issue, 'issue');
-  if (!label || !issues.has(issue)) return null;
+  const issue = issueOf(answer.issue);
+  if (!label) return { invalid: 'Der Entwurf hatte keinen Namen.' };
+  if (!issues.has(issue)) return { invalid: `Das Politikfeld „${answer.issue || '–'}“ kennt diese Welt nicht.` };
   if (catalog.rules.some(rule => rule.label.trim().toLowerCase() === label.toLowerCase())) notes.push(`Eine Regel „${label}“ gibt es schon; der Entwurf steht daneben.`);
 
   // Parameters: a range, today's value inside it, a readable key.
@@ -158,12 +239,15 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     if (reference !== candidate.reference) notes.push(`Der heutige Wert von „${candidate.label}“ lag außerhalb des Bereichs und wurde auf ${de(reference)} gesetzt.`);
     parameters[key] = { label: candidate.label.trim() || key, unit: candidate.unit.trim(), min, max, reference };
   }
-  const keys = new Map(answer.parameters.map(candidate => [candidate.key, camel(candidate.key)]));
+  const keys = new Map(answer.parameters.flatMap(candidate => [[candidate.key, camel(candidate.key)], [candidate.label.trim().toLowerCase(), camel(candidate.key)]]));
   const parameterOf = (key: string): string | null => {
-    const mapped = keys.get(key) ?? camel(key);
-    return parameters[mapped] ? mapped : null;
+    const mapped = keys.get(key) ?? keys.get(key.trim().toLowerCase()) ?? camel(key);
+    if (parameters[mapped]) return mapped;
+    // A single parameter is meant even when the effect names it loosely.
+    const only = Object.keys(parameters);
+    return only.length === 1 ? only[0] : null;
   };
-  if (!Object.keys(parameters).length) return null;
+  if (!Object.keys(parameters).length) return { invalid: 'Der Entwurf hatte keine Stellschraube mit einem Bereich.' };
   const range = (key: string) => parameters[key].max - parameters[key].min;
 
   // Effects: known references only, held to the scale of the scenario's rules.
@@ -178,14 +262,14 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
 
   const positions = take(answer.positions.flatMap(effect => {
     const parameter = parameterOf(effect.parameter);
-    const target = strip(effect.issue, 'issue');
+    const target = issueOf(effect.issue);
     if (!parameter || !issues.has(target) || effect.perUnit === 0) { dropped++; return []; }
     return [{ issue: target, parameter, perUnit: bound(parameter, effect.perUnit, RULE_LIMITS.position, 'Die Wirkung auf die Politik') }];
   }));
-  if (!positions.length) return null;
+  if (!positions.length) return { invalid: 'Der Entwurf sagte nicht, wohin die Regel die Politik auf einem Thema verschiebt – danach urteilen die Akteure.' };
   const problems = take(answer.problems.flatMap(effect => {
     const parameter = parameterOf(effect.parameter);
-    const target = strip(effect.issue, 'issue');
+    const target = issueOf(effect.issue);
     if (!parameter || !issues.has(target) || effect.perUnit === 0) { dropped++; return []; }
     const assumption = effect.assumption ? strip(effect.assumption, 'assumption') : undefined;
     if (assumption && !assumptions.has(assumption)) notes.push(`Die Annahme „${assumption}“ kennt die Welt nicht; die Wirkung gilt ohne sie.`);
@@ -194,19 +278,19 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   const costs = take(answer.costs.flatMap(effect => {
     const parameter = parameterOf(effect.parameter);
     if (!parameter || effect.bnPerUnit === 0) { dropped++; return []; }
-    const line = effect.line ? strip(effect.line, 'line') : undefined;
-    const channel = effect.channel ? strip(effect.channel, 'channel') : undefined;
+    const line = effect.line ? lineOf(effect.line) : undefined;
+    const channel = effect.channel ? channelOf(effect.channel) : undefined;
     return [{ parameter, bnPerUnit: bound(parameter, effect.bnPerUnit, RULE_LIMITS.costBn, 'Die Kosten'), ...(line && lines.has(line) ? { line } : {}), ...(channel && channels.has(channel) ? { channel } : {}) }];
   }));
   const revenues = take(answer.revenues.flatMap(effect => {
     const parameter = parameterOf(effect.parameter);
     if (!parameter || effect.bnPerUnit === 0) { dropped++; return []; }
-    const channel = effect.channel ? strip(effect.channel, 'channel') : undefined;
+    const channel = effect.channel ? channelOf(effect.channel) : undefined;
     return [{ parameter, bnPerUnit: bound(parameter, effect.bnPerUnit, RULE_LIMITS.revenueBn, 'Das Aufkommen'), level: effect.level, ...(channel && channels.has(channel) ? { channel } : {}) }];
   }));
   const incidence = take(answer.incidence.flatMap(effect => {
     const parameter = parameterOf(effect.parameter);
-    const channel = strip(effect.channel, 'channel');
+    const channel = channelOf(effect.channel);
     if (!parameter || !channels.has(channel) || effect.eurPerUnit === 0) { dropped++; return []; }
     return [{ parameter, channel, eurPerUnit: bound(parameter, effect.eurPerUnit, RULE_LIMITS.incidenceEur, 'Die Wirkung auf die Einkommen') }];
   }));
@@ -219,17 +303,18 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     const values: Record<string, number> = {};
     for (const [key, value] of Object.entries(route.values)) {
       const parameter = parameterOf(key);
+      if (!Number.isFinite(value)) continue;
       if (!parameter) continue;
       values[parameter] = Math.min(parameters[parameter].max, Math.max(parameters[parameter].min, value));
     }
     if (!Object.entries(values).some(([key, value]) => value !== parameters[key].reference)) continue;
     routes.push({ label: route.label.trim() || `Weg ${routes.length + 1}`, values });
   }
-  if (!routes.length) return null;
+  if (!routes.length) return { invalid: 'Der Entwurf sagte nicht, welchen Wert die Idee in der Regel bedeutet (keine Einstellung abweichend von heute).' };
 
   // The legal level and the procedure the world can run; EU legislation is played as national law for now.
   let legalLevel = (LEGAL_LEVELS as string[]).includes(answer.legalLevel) ? answer.legalLevel as LegalLevel : 'statute';
-  let procedure = strip(answer.procedure, 'procedure');
+  let procedure = byName(catalog.procedures, 'procedure', new Set(procedures.keys()))(answer.procedure);
   let approximation = answer.approximation?.trim() || undefined;
   if (legalLevel === 'eu_secondary_law' && !procedures.has('eu_legislation')) {
     legalLevel = 'statute';
@@ -254,11 +339,15 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   };
 }
 
-/** Validates the model's answer; null when it cannot be read or no rule remains. */
+/** Validates the model's answer; null when it is no JSON object at all. */
 export function parseRuleDraft(raw: unknown, request: Pick<GmExtendRequest, 'catalog'>): RuleResult | null {
-  const parsed = ruleAnswerSchema.safeParse(raw);
-  if (!parsed.success) return null;
-  return normalizeRuleDraft(parsed.data, request.catalog);
+  const answer = readRuleAnswer(raw);
+  return answer ? normalizeRuleDraft(answer, request.catalog) : null;
+}
+
+/** What to tell the model when its draft did not make a rule, so that it can try once more. */
+export function ruleRepairPrompt(problem: string): string {
+  return `Dein Entwurf ließ sich nicht verwenden: ${problem} Antworte erneut, vollständig und nur mit JSON nach dem Schema; verwende die Referenzen aus den Listen (z. B. "issue:…", "channel:…", "procedure:…") und die Schlüssel der Parameter in "positions", "problems" und "routes".`;
 }
 
 // ------------------------------------------------------------------
@@ -285,6 +374,7 @@ export function gmExtendSystemPrompt(): string {
     '- Ist die Idee eigentlich EU-Recht, gib "eu_secondary_law" an und erkläre in "approximation", was die nationale Annäherung vereinfacht.',
     '- Verwende nur Referenzen aus den Listen. Erfinde keine Themen, Kanäle oder Annahmen.',
     '- Lässt sich die Idee gar nicht als Regel fassen (etwa eine Rede), antworte mit "possible": false und "reason".',
+    'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "approximation": "", "sources": ["Verpackungsgesetz"]}',
     'Antworte nur mit JSON: {"possible": boolean, "reason": string, "label": string, "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?}], "incidence": [{"parameter", "channel", "eurPerUnit"}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "approximation": string, "sources": [string]}',
   ].join('\n');
 }
