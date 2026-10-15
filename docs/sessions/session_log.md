@@ -285,3 +285,71 @@
 ### Context Handoff
 *   **Status**: Phase 1 complete, merged to main
 *   **Next**: Begin Phase 2 implementation with same quality standards
+
+## Session 8: Live-Playtest gegen OpenAI (Oct 15, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code (Chief Architect + QA)
+**Branch**: `claude/laughing-edison-aja95s`
+**Goal**: Playtest des Spiels mit echter OpenAI-Verbindung (keine Mocks)
+
+### Work Log
+*   Dev-Server gegen echte OpenAI-API verbunden (Agent-Proxy; `NODE_USE_ENV_PROXY=1` nötig,
+    weil Node-`fetch` `HTTPS_PROXY` ignoriert — reines Cloud-Session-Thema, kein Repo-Bug)
+*   **31 echte Durchläufe / ~124 LLM-Aufrufe**:
+    *   5-Runden-Kampagne als SPD-geführte Regierung (Mindestlohn → Mittelstand →
+        Erbschaftsteuer → Haushaltsloch → Rente), 3x mit unterschiedlicher Modellkonfiguration
+    *   8 Edge Cases (leer, ungültiges Modell, Unsinn, Prompt Injection, Englisch,
+        migrationspolitisch extrem, 7.000-Wort-Input)
+    *   Varianz-/Dynamikumfang-Messung (4x identischer Input + Bestfall/Katastrophe)
+    *   Modell-Benchmark (nano/mini/4o, mit und ohne `reasoning_effort`)
+*   Browser-Playtest mit Playwright (Rundenfortschritt, Persistenz, Screenshot)
+*   Report erstellt: `docs/reviews/playtest_report_live_openai_v1.md`
+*   TD-004 bis TD-011 in `docs/technical_debt.md` aufgenommen
+
+### Key Findings
+
+**Funktioniert gut ✅**
+*   Deutsche Personas sind authentisch und treffsicher (BILD/TAZ/FAZ)
+*   Prompt Injection hält stand — keine Schema- oder Rollenverletzung
+*   Analyst-JSON in 31/31 Läufen valide, Fallback nie ausgelöst
+*   Rundenfortschritt + localStorage-Persistenz im Browser verifiziert
+
+**Blocker 🔴**
+*   **TD-004**: Simulations-UI in `a455157` ersatzlos überschrieben — Spiel im Browser
+    nicht spielbar (0 Textareas, 0 Modellauswahl). Alter Stand in `f520b66`.
+*   **TD-005**: `page.tsx` nutzt Tailwind, aber Tailwind ist nicht installiert → UI
+    komplett ungestylt. Parallel liegt ein fertiges `globals.css`-Designsystem verwaist.
+
+**Mechanik 🟠**
+*   **TD-006**: `budgetImpact` bei identischem Input -12.000 bis +8.000 (Vorzeichenwechsel,
+    Einheiten-Ambiguität Mio/Mrd) → unbrauchbar. `partyCohesion` rauscht (-2 bis +2).
+    `publicSentiment` dagegen stabil (4x exakt 3) und mit Dynamik (+3 bis -7).
+*   **TD-007**: Keine Funktion schreibt die Deltas in die Engine; keine Clamps;
+    `actions` wird nie verbraucht.
+*   **TD-009**: API zustandslos — keine Rundenhistorie. Blockiert Phase 2.
+
+**Performance 🟠**
+*   **TD-008**: 41-49 s pro Runde. `gpt-5-nano` verbrennt 2.624 Reasoning-Tokens für
+    101 Wörter. Getestet und belegt: `gpt-5-mini` + `reasoning_effort: 'minimal'`
+    → **7,2-9,2 s bei unveränderter Sprachqualität** (5-6x schneller).
+    Achtung: `gpt-5-nano` + minimal ist schnell, zerstört aber das Deutsch.
+
+**Gesundheit**: Build ✅ · Tests 14/14 ✅ · Lint ❌ 4 Fehler (TD-011)
+
+### Wichtiger Hinweis zur Testabdeckung
+Die Suite ist grün, testet aber nur gegen Mocks. Kein Test hätte TD-004, TD-005 oder
+TD-006 gefunden. Genau diese Lücke schließt ein Live-Playtest.
+
+### Context Handoff (Current State)
+*   **Status**: COMPLETED — Playtest abgeschlossen, **keine Code-Änderung vorgenommen**
+    (der `reasoning_effort`-Patch wurde gemessen und wieder zurückgenommen, `git diff` sauber)
+*   **Goal**: Spielbarkeit End-to-End herstellen
+*   **Current State**: KI-Schicht trägt, Spiel ist aber nur per `curl` nutzbar
+*   **Next Step**: Freigabe des Nutzers einholen, dann in dieser Reihenfolge:
+    1. TD-004 Simulations-UI zurückholen + an Engine anbinden (Gemini/Antigravity)
+    2. TD-005 Styling-Richtung entscheiden (Empfehlung: `globals.css` statt Tailwind)
+    3. TD-008 Modell-Default `gpt-5-mini` + `reasoning_effort: 'minimal'` (Einzeiler,
+       größter Hebel)
+    4. TD-007 `applySimulationResult()` per TDD inkl. Clamping
+    5. TD-006 `budgetImpact` aus dem LLM-Schema lösen (LLM für Narrativ, Code für Zahlen)
+    6. TD-009 Rundenhistorie vor Phase 2
