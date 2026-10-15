@@ -13,7 +13,7 @@ import type { ActorAct } from './acts';
 import type { Goal } from './goals';
 import type { Procedure, Proposal } from './procedures';
 import type { BudgetLineDefinition } from './fiscal';
-import type { GmProvenance, GmReading, RedLineJudgement } from './game-master';
+import type { GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
 import type { PartyChoice } from './parties';
 
 export type IssueId = string;
@@ -243,6 +243,20 @@ export type LogEntry =
     convictions?: Record<PersonId, Partial<Record<IssueId, number>>>;
     /** What the other parties chose to do this month (M3, third slice); absent: the rules choose. */
     parties?: PartyChoice[];
+  } & GmProvenance)
+  | ({
+    /**
+     * The world grew by a rule (M4, first slice): the Game Master's rule smith
+     * drafted it for an idea the world could not represent, and the player
+     * took it into the world. An input: the institution is added from the
+     * logged draft, live and on replay, without asking a model again.
+     */
+    id: string;
+    round: number;
+    kind: 'extension';
+    /** The idea the rule was drafted for, in the player's words. */
+    intent: string;
+    draft: RuleDraft;
   } & GmProvenance)
   | ({
     /**

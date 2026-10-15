@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 import { redLineStatus, situationReport } from '@/lib/game-engine/situation-report';
 import { formatFactors } from '@/lib/game-engine/world/situation';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
+import { grownRules } from '@/lib/game-engine/world/extensions';
+import { monthLabel } from '@/lib/game-engine/bills';
 
 const pct = (value: number) => `${Math.round(value * 100)}`;
 
@@ -24,6 +26,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
   const wings = Object.values(world.actors).filter(actor => actor.kind === 'wing' && actor.party === world.meta.player);
   const level = useDetailLevel();
   const situation = level === 'simple' ? [] : situationReport(world);
+  const grown = grownRules(world);
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Lagebild">
@@ -56,6 +59,17 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
           <li key={wing.id} className="rounded-lg bg-muted/50 p-2"><p className="text-muted-foreground">{wing.displayName}</p><p className="font-display text-lg">{Math.round(v[`wing.${wing.id}`])}</p></li>
         ))}</ul>
       </div>
+
+      {grown.length > 0 && <div>
+        <h3 className="text-sm font-semibold mb-1">Regeln, die diese Welt dazugelernt hat</h3>
+        <p className="text-xs text-muted-foreground mb-2">Für Ideen, die sie nicht kannte, hat die KI Regeln in der Sprache dieser Welt entworfen; seitdem gelten sie wie alle anderen.</p>
+        <ul className="space-y-1.5 text-sm">{grown.map(({ institution, entry }) => (
+          <li key={institution.id} className="rounded-lg bg-muted/40 px-3 py-2">
+            <p className="font-medium">{institution.label}</p>
+            <p className="text-xs text-muted-foreground">Seit {monthLabel(world, entry.round)} · für „{entry.intent}“ · Entwurf von {entry.model}{entry.draft.approximation ? ' · Annäherung' : ''}{institution.history.length ? ` · ${institution.history.length === 1 ? 'einmal' : `${institution.history.length}-mal`} geändert` : ' · noch nicht geändert'}</p>
+          </li>
+        ))}</ul>
+      </div>}
 
       {situation.length > 0 && <details>
         <summary className="cursor-pointer text-sm font-semibold">Verhalten nach Lage</summary>

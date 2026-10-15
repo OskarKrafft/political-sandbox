@@ -63,7 +63,7 @@ import { narrationKey, useNarrationStore } from '@/lib/store/narrationStore';
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine } = useGameStore();
+  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   const [judging, setJudging] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
@@ -333,6 +333,7 @@ export const GameDashboard = () => {
                     <GameMasterPanel
                       state={state}
                       onRecordIntent={recordIntent}
+                      onGrowWorld={growWorld}
                       onIntroduce={(draft, gm) => { introduceBill(draft, gm); }}
                       onOpenWorkshop={draft => openWorkshop(draft)}
                       onPlayCard={handlePlayCard}

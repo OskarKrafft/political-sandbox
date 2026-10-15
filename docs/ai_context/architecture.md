@@ -59,7 +59,9 @@ components/
                                price), TeamPanel (offices, history, reshuffles with their consequences, the bench,
                                convictions and their source, warnings of what persons might do, the other parties' figures)
   game/                        GameMasterPanel ("Ich möchte …": the reading, routes and moves with the world's
-                               previews, red lines with an optional judgement, gaps, earlier ideas),
+                               previews, red lines with an optional judgement, gaps, earlier ideas; voiced by the
+                               chief of staff), RuleSmith (GrowWorld, RuleDraftCard: a rule drafted for a gap, taken
+                               into the world, then the idea's routes on it),
                                MonthBriefing (Lagevortrag), AdviserPanel (suggested moves), ActionMenu (every
                                action by theme with today's procedure; forecast on request), MonthReportDialog
                                (Monatsbilanz), DetailLevel (switch and welcome), GlossaryText (terms explained
@@ -122,6 +124,8 @@ lib/
     idea.ts                    the idea mode: routes, the autopilot month, forks (route, before a losing decision, after
                                a defeat, a motion on the same rule), the player's words as moves, the feed, the debrief;
                                a parallel world without the idea for comparison
+    world/extensions.ts        the rule smith (M4): catalog for the model, the draft checked against the world,
+                               the generated institution, the extension log entry, routes and effects in words
     election.ts                election night: seats by Sainte-Laguë with the threshold, majorities without parties
                                others rule out (and the pairs ruled out, the nearest miss), the evening's lines, the
                                scenes' sentences (nightStory, landStory); the 2025 opening and the end of the term
@@ -144,6 +148,7 @@ lib/
   modules/press-interpretation parses the GM reading of a press release into acts
   modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
   modules/game-master          the GM's contract: vocabulary and answer schemas, prompts, validation, request hash
+  modules/rule-smith           the rule smith's contract (task extend): catalog, answer schema, bounds, prompts
                                (tasks interpret, judge, persons, narrate)
   game-data/portraits.*        licensed photos of real politicians (empty until fetched with scripts/fetch-portraits.mjs)
   game-data/geo/laender.ts     the Länder outlines (deutschlandGeoJSON, public domain), projected once to SVG paths

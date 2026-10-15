@@ -12,7 +12,8 @@
  *   bounds around the rule-based value (owner, October 2026).
  */
 
-import type { ActorId } from './core';
+import type { ActorId, IssueId } from './core';
+import type { CostEffect, IncidenceEffect, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect } from './institutions';
 import type { AssignmentTask, PersonId } from './people';
 
 /** One rule change of a bill the GM drafts: a parameter of an institution in force, set to a value. */
@@ -76,4 +77,43 @@ export interface RedLineJudgement {
   ruleFirmness: number;
   /** Model that judged. */
   model: string;
+}
+
+/**
+ * A rule the world did not know, drafted by the Game Master's rule smith
+ * (vision Section 5, job 3; M4, first slice, data level). It is written in the
+ * world's own grammar — parameters and declarative effects on policy
+ * positions, problems, the federal budget and household incomes — so that the
+ * engine treats it like any rule of the scenario once it is added. The draft
+ * is validated against the world and held to the scale of the scenario's own
+ * rules; what the validation changed is in `notes`.
+ */
+export interface RuleDraft {
+  /** The institution's id in the world (`gen_…`). */
+  id: string;
+  label: string;
+  description: string;
+  legalLevel: LegalLevel;
+  /** The procedure that changes the rule (`federal_law`, `consent_law`, …) and its legal basis. */
+  procedure: string;
+  basis: string;
+  /** The policy field the rule belongs to. */
+  issue: IssueId;
+  /** Months until a change takes full effect. */
+  lag: number;
+  parameters: Record<string, ParameterDefinition>;
+  positions: PositionEffect[];
+  problems: ProblemEffect[];
+  costs: CostEffect[];
+  revenues: RevenueEffect[];
+  incidence: IncidenceEffect[];
+  /** What the idea means in this rule: one to three settings (the first as the idea was meant). */
+  routes: { label: string; values: Record<string, number> }[];
+  /** What is uncertain about the effects and what they rest on. */
+  uncertainty: string;
+  /** Where the draft simplifies (a national law for an EU regulation …), shown to the player. */
+  approximation?: string;
+  sources: string[];
+  /** What the validation changed (bounds, dropped references). */
+  notes: string[];
 }

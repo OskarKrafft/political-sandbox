@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Check, FilePen, Handshake, Landmark, Loader2, MessageSquareText, Play, PlugZap, Scale, Sparkles, UserRound, Wand2 } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
-import type { AssignmentTask, GmMove, GmProvenance, GmReading } from '@/lib/types/world';
+import type { AssignmentTask, GmMove, GmProvenance, GmReading, RuleDraft } from '@/lib/types/world';
+import { ruleRoutes } from '@/lib/game-engine/world/extensions';
+import { GrowWorld } from './RuleSmith';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
@@ -31,6 +33,8 @@ export interface GameMasterHandlers {
   onPlayCard: (card: ActionCard, pressText?: string) => void;
   onAssign: (person: string, task: AssignmentTask) => void;
   onAppoint: (office: string, person: string) => void;
+  /** Takes a rule the rule smith drafted into the world (M4); absent: the gaps stay a note. */
+  onGrowWorld?: (draft: RuleDraft, intent: string, provenance: GmProvenance) => RuleDraft | null;
 }
 
 const EXAMPLES = [
@@ -223,10 +227,29 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
       )}
 
       {reading.gaps.length > 0 && (
-        <div className="rounded-lg border border-dashed border-border p-3">
-          <p className="text-sm font-medium">Was diese Welt noch nicht kennt</p>
-          <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground space-y-0.5">{reading.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul>
-          <p className="text-xs text-muted-foreground mt-1">Vermerkt für den Ausbau der Welt. Bis dahin rechnet das Spiel mit der nächstbesten Annäherung, wo es eine gibt.</p>
+        <div className="rounded-lg border border-dashed border-border p-3 space-y-3">
+          <div>
+            <p className="text-sm font-medium">Was diese Welt noch nicht kennt</p>
+            <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground space-y-0.5">{reading.gaps.map(gap => <li key={gap}>{gap}</li>)}</ul>
+            <p className="text-xs text-muted-foreground mt-1">Vermerkt für den Ausbau der Welt. Bis dahin rechnet das Spiel mit der nächstbesten Annäherung, wo es eine gibt.</p>
+          </div>
+          {/* The rule smith (M4, first slice): the world can grow by the missing rule. */}
+          {handlers.onGrowWorld && state.world && (
+            <GrowWorld world={state.world} intent={current.text} gap={reading.gaps.join(' ')}
+              onGrow={(draft, provenance) => handlers.onGrowWorld!(draft, current.text, provenance)}
+              then={draft => (
+                <div>
+                  <h4 className="mb-2 text-sm font-semibold">Ihre Idee auf der neuen Regel</h4>
+                  <ol className="grid gap-3 lg:grid-cols-2">
+                    {ruleRoutes(draft).map((move, index) => {
+                      const resolved = resolveMove(state, move);
+                      return <MoveCard key={index} index={moves.length + index} state={state} resolved={resolved} level={level} done={taken.includes(moves.length + index)} intent={current.intentId ? { id: current.intentId, text: current.text } : undefined}
+                        handlers={handlers} onTaken={() => take(moves.length + index)} />;
+                    })}
+                  </ol>
+                </div>
+              )} />
+          )}
         </div>
       )}
       {moves.length > 0 && reading.note && <p className="text-xs text-muted-foreground">{reading.note}</p>}

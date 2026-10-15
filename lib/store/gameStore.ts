@@ -1,4 +1,4 @@
-import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId } from '../types/world';
+import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId, RuleDraft } from '../types/world';
 import { nextIntentId, type JudgedLine } from '../game-engine/world/gm-records';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -44,6 +44,8 @@ export interface GameStore {
   recordIntent: (text: string, reading: GmReading, provenance: GmProvenance) => string | null;
   /** Logs the Game Master's judgements of red lines on a pending bill. */
   recordJudgements: (proposalId: string, lines: JudgedLine[], ruleFirmness: Record<string, number>, provenance: GmProvenance) => void;
+  /** Takes a rule the rule smith drafted into the world (M4); returns the rule as the world holds it, or null. */
+  growWorld: (draft: RuleDraft, intent: string, provenance: GmProvenance) => RuleDraft | null;
   /** What persons chose to do on their own this month (G29; a logged input). */
   recordPersons: (choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance, parties?: PartyChoice[]) => void;
   /** The SPD's line on an opposition motion (M3, third slice). */
@@ -192,6 +194,15 @@ export const useGameStore = create<GameStore>()(
         const id = nextIntentId(before.world);
         set({ state: gameLoop.recordIntent(before, text, reading, provenance) });
         return id;
+      },
+
+      growWorld: (draft, intent, provenance) => {
+        const before = get().state;
+        const grown = gameLoop.extendWorld(before, draft, intent, provenance);
+        if (grown === before) return null;
+        set({ state: grown });
+        const entry = grown.world!.log.at(-1);
+        return entry?.kind === 'extension' ? entry.draft : null;
       },
 
       recordJudgements: (proposalId, lines, ruleFirmness, provenance) => set((store) => {

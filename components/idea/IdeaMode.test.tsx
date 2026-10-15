@@ -3,6 +3,9 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithI18n } from '@/lib/test-utils';
 import { resetGameMasterAvailability } from '@/lib/game-master-client';
 import { useIdeaStore } from '@/lib/store/ideaStore';
+import { quickGovernment } from '@/lib/game-engine/quick-start';
+import { ruleCatalog } from '@/lib/game-engine/world/extensions';
+import { parseRuleDraft } from '@/lib/modules/rule-smith';
 import { IdeaMode } from './IdeaMode';
 
 const respond = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -13,7 +16,7 @@ describe('the idea mode on screen', () => {
     // No model is configured: the keyword search reads, the rules decide, and the example's own rule stands in.
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available: false }) : respond(503, { error: 'no_model' }))));
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, problem: null, paused: false, narrations: {}, narrating: null, epilogue: null });
+    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -24,7 +27,7 @@ describe('the idea mode on screen', () => {
     expect(screen.getByRole('list', { name: 'Ablauf' })).toHaveTextContent('IdeeWegeDurchspielenBilanz');
     fireEvent.click(screen.getByRole('button', { name: 'Eine Vermögensteuer einführen' }));
     expect(screen.getByLabelText('Ich möchte …')).toHaveValue('Ich möchte die Vermögensteuer wieder einführen.');
-    fireEvent.click(screen.getByRole('button', { name: 'Durchspielen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Idee lesen lassen' }));
 
     // The routes: as drafted (fails in the coalition committee), halfway, a bargain with its prices; who is for and against.
     await waitFor(() => expect(screen.getByRole('article', { name: 'Wie gedacht' })).toBeInTheDocument(), { timeout: 15_000 });
@@ -78,5 +81,30 @@ describe('the idea mode on screen', () => {
     const narrator = screen.getByText('Ihre Büroleiterin').closest('figure')!;
     expect(narrator).toHaveTextContent(narration.aside);
     expect(within(narrator).getByTitle('Geschrieben vom Game Master (gpt-test)')).toBeInTheDocument();
+  }, 30_000);
+
+  it('plays an idea the world has no rule for: the rule smith drafts it, the player takes it in, the routes follow (M4)', async () => {
+    const result = parseRuleDraft({
+      possible: true, label: 'Tempolimit auf Autobahnen', description: 'Höchstgeschwindigkeit auf Bundesautobahnen.', legalLevel: 'statute', procedure: 'procedure:federal_law',
+      issue: 'issue:climate_energy', lag: 3, parameters: [{ key: 'limit', label: 'Tempolimit', unit: 'km/h weniger', min: 0, max: 100, reference: 0 }],
+      positions: [{ issue: 'issue:climate_energy', parameter: 'limit', perUnit: 0.002 }], routes: [{ label: 'Tempo 130', values: { limit: 70 } }],
+    }, { catalog: ruleCatalog(quickGovernment(4).world!) });
+    const draft = result && 'draft' in result ? result.draft : null;
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === 'GET') return respond(200, { available: true });
+      const body = JSON.parse(String(init?.body));
+      if (body.task === 'interpret') return respond(200, { ok: true, reading: { summary: 'Ein Tempolimit von 130 km/h.', level: 'Bundesgesetz', anchors: [], moves: [], gaps: ['Ein Tempolimit kennt die Welt noch nicht.'], note: '' }, provenance: { model: 'gpt-test', hash: 'i' } });
+      if (body.task === 'extend') return respond(200, { ok: true, draft, provenance: { model: 'gpt-test', hash: 'e' } });
+      return respond(200, { ok: false, error: 'unreadable' });
+    }));
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tempolimit 130' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Idee lesen lassen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Regel entwerfen lassen' }, { timeout: 15_000 }));
+    const card = await screen.findByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Aufnehmen und durchspielen' }));
+    const drafted = await screen.findByRole('article', { name: 'Wie gedacht' });
+    expect(drafted).toHaveTextContent('Tempolimit auf Autobahnen: Tempolimit 0 → 70');
+    expect(useIdeaStore.getState().run!.state.world!.institutions.gen_tempolimit_auf_autobahnen.provenance).toBe('generated');
   }, 30_000);
 });

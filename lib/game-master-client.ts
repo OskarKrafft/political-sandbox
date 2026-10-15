@@ -11,7 +11,8 @@
  */
 
 import type { GameState } from './types/game-state';
-import type { GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, PersonId, ProcedureStage, Proposal, World } from './types/world';
+import type { GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, PersonId, ProcedureStage, Proposal, RuleDraft, World } from './types/world';
+import { ruleCatalog } from './game-engine/world/extensions';
 import type { JudgedLine } from './game-engine/world/gm-records';
 import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPartyChoices, toPersonChoices, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
 import { requestHash, type GmNarrateRequest, type ParsedNarration, type ParsedPartyChoice, type ParsedPersonChoice } from './modules/game-master';
@@ -194,4 +195,26 @@ export async function narrate(request: Omit<GmNarrateRequest, 'task' | 'previous
   const { status, data } = await post({ task: 'narrate', previous: [], headlines: true, ...request }, fetcher);
   if (status !== 200 || !data?.ok || !data.narration || !data.provenance) return null;
   return { ...(data.narration as ParsedNarration), provenance: data.provenance as GmProvenance };
+}
+
+/** What the rule smith answered: a drafted rule, a reasoned refusal, or why nothing came back. */
+export type RuleAnswer =
+  | { draft: RuleDraft; provenance: GmProvenance }
+  | { refused: string; provenance: GmProvenance }
+  | { failure: string };
+
+/**
+ * Asks the Game Master's rule smith (M4, first slice) to draft the rule an
+ * idea needs and the world lacks. Nothing changes until the player takes the
+ * draft into the world (a logged input). Needs a model: without one the
+ * answer says so.
+ */
+export async function draftRule(world: World, text: string, gap?: string, fetcher: typeof fetch = fetch): Promise<RuleAnswer> {
+  if (!(await checkGameMaster(fetcher))) return { failure: noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.' };
+  const { status, data } = await post({ task: 'extend', text, ...(gap ? { gap: gap.slice(0, 600) } : {}), catalog: ruleCatalog(world) }, fetcher);
+  if (status === 200 && data?.ok && data.provenance) {
+    if (data.draft) return { draft: data.draft as RuleDraft, provenance: data.provenance as GmProvenance };
+    if (typeof data.refused === 'string') return { refused: data.refused, provenance: data.provenance as GmProvenance };
+  }
+  return { failure: failureReason(status, data) };
 }

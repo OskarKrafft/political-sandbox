@@ -1,5 +1,17 @@
 # Changelog
 
+## Die Welt wächst: der Regelschmied (15. Okt. 2026)
+
+- **Vom Owner entschieden** („Yes & Be very ambitious. From time to time, revisit the product vision“, dann auf den Vorschlag „Ja, mit Ideen-Modus“): Meilenstein 4 beginnt mit dem Regelschmied auf Datenebene (Produktvision Abschnitt 5, Aufgabe 3; Säule 1: „Das Spiel antwortet nie ‚nicht unterstützt‘“), im vollen Spiel und im Ideen-Modus; dazu der Startbildschirm des Ideen-Modus wie im Design-Canvas.
+- **Neue Regeln für neue Ideen:** Kennt die Welt eine Regel nicht („Was diese Welt noch nicht kennt“), lässt sie sich entwerfen: Der Game Master (neue Aufgabe `extend`) schreibt sie in der Sprache dieser Welt – Stellschrauben mit Spannweite und heutigem Wert, Rechtsebene und Verfahren, wie weit sie die Politik auf welchem Thema verschiebt, welche Probleme sie lindert oder verschärft, was sie den Bund kostet oder bringt, wessen Einkommen sie berührt (darauf reagieren die Verbände), wann sie wirkt, was die Idee in ihr bedeutet, was unsicher ist und wo sie vereinfacht. Server und Spiel prüfen den Entwurf gegen die Welt und halten ihn im Maß der Regeln des Szenarios (größere Wirkungen werden begrenzt und vermerkt). Die Spielerin sieht den Entwurf mit seinen Wirkungen in Worten und nimmt ihn auf.
+- **Danach eine Regel wie jede andere:** Gesetzentwürfe, Vorschau, Entscheidung nach den Präferenzen aller Akteure, Bundesrat, Gericht, Kampagnen, Inkrafttreten, Wirkung über Monate, „Warum?“; andere Parteien können sie ändern. Beispiel: Ein Verbot generativer KI-Chatbots (eigentlich EU-Recht, gespielt als deutsches Gesetz – und so gekennzeichnet) scheitert heute im Koalitionsausschuss an der Union; die Tauschgeschäft-Suche findet ihren Preis.
+- **Wiederholbar:** Die Aufnahme ist ein protokollierter Eintrag (`extension`); beim Nachspielen kommt die Regel aus dem Protokoll zurück, ohne die KI erneut zu fragen. Neue Regeln stehen in „Lage & Akteure“ unter „Regeln, die diese Welt dazugelernt hat“.
+- **Ideen-Modus:** Eine Idee ohne passende Regel bekommt ihre Regel und wird dann auf ihr durchgespielt („Aufnehmen und durchspielen“). Neue Beispiele, die das zeigen: Vier-Tage-Woche, Tempolimit 130 (nur mit KI).
+- **Startbildschirm des Ideen-Modus** wie im Canvas: große Frage, das Feld, Beispiele, „So läuft es ab“, unten eine Leiste mit „Idee lesen lassen“ (auch Strg/⌘ + Enter).
+- **Noch nicht (G11):** neue Themen-Dimensionen, Akteure, Annahmen oder Verfahren, generierter Code, EU-Gesetzgebung; die Größenordnungen sind Schätzungen der KI (begrenzt, nicht kalibriert, noch nicht als Modellwerte einstellbar).
+- **Noch zu bestätigen:** der Protokolleintrag `extension` (die Regel wird vor jedem Gesetz aufgenommen, statt als `extensions` an einem Vorschlag zu hängen, wie das Datenmodell es skizzierte).
+- **Tests:** Engine (`extensions.test.ts`: Prüfung und Grenzen, Aufnahme, ein Gesetz auf der neuen Regel über ein Jahr, Wirkung gegenüber einer Welt ohne sie, Nachspielen), Route (Entwurf und begründete Absage), Bildschirm (Büroleiterin: Entwurf, Aufnahme, Wege; Ideen-Modus: Entwurf, Aufnahme, Wege).
+
 ## Wahlabend in Szenen, der Monat beginnt mit der Entscheidung (15. Okt. 2026)
 
 - **Vom Owner entschieden** (auf die Frage nach dem Design-Canvas „Mehrheiten – Neugestaltung“, „Maybe best of both worlds?“): „Beides, Wahlabend zuerst“ – die Erzählform des Canvas auf die Rechnung des Spiels; erst der Wahlabend mit dem Telefonat, dann der Monat mit der Entscheidung oben.

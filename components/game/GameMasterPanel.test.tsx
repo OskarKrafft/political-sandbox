@@ -3,6 +3,11 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { resetGameMasterAvailability } from '@/lib/game-master-client';
+import { useState } from 'react';
+import type { GameState } from '@/lib/types/game-state';
+import { GameLoop } from '@/lib/game-engine/GameLoop';
+import { ruleCatalog } from '@/lib/game-engine/world/extensions';
+import { parseRuleDraft } from '@/lib/modules/rule-smith';
 import { GameMasterPanel, type GameMasterHandlers } from './GameMasterPanel';
 
 const handlers = (): GameMasterHandlers => ({
@@ -153,5 +158,58 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
     fireEvent.click(screen.getByRole('button', { name: 'KI-Verbindung testen' }));
     expect(await screen.findByText(/KI nicht verbunden: Das Kontingent des API-Schlüssels ist erschöpft/)).toBeInTheDocument();
+  });
+
+  it('lets the world grow by the rule an idea lacks: drafted by the rule smith, taken in, then routes like any rule (M4)', async () => {
+    const start = governmentState(4, 4);
+    const result = parseRuleDraft({
+      possible: true, label: 'Tempolimit auf Autobahnen', description: 'Höchstgeschwindigkeit auf Bundesautobahnen.', legalLevel: 'statute', procedure: 'procedure:federal_law',
+      basis: 'Art. 74 Abs. 1 Nr. 22 GG (Straßenverkehr)', issue: 'issue:climate_energy', lag: 3,
+      parameters: [{ key: 'limit', label: 'Tempolimit', unit: 'km/h unter 200', min: 0, max: 100, reference: 0 }],
+      positions: [{ issue: 'issue:climate_energy', parameter: 'limit', perUnit: 0.002 }],
+      problems: [{ issue: 'issue:climate_energy', parameter: 'limit', perUnit: -0.00005 }],
+      routes: [{ label: 'Tempo 130', values: { limit: 70 } }, { label: 'Tempo 150', values: { limit: 50 } }],
+      uncertainty: 'Die Einsparung hängt vom Verkehr ab.', sources: ['Umweltbundesamt 2023'],
+    }, { catalog: ruleCatalog(start.world!) });
+    const draft = result && 'draft' in result ? result.draft : null;
+    const fetchMock = gmFetch(true, body => body.task === 'extend'
+      ? respond(200, { ok: true, draft, provenance: { model: 'gpt-5-mini', hash: 'e1' } })
+      : respond(200, { ok: true, reading: { summary: 'Ein Tempolimit auf Autobahnen.', level: 'Bundesgesetz', anchors: [], moves: [], gaps: ['Ein Tempolimit kennt die Welt noch nicht.'], note: '' }, provenance: { model: 'gpt-5-mini', hash: 'i1' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const grown = vi.fn();
+    function Harness() {
+      const [state, setState] = useState<GameState>(start);
+      return <GameMasterPanel state={state} {...handlers()} onGrowWorld={(rule, intent, provenance) => {
+        const next = new GameLoop().extendWorld(state, rule, intent, provenance);
+        setState(next);
+        grown(rule, intent, provenance);
+        const entry = next.world!.log.at(-1);
+        return entry?.kind === 'extension' ? entry.draft : null;
+      }} />;
+    }
+    renderWithI18n(<Harness />);
+    fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'ein Tempolimit von 130' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
+    const reading = await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
+    fireEvent.click(within(reading).getByRole('button', { name: 'Regel entwerfen lassen' }));
+    const card = await screen.findByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' });
+    expect(posts(fetchMock)[1]).toMatchObject({ task: 'extend', text: 'Ich möchte ein Tempolimit von 130', gap: 'Ein Tempolimit kennt die Welt noch nicht.' });
+    expect(card).toHaveTextContent('Entwurf der KI (gpt-5-mini)');
+    expect(card).toHaveTextContent('Einspruchsgesetz');
+    expect(card).toHaveTextContent('heute 0 → 70 (Tempo 130)');
+    expect(card).toHaveTextContent('Klima & Energie: Richtung „hohe Klimaambition“ (+14 Punkte)');
+    expect(card).toHaveTextContent('Lindert: Energiekosten und Klimarückstand');
+
+    fireEvent.click(within(card).getByRole('button', { name: 'In die Welt aufnehmen' }));
+    expect(grown).toHaveBeenCalledWith(draft, 'Ich möchte ein Tempolimit von 130', expect.objectContaining({ model: 'gpt-5-mini' }));
+    // The idea on the new rule: routes previewed by the world like any bill.
+    const routes = await screen.findAllByRole('listitem', { name: /^Vorschlag \d+: Gesetz zur Änderung: Tempolimit auf Autobahnen/ });
+    expect(routes).toHaveLength(2);
+    expect(routes[0]).toHaveTextContent('Tempo 130');
+    expect(routes[0]).toHaveTextContent('Tempolimit auf Autobahnen: Tempolimit 0 → 70');
+    // The Union judges it by its own preferences: the new rule meets the same politics as any other.
+    expect(routes[0]).toHaveTextContent(/Einspruchsgesetz: scheitert nach heutigem Stand im Koalitionsausschuss – CDU\/CSU blockiert/);
+    expect(within(routes[0]).getByRole('button', { name: 'Einbringen' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' })).toHaveTextContent('Neue Regel dieser Welt');
   });
 });

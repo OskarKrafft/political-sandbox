@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { GameState } from '../types/game-state';
-import type { GmReading, WorldChange } from '../types/world';
+import type { GmProvenance, GmReading, RuleDraft, WorldChange } from '../types/world';
 import { GameLoop } from '../game-engine/GameLoop';
 import { quickGovernment } from '../game-engine/quick-start';
 import { draftChanges } from '../game-engine/bills';
@@ -37,6 +37,12 @@ interface IdeaStore {
   busy: string | null;
   /** A message when the idea could not be turned into a bill. */
   problem: string | null;
+  /**
+   * An idea the world has no rule for yet (M4, first slice): its world and
+   * reading, kept so that the rule smith can grow the world and the run can
+   * start on the new rule. Not saved.
+   */
+  unruled: { state: GameState; text: string; intent: { id: string; text: string }; gap: string } | null;
   paused: boolean;
   /**
    * The narrator's answers by month (the month marker's round): the chief of
@@ -53,6 +59,8 @@ interface IdeaStore {
   reset: () => void;
   /** Reads the player's words (the Game Master or the keyword search) and offers the routes. */
   submitIdea: (text: string, preset?: WorldChange[]) => Promise<void>;
+  /** Takes the rule smith's draft into the idea's world and plays the idea on it (as the draft's first route means it). */
+  growIdea: (draft: RuleDraft, provenance: GmProvenance) => RuleDraft | null;
   /** Takes an option at the current fork; a route starts the play. */
   chooseOption: (optionId: string) => void;
   /** One month on autopilot (with the Game Master's decisions when a model answers), or the next fork. */
@@ -63,7 +71,7 @@ interface IdeaStore {
   showDebrief: () => void;
 }
 
-const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, problem: null, paused: false, narrations: {}, narrating: null, epilogue: null };
+const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null };
 
 /** Whether two runs are the same play (a narration may have arrived in between, which changes no world). */
 const sameRun = (a: IdeaRun | null, b: IdeaRun | null) => !!a && !!b && a.text === b.text && a.startRound === b.startRound && a.state.round.number === b.state.round.number && a.answered.length === b.answered.length;
@@ -109,7 +117,7 @@ export const useIdeaStore = create<IdeaStore>()(
       submitIdea: async (text, preset) => {
         const words = text.trim();
         if (!words || get().busy) return;
-        set({ busy: 'Die Regierung wird gebildet, und Ihre Büroleiterin liest Ihre Idee …', problem: null });
+        set({ busy: 'Die Regierung wird gebildet, und Ihre Büroleiterin liest Ihre Idee …', problem: null, unruled: null });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));
         let state: GameState = quickGovernment(chooseSeed());
@@ -123,11 +131,25 @@ export const useIdeaStore = create<IdeaStore>()(
         const read = bill?.draft ? draftChanges(state.world!, bill.draft) : [];
         const changes: WorldChange[] = preset && (answer.source === 'local' || !read.length) ? preset : read;
         if (!changes.length) {
-          set({ busy: null, reading, problem: noBill(answer.reading) });
+          // The world has no rule for it: the rule smith can draft one (with a model), the run then starts on it.
+          set({ busy: null, reading, problem: noBill(answer.reading), unruled: { state, text: words, intent, gap: (answer.reading.gaps ?? []).join(' ') || answer.reading.summary } });
           return;
         }
         const run = startIdea(state, words, changes, intent);
         set({ run, reading, phase: 'routes', busy: null, paused: false, narrations: {}, narrating: null, epilogue: null });
+      },
+
+      growIdea: (draft, provenance) => {
+        const unruled = get().unruled;
+        if (!unruled) return null;
+        const state = loop.extendWorld(unruled.state, draft, unruled.text, provenance);
+        const entry = state.world?.log.at(-1);
+        if (state === unruled.state || entry?.kind !== 'extension') return null;
+        const grown = entry.draft;
+        const changes: WorldChange[] = Object.entries(grown.routes[0].values).map(([parameter, value]) => ({ kind: 'set_parameter', institution: grown.id, parameter, value }));
+        const run = startIdea(state, unruled.text, changes, unruled.intent);
+        set({ run, phase: 'routes', problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null });
+        return grown;
       },
 
       chooseOption: (optionId) => {

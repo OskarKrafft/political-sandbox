@@ -102,16 +102,18 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Litmus progress:** L1 up to the point where new mechanics are needed; L2 and L3 entered as free text *(possible since the first slice: "Ich möchte die Vermögensteuer wieder einführen" or "… die Schuldenbremse reformieren" become routes through the existing institutions)*; L4 begins as recorded gaps.
 
-## Milestone 4 — Growing world → Level 4
+## Milestone 4 — Growing world → Level 4 *(begun)*
 
 **Goal:** when the game cannot represent an idea, the GM extends it.
+
+**Done (first slice, October 15; owner: "Ja, mit Ideen-Modus", "Be very ambitious"):** the rule smith at the data level — where the chief of staff's reading or the idea mode finds a gap, the player can have the missing rule drafted: an institution in the world's grammar (parameters, legal level and procedure, effects on policy positions, problems, budget and household incomes, lag, routes), validated against the world, bounded by the scale of the scenario's rules, shown as a draft with its effects in words, its approximation and uncertainty, and taken in by the player. It is logged as an input (`extension`) and replayed without a model; from then on it is an ordinary rule — in the example of a chatbot ban, the Union blocks it in the coalition committee and the grand bargain search finds its price. Gap: G11.
 
 - Rule smith, data level: new variables, actors, institutions and declarative mechanics, with assumptions and sources.
 - Rule smith, code level: sandboxed generated mechanics with contracts, tests, persistence and versioning (sandbox decision in [architecture.md](architecture.md), B.7).
 - Artefact cache and replay without model calls.
 - Long-run stability tests: many simulated rounds with generated mechanics attached.
 
-**Litmus progress:** L1 complete, L4, L9.
+**Litmus progress:** L1 complete, L4 (begun: rules in the existing grammar), L9 (generated rules replay from the log).
 
 ## Milestone 5 — Mutable institutions everywhere → Level 5
 

@@ -113,7 +113,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 41: The Coalition Phase, the Chief of Staff and Election Night in Scenes (Oct 15, 2026)
+## Session 41: Coalition Phase, Chief of Staff, Election Night in Scenes and the Rule Smith (Oct 15, 2026)
 **Status**: COMPLETED
 **Agent**: Claude
 **Goal**: The owner's playtest feedback: rebuild the coalition phase ("how is this all the same???"); make the AI connection say what fails; "Ich möchte …" as an adviser with free-text answers; then "best of both worlds" with the design canvas — election night in scenes and the month's decision first.
@@ -125,16 +125,18 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   "Ich möchte …" voiced by the chief of staff (one model call, the Game Master behind her; decision and reasons in the changelog); free-text answers to her questions; narration drops headlines naming people the facts do not name; plainer press disclaimer.
 *   Election night in scenes (`nightStory`, `landStory`, map mode `result`, the call into the invitation); sourced 2025 data (strongest party per Land, turnout, SPD's earlier low).
 *   The month's lead: the pending decision or the motions with a real choice above the press and the briefing ("Auch auf dem Tisch").
+*   Vision revisited (owner: "revisit the product vision"): pillar 1's biggest gap → M4 begun: the rule smith at the data level (`lib/modules/rule-smith.ts`, `world/extensions.ts`, log entry `extension`, `RuleSmith.tsx`), in the chief of staff's reading and the idea mode; grown rules listed in "Lage & Akteure"; the idea mode's start as in the canvas.
 *   Docs: changelog (owner decisions), design system, architecture, data model, module spec 01, gap register G12, README.
 
 ### Verification
 
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 363 tests (59 files); Playwright 4/4 on a production build.
-*   Screenshots of every new scene (light, dark, phone); the design canvas rendered locally for comparison.
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 370 tests (60 files); Playwright 4/4 on a production build.
+*   Screenshots of every new scene (light, dark, phone); the design canvas rendered locally for comparison; the rule smith with a stubbed model (a chatbot ban: blocked by the Union in the coalition committee, priced by the bargain search).
+*   No live model run of the rule smith yet (the owner's key): the prompt is untested against a real model.
 
 ### Context Handoff
 
 *   **Branch**: `feature/experience-redesign`, pushed; not merged.
 *   **To try**: pull, `npm run dev`; "Regierung bilden" opens election night in scenes; in the month, decisions lead. With `.env.local` (note the leading dot) the chief of staff answers "Ich möchte …".
-*   **Owner decisions needed**: unchanged from Session 40.
-*   **Next Step**: the owner plays the opening and a few months; then the canvas's idea-mode start screen, an observed playtest (G27), procedural routes in the idea mode (G31), Landtag elections and map modes (G32).
+*   **Owner decisions needed**: the `extension` log entry (recorded "noch zu bestätigen"); unchanged from Session 40 otherwise.
+*   **Next Step**: a live run of the rule smith with the owner's key (do drafts stay plausible and in scale?); the next rule-smith slices — new issue dimensions with every actor's position, new actors and assumptions, procedures as routes (G11, G31); an observed playtest (G27).

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Circle, CircleDot, FastForward, Loader2, Pause, Play, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Circle, CircleDot, FastForward, Hammer, Loader2, Pause, Play, Sparkles, X } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { WorldChange } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
@@ -16,22 +16,26 @@ import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { Portrait } from '@/components/people/Portrait';
+import { GrowWorld } from '@/components/game/RuleSmith';
 import { Narrator, PressReview } from '@/components/press/PressReview';
 import { bundesratPreview, landsView } from '@/lib/game-engine/laender-view';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 
 /** Examples that fill the field; their own rule stands in when only the keyword search answers. */
-const EXAMPLES: { label: string; text: string; changes: WorldChange[] }[] = [
+const EXAMPLES: { label: string; text: string; changes: WorldChange[]; needsModel?: boolean }[] = [
   { label: 'Eine Vermögensteuer einführen', text: 'Ich möchte die Vermögensteuer wieder einführen.', changes: [set('wealth_tax', 'ratePct', 1)] },
   { label: 'Mindestlohn auf 15 Euro', text: 'Ich möchte den Mindestlohn auf 15 Euro erhöhen.', changes: [set('minimum_wage', 'hourlyEur', 15)] },
   { label: 'Investitionen raus aus der Schuldenbremse', text: 'Ich möchte Investitionen von der Schuldenbremse ausnehmen.', changes: [set('debt_brake', 'investmentShare', 1)] },
   { label: 'Spitzensteuersatz auf 49 Prozent', text: 'Ich möchte den Spitzensteuersatz auf 49 Prozent anheben.', changes: [set('top_income_tax', 'topRatePct', 49)] },
   { label: 'Mietpreisbremse verschärfen', text: 'Ich möchte die Mietpreisbremse deutlich verschärfen.', changes: [set('rent_regulation', 'strictness', 0.8)] },
+  // Ideas the world has no rule for: the rule smith drafts one (with a model).
+  { label: 'Die Vier-Tage-Woche', text: 'Ich möchte die Vier-Tage-Woche bei vollem Lohn einführen.', changes: [], needsModel: true },
+  { label: 'Tempolimit 130', text: 'Ich möchte ein Tempolimit von 130 km/h auf Autobahnen.', changes: [], needsModel: true },
 ];
 
 const HOWTO = [
-  { title: 'Idee sagen', text: 'In Ihren Worten. Ihre Büroleiterin macht daraus einen Gesetzentwurf.' },
+  { title: 'Idee sagen', text: 'In Ihren Worten. Ihre Büroleiterin macht daraus einen Gesetzentwurf – und kennt die Welt die Regel noch nicht, wird sie entworfen.' },
   { title: 'Weg wählen', text: 'Wie gedacht, als halber Schritt oder als Tauschgeschäft – jeder vorher durchgerechnet.' },
   { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Sie entscheiden, wo es um Ihre Idee geht.' },
   { title: 'Auswerten', text: 'Was es gebracht hat, was es gekostet hat, woran es hing – und was es gebraucht hätte.' },
@@ -85,52 +89,74 @@ function IdeaInput() {
   const submit = useIdeaStore(store => store.submitIdea);
   const busy = useIdeaStore(store => store.busy);
   const problem = useIdeaStore(store => store.problem);
+  const reading = useIdeaStore(store => store.reading);
+  const unruled = useIdeaStore(store => store.unruled);
+  const growIdea = useIdeaStore(store => store.growIdea);
   const [text, setText] = useState('');
   const [preset, setPreset] = useState<WorldChange[] | undefined>(undefined);
+  const withModel = gameMasterAvailable();
+  const examples = EXAMPLES.filter(example => withModel || !example.needsModel);
   return (
-    <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:py-16">
-      <section className="space-y-5">
-        <h1 className="font-display text-[clamp(2.2rem,6vw,3.6rem)] font-bold leading-[1.02]">Was soll die SPD durchsetzen?</h1>
-        <p className="max-w-2xl text-lg text-muted-foreground">Bringen Sie eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Sie entscheiden nur dort, wo es um Ihre Idee geht.</p>
-        <form className="space-y-4" onSubmit={event => { event.preventDefault(); void submit(text, preset); }}>
-          <label htmlFor="idea-text" className="block text-sm font-medium">Ich möchte …</label>
-          <textarea
-            id="idea-text"
-            value={text}
-            rows={3}
-            onChange={event => { setText(event.target.value); setPreset(undefined); }}
-            placeholder="zum Beispiel: eine Vermögensteuer einführen"
-            className="w-full max-w-3xl resize-none rounded-2xl border-2 border-foreground/80 bg-card px-5 py-4 text-xl leading-snug text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-2xl"
-          />
-          <div className="flex flex-wrap gap-2" aria-label="Beispiele">
-            {EXAMPLES.map(example => (
-              <button key={example.label} type="button" onClick={() => { setText(example.text); setPreset(example.changes); }}
-                className="rounded-full border border-border bg-card px-3.5 py-2 text-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary">
-                {example.label}
-              </button>
+    <>
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:py-14">
+        <section className="min-w-0 space-y-6">
+          <h1 className="font-display text-[clamp(2.6rem,6vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.02em]">Was soll die SPD durchsetzen?</h1>
+          <p className="max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">Bringen Sie eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Sie entscheiden nur dort, wo es um Ihre Idee geht.</p>
+          <form id="idea-form" className="space-y-4" onSubmit={event => { event.preventDefault(); void submit(text, preset); }}>
+            <label htmlFor="idea-text" className="block text-sm font-semibold">Ich möchte …</label>
+            <textarea
+              id="idea-text"
+              value={text}
+              rows={3}
+              onChange={event => { setText(event.target.value); setPreset(undefined); }}
+              onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) { event.preventDefault(); void submit(text, preset); } }}
+              placeholder="zum Beispiel: eine Vermögensteuer einführen"
+              className="w-full max-w-3xl resize-none rounded-2xl border-2 border-foreground/80 bg-card px-5 py-4 text-xl leading-snug text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-2xl"
+            />
+            <div className="flex max-w-3xl flex-wrap gap-2" aria-label="Beispiele">
+              {examples.map(example => (
+                <button key={example.label} type="button" onClick={() => { setText(example.text); setPreset(example.changes.length ? example.changes : undefined); }}
+                  title={example.needsModel ? 'Diese Regel kennt die Welt noch nicht: Die KI entwirft sie.' : undefined}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary">
+                  {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
+                </button>
+              ))}
+            </div>
+          </form>
+          {unruled && withModel && reading ? (
+            <div className="max-w-3xl space-y-3">
+              <div className="rounded-2xl border border-border bg-card p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</p>
+                <p className="mt-1">{reading.summary}</p>
+                {reading.gaps.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Was diese Welt noch nicht kennt: {reading.gaps.join('; ')}</p>}
+              </div>
+              <GrowWorld world={unruled.state.world!} intent={unruled.text} gap={unruled.gap} onGrow={growIdea} adoptLabel="Aufnehmen und durchspielen" />
+            </div>
+          ) : problem && <p role="alert" className="max-w-3xl rounded-lg border border-warning/40 bg-signal-surface p-3 text-sm">{problem}</p>}
+        </section>
+        <aside className="rounded-[28px] border border-border bg-card p-6 shadow-[0_1px_2px_hsl(220_25%_12%/0.04),0_12px_40px_-12px_hsl(220_25%_12%/0.12)] sm:p-8">
+          <h2 className="font-display text-xl font-semibold">So läuft es ab</h2>
+          <ol className="mt-5 space-y-5">
+            {HOWTO.map((step, index) => (
+              <li key={step.title} className="flex gap-3.5">
+                <span className="font-numeric flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-sm font-bold">{index + 1}</span>
+                <span><strong className="block">{step.title}</strong><span className="text-sm text-muted-foreground">{step.text}</span></span>
+              </li>
             ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" size="lg" className="h-12 px-7 text-base" disabled={!text.trim() || !!busy}>Durchspielen</Button>
-            {busy && <span role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</span>}
-          </div>
-          {problem && <p role="alert" className="max-w-3xl rounded-lg border border-warning/40 bg-signal-surface p-3 text-sm">{problem}</p>}
-        </form>
-      </section>
-      <aside className="rounded-3xl border border-border bg-card p-6 sm:p-7">
-        <h2 className="text-lg font-semibold">So läuft es ab</h2>
-        <ol className="mt-4 space-y-4">
-          {HOWTO.map((step, index) => (
-            <li key={step.title} className="flex gap-3">
-              <span className="font-numeric flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-sm font-bold">{index + 1}</span>
-              <span><strong className="block">{step.title}</strong><span className="text-sm text-muted-foreground">{step.text}</span></span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-5 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach können Sie in derselben Welt die ganze Legislatur weiterspielen.</p>
-        <p className="mt-2 text-xs text-muted-foreground">{gameMasterAvailable() ? 'Mit KI: Ihre Büroleiterin liest Ihre Worte, und der Game Master entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
-      </aside>
-    </main>
+          </ol>
+          <p className="mt-6 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach können Sie in derselben Welt die ganze Legislatur weiterspielen.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{withModel ? 'Mit KI: Ihre Büroleiterin liest Ihre Worte, fehlende Regeln werden entworfen, und der Game Master entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
+        </aside>
+      </main>
+      <footer className="sticky bottom-0 border-t border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 lg:px-12">
+          <span role="status" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
+            {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
+          </span>
+          <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim() || !!busy}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
+        </div>
+      </footer>
+    </>
   );
 }
 

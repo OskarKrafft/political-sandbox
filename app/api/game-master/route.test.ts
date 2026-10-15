@@ -89,6 +89,31 @@ describe('POST /api/game-master', () => {
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('statement:proposal:2:0:against');
   });
 
+  it('drafts a missing rule in the world\'s grammar, held to the catalog it was sent (the rule smith, M4)', async () => {
+    const EXTEND = {
+      task: 'extend', text: 'Ich möchte Chatbots verbieten', gap: 'Keine Regel für KI.',
+      catalog: {
+        issues: [{ ref: 'issue:economy_industry', label: 'Wirtschaft & Industrie', low: 'Markt', high: 'Staat', problem: 'Deindustrialisierung' }],
+        channels: [{ ref: 'channel:business', label: 'Unternehmen' }], lines: [], assumptions: [],
+        procedures: [{ ref: 'procedure:federal_law', label: 'Einspruchsgesetz', basis: 'Art. 76–78 GG' }],
+        rules: [{ ref: 'rule:minimum_wage', label: 'Gesetzlicher Mindestlohn' }], examples: ['rule:minimum_wage | Gesetzlicher Mindestlohn | …'],
+      },
+    };
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({
+      possible: true, label: 'Chatbot-Verbot', description: 'Verbietet generative Chatbots.', legalLevel: 'statute', procedure: 'procedure:federal_law', basis: 'Art. 74 GG',
+      issue: 'issue:economy_industry', lag: 6, parameters: [{ key: 'strictness', label: 'Strenge', unit: 'Index', min: 0, max: 1, reference: 0 }],
+      positions: [{ issue: 'issue:economy_industry', parameter: 'strictness', perUnit: 0.2 }], incidence: [{ parameter: 'strictness', channel: 'channel:business', eurPerUnit: -80 }],
+      routes: [{ label: 'Verbot', values: { strictness: 1 } }], uncertainty: 'Umstritten.', sources: [],
+    }) } }] });
+    const data = await (await POST(request(EXTEND))).json();
+    expect(data).toMatchObject({ ok: true, draft: { id: 'gen_chatbot_verbot', procedure: 'federal_law', issue: 'economy_industry', routes: [{ label: 'Verbot', values: { strictness: 1 } }] }, provenance: { model: 'gpt-5-mini' } });
+    expect(mockCreate.mock.calls[0][0].messages[0].content).toContain('Regelschmied');
+    expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('Was der Welt dafür fehlt: Keine Regel für KI.');
+    // A reasoned refusal is passed on as such.
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({ possible: false, reason: 'Eine Rede ist keine Regel.' }) } }] });
+    expect(await (await POST(request(EXTEND))).json()).toMatchObject({ ok: true, refused: 'Eine Rede ist keine Regel.' });
+  });
+
   it('narrates a month: the chief of staff\'s line and headlines, checked against the facts it was given', async () => {
     const NARRATE = {
       task: 'narrate', occasion: 'month', month: 'Juni 2025', idea: 'Vermögensteuer',

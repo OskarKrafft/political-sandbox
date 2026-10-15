@@ -11,9 +11,10 @@ import { partyIds, wingsOf } from './world/model';
 import { amend, amendmentBlockReason, appoint, appointmentBlockReason, assign, assignmentBlockReason, backContest, backingBlockReason, describeChanges } from './world/people';
 import { officeTitle } from './world/people-core';
 import { assignmentTitle } from './team';
-import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId } from '../types/world';
+import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId, RuleDraft } from '../types/world';
 import { lineBlockReason } from './motions';
 import { recordIntent, recordJudgements, recordPersons, type JudgedLine } from './world/gm-records';
+import { extendWorld } from './world/extensions';
 
 /** What the Game Master adds to a bill: the player's idea and its judgements of red lines on the draft. */
 export interface BillFromGameMaster {
@@ -124,6 +125,17 @@ export class GameLoop {
   recordIntent(state: GameState, text: string, reading: GmReading, provenance: GmProvenance): GameState {
     if (!state.world || state.campaign.result) return state;
     return { ...state, world: recordIntent(state.world, text, reading, provenance) };
+  }
+
+  /**
+   * Adds a rule the Game Master's rule smith drafted for an idea (M4, first
+   * slice): an input, logged with its provenance; the world is unchanged when
+   * the draft does not hold against it.
+   */
+  extendWorld(state: GameState, draft: RuleDraft, intent: string, provenance: GmProvenance): GameState {
+    if (!state.world || state.campaign.result) return state;
+    const world = extendWorld(state.world, draft, intent, provenance);
+    return world === state.world ? state : { ...state, world };
   }
 
   /** Logs the Game Master's judgements of red lines on a pending bill; its next decisions use them. */

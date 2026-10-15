@@ -5,7 +5,8 @@
  * The log records every input to the world: acts (cards, situation choices,
  * press releases), assumption changes, model values, the player's actions on
  * their people (assignments, appointments, amendments, backing in a contest), the Game Master's
- * readings and judgements and the persons' own choices, each with its round.
+ * readings and judgements, the persons' own choices and the rules the world
+ * grew (the rule smith's drafts), each with its round.
  * Shocks and actor decisions are outputs; a replay regenerates them from the
  * seed. Rebuilding therefore needs the start (`meta.start`), the scenario and
  * the inputs, and nothing else — no model is asked again.
@@ -17,9 +18,10 @@ import { applyActs, createWorld, setAssumption, stepWorld, type ScenarioDefiniti
 import { setModelValue } from './settings';
 import { amend, appoint, assign, backContest } from './people';
 import { applyIntentEntry, applyJudgementEntry, applyPersonsEntry } from './gm-records';
+import { applyExtensionEntry } from './extensions';
 
-type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' | 'persons' | 'backing' }>;
-const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement', 'persons', 'backing']);
+type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' | 'persons' | 'backing' | 'extension' }>;
+const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement', 'persons', 'backing', 'extension']);
 
 function inputsByRound(world: World): Map<number, InputEntry[]> {
   const byRound = new Map<number, InputEntry[]>();
@@ -84,6 +86,8 @@ function applyInput(world: World, entry: InputEntry, fixed?: { id: string; optio
   if (entry.kind === 'intent') return applyIntentEntry(world, entry);
   if (entry.kind === 'judgement') return applyJudgementEntry(world, entry);
   if (entry.kind === 'persons') return applyPersonsEntry(world, entry);
+  // A rule the world grew comes back from the logged draft (M4, first slice).
+  if (entry.kind === 'extension') return applyExtensionEntry(world, entry);
   return entry.assumption !== fixed?.id ? setAssumption(world, entry.assumption, entry.option) : world;
 }
 

@@ -11,7 +11,7 @@ test('an idea is played through the world, debriefed, and the full game continue
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Was soll die SPD durchsetzen?');
 
   await page.getByRole('button', { name: 'Eine Vermögensteuer einführen' }).click();
-  await page.getByRole('button', { name: 'Durchspielen', exact: true }).click();
+  await page.getByRole('button', { name: 'Idee lesen lassen' }).click();
   const drafted = page.getByRole('article', { name: 'Wie gedacht' });
   await expect(drafted).toContainText('Scheitert nach heutigem Stand im Koalitionsausschuss', { timeout: 30_000 });
   await expect(page.getByRole('article', { name: 'Tauschgeschäft' })).toContainText('Der Preis für die Zustimmung der CDU/CSU');
