@@ -11,6 +11,7 @@ import {
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { cn } from '@/lib/utils';
 import { LEVEL_LABEL, NegotiationProtocol, PackageSummary, VoteSummary } from './NegotiationParts';
+import { SceneHead } from './CoalitionFrame';
 
 interface NegotiationViewProps {
   prepData: NegotiationPrepData;
@@ -39,7 +40,6 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
 
   const last = session.turns.at(-1)!;
   const partner = partyName(ctx, ctx.partner);
-  const player = partyName(ctx, ctx.player);
   const onTable = session.onTable;
   const mandateFair = delegationUtility(ctx, ctx.mandateFair);
   const shown = draft ?? onTable;
@@ -62,90 +62,95 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
 
   if (session.status === 'agreed') {
     return (
-      <div className="mx-auto max-w-2xl space-y-6 text-center">
-        <h1 className="font-display text-3xl font-bold">Einigung erzielt</h1>
-        <p className="text-muted-foreground">{turnStatement(ctx, last)}</p>
-        <Button onClick={() => onNegotiationComplete(toAgreement(ctx, session, { wings: moods }, roundDate(1)))}>Vertrag unterzeichnen</Button>
+      <div className="mx-auto max-w-2xl space-y-6">
+        <SceneHead kicker="Koalitionsverhandlungen" title="Einigung erzielt" lead={turnStatement(ctx, last)} />
+        <Button size="lg" onClick={() => onNegotiationComplete(toAgreement(ctx, session, { wings: moods }, roundDate(1)))}>Vertrag unterzeichnen</Button>
       </div>
     );
   }
 
   if (session.status === 'vote_failed') {
     return (
-      <div className="mx-auto max-w-2xl space-y-6 text-center">
-        <h1 className="font-display text-3xl font-bold">Mitgliedervotum gescheitert</h1>
-        <p className="text-muted-foreground">Die Mitglieder haben den Vertrag abgelehnt, und die {partner} sieht keinen Vertrag, der eine Mehrheit findet. Bereiten Sie die Verhandlungen neu vor.</p>
-        <Button onClick={onBack}>Zur Vorbereitung</Button>
+      <div className="mx-auto max-w-2xl space-y-6">
+        <SceneHead kicker="Koalitionsverhandlungen" title="Mitgliedervotum gescheitert"
+          lead={`Die Mitglieder haben den Vertrag abgelehnt, und die ${partner} sieht keinen Vertrag, der eine Mehrheit findet. Bereiten Sie die Verhandlungen neu vor.`} />
+        <Button size="lg" onClick={onBack}>Zur Vorbereitung</Button>
       </div>
     );
   }
 
+  const value = points(delegationUtility(ctx, shown));
+  const fair = points(mandateFair);
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-20 animate-fade-in">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-3xl font-bold">
-          Runde {session.round} <span className="text-xl font-normal text-muted-foreground">von {session.maxRounds}</span>
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Wert für Ihr Mandat: <strong className="text-foreground">{points(delegationUtility(ctx, shown))}</strong> (fairer Kompromiss: {points(mandateFair)})
-        </p>
-      </div>
+    <div className="space-y-6 pb-8">
+      <SceneHead kicker="Koalitionsverhandlungen · Sie verhandeln selbst" title={`Runde ${session.round} von ${session.maxRounds}`}
+        lead={`Die ${partner} bewertet jedes Paket mit denselben Präferenzen und roten Linien, mit denen sie später regiert; ihre Forderungen sinken von Runde zu Runde bis auf einen fairen Kompromiss nach Sitzanteilen. Ihr erklärtes Ressort (${ctx.declaredMinistry ?? 'keins'}) tastet sie nicht an.`} />
+      <ol className="flex max-w-md gap-1.5" aria-label={`Runde ${session.round} von ${session.maxRounds}`}>
+        {Array.from({ length: session.maxRounds }, (_, index) => (
+          <li key={index} className={cn('h-2 flex-1 rounded-full', index < session.round ? 'bg-primary' : 'bg-muted')} />
+        ))}
+      </ol>
 
-      <section className="glass-card space-y-5 rounded-2xl border border-border p-6" aria-label={draft ? 'Ihr Gegenangebot' : `Angebot der ${partner}`}>
-        {!draft && (
-          <div className="flex gap-4">
-            <MessageSquareQuote className="mt-1 h-6 w-6 shrink-0 text-muted-foreground" />
-            <div className="space-y-1">
-              <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-                {voteFailed ? 'Nachverhandlung' : session.status === 'final_offer' ? `Letztes Angebot der ${partner}` : `Antwort der ${partner}`}
-              </p>
-              <p className="text-lg leading-relaxed">{turnStatement(ctx, last)}</p>
+      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" aria-label={draft ? 'Ihr Gegenangebot' : `Angebot der ${partner}`}>
+        <div className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+          {!draft && (
+            <div className="flex gap-4 rounded-xl bg-background p-4" style={{ boxShadow: `inset 4px 0 0 ${ctx.partner === 'CDU' ? 'var(--color-party-cdu)' : 'var(--color-muted-foreground)'}` }}>
+              <MessageSquareQuote className="mt-1 h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {voteFailed ? 'Nachverhandlung' : session.status === 'final_offer' ? `Letztes Angebot der ${partner}` : `Antwort der ${partner}`}
+                </p>
+                <p className="text-lg leading-relaxed">{turnStatement(ctx, last)}</p>
+              </div>
             </div>
-          </div>
-        )}
-
-        {draft ? (
-          <DraftEditor ctx={ctx} draft={draft} declared={ctx.declaredMinistry} onToggleMinistry={toggleMinistry} onSetCluster={setCluster} />
-        ) : (
-          <PackageSummary ctx={ctx} pkg={onTable} declared={ctx.declaredMinistry} />
-        )}
-
-        <VoteSummary ctx={ctx} vote={shownVote} title={draft ? 'Mitgliedervotum (Prognose für Ihr Gegenangebot)' : 'Mitgliedervotum (Prognose)'} />
-
-        <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
-          <Button variant="ghost" onClick={onBack}>
-            <X className="mr-2 h-4 w-4" />Abbrechen
-          </Button>
+          )}
           {draft ? (
-            <>
-              <Button variant="secondary" onClick={() => setDraft(null)}>Verwerfen</Button>
-              <Button disabled={samePackage(draft, onTable)} onClick={() => update(makeOffer(ctx, session, draft))}>
-                <Send className="mr-2 h-4 w-4" />Gegenangebot senden
-              </Button>
-            </>
+            <DraftEditor ctx={ctx} draft={draft} declared={ctx.declaredMinistry} onToggleMinistry={toggleMinistry} onSetCluster={setCluster} />
           ) : (
-            <>
-              <Button variant="secondary" disabled={!canCounter} onClick={() => setDraft(clonePackage(onTable))}>
-                <FileText className="mr-2 h-4 w-4" />Gegenangebot erstellen
-              </Button>
-              <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => update(acceptOffer(ctx, session))}>
-                <CheckCircle2 className="mr-2 h-4 w-4" />Angebot annehmen
-              </Button>
-            </>
+            <PackageSummary ctx={ctx} pkg={onTable} declared={ctx.declaredMinistry} />
+          )}
+          <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+            <Button variant="ghost" onClick={onBack}><X className="mr-2 h-4 w-4" aria-hidden="true" />Abbrechen</Button>
+            {draft ? (
+              <>
+                <Button variant="outline" onClick={() => setDraft(null)}>Verwerfen</Button>
+                <Button disabled={samePackage(draft, onTable)} onClick={() => update(makeOffer(ctx, session, draft))}>
+                  <Send className="mr-2 h-4 w-4" aria-hidden="true" />Gegenangebot senden
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" disabled={!canCounter} onClick={() => setDraft(clonePackage(onTable))}>
+                  <FileText className="mr-2 h-4 w-4" aria-hidden="true" />Gegenangebot erstellen
+                </Button>
+                <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => update(acceptOffer(ctx, session))}>
+                  <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />Angebot annehmen
+                </Button>
+              </>
+            )}
+          </div>
+          {session.status === 'final_offer' && !draft && (
+            <p className="text-right text-xs text-muted-foreground">Die {partner} verhandelt nicht weiter. Annehmen oder abbrechen.</p>
           )}
         </div>
-        {session.status === 'final_offer' && !draft && (
-          <p className="text-right text-xs text-muted-foreground">Die {partner} verhandelt nicht weiter. Annehmen oder abbrechen.</p>
-        )}
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Wert für Ihr Mandat</p>
+            <p className="font-numeric text-3xl font-semibold">{value}</p>
+            <div className="relative mt-2 h-2 rounded-full bg-muted" aria-hidden="true">
+              <span className={cn('block h-full rounded-full', value >= fair ? 'bg-success' : 'bg-warning')} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+              <span className="absolute -top-1 h-4 w-0.5 bg-foreground" style={{ left: `${Math.max(0, Math.min(100, fair))}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Fairer Kompromiss nach Sitzanteilen: {fair}.</p>
+          </div>
+          <VoteSummary ctx={ctx} vote={shownVote} title={draft ? 'Mitgliedervotum (Prognose für Ihr Gegenangebot)' : 'Mitgliedervotum (Prognose)'} />
+        </div>
       </section>
 
-      <details className="glass-card rounded-2xl border border-border p-6">
-        <summary className="cursor-pointer font-display font-semibold">Bisheriger Verlauf ({session.turns.length} Schritte)</summary>
+      <details className="rounded-2xl border border-border bg-card p-5">
+        <summary className="cursor-pointer font-semibold">Bisheriger Verlauf ({session.turns.length} Schritte)</summary>
         <div className="mt-4"><NegotiationProtocol ctx={ctx} turns={session.turns} /></div>
       </details>
-      <p className="text-xs text-muted-foreground">
-        Die {partner} bewertet jedes Paket mit denselben Präferenzen und roten Linien, mit denen sie später regiert. Ihre Forderungen sinken von Runde zu Runde bis auf einen fairen Kompromiss nach Sitzanteilen. Ihr erklärtes Ressort ({ctx.declaredMinistry ?? 'keins'}) tastet sie nicht an. Die {player}-Flügel stimmen über das Ergebnis ab.
-      </p>
     </div>
   );
 };
@@ -160,7 +165,7 @@ function DraftEditor({ ctx, draft, declared, onToggleMinistry, onSetCluster }: {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Ministerien (klicken zum Wechseln)</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ministerien (antippen zum Wechseln)</h3>
         <div className="flex flex-wrap gap-2">
           {ctx.ministries.map(ministry => {
             const ours = draft.ministryAllocation[ministry] === ctx.player;
@@ -171,8 +176,8 @@ function DraftEditor({ ctx, draft, declared, onToggleMinistry, onSetCluster }: {
                 aria-pressed={ours}
                 aria-label={`${ministry}: ${partyName(ctx, draft.ministryAllocation[ministry] ?? ctx.partner)}`}
                 onClick={() => onToggleMinistry(ministry)}
-                className={cn('rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
-                  ours ? 'border-party-spd bg-party-spd text-white' : 'border-border bg-secondary/30 text-muted-foreground hover:text-foreground')}
+                className={cn('rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                  ours ? 'border-party-spd bg-party-spd text-white' : 'border-border bg-background text-muted-foreground hover:text-foreground')}
               >
                 {ministry}{declared === ministry ? ' ★' : ''}
               </button>
@@ -181,12 +186,12 @@ function DraftEditor({ ctx, draft, declared, onToggleMinistry, onSetCluster }: {
         </div>
       </div>
       <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Schwerpunkte</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Schwerpunkte</h3>
         <ul className="space-y-2">
           {CLUSTERS.map(cluster => {
             const priority = draft.policyPriorities[cluster];
             return (
-              <li key={cluster} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/10 px-3 py-2 text-sm">
+              <li key={cluster} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
                 <span>{clusterLabel(ctx, cluster)}</span>
                 <span className="flex gap-2">
                   <select

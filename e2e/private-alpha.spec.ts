@@ -44,9 +44,10 @@ async function prepareNegotiations(page: Page) {
   // Election night: the official result as a broadcast, then the coalition options.
   await expect(page.getByRole('heading', { level: 1, name: 'Bundestagswahl 2025' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Rechnerische Mehrheiten' })).toContainText('CDU/CSU + SPD');
-  await page.getByRole('button', { name: 'Koalitionsoptionen prüfen' }).click();
-  await expect(page.getByRole('button', { name: /SPD \+ GRUNE/ })).toBeDisabled();
-  await page.getByRole('button', { name: /CDU \+ SPD/ }).click();
+  await page.getByRole('button', { name: 'Weiter zur Einladung' }).click();
+  // The morning after: the Union invites the SPD; the chamber shows why no other majority counts.
+  await expect(page.getByRole('heading', { level: 1, name: 'Die Union lädt ein' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Mehrheiten im Bundestag' })).toContainText('CDU/CSU + AfD (360)');
   await page.getByRole('button', { name: 'Einladung annehmen' }).click();
 }
 

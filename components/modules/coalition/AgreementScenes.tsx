@@ -1,0 +1,158 @@
+"use client";
+
+import { ChevronRight } from 'lucide-react';
+import type { CoalitionAgreement } from '@/lib/types/game-state';
+import type { NegotiationSession } from '@/lib/types/negotiation';
+import { CLUSTERS, clusterLabel, partyName, turnStatement, type NegotiationContext } from '@/lib/game-engine/negotiation';
+import { Narrator } from '@/components/press/PressReview';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { LEVEL_LABEL, NegotiationProtocol, VoteSummary } from './NegotiationParts';
+import { Panel, SceneHead } from './CoalitionFrame';
+
+const LEVEL_WIDTH = { high: '100%', medium: '62%', low: '30%' } as const;
+const partyColour = (party: string) => (party === 'SPD' ? 'var(--color-party-spd)' : party === 'CDU' ? 'var(--color-party-cdu)' : 'var(--color-muted-foreground)');
+
+/**
+ * The delegation at work (quick mode): the computed protocol replayed turn by
+ * turn as a feed, with the round and the members' forecast. Nothing here is
+ * decided by the animation; it only shows what `runDelegation` computed.
+ */
+export function DelegationReplay({ ctx, session, progress }: { ctx: NegotiationContext; session: NegotiationSession | null; progress: number }) {
+  const turns = session?.turns ?? [];
+  const shownCount = turns.length ? Math.min(turns.length, Math.max(1, Math.ceil((progress / 100) * turns.length))) : 0;
+  const shown = turns.slice(0, shownCount);
+  const latest = shown.at(-1);
+  const maxRounds = session?.maxRounds ?? ctx.scenario.params.rounds;
+  return (
+    <div className="space-y-8">
+      <SceneHead kicker="Sondierung und Koalitionsverhandlungen" title="Die Delegation verhandelt"
+        lead={`Ihre Delegation verhandelt nach Ihrem Mandat mit der ${partyName(ctx, ctx.partner)}. Jeder Schritt ist gerechnet: Angebote, Antworten und die Prognose für das Mitgliedervotum.`} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel title="Verlauf" label="Verlauf der Verhandlungen">
+          <ol className="space-y-3" aria-live="polite">
+            {shown.map((turn, index) => (
+              <li key={index} className={cn('animate-fade-in rounded-xl border-l-4 bg-background px-4 py-3', index === shown.length - 1 ? 'shadow-sm' : 'opacity-80')} style={{ borderLeftColor: partyColour(turn.by) }}>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Runde {turn.round} · {partyName(ctx, turn.by)}</p>
+                <p className={cn('mt-1', index === shown.length - 1 ? 'text-base' : 'text-sm')}>{turnStatement(ctx, turn)}</p>
+              </li>
+            ))}
+          </ol>
+          {session?.status === 'vote_failed' && progress >= 100 && (
+            <p className="mt-4 rounded-lg border border-destructive/40 bg-nein-surface p-3 text-sm">Die Mitglieder lehnen jeden erreichbaren Vertrag ab. Bereiten Sie die Verhandlungen neu vor.</p>
+          )}
+        </Panel>
+        <div className="space-y-4">
+          <Panel title="Runde">
+            <ol className="flex gap-1.5" aria-label={`Runde ${latest?.round ?? 1} von ${maxRounds}`}>
+              {Array.from({ length: maxRounds }, (_, index) => (
+                <li key={index} className={cn('h-2 flex-1 rounded-full', index < (latest?.round ?? 1) ? 'bg-primary' : 'bg-muted')} />
+              ))}
+            </ol>
+            <p className="mt-2 font-numeric text-sm text-muted-foreground">Runde {latest?.round ?? 1} von {maxRounds}</p>
+          </Panel>
+          {latest && <VoteSummary ctx={ctx} vote={latest.vote} title="Mitgliedervotum (Prognose)" />}
+          <Narrator text="Die ersten Angebote sind Theater. Interessant wird es ab der dritten Runde." />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The signed agreement (design: the start of a government as a result, not a
+ * form): the starting conditions it computes, the cabinet by party, the
+ * priorities, the protocol, and the way on to the team.
+ */
+export function AgreementScene({ ctx, agreement, onContinue }: { ctx: NegotiationContext; agreement: CoalitionAgreement; onContinue: () => void }) {
+  const allocation = agreement.ministryAllocation as Record<string, string>;
+  // The Chancellery goes with the chancellor; the ministries are what was negotiated.
+  const ministries = Object.keys(allocation).filter(ministry => ministry !== 'Kanzleramt');
+  const ours = ministries.filter(ministry => allocation[ministry] === ctx.player);
+  const assessment = agreement.assessment;
+  const better = assessment ? assessment.playerUtility >= assessment.playerFairUtility : null;
+  return (
+    <div className="space-y-8">
+      <SceneHead kicker="Berlin, März 2025" title="Koalitionsvertrag unterzeichnet"
+        lead={`Die Große Koalition steht. Die ${partyName(ctx, ctx.leading)} stellt den Kanzler, die ${partyName(ctx, ctx.player)} den Vizekanzler und ${ours.length} von ${ministries.length} Ministerien – ${agreement.negotiationRounds} ${agreement.negotiationRounds === 1 ? 'Verhandlungsrunde' : 'Verhandlungsrunden'}.`} />
+
+      {assessment && (
+        <section aria-label="Startbedingungen" className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Zufriedenheit der Union</p>
+            <p className="font-numeric text-3xl font-semibold">{Math.round(assessment.partnerSatisfaction)}</p>
+            <p className="text-xs text-muted-foreground">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für die Union.</p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Stimmung der SPD-Mitglieder</p>
+            <p className="font-numeric text-3xl font-semibold">{Math.round(assessment.memberApproval)}</p>
+            <p className="text-xs text-muted-foreground">{better ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für die SPD.</p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Stabilität der Koalition</p>
+            <p className="font-numeric text-3xl font-semibold">{agreement.stabilityAtSigning}</p>
+            <p className="text-xs text-muted-foreground">Bei null zerbricht die Koalition.</p>
+          </div>
+          {agreement.memberVote && <VoteSummary ctx={ctx} vote={agreement.memberVote} title="Mitgliedervotum" />}
+        </section>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <Panel title="Das Kabinett" label="Das Kabinett">
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <li className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm" style={{ boxShadow: `inset 3px 0 0 ${partyColour(ctx.leading)}` }}>
+              <span className="min-w-0 truncate font-medium">Kanzleramt</span>
+            </li>
+            {ministries.map(ministry => {
+              const party = allocation[ministry];
+              const own = party === ctx.player;
+              return (
+                <li key={ministry} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm', own ? 'border-party-spd/40 bg-party-spd/10 font-semibold' : 'border-border bg-background')} style={{ boxShadow: `inset 3px 0 0 ${partyColour(party)}` }}>
+                  <span className="min-w-0 truncate">{ministry}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 flex gap-4 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm bg-party-spd" aria-hidden="true" />{partyName(ctx, ctx.player)}: {ours.length}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm bg-party-cdu" aria-hidden="true" />{partyName(ctx, ctx.partner)}: {ministries.length - ours.length} und das Kanzleramt</span>
+          </p>
+        </Panel>
+        <div className="space-y-4">
+          <Panel title="Schwerpunkte im Vertrag">
+            <ul className="space-y-2.5">
+              {CLUSTERS.filter(cluster => agreement.policyPriorities[cluster]).map(cluster => {
+                const priority = agreement.policyPriorities[cluster]!;
+                return (
+                  <li key={cluster} className="text-sm">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span>{clusterLabel(ctx, cluster)}</span>
+                      <span className={cn('shrink-0 text-xs font-semibold', priority.owningParty === ctx.player ? 'text-party-spd' : 'text-foreground')}>{partyName(ctx, priority.owningParty)} · {LEVEL_LABEL[priority.level]}</span>
+                    </div>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                      <span className="block h-full rounded-full" style={{ width: LEVEL_WIDTH[priority.level], background: partyColour(priority.owningParty) }} />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+          <Narrator text={better === null ? 'Unterschrieben ist unterschrieben. Ab jetzt zählt, was daraus wird.'
+            : better ? 'Mehr herausgeholt, als uns nach Sitzen zusteht. Die Union wird sich das merken – im Guten wie im Schlechten.'
+            : 'Nicht alles, was wir wollten. Aber es trägt, und die Basis zieht mit. Fürs Erste.'} />
+        </div>
+      </div>
+
+      {agreement.protocol && (
+        <details className="rounded-2xl border border-border bg-card p-5">
+          <summary className="cursor-pointer font-semibold">Verhandlungsverlauf ({agreement.negotiationRounds} {agreement.negotiationRounds === 1 ? 'Runde' : 'Runden'})</summary>
+          <div className="mt-4"><NegotiationProtocol ctx={ctx} turns={agreement.protocol} /></div>
+        </details>
+      )}
+
+      <div className="flex justify-end border-t border-border pt-5">
+        <Button size="lg" className="group h-12 gap-1" onClick={onContinue}>Kabinett bilden<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
+      </div>
+    </div>
+  );
+}

@@ -47,9 +47,12 @@ components/
   pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the cockpit: header with the key
                                numbers, areas in a rail, the month as one stage with the situation at a glance),
                                CampaignSummary (CampaignEnd: election night, then the goal balance)
-  modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
-                               (in person or delegated; protocol, member vote) → the team (CabinetSelectionView:
-                               ministries and party offices, team check, suggestion)
+  modules/coalition/           one frame (CoalitionFrame: the steps in words, SceneHead, Panel) from election night →
+                               the invitation (InvitationScene: playable chamber, the majorities that do not count,
+                               the partner, the wings) → preparation (bargaining situation, negotiating line) →
+                               negotiation (in person or delegated: DelegationReplay; protocol, member vote) → the
+                               agreement (AgreementScene) → the team (CabinetSelectionView: ministries and party
+                               offices, team check, suggestion)
   game/team/                   PersonCard (monogram, skills as pips, mood, growth), ContestCard (a challenge for the chair:
                                forecast, the manager's options), TeamMoves (who still has assignments,
                                this month's results), AssignmentDialog (who, what, preview, the answer and a talk's

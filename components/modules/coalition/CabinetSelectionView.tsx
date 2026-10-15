@@ -11,6 +11,7 @@ import { MODEL } from '@/lib/game-engine/world/constants';
 import { fitVerdict, placeInTeam, strengths } from '@/lib/game-engine/team';
 import { SkillMeter, wingLabel } from '@/components/game/team/PersonCard';
 import { BENCH, DraggablePerson, DropZone, OfficeBoard } from '@/components/people/OfficeBoard';
+import { SceneHead } from './CoalitionFrame';
 import { SKILLS } from '@/lib/game-engine/world/people-core';
 
 interface CabinetSelectionViewProps {
@@ -79,13 +80,10 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
         <OfficeBoard people={boardPeople} placeName={placeName} onDrop={drop}>
           {dragging => (
             <div className="space-y-8 animate-fade-in">
-            <div className="text-center space-y-3">
-                <h1 className="font-display text-3xl lg:text-4xl tracking-tight">Ihr Team</h1>
-                <p className="text-muted-foreground max-w-2xl mx-auto">
-                    Wer führt die SPD-Ministerien, die Fraktion und das Willy-Brandt-Haus? Ziehen Sie Ihre Leute in die Ämter – oder wählen Sie im Feld darunter. Die Fachkenntnis Ihrer Ministerinnen und Minister bestimmt, wie viel Ihre Regierung tragen kann; Verhandlungsgeschick, Auftritt und Organisation entscheiden, wie Ihre Aufträge laufen. Menschen wachsen im Amt.
-                </p>
-                <p className="text-xs text-muted-foreground max-w-2xl mx-auto">Reale Personen erscheinen mit dem Amt, das sie zu Beginn 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und unter „Modellwerte“ einstellbar. Ohne lizenziertes Foto zeigt das Spiel reale Personen als Silhouette; Talente aus der zweiten Reihe sind fiktiv und gezeichnet.</p>
-            </div>
+            <SceneHead kicker="Vor der Vereidigung" title="Ihr Team"
+                lead="Wer führt die SPD-Ministerien, die Fraktion und das Willy-Brandt-Haus? Ziehen Sie Ihre Leute in die Ämter – oder wählen Sie im Feld darunter. Die Fachkenntnis Ihrer Ministerinnen und Minister bestimmt, wie viel Ihre Regierung tragen kann; Verhandlungsgeschick, Auftritt und Organisation entscheiden, wie Ihre Aufträge laufen. Menschen wachsen im Amt.">
+                <p className="max-w-3xl text-xs text-muted-foreground">Reale Personen erscheinen mit dem Amt, das sie zu Beginn 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und unter „Modellwerte“ einstellbar. Ohne lizenziertes Foto zeigt das Spiel reale Personen als Silhouette; Talente aus der zweiten Reihe sind fiktiv und gezeichnet.</p>
+            </SceneHead>
 
             <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-8">
                 <div className="grid gap-4 md:grid-cols-2 content-start">
@@ -136,7 +134,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                         ) : <p className="text-sm text-muted-foreground">Alle sind eingeplant.</p>}
                       </section>
                     </DropZone>
-                    <div className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-8 border-t-4 border-t-party-spd space-y-5">
+                    <div className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-8 space-y-5">
                         <h3 className="font-display font-semibold text-xl">Teamcheck</h3>
                         <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => ({
                             ...recommendedTeam(PEOPLE_2025.filter(person => !Object.values(current).includes(person.id)), offices.filter(office => !current[office.id])),
@@ -164,7 +162,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                 Regierung vereidigen
                                 <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
                             </Button>
-                            <Button variant="ghost" className="w-full" onClick={onBack}>← Zurück zum Koalitionsvertrag</Button>
+                            <Button variant="ghost" className="w-full" onClick={onBack}>Zurück zum Koalitionsvertrag</Button>
                         </div>
                     </div>
                 </div>

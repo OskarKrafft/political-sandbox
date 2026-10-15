@@ -93,6 +93,19 @@ Rebuilt on the redesign's tokens so that it scales to the full game (owner: "the
 - **Ihr Monat** is one stage: the papers' headlines and the chief of staff first (`MonthVoice`; written by the Game Master after the month ends, the game's own line otherwise), then the Lagevortrag, then Ihr Zug (decision, Game Master, advisers, the desk: challenge, motions, assignments; all actions; end of the month). Beside it, from wide screens, **the situation at a glance** (`PollsCard`, `BundesratCard` with the gold Länder of the coalition, `TeamOnDuty` with portraits and free assignments as dots that open an assignment).
 - Ending the month brings the stage back and opens the Monatsbilanz, which also starts with the papers and the chief of staff.
 
+### The coalition phase (October 15, 2026)
+
+Rebuilt after the owner's playtest ("dont like this screen … how is this all the same???"): the old options and invitation screens repeated election night's arithmetic twice and offered a choice that was none. The phase now reads as one way to a government:
+
+- **Frame** (`CoalitionFrame`): the mark, the steps in words — Wahlabend · Einladung · Mandat · Verhandlung · Vertrag · Team (`aria-current="step"`; on a phone the row scrolls to the current step) —, the theme and a restart. Every scene opens with `SceneHead`: place and time as a kicker, a headline in the display face, one paragraph of what is at stake. Content sits in `Panel`s with small-caps titles, as in the cockpit.
+- **Einladung** (`InvitationScene`): "Die Union lädt ein". The chamber stays playable (`MajorityHemicycle`), and below it the majorities that add up but do not count, with the reason; beside it what the Union brings (seats, the SPD's bargaining weight, its top issues and red lines) and what the SPD's wings expect, with the member-vote hurdle. The chief of staff closes.
+- **Mandat, Verhandlung**: the same panels; the offer on the table (or the player's counter-offer) beside its value for the mandate and the member-vote forecast (`VoteSummary`: a bar with the threshold marker, the wings below). Packages show each ministry with a party stripe.
+- **Delegation** (`DelegationReplay`): the computed protocol as a feed, each turn with its party's colour on the left, the round track and the forecast beside it. The animation only reveals what was computed.
+- **Vertrag** (`AgreementScene`): a result, not a form — starting conditions as tiles, the cabinet as chips by party (the Chancellery separate), priorities as bars in the leading party's colour, the chief of staff on whether the deal beat a fair compromise, the protocol behind a disclosure.
+- **Team**: the cabinet board (drag and drop) under the same head.
+
+What we do not do: invent a choice the 2025 result does not offer, or show any number the negotiation, the seat calculation or the scenario did not produce.
+
 ### The game screen: Lagezentrum (October 2026, superseded in layout by the cockpit)
 
 Built after the owner's playtest ("noch nicht ausreichend spielbar") and his choices of October 13. The screen follows the loop of vision 9.1 from top to bottom; each step answers one question.

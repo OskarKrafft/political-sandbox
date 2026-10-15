@@ -50,8 +50,13 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         expect(lines).toHaveTextContent('Mehrheit zu zweit: CDU/CSU + SPD (328).');
         expect(screen.getByRole('region', { name: 'Rechnerische Mehrheiten' })).toHaveTextContent('CDU/CSU + SPD328');
         expect(screen.getByText(/führt an uns kein Weg vorbei/)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Koalitionsoptionen prüfen' }));
-        expect(screen.getByRole('button', { name: /CDU \+ SPD/ })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Weiter zur Einladung' }));
+        // The morning after: one scene, the Union's invitation, with the chamber to try other majorities.
+        expect(screen.getByRole('heading', { level: 1, name: 'Die Union lädt ein' })).toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Regierungsbildung' })).toHaveTextContent('WahlabendEinladungMandatVerhandlungVertragTeam');
+        const chamber = screen.getByRole('region', { name: 'Mehrheiten im Bundestag' });
+        expect(within(chamber).getByText(/CDU\/CSU \+ AfD \(360\)/)).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'Was die CDU/CSU mitbringt' })).toHaveTextContent('Ihr Verhandlungsgewicht37 %');
     });
 
     it('handles interactions without crashing', () => {
@@ -74,8 +79,7 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         const onFormed = vi.fn();
         renderWithI18n(<CoalitionFormationLoveable election={ELECTION_2025} onCoalitionFormed={onFormed} />);
         act(() => { vi.advanceTimersByTime(200); });
-        fireEvent.click(screen.getByRole('button', { name: 'Koalitionsoptionen prüfen' }));
-        fireEvent.click(screen.getByRole('button', { name: /CDU \+ SPD/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Weiter zur Einladung' }));
         fireEvent.click(screen.getByRole('button', { name: 'Einladung annehmen' }));
         expect(screen.getByRole('region', { name: 'Verhandlungslage' })).toHaveTextContent('Verhandlungsgewicht der SPD: 37 %');
         fireEvent.click(screen.getByRole('button', { name: 'Verhandlungen starten' }));

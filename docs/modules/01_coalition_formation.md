@@ -49,7 +49,7 @@ Partner behaviour comes from **qualitative identities**, not numeric stats. The 
 
 ### Phase 1 — Setup
 1. **Election result:** seat distribution (bar chart and hemicycle).
-2. **Partner selection:** choose a mathematically viable coalition or opposition.
+2. **Partner selection:** choose a mathematically viable coalition or opposition. *Today (stepping stone, G12):* the 2025 result has one majority without ruled-out partners, so the phase opens with the Union's invitation; the chamber stays playable and shows which other majorities add up and why they do not count. There is no choice of partner or opposition yet.
 3. **Mandate (preparation):**
    - *Context:* current relationship and manifesto summaries.
    - *Personnel:* lead negotiators per policy cluster.
@@ -114,7 +114,7 @@ The talks run before the world exists, but on **the same actors**: the CDU/CSU a
 
 ## 6. Code
 
-- UI: `components/modules/coalition/` (preparation with the bargaining situation, interactive negotiation, protocol and vote, cabinet).
+- UI: `components/modules/coalition/` (one frame from election night to the team: invitation, preparation with the bargaining situation, interactive or delegated negotiation, protocol and vote, agreement, cabinet).
 - Engine: `lib/game-engine/negotiation/` (model, protocol and agents, statements); `lib/game-engine/government.ts` (forming the government).
 - Scenario: `lib/game-data/scenario-2025/negotiation.ts` (offices, seats, parameters, default mandate).
 - Types: `lib/types/negotiation.ts`; the agreement in `lib/types/game-state.ts`.

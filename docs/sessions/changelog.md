@@ -1,5 +1,14 @@
 # Changelog
 
+## Die Regierungsbildung im neuen Design (15. Okt. 2026)
+
+- **Auf Wunsch des Owners** („dont like this screen. does not look great. how is this all the same???“ zu den Bildschirmen „Mögliche Bündnisse“ und „Einladung zur Regierungsbildung“).
+- **Ein Weg statt sechs Formulare:** Die Regierungsbildung hat jetzt einen Rahmen wie Wahlabend, Ideen-Modus und Cockpit: Logo, die Schritte in Worten (Wahlabend · Einladung · Mandat · Verhandlung · Vertrag · Team; der aktuelle hervorgehoben, auf dem Handy rollt die Leiste zu ihm), Hell/Dunkel und Neustart. Jede Szene beginnt mit Ort und Zeit, einer Schlagzeile und einem Absatz, worum es geht; darunter Panels mit kleinen Überschriften, Parteifarben als Streifen und die Büroleiterin.
+- **Die Einladung:** „Mögliche Bündnisse“ und „Einladung zur Regierungsbildung“ wiederholten die Arithmetik des Wahlabends zweimal und boten eine Wahl, die keine war (2025 gibt es nur eine Mehrheit ohne ausgeschlossene Partner). Beide sind jetzt eine Szene, „Die Union lädt ein“: der Bundestag zum Ausprobieren und darunter, welche Mehrheiten rechnerisch auch reichen und warum sie nicht zählen (CDU/CSU + AfD, 360 Sitze; Unvereinbarkeiten als Modellwerte); was die Union mitbringt (Sitze, das Verhandlungsgewicht der SPD, ihre wichtigsten Themen und roten Linien – aus den Akteuren des Szenarios); was die Flügel der SPD erwarten und die Hürde des Mitgliedervotums.
+- **Mandat, Verhandlung, Vertrag, Team** in derselben Sprache: Die Verhandlung zeigt Runde für Runde das Angebot oder Ihr Gegenangebot neben dem Wert für Ihr Mandat und der Prognose des Mitgliedervotums (Balken mit der Hürde, die Flügel einzeln); die Delegation verhandelt als Verlauf in Parteifarben; der Vertrag ist ein Ergebnis statt eines Formulars – Startbedingungen, das Kabinett nach Parteien, die Schwerpunkte als Balken, das Protokoll zum Aufklappen.
+- **Rechnet nichts neu:** Alle Zahlen kommen wie bisher aus der Verhandlung, der Sitzberechnung des Wahlabends und dem Szenario. Entfernt: die Auswahl der Bündnisse und `CoalitionOption`. Eine Wahl des Partners oder der Opposition gibt es weiterhin nicht (G12).
+- **Tests:** Bildschirm (`CoalitionFormationLoveable.test.tsx`: die Schritte, die Einladung mit den Mehrheiten und dem Verhandlungsgewicht), Browser (der erste Ablauf geht über die Einladung).
+
 ## Die Suche einstellbar, die nächsten Schritte entschieden (14. Okt. 2026)
 
 - **Vom Owner entschieden** („Yes yes and go. Be ambitious!“ auf die zwei Fragen nach dem Ideen-Modus):

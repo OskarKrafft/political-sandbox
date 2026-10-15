@@ -1,37 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) are in the history of this file.
-
----
-
-## Session 36: Milestone 3, Second Slice — Persons as Actors (Oct 13–14, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: Close the stepping stone of the squad (G29): persons act on their own, with motives the engine computes and choices the Game Master makes.
-
-### Work Log
-
-*   Owner decisions (changelog): actions "Alles", persons of "Alle" parties, convictions "Flügel und Schätzung, Game Master entscheidet für Nachwuchs (einstellbar)", decisions "Immer KI".
-*   Types: `PeopleState.figures`, person fields (`convictions`, `role`, `leads`, `seat`, `followers`, `left`, `lastAct`, `lastVoice`), `PersonAction`, `PersonChoice`, `Voice`, `Dissent`, `Proposal.voices`/`dissent`, `WorldMeta.leadershipLostTo`, log entry `persons`. Scenario: convictions and followers for SPD people, 16 figures of the other parties.
-*   Engine `world/persons.ts`: `personOptions` (motives), `ruleChoices`, `validChoices` (the model's order counts), monthly caps, the `persons` mechanic (phase 6: voices, dissent, criticism and support, resignation, challenge, defection; talents' convictions); voices in `pressure()`, dissent in the Bundestag tally; capability `meta` (`loseLeadership`) and a party revolt in `concludeCampaign`; public criticism moved out of `personnel`. Replay of `persons` entries.
-*   GM task `persons` (contract, route, `personsRequest`, `toPersonChoices`, `decidePersons` at month end together with the judgements), `GameLoop`/store `recordPersons`.
-*   UI: month report "Personen" with who decided; voices and dissent on bills and in vote records; convictions with their source on cards; warnings (challenge, defection, resignation, vacant office, dissent, criticism) in the team and the briefing; "Köpfe der anderen Parteien"; party-coloured monograms.
-*   Model values: 27 `persons.*`; convictions, followers and the figures' ambition and loyalty adjustable (`person.<id>.conviction.<issue>`, `person.<id>.followers`).
-*   Tuning with rules-only bots (seeds 3, 8, 11) against the previous commit: statement spam and mass criticism removed (one voice per party and side, criticism from a frustrated wing, office holders bound, budget discipline ×3); course-aware defection and no regional parties as destinations.
-*   Docs: changelog, data model (2.10, 3, 5, 6, 8), architecture, roadmap, gap register (G17, G26, G29), testing strategy, design system, README, playtest guide (persons route).
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 296 tests (46 files).
-*   Production build and Playwright 3/3 in the sandbox (mocked fonts): the stubbed GM lets the Union speak against the wealth tax, the month report shows it under "Personen" with "Wer handelt, hat der Game Master entschieden"; the complete campaign makes no model call.
-*   Screenshots at 1440 px and 390 px of the month report, a bill with voices, a card with convictions and the figures; no horizontal scrolling.
-*   No live model evaluation (no key in this environment): the prompts for the persons' choices are untested against a real model.
-
-### Context Handoff
-
-*   **Branch**: `feature/m3-game-master`, pushed; not merged.
-*   **Owner decisions needed** (changelog): the new kinds of this slice; whether a lost challenge should end the campaign; the starting estimates (convictions, followers, caps, thresholds); older items unchanged.
-*   **Next Step**: a first live run with a key (does the model choose plausibly and in character, how often does it let nobody act, cost per month); the owner's playtest (persons route in the guide); then the proposed next M3 work: advisers and the partner as model-backed actors (G15, G28), procedural routes for the pathfinder, voices (G16).
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–36 (up to persons as actors) are in the history of this file.
 
 ---
 
@@ -142,3 +111,27 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Owner decisions needed**: portraits as licensed photos or silhouettes, never drawn likenesses of real people (recorded as "noch zu bestätigen"); still open from Sessions 38–39 (parties-slice kinds, `parties.*` start values, `PARTNER_AGENDA`, the coalition break as a process).
 *   **Next Step**: an observed playtest of the new opening, cockpit and idea mode (G27); procedural routes in the idea mode (G31); Landtag elections and more map modes (G32); a desktop app (Tauri) later.
 
+---
+
+## Session 41: The Coalition Phase on the New Design (Oct 15, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The owner's playtest feedback on "Mögliche Bündnisse" and "Einladung zur Regierungsbildung" ("dont like this screen. does not look great. how is this all the same???"): rebuild the whole coalition phase on the redesign's language.
+
+### Work Log
+
+*   `CoalitionFrame` (steps in words, `SceneHead`, `Panel`), `InvitationScene` (options and invitation merged: playable chamber, the majorities that do not count and why, what the Union brings, the wings, the member-vote hurdle), `AgreementScenes` (`DelegationReplay`, `AgreementScene`).
+*   Restyled `NegotiationPrepView`, `NegotiationView`, `NegotiationParts` (`PackageSummary`, `VoteSummary` with threshold marker, protocol), `CabinetSelectionView`; `CoalitionFormationLoveable` steps `results → invitation → prep → negotiating → agreement → cabinet`; removed `CoalitionOption` and the options list.
+*   Tests: coalition screen tests and the e2e preparation follow the invitation; accessible names used by tests kept stable.
+*   Docs: changelog, design system (coalition phase), architecture, module spec 01 (partner selection as a stepping stone), gap register G12.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 355 tests (59 files); Playwright 4/4 on a production build.
+*   Screenshots of every step (light 1440 px, dark, phone 390 px).
+
+### Context Handoff
+
+*   **Branch**: `feature/experience-redesign`, pushed; not merged.
+*   **Owner decisions needed**: unchanged from Session 40.
+*   **Next Step**: the owner plays the coalition phase; then an observed playtest (G27), procedural routes in the idea mode (G31), Landtag elections and map modes (G32).
