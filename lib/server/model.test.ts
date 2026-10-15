@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { callModel, classify, modelName, reasoningEffort } from './model';
+import { callModel, classify, modelName, rateLimitWait, reasoningEffort } from './model';
+import { failureText, readRateLimit } from '@/lib/modules/model-status';
 
 const mockCreate = vi.fn();
 vi.mock('openai', () => ({ default: vi.fn(function () { return { chat: { completions: { create: mockCreate } } }; }) }));
@@ -49,5 +50,36 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
     expect(classify(error('Something odd')).failure).toBe('unknown');
     delete process.env.OPENAI_API_KEY;
     await expect(callModel({ system: 's', user: 'u' })).rejects.toMatchObject({ failure: 'no_key' });
+  });
+
+  // Owner, October 15: "warum funktioniert meine ai verbindung nicht?" – the game said only "too many requests".
+  const RPM = 'Rate limit reached for gpt-5-mini in organization org-AbC123 on requests per min (RPM): Limit 3, Used 3, Requested 1. Please try again in 20ms. Visit https://platform.openai.com/account/rate-limits to learn more. You can increase your rate limit by adding a payment method to your account at https://platform.openai.com/account/billing.';
+  const TOO_LARGE = 'Request too large for gpt-5-mini in organization org-AbC123 on tokens per min (TPM): Limit 30000, Requested 45000. The input or output tokens must be reduced in order to run successfully.';
+  const DAILY = 'Rate limit reached for gpt-5-mini in organization org-AbC123 on requests per day (RPD): Limit 200, Used 200, Requested 1. Please try again in 7m12s.';
+
+  it('waits once for a per-minute limit as OpenAI asks, and does not wait where waiting cannot help', async () => {
+    mockCreate.mockRejectedValueOnce(error(RPM, { status: 429, code: 'rate_limit_exceeded' }));
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"ok":true}' } }] });
+    expect((await callModel({ system: 's', user: 'u' })).raw).toBe('{"ok":true}');
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+
+    for (const message of [TOO_LARGE, DAILY]) {
+      mockCreate.mockClear();
+      mockCreate.mockRejectedValueOnce(error(message, { status: 429, code: 'rate_limit_exceeded' }));
+      await expect(callModel({ system: 's', user: 'u' })).rejects.toMatchObject({ failure: 'rate_limit' });
+      expect(mockCreate).toHaveBeenCalledTimes(1);
+    }
+    expect(rateLimitWait(error(RPM, { status: 429, headers: { get: (name: string) => (name === 'retry-after' ? '60' : null) } }))).toBeNull();
+  });
+
+  it('says which limit of the account was hit, without its identifiers', () => {
+    const rpm = failureText('rate_limit', RPM);
+    expect(rpm).toContain('3 Anfragen pro Minute');
+    expect(rpm).toContain('Guthaben bei OpenAI');
+    expect(rpm).not.toMatch(/org-|https?:/);
+    expect(failureText('rate_limit', TOO_LARGE)).toContain('(45.000 Tokens) ist größer als das Limit Ihres OpenAI-Kontos (30.000 Tokens pro Minute) – Warten hilft nicht.');
+    expect(failureText('rate_limit', DAILY)).toContain('200 Anfragen pro Tag. Wieder möglich in etwa 7 min.');
+    expect(readRateLimit(DAILY).waitMs).toBe(432_000);
+    expect(failureText('rate_limit')).toContain('Gleich noch einmal versuchen');
   });
 });

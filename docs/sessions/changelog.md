@@ -1,5 +1,12 @@
 # Changelog
 
+## Die KI-Verbindung sagt, welches Limit greift (15. Okt. 2026)
+
+- **Auf Wunsch des Owners** („warum funktioniert meine ai verbindung nicht?“ – das Spiel meldete nur „Zu viele Anfragen in kurzer Zeit“).
+- Meldet OpenAI ein Limit, nennt das Spiel jetzt, welches: Anfragen oder Tokens, pro Minute oder pro Tag, wie hoch, wann es wieder geht – und wenn eine einzelne Anfrage größer ist als das Limit des Kontos, dass Warten nicht hilft. Bei Konten ohne Guthaben verweist es auf Billing und Limits bei OpenAI. Kennungen und Links aus OpenAIs Meldung werden nicht angezeigt.
+- Ein Minutenlimit, das in höchstens 20 s wieder frei ist, wartet der Server einmal ab und fragt erneut.
+- **Behoben:** Wer „ich möchte …“ in das Feld „Ich möchte …“ tippte, bekam „Ich möchte ich möchte …“.
+
 ## Die Regierungsbildung im neuen Design (15. Okt. 2026)
 
 - **Auf Wunsch des Owners** („dont like this screen. does not look great. how is this all the same???“ zu den Bildschirmen „Mögliche Bündnisse“ und „Einladung zur Regierungsbildung“).

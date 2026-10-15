@@ -115,7 +115,8 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void ask(`Ich möchte ${text.trim()}`);
+    // The field already says "Ich möchte …"; players often type it again.
+    void ask(`Ich möchte ${text.trim().replace(/^ich\s+möchte\s+/i, '')}`);
   };
 
   return (

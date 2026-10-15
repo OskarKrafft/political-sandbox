@@ -12,7 +12,7 @@
 
 import OpenAI from 'openai';
 import { NextResponse } from 'next/server';
-import { failureText, type ModelCheck, type ModelFailure } from '@/lib/modules/model-status';
+import { failureText, readRateLimit, type ModelCheck, type ModelFailure } from '@/lib/modules/model-status';
 
 export const DEFAULT_MODEL = 'gpt-5-mini';
 const MODEL_PATTERN = /^(gpt-|o\d|chatgpt-)[a-z0-9.-]+$/i;
@@ -88,20 +88,47 @@ export async function callModel(call: ModelCall): Promise<ModelAnswer> {
     });
     return completion.choices[0]?.message?.content ?? '';
   };
-  try {
-    let raw: string;
+  const run = async () => {
     try {
-      raw = await attempt(true);
+      return await attempt(true);
     } catch (error) {
       const failure = classify(error);
       // Some models reject an optional parameter (the thinking effort, JSON mode): ask once more without them.
-      if (failure.failure !== 'bad_request' || !/reasoning|response_format|json|unsupported/i.test(failure.message)) throw failure;
-      raw = await attempt(false);
+      if (failure.failure !== 'bad_request' || !/reasoning|response_format|json|unsupported/i.test(failure.message)) throw error;
+      return attempt(false);
+    }
+  };
+  try {
+    let raw: string;
+    try {
+      raw = await run();
+    } catch (error) {
+      // A per-minute limit that clears soon: wait as OpenAI asks and try once more.
+      const wait = rateLimitWait(error);
+      if (wait === null) throw error;
+      await new Promise(resolve => setTimeout(resolve, wait));
+      raw = await run();
     }
     return { raw, model, ms: Date.now() - started };
   } catch (error) {
     throw classify(error);
   }
+}
+
+/** The longest wait for a rate limit before one more try: the client waits 150 s, a call may take 120 s. */
+export const MAX_RATE_LIMIT_WAIT_MS = 20_000;
+
+/** How long to wait before retrying a rate-limited call, or null when waiting does not help (too large, a daily limit, too long). */
+export function rateLimitWait(error: unknown): number | null {
+  const failure = classify(error);
+  if (failure.failure !== 'rate_limit') return null;
+  const read = readRateLimit(failure.message);
+  if (read.tooLarge || read.per === 'day') return null;
+  const headers = (error as { headers?: { get?: (name: string) => string | null } })?.headers;
+  const fromMs = Number(headers?.get?.('retry-after-ms'));
+  const fromSeconds = Number(headers?.get?.('retry-after')) * 1000;
+  const wait = fromMs > 0 ? fromMs : fromSeconds > 0 ? fromSeconds : read.waitMs ?? 2_000;
+  return wait <= MAX_RATE_LIMIT_WAIT_MS ? wait + 250 : null;
 }
 
 /** The response a route sends when a call failed: the failure, a sentence for the player, and an HTTP status. */
