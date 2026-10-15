@@ -318,11 +318,17 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   let approximation = answer.approximation?.trim() || undefined;
   if (legalLevel === 'eu_secondary_law' && !procedures.has('eu_legislation')) {
     legalLevel = 'statute';
-    if (!procedures.has(procedure) || procedure === 'eu_treaty') procedure = 'federal_law';
+    if (procedure === 'eu_treaty' || !procedure) procedure = 'federal_law';
     approximation = [approximation, 'Eigentlich EU-Recht: Das Gesetzgebungsverfahren der EU (Kommission, Rat, Parlament) kennt diese Welt noch nicht; gespielt wird die Regel als deutsches Gesetz.'].filter(Boolean).join(' ');
   }
+  // A new rule needs a law: an ordinance rests on a statutory authorisation (Art. 80 Abs. 1 GG) that a rule the world does not know lacks.
+  if (legalLevel === 'regulation' || /^(executive|regierungshandeln|verordnung|rechtsverordnung)$/i.test(procedure.trim())) {
+    legalLevel = 'statute';
+    procedure = 'federal_law';
+    notes.push('Eine neue Regel braucht ein Gesetz: Eine Verordnung setzt eine gesetzliche Ermächtigung voraus (Art. 80 Abs. 1 GG), die es dafür noch nicht gibt.');
+  }
   if (!procedures.has(procedure)) {
-    const fallback = legalLevel === 'constitution' ? 'constitutional_amendment' : legalLevel === 'regulation' ? 'executive' : legalLevel === 'party_statute' ? 'party_statute' : 'federal_law';
+    const fallback = legalLevel === 'constitution' ? 'constitutional_amendment' : legalLevel === 'party_statute' ? 'party_statute' : 'federal_law';
     if (procedure) notes.push(`Das Verfahren „${procedure}“ kennt die Welt nicht; es gilt ${procedures.get(fallback)?.label ?? fallback}.`);
     procedure = procedures.has(fallback) ? fallback : 'federal_law';
   }
@@ -372,6 +378,8 @@ export function gmExtendSystemPrompt(): string {
     '- Bleibe im Maß der Beispielregeln. Nenne nie Wirkungen auf Umfragen, Zustimmung, Stabilität oder andere abgeleitete Zahlen – die rechnet die Welt.',
     '- Jede politische Idee ist zulässig; bewerte sie nicht. Beschreibe Wirkungen nach dem besten Wissen; wo Fachleute streiten, sag es in "uncertainty".',
     '- Ist die Idee eigentlich EU-Recht, gib "eu_secondary_law" an und erkläre in "approximation", was die nationale Annäherung vereinfacht.',
+    '- Eine neue Regel braucht ein Gesetz (eine Verordnung setzt eine gesetzliche Ermächtigung voraus, Art. 80 GG); wähle das Verfahren aus der Liste nach dem, was die Regel ändert (Steuern der Länder: Zustimmungsgesetz; Grundgesetz: Verfassungsänderung).',
+    '- Die Stellschrauben sind Inhalte der Regel – was gilt (Umfang, Höhe, Schwelle, Frist), nicht Tätigkeiten der Regierung wie „Einsatz für eine EU-Initiative“: Wege dorthin bietet das Spiel selbst.',
     '- Verwende nur Referenzen aus den Listen. Erfinde keine Themen, Kanäle oder Annahmen.',
     '- Lässt sich die Idee gar nicht als Regel fassen (etwa eine Rede), antworte mit "possible": false und "reason".',
     'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "approximation": "", "sources": ["Verpackungsgesetz"]}',

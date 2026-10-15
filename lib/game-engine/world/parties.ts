@@ -26,7 +26,7 @@ import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
 import { changeImpact, firstStageFor, isCourtCase, policyGain, procedureFor } from './legislation';
-import { formatParameter } from './changes';
+import { parameterChangeText } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
 
@@ -101,7 +101,7 @@ export function describeBill(world: World, action: Extract<PartyAction, { kind: 
   const institution = world.institutions[action.institution];
   const definition = institution?.parameterDefinitions[action.parameter];
   if (!institution || !definition) return `${action.institution}.${action.parameter}`;
-  return `${institution.label}: ${definition.label} ${formatParameter(institution.parameters[action.parameter], definition.unit)} → ${formatParameter(action.value, definition.unit)} ${definition.unit}`;
+  return `${institution.label}: ${parameterChangeText(definition.label, definition.unit, institution.parameters[action.parameter], action.value)}`;
 }
 
 /** The title a party's bill carries in the procedures. */

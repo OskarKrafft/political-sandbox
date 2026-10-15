@@ -45,6 +45,11 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     const bargain = routes.find(route => route.id.startsWith('bargain'));
     expect(bargain?.passes).toBe(true);
     expect(bargain?.prices?.[0].who).toContain('CDU/CSU');
+    // Each route says in one line what it means; a bargain names who gets what, so that no two read the same.
+    expect(routes[1].headline).toBe('Vermögensteuer: Steuersatz 0 → 0,5 %');
+    expect(bargain?.headline).toMatch(/^Ihre Idee (ganz|zur Hälfte) – Preis der CDU\/CSU: [^→]+$/);
+    expect(new Set(routes.map(route => route.headline)).size).toBe(routes.length);
+    expect(bargain?.details?.length).toBeGreaterThan(1);
     expect(run.fork!.options.map(option => option.id)).toEqual(routes.map(route => route.id));
     // Who is for and against today, by each party's own judgement.
     const stances = ideaStances(run.state.world!, WEALTH_TAX);

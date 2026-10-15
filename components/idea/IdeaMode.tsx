@@ -211,15 +211,31 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
                 <div className="space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{route?.kicker}</p>
                   <h3 className="text-lg font-semibold leading-snug">{route?.headline}</h3>
-                  <p className={cn('text-sm font-medium', route?.passes ? 'text-success' : 'text-warning')}>{route?.verdict}</p>
-                  {route?.prices?.map(group => (
-                    <div key={group.who} className="text-sm">
-                      <p className="text-muted-foreground">Der Preis {group.who}:</p>
-                      <ul className="list-disc pl-5">{group.items.map(item => <li key={item}>{item}</li>)}</ul>
-                    </div>
-                  ))}
-                  {route?.why && <p className="text-sm text-muted-foreground">{route.why}</p>}
+                  <p className={cn('flex items-start gap-1.5 text-sm font-medium', route?.passes ? 'text-success' : 'text-warning')}>
+                    {route?.passes ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <X className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}{route?.verdict}
+                  </p>
+                  {route?.why && <p className="text-sm text-muted-foreground">{route.prices ? 'Was es die SPD kostet: ' : ''}{route.why}</p>}
                   {block && <p className="text-sm text-warning">{block}</p>}
+                  {route && (route.prices?.length || (route.details?.length ?? 0) > 1 || route.preview.legalBasis) && (
+                    <details className="text-sm">
+                      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Was genau im Entwurf steht</summary>
+                      <div className="mt-1.5 space-y-2">
+                        <p className="text-muted-foreground">{route.preview.procedure} ({route.preview.legalBasis})</p>
+                        {route.prices?.map(group => (
+                          <div key={group.who}>
+                            <p className="text-muted-foreground">Der Preis {group.who}:</p>
+                            <ul className="list-disc pl-5">{group.items.map(item => <li key={item}>{item}</li>)}</ul>
+                          </div>
+                        ))}
+                        {route.details && route.details.length > 0 && (
+                          <div>
+                            <p className="text-muted-foreground">Alle Änderungen:</p>
+                            <ul className="list-disc pl-5">{route.details.map(line => <li key={line}>{line}</li>)}</ul>
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  )}
                 </div>
                 <Button size="lg" className="h-12" variant={route?.passes ? 'default' : 'outline'} disabled={!!block} onClick={() => chooseOption(option.id)}>Durchspielen</Button>
               </article>

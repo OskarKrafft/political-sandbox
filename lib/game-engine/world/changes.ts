@@ -11,6 +11,18 @@ import { clamp } from './math';
 export const formatParameter = (value: number, unit = ''): string =>
   unit === 'Jahr' ? String(Math.round(value)) : (Math.round(value * 100) / 100).toLocaleString('de-DE');
 
+/**
+ * "Steuersatz 0 → 1 %", "Eingeführt nein → ja", "Strenge 0 → 1 (Index 0–1)":
+ * a unit that names its own range is said once, not after every number
+ * (owner's live run, October 15: "0 → 1 index 0–1").
+ */
+export function parameterChangeText(label: string, unit: string, from: number, to: number): string {
+  if (unit === '0/1') return `${label} ${from >= 0.5 ? 'ja' : 'nein'} → ${to >= 0.5 ? 'ja' : 'nein'}`;
+  const scale = /\d\s*[–-]\s*\d/.test(unit);
+  const value = (number: number) => formatParameter(number, unit);
+  return scale ? `${label} ${value(from)} → ${value(to)} (${unit})` : `${label} ${value(from)} → ${value(to)}${unit ? ` ${unit}` : ''}`;
+}
+
 export function applyChange(world: World, change: WorldChange, logId: string): string[] {
   const institution = world.institutions[change.institution];
   const definition = institution?.parameterDefinitions[change.parameter];
@@ -24,5 +36,5 @@ export function applyChange(world: World, change: WorldChange, logId: string): s
   institution.ramps[change.parameter] = { from: institution.effective[change.parameter], to, startRound: world.meta.round };
   const record: InstitutionChange = { round: world.meta.round, parameter: change.parameter, from, to, sourceLogId: logId };
   institution.history.push(record);
-  return [`${institution.label}: ${definition.label} ${format(from)} → ${format(to)} ${definition.unit}`];
+  return [`${institution.label}: ${parameterChangeText(definition.label, definition.unit, from, to)}`];
 }

@@ -131,6 +131,16 @@ describe('the world grows: the rule smith, first slice (M4, data level)', () => 
     expect(withRule.variables['problem.economy_industry']).toBeGreaterThan(without.variables['problem.economy_industry']);
   });
 
+  it('never lets a new rule pass by ordinance: without a statutory authorisation it needs a law (owner\'s live run)', () => {
+    const catalog = ruleCatalog(governmentState(3).world!);
+    expect(catalog.procedures.map(procedure => procedure.ref)).not.toContain('procedure:executive');
+    for (const variant of [{ procedure: 'procedure:executive' }, { procedure: 'Regierungshandeln' }, { legalLevel: 'regulation', procedure: '' }, { legalLevel: 'eu_secondary_law', procedure: 'procedure:executive' }]) {
+      const result = normalizeRuleDraft({ ...draftAnswer(), ...variant }, catalog);
+      expect(result && 'draft' in result && result.draft).toMatchObject({ legalLevel: 'statute', procedure: 'federal_law' });
+      expect(result && 'draft' in result && result.draft.notes.join(' ')).toMatch(/Art\. 80 Abs\. 1 GG/);
+    }
+  });
+
   it('checks a draft again against the world: a free id, and nothing the world does not know', () => {
     let world = governmentState(3).world!;
     const draft = draftFor(world);

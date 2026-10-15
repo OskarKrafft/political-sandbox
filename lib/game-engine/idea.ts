@@ -27,6 +27,7 @@ import { describeChanges, talkPreview, talkPrice } from './world/people';
 import { motionView, pendingMotions } from './motions';
 import { suggestedTalk } from './team';
 import { PARTY_COLORS, partyDisplayName } from '../types/enums';
+import { partyGenitive } from './world/parties';
 import { formatDistribution } from './world/distribution';
 import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
@@ -47,8 +48,10 @@ export interface IdeaRoute {
   draft: BillDraft;
   /** The changes in words. */
   change: string;
-  /** The idea as it goes into this route (for a bargain without the prices). */
+  /** What the route means in one line: the idea as it goes in and, for a bargain, who gets what in return. */
   headline: string;
+  /** Every change of the bill, one per line (a detail behind the headline). */
+  details?: string[];
   preview: ProcedurePreview;
   /** "trägt heute" or where it fails. */
   verdict: string;
@@ -63,7 +66,19 @@ export interface IdeaRoute {
 const routeDetails = (route: IdeaRoute): string[] =>
   [...(route.prices ?? []).map(group => `Der Preis ${group.who}: ${group.items.join('; ')}`), route.why].filter(Boolean);
 
-/** The routes for an idea: as drafted, met halfway, and the best bargains the engine finds. */
+/** "A, B und 2 weitere": a list in a headline, cut after two. */
+function shortList(items: string[]): string {
+  if (items.length <= 2) return items.join(' und ');
+  return `${items.slice(0, 2).join(', ')} und ${items.length - 2} ${items.length - 2 === 1 ? 'weitere' : 'weitere'}`;
+}
+
+/**
+ * The routes for an idea: as drafted, met halfway, and the best bargains the
+ * engine finds. Each says in one line what it means for the idea and, for a
+ * bargain, who gets what in return; the full list of changes is a detail
+ * (owner's live run, October 15: "nicht ganz verständlich und user centric" —
+ * headlines were change lists, two bargains read the same).
+ */
 export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
   const routes: IdeaRoute[] = [];
   const add = (id: string, kicker: string, routeChanges: WorldChange[], extra: Partial<IdeaRoute> = {}) => {
@@ -72,8 +87,11 @@ export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
     if (!preview) return;
     const draft: BillDraft = { changes: routeChanges.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) };
     const change = describeChanges(world, routeChanges);
+    const headline = extra.headline ?? change;
+    if (routes.some(route => route.headline === headline)) return;
     routes.push({
-      id, kicker, title, draft, change, headline: change, preview, passes: preview.passes,
+      id, kicker, title, draft, change, headline, preview, passes: preview.passes,
+      details: routeChanges.map(entry => describeChanges(world, [entry])),
       verdict: preview.passes ? `Trägt nach heutigem Stand · rund ${preview.months} Monate` : `Scheitert nach heutigem Stand ${preview.failsAtPhrase}`,
       why: formatDistribution(preview.distribution) || '', ...extra,
     });
@@ -81,16 +99,24 @@ export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
   add('drafted', 'Wie gedacht', changes);
   const half = scaleChanges(world, changes, 0.5);
   if (half.some((change, index) => JSON.stringify(change) !== JSON.stringify(changes[index]))) add('halfway', 'Der halbe Schritt', half);
-  const search = findBargains(world, changes, { limit: 2 });
-  for (const [index, bargain] of [...search.bargains, ...(search.bargains.length ? [] : search.partial.slice(0, 1))].entries()) {
+  const search = findBargains(world, changes, { limit: 3 });
+  let bargains = 0;
+  for (const bargain of [...search.bargains, ...(search.bargains.length ? [] : search.partial.slice(0, 1))]) {
+    if (bargains >= 2) break;
     const text = describeBargain(world, bargain);
     const changesOf = draftChanges(world, bargain.draft);
     const priced = new Set(bargain.asks.map(ask => `${ask.change.institution}.${ask.change.parameter}`));
     const ideaPart = changesOf.filter(change => !priced.has(`${change.institution}.${change.parameter}`));
+    // Who gets what, by the rules' names (the numbers are a detail): the headline names the price, so that two bargains read differently.
+    const takers = [...new Set(bargain.asks.map(ask => ask.party))];
+    const price = takers.map(party => `Preis ${partyGenitive(world, party)}: ${shortList([...new Set(bargain.asks.filter(ask => ask.party === party).map(ask => world.institutions[ask.change.institution]?.label ?? ask.label))])}`);
+    const headline = `${bargain.scale < 1 ? 'Ihre Idee zur Hälfte' : 'Ihre Idee ganz'} – ${price.join(' · ') || 'ohne Preis'}`;
+    const before = routes.length;
     // A package is titled after the idea, as German omnibus laws are ("… und weiterer Gesetze").
-    add(`bargain:${index}`, bargain.secure ? 'Tauschgeschäft' : 'Tauschgeschäft, unsicher', changesOf, {
-      title: `${billTitle(world, ideaPart)} und weiterer Regeln`, headline: describeChanges(world, ideaPart), prices: text.groups, why: `${text.price}. ${text.conference}.`,
+    add(`bargain:${bargains}`, bargain.secure ? 'Tauschgeschäft' : 'Tauschgeschäft, unsicher', changesOf, {
+      title: `${billTitle(world, ideaPart)} und weiterer Regeln`, headline, prices: text.groups, why: `${text.price}. ${text.conference}.`,
     });
+    if (routes.length > before) bargains++;
   }
   return routes;
 }

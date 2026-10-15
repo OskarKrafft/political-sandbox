@@ -40,8 +40,14 @@ export const CHANNEL_LABELS: Record<string, string> = {
   public_services: 'Öffentliche Leistungen',
 };
 
-/** The procedures a drafted rule can name: how rules change in this world. */
-const RULE_PROCEDURES = ['federal_law', 'consent_law', 'constitutional_amendment', 'executive', 'party_statute', 'eu_treaty'];
+/**
+ * The procedures a drafted rule can name: how rules change in this world. Not
+ * the executive: a rule the world does not know yet has no statutory
+ * authorisation an ordinance could rest on (Art. 80 Abs. 1 GG), so it needs a
+ * law first (owner's live run, October 15: an EU-wide chatbot ban passed as
+ * "Regierungshandeln" in two months).
+ */
+const RULE_PROCEDURES = ['federal_law', 'consent_law', 'constitutional_amendment', 'party_statute', 'eu_treaty'];
 /** Rules of the scenario that show the scale a drafted rule stays within. */
 const EXAMPLES = ['minimum_wage', 'rent_regulation', 'public_housing', 'wealth_tax', 'climate_social_fund'];
 
