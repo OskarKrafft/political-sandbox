@@ -24,7 +24,7 @@ export function PressReview({ headlines, by, className }: { headlines: { outlet:
           </li>
         ))}
       </ul>
-      <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">Schlagzeilen vom Game Master ({by}) – Fiktion. Die Welt liest sie nicht; was wirkt, rechnet sie selbst.</p>
+      <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">Fiktion, von der KI ({by}) geschrieben über das, was in diesem Monat geschehen ist. Die Schlagzeilen selbst verändern nichts.</p>
     </section>
   );
 }

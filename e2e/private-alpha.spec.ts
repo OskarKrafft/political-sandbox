@@ -384,10 +384,10 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const crossings = draftCrossings(now, draftProposal(now, 'SPD', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: gmRate }], 'Entwurf')!);
     expect(crossings.find(crossing => crossing.actor === 'CDU')).toMatchObject({ softVote: 'no', matters: false });
     const before = gmRequests.length;
-    const gm = page.getByRole('region', { name: 'Game Master' });
+    const gm = page.getByRole('region', { name: 'Ihre Büroleiterin' });
     await gm.getByLabel('Ich möchte …').fill('die Vermögensteuer wieder einführen');
     await gm.getByRole('button', { name: 'Übersetzen' }).click();
-    const reading = gm.getByRole('article', { name: 'Lesart des Game Masters' });
+    const reading = gm.getByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
     await expect(reading).toContainText('Sie wollen große Vermögen wieder besteuern.');
     await expect(reading).toContainText('Was diese Welt noch nicht kennt');
     const route = reading.getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Vermögensteuer/ });

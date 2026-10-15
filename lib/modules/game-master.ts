@@ -33,6 +33,7 @@
 
 import { z } from 'zod';
 import type { AssignmentTask, GmMove, GmReading } from '@/lib/types/world';
+import { FIGURES_2025, PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
 
 // ------------------------------------------------------------------
 // The vocabulary: what the model may refer to
@@ -219,6 +220,8 @@ export function gmInterpretSystemPrompt(): string {
     '- "level": die rechtliche Ebene in wenigen Worten (z. B. "Bundesgesetz", "Grundgesetzänderung", "EU-Verträge", "Parteiarbeit", "Regierungshandeln"). "anchors": Rechtsgrundlagen, die du sicher kennst (z. B. "Art. 106 GG"), sonst leer.',
     '- Wähle nur Züge, die jetzt möglich sind: Karten ohne "gesperrt", Personen mit freien Aufträgen. Gesperrtes darfst du in "note" erwähnen.',
     '- Höchstens sechs Züge. Antworte auf Deutsch, knapp und konkret.',
+    'Stimme: Die Spielerin liest "summary", "question", "note" und "rationale" als Worte ihrer Büroleiterin – loyal, illusionslos, trocken; sie siezt die Spielerin und spricht in der ersten Person („Wenn ich Sie richtig verstehe …“). Sie bleibt in der Welt: keine Referenzen wie rule:… oder bill:…, keine Wörter wie Simulation, Spiel oder Spielwelt; sie verspricht keinen Erfolg und rät nicht ab.',
+    '"gaps" sind ein nüchterner Vermerk für die Entwickler, was der Welt fehlt: in Klartext, ohne Referenzen.',
     'Antworte nur mit JSON: {"understood": boolean, "summary": "1–2 Sätze: wie du die Absicht verstehst", "level": string, "anchors": [string], "question": {"text": string, "options": [string]} | null, "moves": [...], "gaps": [string], "note": string}',
   ].join('\n');
 }
@@ -474,6 +477,20 @@ export const HEADLINE_LIMIT = 120;
 /** Numbers the narrator may always use: the sixteen Länder, the Bundesrat's 69 votes, the term's years. */
 const KNOWN_NUMBERS = new Set(['16', '69', '630', '2025', '2026', '2027', '2028', '2029']);
 
+/**
+ * The real people of the scenario by surname. The narrator may name only those
+ * the month's facts name (owner, October 15: a taz headline put Sahra
+ * Wagenknecht into an SPD quarrel she had no part in).
+ */
+const SURNAMES = [...new Set([...PEOPLE_2025, ...FIGURES_2025].map(person => person.name.trim().split(/\s+/).at(-1) ?? '').filter(name => name.length >= 3))];
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// As written or in BILD's capitals; a genitive s is allowed ("Klingbeils Plan").
+const SURNAME_PATTERNS = SURNAMES.map(name => ({ name, pattern: new RegExp(`(?<!\\p{L})(?:${escapeRegExp(name)}|${escapeRegExp(name.toUpperCase())})[sS]?(?!\\p{L})`, 'u') }));
+/** A known person the text names although the facts do not. */
+export function unknownPerson(value: string, given: string): string | undefined {
+  return SURNAME_PATTERNS.find(({ name, pattern }) => pattern.test(value) && !given.includes(name))?.name;
+}
+
 const numbersIn = (value: string): string[] =>
   (value.match(/\d+(?:[.,]\d+)*/g) ?? []).map(number => number.replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
 
@@ -488,12 +505,15 @@ export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, '
   if (!parsed.success) return null;
   const given = new Set([...KNOWN_NUMBERS, ...[...request.facts, request.standing, request.month, request.idea ?? ''].flatMap(numbersIn)]);
   const invented = (value: string) => numbersIn(value).find(number => !given.has(number));
+  const told = [...request.facts, request.standing, request.idea ?? ''].join('\n');
+  const stranger = (value: string) => unknownPerson(value, told);
   const clean = (value: string) => value.trim().replace(/^[„"“»]+|[“"”«]+$/g, '').replace(/\s+/g, ' ').trim();
   const dropped: string[] = [];
 
   let aside: string | null = parsed.data.aside ? clean(parsed.data.aside) : null;
   if (aside && aside.length > ASIDE_LIMIT) { dropped.push('Der Satz der Büroleiterin war zu lang.'); aside = null; }
   if (aside && invented(aside)) { dropped.push(`Der Satz der Büroleiterin nannte eine Zahl, die die Welt nicht hergibt (${invented(aside)}).`); aside = null; }
+  if (aside && stranger(aside)) { dropped.push(`Der Satz der Büroleiterin nannte eine Person, die in den Fakten nicht vorkommt (${stranger(aside)}).`); aside = null; }
   if (aside !== null && aside.length < 8) aside = null;
 
   const headlines: ParsedNarration['headlines'] = [];
@@ -505,6 +525,8 @@ export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, '
       if (value.length > HEADLINE_LIMIT) { dropped.push(`Eine Schlagzeile (${outlet}) war zu lang.`); continue; }
       const number = invented(value);
       if (number) { dropped.push(`Eine Schlagzeile (${outlet}) nannte eine Zahl, die die Welt nicht hergibt (${number}).`); continue; }
+      const person = stranger(value);
+      if (person) { dropped.push(`Eine Schlagzeile (${outlet}) nannte eine Person, die in den Fakten nicht vorkommt (${person}).`); continue; }
       headlines.push({ outlet, text: value });
     }
   }
@@ -519,7 +541,7 @@ export function gmNarrateSystemPrompt(): string {
     '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month"), zum Ende der Idee (occasion "debrief") oder am Wahlabend (occasion "election"), direkt an die Spielerin. Kommentiere, was geschehen ist und was es für die Idee heißt; wiederhole dich nicht (deine letzten Sätze stehen dabei).',
     '- "headlines": wenn der Monat Berichtenswertes hat, je eine Schlagzeile von BILD (Boulevard, emotional, Großbuchstaben, Ausrufezeichen), taz (links-alternativ, ironisch, gern ein Wortspiel) und FAZ (nüchtern, bürgerlich, ordnungspolitisch), höchstens 100 Zeichen. Sonst eine leere Liste.',
     'Regeln:',
-    '- Nur, was in den Fakten steht. Erfinde keine Ereignisse, Personen, Zitate oder Zahlen; Zahlen nur, wie sie in den Fakten oder im Stand stehen.',
+    '- Nur, was in den Fakten steht. Erfinde keine Ereignisse, Personen, Zitate oder Zahlen; Zahlen nur, wie sie in den Fakten oder im Stand stehen. Nenne nur Personen, die in den Fakten vorkommen.',
     '- Du entscheidest nichts und sagst keine Wirkungen voraus (keine Umfragewerte, keine Prozente, die nicht dastehen).',
     '- Reale Personen bleiben erkennbar und werden nicht lächerlich gemacht; keine Aussagen über Privatleben, keine erfundenen wörtlichen Zitate.',
     '- Keine Parteinahme gegen Gruppen; Spott gilt dem Betrieb, nicht Menschen.',

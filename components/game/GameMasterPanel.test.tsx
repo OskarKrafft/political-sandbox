@@ -20,7 +20,7 @@ const gmFetch = (available: boolean, answer: (body: { task: string; text?: strin
   vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available }) : answer(JSON.parse(String(init?.body)))));
 const posts = (mock: ReturnType<typeof gmFetch>) => mock.mock.calls.filter(call => call[1]?.method === 'POST').map(call => JSON.parse(String(call[1]?.body)));
 
-describe('the Game Master panel', () => {
+describe('"Ich möchte …": the chief of staff, with the Game Master behind her', () => {
   beforeEach(() => resetGameMasterAvailability());
   afterEach(() => vi.unstubAllGlobals());
 
@@ -49,14 +49,14 @@ describe('the Game Master panel', () => {
 
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'die Vermögensteuer wieder einführen' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    const reading = await screen.findByRole('article', { name: 'Lesart des Game Masters' });
+    const reading = await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
     expect(fetchMock.mock.calls[0][0]).toBe('/api/game-master');
     expect(posts(fetchMock)[0]).toMatchObject({ task: 'interpret', text: 'Ich möchte die Vermögensteuer wieder einführen' });
     expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte die Vermögensteuer wieder einführen', expect.objectContaining({ summary: 'Sie wollen die Vermögensteuer zurück.' }), expect.objectContaining({ model: 'gpt-5-mini' }));
     expect(reading).toHaveTextContent('Sie wollen die Vermögensteuer zurück.');
-    expect(reading).toHaveTextContent('Rechtsgrundlagen laut Game Master: Art. 106 Abs. 2 GG');
+    expect(reading).toHaveTextContent('Rechtsgrundlagen laut Büroleiterin: Art. 106 Abs. 2 GG');
     expect(reading).toHaveTextContent('Was diese Welt noch nicht kennt');
-    expect(reading).toHaveTextContent('Lesart von gpt-5-mini · im Protokoll');
+    expect(reading).toHaveTextContent('Geschrieben von der KI (gpt-5-mini) · im Protokoll');
 
     // The route is previewed by the world: the Union's red line blocks it today.
     const bill = within(reading).getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Vermögensteuer/ });
@@ -92,11 +92,11 @@ describe('the Game Master panel', () => {
     renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...calls} />);
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'den Mindestlohn auf 15 Euro anheben' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    const reading = await screen.findByRole('article', { name: 'Lesart des Game Masters' });
+    const reading = await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
     expect(reading).toHaveTextContent('Stichwortsuche statt KI. Kein KI-Schlüssel eingerichtet: OPENAI_API_KEY fehlt in .env.local');
     expect(within(reading).getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Gesetzlicher Mindestlohn/ })).toHaveTextContent(/Mindestlohn: .*12,82 → 15 €\/h/);
     expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte den Mindestlohn auf 15 Euro anheben', expect.anything(), expect.objectContaining({ model: 'local' }));
-    await waitFor(() => expect(screen.getByText(/Ohne KI-Modell: Der Game Master sucht nach Stichworten/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Ohne KI-Modell: Ihre Büroleiterin sucht nach Stichworten/)).toBeInTheDocument());
     // No model call was made: the session asked once whether a model is configured.
     expect(posts(fetchMock)).toEqual([]);
   });
@@ -111,10 +111,39 @@ describe('the Game Master panel', () => {
     renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'Familien entlasten' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    const question = await screen.findByRole('group', { name: 'Rückfrage des Game Masters' });
+    const question = await screen.findByRole('group', { name: 'Rückfrage Ihrer Büroleiterin' });
     fireEvent.click(within(question).getByRole('button', { name: 'Über Leistungen' }));
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(2));
     expect(posts(fetchMock)[1].text).toBe('Ich möchte Familien entlasten – Über Steuern oder über Leistungen? Über Leistungen');
+
+    // Owner: "hier muss weiter freitext möglich sein" – the answer can be the player's own words.
+    const again = await screen.findByRole('group', { name: 'Rückfrage Ihrer Büroleiterin' });
+    fireEvent.change(within(again).getByLabelText('Antwort in eigenen Worten'), { target: { value: 'beides, aber nur für Alleinerziehende' } });
+    fireEvent.click(within(again).getByRole('button', { name: 'Antworten' }));
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(3));
+    expect(posts(fetchMock)[2].text).toContain('Über Steuern oder über Leistungen? beides, aber nur für Alleinerziehende');
+  });
+
+  it('does not say "ich möchte" twice, and forgets a failed test once a model answers', async () => {
+    let tested = false;
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (String(url).includes('check=1')) { tested = true; return respond(200, { available: true, ok: false, error: 'rate_limit', message: 'OpenAI-Limit Ihres Kontos erreicht.' }); }
+      if (init?.method === 'GET') return respond(200, { available: true });
+      return respond(200, { ok: true, reading: { summary: 'Verstanden.', level: '', anchors: [], moves: [], gaps: [], note: '' }, provenance: { model: 'gpt-5-mini', hash: '2' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'KI-Verbindung testen' }));
+    expect(await screen.findByText(/KI nicht verbunden: OpenAI-Limit/)).toBeInTheDocument();
+    expect(tested).toBe(true);
+    // A limit is not a missing model: the hint still offers the model.
+    expect(screen.queryByText(/Ohne KI-Modell/)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'Ich möchte Chatbots in der EU verbieten' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
+    await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
+    expect(posts(fetchMock as never)[0].text).toBe('Ich möchte Chatbots in der EU verbieten');
+    expect(screen.queryByText(/KI nicht verbunden/)).not.toBeInTheDocument();
   });
 
   it('tests the AI connection on request and says what is wrong (owner: the connection failed silently)', async () => {

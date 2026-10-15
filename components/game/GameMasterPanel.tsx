@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Check, FilePen, Handshake, Landmark, Loader2, Play, PlugZap, Scale, Sparkles, UserRound, Wand2 } from 'lucide-react';
+import { BookOpen, Check, FilePen, Handshake, Landmark, Loader2, MessageSquareText, Play, PlugZap, Scale, Sparkles, UserRound, Wand2 } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { AssignmentTask, GmMove, GmProvenance, GmReading } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
@@ -42,17 +42,10 @@ const EXAMPLES = [
 const ICONS: Record<GmMove['kind'], typeof Landmark> = { bill: Landmark, card: Play, assignment: Handshake, appointment: UserRound };
 
 /**
- * The Game Master in "Ihr Zug" (vision Section 5, pillar 1; M3, first slice):
- * the player says what they want, the GM translates it into moves of this
- * game — bills as routes, cards, assignments, reshuffles — and the world
- * shows what each would do before the player takes it. Whether it succeeds is
- * decided by actors and procedures, never by the GM.
- */
-/**
  * The AI connection at a glance, with a one-click test (owner, October 14:
  * the connection failed silently in a playtest). The test makes one tiny call.
  */
-export function ModelConnection({ onResult }: { onResult?: (available: boolean) => void }) {
+export function ModelConnection({ onResult }: { onResult?: (configured: boolean) => void }) {
   const [check, setCheck] = useState<ModelCheck | null>(null);
   const [testing, setTesting] = useState(false);
   const failure = lastModelFailure();
@@ -61,7 +54,8 @@ export function ModelConnection({ onResult }: { onResult?: (available: boolean) 
     try {
       const result = await testModelConnection();
       setCheck(result);
-      onResult?.(!!result.ok);
+      // A limit or a timeout does not mean there is no model: only a missing key does.
+      onResult?.(result.available !== false);
     } finally {
       setTesting(false);
     }
@@ -81,6 +75,18 @@ export function ModelConnection({ onResult }: { onResult?: (available: boolean) 
   );
 }
 
+/**
+ * "Ich möchte …" in "Ihr Zug" (vision Section 5, pillar 1; M3, first slice).
+ * In the fiction the player tells the chief of staff what they want, and she
+ * says what the apparatus can do (owner, October 15: "das sollte vielleicht
+ * nicht der Game Master sein sondern ein Berater"). Behind her voice it is the
+ * Game Master's interpreter (vision 5, jobs 1 and 4): one model call that
+ * translates the intent into moves of this game — bills as routes, cards,
+ * assignments, reshuffles — which the world previews before the player takes
+ * them. Whether it succeeds is decided by actors and procedures, never by the
+ * model. Out of the fiction stay what is the game's: the gaps of the world,
+ * the AI's provenance and the referee's judgements of red lines.
+ */
 export function GameMasterPanel({ state, ...handlers }: { state: GameState } & GameMasterHandlers) {
   const level = useDetailLevel();
   const [text, setText] = useState('');
@@ -88,6 +94,7 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
   const [current, setCurrent] = useState<{ text: string; answer: GmAnswer; intentId: string | null; round: number } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [available, setAvailable] = useState(gameMasterAvailable());
+  const [connection, setConnection] = useState(0);
   const world = state.world;
   // Whether a model answers is known once per session (no model call).
   useEffect(() => { let live = true; void checkGameMaster().then(result => { if (live) setAvailable(result); }); return () => { live = false; }; }, []);
@@ -106,6 +113,8 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
     setBusy(true);
     try {
       const answer = await askGameMaster(state, trimmed);
+      // A model answered: whatever an earlier test said, the connection works now.
+      if (answer.source === 'model') { setAvailable(true); setConnection(count => count + 1); }
       const intentId = handlers.onRecordIntent(trimmed, answer.reading, answer.provenance);
       setCurrent({ text: trimmed, answer, intentId, round: state.round.number });
     } finally {
@@ -123,9 +132,9 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
     <section aria-labelledby="gm-title" className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-background to-background p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="gm-title" className="font-display text-base font-semibold flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />Game Master
+          <MessageSquareText className="w-4 h-4 text-primary" aria-hidden="true" />Ihre Büroleiterin
         </h3>
-        <p className="text-xs text-muted-foreground max-w-xl">Sagen Sie, was Sie erreichen wollen. Der Game Master übersetzt es in Züge dieser Welt; ob es gelingt, entscheiden die Akteure und Verfahren.</p>
+        <p className="text-xs text-muted-foreground max-w-xl">Sagen Sie ihr, was Sie erreichen wollen. Sie sagt, was Ihr Apparat jetzt tun kann, und die Welt rechnet jeden Zug vor; ob es gelingt, entscheiden die Akteure und Verfahren.</p>
       </div>
 
       <form onSubmit={submit} className="space-y-2">
@@ -144,9 +153,9 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
           </Button>
         </div>
         <p id="gm-hint" className="text-xs text-muted-foreground">
-          {available ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: Der Game Master sucht nach Stichworten in Regeln, Aktionen und Personen.'}
+          {available ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: Ihre Büroleiterin sucht nach Stichworten in Regeln, Aktionen und Personen.'}
         </p>
-        <ModelConnection onResult={setAvailable} />
+        <ModelConnection key={connection} onResult={setAvailable} />
         {!text && !current && (
           <div className="flex flex-wrap gap-1.5" aria-label="Beispiele">
             {EXAMPLES.map(example => (
@@ -159,11 +168,11 @@ export function GameMasterPanel({ state, ...handlers }: { state: GameState } & G
       </form>
 
       <div aria-live="polite">
-        {busy && <p className="text-sm text-muted-foreground flex items-center gap-2" role="status"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Der Game Master liest Ihre Idee und gleicht sie mit der Welt ab …</p>}
+        {busy && <p className="text-sm text-muted-foreground flex items-center gap-2" role="status"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Ihre Büroleiterin liest Ihre Idee und gleicht sie mit der Lage ab …</p>}
         {current && !busy && (
           <Reading
             key={current.intentId ?? current.text} state={state} current={current} level={level} headingRef={headingRef} handlers={handlers}
-            onClarify={answer => { void ask(`${current.text} – ${current.answer.reading.question?.text ?? 'Rückfrage'} ${answer}`); }}
+            onClarify={answer => { void ask(`${current.text} – ${current.answer.reading.question?.text ?? 'Rückfrage'} ${answer.trim()}`); }}
           />
         )}
       </div>
@@ -186,25 +195,20 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
   const [taken, setTaken] = useState<number[]>([]);
   const take = (index: number) => setTaken(list => [...list, index]);
   return (
-    <article className="space-y-4" aria-label="Lesart des Game Masters">
+    <article className="space-y-4" aria-label="Lesart Ihrer Büroleiterin">
       <div>
         <h4 ref={headingRef} tabIndex={-1} className="text-sm font-semibold outline-none">So verstehe ich Sie</h4>
         <p className="text-sm mt-1">{reading.summary}</p>
         {level !== 'simple' && (reading.level || reading.anchors.length > 0) && (
           <p className="text-xs text-muted-foreground mt-1 flex items-start gap-1.5">
             <BookOpen className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
-            <span>{[reading.level && `Ebene: ${reading.level}`, reading.anchors.length && `Rechtsgrundlagen laut Game Master: ${reading.anchors.join(', ')}`].filter(Boolean).join(' · ')}. Das Verfahren selbst bestimmt die Welt.</span>
+            <span>{[reading.level && `Ebene: ${reading.level}`, reading.anchors.length && `Rechtsgrundlagen laut Büroleiterin: ${reading.anchors.join(', ')}`].filter(Boolean).join(' · ')}. Das Verfahren selbst bestimmt die Welt.</span>
           </p>
         )}
       </div>
 
       {reading.question && (
-        <div className="rounded-lg border border-border bg-muted/30 p-3" role="group" aria-label="Rückfrage des Game Masters">
-          <p className="text-sm font-medium">{reading.question.text}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {reading.question.options.map(option => <Button key={option} size="sm" variant="outline" onClick={() => onClarify(option)}>{option}</Button>)}
-          </div>
-        </div>
+        <Question question={reading.question} onClarify={onClarify} />
       )}
 
       {moves.length > 0 ? (
@@ -233,9 +237,34 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
         </p>
       )}
       <p className="text-xs text-muted-foreground border-t border-border pt-2">
-        {source === 'model' ? `Lesart von ${provenance.model}` : 'Lesart der Stichwortsuche'} · im Protokoll{level === 'expert' ? ` · Anfrage ${provenance.hash}` : ''}
+        {source === 'model' ? `Geschrieben von der KI (${provenance.model})` : 'Lesart der Stichwortsuche'} · im Protokoll{level === 'expert' ? ` · Anfrage ${provenance.hash}` : ''}
       </p>
     </article>
+  );
+}
+
+/** Her question back: one of her answers, or the player's own words (owner: "hier muss weiter freitext möglich sein"). */
+function Question({ question, onClarify }: { question: NonNullable<GmReading['question']>; onClarify: (answer: string) => void }) {
+  const [own, setOwn] = useState('');
+  const send = (event: FormEvent) => {
+    event.preventDefault();
+    if (own.trim().length >= 2) onClarify(own);
+  };
+  return (
+    <div className="rounded-lg border border-border bg-muted/30 p-3" role="group" aria-label="Rückfrage Ihrer Büroleiterin">
+      <p className="text-sm font-medium">{question.text}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {question.options.map(option => <Button key={option} size="sm" variant="outline" className="h-auto min-h-8 whitespace-normal py-1.5 text-left" onClick={() => onClarify(option)}>{option}</Button>)}
+      </div>
+      <form onSubmit={send} className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <label htmlFor="gm-clarify" className="sr-only">Antwort in eigenen Worten</label>
+        <Textarea id="gm-clarify" value={own} onChange={event => setOwn(event.target.value)} rows={1} maxLength={600}
+          placeholder="Oder in eigenen Worten, z. B. „nur für Minderjährige“"
+          onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) send(event); }}
+          className="min-h-9 flex-1 resize-y bg-background text-sm" />
+        <Button type="submit" size="sm" variant="secondary" className="sm:self-start" disabled={own.trim().length < 2}>Antworten</Button>
+      </form>
+    </div>
   );
 }
 

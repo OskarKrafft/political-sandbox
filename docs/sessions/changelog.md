@@ -1,5 +1,15 @@
 # Changelog
 
+## „Ich möchte …“ spricht mit der Büroleiterin (15. Okt. 2026)
+
+- **Auf Wunsch des Owners** („hier muss weiter freitext möglich sein. außerdem sollte das vielleicht nicht der gamemaster sein sondern ein Berater … oder 2 KIs … choose whats best“).
+- **Entschieden: eine KI, zwei Rollen.** Im Spiel spricht die Büroleiterin: Sie liest, was die Spielerin will, fragt nach und sagt, was der Apparat jetzt tun kann. Dahinter bleibt es der Interpreter des Game Masters – ein Aufruf, dessen Züge geprüft, protokolliert und von der Welt vorgerechnet werden (Produktvision Abschnitt 5, Aufgaben 1 und 4: der Game Master spricht für Beraterinnen und Berater). Keine zweite KI dazwischen: Sie würde die geprüfte Lesart umschreiben oder nur umformulieren, kostet einen zweiten Aufruf (Zeit, Limits) und einen zweiten Ort, an dem Text ungeprüft werden kann. Zwei KIs lohnen erst, wenn Beraterinnen und Berater eigene Überzeugungen und Interessen haben und widersprechen (G15, G28) – dann als Akteure, nicht als Übersetzer.
+- **Was außerhalb der Fiktion bleibt:** was der Welt fehlt („Was diese Welt noch nicht kennt“), welche KI geschrieben hat, und der Game Master als Schiedsrichter (Einschätzung roter Linien, was die anderen tun, Schlagzeilen).
+- **Freitext bei Rückfragen:** Neben den vorgeschlagenen Antworten lässt sich jede Rückfrage in eigenen Worten beantworten.
+- **Stimme:** Die Lesart nennt keine internen Referenzen (rule:…, bill:…) und spricht nicht von „Simulation“ oder „Spielwelt“; der Vermerk, was der Welt fehlt, bleibt nüchtern und in Klartext. Auch der Ideen-Modus spricht so.
+- **Behoben:** Ein fehlgeschlagener Verbindungstest blieb stehen, nachdem die KI geantwortet hatte, und ein Limit galt als „ohne KI-Modell“.
+- **Schlagzeilen nennen nur Personen aus den Fakten:** Eine Schlagzeile oder ein Satz der Büroleiterin, der eine reale Person des Szenarios nennt, die in den Fakten des Monats nicht vorkommt, wird verworfen (gefunden: Wagenknecht in einem Streit der SPD). Der Hinweis unter den Schlagzeilen sagt jetzt verständlich: „Fiktion, von der KI geschrieben über das, was in diesem Monat geschehen ist. Die Schlagzeilen selbst verändern nichts.“
+
 ## Die KI-Verbindung sagt, welches Limit greift (15. Okt. 2026)
 
 - **Auf Wunsch des Owners** („warum funktioniert meine ai verbindung nicht?“ – das Spiel meldete nur „Zu viele Anfragen in kurzer Zeit“).

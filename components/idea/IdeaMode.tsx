@@ -31,7 +31,7 @@ const EXAMPLES: { label: string; text: string; changes: WorldChange[] }[] = [
 ];
 
 const HOWTO = [
-  { title: 'Idee sagen', text: 'In Ihren Worten. Der Game Master macht daraus einen Gesetzentwurf.' },
+  { title: 'Idee sagen', text: 'In Ihren Worten. Ihre Büroleiterin macht daraus einen Gesetzentwurf.' },
   { title: 'Weg wählen', text: 'Wie gedacht, als halber Schritt oder als Tauschgeschäft – jeder vorher durchgerechnet.' },
   { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Sie entscheiden, wo es um Ihre Idee geht.' },
   { title: 'Auswerten', text: 'Was es gebracht hat, was es gekostet hat, woran es hing – und was es gebraucht hätte.' },
@@ -128,7 +128,7 @@ function IdeaInput() {
           ))}
         </ol>
         <p className="mt-5 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach können Sie in derselben Welt die ganze Legislatur weiterspielen.</p>
-        <p className="mt-2 text-xs text-muted-foreground">{gameMasterAvailable() ? 'Mit KI: Der Game Master liest Ihre Worte und entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{gameMasterAvailable() ? 'Mit KI: Ihre Büroleiterin liest Ihre Worte, und der Game Master entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
       </aside>
     </main>
   );
@@ -158,7 +158,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="space-y-6">
         <section className="space-y-3">
-          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Der Game Master liest Ihre Idee' : 'Ihre Idee, gelesen nach Stichworten'}</p>
+          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Ihre Büroleiterin liest Ihre Idee' : 'Ihre Idee, gelesen nach Stichworten'}</p>
           <h1 className="font-display text-[clamp(1.8rem,4vw,2.8rem)] font-bold leading-tight">{reading?.source === 'model' ? reading.summary : run.text}</h1>
           {drafted && (
             <ul className="list-disc space-y-1 pl-5 text-base">
@@ -169,7 +169,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           )}
           {reading?.note && (
             <figure className="rounded-xl border border-border bg-muted p-4">
-              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Game Master</figcaption>
+              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</figcaption>
               <blockquote className="mt-1 text-base">{reading.note}</blockquote>
             </figure>
           )}
@@ -443,7 +443,7 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
         <label htmlFor={`words-${fork.id}`} className="sr-only">Oder in eigenen Worten</label>
         <input id={`words-${fork.id}`} value={words} onChange={event => setWords(event.target.value)} placeholder="Oder in eigenen Worten: „Ich gehe mit der Idee in eine Talkshow“ …"
           className="min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary" />
-        <Button type="submit" size="sm" variant="secondary" className="gap-1.5" disabled={!words.trim() || !!busy}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Game Master fragen</Button>
+        <Button type="submit" size="sm" variant="secondary" className="gap-1.5" disabled={!words.trim() || !!busy}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Büroleiterin fragen</Button>
       </form>
     </div>
   );

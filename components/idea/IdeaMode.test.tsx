@@ -41,7 +41,7 @@ describe('the idea mode on screen', () => {
     await act(async () => { await useIdeaStore.getState().advance(); });
     const fork = screen.getByRole('group', { name: 'Koalitionsausschuss: Ihr Entwurf würde heute scheitern' });
     expect(within(fork).getByRole('button', { name: /^Abstimmen lassen/ })).toBeInTheDocument();
-    expect(within(fork).getByRole('button', { name: 'Game Master fragen' })).toBeDisabled();
+    expect(within(fork).getByRole('button', { name: 'Büroleiterin fragen' })).toBeDisabled();
     expect(screen.getByRole('region', { name: 'Mit Ihrer Idee und ohne' })).toHaveTextContent('SPD in den Umfragen');
 
     fireEvent.click(screen.getByRole('button', { name: 'Startseite' }));
@@ -74,7 +74,7 @@ describe('the idea mode on screen', () => {
     renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
     const press = screen.getByRole('region', { name: 'Pressespiegel' });
     expect(press).toHaveTextContent('STEUER-STREIT IN DER KOALITION!');
-    expect(press).toHaveTextContent('Schlagzeilen vom Game Master (gpt-test) – Fiktion.');
+    expect(press).toHaveTextContent('Fiktion, von der KI (gpt-test) geschrieben über das, was in diesem Monat geschehen ist. Die Schlagzeilen selbst verändern nichts.');
     const narrator = screen.getByText('Ihre Büroleiterin').closest('figure')!;
     expect(narrator).toHaveTextContent(narration.aside);
     expect(within(narrator).getByTitle('Geschrieben vom Game Master (gpt-test)')).toBeInTheDocument();

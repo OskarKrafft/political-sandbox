@@ -33,7 +33,7 @@ interface IdeaStore {
   phase: IdeaPhase;
   run: IdeaRun | null;
   reading: IdeaReading | null;
-  /** What the game is waiting for ("Der Game Master liest Ihre Idee …"), or null. */
+  /** What the game is waiting for ("Ihre Büroleiterin liest Ihre Idee …"), or null. */
   busy: string | null;
   /** A message when the idea could not be turned into a bill. */
   problem: string | null;
@@ -109,7 +109,7 @@ export const useIdeaStore = create<IdeaStore>()(
       submitIdea: async (text, preset) => {
         const words = text.trim();
         if (!words || get().busy) return;
-        set({ busy: 'Die Regierung wird gebildet und der Game Master liest Ihre Idee …', problem: null });
+        set({ busy: 'Die Regierung wird gebildet, und Ihre Büroleiterin liest Ihre Idee …', problem: null });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));
         let state: GameState = quickGovernment(chooseSeed());
@@ -168,7 +168,7 @@ export const useIdeaStore = create<IdeaStore>()(
         const run = get().run;
         const words = text.trim();
         if (!run?.fork || !words || get().busy) return;
-        set({ busy: 'Der Game Master liest Ihre Antwort …' });
+        set({ busy: 'Ihre Büroleiterin liest Ihre Antwort …' });
         const answer = await askGameMaster(run.state, words);
         const current = get().run;
         if (!sameRun(current, run)) { set({ busy: null }); return; }

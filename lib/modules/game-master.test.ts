@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
+  gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, unknownPerson, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, requestHash,
   type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary,
 } from './game-master';
@@ -242,6 +242,27 @@ describe('the narrator (owner: "Yes" to an AI narrator)', () => {
     // No headlines when none were asked for; an unreadable answer is null.
     expect(parseGmNarration({ aside: 'Gut.', headlines: [{ outlet: 'taz', text: 'Na also' }] }, { ...request, headlines: false })?.headlines).toEqual([]);
     expect(parseGmNarration('kein json', request)).toBeNull();
+  });
+
+  it('names only people the facts name (owner: a taz headline put Wagenknecht into an SPD quarrel)', () => {
+    const month = { ...request, facts: ['Saskia Esken wirbt öffentlich für die Vermögensteuer.', 'Die AfD startet eine Kampagne zur Migration.'] };
+    const parsed = parseGmNarration({
+      aside: 'Klingbeils Telefon klingelt.',
+      headlines: [
+        { outlet: 'BILD', text: 'SPALTUNG BEI DER SPD! ESKEN WIRBT FÜR VERMÖGENSTEUER!' },
+        { outlet: 'taz', text: 'Esken links, Wagenknecht rechts — Koalitionszickzack' },
+        { outlet: 'FAZ', text: 'MERZ SCHWEIGT' },
+      ],
+    }, month);
+    expect(parsed?.aside).toBeNull();
+    expect(parsed?.headlines).toEqual([{ outlet: 'BILD', text: 'SPALTUNG BEI DER SPD! ESKEN WIRBT FÜR VERMÖGENSTEUER!' }]);
+    expect(parsed?.dropped).toEqual([
+      'Der Satz der Büroleiterin nannte eine Person, die in den Fakten nicht vorkommt (Klingbeil).',
+      'Eine Schlagzeile (taz) nannte eine Person, die in den Fakten nicht vorkommt (Wagenknecht).',
+      'Eine Schlagzeile (FAZ) nannte eine Person, die in den Fakten nicht vorkommt (Merz).',
+    ]);
+    // Words that only contain a name are not names ("Basis", "Heilung").
+    expect(unknownPerson('Die Basis murrt, die Heilung dauert.', '')).toBeUndefined();
   });
 
   it('tells the model the facts, the standing, its last lines and the rules of the voice', () => {
