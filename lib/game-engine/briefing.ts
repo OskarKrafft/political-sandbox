@@ -42,6 +42,8 @@ export interface ReportLine {
   text: string;
   /** Why, or what follows (one short sentence). */
   detail?: string;
+  /** Shown as the month's lead ("Jetzt entscheiden") above the briefing, so the briefing need not repeat it. */
+  lead?: boolean;
 }
 
 const signed = (value: number, digits = 1) =>
@@ -330,7 +332,7 @@ export function briefing(state: GameState): Briefing | null {
   const pending = state.campaign.pendingDilemma;
   if (pending) {
     const dilemma = dilemmaFor(pending, world);
-    agenda.push({ tone: 'warning', text: `Entscheidung: ${dilemma?.title ?? 'Politische Lage'}`, detail: 'Wählen Sie zuerst einen Kurs; erst dann geht der Monat weiter.' });
+    agenda.push({ tone: 'warning', text: `Entscheidung: ${dilemma?.title ?? 'Politische Lage'}`, detail: 'Wählen Sie zuerst einen Kurs; erst dann geht der Monat weiter.', lead: true });
   }
   if (world.fiscal && (world.variables['budget.provisional'] ?? 0) >= 0.5) {
     agenda.push({ tone: 'warning', text: `Kein Haushalt für ${calendarYear(world, round)}`, detail: 'Vorläufige Haushaltsführung: Neue Ausgaben ruhen, bis ein Haushaltsgesetz beschlossen ist.' });
@@ -350,7 +352,11 @@ export function briefing(state: GameState): Briefing | null {
   const bills = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && !world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'court'));
   const player = world.meta.player;
   for (const proposal of bills.filter(entry => entry.author === player || entry.agreedBy.includes(player))) agenda.push(billLine(world, proposal));
-  for (const proposal of bills.filter(entry => entry.author !== player && !entry.agreedBy.includes(player))) agenda.push(billLine(world, proposal));
+  // The opposition's motions before their Bundestag vote lead the month when no other decision waits.
+  for (const proposal of bills.filter(entry => entry.author !== player && !entry.agreedBy.includes(player))) {
+    const lead = !pending && isOppositionMotion(world, proposal) && world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundestag';
+    agenda.push({ ...billLine(world, proposal), ...(lead ? { lead } : {}) });
+  }
   const courts = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'court'));
   for (const proposal of courts) agenda.push({ tone: 'warning', text: proposal.title, detail: `Entscheidung frühestens im ${monthLabel(world, round + remainingMonths(world, proposal))}.` });
 

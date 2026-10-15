@@ -1,54 +1,76 @@
 "use client";
 
-import { Vote } from 'lucide-react';
+import { useId } from 'react';
+import { Check } from 'lucide-react';
 import type { PartyLine, World } from '@/lib/types/world';
-import { Button } from '@/components/ui/button';
 import { motionView, pendingMotions } from '@/lib/game-engine/motions';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
+import { cn } from '@/lib/utils';
 import { GlossaryText } from './GlossaryText';
+
+/** The voting cards of the Bundestag: blue yes, red no, white for a free vote. */
+const CARD: Record<PartyLine, { background: string; border?: string }> = {
+  no: { background: 'var(--color-nein)' },
+  yes: { background: 'var(--color-ja)' },
+  free: { background: 'var(--color-card)', border: 'var(--color-border)' },
+};
 
 /**
  * The opposition's motions before their vote in the Bundestag (M3, third
- * slice; owner: "Sie, als Entscheidung"). Without a decision the SPD rejects
- * them with the coalition; the manager can let the group vote freely or
- * vote with the opposition. Each option shows how the vote would go today
- * and who would remember it, before choosing.
+ * slice; owner: "Sie, als Entscheidung"), as the month's lead when no other
+ * decision waits (owner, October 15: the design canvas's "Jetzt entscheiden").
+ * Without a decision the SPD rejects them with the coalition; the manager can
+ * let the group vote freely or vote with the opposition. Each option is a
+ * voting card with how the vote would go today and who would remember it.
  */
 export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: (proposalId: string, vote: PartyLine) => void; blocked: string | null }) {
   const level = useDetailLevel();
-  const motions = pendingMotions(world);
+  const id = useId();
+  // Motions with a real choice lead; those the SPD rejects anyway (a firewall) follow, smaller.
+  const motions = pendingMotions(world).map(proposal => motionView(world, proposal)).sort((a, b) => Number(!!a.firewall) - Number(!!b.firewall));
   if (!motions.length) return null;
+  const choice = motions.some(view => !view.firewall);
   return (
-    <section aria-label="Anträge der Opposition" className="rounded-2xl border border-border bg-card p-4 space-y-4">
+    <section aria-label="Anträge der Opposition" className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-base font-semibold flex items-center gap-2"><Vote className="w-4 h-4" aria-hidden="true" /><GlossaryText text="Anträge der Opposition" /></h3>
+        <p className="text-sm font-semibold" style={choice ? { color: 'var(--color-majority-ink)' } : undefined}>{choice ? 'Jetzt entscheiden · ' : ''}<GlossaryText text="Anträge der Opposition" /></p>
         <span className="text-xs text-muted-foreground">Ohne Ihre Entscheidung lehnt die SPD mit der Koalition ab.</span>
       </div>
-      {motions.map(proposal => {
-        const view = motionView(world, proposal);
+      {motions.map((view, at) => {
+        const proposal = view.proposal;
         const current = view.line ?? 'no';
+        const lead = at === 0 && !view.firewall;
         return (
-          <article key={proposal.id} aria-label={proposal.title} className="space-y-2">
+          <article key={proposal.id} aria-label={proposal.title} className={cn('space-y-3', at > 0 && 'border-t border-border pt-5')}>
             <div>
-              <p className="text-sm font-medium">{proposal.title}</p>
-              <p className="text-xs text-muted-foreground">{view.changes} · Abstimmung {view.decides}</p>
-              {level !== 'simple' && (view.wingsFor.length > 0 || view.wingsAgainst.length > 0) && (
-                <p className="text-xs text-muted-foreground">
-                  In der SPD {view.wingsFor.length ? `dafür: ${view.wingsFor.join(', ')}` : 'niemand dafür'}{view.wingsAgainst.length ? `; dagegen: ${view.wingsAgainst.join(', ')}` : ''}.
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">Abstimmung {view.decides}</p>
+              <h2 className={cn('mt-1 font-display font-bold leading-tight', lead ? 'text-[clamp(1.5rem,2.8vw,2.1rem)]' : 'text-lg')}>
+                {proposal.title}{!view.firewall && <span className="block text-muted-foreground">Wie stimmt die SPD?</span>}
+              </h2>
+              <p className="mt-2 text-sm text-foreground/80">{view.changes}.{level !== 'simple' && (view.wingsFor.length > 0 || view.wingsAgainst.length > 0) && <> In der SPD {view.wingsFor.length ? `dafür: ${view.wingsFor.join(', ')}` : 'niemand dafür'}{view.wingsAgainst.length ? `; dagegen: ${view.wingsAgainst.join(', ')}` : ''}.</>}</p>
             </div>
-            {view.firewall && <p className="text-xs text-muted-foreground">{view.firewall}</p>}
-            <ul className={`grid gap-2 ${view.options.length > 1 ? 'sm:grid-cols-3' : 'sm:grid-cols-1 sm:max-w-sm'}`} aria-label={`Linie der SPD zu ${proposal.title}`}>
+            {view.firewall && <p className="text-sm text-muted-foreground">{view.firewall}</p>}
+            <ul className="space-y-2" aria-label={`Linie der SPD zu ${proposal.title}`}>
               {view.options.map(option => {
                 const chosen = option.vote === current;
+                const described = `${id}-${proposal.id}-${option.vote}`;
                 return (
-                  <li key={option.vote} className={`rounded-lg border p-3 flex flex-col gap-2 ${chosen ? 'border-primary bg-primary/5' : 'border-border bg-background'}`}>
-                    <Button size="sm" variant={chosen ? 'default' : 'outline'} aria-pressed={chosen} disabled={!!blocked || chosen} className={chosen ? 'disabled:opacity-100' : undefined} onClick={() => onLine(proposal.id, option.vote)}>
-                      {option.label}
-                    </Button>
-                    <p className="text-xs"><span className={option.passes ? 'text-success' : 'text-muted-foreground'}>Heute: {option.outcome}</span></p>
-                    <p className="text-xs text-muted-foreground">{option.consequence}</p>
+                  <li key={option.vote}>
+                    <button type="button" aria-pressed={chosen} aria-label={option.label} aria-describedby={described} disabled={!!blocked || chosen} onClick={() => onLine(proposal.id, option.vote)}
+                      className={cn('grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-xl border-2 p-3.5 text-left transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center',
+                        chosen ? 'border-foreground bg-muted/50' : 'border-border bg-card hover:border-primary', blocked && !chosen && 'cursor-not-allowed opacity-60')}>
+                      <span className="mt-0.5 flex h-7 w-5 items-center justify-center rounded-[3px] sm:mt-0" style={{ background: CARD[option.vote].background, border: CARD[option.vote].border ? `1.5px solid ${CARD[option.vote].border}` : undefined }} aria-hidden="true">
+                        {chosen && <Check className={cn('h-3.5 w-3.5', option.vote === 'free' ? 'text-foreground' : 'text-white')} />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{option.label}</span>
+                        <span id={described} className="block text-sm text-muted-foreground">{option.consequence} <span className="sm:hidden">Heute: {option.outcome}</span></span>
+                      </span>
+                      <span className={cn('col-start-2 text-sm sm:col-start-auto sm:text-right', option.passes ? 'text-success' : 'text-muted-foreground')} aria-hidden="true">
+                        <span className="hidden text-xs sm:block">Heute</span>
+                        <span className="hidden font-numeric font-semibold sm:block">{option.outcome}</span>
+                      </span>
+                    </button>
                   </li>
                 );
               })}

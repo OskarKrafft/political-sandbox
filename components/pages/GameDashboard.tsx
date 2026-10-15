@@ -278,6 +278,9 @@ export const GameDashboard = () => {
           <TabsContent value="month" className="mt-0">
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0 space-y-6">
+                {/* 0. What must be decided now comes first (owner, October 15: the design canvas's "Jetzt entscheiden"). */}
+                {pendingDecision ? <DilemmaPanel state={state} onChoose={resolveDilemma} />
+                  : world?.procedures && <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : null} />}
                 {world && <MonthVoice state={state} />}
                 {/* 1. Orientation: the month's briefing */}
                 <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} />
@@ -288,7 +291,7 @@ export const GameDashboard = () => {
                     <div>
                       <h2 id="move-title" className="font-display text-2xl font-semibold">Ihr Zug im {formattedDate}</h2>
                       <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-                        {pendingDecision ? 'Eine politische Entscheidung wartet. Wählen Sie einen Kurs; danach können Sie Ihren Monatszug machen.'
+                        {pendingDecision ? 'Oben wartet eine politische Entscheidung. Wählen Sie einen Kurs; danach können Sie Ihren Monatszug machen.'
                           : state.actionPlayed ? 'Ihre Karte für diesen Monat ist gespielt. Sie können noch Gesetzentwürfe einbringen und dann den Monat beenden.'
                           : 'Eine Karte pro Monat. Gesetzentwürfe aus der Werkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind.'}
                       </p>
@@ -301,8 +304,6 @@ export const GameDashboard = () => {
                       </div>
                     )}
                   </div>
-
-                  {pendingDecision && <DilemmaPanel state={state} onChoose={resolveDilemma} />}
 
                   {playedEvent && (
                     <div className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 p-3" role="status" aria-label="Gespielt">
@@ -343,7 +344,6 @@ export const GameDashboard = () => {
                   {!pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
                   {!pendingDecision && world?.people && <ContestCard world={world} onBack={backContest} blocked={teamBlocked} />}
-                  {!pendingDecision && world?.procedures && <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : null} />}
                   {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} />}
 
                   {!pendingDecision && (

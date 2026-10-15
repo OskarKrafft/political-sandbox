@@ -113,25 +113,28 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 41: The Coalition Phase on the New Design (Oct 15, 2026)
+## Session 41: The Coalition Phase, the Chief of Staff and Election Night in Scenes (Oct 15, 2026)
 **Status**: COMPLETED
 **Agent**: Claude
-**Goal**: The owner's playtest feedback on "Mögliche Bündnisse" and "Einladung zur Regierungsbildung" ("dont like this screen. does not look great. how is this all the same???"): rebuild the whole coalition phase on the redesign's language.
+**Goal**: The owner's playtest feedback: rebuild the coalition phase ("how is this all the same???"); make the AI connection say what fails; "Ich möchte …" as an adviser with free-text answers; then "best of both worlds" with the design canvas — election night in scenes and the month's decision first.
 
 ### Work Log
 
-*   `CoalitionFrame` (steps in words, `SceneHead`, `Panel`), `InvitationScene` (options and invitation merged: playable chamber, the majorities that do not count and why, what the Union brings, the wings, the member-vote hurdle), `AgreementScenes` (`DelegationReplay`, `AgreementScene`).
-*   Restyled `NegotiationPrepView`, `NegotiationView`, `NegotiationParts` (`PackageSummary`, `VoteSummary` with threshold marker, protocol), `CabinetSelectionView`; `CoalitionFormationLoveable` steps `results → invitation → prep → negotiating → agreement → cabinet`; removed `CoalitionOption` and the options list.
-*   Tests: coalition screen tests and the e2e preparation follow the invitation; accessible names used by tests kept stable.
-*   Docs: changelog, design system (coalition phase), architecture, module spec 01 (partner selection as a stepping stone), gap register G12.
+*   Coalition phase on the new design: `CoalitionFrame` (steps in words), `InvitationScene` (options and invitation merged), `AgreementScenes`; restyled mandate, talks, agreement, team.
+*   AI connection: OpenAI's 429 read (which limit, wait, too large); one short wait-and-retry on per-minute limits; stale test status cleared after a model answer.
+*   "Ich möchte …" voiced by the chief of staff (one model call, the Game Master behind her; decision and reasons in the changelog); free-text answers to her questions; narration drops headlines naming people the facts do not name; plainer press disclaimer.
+*   Election night in scenes (`nightStory`, `landStory`, map mode `result`, the call into the invitation); sourced 2025 data (strongest party per Land, turnout, SPD's earlier low).
+*   The month's lead: the pending decision or the motions with a real choice above the press and the briefing ("Auch auf dem Tisch").
+*   Docs: changelog (owner decisions), design system, architecture, data model, module spec 01, gap register G12, README.
 
 ### Verification
 
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 355 tests (59 files); Playwright 4/4 on a production build.
-*   Screenshots of every step (light 1440 px, dark, phone 390 px).
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 363 tests (59 files); Playwright 4/4 on a production build.
+*   Screenshots of every new scene (light, dark, phone); the design canvas rendered locally for comparison.
 
 ### Context Handoff
 
 *   **Branch**: `feature/experience-redesign`, pushed; not merged.
+*   **To try**: pull, `npm run dev`; "Regierung bilden" opens election night in scenes; in the month, decisions lead. With `.env.local` (note the leading dot) the chief of staff answers "Ich möchte …".
 *   **Owner decisions needed**: unchanged from Session 40.
-*   **Next Step**: the owner plays the coalition phase; then an observed playtest (G27), procedural routes in the idea mode (G31), Landtag elections and map modes (G32).
+*   **Next Step**: the owner plays the opening and a few months; then the canvas's idea-mode start screen, an observed playtest (G27), procedural routes in the idea mode (G31), Landtag elections and map modes (G32).

@@ -64,13 +64,17 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
   }, [world, dilemma]);
   if (!dilemma || !pending) return null;
   const kind = dilemma.trigger.kind === 'initiative' ? 'Initiative des Koalitionspartners' : dilemma.trigger.kind === 'budget' ? 'Haushaltsaufstellung' : 'Politische Entscheidung';
-  return <section className="rounded-xl border-2 border-warning/50 bg-warning/5 p-6" aria-labelledby="dilemma-title">
-    <p className="text-sm font-medium text-warning mb-1">{kind} – zuerst entscheiden</p>
-    <h2 id="dilemma-title" className="font-display text-2xl font-semibold">{dilemma.title}</h2>
-    <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-3xl">{dilemma.description}</p>
-    <div className="grid xl:grid-cols-3 gap-4 mt-5">
-      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="flex flex-col items-start rounded-xl border border-border bg-card p-4 text-left hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary transition-colors">
-        <h3 className="font-semibold">{choice.title}</h3>
+  // The month's lead (design: one decision in focus with its stakes, as in the design canvas).
+  return <section className="rounded-2xl border-2 bg-card p-5 shadow-sm sm:p-7" style={{ borderColor: 'var(--color-majority)' }} aria-labelledby="dilemma-title">
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <p className="text-sm font-semibold" style={{ color: 'var(--color-majority-ink)' }}>Jetzt entscheiden · {kind}</p>
+      <p className="text-xs text-muted-foreground">Der Monat geht erst danach weiter.</p>
+    </div>
+    <h2 id="dilemma-title" className="mt-2 font-display text-[clamp(1.6rem,3vw,2.3rem)] font-bold leading-tight">{dilemma.title}</h2>
+    <p className="mt-3 max-w-3xl text-base leading-relaxed text-foreground/80">{dilemma.description}</p>
+    <div className="mt-5 grid gap-3 xl:grid-cols-3">
+      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="group flex flex-col items-start rounded-xl border-2 border-border bg-background p-4 text-left transition-colors hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary">
+        <h3 className="flex items-start gap-2 font-semibold"><span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted font-numeric text-xs group-hover:bg-primary group-hover:text-primary-foreground" aria-hidden="true">{index + 1}</span>{choice.title}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
         {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
         {choiceViews && choiceViews[index].procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">

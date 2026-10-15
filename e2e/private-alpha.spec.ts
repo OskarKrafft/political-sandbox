@@ -43,7 +43,8 @@ async function prepareNegotiations(page: Page) {
   await page.getByRole('button', { name: 'Regierung bilden', exact: true }).click();
   // Election night in scenes: the countdown, the result, the seats, the Länder, the call that opens the talks.
   await expect(page.getByRole('heading', { level: 1, name: 'Noch zehn Sekunden.' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: '16,4 Prozent.' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Zu den Zahlen' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '16,4 Prozent.' })).toBeVisible();
   await page.getByRole('button', { name: 'Sitze zeigen' }).click();
   await expect(page.getByRole('region', { name: 'Rechnerische Mehrheiten' })).toContainText('Union + SPD328Mehrheit');
   await page.getByRole('button', { name: 'Das Land zeigen' }).click();
@@ -59,6 +60,8 @@ async function prepareNegotiations(page: Page) {
 }
 
 test('quick coalition, cabinet, action effects, save reload and reset', async ({ page }, testInfo) => {
+  // The whole opening, a month of play, saving, reloading and resetting: longer than the default minute.
+  test.setTimeout(120_000);
   const browserErrors: string[] = [];
   const unexpectedApiCalls: string[] = [];
   page.on('pageerror', error => browserErrors.push(error.message));

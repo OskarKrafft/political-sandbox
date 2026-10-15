@@ -19,6 +19,9 @@ export function MonthBriefing({ state, onShowReport }: { state: GameState; onSho
   const brief = useMemo(() => briefing(state), [state]);
   const goals = useMemo(() => goalLines(state, false), [state]);
   if (!brief) return null;
+  // What leads the month above ("Jetzt entscheiden") is not repeated here.
+  const led = brief.agenda.some(line => line.lead);
+  const agenda = brief.agenda.filter(line => !line.lead);
   return (
     <section aria-label="Lagevortrag" className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
       <div className="flex flex-wrap items-end justify-between gap-4 border-l-[6px] border-l-party-spd px-6 pt-5 pb-4">
@@ -35,9 +38,9 @@ export function MonthBriefing({ state, onShowReport }: { state: GameState; onSho
       </div>
       <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-8 gap-y-6 px-6 pb-6 pt-2">
         <div>
-          <h3 className="font-display text-base font-semibold mb-3">Auf dem Tisch</h3>
-          <ReportList lines={brief.agenda} numbered label="Auf dem Tisch" showDetail={level !== 'simple' || brief.agenda.length <= 3}
-            empty="Nichts Dringendes. Ein guter Monat, um eigene Vorhaben anzustoßen." />
+          <h3 className="font-display text-base font-semibold mb-3">{led ? 'Auch auf dem Tisch' : 'Auf dem Tisch'}</h3>
+          <ReportList lines={agenda} numbered label="Auf dem Tisch" showDetail={level !== 'simple' || agenda.length <= 3}
+            empty={led ? 'Sonst nichts Dringendes.' : 'Nichts Dringendes. Ein guter Monat, um eigene Vorhaben anzustoßen.'} />
         </div>
         <div className="space-y-6">
           <div>

@@ -37,8 +37,8 @@ components/
   press/PressReview.tsx        the papers' headlines (Pressespiegel) and the chief of staff (Narrator), shared
   people/                      Portrait (licensed photo, silhouette for real people, illustration for talents),
                                OfficeBoard (drag and drop of people onto offices: cabinet and team)
-  election/ElectionNight.tsx   election night as a broadcast: the count, the result, the chamber, the evening's lines,
-                               majorities and the chief of staff (the 2025 opening; the end of the term)
+  election/ElectionNight.tsx   election night in scenes: countdown, result, seats with the majorities, on the 2025
+                               night the Länder and the call into the talks; the evening's lines as a ticker
   map/GermanyMap.tsx           the sixteen Länder by government, by the Bundesrat's arithmetic or by their vote on a bill
                                (focus or hover for government, votes and reason); in the idea mode's routes, feed and
                                debrief and in the legislation panel
@@ -123,7 +123,8 @@ lib/
                                a defeat, a motion on the same rule), the player's words as moves, the feed, the debrief;
                                a parallel world without the idea for comparison
     election.ts                election night: seats by Sainte-Laguë with the threshold, majorities without parties
-                               others rule out, the evening's lines; the 2025 opening and the end of the term
+                               others rule out (and the pairs ruled out, the nearest miss), the evening's lines, the
+                               scenes' sentences (nightStory, landStory); the 2025 opening and the end of the term
     cockpit.ts                 the cockpit's key numbers (change, trend only with history) and what waits on the desk
     laender-view.ts            the Länder for the map: government, Bundesrat votes, bloc, a vote's record or today's
                                verdict on a draft (`previewEveryStage`)
