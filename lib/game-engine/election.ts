@@ -16,7 +16,8 @@ import { PARTY_COLORS } from '../types/enums';
 import type { Actor } from '../types/world';
 import type { GameState } from '../types/game-state';
 import type { ElectionResult } from '../types/static-data';
-import { ELECTION_2025, PREVIOUS_ELECTION_2021 } from '../game-data/election-2025';
+import { ELECTION_2025, PREVIOUS_ELECTION_2021, SPD_LOWEST_BEFORE_2025 } from '../game-data/election-2025';
+import { LAND_SHAPES } from '../game-data/geo/laender';
 import { partyActors } from '../game-data/scenario-2025/parties';
 
 export interface NightParty {
@@ -38,11 +39,21 @@ export interface Majority { parties: string[]; names: string; seats: number }
 export interface ElectionNight {
   title: string;
   date: string;
+  /** The player's party. */
+  player: string;
+  /** The year of the previous election, for "9,3 Punkte weniger als 2021". */
+  previousYear?: number;
+  /** The player's lowest share at any earlier Bundestag election, when known: a new low is news. */
+  lowest?: number;
   parties: NightParty[];
   totalSeats: number;
   majority: number;
   /** Two- and three-party majorities, smallest first, without parties others refuse to work with. */
   majorities: Majority[];
+  /** Two-party majorities by seats that the parties rule out (one refuses to govern with the other). */
+  ruledOut: Majority[];
+  /** The strongest pair the parties would form without the player's party that still falls short. */
+  nearest: Majority | null;
   /** The evening's lines, in the order a broadcast would bring them. */
   lines: string[];
   /** The chief of staff's line for the player's party (the game's own; the Game Master may replace it). */
@@ -113,6 +124,8 @@ export interface NightInput {
   previous?: Record<string, number>;
   /** Seats at the previous election, when known: who enters and who leaves the Bundestag. */
   previousSeats?: Record<string, number>;
+  previousYear?: number;
+  lowest?: number;
   names: Record<string, string>;
   player: string;
   totalSeats?: number;
@@ -136,7 +149,15 @@ export function electionNight(input: NightInput): ElectionNight {
       };
     })
     .sort((a, b) => b.share - a.share);
-  const found = majorities(Object.fromEntries(parties.map(party => [party.id, party.seats])), input.names, majority, input.compatible);
+  const seatsBy = Object.fromEntries(parties.map(party => [party.id, party.seats]));
+  const found = majorities(seatsBy, input.names, majority, input.compatible);
+  // The arithmetic a viewer tries and the parties refuse; the closest a majority without the player gets.
+  const seated = parties.filter(party => party.seats > 0);
+  const pairs = seated.flatMap((a, index) => seated.slice(index + 1).map(b => ({ parties: [a.id, b.id], names: `${a.name} + ${b.name}`, seats: a.seats + b.seats })));
+  const ruledOut = pairs.filter(pair => pair.seats >= majority && !input.compatible(pair.parties[0], pair.parties[1]));
+  const nearest = pairs
+    .filter(pair => pair.seats < majority && !pair.parties.includes(input.player) && input.compatible(pair.parties[0], pair.parties[1]))
+    .sort((a, b) => b.seats - a.seats)[0] ?? null;
 
   const lines: string[] = [];
   const first = parties[0];
@@ -172,7 +193,10 @@ export function electionNight(input: NightInput): ElectionNight {
     : withPlayer.length ? `${de(player.share)} Prozent. Es gibt Mehrheiten mit uns und ohne uns. Ab morgen zählt, wer den anderen mehr braucht.`
     : `${de(player.share)} Prozent, und keine Mehrheit braucht uns. Das wird eine Oppositionszeit.`;
 
-  return { title: input.title, date: input.date, parties, totalSeats, majority, majorities: found, lines, aside };
+  return {
+    title: input.title, date: input.date, player: input.player, ...(input.previousYear ? { previousYear: input.previousYear } : {}), ...(input.lowest !== undefined ? { lowest: input.lowest } : {}),
+    parties, totalSeats, majority, majorities: found, ruledOut, nearest, lines, aside,
+  };
 }
 
 // ------------------------------------------------------------------
@@ -187,7 +211,7 @@ export function openingNight(election: ElectionResult = ELECTION_2025): Election
   const seats = Object.fromEntries(Object.entries(election.results).map(([party, result]) => [party, result.seats]));
   const actors = Object.fromEntries(partyActors().map(actor => [actor.id, actor]));
   return electionNight({
-    title: 'Bundestagswahl 2025', date: '23. Februar 2025', shares, seats, previous: PREVIOUS_ELECTION_2021, names: NIGHT_NAMES, player: 'SPD',
+    title: 'Bundestagswahl 2025', date: '23. Februar 2025', shares, seats, previous: PREVIOUS_ELECTION_2021, previousYear: 2021, lowest: SPD_LOWEST_BEFORE_2025, names: NIGHT_NAMES, player: 'SPD',
     totalSeats: election.totalSeats, compatible: compatibleBy(actors),
   });
 }
@@ -200,8 +224,114 @@ export function closingNight(state: GameState): ElectionNight | null {
   const previousSeats = Object.fromEntries(Object.entries(ELECTION_2025.results).map(([party, entry]) => [party, entry.seats]));
   const names = Object.fromEntries(Object.keys(result.voteShares).map(party => [party, state.world?.actors[party]?.displayName ?? NIGHT_NAMES[party] ?? party]));
   const actors = state.world?.actors ?? Object.fromEntries(partyActors().map(actor => [actor.id, actor]));
+  const player = state.world?.meta.player ?? 'SPD';
   return electionNight({
-    title: `Bundestagswahl ${result.endedAt.year}`, date: `September ${result.endedAt.year}`, shares: result.voteShares as Record<string, number>, previous, previousSeats, names,
-    player: state.world?.meta.player ?? 'SPD', compatible: compatibleBy(actors),
+    title: `Bundestagswahl ${result.endedAt.year}`, date: `September ${result.endedAt.year}`, shares: result.voteShares as Record<string, number>, previous, previousSeats, previousYear: 2025, names,
+    player, ...(player === 'SPD' ? { lowest: Math.min(SPD_LOWEST_BEFORE_2025, previous.SPD ?? SPD_LOWEST_BEFORE_2025) } : {}), compatible: compatibleBy(actors),
   });
+}
+
+// ------------------------------------------------------------------
+// The evening in scenes (design: one statement, one picture, one voice)
+// ------------------------------------------------------------------
+
+/** How a party is called in a sentence, and in a pair ("Union und Grüne"). */
+const CALLED: Record<string, string> = { CDU: 'die Union', AFD: 'die AfD', SPD: 'die SPD', LINKE: 'die Linke', GRUNE: 'die Grünen', FDP: 'die FDP', BSW: 'das BSW', SSW: 'der SSW' };
+const SHORT: Record<string, string> = { CDU: 'Union', AFD: 'AfD', SPD: 'SPD', LINKE: 'Linke', GRUNE: 'Grüne', FDP: 'FDP', BSW: 'BSW', SSW: 'SSW' };
+const called = (party: NightParty) => CALLED[party.id] ?? party.name;
+const short = (id: string, night: ElectionNight) => SHORT[id] ?? night.parties.find(party => party.id === id)?.name ?? id;
+const pairWords = (entry: Majority, night: ElectionNight) => entry.parties.map(id => short(id, night)).join(entry.parties.length === 2 ? ' und ' : ', ').replace(/, ([^,]+)$/, ' und $1');
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+export interface NightVoice { by: string; text: string }
+export interface SeatOption { parties: string[]; label: string; seats: number; verdict: 'majority' | 'short' | 'ruled_out' }
+
+export interface NightStory {
+  result: { title: string; body: string; voice: NightVoice };
+  seats: { title: string; body: string; options: SeatOption[]; voice: NightVoice };
+}
+
+/**
+ * The evening told in scenes, each sentence from the result itself: the
+ * player's share and how it compares, who won and who fell out, which
+ * majorities exist, which fall short and which the parties rule out.
+ */
+export function nightStory(night: ElectionNight): NightStory {
+  const player = night.parties.find(party => party.id === night.player);
+  const first = night.parties[0];
+  const withPlayer = night.majorities.filter(entry => entry.parties.includes(night.player));
+  const needed = night.majorities.length > 0 && withPlayer.length === night.majorities.length;
+  const since = night.previousYear ? ` als ${night.previousYear}` : ' als bei der letzten Wahl';
+
+  // The player's result.
+  const own: string[] = [];
+  if (player && player.delta !== null) {
+    const change = player.delta < 0 ? `${de(-player.delta)} Punkte weniger${since}` : player.delta > 0 ? `${de(player.delta)} Punkte mehr${since}` : `so viel wie zuletzt`;
+    own.push(night.lowest !== undefined && player.share < night.lowest ? `Das schlechteste Ergebnis der ${player.name} bei einer Bundestagswahl, ${change}.` : `${capital(change)}.`);
+  }
+  // Everyone else, as the evening's news.
+  const clauses: string[] = [];
+  if (first && player && first.id !== player.id) clauses.push(`${called(first)} ${first.delta !== null && first.delta > 0 ? 'gewinnt' : 'bleibt vorn'}`);
+  for (const party of night.parties) {
+    if (party === first || party === player || party.out || !party.previous) continue;
+    // Doubling is news for a party that matters, not for one going from 0.1 to 0.2 percent.
+    if (party.share >= ELECTORAL_THRESHOLD && party.share >= 1.9 * party.previous) clauses.push(`${called(party)} verdoppelt sich`);
+  }
+  const fallen = night.parties.filter(party => party.out && party.share >= 3);
+  if (fallen.length) clauses.push(`${fallen.map(party => party.name).join(' und ')} ${fallen.length === 1 ? 'scheitert' : 'scheitern'} an der Hürde`);
+  if (clauses.length) own.push(`${capital(clauses.join(', '))}.`);
+
+  const lost = !!player && player.delta !== null && player.delta < 0;
+  const resultVoice = !player ? 'Ein langer Abend.'
+    : first?.id === player.id ? 'Stärkste Kraft. Jetzt fehlt nur noch eine Mehrheit.'
+    : lost && needed ? `Wir haben verloren. Aber ${first ? called(first) : 'der Sieger'} hat nicht allein gewonnen. Rechnen Sie mal nach.`
+    : lost ? 'Wir haben verloren. Und die Rechnung sieht nicht besser aus.'
+    : needed ? 'Wir haben zugelegt – und ohne uns geht nichts. Ein guter Abend.'
+    : 'Wir haben zugelegt. Ob es reicht, entscheiden die anderen.';
+
+  // The seats: what falls short, what is ruled out, what remains.
+  const seatLines: string[] = [];
+  if (night.nearest) seatLines.push(`${pairWords(night.nearest, night)} kommen auf ${night.nearest.seats} Sitze, zu wenig.`);
+  for (const entry of night.ruledOut.slice(0, 2)) seatLines.push(`${pairWords(entry, night)} hätten ${entry.seats}, regieren aber nicht miteinander.`);
+  if (!night.majorities.length) seatLines.push('Eine Mehrheit zu zweit oder zu dritt gibt es nicht.');
+  else if (night.majorities.length === 1) seatLines.push(`Es bleibt eine Mehrheit: ${pairWords(night.majorities[0], night)}, ${night.majorities[0].seats} Sitze.`);
+  else seatLines.push(`Mehrheiten gibt es ${night.majorities.length}: ${night.majorities.slice(0, 3).map(entry => `${pairWords(entry, night)} (${entry.seats})`).join(', ')}.`);
+  const seatsTitle = !night.majorities.length ? 'Keine Mehrheit in Sicht.'
+    : needed ? 'Ohne Sie geht es nicht.'
+    : withPlayer.length ? 'Mit Ihnen – oder ohne Sie.'
+    : 'Es geht ohne Sie.';
+  const label = (entry: Majority) => entry.parties.map(id => short(id, night)).join(' + ');
+  const options: SeatOption[] = [
+    ...night.majorities.slice(0, 2).map(entry => ({ parties: entry.parties, label: label(entry), seats: entry.seats, verdict: 'majority' as const })),
+    ...(night.nearest ? [{ parties: night.nearest.parties, label: label(night.nearest), seats: night.nearest.seats, verdict: 'short' as const }] : []),
+    ...night.ruledOut.slice(0, 1).map(entry => ({ parties: entry.parties, label: label(entry), seats: entry.seats, verdict: 'ruled_out' as const })),
+  ];
+
+  return {
+    result: { title: player ? `${de(player.share)} Prozent.` : night.title, body: own.join(' '), voice: { by: 'Ihr Wahlkampfleiter', text: resultVoice } },
+    seats: { title: seatsTitle, body: seatLines.join(' '), options, voice: { by: 'Ihre Büroleiterin', text: night.aside } },
+  };
+}
+
+const NUMBER_WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];
+const EAST = ['bb', 'mv', 'sn', 'st', 'th'];
+
+/** "Ein Land, vier Farben.": who led in which Land, from the strongest party per Land. */
+export function landStory(strongest: Record<string, { party: string; label: string }>): { title: string; body: string } {
+  const names = Object.fromEntries(LAND_SHAPES.map(shape => [shape.id, shape.name]));
+  const groups = new Map<string, string[]>();
+  for (const [land, entry] of Object.entries(strongest)) groups.set(entry.party, [...(groups.get(entry.party) ?? []), land]);
+  const ordered = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+  const word = (party: string) => CALLED[party] ?? party;
+  const list = (lands: string[]) => lands.map(land => names[land] ?? land).sort((a, b) => a.localeCompare(b, 'de')).join(', ').replace(/, ([^,]+)$/, ' und $1');
+  const [largest, ...rest] = ordered;
+  const clauses = rest.map(([party, lands], index) => {
+    const where = lands.length === EAST.length && EAST.every(land => lands.includes(land)) ? 'im Osten' : `in ${list(lands)}`;
+    return index === 0 ? `${capital(where)} liegt ${word(party)} vorn` : `${where} ${word(party)}`;
+  });
+  const colours = NUMBER_WORDS[ordered.length] ?? String(ordered.length);
+  return {
+    title: ordered.length === 1 ? 'Ein Land, eine Farbe.' : `Ein Land, ${colours} Farben.`,
+    body: `${clauses.length ? `${clauses.join(', ')}. ` : ''}${largest ? `${rest.length ? 'Überall sonst' : 'Überall'} ${word(largest[0])}.` : ''}`,
+  };
 }

@@ -41,9 +41,16 @@ const E2E_MANDATE: NegotiationPrepData = {
 async function prepareNegotiations(page: Page) {
   await page.goto(`/de?seed=${SEED}`);
   await page.getByRole('button', { name: 'Regierung bilden', exact: true }).click();
-  // Election night: the official result as a broadcast, then the coalition options.
-  await expect(page.getByRole('heading', { level: 1, name: 'Bundestagswahl 2025' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Rechnerische Mehrheiten' })).toContainText('CDU/CSU + SPD');
+  // Election night in scenes: the countdown, the result, the seats, the Länder, the call that opens the talks.
+  await expect(page.getByRole('heading', { level: 1, name: 'Noch zehn Sekunden.' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '16,4 Prozent.' })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Sitze zeigen' }).click();
+  await expect(page.getByRole('region', { name: 'Rechnerische Mehrheiten' })).toContainText('Union + SPD328Mehrheit');
+  await page.getByRole('button', { name: 'Das Land zeigen' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ein Land, vier Farben.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zum Telefon' }).click();
+  await page.getByRole('button', { name: 'Rangehen' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Er will schnell sondieren.' })).toBeVisible();
   await page.getByRole('button', { name: 'Weiter zur Einladung' }).click();
   // The morning after: the Union invites the SPD; the chamber shows why no other majority counts.
   await expect(page.getByRole('heading', { level: 1, name: 'Die Union lädt ein' })).toBeVisible();
@@ -601,8 +608,11 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   expect(free.title).toBe(freed);
   expect(Object.keys(free.record.find(entry => entry.kind === 'bundestag')!.votes!.byActor).some(actor => actor.startsWith('free:SPD:'))).toBe(true);
   // Election night at the end of the term: the game's final shares as seats, then the balance.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bundestagswahl 2029');
+  await expect(page.getByText('Bundestagswahl 2029 · Wahlabend · Ende der Legislatur')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Die Lage am Wahlabend' })).toContainText('stärkste Kraft', { timeout: 15_000 });
+  // The countdown runs into the first numbers by itself.
+  await expect(page.getByRole('heading', { level: 1, name: /Prozent\.$/ })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Überspringen' }).click();
   await page.getByRole('button', { name: 'Zur Bilanz der Legislatur' }).click();
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Simulierte Stimmenverteilung' })).toContainText('Sitze');

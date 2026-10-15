@@ -128,7 +128,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
   if (!isLoaded) return null;
 
-  // Step 1: election night, as a broadcast of the official result (its own full screen).
+  // Step 1: election night in scenes, from the official result to the call that opens the talks (its own full screen).
   if (step === 'results') {
     return (
       <ElectionNight
@@ -137,6 +137,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
         continueLabel="Weiter zur Einladung"
         onContinue={() => setStep('invitation')}
         note="Vorläufiges amtliches Endergebnis (Bundeswahlleiterin), Zweitstimmen; Veränderung gegenüber 2021 in Prozentpunkten. 630 Sitze nach dem Wahlrecht von 2023."
+        opening
       />
     );
   }

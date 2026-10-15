@@ -44,18 +44,7 @@ export function InvitationScene({ election, moods, onAccept, onBack }: {
   const { seats, memberVote } = ctx.scenario.params;
   const together = (seats[ctx.player] ?? 0) + (seats[ctx.partner] ?? 0);
   // Majorities the parties would not form: the arithmetic the player might try, and why it does not count.
-  const ruledOut = useMemo(() => {
-    const names = Object.fromEntries(night.parties.map(party => [party.id, party.name]));
-    const seatsOf = Object.fromEntries(night.parties.map(party => [party.id, party.seats]));
-    const all = Object.keys(seatsOf).filter(id => seatsOf[id] > 0);
-    const found: { names: string; seats: number }[] = [];
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-      const sum = seatsOf[all[i]] + seatsOf[all[j]];
-      const key = [all[i], all[j]];
-      if (sum >= night.majority && !night.majorities.some(entry => entry.parties.length === 2 && key.every(id => entry.parties.includes(id)))) found.push({ names: `${names[all[i]]} + ${names[all[j]]}`, seats: sum });
-    }
-    return found;
-  }, [night]);
+  const ruledOut = night.ruledOut;
 
   return (
     <div className="space-y-8">

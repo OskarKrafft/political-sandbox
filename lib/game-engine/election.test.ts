@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { allocateSeats, closingNight, compatibleBy, electionNight, majorities, openingNight } from './election';
-import { ELECTION_2025 } from '../game-data/election-2025';
+import { allocateSeats, closingNight, compatibleBy, electionNight, landStory, majorities, nightStory, openingNight } from './election';
+import { ELECTION_2025, STRONGEST_BY_LAND_2025 } from '../game-data/election-2025';
 import { governmentState } from './test-helpers';
 
 describe('election night: seats, majorities and the evening\'s lines from the shares alone', () => {
@@ -62,5 +62,33 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     // The world's incompatibilities decide which majorities count.
     expect(night.majorities.every(entry => !entry.parties.includes('AFD'))).toBe(true);
     expect(electionNight({ title: 't', date: 'd', shares: { SPD: 60, CDU: 40 }, names: {}, player: 'SPD', compatible: compatibleBy({}) }).aside).toContain('kein Weg vorbei');
+  });
+
+  it('tells the 2025 evening in scenes, every sentence from the result (owner: the canvas told a story)', () => {
+    const night = openingNight();
+    expect(night.ruledOut).toEqual([{ parties: ['CDU', 'AFD'], names: 'CDU/CSU + AfD', seats: 360 }]);
+    expect(night.nearest).toMatchObject({ parties: ['CDU', 'GRUNE'], seats: 293 });
+    const story = nightStory(night);
+    expect(story.result.title).toBe('16,4 Prozent.');
+    expect(story.result.body).toBe('Das schlechteste Ergebnis der SPD bei einer Bundestagswahl, 9,3 Punkte weniger als 2021. Die Union gewinnt, die AfD verdoppelt sich, BSW und FDP scheitern an der Hürde.');
+    expect(story.result.voice.text).toBe('Wir haben verloren. Aber die Union hat nicht allein gewonnen. Rechnen Sie mal nach.');
+    expect(story.seats.title).toBe('Ohne Sie geht es nicht.');
+    expect(story.seats.body).toBe('Union und Grüne kommen auf 293 Sitze, zu wenig. Union und AfD hätten 360, regieren aber nicht miteinander. Es bleibt eine Mehrheit: Union und SPD, 328 Sitze.');
+    expect(story.seats.options.map(option => `${option.label} ${option.seats} ${option.verdict}`)).toEqual(['Union + SPD 328 majority', 'Union + Grüne 293 short', 'Union + AfD 360 ruled_out']);
+  });
+
+  it('tells the Länder of 2025 from the strongest party in each', () => {
+    expect(landStory(STRONGEST_BY_LAND_2025)).toEqual({
+      title: 'Ein Land, vier Farben.',
+      body: 'Im Osten liegt die AfD vorn, in Bremen und Hamburg die SPD, in Berlin die Linke. Überall sonst die Union.',
+    });
+  });
+
+  it('tells a closing night that is no record and needs no one in particular', () => {
+    const night = electionNight({ title: 'Bundestagswahl 2029', date: 'September 2029', shares: { CDU: 30, SPD: 24, GRUNE: 14, AFD: 18, LINKE: 8, FDP: 4 }, previous: { CDU: 28.6, SPD: 16.4, GRUNE: 11.6, AFD: 20.8, LINKE: 8.8, FDP: 4.3 }, previousYear: 2025, lowest: 16.4, names: { CDU: 'CDU/CSU', SPD: 'SPD', GRUNE: 'Grüne', AFD: 'AfD', LINKE: 'Die Linke', FDP: 'FDP' }, player: 'SPD', compatible: compatibleBy({}) });
+    const story = nightStory(night);
+    expect(story.result.title).toBe('24,0 Prozent.');
+    expect(story.result.body.startsWith('7,6 Punkte mehr als 2025.')).toBe(true);
+    expect(story.seats.title).toBe('Mit Ihnen – oder ohne Sie.');
   });
 });

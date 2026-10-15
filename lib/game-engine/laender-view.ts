@@ -28,6 +28,8 @@ export interface LandView {
   bloc: LandBloc;
   vote?: Vote;
   reason?: string;
+  /** Election night: the party with the most second votes in the Land (`label` as it stood there, "CSU"). */
+  result?: { party: string; label: string };
 }
 
 export function landsView(world: World, record?: StageRecord | null): LandView[] {

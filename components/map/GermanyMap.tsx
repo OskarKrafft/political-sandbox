@@ -6,7 +6,7 @@ import { GERMANY_VIEWBOX, LAND_SHAPES } from '@/lib/game-data/geo/laender';
 import { PARTY_COLORS, partyDisplayName } from '@/lib/types/enums';
 import { cn } from '@/lib/utils';
 
-export type MapMode = 'government' | 'bloc' | 'vote';
+export type MapMode = 'government' | 'bloc' | 'vote' | 'result';
 
 const VOTE_WORD = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
 const BLOC_WORD: Record<LandBloc, string> = { coalition: 'nur Koalitionsparteien', mixed: 'Koalitionspartei mit anderen', opposition: 'ohne Koalitionsparteien' };
@@ -16,6 +16,7 @@ const governmentWords = (land: LandView) => land.names.join(', ');
 
 function fillOf(land: LandView | undefined, mode: MapMode, pattern: string): string {
   if (!land) return 'var(--color-muted)';
+  if (mode === 'result') return land.result ? partyColor(land.result.party) : 'var(--color-muted)';
   if (mode === 'vote') return land.vote === 'yes' ? 'var(--color-ja)' : land.vote === 'no' ? 'var(--color-nein)' : land.vote === 'abstain' ? `url(#${pattern}-abstain)` : 'var(--color-muted)';
   // Gold, the majority's colour: the votes the coalition can count on (not the Ja blue of a vote).
   if (mode === 'bloc') return land.bloc === 'coalition' ? 'var(--color-majority)' : land.bloc === 'mixed' ? `url(#${pattern}-mixed)` : 'var(--color-muted)';
@@ -24,6 +25,7 @@ function fillOf(land: LandView | undefined, mode: MapMode, pattern: string): str
 
 /** What a Land says in words: name, votes, government, and the vote with its reason. */
 export function landSentence(land: LandView, mode: MapMode): string {
+  if (mode === 'result') return `${land.name}: ${land.result ? `${land.result.label} vorn` : 'kein Ergebnis'}`;
   const base = `${land.name}: ${land.votes} Stimmen, ${governmentWords(land)}`;
   if (mode === 'vote') return `${base} – ${land.vote ? VOTE_WORD[land.vote] : 'keine Stimme'}${land.reason ? ` (${land.reason})` : ''}`;
   if (mode === 'bloc') return `${base} – ${BLOC_WORD[land.bloc]}`;
@@ -33,7 +35,8 @@ export function landSentence(land: LandView, mode: MapMode): string {
 /**
  * The map of Germany (design system: maps as the third view of the world):
  * the sixteen Länder by government, by their place in the Bundesrat's
- * arithmetic, or by their vote on a bill. Each Land can be focused or hovered
+ * arithmetic, by their vote on a bill, or on election night by the party
+ * that led there. Each Land can be focused or hovered
  * for its government, votes and reason; the same reads as a list for screen
  * readers. Presentation only: the votes come from the world.
  */
@@ -102,7 +105,9 @@ export function GermanyMap({ lands, mode, label, numbers = true, className, lege
         })}
       </svg>
       <figcaption className="min-h-[2.5rem] text-xs" aria-live="polite">
-        {shown ? (
+        {shown && mode === 'result' ? (
+          <span><strong>{shown.name}</strong> · {shown.result ? `${shown.result.label} vorn` : 'kein Ergebnis'}</span>
+        ) : shown ? (
           <span><strong>{shown.name}</strong> · {shown.votes} Stimmen · {governmentWords(shown)}{mode === 'vote' && shown.vote && <> · <strong className={shown.vote === 'yes' ? 'text-ja' : shown.vote === 'no' ? 'text-nein' : ''}>{VOTE_WORD[shown.vote]}</strong>{shown.reason && <span className="block text-muted-foreground">{shown.reason}</span>}</>}{mode === 'bloc' && <span className="block text-muted-foreground">{BLOC_WORD[shown.bloc]}</span>}</span>
         ) : legend ? <Legend lands={lands} mode={mode} /> : <span className="text-muted-foreground">Ein Land antippen oder mit Tab wählen.</span>}
       </figcaption>
@@ -115,6 +120,11 @@ function Legend({ lands, mode }: { lands: LandView[]; mode: MapMode }) {
   const item = (swatch: string, text: string) => (
     <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-border" style={{ background: swatch }} aria-hidden="true" />{text}</span>
   );
+  if (mode === 'result') {
+    const parties = [...new Set(lands.map(land => land.result?.party).filter((party): party is string => !!party))];
+    const count = (party: string) => lands.filter(land => land.result?.party === party).length;
+    return <span className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">{parties.sort((a, b) => count(b) - count(a)).map(party => <span key={party}>{item(partyColor(party), `${partyDisplayName(party)} ${count(party)}`)}</span>)}</span>;
+  }
   if (mode === 'vote') {
     return <span className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">{item('var(--color-ja)', `Ja ${sum(land => land.vote === 'yes')}`)}{item('var(--color-nein)', `Nein ${sum(land => land.vote === 'no')}`)}{item('var(--color-card)', `Enthaltung ${sum(land => land.vote === 'abstain')}`)}</span>;
   }

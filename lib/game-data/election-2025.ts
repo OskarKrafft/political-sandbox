@@ -33,3 +33,25 @@ export const ELECTION_2025: ElectionResult = {
 export const PREVIOUS_ELECTION_2021: Record<string, number> = {
   SPD: 25.7, CDU: 24.1, GRUNE: 14.8, FDP: 11.5, AFD: 10.3, LINKE: 4.9, SSW: 0.1,
 };
+
+/**
+ * The strongest party by second votes in each Land on 23 February 2025
+ * (Bundeszentrale für politische Bildung, "Wählerstimmen in Ländern und
+ * Wahlkreisen"; Konrad-Adenauer-Stiftung, "Bundestagswahl in Deutschland
+ * 2025"): the Union in the eight western Flächenländer (the CSU in Bavaria),
+ * the AfD in the five eastern Flächenländer, the SPD in Bremen and Hamburg,
+ * Die Linke in Berlin. Keys are the map's Land ids. For election night.
+ */
+export const STRONGEST_BY_LAND_2025: Record<string, { party: string; label: string }> = {
+  bw: { party: 'CDU', label: 'CDU' }, by: { party: 'CDU', label: 'CSU' }, he: { party: 'CDU', label: 'CDU' }, ni: { party: 'CDU', label: 'CDU' },
+  nw: { party: 'CDU', label: 'CDU' }, rp: { party: 'CDU', label: 'CDU' }, sl: { party: 'CDU', label: 'CDU' }, sh: { party: 'CDU', label: 'CDU' },
+  bb: { party: 'AFD', label: 'AfD' }, mv: { party: 'AFD', label: 'AfD' }, sn: { party: 'AFD', label: 'AfD' }, st: { party: 'AFD', label: 'AfD' }, th: { party: 'AFD', label: 'AfD' },
+  hb: { party: 'SPD', label: 'SPD' }, hh: { party: 'SPD', label: 'SPD' },
+  be: { party: 'LINKE', label: 'Die Linke' },
+};
+
+/** Turnout on 23 February 2025: 82.5 %, the highest since reunification (Bundeswahlleiterin; KAS analysis). */
+export const TURNOUT_2025 = 82.5;
+
+/** The SPD's lowest Bundestag result before 2025: 20.5 % in 2017 (Bundeswahlleiter). 2025 set a new low at 16.4 %. */
+export const SPD_LOWEST_BEFORE_2025 = 20.5;
