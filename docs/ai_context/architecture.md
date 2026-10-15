@@ -134,9 +134,10 @@ lib/
                                verdict on a draft (`previewEveryStage`)
     quick-start.ts             a government in one step (delegated negotiation, best-fitting team, calibrated world)
     briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
-    team.ts                    projections of the team: offices with free assignments, bench, warnings (also what persons
-                               might do, vacant offices), moods, growth, convictions in words, the other parties'
-                               figures, the advisers' suggested talk
+    team.ts                    projections of the team: offices with free assignments (one diary per person: the chair
+                               may hold two offices), bench, warnings (also what persons might do, vacant offices, an
+                               office the party's statute makes the chair give up), moods, growth, convictions in words,
+                               the other parties' figures and statutes on office and mandate, the advisers' suggested talk
     action-availability.ts     why a card cannot be played now; the action menu by theme
     game-master.ts             the GM's vocabulary of the world, moves checked against the live game, the keyword
                                search without a model, which red-line judgements are due and the judge's request,
@@ -150,6 +151,8 @@ lib/
   modules/game-master          the GM's contract: vocabulary and answer schemas, prompts, validation, request hash
   modules/rule-smith           the rule smith's contract (task extend): catalog, answer schema, bounds, prompts
                                (tasks interpret, judge, persons, narrate)
+  evals/                       the Game Master's eval (outside the unit tests, `vitest.eval.config.ts`): example ideas
+                               through client, route and parsers, live or on recorded answers, with a report
   game-data/portraits.*        licensed photos of real politicians (empty until fetched with scripts/fetch-portraits.mjs)
   game-data/geo/laender.ts     the Länder outlines (deutschlandGeoJSON, public domain), projected once to SVG paths
   game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
@@ -220,7 +223,7 @@ Calibration solves the constants so that the world reproduces the game's standin
 - `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
 
 ### A.6 Where Level 1 still falls short
-Persons and parties act, but each alone, on motives the rules estimate, and only through the actions the engine offers (no factions, deals or relationships; G29); a party's bill moves one rule at a time and its motive ignores what the bill costs; the opposition does not coordinate, and the partner does not trade its initiatives against the SPD's (G17). The Game Master translates free text only into what the world already has (no rule smith yet: G11, G30); Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
+Persons and parties act, but each alone, on motives the rules estimate, and only through the actions the engine offers (no factions, deals or relationships; G29); a party's bill moves one rule at a time and its motive ignores what the bill costs; the opposition does not coordinate, and the partner does not trade its initiatives against the SPD's (G17). The Game Master translates free text into what the world has and, since October 15, drafts rules it lacks on the data level (the rule smith, G11); party statutes on office and mandate bind only the player's party (G33, G34); Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 

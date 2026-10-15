@@ -18,6 +18,8 @@ npm run test:run       # once
 npm run test:coverage
 npm run test:e2e       # builds, starts its own server, fresh browser storage
 npm run test:e2e:report
+npm run eval           # the Game Master on recorded answers
+npm run eval:live      # the Game Master on the real model (costs calls)
 ```
 
 Browser tests block API calls and never seed or bypass game state. Failure screenshots and traces land in `playwright-report/`.
@@ -40,7 +42,7 @@ Browser tests block API calls and never seed or bypass game state. Failure scree
 
 - **Unit and integration:** mock the provider; feed recorded outputs from fixtures.
 - **Recorded scenarios:** litmus scenarios run on recorded model outputs, so CI is deterministic and free. Re-record deliberately when prompts change, and review the diff.
-- **Live evaluations:** run occasionally against real models, outside CI, to check interpretation quality (does the GM map the ECB idea to the right legal anchors and procedure?). Store results with date and model. *Not yet done for the Game Master (no key in the agents' environments): the first live evaluation should run the litmus intents (ECB independence, wealth tax, debt brake, a citizens' chamber) and a dozen everyday intents ("Pistorius in eine Talkshow", "die Union bei der Rente gewinnen") and record readings, dropped references and judgements.*
+- **Live evaluations:** run occasionally against real models, outside CI, to check interpretation quality (does the GM map the ECB idea to the right legal anchors and procedure?). Store results with date and model. *Since October 15, 2026:* `npm run eval:live` plays eight cases (four readings: wealth tax, minimum wage, office and mandate, a chatbot ban; four rule drafts: speed limit, chatbot ban, school meals, a citizens' chamber chosen by lot) through the client, the route, the parsers and the repair loop, with checks per case (the procedure, rule contents instead of activities, the world accepting the draft), and writes a report to `evals/reports/` (not committed); `EVAL_RECORD=1` saves the answers to `evals/recorded/`. `npm run eval` replays the recordings (synthetic answers until a live run records real ones) and fails on any finding: a regression test of the parsers on answers models really give. Config: `vitest.eval.config.ts` (reads `OPENAI_*` from `.env.local`; in a cloud session a key the network proxy adds is enough). Still to add: the litmus intents (ECB independence, debt brake) and everyday intents ("Pistorius in eine Talkshow"), judgements, and a model comparison (G35).
 - **Never** assert on exact prose. Assert on structure, validation and the resulting world state.
 
 ## 4. Coverage

@@ -140,3 +140,31 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **To try**: pull, `npm run dev`; "Regierung bilden" opens election night in scenes; in the month, decisions lead. With `.env.local` (note the leading dot) the chief of staff answers "Ich möchte …".
 *   **Owner decisions needed**: the `extension` log entry (recorded "noch zu bestätigen"); unchanged from Session 40 otherwise.
 *   **Next Step**: a live run of the rule smith with the owner's key (do drafts stay plausible and in scale?); the next rule-smith slices — new issue dimensions with every actor's position, new actors and assumptions, procedures as routes (G11, G31); an observed playtest (G27).
+
+## Session 42: Office and Mandate, Readable Routes, an Eval for the Game Master (Oct 15, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The owner's requests after the first live run of the rule smith: make the idea mode's routes understandable; research which parties separate party office and government office or mandate, model it faithfully and make it changeable; let the agent test with the model itself.
+
+### Work Log
+
+*   Research (sources in the changelog): Greens separate chair and government office or group chair (8 months' transition; one third MPs, since July 2026 one half); Linke: no majority of mandate holders on the board; SPD, CDU/CSU, AfD: no separation (the SPD debates it).
+*   Party statutes `office_separation_<party>` with `Institution.party`; the SPD chair may hold a second office (formation, reshuffle, a won contest) unless the statute bars it; costs and benefits as model values; `PeopleState.incompatibility` and the transition period in the `personnel` mechanic; other parties' statutes refused for SPD bills and hidden from the workshop; team panel, cockpit and assignment dialog show one diary per person; "Amt und Mandat in den Parteien" in "Lage & Akteure".
+*   Idea mode routes: one-line headline per route, a bargain named by its prices, duplicates merged, details behind "Was genau im Entwurf steht"; units with their own range said once.
+*   Rule smith: no ordinance for new rules (Art. 80 GG), rule contents not activities.
+*   `evals/` with `vitest.eval.config.ts`: `npm run eval` (recorded/synthetic answers, a parser regression), `npm run eval:live` (real model, report in `evals/reports/`, `EVAL_RECORD=1` records).
+*   Docs: changelog, data model, architecture, testing strategy, roadmap, gap register G33–G35.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 378 tests (61 files) plus the eval (8 cases on synthetic answers); Playwright 4/4 on a production build.
+*   No live model run from this session: the cloud environment's network allowlist blocks `api.openai.com` (403), and a network secret added mid-session did not reach the running session. The owner set it up for another session.
+
+### Context Handoff
+
+*   **Branch**: `feature/experience-redesign`, pushed; not merged.
+*   **To try**: pull; "Lage & Akteure" → "Amt und Mandat in den Parteien"; at the formation pick the chair for a ministry ("zusätzlich zum Parteivorsitz"); in the idea mode, "Die SPD soll Parteivorsitz und Ministeramt trennen" (needs the model) or the workshop's "Trennung von Amt und Mandat (SPD)".
+*   **Live eval**: in a session where `api.openai.com` is reachable (network secret on the environment), run `EVAL_RECORD=1 npm run eval:live`, read `evals/reports/…-live.md`, commit `evals/recorded/`.
+*   **Owner decisions needed**: `Institution.party`, `PeopleState.incompatibility` and the three double-role model values (recorded "noch zu bestätigen"); the `extension` log entry (Session 41).
+*   **Next Step** (proposed): the EU legislative procedure (Commission, Council by qualified majority, Parliament) so that EU ideas stop being approximated as German law (L1, the chatbot ban); then an emergent statute debate (G34: wings with views on party organisation, a statute motion as a person's action — a new action kind, needs approval); procedural routes in the idea mode (G31).
+
