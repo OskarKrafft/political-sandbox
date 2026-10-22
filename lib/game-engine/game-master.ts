@@ -37,7 +37,7 @@ import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCr
 import { model } from './world/settings';
 import { wingsOf } from './world/model';
 import { directGetter } from './world/fiscal';
-import { judgementKey } from './world/gm-records';
+import { judgementKey, loggedPersons } from './world/gm-records';
 import { baseActor, limitOf, personIdeal, personOptions, personsLimits, salientIssues, talentsWithoutConvictions, type PersonOption } from './world/persons';
 import { isGoverning, partiesLimit, partyOptions, type PartyOption } from './world/parties';
 
@@ -515,6 +515,10 @@ export interface PersonsAsk {
   options: Record<PersonId, PersonOption[]>;
   /** The actions offered per party (M3, third slice). */
   partyOptions: Record<ActorId, PartyOption[]>;
+  /** `offerKey` of every option in the request, for this month's memory. */
+  keys: string[];
+  /** The talents whose convictions the request asks for. */
+  talents: PersonId[];
 }
 
 const MAX_PARTY_OPTIONS = 5;
@@ -535,28 +539,91 @@ export function partyProfile(world: World, party: Actor): string {
 }
 
 /**
- * What to ask the model at the end of the month: every person with an action
- * on offer for the coming step (the most motivated first) and the talents
- * whose convictions are open. Null when there is nothing to decide.
+ * What the model has been offered in this month already: the client's memory
+ * of its calls. The Game Master is asked when the month opens and again when
+ * the player's moves open options it has not seen (a bill introduced, an
+ * office changed), so that the month end rarely waits for it (pillar 10).
  */
-export function personsRequest(world: World): PersonsAsk | null {
+export interface AskedThisMonth {
+  round: number;
+  /** `offerKey(person or party, ref)` of every option sent this month. */
+  offered: Set<string>;
+  /** Talents whose convictions were asked for. */
+  talents: Set<PersonId>;
+  /** How many requests were sent this month. */
+  calls: number;
+  /** How many failed calls were forgotten so that the next attempt asks again. */
+  failures: number;
+}
+
+export const offerKey = (who: string, ref: string): string => `${who}\u0000${ref}`;
+
+/** A fresh memory for the month the world is in. */
+export const askedThisMonth = (world: World): AskedThisMonth => ({ round: world.meta.round, offered: new Set(), talents: new Set(), calls: 0, failures: 0 });
+
+const byMotive = <T extends { motive: number; ref: string }>(list: T[]): T[] => [...list].sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref));
+
+/** The month's limits less what the choices already logged in it use (a hint for the model; the mechanic holds the limits). */
+function remaining(limit: number, used: number): number {
+  return Math.max(0, limit - used);
+}
+
+/**
+ * What to ask the model for the coming step: every person with an action on
+ * offer (the most motivated first) and the talents whose convictions are
+ * open, and the other parties' options. Null when there is nothing to decide.
+ *
+ * With `asked` (this month's memory) only what the model has not been offered
+ * yet is asked: persons and parties who already chose this month are left
+ * out, so are options already offered (an option the model passed over stays
+ * passed over), and the limits are what the month's logged choices leave. A
+ * follow-up is worth a call only when something new would move someone by the
+ * rules (a motive above zero) or a talent is open. Without a memory (a reload)
+ * everyone who has not chosen yet is asked again, within the same limits.
+ */
+export function personsRequest(world: World, asked?: AskedThisMonth): PersonsAsk | null {
   if (!world.people) return null;
   const round = world.meta.round + 1;
+  const memory = asked && asked.round === world.meta.round ? asked : null;
+  const followUp = !!memory && memory.calls > 0;
+  const logged = loggedPersons(world, world.meta.round);
+  const acted = new Set((logged?.choices ?? []).map(choice => choice.person));
+  const partiesActed = new Set((logged?.parties ?? []).map(choice => choice.party));
+  const unseen = (who: string) => (option: { ref: string }) => !memory?.offered.has(offerKey(who, option.ref));
   const all = personOptions(world, round);
+  // Ranked on the whole offer first, so that options cut from an earlier request do not count as new.
   const ranked = Object.entries(all)
-    .map(([id, list]) => ({ id, list: [...list].sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, MAX_OPTIONS) }))
+    .filter(([id]) => !acted.has(id))
+    .map(([id, list]) => ({ id, list: byMotive(list).slice(0, MAX_OPTIONS) }))
     .sort((a, b) => b.list[0].motive - a.list[0].motive || a.id.localeCompare(b.id))
-    .slice(0, MAX_PERSONS);
+    .slice(0, MAX_PERSONS)
+    .map(entry => ({ id: entry.id, list: entry.list.filter(unseen(entry.id)) }))
+    .filter(entry => entry.list.length);
   const p = model(world).persons;
   const limits = personsLimits(world, all);
-  const talents = p.talentsByGm >= 0.5 ? talentsWithoutConvictions(world).slice(0, 12) : [];
+  const convicted = logged?.convictions ?? {};
+  const talents = p.talentsByGm >= 0.5 ? talentsWithoutConvictions(world).filter(talent => !convicted[talent.id] && !memory?.talents.has(talent.id)).slice(0, 12) : [];
   const offered = world.procedures ? partyOptions(world, round) : {};
   const parties = Object.entries(offered)
-    .map(([id, list]) => ({ id, list: [...list].sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, MAX_PARTY_OPTIONS) }))
+    .filter(([id]) => !partiesActed.has(id))
+    .map(([id, list]) => ({ id, list: byMotive(list).slice(0, MAX_PARTY_OPTIONS).filter(unseen(id)) }))
+    .filter(entry => entry.list.length)
     .sort((a, b) => a.id.localeCompare(b.id));
   if (!ranked.length && !talents.length && !parties.length) return null;
+  if (followUp && !talents.length && ![...ranked, ...parties].some(entry => entry.list.some(option => option.motive > 0))) return null;
   const party = (id: string) => world.actors[id]?.displayName ?? id;
   const find = (id: string) => world.people!.persons[id] ?? world.people!.figures?.[id];
+  const earlier = [
+    ...(logged?.choices ?? []).map(choice => {
+      const label = all[choice.person]?.find(option => choice.action && JSON.stringify(option.action) === JSON.stringify(choice.action))?.label;
+      return `${find(choice.person)?.name ?? choice.person}: ${label ?? choice.action?.kind ?? 'nichts'}`;
+    }),
+    ...(logged?.parties ?? []).map(choice => {
+      const label = offered[choice.party]?.find(option => JSON.stringify(option.action) === JSON.stringify(choice.action))?.label;
+      return `${party(choice.party)}: ${label ?? choice.action?.kind ?? 'nichts'}`;
+    }),
+  ];
+  const used = (kinds: string[]) => (logged?.choices ?? []).filter(choice => choice.action && kinds.includes(choice.action.kind === 'leadership' ? `leadership:${choice.action.stance}` : choice.action.kind)).length;
   const player = world.meta.player;
   const members = world.variables[`members.${player}`];
   const situation = [
@@ -566,6 +633,8 @@ export function personsRequest(world: World): PersonsAsk | null {
   return {
     options: Object.fromEntries(ranked.map(entry => [entry.id, entry.list])),
     partyOptions: Object.fromEntries(parties.map(entry => [entry.id, entry.list])),
+    keys: [...ranked, ...parties].flatMap(entry => entry.list.map(option => offerKey(entry.id, option.ref))),
+    talents: talents.map(talent => talent.id),
     request: {
       task: 'persons',
       situation,
@@ -591,9 +660,13 @@ export function personsRequest(world: World): PersonsAsk | null {
         };
       }),
       limits: {
-        statements: limitOf(limits.statements), dramatic: limitOf(limits.dramatic), criticisms: limitOf(limits.criticisms), spread: p.talentSpread,
-        parties: limitOf(partiesLimit(world, round)),
+        statements: remaining(limitOf(limits.statements), used(['statement'])),
+        dramatic: remaining(limitOf(limits.dramatic), used(['resign', 'challenge', 'defect'])),
+        criticisms: remaining(limitOf(limits.criticisms), used(['leadership:criticise'])),
+        spread: p.talentSpread,
+        parties: remaining(limitOf(partiesLimit(world, round)), logged?.parties?.length ?? 0),
       },
+      ...(earlier.length ? { earlier: earlier.slice(0, 60) } : {}),
     },
   };
 }

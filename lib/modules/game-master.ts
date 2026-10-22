@@ -327,6 +327,8 @@ export const gmPersonsRequestSchema = z.object({
     options: z.array(z.object({ ref: text(200), label: text(300), motive: z.number() })).min(1).max(8),
   })).max(12).default([]),
   limits: z.object({ statements: z.number(), dramatic: z.number(), criticisms: z.number(), spread: z.number(), parties: z.number().default(0) }),
+  // What was already decided this month when the Game Master is asked again (the limits are what is left).
+  earlier: z.array(text(300)).max(60).optional(),
   model: z.string().optional(),
 }).refine(request => request.persons.length + request.talents.length + request.parties.length > 0);
 export type GmPersonsRequest = z.infer<typeof gmPersonsRequestSchema>;
@@ -396,10 +398,15 @@ export function gmPersonsSystemPrompt(): string {
 }
 
 export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
+  const earlier = request.earlier ?? [];
   const lines = [
     `Lage:\n${request.situation}`,
-    `Grenzen in diesem Monat (aus der Lage: strittige Entwürfe, Stimmung der Mitglieder, Umfragen, Krise, Wahl): höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
+    `Grenzen ${earlier.length ? 'für den Rest dieses Monats' : 'in diesem Monat'} (aus der Lage: strittige Entwürfe, Stimmung der Mitglieder, Umfragen, Krise, Wahl): höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
   ];
+  if (earlier.length) {
+    lines.push(`Seit deiner letzten Entscheidung hat sich die Lage durch Züge der Spielerin geändert. Schon für diesen Monat entschieden (gilt weiter; wer hier steht, wird nicht mehr gefragt):\n${earlier.map(entry => `- ${entry}`).join('\n')}`);
+    lines.push('Gefragt wird nur nach dem, was neu ist. Auch hier gilt: Die meisten tun nichts.');
+  }
   if (request.persons.length) {
     lines.push('Personen und angebotene Handlungen (ref | Handlung | Neigung):');
     for (const person of request.persons) {

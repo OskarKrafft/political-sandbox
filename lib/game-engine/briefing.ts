@@ -34,6 +34,7 @@ import { forecastAlternatives, formatForecast, type ForecastItem } from './world
 import { latestExplanation } from './world/explain';
 import { asSentence, atStage, changeImpact, formatPreview, previewActs, previewProcedure, remainingMonths } from './world/legislation';
 import { monthsToElection } from './world/situation';
+import { loggedPersons } from './world/gm-records';
 
 export type Tone = 'positive' | 'negative' | 'neutral' | 'warning';
 
@@ -254,7 +255,7 @@ export function monthReport(state: GameState): MonthReport | null {
   const round = world.meta.round;
   const persons = personLines(world, round);
   const parties = partyLines(world, round);
-  const logged = [...world.log].reverse().find((entry): entry is Extract<World['log'][number], { kind: 'persons' }> => entry.kind === 'persons' && entry.round === round - 1);
+  const logged = loggedPersons(world, round - 1);
   return {
     round,
     month: monthLabel(world, round - 1),

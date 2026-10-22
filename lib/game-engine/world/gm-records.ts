@@ -96,3 +96,34 @@ export function recordPersons(
 export function applyPersonsEntry(world: World, entry: PersonsEntry): World {
   return { ...world, log: [...world.log, entry] };
 }
+
+/** What persons and parties chose in one month, from every entry logged in it. */
+export interface LoggedPersons {
+  choices: PersonChoice[];
+  /** Absent when no entry decided for the parties: then the rules choose for them. */
+  parties?: PartyChoice[];
+  convictions: Record<PersonId, Partial<Record<IssueId, number>>>;
+  entries: PersonsEntry[];
+}
+
+/**
+ * The choices logged in `round` for the step that follows it. The Game
+ * Master is asked when the month opens and again when the player's moves
+ * open new options (a bill introduced, an office changed), so a month can
+ * hold several entries: they count in the order they were logged (earlier
+ * choices first within the month's limits; a talent's convictions from the
+ * first entry that set them). Null when none was logged: the rules choose.
+ */
+export function loggedPersons(world: World, round: number): LoggedPersons | null {
+  const entries = world.log.filter((entry): entry is PersonsEntry => entry.kind === 'persons' && entry.round === round);
+  if (!entries.length) return null;
+  const convictions: LoggedPersons['convictions'] = {};
+  for (const entry of entries) for (const [id, set] of Object.entries(entry.convictions ?? {})) if (!convictions[id]) convictions[id] = set;
+  const decidedParties = entries.some(entry => entry.parties);
+  return {
+    choices: entries.flatMap(entry => entry.choices),
+    ...(decidedParties ? { parties: entries.flatMap(entry => entry.parties ?? []) } : {}),
+    convictions,
+    entries,
+  };
+}

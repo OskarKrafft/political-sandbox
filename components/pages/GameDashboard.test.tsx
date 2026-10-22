@@ -42,7 +42,9 @@ describe('the game screen (Lagezentrum)', () => {
     };
     const playAction = vi.fn();
     const advanceRound = vi.fn();
-    const mockUseGameStore = useGameStore as unknown as Mock;
+    const mockUseGameStore = useGameStore as unknown as Mock & { getState: () => unknown };
+    // The Game Master's background calls read the store's latest state, as the real store's getState gives it.
+    mockUseGameStore.getState = () => mockUseGameStore();
     const store = (state: GameState, extra: Record<string, unknown> = {}) => mockUseGameStore.mockReturnValue({
         state, resetGame: vi.fn(), resolveDilemma: vi.fn(), playAction, advanceRound, introduceBill: vi.fn(), setAssumption: vi.fn(), setModelValue: vi.fn(), assignTask: vi.fn(), appoint: vi.fn(), backContest: vi.fn(), setLine: vi.fn(), amendBill: vi.fn(), ...extra,
     });

@@ -13,7 +13,7 @@
 import type { GameState } from './types/game-state';
 import type { GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, PersonId, ProcedureStage, Proposal, World } from './types/world';
 import type { JudgedLine } from './game-engine/world/gm-records';
-import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPartyChoices, toPersonChoices, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
+import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPartyChoices, toPersonChoices, type AskedThisMonth, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
 import { requestHash, type ParsedPartyChoice, type ParsedPersonChoice } from './modules/game-master';
 
 export type GmSource = 'model' | 'local';
@@ -128,22 +128,44 @@ export type RecordPersons = (
 ) => void;
 
 /**
- * Before the month ends (G29; owner: "immer KI"): asks the model which of the
- * actions on offer the persons take in the coming step, and the convictions
- * of new talents, and which the parties other than the player's take (M3,
- * third slice), and records the answer through `record` (a logged input;
- * an answer in which nobody acts is recorded too, so the rules do not step
- * in). Returns how many persons and parties act, or null when no model
+ * Asks the model which of the actions on offer the persons take in the
+ * coming step, the convictions of new talents, and which actions the parties
+ * other than the player's take (G29, owner: "immer KI"; M3, third slice), and
+ * records the answer through `record` (a logged input; an answer in which
+ * nobody acts is recorded too, so the rules do not step in). Returns how many
+ * persons and parties act, or null when nothing was asked or no model
  * answered — then the rules choose.
+ *
+ * With this month's memory (`asked`) only what the model has not been offered
+ * yet is asked (see `personsRequest`); the memory notes the request when it is
+ * sent. A failed call is forgotten again (twice a month at most), so that the
+ * next attempt asks the same and the month is not left to a partial answer.
  */
-export async function decidePersons(world: World, record: RecordPersons, fetcher: typeof fetch = fetch): Promise<number | null> {
-  const asked = personsRequest(world);
-  if (!asked || !(await checkGameMaster(fetcher))) return null;
-  const { status, data } = await post(asked.request, fetcher);
-  if (status !== 200 || !data?.ok || !Array.isArray(data.choices) || !data.provenance) return null;
-  const choices = toPersonChoices(asked.options, data.choices as ParsedPersonChoice[]);
+export async function decidePersons(world: World, record: RecordPersons, fetcher: typeof fetch = fetch, asked?: AskedThisMonth): Promise<number | null> {
+  const ask = personsRequest(world, asked);
+  if (!ask) return null;
+  const before = asked ? { offered: new Set(asked.offered), talents: new Set(asked.talents), calls: asked.calls } : null;
+  if (asked) {
+    for (const key of ask.keys) asked.offered.add(key);
+    for (const id of ask.talents) asked.talents.add(id);
+    asked.calls++;
+  }
+  const forget = () => {
+    if (!asked || !before || asked.failures >= 2) return;
+    asked.failures++;
+    asked.offered = before.offered;
+    asked.talents = before.talents;
+    asked.calls = before.calls;
+  };
+  if (!(await checkGameMaster(fetcher))) return null;
+  const { status, data } = await post(ask.request, fetcher);
+  if (status !== 200 || !data?.ok || !Array.isArray(data.choices) || !data.provenance) {
+    forget();
+    return null;
+  }
+  const choices = toPersonChoices(ask.options, data.choices as ParsedPersonChoice[]);
   const convictions = data.convictions && typeof data.convictions === 'object' ? data.convictions as Record<PersonId, Partial<Record<IssueId, number>>> : undefined;
-  const parties = toPartyChoices(asked.partyOptions, Array.isArray(data.parties) ? data.parties as ParsedPartyChoice[] : []);
+  const parties = toPartyChoices(ask.partyOptions, Array.isArray(data.parties) ? data.parties as ParsedPartyChoice[] : []);
   record(choices, convictions, data.provenance as GmProvenance, parties);
   return choices.length + parties.length;
 }

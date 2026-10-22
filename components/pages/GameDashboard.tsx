@@ -49,8 +49,11 @@ import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
 import { teamBlockReason } from '@/lib/game-engine/GameLoop';
 import type { AssignmentTask } from '@/lib/types/world';
 import { GameMasterPanel } from '@/components/game/GameMasterPanel';
-import { dueJudgements } from '@/lib/game-engine/game-master';
-import { decidePersons, gameMasterAvailable, judgeDueBills } from '@/lib/game-master-client';
+import { gameMasterAvailable } from '@/lib/game-master-client';
+import { GameMasterMonth } from '@/lib/game-master-month';
+
+/** How long the move rests before the Game Master is asked about it (a burst of moves is one question). */
+const GM_SYNC_DELAY_MS = 1_200;
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
@@ -58,6 +61,9 @@ export const GameDashboard = () => {
   const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   const [judging, setJudging] = useState(false);
+  const [gmBusy, setGmBusy] = useState(false);
+  // The Game Master is asked when the month opens and as the move changes it, so the month end rarely waits (pillar 10).
+  const [gmMonth] = useState(() => new GameMasterMonth(() => useGameStore.getState().state.world, { recordJudgements, recordPersons }, setGmBusy));
   const [showPolls, setShowPolls] = useState(false);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
@@ -76,16 +82,22 @@ export const GameDashboard = () => {
   const world = state.world;
   // The game screen opens at its top: the briefing comes first.
   useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
-  // Ending the month opens its report: what the player's moves did (vision 9.1: feedback).
-  // Before the month ends, the Game Master judges red lines where a judgement could change a decision, and decides which of
-  // the actions on offer the persons take (G29: "immer KI"). Both are logged; without a model the rules decide.
+  // The Game Master judges red lines of bills decided next month and decides which of the actions on offer persons and
+  // parties take (G29: "immer KI"): asked in the background when the month opens and after the player's moves.
+  const ended = !!state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND;
+  useEffect(() => {
+    if (!world || ended) return;
+    const timer = setTimeout(() => gmMonth.sync(), GM_SYNC_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [world, ended, gmMonth]);
+  // Ending the month opens its report: what the player's moves did (vision 9.1: feedback). It waits only for answers of
+  // the Game Master still on their way and for what the latest moves changed. All are logged; without a model the rules decide.
   const endMonth = async () => {
     if (state.campaign.pendingDilemma || judging) return;
     if (world && gameMasterAvailable()) {
-      const due = dueJudgements(world);
       setJudging(true);
       try {
-        await Promise.all([judgeDueBills(world, recordJudgements, due), decidePersons(world, recordPersons)]);
+        await gmMonth.settle();
       } finally {
         setJudging(false);
       }
@@ -310,6 +322,7 @@ export const GameDashboard = () => {
 
               <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
                 {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
+                <span role="status" className="text-xs text-muted-foreground">{gmBusy && !endMonthReason ? 'Der Game Master wägt im Hintergrund ab.' : ''}</span>
                 <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
                   {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Button>

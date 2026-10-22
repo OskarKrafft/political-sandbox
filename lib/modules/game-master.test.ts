@@ -191,6 +191,14 @@ describe('the persons contract (G29)', () => {
     expect(parseGmPersons('kein json', request)).toBeNull();
   });
 
+  it('tells a follow-up what is already decided this month and that the limits are what is left', () => {
+    expect(gmPersonsUserPrompt(request)).not.toContain('Schon für diesen Monat entschieden');
+    const prompt = gmPersonsUserPrompt({ ...request, earlier: ['Die Linke: Antrag der Linken: Vermögensteuer 0 → 1,5 %'] });
+    expect(prompt).toContain('Grenzen für den Rest dieses Monats');
+    expect(prompt).toContain('Schon für diesen Monat entschieden (gilt weiter; wer hier steht, wird nicht mehr gefragt):\n- Die Linke: Antrag der Linken');
+    expect(gmPersonsRequestSchema.safeParse({ ...request, earlier: ['x'.repeat(301)] }).success).toBe(false);
+  });
+
   it('tells the model the situation, the limits, each person\'s profile and offered actions, and the talents\' issues', () => {
     expect(gmPersonsRequestSchema.safeParse(request).success).toBe(true);
     expect(gmPersonsRequestSchema.safeParse({ ...request, persons: [], talents: [], parties: [] }).success).toBe(false);
