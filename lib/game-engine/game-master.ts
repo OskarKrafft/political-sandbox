@@ -23,7 +23,7 @@
 import type { Actor, ActorId, ActorVote, AssignmentTask, GmMove, GmReading, PartyChoice, Person, PersonChoice, PersonId, Proposal, ProcedureStage, RedLineJudgement, World } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
-import type { GmJudgeRequest, GmPersonsRequest, GmVocabulary, ParsedPartyChoice, ParsedPersonChoice } from '../modules/game-master';
+import { citations, type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary, type ParsedPartyChoice, type ParsedPersonChoice } from '../modules/game-master';
 import { actionMenu, findCard, getCardBlockReason } from './action-availability';
 import { billBlockReason, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, type BillDraft } from './bills';
 import { briefing } from './briefing';
@@ -97,6 +97,7 @@ export function gmVocabulary(state: GameState): GmVocabulary {
       ref: `person:${person.id}`, name: person.name,
       ...(office ? { office: `office:${office.id}`, officeLabel: officeTitle(office) } : {}),
       free: office ? freeSlots(world, office) : 0,
+      ...(office?.kind === 'minister' && !assignmentBlockReason(world, person.id, { kind: 'ministry' }) ? { ministry: true } : {}),
       skills: strengths(person).join(' · '),
       fields: person.fields.map(field => POLICY_CLUSTER_DISPLAY_NAMES[field] ?? field).join(', '),
       ...(person.wing ? { wing: world.actors[person.wing]?.displayName ?? person.wing } : {}),
@@ -114,7 +115,85 @@ export function gmVocabulary(state: GameState): GmVocabulary {
     }));
   const issues = Object.values(world.issues).map(issue => ({ ref: `issue:${issue.id}`, label: issue.label }));
   const bases = [...wingsOf(world, world.meta.player).map(wing => ({ ref: `wing:${wing.id}`, label: wing.displayName })), { ref: 'members', label: 'Mitglieder' }];
-  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases };
+  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases, ...gmLaw(world) };
+}
+
+/**
+ * The law as the world holds it, for the GM to read with (M3, fourth slice):
+ * the procedures the draftable rules need, with their stages and legal basis,
+ * and for each rule with a legal basis of its own or a review standard of the
+ * Constitutional Court that basis and standard. Measured live on October 22,
+ * 2026: without it the model named anchors from memory (the ECB without
+ * Art. 127 and 130 AEUV) and reported as missing what the world models (the
+ * member states' unanimity, the court's review, the Bundesrat).
+ */
+export function gmLaw(world: World): Pick<GmVocabulary, 'procedures' | 'laws' | 'world'> {
+  if (!world.procedures) return {};
+  const institutions = draftableInstitutions(world);
+  const used = new Set(institutions.map(institution => institution.amendment ?? ''));
+  const procedures = Object.values(world.procedures).filter(procedure => used.has(procedure.id)).map(procedure => ({
+    ref: `proc:${procedure.id}`, label: procedure.label, basis: procedure.legalBasis.slice(0, 400),
+    stages: procedure.stages.map(stage => `${stage.label}${stage.rule === 'unanimity' && !/einstimmig/i.test(stage.label) ? ' (einstimmig)' : ''}`).join(' → ').slice(0, 800),
+  }));
+  const laws = institutions
+    .filter(institution => institution.amendmentBasis || institution.review?.length)
+    .map(institution => ({
+      ref: `rule:${institution.id}`, label: institution.label, procedure: `proc:${institution.amendment ?? ''}`,
+      ...(institution.amendmentBasis ? { basis: institution.amendmentBasis.slice(0, 600) } : {}),
+      ...(institution.review?.length ? { review: institution.review.slice(0, 4).map(rule => `${rule.basis}: ${rule.precedent}`.slice(0, 700)) } : {}),
+    }));
+  return { procedures, laws, world: worldModels(world) };
+}
+
+/** "Art. 127, 130 AEUV" → AEUV 127 and AEUV 130: the articles a citation names, without paragraphs. */
+function articles(citation: string): string[] {
+  const code = citation.split(' ').at(-1) ?? '';
+  const numbers = citation.replace(/^Art\.\s?/, '').split(/\s(?:Abs\.|Nr\.|Satz\b|GG\b|AEUV\b|EUV\b)/)[0];
+  return numbers.split(',').map(number => `${code} ${number.trim()}`).filter(entry => /\d/.test(entry));
+}
+
+/**
+ * Which anchors of a reading the world's law holds (an article cited in a
+ * procedure's or rule's legal basis) and which only the model names (G11:
+ * those are its voice, unchecked). The player sees the difference.
+ */
+export function anchorSources(world: World, anchors: string[]): { held: string[]; named: string[] } {
+  const law = gmLaw(world);
+  const known = new Set([...(law.procedures ?? []).map(procedure => procedure.basis), ...(law.laws ?? []).flatMap(entry => [entry.basis ?? '', ...(entry.review ?? [])])].flatMap(citations).flatMap(articles));
+  const held: string[] = [];
+  const named: string[] = [];
+  for (const anchor of anchors) {
+    const cited = citations(anchor).flatMap(articles);
+    (cited.length && cited.every(article => known.has(article)) ? held : named).push(anchor);
+  }
+  return { held, named };
+}
+
+/** Which actors and processes the world models, from the world itself (no authored list of capabilities). */
+function worldModels(world: World): string {
+  const names = (kind: Actor['kind'], count = 8) => {
+    const actors = Object.values(world.actors).filter(actor => actor.kind === kind);
+    return { count: actors.length, list: actors.slice(0, count).map(actor => actor.displayName).join(', ') + (actors.length > count ? ', …' : '') };
+  };
+  const lines: string[] = [];
+  const parties = names('party', 12);
+  if (parties.count) lines.push(`Parteien als Akteure (${parties.list}): Sitze im Bundestag, Umfragen, rote Linien, Gedächtnis; sie bringen Anträge ein und machen Kampagnen.`);
+  const wings = wingsOf(world, world.meta.player);
+  if (wings.length) lines.push(`Flügel der ${world.actors[world.meta.player]?.displayName ?? world.meta.player} (${wings.map(wing => wing.displayName).join(', ')}), Mitglieder und ein Parteitag.`);
+  if (world.people) lines.push('Personen der Parteien mit Ämtern, Überzeugungen und Ehrgeiz: Stellungnahmen, Abweichungen bei Abstimmungen, Kritik, Rücktritte, Kampfkandidaturen, Parteiwechsel.');
+  const lands = names('land_government', 3);
+  if (lands.count) lines.push(`Bundesrat: ${lands.count} Landesregierungen, die nach ihren Parteien und ihren Einnahmen stimmen.`);
+  if (names('court').count) lines.push('Bundesverfassungsgericht: prüft beschlossene Gesetze auf Antrag oder Vorlage nach den unter „Recht – Regeln“ genannten Maßstäben.');
+  const states = names('member_state', 4);
+  if (names('central_bank').count) lines.push(`Europa: die EZB mit einer Reaktionsfunktion nach ihrem Mandat${states.count ? `; ${states.count} weitere Mitgliedstaaten (${states.list}) in Regierungskonferenz und Ratifikation` : ''}.`);
+  const groups = names('interest_group');
+  if (groups.count) lines.push(`Interessengruppen (${groups.list}): Kampagnen für und gegen Entwürfe.`);
+  const media = names('media_outlet');
+  if (media.count) lines.push(`Medien (${media.list}) und ihre Berichterstattung.`);
+  const segments = names('voter_segment');
+  if (segments.count) lines.push(`${segments.count} Wählergruppen, aus denen Umfragen und Zustimmung entstehen; Gewinner und Verlierer nach Haushaltsgruppen.`);
+  if (world.fiscal) lines.push('Wirtschaft und Bundeshaushalt: Wachstum, Inflation, Arbeitslosigkeit, Zinsen, Schulden, Schuldenbremse, Haushaltsaufstellung, vorläufige Haushaltsführung.');
+  return lines.join('\n').slice(0, 2_000);
 }
 
 // ------------------------------------------------------------------

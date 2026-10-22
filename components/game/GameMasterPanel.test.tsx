@@ -54,7 +54,8 @@ describe('the Game Master panel', () => {
     expect(posts(fetchMock)[0]).toMatchObject({ task: 'interpret', text: 'Ich möchte die Vermögensteuer wieder einführen' });
     expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte die Vermögensteuer wieder einführen', expect.objectContaining({ summary: 'Sie wollen die Vermögensteuer zurück.' }), expect.objectContaining({ model: 'gpt-5-mini' }));
     expect(reading).toHaveTextContent('Sie wollen die Vermögensteuer zurück.');
-    expect(reading).toHaveTextContent('Rechtsgrundlagen laut Game Master: Art. 106 Abs. 2 GG');
+    // The article is cited in the world's own law: the player sees it is not only the model's word.
+    expect(reading).toHaveTextContent('Rechtsgrundlagen: Art. 106 Abs. 2 GG (im Recht der Welt hinterlegt)');
     expect(reading).toHaveTextContent('Was diese Welt noch nicht kennt');
     expect(reading).toHaveTextContent('Lesart von gpt-5-mini · im Protokoll');
 
