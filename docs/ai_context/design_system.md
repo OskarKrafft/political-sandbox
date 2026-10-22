@@ -59,13 +59,13 @@ Built for M3's first slice: the player says what they want, in their own words, 
 | Step | Pattern |
 |---|---|
 | Say it | A labelled textarea "Ich möchte …" with three example chips (they fill the field; nothing is sent until the player chooses "Übersetzen"); Ctrl/⌘ + Enter sends. The hint says whether a model answers or only the keyword search. |
-| Understand | **"So verstehe ich Sie"** (focus moves there when the answer arrives; a live region announces it): the GM's reading in one or two sentences; for advanced players the legal level and the anchors the GM names, marked as its statement ("Das Verfahren selbst bestimmt die Welt"). An ambiguous intent gets one **question with answers as buttons**. |
+| Understand | **"So verstehe ich Sie"** (focus moves there when the answer arrives; a live region announces it): the GM's reading in one or two sentences; for advanced players the legal level and the anchors, told apart by source — "Rechtsgrundlagen: Art. 127 AEUV, … (im Recht der Welt hinterlegt)" for articles the world's law cites, "laut Game Master: …" for the rest ("Das Verfahren selbst bestimmt die Welt"). An ambiguous intent gets one **question with answers as buttons**. |
 | Choose | **Moves as cards**, the same grammar as the advisers' suggestions: kind and route ("Gesetzentwurf · Kompromiss"), title, the GM's reason, then what the **world** computes — the changes, the procedure's verdict today, who loses most, capacity and timetable; for a talk the decider's answer before and after; for a reshuffle its consequences. A move that cannot be taken now says why (the same block reasons as everywhere). "Annäherung" marks a route that only approximates the idea. |
 | Red lines | A quiet box under a bill: the line that can decide first, with its firmness by the rules; the rest in one line. "Game Master einschätzen lassen" — the answer shows the factor and the GM's reason, and the preview recomputes. Where a judgement could not tip the vote, the box says so before the player asks ("… sie zeigt aber, wie fest die Linie hier ist"). |
 | Act | "Einbringen" / "Spielen" / "Beauftragen" / "Umbesetzen …" (two steps) — the move is confirmed in place ("Eingebracht – das Dossier Gesetzgebung verfolgt den Entwurf"); "In der Werkstatt anpassen" opens the workshop with the route. |
 | Remember | "Was diese Welt noch nicht kennt" (a dashed box: gaps are kept for the world's growth); the footer names the model or "Ohne KI … Stichwortsuche" and that the reading is in the log; "Frühere Ideen" lists earlier readings with their gaps. |
 
-At month end the header button reads "Game Master wägt ab …" while due judgements and the persons' choices are asked; the month report lists them under Gesetzgebung ("Game Master zu CDU/CSU: …"), and after a blocked bill "Was jetzt?" suggests asking the GM for a face-saving route.
+The GM is asked in the background when the month opens and after the player's moves; while an answer is on its way a quiet status line next to the bottom "Monat beenden" says "Der Game Master wägt im Hintergrund ab." (a `role="status"` region, so screen readers hear it once; ending the month stays possible). At month end the buttons read "Game Master wägt ab …" only while answers still on their way are awaited (0.4 s in the median, measured live); the month report lists them under Gesetzgebung ("Game Master zu CDU/CSU: …"), and after a blocked bill "Was jetzt?" suggests asking the GM for a face-saving route.
 
 Category references (October 2026, patterns, not looks): *command palettes* (Raycast, VS Code) — intent in words, then concrete actions to choose from, never an action taken silently; *Into the Breach* — the consequence of a move is shown before it is taken; *Crusader Kings III* — a clear "why" next to every opinion, here the GM's reason next to its factor; *Suzerain* — politics in plain language, answers as choices. What we do not copy: a chat that narrates outcomes. The GM proposes; the world decides.
 
@@ -465,6 +465,12 @@ Using Tailwind defaults:
 - **Added**: Custom fonts (Sora, DM Sans, JetBrains Mono)
 - **Updated**: Tailwind v4 with `@theme` directive
 - **Status**: Active design system
+
+### v0.6: The Game Master in the background (Oct 22, 2026)
+
+- A status line "Der Game Master wägt im Hintergrund ab." beside the bottom month-end button while an answer is on its way; the month end waits only for what is still on its way.
+- The reading's anchors are told apart by source: cited in the world's law, or named by the GM.
+- Tooltips render through a portal (no `<div>` inside a paragraph, not cut off by a container).
 
 ### v0.5: The Game Master (Oct 13, 2026)
 - **Added**: the Game Master panel in "Ihr Zug" (intent, reading, clarifying question, moves with the world's previews, red lines with judgements, gaps, earlier ideas); "Game Master wägt ab …" at month end; two glossary terms (Game Master, Annäherung)

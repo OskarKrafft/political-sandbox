@@ -1,66 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) are in the history of this file.
-
----
-
-## Session 34: Milestone 2, Eighth Slice — "Mehrheiten", the Team and the 2025 Start Values (Oct 13, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: The owner's next slice — "zwischen den karten und personalpolitik … wie ein Football Manager Game aber halt für die Politik" — plus a landing page that is "viel ansprechender" under a new name, and a calibration fix found on the way.
-
-### Work Log
-
-*   Owner decisions through questions (changelog): real 2025 roster with fictional talents; "your people are your budget" (assignments per office and month); the name "Mehrheiten". The owner asked when the Game Master comes and would like it to judge red-line firmness; proposed to start M3 next.
-*   Landing: `components/landing/MajorityHemicycle.tsx` (630 seats, coalition chips, 316 line, count-up, live verdict, one orchestrated animation, reduced motion), `LandingPage` rewritten, messages, tokens `--color-majority*`, global reduced-motion rule; Documentation view removed; title "Mehrheiten".
-*   Calibration: the election data and first polls held seat shares; now the 2025 vote shares (G14 note on the missing "others").
-*   Squad engine (data model 2.10): `lib/types/world/people.ts`, `world/people-core.ts`, `people-model.ts` (`personnel` mechanic, phase 95), `people.ts` (assignments, talks with price, amendments, appointments), `scenario-2025/people.ts` (21 real, 6 fictional), `MODEL.people`, settings groups `people` and `persons`, capability `people`, log inputs and replay, capacity factor from ministers' expertise, `Proposal.talks`/`amendments`.
-*   UI: `components/game/team/` (PersonCard, TeamMoves, AssignmentDialog, TeamPanel), `CabinetSelectionView` rewritten (offices incl. party offices, team check, suggestion), `lib/game-engine/team.ts`, briefing/report/adviser integration, Team tab; legacy politicians, cabinet panel and coalition logic removed.
-*   Review at 390 px: skills shown on phones when forming the team, team buttons in a grid, an info icon for neutral lines (the empty circle read as a radio button); the suggestion now keeps incumbents (Miersch stays general secretary).
-*   Balance: a bot sending every office holder on TV monthly reached 33 % (from 20 %); capped at one TV slot and one members' mobilisation per month (model values).
-*   Docs: changelog, data model (2.2 note, new 2.10, Section 3 talks and amendments, 2.5 count, Section 8 row), architecture, roadmap (eighth slice done; GM proposed next), design system (team, landing, motion, v0.4), gap register (G26 largely closed, G24 and G25/G27 updated, G14 note, new G29, sandbox and greedy-suggestion debt), testing strategy, README, playtest guide (team route).
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 242 tests (40 files).
-*   Production build and Playwright 3/3 (sandbox run with mocked fonts): the alpha path forms the team by hand and by suggestion, gives an appearance and reshuffles in the browser.
-*   Bot campaigns (seeds 3 and 8): passive 13.7/13.9 % SPD, cooperative 15.7/15.8 %, confrontation collapses in month 17, adviser 20.7/20.4 %, adviser plus the whole team 24.5/25.3 % with fewer failed bills (5/6 instead of 8/11).
-*   Screenshots at 390 px reviewed (team formation, assignments in the move, dialog, Team tab; landing earlier in the session); no horizontal scrolling.
-
-### Context Handoff
-
-*   **Branch**: `feature/m2-people` (based on `feature/m2-player-experience`), pushed to origin; not merged.
-*   **Owner decisions** (end of session): Game Master next; the team's effect size and the skill estimates are fine; persons as actors "bald nachziehen" (soon, not a lasting stepping stone). Still open: formal confirmation of the new kinds; the plan for the first GM slice (to be presented before building, per AGENTS.md).
-*   **Next Step**: M3's first slice — free text "Ich möchte …" into workshop drafts (validated, previewed, logged, replayed without a model call) and the GM judging red-line firmness within bounds. Observed playtests of the loop, the team and the landing page (G27; route in the playtest guide).
-
----
-
-## Session 35: Milestone 3, First Slice — The Game Master (Oct 13, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: Build the agreed first GM slice: free text into moves the world previews, and the GM as judge of red-line firmness.
-
-### Work Log
-
-*   **Recovery:** the conversation's context was compacted at 23:16 and the summary restarted from slice G; the cloud workspace was reset. Everything up to `c9a8048` (17:28, pushed) was intact; work after it had not been pushed and was lost. The GitHub app now has access: cloned directly, branch `feature/m3-game-master` pushed after every step.
-*   Owner decisions re-asked (changelog): "Alles, was ein Zug sein kann"; judgements "wann es Sinn ergibt"; bounds ×0.25–×2; keyword search without a model. After the presentation: the new kinds confirmed ("so festschreiben"); "öfter fragen" — every crossed line at a decided stage is judged (model value `gm.judgeAll`, default 1); next: persons as actors (G29).
-*   Contract `lib/modules/game-master.ts` (vocabulary, interpret and judge schemas, prompts, validation, request hash); route `app/api/game-master/route.ts` (GET availability, POST interpret/judge); types `lib/types/world/game-master.ts`, log entries `intent` and `judgement`, `Proposal.intent`/`judgements`, `propose.intent`; `world/gm-records.ts`; judgements in `redLineFirmness`, `lineCrossings`, the stances, `decideStage`, previews and the coalition's resentment; model values `gm.*`.
-*   Engine `lib/game-engine/game-master.ts`: vocabulary, `resolveMove`, `localReading`, `stageCrossings`, `judgementMatters`, `dueJudgements`, `draftCrossings`, `judgeRequest`. Client `lib/game-master-client.ts` (availability once per session, fallbacks, `judgeDueBills`). UI `GameMasterPanel` in "Ihr Zug", month end judges due bills, LegislationPanel shows the idea and judgements, month report lists them, glossary terms, press release takes the GM's draft.
-*   Fix: the header's month in a UTC server time zone (it showed the previous month).
-*   Docs: changelog, data model (3, 4, 5, 6, 8), architecture, roadmap (Level 3 begun, M3 next), gap register (G11 narrowed, G27 note, new G30, GM engineering debt), testing strategy, design system (GM pattern, v0.5), README, playtest guide (GM route), AGENTS.md map.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 276 tests (45 files).
-*   Production build and Playwright 3/3 in the sandbox (mocked fonts): the alpha path asks the stubbed GM for a wealth tax, introduces its route, sees the preview say a judgement would not tip the Union's no, gets the line judged before the month ends (the Union still says no, the record names the GM's factor) and keeps the gap; the complete campaign makes no model call.
-*   Screenshots at 1440 px and 390 px of the panel with four moves and a gap; no horizontal scrolling.
-*   No live model evaluation (no key in this environment).
-
-### Context Handoff
-
-*   **Branch**: `feature/m3-game-master` (based on `feature/m2-people`), pushed; not merged.
-*   **Owner decisions needed** (changelog): the 25 % threshold for new judgements, the keyword search's guesses; older open items unchanged.
-*   **Next Step**: persons as actors (G29; owner's choice), with an observed playtest of the GM with and without a key (route in the playtest guide) and a first live evaluation of the litmus intents alongside; then procedural routes for the pathfinder.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values, the team and the 2025 start values, the Game Master's first slice) are in the history of this file.
 
 ---
 
@@ -223,3 +163,32 @@ was reverted.
     larger lever, and an architecture question rather than a setting.
 *   **Next Step**: the observed playtest of the parties that Session 38 left open
     (`docs/playtesting/private-alpha.md`); it needs the owner, not an agent.
+
+---
+
+## Session 40: The Game Master in the Background and Reading the World's Law (Oct 22, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner: "just keep pushing towards the product vision". Close Session 39's open decisions (effort, the blocking month end), run the first live evaluation of the GM, and take the next M3 step the evidence points to.
+
+### Work Log
+
+*   **Effort** (`a8eee4b`): `reasoning_effort` `low` by default on `/api/game-master` (`GM_EFFORT`), part of the request hash and logged as `effort` in the provenance.
+*   **Background calls** (`110afc7`): `lib/game-master-month.ts` asks when the month opens and, debounced, after each change of the world, only for what is new (`personsRequest(world, asked)`: persons who chose are left out, offered options stay offered, remaining limits, `earlier[]`); the month end settles only what is on its way. `loggedPersons` reads several `persons` entries a month in log order (mechanics, month report). Failed persons calls are forgotten twice a month at most; answers for another month are dropped. The dashboard shows "Der Game Master wägt im Hintergrund ab."; e2e checks of the last input ignore GM records.
+*   **Tooltips through a portal** (`b62fa64`): the React DOM-nesting warning in the glossary test is gone.
+*   **Live evaluation** (report `docs/reviews/20261022_evaluation_game_master_live.md`; scripts in the scratchpad, not committed; about 1.30 USD): campaigns at `low` and `medium` against rules-only on seeds 3 and 8 for 24 months; ten free-text intents. Month-end wait 0.4 s median at `low`; outcomes unchanged against `medium`; `medium` cannot hide in the background (25 s calls, timeouts).
+*   **M3, fourth slice** (`25c9299`): the GM reads with the world's law — `gmLaw` puts procedures with stages and legal basis, rules' bases, the court's review standards and what the world models into the vocabulary; the prompt cites from it, reports only real gaps, shows each move's layout; `normalizeMove`/`normalizeAnswer` accept the layouts seen live and cut long texts; anchors given as references resolve to citations (`citations`); the panel tells the world's citations from the GM's own (`anchorSources`); the persons' prompt states "one voice per party and side". Live: 10/10 readings, 52 moves kept and 3 dropped (34 and 18 before), L1 anchors exactly as the vision lists them; statements dropped by the limit 25 % → 0 % in a 12-month re-run.
+*   Docs: changelog, data model (Section 5 contract rows, the background calls, the fourth slice, persons as actors, Section 6), architecture, roadmap (stale status fixed, fourth slice), gap register (stale status fixed, G11 narrowed, GM call and background debt), testing strategy (live evaluations), design system (v0.6), playtest guide, README (`GM_EFFORT`).
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 324 tests (49 files).
+*   Production build and Playwright 3/3 on the final code, with the preinstalled Chromium (the pinned Playwright 1.64 expects a newer browser build than `/opt/pw-browsers` has; a local config in the scratchpad pointed `executablePath` at `chromium-1194`). No screenshots of the two small UI changes (the background status line, the anchors line); both sit in wrapping text.
+*   Live runs replayed exactly from their logs in every arm.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; not merged (`main` is at `fa51f5a`).
+*   **Owner decisions needed** (changelog): the contract additions (`procedures`, `laws`, `world`, `persons[].ministry`, `earlier`, `effort`) and several `persons` entries a month; whether office holders may speak publicly against their own government's bills, and at what cost; whether a reading's 13 s needs a progress view or streaming; older items unchanged.
+*   **Next Step**: the observed playtest (G27; parties, persons and the GM — the guide is updated), now without the month-end wait. Then the next M3 step: wings and interest groups choosing from their action spaces (G21, L5), parties that bargain (G17), or the GM's procedural routes (G11).
+

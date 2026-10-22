@@ -27,6 +27,8 @@ Der Game Master, die Pressemitteilungs-Karte und die Übersetzung eigener Ziele 
 OPENAI_API_KEY=...
 # optional: Modell des Game Masters (Standard gpt-5-mini)
 GM_MODEL=gpt-5-mini
+# optional: wie lange er abwägt (minimal, low, medium, high; Standard low)
+GM_EFFORT=low
 ```
 
 Ohne API-Key ist der restliche Spielablauf weiterhin lokal spielbar: Der Game Master sucht dann nur nach Stichworten (und sagt das), rote Linien gelten mit ihrer Festigkeit nach Regel, was Personen und Parteien von sich aus tun, entscheiden die Regeln des Spiels, die Pressemitteilung liefert eine Fehlermeldung, und Ziele werden aus Vorschlägen gewählt statt frei übersetzt.
