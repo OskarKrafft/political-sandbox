@@ -1,0 +1,133 @@
+import type { Assumption } from '@/lib/types/world';
+
+/*
+ * Contested relationships (vision pillar 4). Every mechanic that depends on
+ * one of these reads the player's current option, and explanations name it.
+ * Values are in the units of the mechanic that uses them.
+ */
+export function scenarioAssumptions(): Assumption[] {
+  const list: Omit<Assumption, 'current'>[] = [
+    {
+      id: 'opinion_inertia',
+      question: 'Wie schnell passen Wählerinnen und Wähler ihr Urteil an neue Politik an?',
+      usedBy: ['opinion', 'party', 'coalition'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'slow', label: 'Langsam', value: 0.15, rationale: 'Parteibindungen und Gewohnheiten dämpfen Reaktionen; Umfragen bewegen sich träge.', sources: ['Autorenschätzung; Kalibrierung an Umfragezeitreihen steht aus'] },
+        { id: 'medium', label: 'Mittel', value: 0.25, rationale: 'Etwa ein Viertel der Lücke zwischen Meinung und neuer Lage schließt sich pro Monat.', sources: ['Autorenschätzung; Kalibrierung an Umfragezeitreihen steht aus'] },
+        { id: 'fast', label: 'Schnell', value: 0.4, rationale: 'Volatile Wählerschaft mit schwachen Bindungen reagiert rasch.', sources: ['Autorenschätzung; Kalibrierung an Umfragezeitreihen steht aus'] },
+      ],
+    },
+    {
+      id: 'cost_of_ruling',
+      question: 'Verlieren Regierungsparteien allein durch das Regieren an Zustimmung?',
+      usedBy: ['opinion'],
+      defaultOption: 'moderate',
+      options: [
+        { id: 'none', label: 'Nein', value: 0, rationale: 'Nur Leistung und Positionen zählen.', sources: [] },
+        { id: 'moderate', label: 'Moderat', value: 0.003, rationale: 'Regierungsparteien verlieren in vielen Demokratien im Mittel rund zwei Prozentpunkte pro Wahlperiode.', sources: ['Nannestad & Paldam (2002): The Cost of Ruling. In: Dorussen & Taylor (Hrsg.), Economic Voting'] },
+        { id: 'strong', label: 'Stark', value: 0.006, rationale: 'Starke Abnutzung, etwa bei hoher Unzufriedenheit mit der politischen Klasse.', sources: ['Nannestad & Paldam (2002)'] },
+      ],
+    },
+    {
+      id: 'retrospective_voting',
+      question: 'Wie stark machen Wähler Regierungsparteien für die Lage verantwortlich?',
+      usedBy: ['opinion'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Schwach', value: 1.5, rationale: 'Koalitionen verwischen Verantwortung; Wähler strafen und belohnen wenig.', sources: ['Powell & Whitten (1993), American Journal of Political Science'] },
+        { id: 'medium', label: 'Mittel', value: 3, rationale: 'Leistungsbilanz der Regierung prägt die Wahl spürbar.', sources: ['Fiorina (1981): Retrospective Voting in American National Elections'] },
+        { id: 'strong', label: 'Stark', value: 5, rationale: 'Wahlen als Abrechnung mit der Regierung.', sources: ['Fiorina (1981)'] },
+      ],
+    },
+    {
+      id: 'rent_control_supply',
+      question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
+      usedBy: ['problems'],
+      defaultOption: 'moderate',
+      options: [
+        { id: 'none', label: 'Nein', value: 0, rationale: 'Regulierung dämpft Mieten ohne nennenswerten Angebotseffekt.', sources: [] },
+        { id: 'moderate', label: 'Etwas', value: 0.5, rationale: 'Ein Teil der Entlastung geht langfristig durch weniger Angebot verloren.', sources: ['Mense, Michelsen & Kholodilin (2023), Journal of Urban Economics'] },
+        { id: 'strong', label: 'Deutlich', value: 1, rationale: 'Vermieter ziehen Wohnungen vom Markt ab; das Angebot schrumpft.', sources: ['Diamond, McQuade & Qian (2019), American Economic Review'] },
+      ],
+    },
+    {
+      id: 'wealth_tax_yield',
+      question: 'Welcher Teil des erwarteten Vermögensteueraufkommens kommt tatsächlich an?',
+      usedBy: ['public_finances'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'high', label: 'Fast alles', value: 1, rationale: 'Gute Bewertung und Vollzug begrenzen Ausweichen.', sources: [] },
+        { id: 'medium', label: 'Rund zwei Drittel', value: 0.7, rationale: 'Bewertungsspielräume und Gestaltung mindern das Aufkommen.', sources: ['Jakobsen et al. (2020), Quarterly Journal of Economics'] },
+        { id: 'low', label: 'Weniger als die Hälfte', value: 0.4, rationale: 'Starke Ausweich- und Abwanderungsreaktionen großer Vermögen.', sources: ['Brülhart et al. (2022), American Economic Journal: Economic Policy'] },
+      ],
+    },
+    {
+      id: 'minimum_wage_employment',
+      question: 'Kostet ein höherer Mindestlohn Arbeitsplätze?',
+      usedBy: ['problems'],
+      defaultOption: 'small',
+      options: [
+        { id: 'none', label: 'Nein', value: 0, rationale: 'In Deutschland führte der Mindestlohn vor allem zu einer Umverteilung hin zu produktiveren Betrieben.', sources: ['Dustmann et al. (2022), Quarterly Journal of Economics'] },
+        { id: 'small', label: 'Kaum', value: 0.4, rationale: 'Bei deutlichen Erhöhungen geraten einzelne Branchen unter Druck.', sources: ['Autorenschätzung'] },
+        { id: 'large', label: 'Ja, spürbar', value: 1, rationale: 'Höhere Lohnuntergrenzen verdrängen gering produktive Beschäftigung.', sources: ['Neumark & Wascher (2008): Minimum Wages'] },
+      ],
+    },
+    {
+      id: 'fiscal_multiplier',
+      question: 'Wie stark wirken zusätzliche Staatsausgaben und Steuersenkungen kurzfristig auf die Wirtschaftsleistung?',
+      usedBy: ['economy'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'low', label: 'Schwach', value: 0.3, rationale: 'Private Nachfrage wird verdrängt, Haushalte sparen in Erwartung künftiger Steuern; Ausgaben verpuffen weitgehend.', sources: ['Barro & Redlick (2011), Quarterly Journal of Economics'] },
+        { id: 'medium', label: 'Mittel', value: 0.8, rationale: 'Ein Euro zusätzlicher Ausgaben erhöht die Wirtschaftsleistung um etwas weniger als einen Euro.', sources: ['Ramey (2019), Journal of Economic Perspectives'] },
+        { id: 'high', label: 'Stark', value: 1.5, rationale: 'Bei unterausgelasteter Wirtschaft und niedrigen Zinsen lösen Ausgaben zusätzliche private Nachfrage aus.', sources: ['Blanchard & Leigh (2013), American Economic Review', 'Auerbach & Gorodnichenko (2012), American Economic Journal: Economic Policy'] },
+      ],
+    },
+    {
+      id: 'debt_yield_sensitivity',
+      question: 'Wie stark verlangen Anleger höhere Zinsen, wenn die Schulden des Bundes steigen?',
+      usedBy: ['economy'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'none', label: 'Kaum', value: 0, rationale: 'Bundesanleihen bleiben der sichere Hafen des Euroraums; die Zinsen folgen der Geldpolitik.', sources: ['Autorenschätzung'] },
+        { id: 'medium', label: 'Etwas', value: 0.03, rationale: 'Rund drei Basispunkte mehr je Prozentpunkt höherer Schuldenquote.', sources: ['Laubach (2009), Journal of the European Economic Association'] },
+        { id: 'high', label: 'Deutlich', value: 0.07, rationale: 'Steigende Schulden lösen Risikoaufschläge aus, wie im Euroraum 2010–2012.', sources: ['De Grauwe & Ji (2013), Journal of International Money and Finance'] },
+      ],
+    },
+    {
+      id: 'pocketbook_voting',
+      question: 'Wie stark urteilen Wählerinnen und Wähler über die Regierung nach dem eigenen Geldbeutel?',
+      usedBy: ['opinion'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Kaum', value: 1.5, rationale: 'Menschen urteilen eher über die Lage des Landes als über das eigene Portemonnaie (soziotropes Wählen).', sources: ['Kinder & Kiewiet (1981), British Journal of Political Science'] },
+        { id: 'medium', label: 'Spürbar', value: 4, rationale: 'Ein Prozent weniger Haushaltseinkommen kostet die Regierung in einer durchschnittlichen Gruppe etwa zwei Prozentpunkte Zustimmung; Gewinne wirken halb so stark, knappe Budgets, Teuerung und die nahende Wahl verstärken den Effekt.', sources: ['Lewis-Beck & Stegmaier (2000), Annual Review of Political Science; Autorenschätzung'] },
+        { id: 'strong', label: 'Stark', value: 7.5, rationale: 'Spürbare Einbußen im eigenen Haushalt entscheiden das Urteil über die Regierung.', sources: ['Autorenschätzung'] },
+      ],
+    },
+    {
+      id: 'central_bank_credibility',
+      question: 'Wie stark hängt das Vertrauen in stabile Preise an der Unabhängigkeit der Zentralbank?',
+      usedBy: ['monetary_policy'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Wenig', value: 0.25, rationale: 'Preisstabilität ruht auf einer stabilitätsorientierten Gesellschaft und Politik; das Statut der Notenbank erklärt wenig.', sources: ['Posen (1995), NBER Macroeconomics Annual', 'Campillo & Miron (1997), in: Romer & Romer (Hrsg.), Reducing Inflation'] },
+        { id: 'medium', label: 'Spürbar', value: 0.5, rationale: 'Unabhängigkeit verankert die Erwartungen; wer sie beschneidet, verliert einen Teil des Vertrauens.', sources: ['Klomp & de Haan (2010), Journal of Economic Surveys (Meta-Regression)'] },
+        { id: 'strong', label: 'Entscheidend', value: 0.8, rationale: 'Ohne Unabhängigkeit erwarten Menschen und Märkte, dass Regierungen Inflation zulassen; die Erwartungen lösen sich vom Ziel.', sources: ['Alesina & Summers (1993), Journal of Money, Credit and Banking', 'Cukierman, Webb & Neyapti (1992), World Bank Economic Review'] },
+      ],
+    },
+    {
+      id: 'news_half_life',
+      question: 'Wie lange prägt ein Thema die Berichterstattung?',
+      usedBy: ['narratives'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'short', label: 'Ein Monat', value: 1, rationale: 'Schneller Nachrichtenzyklus.', sources: ['Autorenschätzung'] },
+        { id: 'medium', label: 'Zwei Monate', value: 2, rationale: 'Themen hallen einige Wochen nach.', sources: ['Autorenschätzung'] },
+        { id: 'long', label: 'Vier Monate', value: 4, rationale: 'Erzählungen verfestigen sich.', sources: ['Autorenschätzung'] },
+      ],
+    },
+  ];
+  return list.map(assumption => ({ ...assumption, current: assumption.defaultOption }));
+}

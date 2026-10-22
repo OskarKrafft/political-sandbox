@@ -1,0 +1,455 @@
+/**
+ * Coefficients of the core mechanics (Level 1 causal core).
+ *
+ * These are model parameters, not effects of any action. Contested
+ * relationships live in the scenario's assumptions instead, where the player
+ * can change them. All values are first estimates tuned with the seeded
+ * long-run simulations in `world.simulation.test.ts`.
+ */
+export const MODEL = {
+  /** Party utility: loss per squared distance between a segment's ideal and a party's perceived stance. */
+  proximityWeight: 4.5,
+  /** Party utility: gain per point of perceived competence above neutral, weighted by salience. */
+  competenceWeight: 2,
+  /** Party utility per unit of media tone a segment experiences about the party. */
+  partyMediaWeight: 0.4,
+  /** Party utility per unit of mobilisation among segments with positive affinity. */
+  mobilisationWeight: 0.5,
+
+  /** Government approval: weight of the policy course relative to segment ideals. */
+  approvalPositionWeight: 8,
+  /** Government approval: weight of problem pressure. */
+  approvalProblemWeight: 5,
+  /** Government approval per unit of experienced media tone. */
+  approvalMediaWeight: 0.5,
+  /** Fading honeymoon: approval logit lost per month in office. */
+  approvalAttrition: 0.006,
+
+  /** Share of a governing party's perceived stance that reflects the government record. */
+  accountability: 0.5,
+  /** Responsibility share of the party that runs the issue's ministry in a two-party coalition. */
+  ministryResponsibility: 0.65,
+  /**
+   * Credibility gap: a governing party's messages count less the further they
+   * are from what its government actually does ("talk is cheap").
+   */
+  credibilityGap: 1.5,
+  minimumCredibility: 0.2,
+
+  /** Salience multiplier = base + problem pressure. */
+  salienceProblemBase: 0.5,
+  /** Additional salience per unit of media exposure. */
+  salienceMediaBoost: 2,
+
+  /** Monthly fiscal stress per € bn of annual programme cost. */
+  fiscalCostPressure: 0.0004,
+  /** Relief tapers as a problem approaches zero (and burdens as it approaches one). */
+  problemTaper: 0.25,
+
+  /** Competence of governing parties: change per unit of problem relief in their responsibility. */
+  competenceProblemSensitivity: 1.5,
+  /** Competence change per unit of media tone about the party on the issue. */
+  competenceMediaSensitivity: 0.03,
+  /** Monthly pull back towards the starting competence. */
+  competenceReversion: 0.02,
+
+  profileHalfLife: 6,
+  memoryHalfLife: 6,
+  mobilisationDecay: 0.85,
+  narrativeFloor: 0.03,
+  /** Repeating a story that is still running reaches fewer people. */
+  saturation: 1.5,
+
+  wingPositionWeight: 10,
+  wingProfileWeight: 1.5,
+  wingPollWeight: 1.5,
+  wingInertiaFactor: 1.4,
+
+  partnerPolicyWeight: 12,
+  partnerInertiaFactor: 1.6,
+  stabilityPartnerWeight: 3,
+  stabilityMembersWeight: 1.2,
+  stabilityInertiaFactor: 1.4,
+
+  shockProbability: 0.05,
+  shockMin: 0.06,
+  shockMax: 0.14,
+
+  intensity: { low: 0.25, medium: 0.45, high: 0.7 },
+  profileShift: { low: 0.3, medium: 0.5, high: 0.7 },
+  profileMaxStrength: 0.8,
+  mobilisation: { low: 0.25, medium: 0.4, high: 0.6 },
+
+  /**
+   * Legislative decisions (legislation.ts). Scores in decision units: a party
+   * supports a proposal when the score is positive. Authored estimates.
+   */
+  legislation: {
+    /** Decision units per unit of policy utility gained. */
+    policyWeight: 100,
+    /** Partners pass small items by default (coalition routine). */
+    coalitionBase: 0.05,
+    /** Partner satisfaction 100 vs. 50 adds this much willingness. */
+    goodwillWeight: 0.3,
+    /** Weight of remembered concessions and conflicts with the author. */
+    memoryWeight: 1,
+    /**
+     * Pacta sunt servanda: a bill in a field the coalition agreement gives the
+     * author is covered by the contract (authored estimate; the agreement does
+     * not record a direction, so this approximates "what we agreed on").
+     */
+    commitment: { high: 0.3, medium: 0.15, low: 0.05 },
+    /**
+     * How far a single bill may move the field's main issue and still count as
+     * covered by the agreement (the size of the reforms a priority unlocks).
+     * Beyond it the partner is not bound (authored; narrows gap G12).
+     */
+    agreementBand: { high: 0.2, medium: 0.12, low: 0.06 },
+    /** Opposition parties are reluctant to hand the government a success. */
+    oppositionReluctance: 0.05,
+    /** Scores within ± this band mean abstention. */
+    abstainBand: 0.05,
+    /** Party conference: wing mood 100 vs. 50 adds this much loyalty to the leadership. */
+    conferenceMoodWeight: 0.5,
+    /**
+     * Fiscal discipline (a party trait) turns into decision units per percent
+     * of GDP a bill would leave unfinanced under the debt brake.
+     */
+    fiscalWeight: 1,
+    /** Share of the fiscal weight applied even when the budget has room: nothing is free. */
+    fiscalBaseShare: 0.2,
+    /** A Land's parties hold back their support when the Länder would lose more than this much revenue (€ bn per year). */
+    laenderRevenueTolerance: 2,
+    /** Decision units per € bn of annual revenue the Länder gain or lose (for parties in a Land government). */
+    laenderRevenueWeight: 0.02,
+  },
+
+  /** Interest groups (lobbying mechanic and legislation.ts). Authored estimates. */
+  lobby: {
+    /** A group campaigns when a bill moves its channels by at least this much (€ per average household and month, weighted by its interests). */
+    threshold: 3,
+    /** Decision units per unit of campaign strength × the party's tie to the group. */
+    weight: 0.15,
+    /** Attention a campaign draws, plus this much per unit of strength. */
+    intensity: 0.12,
+    intensityPerStrength: 0.15,
+  },
+
+  /**
+   * Macroeconomy and public finances (fiscal.ts). Authored first estimates in
+   * the spirit of small semi-structural models; contested elasticities
+   * (multiplier, risk premia, tax avoidance) are assumptions instead.
+   */
+  fiscal: {
+    /** Monthly persistence of the output gap (half-life about 17 months). */
+    gapPersistence: 0.96,
+    /** Points of output gap lost per unit of an economic shock (shocks are 0.06–0.14). */
+    shockOutput: 8,
+    /** Points of output gap lost per unit of an energy shock. */
+    energyShockOutput: 3,
+    /** Points of inflation per unit of an energy shock. */
+    energyShockInflation: 10,
+    inflationTarget: 2,
+    /** Phillips curve: inflation per point of output gap. */
+    phillips: 0.25,
+    /** Monthly adjustment of inflation towards its target. */
+    inflationAdjustment: 0.06,
+    /** Okun's law: unemployment per point of output gap. */
+    okun: 0.5,
+    unemploymentAdjustment: 0.15,
+    /** Bond yields per point of inflation above the start. */
+    inflationYieldPassThrough: 0.4,
+    /** Average remaining maturity of federal debt in years (refinancing speed). */
+    averageMaturityYears: 6.5,
+    /** Budget semi-elasticity of the federal budget used by the debt brake's cyclical component. */
+    cyclicalSemiElasticity: 0.21,
+    /** Monthly change of the budget problem per percent of GDP by which borrowing exceeds the debt brake. */
+    gapPressure: 0.003,
+    /** Monthly change of the budget problem per point of revenue spent on interest above the start. */
+    interestPressure: 0.0006,
+    /** Monthly relief of the economy problem per point of output gap above the start. */
+    outputGapRelief: 0.0015,
+    /** Monthly change of the labour problem per point of unemployment above the start. */
+    unemploymentPressure: 0.002,
+    /** Weight of the Länder's additional revenue in relieving the budget problem (relative to the Bund). */
+    laenderRevenueWeight: 0.5,
+    /** Monthly change of the money problem (cost of living) per point of inflation above the start. */
+    inflationPressure: 0.004,
+    /** Monthly change of the money problem per point of long-term inflation expectations above the start. */
+    expectationsPressure: 0.002,
+  },
+
+  /**
+   * Behaviour that depends on the situation (situation.ts): how far budget
+   * pressure, crises, the coming election and the coalition climate scale a
+   * disposition. Authored first estimates (owner's design rule, Oct 2026).
+   */
+  situation: {
+    /** The last months before an election count as "election near", rising to full weight in its month. */
+    electionWindow: 12,
+    /** Fiscal discipline per point of the budget problem above the start. */
+    budgetPressure: 1,
+    /** The party running the finance ministry insists more on financing. */
+    financeMinistry: 1.2,
+    /** In a crisis deficits are accepted ("whatever it takes"). */
+    crisisDiscipline: 0.6,
+    /** Share of fiscal discipline lost in the election month. */
+    electionDiscipline: 0.3,
+    /** Tolerated tax increase per percent of GDP of gap under the debt brake (multiplier increment). */
+    gapTolerance: 1,
+    crisisTaxTolerance: 1.5,
+    /** Share of the tolerated tax increase lost in the election month. */
+    electionTaxTolerance: 0.5,
+    /** Agreement band per unit of goodwill (satisfaction above 50, normalised) and of remembered concessions. */
+    bandClimate: 0.3,
+    bandReciprocity: 0.4,
+    /** Share of the agreement band lost in the election month. */
+    electionBand: 0.4,
+    /** Losses weigh about twice as much as gains (Kahneman & Tversky 1979; Soroka 2006). */
+    lossAversion: 2,
+    /** Pocketbook weight per point of the cost-of-living problem above the start. */
+    costOfLiving: 2,
+    /** Additional pocketbook weight in the election month. */
+    electionPocketbook: 0.5,
+    /** The government's capacity to carry bills at once (Gestaltungskraft), before the situation. */
+    capacity: 100,
+    ministryBase: 0.6,
+    ministryWeight: 0.9,
+    stabilityBase: 0.6,
+    stabilityReference: 70,
+    /** What a bill binds of the capacity, by procedure, plus its size (per unit of the largest course change, capped). */
+    procedureCost: {
+      executive: 15, party_statute: 15, federal_law: 25, budget_law: 25, emergency_budget: 30, consent_law: 35, constitutional_amendment: 50, eu_treaty: 60,
+    },
+    sizeCost: 100,
+    sizeCostCap: 30,
+    /**
+     * Red lines are firm, not absolute (owner, October 2026: "parties are more
+     * flexible than one thinks"). Crossing one costs this many decision units
+     * times its firmness; a crisis and a budget gap (for fiscal lines) soften
+     * it, the coming election hardens it.
+     */
+    redLineCost: 1,
+    crisisFirmness: 0.6,
+    /** Firmness of a fiscal line divided by (1 + this × gap in percent of GDP). */
+    gapFirmness: 0.5,
+    /** Additional firmness in the election month. */
+    electionFirmness: 0.5,
+    /** A tax increase far beyond the tolerated one costs up to this multiple of a red line. */
+    taxOvershootCap: 2,
+    /** A crossed line rankles less if the party carried the law itself (it owns the decision; the cost falls on its standing with its voters). */
+    consentedResentment: 0.5,
+  },
+
+  /**
+   * The ECB and the euro area (monetary_policy mechanic, fiscal.ts). A Taylor
+   * rule whose weights come from the `ecb_mandate` institution; credibility and
+   * inflation expectations in the spirit of Barro–Gordon. Authored first
+   * estimates; how much credibility rests on independence is an assumption.
+   */
+  monetary: {
+    /** The ECB's target (strategy review 2021: 2 % over the medium term, symmetric). */
+    inflationTarget: 2,
+    /** Rate response to inflation above target by an independent bank (Taylor principle: above one). */
+    inflationResponse: 1.5,
+    /** Rate response a bank steered by governments keeps (below one: inflation is accommodated). */
+    dependentInflationResponse: 0.9,
+    /** Rate response to the euro-area output gap at full weight of growth and employment (× the mandate's output weight). */
+    outputResponse: 1,
+    /** Points by which a bank steered by governments keeps rates below its rule (cheap money before elections, cheap debt). */
+    politicalDiscount: 1.5,
+    /** Points of inflation people expect on top when the bank takes instructions (Barro–Gordon inflation bias). */
+    inflationBias: 2,
+    lowerBound: -0.5,
+    /** The ECB moves in steps of 25 basis points, up to 75 when the rule is far away. */
+    step: 0.25,
+    largeStepGap: 1.5,
+    largeSteps: 3,
+    /** Smallest distance to the rule that triggers a move (points). */
+    deadband: 0.2,
+    /** Output gap per point of real policy rate above neutral, per month (about −0.5 % after two years for a sustained point). */
+    rateChannel: 0.03,
+    /** Ten-year yield per point of the policy rate above the start (expected path of short rates). */
+    yieldPassThrough: 0.35,
+    /** Ten-year yield per point of long-term inflation expectations above the start. */
+    expectationsYield: 1,
+    /** Ten-year yield points per unit of credibility lost (inflation risk premium). */
+    credibilityPremium: 2,
+    /** Monthly adjustment of long-term expectations towards their anchor. */
+    expectationsAdjustment: 0.08,
+    /** Credibility is gained slowly and lost quickly (monthly adjustment towards its level). */
+    credibilityGain: 0.03,
+    credibilityLoss: 0.2,
+    /** Euro-area inflation may miss the target by this much before credibility suffers, and the loss per further point. */
+    trackRecordTolerance: 1,
+    trackRecordPenalty: 0.15,
+    /** Weight of doubts about independence (a pending or failed attack) relative to lost independence itself. */
+    doubtWeight: 0.5,
+    /** Monthly decay of the markets' memory of an attack on independence (half-life about a year). */
+    doubtDecay: 0.94,
+    /** Share of German economic shocks that hit the rest of the euro area as well (energy shocks hit everyone). */
+    restShockShare: 0.5,
+  },
+
+  /**
+   * People, offices and assignments (pillar 5; people.ts). Authored first
+   * estimates; every value is adjustable. A person's abilities run 1–20.
+   */
+  people: {
+    /** What one talk can add to a decider's assessment of a bill, at the best negotiator (decision units). */
+    talkWeight: 0.2,
+    /** Share of that a weak negotiator still achieves. */
+    talkFloor: 0.3,
+    /** A bill in the person's own fields: the talk counts this much more. */
+    fieldBonus: 1.25,
+    /** Each further talk with the same decider on the same bill counts this share of the one before. */
+    repeatDecay: 0.5,
+    /** Growth of a skill used in an assignment, as a share of the room up to the person's potential. */
+    practiceGrowth: 0.06,
+    /** Monthly growth of the skill an office trains, as a share of the room up to the potential. */
+    officeGrowth: 0.02,
+    /** New office holders work themselves in: their expertise counts this much for the first months. */
+    settlingFactor: 0.85,
+    settlingMonths: 3,
+    /** Capacity per point of the SPD ministers' average expertise above the centre (Gestaltungskraft factor 1 ± this × points / 8); a fitting experienced team sits near the centre. */
+    capacitySpread: 0.3,
+    capacityCenter: 14,
+    /** Media skill needed for an appearance of medium and high intensity. */
+    appearanceMedium: 9,
+    appearanceHigh: 15,
+    /** Prominent TV slots the party gets per month beyond routine coverage: one, so the choice is whom to send. Further appearances find no airtime. */
+    appearancesPerMonth: 1,
+    /** The members can be mobilised once a month; a second call in the same month adds nothing. */
+    mobilisationsPerMonth: 1,
+    /** Popularity gained by an appearance at the best media skill, and the monthly drift back towards the start. */
+    popularityGain: 4,
+    popularityDrift: 0.08,
+    /** Organisation skill needed for a medium and a large consultation of a wing. */
+    baseMedium: 9,
+    baseLarge: 15,
+    /** Months an assignment to push implementation brings an enacted rule forward. */
+    ministryPush: 1,
+    /** Satisfaction: monthly gain in office (towards the target), loss per ambition point above 10 when without office. */
+    satisfactionInOffice: 2,
+    satisfactionTarget: 70,
+    passedOver: 0.4,
+    /** Satisfaction lost when dismissed and gained when appointed. */
+    dismissal: 25,
+    appointment: 15,
+    /** Below this satisfaction a person with loyalty below the second value criticises the leadership in public, at most once per cooldown. */
+    criticismThreshold: 25,
+    criticismLoyalty: 12,
+    criticismCooldown: 6,
+  },
+  /**
+   * Persons as actors (G29): when people act on their own, and how much it
+   * weighs. Decision units as in the legislation (policy gain × policyWeight).
+   * Authored estimates, tuned by bot runs; every value adjustable.
+   */
+  persons: {
+    /** A person speaks on a bill when it moves their convictions by at least this many decision units. */
+    statementStake: 0.1,
+    /** Decision units a statement adds to (or takes from) their party's or wing's judgement, at popularity 50 (× 0.5 + popularity/100; chairs ×1.5). */
+    voiceWeight: 0.06,
+    /** Statements per month across all persons with one contested bill (the situation scales it), and months between two statements of one person. */
+    statementsPerMonth: 2,
+    voiceCooldown: 2,
+    /** Attention of a statement's story, at popularity 50. */
+    statementIntensity: 0.12,
+    /** Stake against the party's line (decision units) before a person breaks ranks in a vote. */
+    dissentStake: 0.25,
+    /** Each point of loyalty above 10 (of 20) costs this many decision units when going against the party. */
+    loyaltyCost: 0.02,
+    /** Breaking ranks in a governing party costs this much more (coalition discipline). */
+    disciplineCost: 0.15,
+    /** A wing below this mood (or, without a wing, the members) finds a voice against the leadership (being passed over: see people.criticism*); in a governing party, rebels in a vote need their wing below this mood + 10. */
+    criticiseMood: 40,
+    /** Public criticisms of a leadership per month at the members' starting mood (one per wing or party; the situation scales it). */
+    criticismsPerMonth: 2,
+    /** An office holder resigns below this satisfaction, or over a law that costs them more than this stake. */
+    resignSatisfaction: 12,
+    resignStake: 0.6,
+    /** A challenge for the chair: ambition and popularity needed, and member approval within this margin above the leadership threshold. */
+    challengeAmbition: 14,
+    challengePopularity: 35,
+    challengeMargin: 12,
+    /** A challenge also when the challenger is this much more popular than the chair (points), even with content members. */
+    challengeLead: 15,
+    /** At the party conference: how much the manager's public backing moves the delegates (decision units). */
+    backingWeight: 0.15,
+    /** Satisfaction a challenger loses with a defeat. */
+    contestDefeat: 20,
+    /** At the vote on a challenge: how far the challenger's own wing leans to them (decision units). */
+    challengerWing: 0.3,
+    /** At the vote on a challenge: decision units per 100 points of popularity between holder and challenger. */
+    challengerPopularity: 0.5,
+    /** Other parties: a challenge or a chair's resignation needs the party's poll this share below its start. */
+    pollDrop: 0.25,
+    /** Leaving the party: loyalty below this, satisfaction below the second value, and another party closer to the person's convictions by the third (salience-weighted distance). */
+    defectLoyalty: 8,
+    defectSatisfaction: 20,
+    defectMargin: 0.05,
+    /** A party one leaves for must poll at least this (%): it plays a role nationally. */
+    defectMinPoll: 2,
+    /** A wing below this mood follows a person who leaves, with the followers' seats (a split). */
+    splitMood: 25,
+    /** Months between two acts of the same person (statements excepted). */
+    cooldown: 4,
+    /** Dramatic acts (resignation, challenge, leaving) per month in a calm month; the situation scales it. */
+    dramaticPerMonth: 1,
+    /** Attention for statements per contested bill (factor 0.5 + this × bills, 0.5–2.5). */
+    attentionPerBill: 0.5,
+    /** How much more public conflict the coming election brings (× 1 + this × closeness). */
+    attentionElection: 0.5,
+    /** How much more speaking out a crisis brings (× 1 + this). */
+    attentionCrisis: 0.25,
+    /** Points of member approval below the start that double public criticism (factor 0.5–2.5). */
+    unrestScale: 20,
+    /** Dramatic acts when the members' approval is near the statute's threshold (×). */
+    turmoilFactor: 2,
+    /** 1: the Game Master sets the convictions of talents who come up; 0 (or without a model): the rules, deterministic offsets from the wing (owner: "Game Master entscheidet für Nachwuchs (einstellbar)"). */
+    talentsByGm: 1,
+    /** How far a talent's conviction may lie from the wing's ideal (0–1 scale), for the Game Master and the rules. */
+    talentSpread: 0.2,
+  },
+  /** Parties as actors (M3, third slice): what the other parties do on their own initiative, and how much. */
+  parties: {
+    /** A governing party votes for an opposition motion only if it gains more than this (decision units, × its willingness to cooperate with the author) — against coalition discipline. */
+    breakRanks: 1.5,
+    /** A party tables a bill when it gains at least this much (decision units). */
+    billStake: 0.3,
+    /** How much an opposition party values a motion that splits the coalition: × the gain of the player's most sympathetic wing. */
+    wedgeWeight: 0.5,
+    /** Months before a party tables another bill (the partner: before its next initiative). */
+    billCooldown: 6,
+    /** Months before a party tables a bill on the same rule again. */
+    retryCooldown: 18,
+    /** The partner's first initiative comes no earlier than this round. */
+    initiativeStart: 6,
+    /** A party campaigns against the government's course on an issue when the distance × salience exceeds this. */
+    campaignStake: 0.08,
+    /** Months between two campaigns of the same party. */
+    campaignCooldown: 3,
+    /** Attention of a campaign's story. */
+    campaignIntensity: 0.15,
+    /** Acts of all parties together in a calm month; the situation scales it (election, crisis, coalition climate). */
+    actsPerMonth: 1.5,
+    /** How much more the coalition partner acts when it is unhappy (× when its satisfaction is below 40). */
+    partnerTension: 1.5,
+    /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
+    wingStake: 0.15,
+  },
+  /** The Game Master (M3): how far its judgements may move the model, and when it judges again. */
+  gm: {
+    /** Bounds of the GM's factor on a red line's rule-based firmness (owner, October 2026: ×0.25 to ×2). */
+    minFactor: 0.25,
+    maxFactor: 2,
+    /** A judgement is renewed before a decision when the rule-based firmness has moved by more than this share since (or the bill was amended). */
+    rejudgeShift: 0.25,
+    /**
+     * 1: the GM judges every red line a bill crosses at a stage that is decided, also where its judgement could not change
+     * the decision (owner, October 13: "öfter fragen" – more reasons, more calls); 0: only where it could matter.
+     */
+    judgeAll: 1,
+  },
+} as const;

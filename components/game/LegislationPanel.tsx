@@ -1,0 +1,239 @@
+"use client";
+
+import { useMemo } from 'react';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
+import type { Proposal, StageRecord, World } from '@/lib/types/world';
+import { atStage, changeImpact, decidedRound, isCourtCase, previewProcedure, remainingMonths, stagePhrase } from '@/lib/game-engine/world/legislation';
+import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/distribution';
+import { roundDate } from '@/lib/game-engine/Campaign';
+import { findPerson, personName } from '@/lib/game-engine/world/persons';
+import { isOppositionMotion } from '@/lib/game-engine/world/parties';
+import { Check, Circle, CircleDot, Landmark, Megaphone, Scale, Sparkles, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+const VOTE_LABELS = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
+const RECENT = 6;
+
+const monthLabel = (round: number) => {
+  const date = roundDate(round);
+  return `${date.month.toString().padStart(2, '0')}/${date.year}`;
+};
+
+/** A voter in a record: an actor, or members who broke ranks around a person (G29). */
+const actorLabel = (world: World, actor: string) => {
+  if (actor.startsWith('dissent:')) return `${personName(world, actor.slice(8))} und Gefolgsleute`;
+  // A free vote: "SPD (frei) – dafür".
+  const free = actor.match(/^free:(.+):(yes|no)$/);
+  if (free) return `${world.actors[free[1]]?.displayName ?? free[1]} (frei) – ${free[2] === 'yes' ? 'dafür' : 'dagegen'}`;
+  return world.actors[actor]?.displayName ?? actor;
+};
+
+/** Persons who spoke for or against the bill in public, and members who announced to break ranks (G29). */
+function Voices({ world, proposal }: { world: World; proposal: Proposal }) {
+  const voices = proposal.voices ?? [];
+  const dissent = proposal.dissent ?? [];
+  if (!voices.length && !dissent.length) return null;
+  const party = (id: string) => { const person = findPerson(world, id); return person ? world.actors[person.party]?.displayName ?? person.party : ''; };
+  return (
+    <div className="mt-2 space-y-1 text-xs" aria-label="Stimmen zum Entwurf">
+      {voices.length > 0 && (
+        <p className="flex items-start gap-1.5">
+          <Megaphone className="w-3.5 h-3.5 mt-px shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>Öffentlich: {voices.map(voice => `${personName(world, voice.person)} (${party(voice.person)}) ${voice.stance === 'for' ? 'dafür' : 'dagegen'}`).join(' · ')}</span>
+        </p>
+      )}
+      {dissent.map(entry => (
+        <p key={`${entry.person}:${entry.round}`} className="flex items-start gap-1.5 text-warning">
+          <X className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+          <span>{personName(world, entry.person)} und {entry.seats > 1 ? `${entry.seats - 1} weitere Abgeordnete` : 'Abgeordnete'} der {world.actors[entry.party]?.displayName ?? entry.party} stimmen {entry.vote === 'no' ? 'mit Nein' : 'mit Ja'} ({monthLabel(entry.round)})</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function Votes({ world, record }: { world: World; record: StageRecord }) {
+  if (!record.votes) return null;
+  const rows = Object.entries(record.votes.byActor).sort((a, b) => b[1].weight - a[1].weight);
+  return (
+    <ul className="mt-1 space-y-0.5">
+      {rows.map(([actor, vote]) => (
+        <li key={actor} className="grid grid-cols-[minmax(0,10rem)_3.5rem_minmax(0,1fr)] gap-2 text-xs">
+          <span className="truncate">{actorLabel(world, actor)}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({record.kind === 'member_states' ? `${vote.weight.toLocaleString('de-DE')} Mio.` : vote.weight})</span>}</span>
+          <span className={cn(vote.vote === 'yes' ? 'text-success' : vote.vote === 'no' ? 'text-destructive' : 'text-muted-foreground')}>{VOTE_LABELS[vote.vote]}</span>
+          <span className="text-muted-foreground">{vote.reason}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Records({ world, proposal, records }: { world: World; proposal: Proposal; records: StageRecord[] }) {
+  const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+  return (
+    <ol className="mt-2 space-y-2">
+      {records.map(record => (
+        <li key={`${record.stage}:${record.round}`} className="text-xs">
+          <p><span className="font-medium">{stages[record.stage]?.label ?? record.kind}</span> · {monthLabel(record.round)} · <span className={record.passed ? 'text-success' : 'text-destructive'}>{record.passed ? 'angenommen' : 'abgelehnt'}</span></p>
+          <p className="text-muted-foreground">{record.note}</p>
+          <Votes world={world} record={record} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The player's idea behind a bill and the Game Master's judgements of red lines on it (the latest per party and line). */
+function GameMasterNotes({ world, proposal }: { world: World; proposal: Proposal }) {
+  const level = useDetailLevel();
+  const latest = [...new Map((proposal.judgements ?? []).map(entry => [`${entry.actor}:${entry.line}`, entry])).values()];
+  if (!proposal.intent && !latest.length) return null;
+  return (
+    <div className="mt-2 space-y-1 text-xs" aria-label="Game Master">
+      {proposal.intent && <p className="flex items-start gap-1.5 text-muted-foreground"><Sparkles className="w-3.5 h-3.5 mt-px shrink-0 text-primary" aria-hidden="true" /><span>Aus Ihrer Idee: „{proposal.intent.text}“</span></p>}
+      {latest.map(entry => (
+        <p key={`${entry.actor}:${entry.line}`} className="flex items-start gap-1.5">
+          <Scale className="w-3.5 h-3.5 mt-px shrink-0 text-warning" aria-hidden="true" />
+          <span>
+            Game Master zu {world.actors[entry.actor]?.displayName ?? entry.actor}, „{entry.line}“: {level === 'simple' ? '' : `Festigkeit ×${entry.factor.toLocaleString('de-DE')} (${monthLabel(entry.round)}). `}{entry.reason}
+          </span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) {
+  const procedure = world.procedures?.[proposal.procedure];
+  const preview = useMemo(() => previewProcedure(world, proposal), [world, proposal]);
+  const distribution = useMemo(() => formatDistribution(distributionImpact(world, changeImpact(world, proposal.changes).parameters)), [world, proposal]);
+  if (!procedure) return null;
+  const failed = preview.find(record => !record.passed);
+  const months = remainingMonths(world, proposal);
+  return (
+    <article className="rounded-lg border border-border p-4" aria-label={`Gesetzentwurf: ${proposal.title}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-medium">{proposal.title}</h3>
+        <span className="text-xs text-muted-foreground">{months > 0 ? `Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}` : 'Entscheidung diesen Monat'}</span>
+      </div>
+      <p className="text-xs text-muted-foreground mt-1">Entwurf: {world.actors[proposal.author]?.displayName ?? proposal.author} · {procedure.label} ({procedure.legalBasis})</p>
+      <ol className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 text-xs" aria-label="Verfahrensstufen">
+        {procedure.stages.map((stage, index) => {
+          const state = index < proposal.stage ? 'passed' : index === proposal.stage ? 'current' : 'upcoming';
+          const Icon = state === 'passed' ? Check : state === 'current' ? CircleDot : Circle;
+          return (
+            <li key={stage.label} className="flex items-center gap-1" aria-label={`${stage.label}: ${state === 'passed' ? 'passiert' : state === 'current' ? 'in Beratung' : 'ausstehend'}`}>
+              {index > 0 && <span className="text-muted-foreground" aria-hidden="true">→</span>}
+              <span className={cn('flex items-center gap-1 rounded-full border px-2 py-0.5', state === 'passed' ? 'border-success/40 text-success' : state === 'current' ? 'border-primary text-primary font-medium' : 'border-border text-muted-foreground')}>
+                <Icon className="w-3 h-3" aria-hidden="true" />{stage.label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className={cn('mt-3 text-xs', failed ? 'text-warning' : 'text-muted-foreground')}>
+        {failed
+          ? `Nach heutigem Stand scheitert der Entwurf ${atStage(procedure.stages[failed.stage])}: ${failed.note}`
+          : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'}
+      </p>
+      {distribution && <p className="mt-1 text-xs text-muted-foreground">{distribution}.</p>}
+      <GameMasterNotes world={world} proposal={proposal} />
+      <Voices world={world} proposal={proposal} />
+      {(proposal.campaigns?.length ?? 0) > 0 && (
+        <p className="mt-1 text-xs text-muted-foreground" aria-label="Kampagnen">
+          {(['for', 'against'] as const).map(stance => {
+            const names = (proposal.campaigns ?? []).filter(campaign => campaign.stance === stance).map(campaign => world.actors[campaign.actor]?.displayName ?? campaign.actor);
+            return names.length ? `${stance === 'for' ? 'Dafür werben' : 'Dagegen machen mobil'}: ${names.join(', ')}` : null;
+          }).filter(Boolean).join(' · ')}
+        </p>
+      )}
+      {proposal.record.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium">Bisherige Beschlüsse</summary>
+          <Records world={world} proposal={proposal} records={proposal.record} />
+        </details>
+      )}
+    </article>
+  );
+}
+
+function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) {
+  const level = useDetailLevel();
+  const last = proposal.record.at(-1);
+  const enacted = proposal.status === 'enacted';
+  const ruling = isCourtCase(world, proposal);
+  const status = ruling ? (enacted ? 'für nichtig erklärt' : 'verfassungsgemäß') : enacted ? 'beschlossen' : `gescheitert ${stagePhrase(world, proposal)}`;
+  return (
+    <li className="rounded-lg border border-border p-3" aria-label={`${ruling ? 'Urteil' : enacted ? 'Beschlossen' : 'Gescheitert'}: ${proposal.title}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-medium flex items-center gap-1.5">
+          {ruling ? <Scale className="w-3.5 h-3.5 text-primary" aria-hidden="true" /> : enacted ? <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" /> : <X className="w-3.5 h-3.5 text-destructive" aria-hidden="true" />}
+          {proposal.title}
+        </p>
+        <span className="text-xs text-muted-foreground">{status} · {monthLabel(decidedRound(proposal))}</span>
+      </div>
+      {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
+      {level !== 'simple' && <GameMasterNotes world={world} proposal={proposal} />}
+      {level !== 'simple' && <Voices world={world} proposal={proposal} />}
+      {level !== 'simple' && <details className="mt-1">
+        <summary className="cursor-pointer text-xs text-muted-foreground">Abstimmungen</summary>
+        <Records world={world} proposal={proposal} records={proposal.record} />
+      </details>}
+    </li>
+  );
+}
+
+/** The opposition's motions (M3, third slice): those still before the Bundestag, and the latest decided, with how the SPD voted. */
+function Motions({ world, motions }: { world: World; motions: Proposal[] }) {
+  const pending = motions.filter(proposal => proposal.status === 'pending');
+  const decided = motions.filter(proposal => proposal.status !== 'pending').sort((a, b) => decidedRound(b) - decidedRound(a));
+  const passed = decided.filter(proposal => proposal.status === 'enacted').length;
+  return (
+    <div className="mt-5 border-t border-border pt-4" aria-label="Anträge der Opposition">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">Anträge der Opposition</h3>
+        <span className="text-xs text-muted-foreground">{pending.length} im Verfahren · {passed} angenommen · {decided.length - passed} abgelehnt</span>
+      </div>
+      {pending.length > 0 && <div className="grid lg:grid-cols-2 gap-3 mt-3">{pending.map(proposal => <PendingBill key={proposal.id} world={world} proposal={proposal} />)}</div>}
+      {decided.length > 0 && <ul className="grid lg:grid-cols-2 gap-2 mt-3">{decided.slice(0, 4).map(proposal => <DecidedBill key={proposal.id} world={world} proposal={proposal} />)}</ul>}
+    </div>
+  );
+}
+
+/**
+ * "Gesetzgebung": every proposal on its way through coalition committee,
+ * cabinet, Bundestag and Bundesrat (vision pillar 7) — where it stands, how
+ * it would fare today, and who voted how and why once it is decided.
+ */
+export function LegislationPanel({ world }: { world: World }) {
+  // The opposition's motions are listed apart: the counts are the government's record (M3, third slice).
+  const all = world.proposals ?? [];
+  const motions = all.filter(proposal => isOppositionMotion(world, proposal));
+  const proposals = all.filter(proposal => !isOppositionMotion(world, proposal));
+  const pending = proposals.filter(proposal => proposal.status === 'pending');
+  const decided = proposals.filter(proposal => proposal.status !== 'pending').sort((a, b) => decidedRound(b) - decidedRound(a));
+  const laws = decided.filter(proposal => !isCourtCase(world, proposal));
+  const enacted = laws.filter(proposal => proposal.status === 'enacted').length;
+  const rulings = decided.length - laws.length;
+  return (
+    <section className="glass-card rounded-xl p-5" aria-label="Gesetzgebung">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzgebung</h2>
+        <span className="text-xs text-muted-foreground">{pending.length} im Verfahren · {enacted} beschlossen · {laws.length - enacted} gescheitert{rulings ? ` · ${rulings} ${rulings === 1 ? 'Urteil' : 'Urteile'} aus Karlsruhe` : ''}</span>
+      </div>
+      {proposals.length === 0 && (
+        <p className="text-sm text-muted-foreground mt-3">
+          Noch keine Gesetzentwürfe. Reformen, Gesetzeskarten und Initiativen der Union bringen Entwürfe ein. Jede Stufe – Koalitionsausschuss, Kabinett, Bundestag, Bundesrat – entscheidet nach den Interessen, roten Linien und Erfahrungen der Beteiligten.
+        </p>
+      )}
+      {pending.length > 0 && <div className="grid lg:grid-cols-2 gap-3 mt-4">{pending.map(proposal => <PendingBill key={proposal.id} world={world} proposal={proposal} />)}</div>}
+      {decided.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold">Zuletzt entschieden</h3>
+          <ul className="grid lg:grid-cols-2 gap-2 mt-2">{decided.slice(0, RECENT).map(proposal => <DecidedBill key={proposal.id} world={world} proposal={proposal} />)}</ul>
+        </div>
+      )}
+      {motions.length > 0 && <Motions world={world} motions={motions} />}
+    </section>
+  );
+}

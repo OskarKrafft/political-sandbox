@@ -1,0 +1,446 @@
+/**
+ * The Game Master's model contract (vision Section 5; data model 5).
+ *
+ * Two jobs live here, both with the same discipline as the goal translator:
+ * the model receives a projection of the world as a vocabulary and answers
+ * with references into it; this module validates every reference and number
+ * and drops what does not fit. The engine validates the result once more
+ * against the live world (lib/game-engine/game-master.ts).
+ *
+ * 1. Interpreter and pathfinder: "Ich möchte …" → a reading with moves the
+ *    player can make (bills as up to three routes, cards, assignments,
+ *    appointments), a clarifying question when the intent is ambiguous, and
+ *    the gaps the world cannot yet represent. It never decides whether
+ *    anything passes.
+ * 2. Judge of red lines: for a bill that crosses an actor's red line, a factor
+ *    on the rule-based firmness within fixed bounds, with a reason. The vote
+ *    itself is still computed by the model of the world.
+ * 3. Voice of the persons (G29; owner: "immer KI"): once a month, which of
+ *    the actions the engine offers each person takes (most do nothing), with
+ *    a reason in their voice, and the convictions of talents who came up,
+ *    within a spread — and, in the same call, which of the actions the engine
+ *    offers each party other than the player's it takes (a motion, an
+ *    initiative, a campaign; M3, third slice). The consequences are computed
+ *    by the world.
+ *
+ * Numbers in the answers are allowed only as parameters of rules (a tax rate)
+ * and as the bounded firmness factor (data model 5).
+ */
+
+import { z } from 'zod';
+import type { AssignmentTask, GmMove, GmReading } from '@/lib/types/world';
+
+// ------------------------------------------------------------------
+// The vocabulary: what the model may refer to
+// ------------------------------------------------------------------
+
+const text = (max: number) => z.string().max(max);
+
+export const gmVocabularySchema = z.object({
+  /** The situation in a few German lines (month, role, capacity, pending decisions, goals). */
+  situation: text(4_000),
+  rules: z.array(z.object({
+    ref: text(160), label: text(300), unit: text(60), min: z.number(), max: z.number(), current: z.number(),
+    issue: text(120), procedure: text(160),
+  })).max(400),
+  cards: z.array(z.object({ ref: text(160), name: text(200), description: text(600), deck: text(60), blocked: text(300).optional(), press: z.boolean().optional() })).max(120),
+  persons: z.array(z.object({
+    ref: text(160), name: text(160), office: text(160).optional(), officeLabel: text(200).optional(), free: z.number(),
+    skills: text(200), fields: text(300), wing: text(160).optional(),
+  })).max(120),
+  offices: z.array(z.object({ ref: text(160), label: text(200), holder: text(160).optional() })).max(60),
+  bills: z.array(z.object({ ref: text(160), title: text(300), stage: text(160), deciders: z.array(z.object({ ref: text(160), name: text(160) })).max(40) })).max(40),
+  issues: z.array(z.object({ ref: text(160), label: text(160) })).max(60),
+  bases: z.array(z.object({ ref: text(160), label: text(160) })).max(20),
+});
+export type GmVocabulary = z.infer<typeof gmVocabularySchema>;
+
+export const gmInterpretRequestSchema = z.object({
+  task: z.literal('interpret'),
+  text: z.string().trim().min(3).max(1_500),
+  vocabulary: gmVocabularySchema,
+  model: z.string().optional(),
+});
+export type GmInterpretRequest = z.infer<typeof gmInterpretRequestSchema>;
+
+// ------------------------------------------------------------------
+// Interpreter: the model's answer and its validation
+// ------------------------------------------------------------------
+
+const moveSchema = z.object({
+  type: z.enum(['bill', 'card', 'assignment', 'appointment']),
+  label: z.string().max(80).optional(),
+  rationale: z.string().max(600).default(''),
+  title: z.string().max(200).optional(),
+  changes: z.array(z.object({ ref: z.string(), value: z.number() })).max(12).optional(),
+  approximate: z.boolean().optional(),
+  ref: z.string().optional(),
+  text: z.string().max(1_500).optional(),
+  person: z.string().optional(),
+  task: z.enum(['talk', 'appearance', 'base', 'ministry']).optional(),
+  bill: z.string().optional(),
+  actor: z.string().optional(),
+  issue: z.string().optional(),
+  target: z.string().optional(),
+  office: z.string().optional(),
+});
+
+const interpretAnswerSchema = z.object({
+  understood: z.boolean().default(true),
+  summary: z.string().max(600).default(''),
+  level: z.string().max(120).default(''),
+  anchors: z.array(z.string().max(160)).max(8).default([]),
+  question: z.object({ text: z.string().max(400), options: z.array(z.string().max(240)).min(2).max(4) }).nullable().optional(),
+  moves: z.array(z.unknown()).max(12).default([]),
+  gaps: z.array(z.string().max(400)).max(6).default([]),
+  note: z.string().max(800).default(''),
+});
+
+/** At most this many routes for one bill idea, and moves in all. */
+export const MAX_BILL_ROUTES = 3;
+export const MAX_MOVES = 6;
+
+const strip = (ref: string | undefined, prefix: string): string | null => (ref && ref.startsWith(`${prefix}:`) ? ref.slice(prefix.length + 1) : null);
+
+/**
+ * Validates the model's answer against the vocabulary. Unknown references are
+ * dropped with a note; values are held within each rule's range. Returns null
+ * for an answer that cannot be read at all.
+ */
+export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReading | null {
+  const parsed = interpretAnswerSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const answer = parsed.data;
+  const notes: string[] = [];
+  const rules = new Map(vocabulary.rules.map(rule => [rule.ref, rule]));
+  const cards = new Map(vocabulary.cards.map(card => [card.ref, card]));
+  const persons = new Map(vocabulary.persons.map(person => [person.ref, person]));
+  const offices = new Set(vocabulary.offices.map(office => office.ref));
+  const bills = new Map(vocabulary.bills.map(bill => [bill.ref, bill]));
+  const issues = new Set(vocabulary.issues.map(issue => issue.ref));
+  const bases = new Set(vocabulary.bases.map(base => base.ref));
+  const moves: GmMove[] = [];
+  let dropped = 0;
+  let clamped = false;
+  let routes = 0;
+
+  for (const candidate of answer.moves) {
+    const parsedMove = moveSchema.safeParse(candidate);
+    if (!parsedMove.success) { dropped++; continue; }
+    const move = parsedMove.data;
+    const rationale = move.rationale.trim();
+    if (move.type === 'bill') {
+      if (routes >= MAX_BILL_ROUTES) continue;
+      const changes = [];
+      let valid = !!move.changes?.length;
+      for (const change of move.changes ?? []) {
+        const rule = rules.get(change.ref);
+        const id = strip(change.ref, 'rule');
+        if (!rule || !id || !Number.isFinite(change.value)) { valid = false; break; }
+        const value = Math.min(rule.max, Math.max(rule.min, change.value));
+        if (value !== change.value) clamped = true;
+        const dot = id.indexOf('.');
+        changes.push({ institution: id.slice(0, dot), parameter: id.slice(dot + 1), value });
+      }
+      if (!valid || !changes.length) { dropped++; continue; }
+      routes++;
+      moves.push({
+        kind: 'bill', label: move.label?.trim() || `Weg ${routes}`, rationale, changes,
+        ...(move.title?.trim() ? { title: move.title.trim() } : {}), ...(move.approximate ? { approximate: true } : {}),
+      });
+    } else if (move.type === 'card') {
+      const card = move.ref ? cards.get(move.ref) : undefined;
+      if (!card) { dropped++; continue; }
+      moves.push({ kind: 'card', card: strip(card.ref, 'card')!, rationale, ...(card.press && move.text?.trim() ? { text: move.text.trim() } : {}) });
+    } else if (move.type === 'assignment') {
+      const person = move.person ? persons.get(move.person) : undefined;
+      const task = person ? assignmentTask(move, bills, issues, bases) : null;
+      if (!person || !task) { dropped++; continue; }
+      moves.push({ kind: 'assignment', person: strip(person.ref, 'person')!, task, rationale });
+    } else {
+      const person = move.person ? persons.get(move.person) : undefined;
+      if (!person || !move.office || !offices.has(move.office)) { dropped++; continue; }
+      moves.push({ kind: 'appointment', office: strip(move.office, 'office')!, person: strip(person.ref, 'person')!, rationale });
+    }
+    if (moves.length >= MAX_MOVES) break;
+  }
+
+  if (dropped) notes.push(dropped === 1 ? 'Ein Vorschlag passte nicht zu den Regeln und Personen dieser Welt und wurde verworfen.' : `${dropped} Vorschläge passten nicht zu den Regeln und Personen dieser Welt und wurden verworfen.`);
+  if (clamped) notes.push('Werte außerhalb des möglichen Bereichs wurden auf die Grenze gesetzt.');
+  const question = answer.question && answer.question.text.trim() ? { text: answer.question.text.trim(), options: answer.question.options.map(option => option.trim()).filter(Boolean) } : undefined;
+  return {
+    summary: answer.summary.trim() || (answer.understood ? 'Ihre Idee in Zügen dieser Welt.' : 'Die Idee lässt sich so noch nicht in Züge übersetzen.'),
+    level: answer.level.trim(),
+    anchors: answer.anchors.map(anchor => anchor.trim()).filter(Boolean),
+    ...(question && question.options.length >= 2 ? { question } : {}),
+    moves,
+    gaps: answer.gaps.map(gap => gap.trim()).filter(Boolean),
+    note: [answer.note.trim(), ...notes].filter(Boolean).join(' '),
+  };
+}
+
+function assignmentTask(
+  move: z.infer<typeof moveSchema>, bills: Map<string, GmVocabulary['bills'][number]>, issues: Set<string>, bases: Set<string>,
+): AssignmentTask | null {
+  if (move.task === 'talk') {
+    const bill = move.bill ? bills.get(move.bill) : undefined;
+    if (!bill || !move.actor || !bill.deciders.some(decider => decider.ref === move.actor)) return null;
+    return { kind: 'talk', proposal: strip(bill.ref, 'bill')!, actor: strip(move.actor, 'actor')! };
+  }
+  if (move.task === 'appearance') return move.issue && issues.has(move.issue) ? { kind: 'appearance', issue: strip(move.issue, 'issue')! } : null;
+  if (move.task === 'base') {
+    if (!move.target || !bases.has(move.target)) return null;
+    return { kind: 'base', target: move.target === 'members' ? 'members' : strip(move.target, 'wing')! };
+  }
+  if (move.task === 'ministry') return { kind: 'ministry' };
+  return null;
+}
+
+/** System prompt of the interpreter; the vocabulary follows in the user message. */
+export function gmInterpretSystemPrompt(): string {
+  return [
+    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025.',
+    'Der Spieler führt die SPD als Juniorpartner einer Koalition mit der CDU/CSU; die Legislatur endet mit der Bundestagswahl im September 2029.',
+    'Deine Aufgabe: Übersetze die Absicht des Spielers („Ich möchte …“) in Züge dieses Spiels. Ob etwas durchkommt und was es bewirkt, berechnet die Simulation durch Akteure und Verfahren – nie du.',
+    'Mögliche Züge (verwende ausschließlich die Referenzen aus den Listen, erfinde keine):',
+    '- "bill": ein Gesetzentwurf, der Parameter geltender Regeln setzt ("changes": [{"ref": "rule:…", "value": Zahl im angegebenen Bereich}]). Biete bis zu drei Wege an, wenn es eine echte Wahl gibt (z. B. "Ambitioniert", "Kompromiss", "Erster Schritt"), jeweils mit "label", kurzer Begründung ("rationale") und optional einem Titel im Stil deutscher Gesetzgebung.',
+    '- "card": eine Aktion aus dem Aktionsmenü ("ref": "card:…"); sie ist die Hauptaktion des Monats. Für eine Pressemitteilung schreibe den Text in "text" (Deutsch, höchstens 600 Zeichen).',
+    '- "assignment": ein Auftrag an eine Person im Amt mit freien Aufträgen ("person": "person:…", "task"): "talk" (Gespräch über einen laufenden Entwurf mit einem seiner Entscheider: "bill": "bill:…", "actor": "actor:…"), "appearance" (Auftritt in den Medien zu einem Thema: "issue": "issue:…"), "base" (Basisarbeit: "target": "wing:…" oder "members"), "ministry" (Umsetzung im eigenen Ressort, nur für Ministerinnen und Minister).',
+    '- "appointment": eine Umbesetzung ("office": "office:…", "person": "person:…"), nur wenn der Spieler Personalentscheidungen will.',
+    'Regeln:',
+    '- Jede politische Absicht ist zulässig. Bewerte sie nicht politisch und rate nicht ab; nenne Hürden sachlich.',
+    '- Zahlen nur als Parameterwerte von Regeln. Nenne nie Wirkungen wie Umfragewerte oder Zustimmung.',
+    '- Kann die Welt die Idee nicht genau abbilden (eine neue Institution, Steuer oder ein neuer Akteur), schlage die nächstbeste Annäherung vor ("approximate": true) und beschreibe in "gaps", was der Welt fehlt. Antworte nie nur mit „nicht möglich“.',
+    '- Ist die Absicht so mehrdeutig, dass sich die Züge unterscheiden würden, stelle eine Rückfrage ("question": {"text", "options": 2–4 kurze Antworten}); du kannst trotzdem Züge für die wahrscheinlichste Lesart anbieten.',
+    '- "level": die rechtliche Ebene in wenigen Worten (z. B. "Bundesgesetz", "Grundgesetzänderung", "EU-Verträge", "Parteiarbeit", "Regierungshandeln"). "anchors": Rechtsgrundlagen, die du sicher kennst (z. B. "Art. 106 GG"), sonst leer.',
+    '- Wähle nur Züge, die jetzt möglich sind: Karten ohne "gesperrt", Personen mit freien Aufträgen. Gesperrtes darfst du in "note" erwähnen.',
+    '- Höchstens sechs Züge. Antworte auf Deutsch, knapp und konkret.',
+    'Antworte nur mit JSON: {"understood": boolean, "summary": "1–2 Sätze: wie du die Absicht verstehst", "level": string, "anchors": [string], "question": {"text": string, "options": [string]} | null, "moves": [...], "gaps": [string], "note": string}',
+  ].join('\n');
+}
+
+const fmt = (value: number) => String(Math.round(value * 1000) / 1000);
+
+export function gmInterpretUserPrompt(intent: string, vocabulary: GmVocabulary): string {
+  const section = (title: string, lines: string[]) => (lines.length ? `${title}\n${lines.join('\n')}` : `${title}\n(keine)`);
+  return [
+    `Absicht des Spielers:\n${intent}`,
+    `Lage:\n${vocabulary.situation}`,
+    section('Regeln (ref | Bedeutung | Einheit | Bereich | aktuell | Thema | Verfahren):', vocabulary.rules.map(rule => `${rule.ref} | ${rule.label} | ${rule.unit} | ${fmt(rule.min)}–${fmt(rule.max)} | aktuell ${fmt(rule.current)} | ${rule.issue} | ${rule.procedure}`)),
+    section('Aktionsmenü (ref | Name | Bereich | Beschreibung | Status):', vocabulary.cards.map(card => `${card.ref} | ${card.name} | ${card.deck} | ${card.description} | ${card.blocked ? `gesperrt: ${card.blocked}` : 'frei'}${card.press ? ' | braucht Text' : ''}`)),
+    section('Personen (ref | Name | Amt | freie Aufträge | Stärken | Fachgebiete | Flügel):', vocabulary.persons.map(person => `${person.ref} | ${person.name} | ${person.office ? `${person.office} (${person.officeLabel ?? ''})` : 'ohne Amt'} | ${person.free} | ${person.skills} | ${person.fields} | ${person.wing ?? '–'}`)),
+    section('Ämter (ref | Amt | Inhaber):', vocabulary.offices.map(office => `${office.ref} | ${office.label} | ${office.holder ?? 'unbesetzt'}`)),
+    section('Laufende eigene Entwürfe (ref | Titel | nächste Entscheidung | Entscheider):', vocabulary.bills.map(bill => `${bill.ref} | ${bill.title} | ${bill.stage} | ${bill.deciders.map(decider => `${decider.ref} (${decider.name})`).join(', ') || '–'}`)),
+    section('Themen (ref | Thema):', vocabulary.issues.map(issue => `${issue.ref} | ${issue.label}`)),
+    section('Basisarbeit (ref | mit wem):', vocabulary.bases.map(base => `${base.ref} | ${base.label}`)),
+  ].join('\n\n');
+}
+
+// ------------------------------------------------------------------
+// Judge: how firm is a red line in this situation, for this bill?
+// ------------------------------------------------------------------
+
+export const gmJudgeRequestSchema = z.object({
+  task: z.literal('judge'),
+  bill: z.object({ title: text(300), changes: z.array(text(400)).max(20), procedure: text(200), stage: text(200) }),
+  situation: text(4_000),
+  crossings: z.array(z.object({
+    actor: text(120), name: text(160), identity: text(1_500), line: text(300),
+    ruleFirmness: z.number(), factors: text(600), withoutLine: text(400),
+  })).min(1).max(12),
+  bounds: z.object({ min: z.number(), max: z.number() }),
+  model: z.string().optional(),
+});
+export type GmJudgeRequest = z.infer<typeof gmJudgeRequestSchema>;
+
+const judgeAnswerSchema = z.object({
+  judgements: z.array(z.object({ actor: z.string(), line: z.string(), factor: z.number(), reason: z.string().max(600).default('') })).max(12).default([]),
+});
+
+export interface ParsedJudgement { actor: string; line: string; factor: number; reason: string }
+
+/** Validates the judge's answer: only the crossings asked about, factors within the bounds, a reason for each. */
+export function parseGmJudgements(raw: unknown, request: Pick<GmJudgeRequest, 'crossings' | 'bounds'>): ParsedJudgement[] | null {
+  const parsed = judgeAnswerSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const asked = new Set(request.crossings.map(crossing => `${crossing.actor}\u0000${crossing.line}`));
+  const seen = new Set<string>();
+  const result: ParsedJudgement[] = [];
+  for (const judgement of parsed.data.judgements) {
+    const key = `${judgement.actor}\u0000${judgement.line}`;
+    if (!asked.has(key) || seen.has(key) || !Number.isFinite(judgement.factor)) continue;
+    seen.add(key);
+    const reason = judgement.reason.trim();
+    result.push({
+      actor: judgement.actor, line: judgement.line,
+      factor: Math.round(Math.min(request.bounds.max, Math.max(request.bounds.min, judgement.factor)) * 100) / 100,
+      reason: reason || 'Ohne Begründung.',
+    });
+  }
+  return result;
+}
+
+export function gmJudgeSystemPrompt(): string {
+  return [
+    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025.',
+    'Ein Gesetzentwurf überschreitet rote Linien von Parteien. Das Modell des Spiels berechnet eine Festigkeit jeder Linie nach Regeln (1 = so fest wie versprochen; Krise, Haushaltslücke und nahe Wahl verschieben sie) und entscheidet danach über die Stimme.',
+    'Deine Aufgabe: Schätze für jede Linie einen Faktor auf diese Festigkeit, der berücksichtigt, was die Regeln nicht sehen: wie zentral die Linie für die Identität und die heutige Führung der Partei ist, wie der Entwurf geschnitten ist (Ausnahmen, Freibeträge, Größe), ob die Partei ihr Gesicht wahren kann (andere Bezeichnung, Gegenleistung, Befristung), Symbolik und öffentliche Stimmung.',
+    '- Faktor 1: Die Regel trifft es. Unter 1: die Linie ist hier weicher. Über 1: fester. Bleibe im angegebenen Bereich.',
+    '- Du entscheidest nicht, wie die Partei abstimmt; das berechnet das Modell aus dem Faktor und allem anderen.',
+    '- Bewerte nicht politisch, ob der Entwurf gut ist. Begründe in ein bis zwei Sätzen auf Deutsch, aus Sicht der Partei.',
+    'Antworte nur mit JSON: {"judgements": [{"actor": string, "line": string, "factor": number, "reason": string}]}',
+  ].join('\n');
+}
+
+export function gmJudgeUserPrompt(request: GmJudgeRequest): string {
+  return [
+    `Entwurf: ${request.bill.title}`,
+    `Änderungen:\n${request.bill.changes.map(change => `- ${change}`).join('\n')}`,
+    `Verfahren: ${request.bill.procedure}; nächste Entscheidung: ${request.bill.stage}`,
+    `Lage:\n${request.situation}`,
+    `Erlaubter Faktor: ${fmt(request.bounds.min)} bis ${fmt(request.bounds.max)}`,
+    'Rote Linien (actor | Partei | Linie | Festigkeit nach Regel | Faktoren der Lage | ohne die Linie):',
+    ...request.crossings.map(crossing => `${crossing.actor} | ${crossing.name} | ${crossing.line} | ${fmt(crossing.ruleFirmness)} | ${crossing.factors || 'keine'} | ${crossing.withoutLine}`),
+    'Selbstverständnis der Parteien:',
+    ...[...new Map(request.crossings.map(crossing => [crossing.actor, crossing])).values()].map(crossing => `${crossing.name}: ${crossing.identity}`),
+  ].join('\n');
+}
+
+// ------------------------------------------------------------------
+// Persons as actors (G29)
+// ------------------------------------------------------------------
+
+export const gmPersonsRequestSchema = z.object({
+  task: z.literal('persons'),
+  situation: text(4_000),
+  persons: z.array(z.object({
+    id: text(120), name: text(160), party: text(120), profile: text(1_200),
+    options: z.array(z.object({ ref: text(200), label: text(300), motive: z.number() })).min(1).max(12),
+  })).max(40),
+  talents: z.array(z.object({
+    id: text(120), name: text(160), party: text(120), profile: text(600),
+    issues: z.array(z.object({ id: text(80), label: text(160), lowPole: text(160), highPole: text(160), wing: z.number() })).max(8),
+  })).max(12),
+  // The parties other than the player's (M3, third slice): motions, initiatives and campaigns on offer.
+  parties: z.array(z.object({
+    id: text(40), name: text(120), role: text(60), profile: text(800),
+    options: z.array(z.object({ ref: text(200), label: text(300), motive: z.number() })).min(1).max(8),
+  })).max(12).default([]),
+  limits: z.object({ statements: z.number(), dramatic: z.number(), criticisms: z.number(), spread: z.number(), parties: z.number().default(0) }),
+  model: z.string().optional(),
+}).refine(request => request.persons.length + request.talents.length + request.parties.length > 0);
+export type GmPersonsRequest = z.infer<typeof gmPersonsRequestSchema>;
+
+const personsAnswerSchema = z.object({
+  choices: z.array(z.object({ person: z.string(), ref: z.string().nullable().default(null), reason: z.string().max(600).default('') })).max(60).default([]),
+  convictions: z.record(z.string(), z.record(z.string(), z.number())).default({}),
+  parties: z.array(z.object({ party: z.string(), ref: z.string().nullable().default(null), reason: z.string().max(600).default('') })).max(24).default([]),
+});
+
+export interface ParsedPersonChoice { person: string; ref: string; reason: string }
+export interface ParsedPartyChoice { party: string; ref: string; reason: string }
+export interface ParsedPersons { choices: ParsedPersonChoice[]; convictions: Record<string, Record<string, number>>; parties: ParsedPartyChoice[] }
+
+/**
+ * Validates the persons' answer: only persons asked about, only the actions
+ * offered to each (the first per person), a reason for each; convictions only
+ * for the talents asked about, on their issues, within the spread. The monthly
+ * limits are enforced by the engine.
+ */
+export function parseGmPersons(raw: unknown, request: Pick<GmPersonsRequest, 'persons' | 'talents' | 'limits'> & { parties?: GmPersonsRequest['parties'] }): ParsedPersons | null {
+  const parsed = personsAnswerSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const offered = new Map(request.persons.map(person => [person.id, new Set(person.options.map(option => option.ref))]));
+  const seen = new Set<string>();
+  const choices: ParsedPersonChoice[] = [];
+  for (const choice of parsed.data.choices) {
+    if (!choice.ref || seen.has(choice.person) || !offered.get(choice.person)?.has(choice.ref)) continue;
+    seen.add(choice.person);
+    choices.push({ person: choice.person, ref: choice.ref, reason: choice.reason.trim().slice(0, 300) || 'Ohne Begründung.' });
+  }
+  const spread = request.limits.spread;
+  const convictions: Record<string, Record<string, number>> = {};
+  for (const talent of request.talents) {
+    const proposed = parsed.data.convictions[talent.id];
+    if (!proposed) continue;
+    const issues = new Set(talent.issues.map(issue => issue.id));
+    const bounded = Object.fromEntries(Object.entries(proposed)
+      .filter(([issue, value]) => issues.has(issue) && Number.isFinite(value))
+      .map(([issue, value]) => [issue, Math.round(Math.min(spread, Math.max(-spread, value)) * 1000) / 1000]));
+    if (Object.keys(bounded).length) convictions[talent.id] = bounded;
+  }
+  const offeredToParties = new Map((request.parties ?? []).map(party => [party.id, new Set(party.options.map(option => option.ref))]));
+  const acted = new Set<string>();
+  const parties: ParsedPartyChoice[] = [];
+  for (const choice of parsed.data.parties) {
+    if (!choice.ref || acted.has(choice.party) || !offeredToParties.get(choice.party)?.has(choice.ref)) continue;
+    acted.add(choice.party);
+    parties.push({ party: choice.party, ref: choice.ref, reason: choice.reason.trim().slice(0, 300) || 'Ohne Begründung.' });
+  }
+  return { choices, convictions, parties };
+}
+
+export function gmPersonsSystemPrompt(): string {
+  return [
+    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025. Du gibst den Personen der Parteien eine Stimme.',
+    'Für jede Person nennt das Spiel die Handlungen, für die sie in diesem Monat ein Motiv hat, mit einer Neigung nach den Regeln des Spiels (über 0: sie würde eher handeln). Entscheide, wer was tut — aus ihrem Profil, ihren Überzeugungen, ihrem Ehrgeiz und ihrer Loyalität und der Lage.',
+    '- Die meisten Personen tun in einem Monat nichts. Wähle nur, was zu der Person und der Lage passt; du darfst von der Neigung abweichen.',
+    '- Wähle für eine Person höchstens eine der angebotenen Handlungen, mit ihrem ref. Was nicht angeboten ist, gibt es nicht.',
+    '- Grenzen pro Monat, je nach Lage (in der Reihenfolge deiner Liste angewandt): Stellungnahmen (eine pro Partei und Seite eines Entwurfs), öffentliche Kritik an einer Parteiführung (höchstens eine pro Flügel oder Partei), dramatische Schritte (Rücktritt, Kampfkandidatur, Parteiwechsel).',
+    '- Die Spielerin ist die Managerin ihrer Partei, keine Person darin. Eine Kampfkandidatur richtet sich gegen die Parteivorsitzende; der Parteitag entscheidet einen Monat später.',
+    '- Die Folgen berechnet das Spiel; du entscheidest nur, wer handelt. Begründe jede Handlung in einem Satz auf Deutsch, aus Sicht der Person, politisch und sachlich: keine Aussagen über Privatleben, keine Zitate realer Personen. Was reale Personen im Spiel tun, ist Fiktion.',
+    '- Für neue Talente setzt du Überzeugungen: je Thema eine Abweichung vom Flügel (oder der Partei) im angegebenen Spielraum, negativ zum ersten Pol, positiv zum zweiten. Passend zu Herkunft und Profil; nicht jedes Thema braucht eine Abweichung.',
+    '- Auch die Parteien außer der des Spielers handeln: ein Antrag im Bundestag (Opposition), eine Initiative im Koalitionsausschuss (Koalitionspartner) oder eine Kampagne. Höchstens eine Handlung je Partei, insgesamt nicht mehr als die Grenze; die meisten Parteien tun in einem Monat nichts davon. Wähle, was zu ihrem Selbstverständnis, ihrer Lage in den Umfragen und ihrer Rolle passt; die Begründung aus Sicht der Partei in einem Satz.',
+    'Antworte nur mit JSON: {"choices": [{"person": string, "ref": string, "reason": string}], "convictions": {"<talent id>": {"<issue id>": number}}, "parties": [{"party": string, "ref": string, "reason": string}]}',
+  ].join('\n');
+}
+
+export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
+  const lines = [
+    `Lage:\n${request.situation}`,
+    `Grenzen in diesem Monat (aus der Lage: strittige Entwürfe, Stimmung der Mitglieder, Umfragen, Krise, Wahl): höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
+  ];
+  if (request.persons.length) {
+    lines.push('Personen und angebotene Handlungen (ref | Handlung | Neigung):');
+    for (const person of request.persons) {
+      lines.push(`\n${person.id} — ${person.name} (${person.party}): ${person.profile}`);
+      for (const option of person.options) lines.push(`  ${option.ref} | ${option.label} | ${fmt(Math.round(option.motive * 100) / 100)}`);
+    }
+  }
+  if (request.talents.length) {
+    lines.push(`\nNeue Talente (Überzeugungen setzen; Spielraum ±${fmt(request.limits.spread)}):`);
+    for (const talent of request.talents) {
+      lines.push(`\n${talent.id} — ${talent.name} (${talent.party}): ${talent.profile}`);
+      for (const issue of talent.issues) lines.push(`  ${issue.id} | ${issue.label}: ${issue.lowPole} ↔ ${issue.highPole} | Flügel bei ${fmt(issue.wing)}`);
+    }
+  }
+  if (request.parties.length) {
+    lines.push(`\nParteien und angebotene Handlungen (höchstens ${request.limits.parties} in diesem Monat; ref | Handlung | Neigung):`);
+    for (const party of request.parties) {
+      lines.push(`\n${party.id} — ${party.name} (${party.role}): ${party.profile}`);
+      for (const option of party.options) lines.push(`  ${option.ref} | ${option.label} | ${fmt(Math.round(option.motive * 100) / 100)}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+// ------------------------------------------------------------------
+// Provenance
+// ------------------------------------------------------------------
+
+/** FNV-1a (32 bit) of a request, as hex: every model call is logged with its input hash (data model 5). */
+export function requestHash(...parts: string[]): string {
+  let hash = 0x811c9dc5;
+  for (const part of parts) {
+    for (let index = 0; index < part.length; index++) {
+      hash ^= part.charCodeAt(index);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    hash ^= 0x1f;
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** The longest raw answer kept in a save. */
+export const RAW_LIMIT = 6_000;

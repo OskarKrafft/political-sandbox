@@ -1,0 +1,83 @@
+
+import { screen, fireEvent, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import Home from './page';
+import { useGameStore } from '@/lib/store/gameStore';
+import type { GameStore } from '@/lib/store/gameStore';
+import { createInitialState } from '@/lib/game-engine/GameState';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// Mock Zustand
+vi.mock('@/lib/store/gameStore', () => ({
+    useGameStore: vi.fn(),
+}));
+
+describe('Landing Page UI', () => {
+    const mockStartGame = vi.fn();
+    const mockResetGame = vi.fn();
+    const mockFormGovernment = vi.fn();
+    const mockAdvanceRound = vi.fn();
+
+    const mockState = {
+        ...createInitialState(),
+        gameStarted: false,
+    };
+
+    beforeEach(() => {
+        const store: GameStore = {
+            state: mockState,
+            startGame: mockStartGame,
+            resetGame: mockResetGame,
+            formGovernment: mockFormGovernment,
+            advanceRound: mockAdvanceRound,
+            setHand: vi.fn(),
+            drawCard: vi.fn(),
+            resolveDilemma: vi.fn(),
+            playAction: vi.fn(),
+            introduceBill: vi.fn(),
+            recordIntent: vi.fn(),
+            recordJudgements: vi.fn(),
+            recordPersons: vi.fn(),
+            devSkipToDashboard: vi.fn(),
+            setAssumption: vi.fn(),
+            setModelValue: vi.fn(),
+            assignTask: vi.fn(),
+            appoint: vi.fn(),
+            backContest: vi.fn(), setLine: vi.fn(),
+            amendBill: vi.fn(),
+            setGoals: vi.fn(),
+        };
+        vi.mocked(useGameStore).mockReturnValue(store);
+
+        // Mock scrollIntoView since jsdom doesn't support it
+        window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    });
+
+    it('introduces the game by its name and its core: majorities', () => {
+        renderWithI18n(<Home />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mehrheiten');
+        expect(screen.getByText(/Governing means finding majorities/)).toBeDefined();
+        expect(screen.getByRole('heading', { name: 'How a month plays' })).toBeDefined();
+    });
+
+    it('starts the game from the hero and from the closing call', () => {
+        renderWithI18n(<Home />);
+        fireEvent.click(screen.getByRole('button', { name: 'Form a government' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Start with the election result' }));
+        expect(mockStartGame).toHaveBeenCalledTimes(2);
+    });
+
+    it('lets a visitor put a coalition together and counts the seats against the majority of 316', () => {
+        renderWithI18n(<Home />);
+        const parties = screen.getByRole('group', { name: 'Parties in the 2025 Bundestag' });
+        // Reduced motion is not set in jsdom: the chamber starts without a coalition.
+        fireEvent.click(within(parties).getByRole('button', { name: /CDU\/CSU/ }));
+        expect(screen.getByText('108 seats short of a majority.')).toBeDefined();
+        fireEvent.click(within(parties).getByRole('button', { name: /^SPD/ }));
+        expect(within(parties).getByRole('button', { name: /^SPD/ })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('328 seats – a majority on paper.')).toBeDefined();
+        expect(screen.getByRole('img', { name: /Selected: SPD \+ CDU\/CSU with 328 seats/ })).toBeDefined();
+        fireEvent.click(within(parties).getByRole('button', { name: /CDU\/CSU/ }));
+        expect(screen.getByText('196 seats short of a majority.')).toBeDefined();
+    });
+});

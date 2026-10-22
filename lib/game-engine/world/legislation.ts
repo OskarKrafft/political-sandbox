@@ -1,0 +1,944 @@
+/**
+ * The legislative process (vision pillar 7; data model 2.4 and 3).
+ *
+ * A proposal names structural changes. Which procedure it needs follows from
+ * the institutions it changes; at each stage the deciding actors judge the
+ * change by their own preferences, red lines, coalition commitments and
+ * memory, and the procedure's rule turns their votes into a result. Pure
+ * functions over a world; the `legislation` mechanic applies the results.
+ */
+
+import type { Party } from '@/lib/types/enums';
+import type {
+  Actor, RedLineJudgement, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
+} from '@/lib/types/world';
+import { model } from './settings';
+import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from './fiscal';
+import { distributionImpact, type DistributionEntry } from './distribution';
+import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
+import { talkPressure } from './people-core';
+import { dissentAt, personName, voicePressure } from './persons';
+import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
+
+/** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
+const direct = (world: World): Getter => id => {
+  const value = world.variables[id];
+  if (value === undefined) throw new Error(`unknown variable ${id}`);
+  return value;
+};
+
+/** How hard a stage's rule is to clear; a package takes the harder rule of each stage. */
+const RULE_RANK: Record<DecisionRule, number> = {
+  formal: 0, majority_cast: 1, objection: 1, absolute_majority: 2, consent: 2, two_thirds_members: 3, two_thirds_votes: 3, unanimity: 4, ratification: 5, judicial_review: 6,
+};
+/** Where a stage kind sits in a combined procedure. */
+const STAGE_ORDER: StageKind[] = ['coalition', 'cabinet', 'member_states', 'bundestag', 'bundesrat', 'party_conference', 'court'];
+
+export const BUNDESRAT_ABSOLUTE = (total: number) => Math.floor(total / 2) + 1;
+
+/** Coalition commitments: how far the agreement legitimises a loss (same scale as the coalition mechanic). */
+const LEGITIMACY = {
+  author: { high: 0.4, medium: 0.7, low: 0.9 },
+  decider: { high: 1.4, medium: 1.2, low: 1 },
+} as const;
+
+export interface ChangeImpact {
+  /** Change of the government course per issue once enacted. */
+  course: Record<string, number>;
+  /** Parameter changes as they would be enacted (from → to). */
+  parameters: { institution: string; parameter: string; from: number; to: number }[];
+}
+
+/** What the changes would do to the government course, measured from the enacted rules. */
+export function changeImpact(world: World, changes: WorldChange[]): ChangeImpact {
+  const course: Record<string, number> = {};
+  const parameters: ChangeImpact['parameters'] = [];
+  const pending: Record<string, number> = {};
+  for (const change of changes) {
+    const institution = world.institutions[change.institution];
+    const definition = institution?.parameterDefinitions[change.parameter];
+    if (!institution || !definition) continue;
+    const key = `${change.institution}.${change.parameter}`;
+    const from = pending[key] ?? institution.parameters[change.parameter];
+    const raw = change.kind === 'set_parameter' ? change.value : from + change.by;
+    const to = Math.min(definition.max, Math.max(definition.min, raw));
+    pending[key] = to;
+    parameters.push({ institution: change.institution, parameter: change.parameter, from, to });
+    for (const effect of institution.positionEffects) {
+      if (effect.parameter === change.parameter) course[effect.issue] = (course[effect.issue] ?? 0) + effect.perUnit * (to - from);
+    }
+  }
+  return { course, parameters };
+}
+
+/** Change in an actor's policy utility (salience-weighted squared distance) if the impact were enacted. */
+export function policyGain(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): number {
+  const issues = issueIds(world);
+  const total = issues.reduce((sum, issue) => sum + (actor.preferences.salience[issue] ?? 0), 0) || 1;
+  let gain = 0;
+  for (const [issue, delta] of Object.entries(impact.course)) {
+    const ideal = actor.preferences.ideal[issue];
+    if (ideal === undefined) continue;
+    const weight = (actor.preferences.salience[issue] ?? 0) / total;
+    const current = get(`policy.${issue}`);
+    gain += weight * ((ideal - current) ** 2 - (ideal - Math.min(1, Math.max(0, current + delta))) ** 2);
+  }
+  return gain;
+}
+
+/** A red line the change would cross (moving towards it and ending beyond it). */
+export function crossedRedLine(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): RedLine | null {
+  return crossedRedLines(world, actor, impact, get)[0] ?? null;
+}
+
+/** Every red line the change would cross. */
+export function crossedRedLines(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): RedLine[] {
+  const crossed: RedLine[] = [];
+  for (const line of actor.redLines ?? []) {
+    if (line.institution && line.parameter) {
+      const change = [...impact.parameters].reverse().find(entry => entry.institution === line.institution && entry.parameter === line.parameter);
+      if (!change || Math.abs(change.to - change.from) < 1e-9) continue;
+      const towards = line.direction === 'above' ? change.to > change.from : change.to < change.from;
+      if (towards && beyondRedLine(line, change.to)) crossed.push(line);
+      continue;
+    }
+    if (!line.issue) continue;
+    const delta = impact.course[line.issue] ?? 0;
+    if (Math.abs(delta) < 1e-9) continue;
+    const after = get(`policy.${line.issue}`) + delta;
+    if (line.direction === 'above' && delta > 0 && after > line.threshold) crossed.push(line);
+    if (line.direction === 'below' && delta < 0 && after < line.threshold) crossed.push(line);
+  }
+  return crossed;
+}
+
+/**
+ * A tax increase beyond what the party accepts in a single bill (trait
+ * `taxIncreaseLimitPct`, percent of GDP of additional revenue at all levels):
+ * the fiscal side of a red line such as "no tax increases".
+ */
+export function taxLimitCrossed(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): string | null {
+  return taxLimitExcess(world, actor, impact, get)?.reason ?? null;
+}
+
+/** The tax increase beyond the party's tolerance: the reason and how far beyond (revenue ÷ tolerated). */
+export function taxLimitExcess(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): { reason: string; overshoot: number } | null {
+  if (!world.fiscal || !impact.parameters.length) return null;
+  const limit = taxIncreaseLimitNow(world, actor, get);
+  if (!limit) return null;
+  // Revenue from higher taxes at all levels; better enforcement of existing law does not count.
+  const assumption = worldAssumptions(world);
+  const changed: Record<string, Record<string, number>> = {};
+  for (const change of impact.parameters) {
+    changed[change.institution] = { ...(changed[change.institution] ?? world.institutions[change.institution].parameters), [change.parameter]: change.to };
+  }
+  let revenue = 0;
+  for (const [id, after] of Object.entries(changed)) {
+    const institution = world.institutions[id];
+    for (const effect of institution.revenues ?? []) {
+      if (effect.enforcement) continue;
+      revenue += revenueAmount(institution, effect, after, assumption) - revenueAmount(institution, effect, institution.parameters, assumption);
+    }
+  }
+  const tolerated = limit.value / 100 * get('macro.gdp');
+  if (revenue <= tolerated + 1e-9) return null;
+  // The situation that set the tolerance is part of the reason (owner's rule: transparent where it shapes play).
+  const situation = limit.factors.length ? ` – ${formatFactors(limit.factors)}` : '';
+  return {
+    reason: `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr, toleriert ${fmtBn(tolerated)}${situation})`,
+    overshoot: tolerated > 0 ? revenue / tolerated : Infinity,
+  };
+}
+
+/** A red line a bill crosses, with what crossing it costs the party now. */
+export interface LineCrossing {
+  label: string;
+  /** "Rote Linie: …" with the firmness if the situation moved it. */
+  reason: string;
+  firmness: Situational;
+  /** Decision units: the red line's cost × firmness (× overshoot for the tax limit). */
+  cost: number;
+}
+
+const firmnessNote = (firmness: Situational) =>
+  firmness.factors.length ? ` · Festigkeit ${firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} (${formatFactors(firmness.factors)})` : '';
+
+/**
+ * The red lines a bill crosses (on issues, on rules and the limit on tax
+ * increases) and what crossing each costs the party now. Red lines are firm,
+ * not absolute: the situation moves their firmness (situation.ts), and a bill
+ * passes a line only if what the party gains outweighs it.
+ */
+export function lineCrossings(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world), judgements?: RedLineJudgement[]): LineCrossing[] {
+  const cost = model(world).situation.redLineCost;
+  const crossings: LineCrossing[] = crossedRedLines(world, actor, impact, get).map(line => {
+    const firmness = redLineFirmness(world, line, get, false, judgementFor(judgements, actor.id, line.label));
+    return { label: line.label, reason: `Rote Linie: ${line.label}${firmnessNote(firmness)}`, firmness, cost: cost * firmness.value };
+  });
+  const tax = taxLimitExcess(world, actor, impact, get);
+  if (tax) {
+    const firmness = redLineFirmness(world, null, get, false, judgementFor(judgements, actor.id, TAX_LIMIT_LINE));
+    crossings.push({
+      label: TAX_LIMIT_LINE, reason: `${tax.reason}${firmnessNote(firmness)}`, firmness,
+      cost: cost * firmness.value * Math.min(model(world).situation.taxOvershootCap, tax.overshoot),
+    });
+  }
+  return crossings;
+}
+
+/** The label of the limit on tax increases as a red line (the Game Master judges it under this name). */
+export const TAX_LIMIT_LINE = 'keine größeren Steuererhöhungen';
+
+/** "trägt die rote Linie „…“ dennoch mit (Festigkeit 0,4 …)" for a party that accepts crossing it. */
+const acceptedLines = (crossings: LineCrossing[]) =>
+  crossings.length ? `überschreitet ${crossings.length === 1 ? 'ihre rote Linie' : 'ihre roten Linien'} ${crossings.map(entry => `„${entry.label}“`).join(', ')}, trägt es aber mit${crossings.map(entry => firmnessNote(entry.firmness)).find(Boolean) ?? ''}` : '';
+
+/** Stages keyed by kind and occurrence ("member_states#1" is the second member-state stage). */
+function keyedStages(procedure: Procedure): { key: string; stage: ProcedureStage }[] {
+  const seen: Record<string, number> = {};
+  return procedure.stages.map(stage => {
+    const n = seen[stage.kind] ?? 0;
+    seen[stage.kind] = n + 1;
+    return { key: `${stage.kind}#${n}`, stage };
+  });
+}
+
+/** Whether procedure `a` already contains everything `b` requires: each of b's stages, at least as hard and as long. */
+function covers(a: Procedure, b: Procedure): boolean {
+  const own = new Map(keyedStages(a).map(entry => [entry.key, entry.stage]));
+  return keyedStages(b).every(({ key, stage }) => {
+    const match = own.get(key);
+    return !!match && RULE_RANK[match.rule] >= RULE_RANK[stage.rule] && match.months >= stage.months;
+  });
+}
+
+/**
+ * The procedure a package of changes needs when its institutions require
+ * different procedures: every authority keeps its say. Procedures another one
+ * already contains drop out (a federal law inside a consent law); the rest are
+ * combined stage by stage, each stage taking the harder rule and the longer
+ * duration, stages only one of them has (a party conference) added in their
+ * place. A party statute bundled with a federal law therefore needs the
+ * coalition, cabinet, Bundestag, Bundesrat and the party conference (review R1,
+ * October 2026); an annual budget with an emergency needs the budget law's
+ * months and the emergency's absolute majority.
+ */
+export function composeProcedures(procedures: Procedure[]): Procedure | null {
+  const distinct = [...new Map(procedures.map(procedure => [procedure.id, procedure])).values()];
+  const kept = distinct.filter(procedure => !distinct.some(other => other.id !== procedure.id && covers(other, procedure) && (!covers(procedure, other) || other.id < procedure.id)));
+  if (kept.length <= 1) return kept[0] ?? null;
+  const months = (procedure: Procedure) => procedure.stages.reduce((sum, stage) => sum + stage.months, 0);
+  const [primary, ...others] = [...kept].sort((a, b) => months(b) - months(a) || a.id.localeCompare(b.id));
+  const merged = keyedStages(primary).map(entry => ({ ...entry, stage: { ...entry.stage } }));
+  for (const other of others) {
+    for (const { key, stage } of keyedStages(other)) {
+      const match = merged.find(entry => entry.key === key);
+      if (match) {
+        const harder = RULE_RANK[stage.rule] > RULE_RANK[match.stage.rule];
+        match.stage = { ...match.stage, rule: harder ? stage.rule : match.stage.rule, label: harder ? stage.label : match.stage.label, months: Math.max(match.stage.months, stage.months) };
+        continue;
+      }
+      const rank = STAGE_ORDER.indexOf(stage.kind);
+      const after = merged.reduce((position, entry, index) => STAGE_ORDER.indexOf(entry.stage.kind) <= rank ? index + 1 : position, 0);
+      merged.splice(after, 0, { key, stage: { ...stage } });
+    }
+  }
+  return {
+    id: [primary, ...others].map(procedure => procedure.id).sort().join('+'),
+    label: `${primary.label} mit ${others.map(procedure => procedure.addendum ?? procedure.label).join(' und ')}`,
+    legalBasis: [primary, ...others].map(procedure => procedure.legalBasis).join('; '),
+    stages: merged.map(entry => entry.stage),
+  };
+}
+
+/** The procedure a set of changes needs: the one its institutions require, or their combination. */
+export function procedureFor(world: World, changes: WorldChange[]): Procedure | null {
+  const procedures = world.procedures ?? {};
+  const required = changes.flatMap(change => {
+    const id = world.institutions[change.institution]?.amendment;
+    return id && procedures[id] ? [procedures[id]] : [];
+  });
+  const procedure = composeProcedures(required);
+  // A combination introduced before is known to the world by its id.
+  return procedure && procedures[procedure.id] ? procedures[procedure.id] : procedure;
+}
+
+/** The world with a (combined) procedure registered, so that its stages can be looked up by id. */
+export function withProcedure(world: World, procedure: Procedure): World {
+  return world.procedures?.[procedure.id] ? world : { ...world, procedures: { ...world.procedures, [procedure.id]: procedure } };
+}
+
+const pct = (value: number) => Math.round(value * 100);
+
+/** The agreement's cluster for the issues a proposal moves most, and who owns it. */
+function agreementOn(world: World, impact: ChangeImpact) {
+  const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
+  if (!issue || !world.issues[issue]) return null;
+  const priority = world.meta.agreement[world.issues[issue].cluster];
+  return priority ? { ...priority, issue } : null;
+}
+
+const fmtBn = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. €`;
+
+
+// ------------------------------------------------------------------
+// Constitutional review (data model 2.4: judicial review)
+// ------------------------------------------------------------------
+
+const holds = (value: number, op: '>' | '>=' | '<' | '<=', target: number) =>
+  op === '>' ? value > target + 1e-9 : op === '>=' ? value >= target - 1e-9 : op === '<' ? value < target - 1e-9 : value <= target + 1e-9;
+
+/** The review rules an institution violates at the given values (before any exception). */
+export function reviewViolations(institution: Institution, values: Record<string, number> = institution.parameters): ReviewRule[] {
+  return (institution.review ?? []).filter(rule => rule.when.every(condition => holds(values[condition.parameter], condition.op, condition.value)));
+}
+
+/** Whether the court would void the rule now: violated and no recognised exception (judged as of the law's round). */
+export function courtVoids(world: World, institution: Institution, rule: ReviewRule, lawRound: number, get: Getter = direct(world)): boolean {
+  if (!reviewViolations(institution).some(entry => entry.id === rule.id)) return false;
+  return !(rule.unless === 'recent_crisis' && recentCrisis(world, get, lawRound));
+}
+
+/** The round of the last enacted change to any parameter a rule looks at. */
+function lawRound(institution: Institution, rule: ReviewRule): number {
+  const parameters = new Set(rule.when.map(condition => condition.parameter));
+  return institution.history.filter(entry => parameters.has(entry.parameter)).reduce((last, entry) => Math.max(last, entry.round), -1);
+}
+
+/** Who can bring a law before the court by abstract review: a quarter of the Bundestag or a Land government that wants it voided. */
+export function reviewApplicant(world: World, revert: ChangeImpact, get: Getter = direct(world)): ActorId | null {
+  const governing = new Set(world.meta.governingParties);
+  const seats = (party: Party) => get(`seats.${party}`);
+  const total = partyIds(world).reduce((sum, party) => sum + Math.max(0, seats(party)), 0);
+  const quarter = Math.ceil(total / 4);
+  const willing = partyIds(world).filter(party => !governing.has(party) && seats(party) > 0 && oppositionStance(world, party, revert, get).vote === 'yes');
+  // Parties co-sign only with parties they would cooperate with; nobody co-signs with the AfD (authored).
+  const alone = willing.find(party => seats(party) >= quarter);
+  if (alone) return alone;
+  const group = willing.filter(party => party !== 'AFD');
+  if (group.reduce((sum, party) => sum + seats(party), 0) >= quarter) return group.sort((a, b) => seats(b) - seats(a))[0];
+  for (const land of actorsOfKind(world, 'land_government')) {
+    const parties = land.government ?? [];
+    if (!parties.length || parties.some(party => governing.has(party))) continue;
+    if (parties.every(party => oppositionStance(world, party, revert, get).vote === 'yes')) return land.id;
+  }
+  return null;
+}
+
+/**
+ * Cases that arise this month: an enacted rule that violates a review rule is
+ * brought before the court by an applicant who wants it voided (abstract
+ * review), or — if it affects individuals — referred by a court (concrete
+ * review). Without either, the law stands. Each law is reviewed once.
+ */
+export function newCourtCases(world: World, get: Getter = direct(world)): Proposal[] {
+  if (!world.procedures?.abstract_review && !world.procedures?.concrete_review) return [];
+  const round = world.meta.round;
+  const known = new Set((world.proposals ?? []).map(proposal => proposal.sourceLogId));
+  const cases: Proposal[] = [];
+  for (const institution of Object.values(world.institutions)) {
+    for (const rule of reviewViolations(institution)) {
+      const enacted = lawRound(institution, rule);
+      const key = `review:${institution.id}:${rule.id}:${enacted}`;
+      if (enacted < 0 || known.has(key)) continue;
+      const changes: WorldChange[] = rule.voids.map(parameter => {
+        const last = [...institution.history].reverse().find(entry => entry.parameter === parameter);
+        return { kind: 'set_parameter', institution: institution.id, parameter, value: last ? last.from : institution.parameterDefinitions[parameter].reference };
+      });
+      const applicant = reviewApplicant(world, changeImpact(world, changes), get);
+      const procedure = applicant && world.procedures?.abstract_review ? 'abstract_review' : rule.concrete && world.procedures?.concrete_review ? 'concrete_review' : null;
+      if (!procedure) continue;
+      cases.push({
+        id: `case:${round}:${(world.proposals?.length ?? 0) + cases.length}`,
+        title: `${procedure === 'abstract_review' ? 'Normenkontrolle' : 'Richtervorlage'}: ${institution.label}`,
+        author: procedure === 'abstract_review' ? applicant! : 'bverfg', changes, procedure, stage: 0, stageStartedRound: round,
+        status: 'pending', createdRound: enacted, sourceLogId: key, agreedBy: [], record: [],
+      });
+    }
+  }
+  return cases;
+}
+
+/** The constitutional risk of a draft: the review rules its changes would violate once enacted. */
+export function constitutionalRisk(world: World, changes: WorldChange[]): ReviewRule[] {
+  const impact = changeImpact(world, changes);
+  const risks: ReviewRule[] = [];
+  for (const id of new Set(impact.parameters.map(change => change.institution))) {
+    const institution = world.institutions[id];
+    const values = { ...institution.parameters };
+    for (const change of impact.parameters) if (change.institution === id) values[change.parameter] = change.to;
+    risks.push(...reviewViolations(institution, values).filter(rule => !reviewViolations(institution).some(existing => existing.id === rule.id)));
+  }
+  return risks;
+}
+
+/**
+ * How a party with its fiscal discipline (trait) judges what a bill does to
+ * the federal budget: spending or tax cuts that the debt brake cannot carry,
+ * consolidation that closes a gap, and loosening the rule itself.
+ */
+export function fiscalJudgement(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): { score: number; reason: string; fiscal: FiscalImpact | null } {
+  const fiscal = fiscalImpact(world, impact.parameters, get);
+  const discipline = fiscal ? fiscalDisciplineNow(world, actor, get).value : 0;
+  if (!fiscal || discipline <= 0) return { score: 0, reason: '', fiscal };
+  const gdp = get('macro.gdp');
+  // The stricter of this year's room and the room planned for the next budget year.
+  const room = Math.min(get('budget.room'), get('budget.plannedRoom'));
+  const weight = discipline * model(world).legislation.fiscalWeight;
+  const share = (amount: number) => amount / gdp * 100;
+  let score = 0;
+  const reasons: string[] = [];
+  const need = fiscal.counted;
+  if (need > 0.05) {
+    const uncovered = Math.max(0, need - Math.max(0, room));
+    score -= weight * (share(uncovered) + model(world).legislation.fiscalBaseShare * share(need));
+    if (uncovered > 0.5) reasons.push(`nicht gegenfinanziert (${fmtBn(uncovered)} über der Schuldenbremse)`);
+  } else if (need < -0.05) {
+    const closes = Math.min(-need, Math.max(0, -room));
+    // Parties averse to tax increases value consolidation through revenue less than through cuts.
+    const revenueShare = Math.min(1, Math.max(0, fiscal.federalRevenue) / -need);
+    const value = 1 - revenueShare * Math.min(1, actor.traits.taxAversion ?? 0);
+    score += value * weight * (share(closes) + model(world).legislation.fiscalBaseShare * share(-need));
+    if (closes > 0.5 && value > 0.5) reasons.push('hilft, die Schuldenbremse einzuhalten');
+  }
+  if (fiscal.allowance > 0.05) {
+    const emergency = impact.parameters.some(change => change.institution === 'emergency_borrowing');
+    const credible = emergency && recentCrisis(world, get);
+    score -= weight * share(fiscal.allowance) * (credible ? 0.3 : 1);
+    reasons.push(emergency ? (credible ? 'Notlage anerkannt' : 'keine außergewöhnliche Notlage erkennbar') : 'lockert die Schuldenbremse');
+  } else if (fiscal.allowance < -0.05) {
+    score += 0.5 * weight * share(-fiscal.allowance);
+    reasons.push('stärkt die Schuldenbremse');
+  }
+  return { score, reason: reasons.join(', '), fiscal };
+}
+
+export interface Lobby { value: number; reason: string }
+const NO_LOBBY: Lobby = { value: 0, reason: '' };
+
+/** Pressure from interest groups campaigning on a bill, felt by a party through its ties to them. */
+export function lobbyPressure(world: World, proposal: Pick<Proposal, 'campaigns'>, party: string): Lobby {
+  let value = 0;
+  let strongest: { name: string; amount: number } | null = null;
+  for (const campaign of proposal.campaigns ?? []) {
+    const group = world.actors[campaign.actor];
+    const tie = Math.max(0, group?.affinity?.[party] ?? 0);
+    const amount = (campaign.stance === 'for' ? 1 : -1) * campaign.strength * tie * model(world).lobby.weight;
+    value += amount;
+    if (amount && (!strongest || Math.abs(amount) > Math.abs(strongest.amount))) strongest = { name: group?.displayName ?? campaign.actor, amount };
+  }
+  const reason = value <= -0.05 && strongest ? `Druck von ${strongest.name}` : value >= 0.05 && strongest ? `Rückenwind von ${strongest.name}` : '';
+  return { value, reason };
+}
+
+/** Everything that presses on one decider of a bill: interest groups' campaigns and the player's talks. */
+export function pressure(world: World, proposal: Pick<Proposal, 'campaigns' | 'talks' | 'voices'>, actor: string): Lobby {
+  const lobby = lobbyPressure(world, proposal, actor);
+  const talk = talkPressure(world, proposal, actor);
+  // Persons who spoke for or against the bill in public weigh in their own party's (or wing's) judgement (G29).
+  const voices = voicePressure(world, proposal, actor);
+  if (!talk.value && !voices.value) return lobby;
+  return { value: lobby.value + talk.value + voices.value, reason: [lobby.reason, talk.reason, voices.reason].filter(Boolean).join(', ') };
+}
+
+/**
+ * The climate in which a governing party judges its partner's bills: goodwill
+ * from its satisfaction (−1 to 1; neutral for parties other than the junior
+ * partner) and remembered concessions and slights from the author (−0.5 to 0.5).
+ */
+export function coalitionClimate(world: World, decider: ActorId, author: ActorId, get: Getter = direct(world)): { goodwill: number; remembered: number } {
+  const actor = world.actors[decider];
+  const satisfaction = world.meta.partner === decider ? get(`satisfaction.${decider}`) : 50;
+  let memory = 0;
+  for (const entry of actor?.memory ?? []) {
+    if (entry.from !== author) continue;
+    memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, model(world).memoryHalfLife) * (actor.reactions?.[entry.kind] ?? 0);
+  }
+  return { goodwill: (satisfaction - 50) / 50, remembered: Math.max(-0.5, Math.min(0.5, memory)) };
+}
+
+/** A governing party judging another governing party's proposal in the coalition committee. */
+export function coalitionStance(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
+  const actor = world.actors[decider];
+  let policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
+  const climate = coalitionClimate(world, decider, author, get);
+  const lines = lineCrossings(world, actor, impact, get, judgements);
+  const goodwill = model(world).legislation.goodwillWeight * climate.goodwill;
+  const reciprocity = model(world).legislation.memoryWeight * climate.remembered;
+  const agreement = agreementOn(world, impact);
+  let agreementNote = '';
+  let commitment = 0;
+  // How far the agreement reaches depends on the climate between the partners and on the coming election.
+  const band = agreement ? agreementBandNow(world, agreement.level, { goodwill: climate.goodwill, reciprocity: 2 * climate.remembered }) : null;
+  const covered = !!agreement && !!band && Math.abs(impact.course[agreement.issue] ?? 0) <= band.value + 1e-9;
+  if (agreement?.owningParty === author && covered) {
+    // The contract gives the author this field: losses weigh less and the partner is bound by what it signed.
+    if (policy < 0) policy *= LEGITIMACY.author[agreement.level];
+    commitment = model(world).legislation.commitment[agreement.level];
+    agreementNote = ' · im Koalitionsvertrag vereinbart';
+  } else if (agreement?.owningParty === author) {
+    // A bill far beyond what the field's reforms do is not what the partner signed.
+    const narrowed = (band?.factors ?? []).filter(factor => factor.value < 1);
+    agreementNote = ` · geht über den Koalitionsvertrag hinaus${narrowed.length ? ` (Spielraum enger: ${formatFactors(narrowed)})` : ''}`;
+  } else if (agreement?.owningParty === decider && policy < 0) {
+    policy *= LEGITIMACY.decider[agreement.level];
+    agreementNote = ' · greift in ihr Vertragsfeld ein';
+  }
+  const fiscal = fiscalJudgement(world, actor, impact, get);
+  // The agreement does not cover loosening the debt brake: the coalition committed to it (authored reading of the 2025 agreement).
+  if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
+  const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
+  const score = model(world).legislation.coalitionBase + policy + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
+  if (lines.length && score < 0) return { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') };
+  const parts = [
+    acceptedLines(lines),
+    policy >= 0 ? 'inhaltlich vertretbar' : 'gegen ihre Linie',
+    fiscal.reason,
+    lobby.reason,
+    goodwill >= 0.05 ? 'gutes Koalitionsklima' : goodwill <= -0.05 ? 'angespanntes Koalitionsklima' : '',
+    reciprocity >= 0.05 ? 'frühere Zugeständnisse' : reciprocity <= -0.05 ? 'offene Rechnungen' : '',
+  ].filter(Boolean);
+  return { vote: score >= 0 ? 'yes' : 'no', weight: 1, reason: `${parts.join(', ')}${agreementNote}` };
+}
+
+/** A party outside the government judging a proposal on its merits, with some reluctance to help the government. */
+export function oppositionStance(world: World, party: Party, impact: ChangeImpact, get: Getter = direct(world), landInterest = 0, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): ActorVote {
+  const actor = world.actors[party];
+  const lines = lineCrossings(world, actor, impact, get, judgements);
+  const policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
+  const fiscal = fiscalJudgement(world, actor, impact, get);
+  const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
+  const score = policy + fiscal.score + landInterest + lobby.value - model(world).legislation.oppositionReluctance - lineCost;
+  if (lines.length) {
+    return score > 0
+      ? { vote: 'yes', weight: 0, reason: acceptedLines(lines) }
+      : { vote: 'no', weight: 0, reason: lines.map(entry => entry.reason).join('; ') };
+  }
+  if (lobby.reason && Math.abs(lobby.value) > Math.max(Math.abs(policy), Math.abs(fiscal.score), Math.abs(landInterest)) && Math.abs(score) > model(world).legislation.abstainBand) {
+    return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: lobby.reason };
+  }
+  if (Math.abs(landInterest) > Math.max(Math.abs(policy), Math.abs(fiscal.score)) && Math.abs(score) > model(world).legislation.abstainBand) {
+    return { vote: score > 0 ? 'yes' : 'no', weight: 0, reason: landInterest > 0 ? 'Mehreinnahmen für die Länder' : 'Einnahmeausfälle der Länder' };
+  }
+  const band = model(world).legislation.abstainBand;
+  const why = (base: string) => fiscal.reason && Math.abs(fiscal.score) >= Math.abs(policy) ? fiscal.reason : base;
+  return score > band ? { vote: 'yes', weight: 0, reason: why('bringt die Politik in ihre Richtung') }
+    : score < -band ? { vote: 'no', weight: 0, reason: why('gegen ihre Linie') }
+    : { vote: 'abstain', weight: 0, reason: 'kaum betroffen' };
+}
+
+/**
+ * Another EU member state judging a treaty change (Art. 48 TEU): its
+ * government by the policy gain on the issues the change moves, against the
+ * hurdle every treaty change must clear; in ratification also against the
+ * risk that it fails at home (parliament, referendum).
+ */
+export function memberStateStance(world: World, state: Actor, impact: ChangeImpact, get: Getter = direct(world), ratification = false): ActorVote {
+  const gain = model(world).legislation.policyWeight * policyGain(world, state, impact, get);
+  const aversion = state.traits.treatyAversion ?? 0;
+  const risk = ratification ? state.traits.ratificationRisk ?? 0 : 0;
+  const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
+  const label = issue ? ` bei ${world.issues[issue]?.label ?? issue}` : '';
+  if (gain < 0) return { vote: 'no', weight: state.weight, reason: `gegen ihre Linie${label}` };
+  if (gain < aversion) return { vote: 'no', weight: state.weight, reason: 'keine Vertragsänderung ohne zwingenden Grund' };
+  if (gain < aversion + risk) return { vote: 'no', weight: state.weight, reason: risk >= 2 ? 'scheitert im Referendum' : 'scheitert im nationalen Parlament' };
+  return { vote: 'yes', weight: state.weight, reason: ratification ? 'ratifiziert' : `für ihre Linie${label}` };
+}
+
+/**
+ * A firewall: a party that votes for nothing another party moves (a political
+ * norm, adjustable as the trait `cooperation_<party>`; 0 = never). It binds
+ * the party's leadership too: no line, free vote or dissent gets around it.
+ */
+export function refusesCooperation(world: World, party: string, author: string): boolean {
+  return party !== author && (world.actors[party]?.traits[`cooperation_${author}`] ?? 1) <= 0;
+}
+
+/** How a party votes in parliament: governing parties follow the coalition decision. */
+function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, get: Getter, lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[], proposal?: Pick<Proposal, 'author' | 'lines'>): ActorVote {
+  const governing = world.meta.governingParties.includes(party);
+  const line = proposal?.lines?.[party];
+  if (proposal && proposal.author === party) return { vote: 'yes', weight: 0, reason: 'eigener Antrag' };
+  if (proposal && refusesCooperation(world, party, proposal.author)) return { vote: 'no', weight: 0, reason: `keine Zusammenarbeit mit der ${world.actors[proposal.author]?.displayName ?? proposal.author}` };
+  if (line === 'yes' || line === 'no') return { vote: line, weight: 0, reason: line === 'yes' ? 'Entscheidung der Parteiführung: Zustimmung' : 'Entscheidung der Parteiführung: Ablehnung' };
+  const cooperation = proposal ? world.actors[party]?.traits[`cooperation_${proposal.author}`] ?? 1 : 1;
+  if (!governing) return oppositionStance(world, party, impact, get, 0, lobby, judgements);
+  // A coalition bill: the governing parties carry it. A motion from the opposition: the coalition rejects it together, unless a
+  // governing party wants it so much that it votes with the opposition (M3, third slice).
+  const coalitionBill = !proposal || (world.meta.governingParties as string[]).includes(proposal.author) || proposal.author === world.meta.player;
+  if (coalitionBill) return { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' };
+  // The player's party leaves the coalition line only by the player's decision (owner: "Sie, als Entscheidung").
+  if (party === world.meta.player) return { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: ohne andere Entscheidung der Parteiführung lehnt die SPD Anträge der Opposition mit der Koalition ab' };
+  const gain = cooperation * (model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact, get) + lobby.value);
+  return gain > model(world).parties.breakRanks
+    ? { vote: 'yes', weight: 0, reason: `stimmt mit der Opposition – der Antrag ist ihr wichtiger als die Koalitionsdisziplin${lobby.reason ? ` (${lobby.reason})` : ''}` }
+    : { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: Anträge der Opposition lehnt die Koalition gemeinsam ab' };
+}
+
+/**
+ * Where a bill enters its procedure: a governing party's bill (or the
+ * player's) goes through the coalition committee and the cabinet; an
+ * opposition party's motion goes straight to the Bundestag (M3, third slice).
+ */
+export function firstStageFor(world: Pick<World, 'meta'>, author: string, procedure: Pick<Procedure, 'stages'>): number {
+  const governing = (world.meta.governingParties as string[]).includes(author) || author === world.meta.player;
+  if (governing) return 0;
+  const bundestag = procedure.stages.findIndex(stage => stage.kind === 'bundestag');
+  return bundestag >= 0 ? bundestag : 0;
+}
+
+/** A free vote in a party's group: each wing's share of the seats votes by what the bill does to its ideal (whole seats). */
+export function freeVote(world: World, party: Party, impact: ChangeImpact, get: Getter, seats: number): { yes: number; no: number; yesWings: string[]; noWings: string[] } {
+  const wings = wingsOf(world, party);
+  if (!wings.length) {
+    const gain = policyGain(world, world.actors[party], impact, get);
+    return gain > 0 ? { yes: seats, no: 0, yesWings: [world.actors[party]?.displayName ?? party], noWings: [] } : { yes: 0, no: seats, yesWings: [], noWings: [world.actors[party]?.displayName ?? party] };
+  }
+  const weight = wings.reduce((sum, wing) => sum + wing.weight, 0) || 1;
+  const yesWings = wings.filter(wing => policyGain(world, wing, impact, get) > 0);
+  const yes = Math.round(seats * yesWings.reduce((sum, wing) => sum + wing.weight, 0) / weight);
+  return { yes, no: seats - yes, yesWings: yesWings.map(wing => wing.displayName), noWings: wings.filter(wing => !yesWings.includes(wing)).map(wing => wing.displayName) };
+}
+
+export const ruleRequired = (rule: ProcedureStage['rule'], total: number): number =>
+  rule === 'two_thirds_members' || rule === 'two_thirds_votes' ? Math.ceil(total * 2 / 3)
+    : rule === 'absolute_majority' || rule === 'consent' || rule === 'objection' ? BUNDESRAT_ABSOLUTE(total)
+    : 0;
+
+function tally(byActor: Record<ActorId, ActorVote>) {
+  let yes = 0; let no = 0; let abstain = 0;
+  for (const vote of Object.values(byActor)) {
+    if (vote.vote === 'yes') yes += vote.weight; else if (vote.vote === 'no') no += vote.weight; else abstain += vote.weight;
+  }
+  return { yes, no, abstain };
+}
+
+/** Decides the proposal's current stage in the world as it is. Pure. */
+/** A wing at the party conference: the change on its merits and its mood towards the leadership, plus the player's talks. */
+export function conferenceStance(world: World, wingId: string, impact: ChangeImpact, get: Getter = direct(world), talk: Lobby = NO_LOBBY): ActorVote {
+  const wing = world.actors[wingId];
+  const mood = get(`wing.${wingId}`);
+  const score = model(world).legislation.policyWeight * policyGain(world, wing, impact, get) + model(world).legislation.conferenceMoodWeight * (mood - 50) / 50 + talk.value;
+  const reason = score >= 0 ? 'folgt der Parteiführung' : 'verweigert der Parteiführung die Gefolgschaft';
+  return { vote: score >= 0 ? 'yes' : 'no', weight: wing.weight, reason: talk.reason ? `${reason} (${talk.reason})` : reason };
+}
+
+/**
+ * How one decider would judge a pending bill at its next decision, with an
+ * optional extra weight (a talk not yet held) and the bill's changes scaled
+ * (an amendment): the partner in the coalition committee, an opposition party
+ * in parliament or a Land government, a wing at the party conference. Null if
+ * the actor has no say on this bill.
+ */
+export function judgeProposal(world: World, proposal: Proposal, actor: string, extra = 0, scale = 1): ActorVote | null {
+  const changes = scale === 1 ? proposal.changes : scaleChanges(world, proposal.changes, scale);
+  const impact = changeImpact(world, changes);
+  const added = (lobby: Lobby): Lobby => (extra ? { value: lobby.value + extra, reason: lobby.reason } : lobby);
+  const target = world.actors[actor];
+  if (!target) return null;
+  if (target.kind === 'wing') return conferenceStance(world, actor, impact, direct(world), added(pressure(world, proposal, actor)));
+  if (target.kind !== 'party') return null;
+  if (world.meta.governingParties.includes(actor as Party)) {
+    if (actor === proposal.author || proposal.agreedBy.includes(actor as Party)) return null;
+    return coalitionStance(world, actor as Party, proposal.author, impact, direct(world), added(pressure(world, proposal, actor)), proposal.judgements);
+  }
+  return oppositionStance(world, actor as Party, impact, direct(world), 0, added(pressure(world, proposal, actor)), proposal.judgements);
+}
+
+/** A bill's changes scaled towards today's rules (an amendment that meets a decider halfway). */
+export function scaleChanges(world: World, changes: WorldChange[], scale: number): WorldChange[] {
+  return changes.map(change => {
+    if (change.kind === 'adjust_parameter') return { ...change, by: change.by * scale };
+    const institution = world.institutions[change.institution];
+    const from = institution?.parameters[change.parameter];
+    if (from === undefined) return change;
+    // Switches and years cannot be met halfway: they stay as drafted.
+    const unit = institution.parameterDefinitions[change.parameter]?.unit;
+    if (unit === '0/1' || unit === 'Jahr') return change;
+    return { ...change, value: Math.round((from + (change.value - from) * scale) * 1000) / 1000 };
+  });
+}
+
+export function decideStage(world: World, proposal: Proposal, get: Getter = direct(world)): StageRecord {
+  const procedure = world.procedures?.[proposal.procedure];
+  const stage = procedure?.stages[proposal.stage];
+  const round = world.meta.round;
+  if (!procedure || !stage) return { stage: proposal.stage, kind: 'cabinet', round, passed: false, note: 'Unbekanntes Verfahren' };
+  const impact = changeImpact(world, proposal.changes);
+  const base = { stage: proposal.stage, kind: stage.kind, round };
+
+  if (stage.kind === 'coalition') {
+    const deciders = world.meta.governingParties.filter(party => party !== proposal.author && !proposal.agreedBy.includes(party));
+    const byActor: Record<ActorId, ActorVote> = {};
+    for (const party of world.meta.governingParties) {
+      // A line the party's leadership set (for the player's party: the player, M3 third slice) decides; otherwise the party judges.
+      const line = proposal.lines?.[party];
+      byActor[party] = !deciders.includes(party)
+        ? { vote: 'yes', weight: 1, reason: party === proposal.author ? 'eigener Vorschlag' : 'hat bereits zugestimmt' }
+        : line === 'yes' || line === 'no' ? { vote: line, weight: 1, reason: line === 'yes' ? 'Entscheidung der Parteiführung: zugestimmt' : 'Entscheidung der Parteiführung: abgelehnt' }
+        : coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements);
+    }
+    const counts = tally(byActor);
+    const passed = counts.no === 0 && counts.abstain === 0;
+    const blocker = Object.entries(byActor).find(([, vote]) => vote.vote !== 'yes');
+    return {
+      ...base, passed,
+      note: passed ? 'Die Koalition trägt den Entwurf.' : `${world.actors[blocker![0]]?.displayName ?? blocker![0]} blockiert: ${blocker![1].reason}.`,
+      votes: { byActor, ...counts, required: world.meta.governingParties.length, total: world.meta.governingParties.length },
+    };
+  }
+
+  if (stage.kind === 'court') {
+    const rules = proposal.changes.flatMap(change => {
+      const institution = world.institutions[change.institution];
+      return institution ? (institution.review ?? []).filter(rule => rule.voids.includes(change.parameter)).map(rule => ({ institution, rule })) : [];
+    });
+    const voided = rules.find(({ institution, rule }) => courtVoids(world, institution, rule, proposal.createdRound, get));
+    const first = rules[0];
+    const reason = voided ? `${voided.rule.basis}. ${voided.rule.precedent}` : first ? `Kein Verstoß gegen ${first.rule.basis}${first.rule.unless === 'recent_crisis' ? ' – eine außergewöhnliche Notlage lag vor' : ''}.` : 'Kein Prüfungsmaßstab.';
+    return {
+      ...base, passed: !!voided,
+      note: voided ? `Verfassungswidrig und nichtig: ${reason}` : reason,
+      votes: { byActor: { bverfg: { vote: voided ? 'yes' : 'no', weight: 1, reason } }, yes: voided ? 1 : 0, no: voided ? 0 : 1, abstain: 0, required: 1, total: 1 },
+    };
+  }
+
+  if (stage.kind === 'cabinet') {
+    return { ...base, passed: true, note: 'Das Kabinett beschließt den Entwurf.' };
+  }
+
+  if (stage.kind === 'member_states') {
+    // Every other member state must agree: at the intergovernmental conference and again in ratification.
+    const ratification = stage.rule === 'ratification';
+    const byActor: Record<ActorId, ActorVote> = {};
+    for (const state of actorsOfKind(world, 'member_state')) byActor[state.id] = memberStateStance(world, state, impact, get, ratification);
+    const states = Object.keys(byActor);
+    const against = states.filter(id => byActor[id].vote !== 'yes');
+    const counts = tally(byActor);
+    const names = against.map(id => world.actors[id]?.displayName ?? id);
+    const listed = names.length > 4 ? `${names.slice(0, 4).join(', ')} und ${names.length - 4} weitere` : names.join(', ');
+    return {
+      ...base, passed: against.length === 0,
+      note: against.length === 0
+        ? (ratification ? `Alle ${states.length} Mitgliedstaaten haben ratifiziert.` : `Alle ${states.length} Mitgliedstaaten stimmen zu.`)
+        : `${states.length - against.length} von ${states.length} Mitgliedstaaten ${ratification ? 'ratifizieren' : 'stimmen zu'}; dagegen: ${listed}.`,
+      votes: { byActor, ...counts, required: counts.yes + counts.no + counts.abstain, total: counts.yes + counts.no + counts.abstain },
+    };
+  }
+
+  if (stage.kind === 'bundestag') {
+    const byActor: Record<ActorId, ActorVote> = {};
+    let total = 0;
+    // Members who break ranks (G29) vote apart from their group.
+    const rebels = dissentAt(proposal) ?? [];
+    for (const party of partyIds(world)) {
+      const seats = get(`seats.${party}`);
+      if (seats <= 0) continue;
+      total += seats;
+      const away = Math.min(seats, rebels.filter(entry => entry.party === party).reduce((sum, entry) => sum + entry.seats, 0));
+      const stance = parliamentaryStance(world, party, impact, get, pressure(world, proposal, party), proposal.judgements, proposal);
+      if (proposal.lines?.[party] === 'free' && !refusesCooperation(world, party, proposal.author)) {
+        // A free vote: each wing's share of the group votes on the merits.
+        const split = freeVote(world, party as Party, impact, get, seats - away);
+        if (split.yes > 0) byActor[`free:${party}:yes`] = { vote: 'yes', weight: split.yes, reason: `Abstimmung freigegeben – dafür: ${split.yesWings.join(', ')}` };
+        if (split.no > 0) byActor[`free:${party}:no`] = { vote: 'no', weight: split.no, reason: `Abstimmung freigegeben – dagegen: ${split.noWings.join(', ')}` };
+      } else {
+        byActor[party] = { ...stance, weight: seats - away };
+      }
+      for (const entry of rebels.filter(rebel => rebel.party === party)) {
+        byActor[`dissent:${entry.person}`] = { vote: entry.vote, weight: entry.seats, reason: `weichen von der ${world.actors[party]?.displayName ?? party} ab (um ${personName(world, entry.person)})` };
+      }
+    }
+    const counts = tally(byActor);
+    const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total);
+    const passed = counts.yes >= required;
+    return {
+      ...base, passed,
+      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ' (zwei Drittel der Mitglieder)' : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.`,
+      votes: { byActor, ...counts, required, total },
+    };
+  }
+
+  if (stage.kind === 'bundesrat') {
+    const byActor: Record<ActorId, ActorVote> = {};
+    let total = 0;
+    // The Länder defend their revenue: a bill that costs them more than they tolerate loses the support even of
+    // the federal coalition's parties; opposition parties in a Land government weigh the Land's revenue.
+    const laenderRevenue = fiscalImpact(world, impact.parameters, get)?.laenderRevenue ?? 0;
+    const lossNote = `Einnahmeausfälle der Länder (${fmtBn(laenderRevenue)} pro Jahr)`;
+    const landInterest = model(world).legislation.laenderRevenueWeight * laenderRevenue;
+    for (const land of actorsOfKind(world, 'land_government')) {
+      total += land.weight;
+      const stances = (land.government ?? []).map(party => {
+        if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, pressure(world, proposal, party), proposal.judgements) };
+        const stance = parliamentaryStance(world, party, impact, get);
+        return { party, stance: -laenderRevenue > model(world).legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
+      });
+      const all = (vote: Vote) => stances.length > 0 && stances.every(entry => entry.stance.vote === vote);
+      const vote: Vote = all('yes') ? 'yes' : all('no') ? 'no' : 'abstain';
+      const dissent = stances.filter(entry => entry.stance.vote !== 'yes').map(entry => world.actors[entry.party]?.displayName ?? entry.party);
+      const split = vote === 'abstain' && stances.some(entry => entry.stance.vote === 'yes');
+      byActor[land.id] = { vote, weight: land.weight, reason: split ? `Koalition uneinig (${dissent.join(', ')} nicht dafür)` : stances.map(entry => `${world.actors[entry.party]?.displayName ?? entry.party}: ${entry.stance.reason}`).join('; ') };
+    }
+    const counts = tally(byActor);
+    const required = ruleRequired(stage.rule, total);
+    if (stage.rule === 'objection') {
+      const objected = counts.no >= required;
+      const bundestag = [...proposal.record].reverse().find(entry => entry.kind === 'bundestag');
+      const override = !!bundestag?.votes && bundestag.votes.yes >= BUNDESRAT_ABSOLUTE(bundestag.votes.total);
+      const passed = !objected || override;
+      return {
+        ...base, passed,
+        note: !objected ? `Kein Einspruch (${counts.no} von ${total} Stimmen dagegen).`
+          : override ? `Einspruch mit ${counts.no} Stimmen, vom Bundestag mit absoluter Mehrheit zurückgewiesen.`
+          : `Einspruch mit ${counts.no} Stimmen; der Bundestag kann ihn nicht überstimmen.`,
+        votes: { byActor, ...counts, required, total },
+      };
+    }
+    const passed = counts.yes >= required;
+    return {
+      ...base, passed,
+      note: `${counts.yes} von ${total} Stimmen dafür; nötig: ${required}${stage.rule === 'two_thirds_votes' ? ' (zwei Drittel)' : ''}.`,
+      votes: { byActor, ...counts, required, total },
+    };
+  }
+
+  // Party conference: the author's wings decide by the change and their mood.
+  const party = (world.actors[proposal.author]?.party ?? proposal.author) as Party;
+  const byActor: Record<ActorId, ActorVote> = {};
+  for (const wing of wingsOf(world, party)) {
+    byActor[wing.id] = conferenceStance(world, wing.id, impact, get, pressure(world, proposal, wing.id));
+  }
+  const counts = tally(byActor);
+  const passed = counts.yes > counts.no;
+  return {
+    ...base, passed, note: `Delegierte: ${pct(counts.yes / Math.max(1e-9, counts.yes + counts.no))} % dafür.`,
+    votes: { byActor, ...counts, required: (counts.yes + counts.no) / 2, total: counts.yes + counts.no + counts.abstain },
+  };
+}
+
+/**
+ * The procedure as it would play out if every stage were decided now: an
+ * honest preview for the player, not a prediction of later months.
+ */
+export function previewProcedure(world: World, proposal: Proposal): StageRecord[] {
+  const procedure = world.procedures?.[proposal.procedure];
+  if (!procedure) return [];
+  const records: StageRecord[] = [...proposal.record];
+  for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
+    const record = decideStage(world, { ...proposal, stage, record: records });
+    records.push(record);
+    if (!record.passed) break;
+  }
+  return records.slice(proposal.record.length);
+}
+
+/** A proposal as it would be introduced now (for previews of cards and choices). */
+export function draftProposal(world: World, author: ActorId, changes: WorldChange[], title: string, agreedBy: ActorId[] = []): Proposal | null {
+  const procedure = procedureFor(world, changes);
+  if (!procedure) return null;
+  return {
+    id: `draft:${world.meta.round}`, title, author, changes, procedure: procedure.id, stage: 0, stageStartedRound: world.meta.round,
+    status: 'pending', createdRound: world.meta.round, sourceLogId: '', agreedBy: [...new Set([author, ...agreedBy])], record: [],
+  };
+}
+
+/** Months until a pending proposal would be decided, if every remaining stage passes. */
+export function remainingMonths(world: World, proposal: Proposal): number {
+  const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+  const current = stages[proposal.stage];
+  if (!current) return 0;
+  const elapsed = world.meta.round - proposal.stageStartedRound;
+  return Math.max(0, current.months - elapsed) + stages.slice(proposal.stage + 1).reduce((sum, stage) => sum + stage.months, 0);
+}
+
+/** How a proposal in a set of acts would fare if every stage were decided today. */
+export interface ProcedurePreview {
+  title: string;
+  procedure: string;
+  legalBasis: string;
+  passes: boolean;
+  /** The stage at which it would fail today. */
+  failsAt?: string;
+  /** The same with its preposition ("im Bundesrat", "auf dem Parteitag"). */
+  failsAtPhrase?: string;
+  /** Why it would fail there (the stage's result line). */
+  note?: string;
+  /** Typical months from introduction to decision. */
+  months: number;
+  /** Who would win and who would lose once the bill is fully in force (€ per household and month). */
+  distribution: DistributionEntry[];
+  /** Review rules the bill would violate: the court can void it (e.g. a wealth tax on outdated valuations). */
+  risks: ReviewRule[];
+}
+
+/**
+ * The procedure each proposal in a set of acts needs and how it would fare if
+ * every stage were decided today: an honest preview, no promise. Later months
+ * can change moods, memories and therefore votes.
+ */
+export function previewActs(world: World, actor: ActorId, acts: { kind: string; changes?: WorldChange[]; author?: ActorId; title?: string }[], judgements?: RedLineJudgement[]): ProcedurePreview[] {
+  const previews: ProcedurePreview[] = [];
+  for (const act of acts) {
+    if (act.kind !== 'propose' || !act.changes) continue;
+    const author = act.author ?? actor;
+    const title = act.title ?? 'Vorschlag';
+    const required = procedureFor(world, act.changes);
+    if (!required) continue;
+    const scope = withProcedure(world, required);
+    const drafted = draftProposal(scope, author, act.changes, title, act.author ? [actor] : []);
+    if (!drafted) continue;
+    // A preview the Game Master has judged shows the votes with its judgement.
+    const draft = judgements?.length ? { ...drafted, judgements } : drafted;
+    const procedure = scope.procedures![draft.procedure];
+    const failed = previewProcedure(scope, draft).find(record => !record.passed);
+    previews.push({
+      title, procedure: procedure.label, legalBasis: procedure.legalBasis, passes: !failed,
+      failsAt: failed ? procedure.stages[failed.stage].label : undefined, failsAtPhrase: failed ? atStage(procedure.stages[failed.stage]) : undefined, note: failed?.note,
+      months: procedure.stages.reduce((sum, stage) => sum + stage.months, 0),
+      distribution: distributionImpact(world, changeImpact(world, act.changes).parameters),
+      risks: constitutionalRisk(world, act.changes),
+    });
+  }
+  return previews;
+}
+
+/** Ends a line with a full stop unless it already ends with one. */
+export const asSentence = (text: string): string => /[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
+
+/** One line for a preview; `short` for cards, the long form names the reason. */
+export function formatPreview(preview: ProcedurePreview, short = false): string {
+  const risk = preview.risks[0];
+  if (risk && preview.passes) return short ? `${preview.procedure}: mehrheitsfähig, aber verfassungsrechtlich angreifbar` : `${preview.procedure}: heute mehrheitsfähig, aber verfassungsrechtlich angreifbar (${risk.basis}; ${risk.precedent})`;
+  if (preview.passes) return `${preview.procedure}: heute mehrheitsfähig · rund ${preview.months} Monate`;
+  const exposed = risk ? (short ? ' · zudem verfassungsrechtlich angreifbar' : ` Zudem verfassungsrechtlich angreifbar (${risk.basis}).`) : '';
+  return short ? `${preview.procedure}: scheitert heute ${preview.failsAtPhrase}${exposed}` : `${preview.procedure}: scheitert nach heutigem Stand ${preview.failsAtPhrase} – ${asSentence(preview.note ?? '')}${exposed}`;
+}
+
+/** Proposals introduced by a given source (a card or a choice), oldest first. */
+export function proposalsFromSource(world: World, sourceId: string): Proposal[] {
+  const logIds = new Set(world.log.flatMap(entry => entry.kind === 'action' && entry.sourceId === sourceId ? [entry.id] : []));
+  return (world.proposals ?? []).filter(proposal => logIds.has(proposal.sourceLogId));
+}
+
+/** A stage with its preposition: "im Bundesrat", "auf dem Parteitag". */
+export const atStage = (stage: ProcedureStage | undefined): string =>
+  stage ? `${stage.kind === 'party_conference' ? 'auf dem' : stage.kind === 'member_states' ? (stage.rule === 'ratification' ? 'bei der' : 'in der') : 'im'} ${stage.label}` : '';
+
+function currentStage(world: World, proposal: Proposal): ProcedureStage | undefined {
+  const stages = world.procedures?.[proposal.procedure]?.stages ?? [];
+  return stages[proposal.status === 'pending' ? proposal.stage : proposal.record.at(-1)?.stage ?? proposal.stage];
+}
+
+/** The label of the stage a proposal is in (pending) or ended in (decided). */
+export const stageLabel = (world: World, proposal: Proposal): string => currentStage(world, proposal)?.label ?? '';
+
+/** The same with its preposition, for sentences ("gescheitert im Koalitionsausschuss"). */
+export const stagePhrase = (world: World, proposal: Proposal): string => atStage(currentStage(world, proposal));
+
+/** A case before the court rather than a bill (its procedure is judicial review). */
+export const isCourtCase = (world: World, proposal: Proposal): boolean =>
+  (world.procedures?.[proposal.procedure]?.stages ?? []).some(stage => stage.kind === 'court');
+
+/** The round a decided proposal was decided in. */
+export const decidedRound = (proposal: Proposal): number => proposal.record.at(-1)?.round ?? proposal.createdRound;

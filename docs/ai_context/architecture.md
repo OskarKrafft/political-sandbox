@@ -1,126 +1,247 @@
-# Architecture & Tech Stack
+# Architecture — Political Sandbox
 
-**Current State**: v0.2 (Micro Test Module) → Transitioning to v1.0 (Full Game Engine)
-**Last Updated**: December 26, 2025
-
-## Game Timeline
-
-- **Start**: February 2025 (post-Bundestagswahl, post-Ampel collapse)
-- **End**: September 2029 (next Bundestagswahl)
-- **Structure**: 55 rounds, 1 month per round
-- **Format**: Round-based political strategy game
-
-## Technology Stack
-
-### Core Stack
-*   **Framework**: Next.js 16 (App Router)
-*   **Language**: TypeScript (strict mode)
-*   **State Management**: Zustand with localStorage persistence
-*   **Database**: localStorage (MVP) → JSON files (Beta) → Supabase (Production)
-*   **AI Integration**: OpenAI API (`openai` SDK) - User-provided API keys
-    *   **Models**: `gpt-5-nano` (Default), `gpt-5-mini`, `gpt-5`, `gpt-4o`.
-*   **Visualization**: D3.js (custom), Recharts (standard charts)
-*   **Styling**: CSS Modules with Global CSS Variables.
-    *   **Design System**: Bundesregierung Corporate Identity (Blue `#0077B6`, Font `Roboto`).
-
-### Key Architecture Decisions (See `tech_decisions.md`)
-- **Single language**: TypeScript for frontend + backend (no Python)
-- **Reversible storage**: localStorage → Supabase migration path with zero game logic changes
-- **Pluggable AI**: Modules can swap OpenAI for other providers
-- **Component-based UI**: D3/Recharts visualizations are swappable
+**Status:** October 13, 2026 (M3: the Game Master, then persons as actors). Part A describes what runs today (Level 1 on the maturity ladder, Level 2 in progress, Level 3 begun). Part B describes the target architecture that the [product vision](product_vision.md) requires. The data contracts are in [data_model.md](data_model.md); the order of work is in [roadmap.md](roadmap.md).
 
 ---
 
-## New Architecture: Round-Based Game Engine
+## Part A — Current implementation (Level 1, Level 2 in progress, Level 3 begun)
 
-### System Layers
+### A.1 Stack
+- **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict). One language for client, server and engine.
+- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 5 with migration from versions 1–4).
+- **OpenAI SDK** in server-side API routes; model selectable in settings. The provider sits behind a small interface and can be swapped.
+- **Tailwind CSS 4** with `@theme` tokens, **shadcn/ui**, **Recharts** and custom SVG (hemicycle). See [design_system.md](design_system.md).
+- **next-intl** for German and English UI.
+- **Vitest** + Testing Library for unit, simulation and component tests, **Playwright** for browser tests. See [testing_strategy.md](testing_strategy.md).
 
-```
-┌────────────────────────────────────────┐
-│        PRESENTATION LAYER               │
-│  React Components + D3 Visualizations   │
-└────────────────────────────────────────┘
-                  ↕
-┌────────────────────────────────────────┐
-│        GAME ENGINE LAYER                │
-│  GameState + GameLoop + CardRegistry   │
-│  (Pure TypeScript - No UI coupling)    │
-└────────────────────────────────────────┘
-                  ↕
-┌────────────────────────────────────────┐
-│        AI SIMULATION LAYER              │
-│  Pluggable Modules (Press Release,     │
-│  Coalition, Crisis Response, etc.)     │
-└────────────────────────────────────────┘
-                  ↕
-┌────────────────────────────────────────┐
-│        PERSISTENCE LAYER                │
-│  Zustand Store + localStorage           │
-│  (Migrates to Supabase later)          │
-└────────────────────────────────────────┘
-```
-
-### Game Loop Structure
-
-**Round Flow**:
-1. **ACTION PHASE**: Player selects action card → executes → state updated
-2. **EVENT PHASE**: Check triggers → execute events → state updated
-3. **RESOLUTION PHASE**: Calculate derived metrics (approval, cohesion, etc.)
-4. **END ROUND**: Save state → decrement timers → advance month → reset actions
-
-**Implementation**: `lib/game-engine/GameLoop.ts`
-
----
-
-## File Structure
+### A.2 Layers and files
 
 ```
+app/
+  [locale]/page.tsx            entry; switches landing → coalition → goals → dashboard → summary
+  api/simulate/route.ts        media voices (BILD, taz, FAZ) + GM interpretation of a press release
+  api/goals/route.ts           translates a player's goal into conditions over the world's measures
+  api/game-master/route.ts     the Game Master: GET whether a model is configured (no model call); POST `interpret`
+                               ("Ich möchte …" → a reading with moves), `judge` (red lines → bounded factors) or
+                               `persons` (which offered action each person takes; talents' convictions)
+components/
+  landing/                     MajorityHemicycle (the landing's live chamber: pick a coalition, see 316 reached or missed)
+  pages/                       LandingPage ("Mehrheiten"), GoalSetup, GameDashboard (the Lagezentrum: briefing, the
+                               player's move with the team's assignments, dossiers as tabs), CampaignSummary (goal balance)
+  modules/coalition/           election → preparation (bargaining situation, negotiating line) → negotiation
+                               (in person or delegated; protocol, member vote) → the team (CabinetSelectionView:
+                               ministries and party offices, team check, suggestion)
+  game/team/                   PersonCard (monogram, skills as pips, mood, growth), ContestCard (a challenge for the chair:
+                               forecast, the manager's options), TeamMoves (who still has assignments,
+                               this month's results), AssignmentDialog (who, what, preview, the answer and a talk's
+                               price), TeamPanel (offices, history, reshuffles with their consequences, the bench,
+                               convictions and their source, warnings of what persons might do, the other parties' figures)
+  game/                        GameMasterPanel ("Ich möchte …": the reading, routes and moves with the world's
+                               previews, red lines with an optional judgement, gaps, earlier ideas),
+                               MonthBriefing (Lagevortrag), AdviserPanel (suggested moves), ActionMenu (every
+                               action by theme with today's procedure; forecast on request), MonthReportDialog
+                               (Monatsbilanz), DetailLevel (switch and welcome), GlossaryText (terms explained
+                               on hover and focus), ModelSettingsPanel (expert: every model value), event feed,
+                               campaign panel (DilemmaPanel, ImplementationQueue, GameRules, GoalsProgress), BillWorkshop (draft any rule's parameters
+                               with a computed preview), LegislationPanel (bills, stages, votes,
+                               campaigns, rulings, member states' votes), BudgetPanel (economy, ECB policy,
+                               debt brake, who wins and who loses, budget lines),
+                               WhyPanel ("Warum?"), WorldPanel (Lagebild, assumptions), press release
+  ui/                          shadcn/ui primitives
 lib/
-├── game-engine/
-│   ├── GameState.ts          # Type definitions (100+ variables)
-│   ├── GameLoop.ts           # Round progression logic
-│   ├── CardRegistry.ts       # Action card management
-│   ├── EventRegistry.ts      # Event system
-│   └── utils.ts              # Helper functions
-│
-├── cards/
-│   ├── index.ts              # Export all cards
-│   ├── pressRelease.ts       # (existing)
-│   ├── coalitionNegotiation.ts
-│   └── ...                   # One file per card
-│
-├── modules/
-│   ├── AIModule.ts           # Base interface
-│   ├── PressReleaseModule.ts # (existing, refactored)
-│   ├── CoalitionModule.ts    # Priority for Phase 2
-│   └── ...
-│
-├── personas/
-│   ├── media.ts              # Media agents (existing)
-│   ├── parties.ts            # Party negotiators
-│   └── analysts.ts
-│
-└── store/
-    ├── gameStore.ts          # Zustand game state + actions
-    └── settingsStore.ts      # API key, preferences
+  types/world/                 meta-model: World, issues, variables, actors, institutions, acts, narratives,
+                               procedures and proposals, people, the Game Master's records (moves, readings, judgements)
+  types/                       game state, campaign, AI contracts, view models
+  game-data/scenario-2025/     starting library: issues, parties, segments, wings, outlets,
+                               institutions, assumptions, shocks, negotiation (offices, seats, parameters),
+                               parliament (Bundestag seats, Länder governments, procedures, legal bases),
+                               finances (2025 federal budget lines, economy at the start), society
+                               (segments as households, interest groups), the Constitutional Court and review procedures,
+                               europe (the ECB, the 26 other member states, the EU treaty procedure)
+  game-data/                   cards, reforms, situations, the partner agenda and the annual budget (as acts)
+  game-engine/world/
+    people-core.ts             offices from the ministries, fit, the suggested team, the ministers' capacity factor, talk weight
+    people-model.ts            the `personnel` mechanic (growth, satisfaction, new talent)
+    persons.ts                 persons as actors (G29): convictions, the actions each person has a motive for, the rules'
+                               choice, the month's limits, the `persons` mechanic (voices, dissent, criticism, resignation,
+                               challenge, defection)
+    people.ts                  assignments (talks with their price, appearances, base work, ministry work), appointments,
+                               amendments, block reasons and previews
+    engine.ts                  createWorld (calibration), applyActs, stepWorld, invariants, replay
+    context.ts                 mechanic runtime: enforced reads/writes/assumptions/randomness
+    mechanics.ts               the core mechanics (see A.3; twenty with `persons` and `personnel`)
+    legislation.ts             which procedure a change needs; how actors decide each stage (incl. fiscal judgement and
+                               lobby pressure); court cases (who applies, what the court voids); previews with risks
+    fiscal.ts                  economy step, budget evaluation, debt brake, projection, what a bill costs
+    distribution.ts            who wins and who loses: channels, household shares, income changes, interest groups' stakes
+    monetary.ts                the ECB: reaction function from its mandate, credibility, expectations, threats to independence
+    settings.ts                the model values the player can see and set: definitions, `model(world)`, setModelValue
+    situation.ts               disposition × situation: fiscal discipline, tax limit, red-line firmness, the agreement's reach, pocketbook weight,
+                               the election's closeness, what a bill binds and the government's capacity (each with its factors)
+    changes.ts                 applyChange: the only way an enacted change reaches an institution
+    model.ts                   shared formulas (salience, stances, utilities, media exposure)
+    forecast.ts, explain.ts    adviser forecasts and "why?" explanations (with the assumptions behind each driver)
+    counterfactual.ts          rebuild a world from meta.start + logged inputs; replay under another assumption
+    gm-records.ts              the GM's readings, judgements and the persons' choices as logged inputs (record, apply on
+                               replay, gaps)
+    start.ts                   builds the 2025 world from the coalition agreement
+  game-engine/negotiation/
+    model.ts                   package → expected course → utilities; Nash reference; member vote; reasons
+    session.ts                 alternating offers: partner and delegation agents, ratification, assessment
+    describe.ts                statements for moves, assembled from computed reasons
+  game-engine/
+    government.ts              forming a government: settle the agreement, calibrate the world
+    goals.ts                   goal measures (vocabulary), validation, evaluation, suggestions, legacy goals
+    GameLoop.ts                resolveAction / introduceBill / resolveDilemma / assignTask / appoint / amendBill /
+                               advanceRound; syncProjections
+    bills.ts                   the bill workshop: draftable rules, drafts, titles, capacity, timing, block reasons, previews
+    briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
+    team.ts                    projections of the team: offices with free assignments, bench, warnings (also what persons
+                               might do, vacant offices), moods, growth, convictions in words, the other parties'
+                               figures, the advisers' suggested talk
+    action-availability.ts     why a card cannot be played now; the action menu by theme
+    game-master.ts             the GM's vocabulary of the world, moves checked against the live game, the keyword
+                               search without a model, which red-line judgements are due and the judge's request,
+                               the persons' and parties' request and their answer turned back into choices
+    situation-report.ts        "Verhalten nach Lage": every situational value with its disposition and factors
+    Campaign.ts                calendar, situation triggers, the partner's initiatives awaiting the SPD's answer, endings
+    motions.ts                 the opposition's motions before their vote: the SPD's three lines with today's
+                               outcome and who would remember each, the firewall
+  modules/press-interpretation parses the GM reading of a press release into acts
+  modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer
+  modules/game-master          the GM's contract: vocabulary and answer schemas, prompts, validation, request hash
+  game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
+                               and the persons' choices before a month ends); network and time live here, never in the engine
+  store/                       gameStore (dispatches to GameLoop, persists, picks the seed); uiPreferences (detail
+                               level and welcome, per browser, not part of the save)
+e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 ```
+
+**The world is the only source of the metrics.** `GameLoop.syncProjections` copies approval, polls, member approval, wings, stability and partner trust into `GameState` for the UI; nothing else writes them.
+
+### A.3 One month in the world
+`stepWorld` runs the mechanics in phase order; each declares what it reads and writes, and the runtime enforces it.
+
+| Phase | Mechanic | What it does |
+|---|---|---|
+| 5 | clock | months in office |
+| 6 | persons | persons act on their own (G29): the choices a model logged for this step, or the rules' choices (each person's strongest motive), held to the actions on offer and the month's limits (from the situation: contested bills, election, crisis, the members' mood, polls) — statements on bills (a voice in their party's or wing's judgement, a story), dissent with followers at a Bundestag vote, criticism or support of their leadership (a story; the wing remembers), resignations (the office falls vacant), challenges for the chair (in the player's party announced, and decided a month later by the party conference: the wings' moods, the candidates' wings and popularity, the manager's backing; an office makes the challenger withdraw), defections (seats move with a wing in revolt); talents get convictions (the GM's or the rules') |
+| 6.5 | parties | the other parties act on their own (M3, third slice; G15, G17): the choices a model logged for this step, or the rules' (each party's strongest motive), at most one act per party and the month's limit from the situation (election, crisis, an unhappy partner) — a bill moving one rule towards the party's ideal (the partner's initiative enters the coalition committee and waits for the SPD's answer; the opposition's motion goes straight to the Bundestag, where the player sets the SPD's line) or a campaign against the government's course (a story; the party's profile sharpens) |
+| 7 | lobbying | interest groups judge every pending bill by what it does to the distribution channels they care about; above a threshold a group campaigns once — a story in the media and pressure on the parties close to it, which the legislation mechanic weighs |
+| 8 | legislation | files court cases against enacted rules that break a review rule (an applicant with a quarter of the Bundestag or a Land government, or a referring court); decides every bill whose stage is due: coalition committee (partner's policy gain, red lines on issues and on rules and the tax limit — firm, not absolute —, the coalition agreement's reach, fiscal discipline under the debt brake — all as disposition × situation —, lobby pressure, mood, memory; a line the player set decides for the SPD), cabinet, Bundestag (seats, lobby pressure; on an opposition motion coalition discipline, the partner breaking ranks only for a large gain, the SPD's line from the player, free votes by wings, firewalls; what the vote leaves in memories), Bundesrat (Länder votes and Länder revenue), party conference (wings), Constitutional Court (voids the law if it still breaks the rule); enacts a bill that passed its last stage; a bill blocked by the partner leaves a dispute in its memory; a voided law becomes a story |
+| 10 | implementation | enacted parameters become effective over the institution's lag; under a provisional budget new discretionary spending waits |
+| 20 | shocks | seeded draw of an exogenous event (always three draws, so forecasts stay aligned) |
+| 25 | economy | output gap from its persistence, fiscal impulses (multiplier assumption), the real policy rate and shocks; growth, inflation (Phillips curve anchored by expected inflation), unemployment (Okun), nominal GDP, bond yield (expected policy rate, inflation expectations, inflation risk premium, debt sensitivity assumption) |
+| 26 | monetary_policy | the rest of the euro area next to Germany; doubts about the ECB's independence from announced bills and their memory; credibility and long-term expectations (credibility assumption); the ECB's rate by a Taylor rule whose weights the `ecb_mandate` institution sets; the ECB warns against bills that threaten its independence |
+| 27 | public_finances | budget lines from baselines and the rules' costs and revenues, interest from debt and refinancing, borrowing and debt, the debt brake's allowance and gap, the planned room for next year, provisional budget when no budget law covers the year |
+| 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + shocks; the budget problem follows the debt-brake gap and the interest burden, the economy problem the output gap, the labour problem unemployment, the cost of living inflation and expectations |
+| 40 | policy | government course per issue from enacted rules |
+| 50 | media | stories lose attention (news half-life assumption) |
+| 55 | profiles | messages and mobilisation fade |
+| 60 | stances | perceived party positions: platform, recent messages (discounted by the credibility gap) and the government record they are responsible for |
+| 70 | competence | governing parties gain or lose issue competence with problem trends and coverage |
+| 75 | distribution | each household segment's change in net income per month from the rules in force (costs, revenues and incidence on channels, shared by exposure) |
+| 80 | opinion | per voter segment: salience (interest × problem × media), approval of the government (course, problems, media, honeymoon, household income by the pocketbook assumption × the situation: tight budget, losses, cost of living, the coming election), party utilities (proximity, competence, retrospective voting, cost of ruling, media, mobilisation) → polls by multinomial logit with opinion inertia |
+| 90 | party | SPD wings: course of the party, profile against the partner, how the leadership treats the partner, inclusion, polls → member approval |
+| 95 | personnel | the player's people: office holders grow in the skills their office trains and settle; ambitious people without office grow restless (whether they then speak out is their own choice, phase 6); a fictional talent each January from the second year; popularity drifts back to its base |
+| 100 | coalition | partner satisfaction (gains/losses vs. the start, loss aversion, legitimacy from the agreement, crossed red lines by their firmness (halved if the partner carried the law), memory, its own polls, SPD profiling) → stability; below the partner's exit threshold the partner ends the coalition |
+
+Calibration solves the constants so that the world reproduces the game's standing at government formation exactly (polls by iterative proportional fitting).
+
+### A.4 Coalition talks before the world
+- The negotiation runs on the scenario's actors before the world is created: the partner and the player's wings judge packages (portfolios, cluster leadership) with the preferences they later govern with. The fair reference is the asymmetric Nash bargaining solution by seat share; the partner concedes from above it in a Boulware curve; the player's party ratifies in a member vote. Details in [module spec 01](../modules/01_coalition_formation.md), Section 5.
+- The agreement sets the starting partner satisfaction, wing moods and stability (recomputed by `government.ts`, not taken from the UI); the world is calibrated to them.
+- The delegation maximises the mandate weighed against the members by the negotiating line the player chose (0, 50, 100). The scenario is calibrated to the 2025 outcome (7 SPD portfolios, 84.6 % member approval).
+
+### A.5 The campaign around the world
+- The product is called **Mehrheiten** (owner, October 13). The landing page starts with what the game is about: a live Bundestag of 2025 in which the visitor picks a coalition and sees whether it reaches 316 seats; one orchestrated animation, respecting reduced motion.
+- 56 monthly rounds. The game screen follows the loop of vision 9.1: the briefing (what is on the desk, what to watch, the goals), the player's move (a pending decision first, up to three suggested moves, the action menu, the workshop), "Monat beenden", then the month report. One card per month from the menu (no drawing); playing it does not end the month. Detail levels (simple, advanced, expert) change what is shown and what can be set, never what the world computes. Cards and situation choices are acts; the dashboard shows a 6-month adviser forecast for each (world with vs. without the act, same random draws) and, for proposals, the procedure they start and how it would fare if every stage were decided today.
+- The budget: every June the holder of the finance ministry drafts next year's budget from the world's projection of the debt-brake gap (or room); the player chooses consolidation (cuts, taxes, a mix), an emergency or how to use room, or — if the partner holds Finance — agrees, renegotiates or blocks. The draft is a bill (budget law; tax changes as separate bills). Without a budget law at the start of a year the provisional budget applies.
+- Who wins and who loses: every card, choice and pending bill names the household group that gains most and the one that loses most per month, and warns when the bill is constitutionally vulnerable; the budget panel shows each group's change in net income since the government took office, and the final balance lists it.
+- Interest groups campaign for or against pending bills that touch their interests; the campaigns appear on the bill, in the event feed and in the media, and move the stance of the parties close to them.
+- The ECB sets one rate for the euro area (it cuts to 2 % in June 2025, as it did); inflation, expectations and yields follow. Two cards in the economy deck — a dual mandate for the ECB and curtailing its independence — start an EU treaty change: coalition, cabinet, an intergovernmental conference of all member states, two-thirds majorities in Bundestag and Bundesrat, ratification everywhere. Markets react to the announcement, the ECB warns, and the doubts outlive a failed attempt.
+- Karlsruhe: an enacted law that breaks a review rule can reach the Constitutional Court; months later the court upholds or voids it, and a voided law is reset. Rulings appear in the legislation panel and the final balance.
+- The bill workshop ("Gesetzeswerkstatt"): besides the month's card the player can draft bills — any parameter of any rule within its range, several rules at once, or a supplementary budget with an emergency for the current year. Before introducing it the preview shows the procedure and today's verdict, constitutional risk, the effect on the federal and Länder budgets, winners and losers, which interest groups would campaign and the adviser forecast. A drafted bill does not use the month; it binds part of the government's capacity (Gestaltungskraft: the player's ministries and the coalition's stability) until it is decided.
+- Behaviour as disposition × situation (owner's rule): how strictly parties insist on fiscal discipline, how much tax they accept, how firmly they hold their red lines, how far the coalition agreement reaches and how strongly voters judge by their own wallet depend on budget pressure, the finance ministry, crises, the coalition climate, the cost of living and the coming election. `situation.ts` computes each value with its factors; reasons name them, and the situation panel ("Verhalten nach Lage") lists them all.
+- Laws: a `propose` act introduces a bill; nothing changes until the bill has passed its procedure, typically two to five months. Reform cards stay blocked while their bill is pending or once it is enacted; a failed bill can be introduced again after four months. The partner's initiatives go through the same procedures (and can fail in the Bundesrat).
+- Parties as actors (M3, third slice; owner: "Sie, als Entscheidung", "Nach Lage, wie bei Personen"): every other party tables bills and runs campaigns of its own, chosen by the Game Master in the persons' call or by the rules. The partner's initiative waits in the coalition committee for the SPD's answer (a situation generated from the bill: agree, soften, block); the opposition's motions go to the Bundestag, and "Ihr Zug" shows each with the SPD's three lines (reject with the coalition — the default —, vote with the opposition, free vote), today's outcome for each and who would remember it; a firewall leaves only the coalition line. The month report has a section "Parteien"; the briefing puts motions on the desk. Forecasts pin the other actors' own initiatives so that a card's forecast shows what its acts do.
+- Situations arise from the calendar (first 100 days, midterm, campaign start, debate), from crises (stability or member approval ≤ 35), from a partner's initiative waiting for the SPD's answer and from issue pressure (salience × problem above a threshold, with cooldowns).
+- Goals: after forming the government the player writes their own goals; the model translates each into conditions over world variables, enacted institution parameters or `term_completed`; the engine validates them and stores them in `World.goals` with the model's raw answer. Without a model, suggestions are offered. The dashboard shows each goal's current state.
+- Endings: the partner leaves when stability falls below its exit threshold (20); the party statute removes the leadership at member approval ≤ 20; the election comes in round 56. Every ending draws a balance per goal (`CampaignResult.goals`); there is no fixed win condition.
+- The team (vision pillar 5; owner: "Football Manager für die Politik", "deine Leute sind dein Budget"): forming the government ends with choosing who runs the SPD's ministries, the parliamentary group and the party headquarters — the real people of early 2025 and fictional talents, each with four skills, potential, ambition and loyalty (game estimates, adjustable). Between the cards each office holder has assignments per month: a talk with someone who decides one of the player's pending bills (it weighs in that decision, and the answer names the price — paying it amends the bill), one TV appearance per month for the party, base work with a wing or the members, ministry work that speeds up implementation. The ministers' expertise scales the government's capacity; reshuffles have consequences in the wings; people grow in office, the passed-over grow restless. The Team tab shows offices, development and history.
+- The Game Master (M3, first slice; vision Section 5): at the top of the player's move the player writes "Ich möchte …". The GM answers with its reading (what it understood, the legal level and anchors it names), asks back when the intent is ambiguous, and proposes moves of every kind the game has: bills as up to three routes, a card (a press release opens with its draft), assignments for the team, reshuffles. Each move is checked by the same rules as a hand-made one and previewed by the world (procedure and today's verdict, budget, winners and losers, capacity; for talks, the decider's answer; for reshuffles, the consequences). What the world cannot represent is shown as a gap and kept. Red lines a draft crosses are listed with their rule-based firmness (the one that can decide first); the GM can be asked in the preview, and before a month ends the game asks it about every line crossed at a stage decided in the coming step (`judgeDueBills`; owner: "öfter fragen" — the preview says when a judgement could not tip the vote; model value `gm.judgeAll` restricts it to where it could). The GM's factor (×0.25–×2) enters the decision as one factor among the situation's; the vote is computed. Readings and judgements are logged inputs; a replay never asks again. Without a model the keyword search answers and says so, and the rule values hold.
+- Persons as actors (M3, second slice; G29; owner: "Alles", "Alle", "Flügel und Schätzung, Game Master für den Nachwuchs", "immer KI"): the SPD's people and 16 leading figures of the other parties act on their own. Before a month ends the game asks the model which of the actions the engine offers each person they take (`decidePersons`, together with the judgements; "Game Master wägt ab …"); the answer is logged and applied in the next step, without a model the rules choose. The month report has a section "Personen" that says who decided; bills show public voices and announced dissent; the team shows convictions and their source, warnings (a challenge, a defection, a resignation, a dissent, criticism; vacant offices) and the other parties' figures. The player is the party's manager (owner, October 14), not a person in the squad: the chair is a squad position the manager fills at the start and when it falls vacant; a challenge for it is announced in the month report and as a card in "Ihr Zug" with the conference's forecast and the manager's options (back the chair, back the challenger, stay neutral; an office for the challenger), and the briefing puts it on the desk. Only the members dismiss the manager (approval at the statute's threshold). How much persons do follows the situation; "Verhalten nach Lage" shows the month's limits with their factors.
+- `?seed=` in the URL fixes the world's random draws (tests, shared scenarios); otherwise each government gets a fresh seed.
+
+### A.6 Where Level 1 still falls short
+Persons and parties act, but each alone, on motives the rules estimate, and only through the actions the engine offers (no factions, deals or relationships; G29); a party's bill moves one rule at a time and its motive ignores what the bill costs; the opposition does not coordinate, and the partner does not trade its initiatives against the SPD's (G17). The Game Master translates free text only into what the world already has (no rule smith yet: G11, G30); Länder budgets, EU legislation beyond treaty change (Commission, Parliament, qualified majorities), AI-driven actors, amendable procedures and generated mechanics are not there yet; distribution rests on authored household profiles rather than a microsimulation, and interest groups follow a rule; coalition commitments are not institutions and ministries grant no powers. See the gap register in [technical_debt.md](../sessions/technical_debt.md).
 
 ---
 
-## Core Components
-### 1. Frontend (`app/page.tsx`)
-*   Single-page React application.
-*   Manages user input (Press Release) and simulation state.
-*   Displays separate "Cards" for each agent response.
-*   Renders Markdown content using `react-markdown`.
+## Part B — Target architecture
 
-### 2. Backend API (`app/api/simulate/route.ts`)
-*   **Orchestration**: Receives requests and manages parallel calls to OpenAI.
-*   **Media Simulation**: Runs 3 parallel agents (Bild, Taz, FAZ) with distinct system prompts.
-*   **Analyst Simulation**: Aggregates media responses and generates a structured JSON analysis (Sentiment, Cohesion, Budget).
+### B.1 Principles
+1. **The engine is the only writer.** Everything else proposes; the engine validates and applies (data model, Section 4).
+2. **Language models sit at the boundary, never inside the arithmetic.** They interpret, map, author rules, choose for actors and speak. They do not compute outcomes.
+3. **Event-sourced world.** A game is an initial state plus an ordered log. Snapshots are an optimisation, not the source of truth.
+4. **Determinism.** Seeded RNG, fixed phase order, no wall clock in mechanics, logged model outputs reused on replay.
+5. **Everything explainable.** Every variable change writes a trace entry.
 
-### 3. Agent Personas (`lib/personas.ts`)
-*   **Bild**: Emotional, sensationalist, "little guy" focus.
-*   **Taz**: Critical, intellectual, social/ecological focus.
-*   **FAZ**: Factual, sober, economic/policy focus.
-*   **Analyst**: Strategic, analytical, provides quantitative game state data.
+### B.2 Layers
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ PRESENTATION   cards · briefing · free-text "I want to…" · why? panel │
+│                assumptions panel · institutions history · charts      │
+│                (projections of the world + player intents, no rules)  │
+├──────────────────────────────────────────────────────────────────────┤
+│ SESSION        player seats · turn manager · visibility rules         │
+│                (local single player → co-op → online versus)          │
+├──────────────────────────────────────────────────────────────────────┤
+│ AI LAYER       GM: interpreter · pathfinder · rule smith · explainer  │
+│                actor agents · voices                                  │
+│                schema validation · artefact cache (input hash → output)│
+├──────────────────────────────────────────────────────────────────────┤
+│ WORLD ENGINE   world store (event log + snapshots)                    │
+│                action validation against action spaces                │
+│                procedure engine (stages, veto players, decision rules) │
+│                mechanics runtime: core · declarative · sandboxed      │
+│                invariant checker · trace recorder · seeded RNG        │
+├──────────────────────────────────────────────────────────────────────┤
+│ PERSISTENCE    saves = initial state + log (+ snapshots)              │
+│                localStorage now → server storage for multiplayer      │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+### B.3 Round phases
+1. **Briefing:** news, narratives, adviser notes, pending procedures and deadlines.
+2. **Decisions:** player seats and AI actors choose from their action spaces (simultaneously in multiplayer). Free-text intents go to the GM interpreter and become proposals or actions.
+3. **Procedures:** proposals advance through their stages; deciding actors vote, negotiate or block.
+4. **Enactment:** completed proposals apply their `WorldChange`s; the GM rule smith's extensions are validated and attached.
+5. **Mechanics:** in a fixed order — economy and markets → public finances → distribution → narratives and opinion → party internals and relationships.
+6. **Shocks:** exogenous events enter and propagate in the next round's mechanics.
+7. **Close:** trace entries, projections for the UI, snapshot.
+
+### B.4 The world model
+Built bottom-up from mechanics over variables (data model, Section 2). The macro core should be **stock-flow consistent**, so that every flow has a source and a destination, with expectations and lags. Contested relationships read from assumptions. Calibration uses real data for each scenario's start date (budget, macro series, election results). The scope is fixed by vision Section 7; depth grows with each milestone.
+
+### B.5 Sandbox for generated mechanics
+Requirements from vision Section 6.3: isolation, a capability-limited world API, no network, file system or clock, only the seeded RNG, CPU and memory limits, identical results in browser and server, declared reads and writes enforced, tests run before attachment, and source stored in the save with a content hash.
+
+Candidate technologies (decision open, see B.7): a JavaScript engine compiled to WebAssembly (e.g., QuickJS) running in a worker, or a restricted expression language for declarative mechanics plus a WASM runtime for full code. Whichever is chosen must run the same in client and server.
+
+### B.6 Where things run
+- Model calls run server-side (API keys, cost limits, logging).
+- The engine is pure TypeScript and runs wherever the authoritative world lives: in the browser for local single player, on a server for online multiplayer.
+- The artefact cache and the save log make a game portable between the two.
+
+### B.7 Open architectural decisions
+Record each decision in the changelog when made.
+
+| Decision | Options | Needed by |
+|---|---|---|
+| Sandbox runtime | QuickJS/WASM in a worker · restricted DSL + WASM · other | Level 4 |
+| Macro core design | own SFC model · adapt an existing open model · hybrid | Level 1–2 |
+| Declarative mechanic format | equations as data · causal graph · table-driven | Level 1 — *interim: linear position and problem effects per institution parameter (data), core mechanics in code* |
+| Authoritative world location | client (single player) · server (multiplayer) · both | Level 5 |
+| Model provider strategy | single provider · provider-agnostic with per-role models | Level 3 |

@@ -1,0 +1,216 @@
+"use client";
+
+import { useMemo, useState } from 'react';
+import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import type { GoalCondition, World } from '@/lib/types/world';
+import {
+  describeCondition, goalSuggestions, goalVocabulary, measureRef, validateGoal, type GoalDraft, type GoalMeasureOption,
+} from '@/lib/game-engine/goals';
+
+/** What the translation endpoint returns (see app/api/goals/route.ts). */
+export type TranslationResponse =
+  | { ok: true; summary: string; conditions: GoalCondition[]; note: string; interpretation: { model: string; raw: string } }
+  | { ok: false; note: string; interpretation?: { model: string; raw: string } }
+  | { error: 'no_model' | 'model_failed' | 'invalid_request' };
+
+export type Translate = (text: string, vocabulary: GoalMeasureOption[]) => Promise<TranslationResponse>;
+
+const translateWithApi: Translate = async (text, vocabulary) => {
+  const response = await fetch('/api/goals', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, vocabulary }),
+  });
+  return response.json();
+};
+
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'proposal'; draft: GoalDraft; note: string }
+  | { kind: 'rejected'; note: string }
+  | { kind: 'unavailable' }
+  | { kind: 'failed' };
+
+/**
+ * The player sets their own goals for the legislative period. Free text is
+ * translated by the model into conditions over the world; the player sees and
+ * can adjust the translation before adopting it. Without a model connection,
+ * ready-made goals are offered.
+ */
+export function GoalSetup({ world, onConfirm, translate = translateWithApi }: {
+  world: World;
+  onConfirm: (goals: GoalDraft[]) => void;
+  translate?: Translate;
+}) {
+  const vocabulary = useMemo(() => goalVocabulary(world), [world]);
+  const byRef = useMemo(() => new Map(vocabulary.map(option => [option.ref, option])), [vocabulary]);
+  const suggestions = useMemo(() => goalSuggestions(world), [world]);
+  const [text, setText] = useState('');
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [goals, setGoals] = useState<GoalDraft[]>([]);
+
+  const submit = async () => {
+    if (text.trim().length < 3) return;
+    setStatus({ kind: 'loading' });
+    try {
+      const answer = await translate(text.trim(), vocabulary);
+      if ('error' in answer) setStatus({ kind: answer.error === 'no_model' ? 'unavailable' : 'failed' });
+      else if (answer.ok) setStatus({ kind: 'proposal', draft: { text: text.trim(), summary: answer.summary, conditions: answer.conditions, interpretation: answer.interpretation }, note: answer.note });
+      else setStatus({ kind: 'rejected', note: answer.note });
+    } catch {
+      setStatus({ kind: 'failed' });
+    }
+  };
+
+  const adopt = (draft: GoalDraft) => setGoals(current => [...current, draft]);
+  const adoptProposal = (draft: GoalDraft) => {
+    adopt(draft);
+    setStatus({ kind: 'idle' });
+    setText('');
+  };
+  const updateGoal = (index: number, draft: GoalDraft) => setGoals(current => current.map((goal, i) => i === index ? draft : goal));
+  const removeGoal = (index: number) => setGoals(current => current.filter((_, i) => i !== index));
+  const invalid = goals.some(goal => validateGoal(world, goal).length > 0);
+  const openSuggestions = suggestions.filter(suggestion => !goals.some(goal => goal.text === suggestion.text));
+
+  return (
+    <main className="min-h-screen bg-background px-6 py-12">
+      <div className="mx-auto max-w-4xl space-y-8">
+        <header className="space-y-3 text-center">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">Vor dem ersten Regierungsmonat</p>
+          <h1 className="font-display text-4xl font-semibold">Ihre Ziele bis zur Wahl 2029</h1>
+          <p className="mx-auto max-w-2xl text-muted-foreground">
+            Schreiben Sie in eigenen Worten, was Ihre Regierung erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
+            Sie sehen die Übersetzung und können sie anpassen, bevor Sie sie übernehmen. Am Ende der Legislatur steht eine Bilanz pro Ziel.
+          </p>
+        </header>
+
+        <section className="glass-card space-y-4 rounded-2xl border border-border p-6" aria-label="Ziel formulieren">
+          <label htmlFor="goal-text" className="font-display text-lg font-semibold">Eigenes Ziel</label>
+          <textarea
+            id="goal-text"
+            className="min-h-[90px] w-full rounded-xl border border-border bg-secondary/20 p-3 text-sm outline-none focus:ring-1 focus:ring-primary"
+            placeholder="z. B. „Kinderarmut halbieren, ohne die Schuldenbremse zu brechen“ oder „Die AfD kleinhalten und trotzdem die Migrationspolitik verschärfen“"
+            value={text}
+            onChange={event => setText(event.target.value)}
+          />
+          <div className="flex justify-end">
+            <Button onClick={submit} disabled={text.trim().length < 3 || status.kind === 'loading'}>
+              {status.kind === 'loading' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+              In prüfbare Bedingungen übersetzen
+            </Button>
+          </div>
+
+          {status.kind === 'proposal' && (
+            <div className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-4" role="region" aria-label="Übersetzung der KI">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">So würde das Ziel gemessen</p>
+              <GoalEditor world={world} byRef={byRef} draft={status.draft} onChange={draft => setStatus({ ...status, draft })} />
+              {status.note && <p className="text-xs text-muted-foreground">{status.note}</p>}
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setStatus({ kind: 'idle' })}>Verwerfen</Button>
+                <Button onClick={() => adoptProposal(status.draft)} disabled={validateGoal(world, status.draft).length > 0}>Ziel übernehmen</Button>
+              </div>
+            </div>
+          )}
+          {status.kind === 'rejected' && (
+            <p className="rounded-xl border border-warning/50 bg-warning/5 p-4 text-sm" role="status">{status.note}</p>
+          )}
+          {status.kind === 'unavailable' && (
+            <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground" role="status">
+              Die KI-Übersetzung ist hier nicht verfügbar (kein Modellzugang eingerichtet). Wählen Sie Ziele aus den Vorschlägen und passen Sie die Werte an.
+            </p>
+          )}
+          {status.kind === 'failed' && (
+            <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm" role="status">
+              Die Übersetzung ist fehlgeschlagen. Versuchen Sie es noch einmal oder wählen Sie einen Vorschlag.
+            </p>
+          )}
+        </section>
+
+        {openSuggestions.length > 0 && (
+          <section className="space-y-3" aria-label="Vorschläge">
+            <h2 className="font-display text-lg font-semibold">Vorschläge</h2>
+            <div className="grid gap-3 md:grid-cols-2">
+              {openSuggestions.map(suggestion => (
+                <button
+                  key={suggestion.text}
+                  type="button"
+                  aria-label={`Vorschlag übernehmen: ${suggestion.text}`}
+                  onClick={() => adopt(suggestion)}
+                  className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary"
+                >
+                  <Plus className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span>
+                    <span className="block text-sm font-medium">{suggestion.text}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{suggestion.conditions.map(condition => describeCondition(world, condition)).join(' · ')}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="glass-card space-y-4 rounded-2xl border border-border p-6" aria-label="Ihre Ziele">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Target className="h-5 w-5" />Ihre Ziele ({goals.length})</h2>
+          {goals.length === 0 && <p className="text-sm text-muted-foreground">Noch keine Ziele. Übernehmen Sie mindestens eines.</p>}
+          <ol className="space-y-3">
+            {goals.map((goal, index) => (
+              <li key={`${goal.text}-${index}`} className="rounded-xl border border-border p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-medium">„{goal.text}“</p>
+                  <Button size="icon" variant="ghost" aria-label={`Ziel entfernen: ${goal.text}`} onClick={() => removeGoal(index)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+                <GoalEditor world={world} byRef={byRef} draft={goal} onChange={draft => updateGoal(index, draft)} />
+              </li>
+            ))}
+          </ol>
+          <div className="flex justify-end">
+            <Button size="lg" disabled={goals.length === 0 || invalid} onClick={() => onConfirm(goals)}>Regierungsarbeit beginnen</Button>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+/** The conditions of a goal with adjustable target values. */
+function GoalEditor({ world, byRef, draft, onChange }: {
+  world: World;
+  byRef: Map<string, GoalMeasureOption>;
+  draft: GoalDraft;
+  onChange: (draft: GoalDraft) => void;
+}) {
+  const setTarget = (index: number, target: number) => onChange({
+    ...draft, conditions: draft.conditions.map((condition, i) => i === index ? { ...condition, target } : condition),
+  });
+  return (
+    <div className="mt-2 space-y-2">
+      <p className="text-sm text-muted-foreground">{draft.summary}</p>
+      <ul className="space-y-2">
+        {draft.conditions.map((condition, index) => {
+          const option = byRef.get(measureRef(condition.measure));
+          if (!option) return <li key={index} className="text-xs text-destructive">Unbekannte Messgröße</li>;
+          if (option.unit === 'ja/nein') return <li key={index} className="text-sm">{describeCondition(world, condition)}</li>;
+          const step = option.max - option.min <= 1 ? 0.01 : option.max - option.min <= 100 ? 0.5 : 1;
+          return (
+            <li key={index} className="flex flex-wrap items-center gap-2 text-sm">
+              <span>{option.label}:</span>
+              <span className="text-muted-foreground">{condition.op === '>=' ? 'mindestens' : 'höchstens'}</span>
+              <input
+                type="number"
+                aria-label={`Zielwert: ${option.label}`}
+                className="w-24 rounded border border-border bg-background px-2 py-1 text-sm"
+                min={option.min} max={option.max} step={step}
+                value={condition.target}
+                onChange={event => setTarget(index, Number(event.target.value))}
+              />
+              <span className="text-muted-foreground">{option.unit}</span>
+              <span className="text-xs text-muted-foreground">(heute {Math.round(option.current * 100) / 100})</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
