@@ -39,6 +39,7 @@ describe('POST /api/game-master', () => {
     vi.clearAllMocks();
     process.env.OPENAI_API_KEY = 'test-key';
     delete process.env.GM_MODEL;
+    delete process.env.GM_EFFORT;
   });
 
   it('says plainly that no model is available without an API key (the game falls back to its local search)', async () => {
@@ -73,6 +74,8 @@ describe('POST /api/game-master', () => {
     });
     const call = mockCreate.mock.calls[0][0];
     expect(call.response_format).toEqual({ type: 'json_object' });
+    expect(call.reasoning_effort).toBe('low');
+    expect(data.provenance.effort).toBe('low');
     expect(call.messages[1].content).toContain('rule:wealth_tax.ratePct');
   });
 
@@ -96,5 +99,21 @@ describe('POST /api/game-master', () => {
     mockCreate.mockRejectedValueOnce(new Error('timeout'));
     const failed = await POST(request({ task: 'interpret', text: 'Vermögensteuer', vocabulary: VOCABULARY }));
     expect(failed.status).toBe(502);
+  });
+
+  it('deliberates at low effort by default, as configured, and not at all for models without reasoning', async () => {
+    const answer = { choices: [{ message: { content: JSON.stringify({ judgements: [] }) } }] };
+    mockCreate.mockResolvedValue(answer);
+    const low = await (await POST(request(JUDGE))).json();
+    process.env.GM_EFFORT = 'medium';
+    const medium = await (await POST(request(JUDGE))).json();
+    process.env.GM_EFFORT = 'ultra';
+    await POST(request(JUDGE));
+    process.env.GM_MODEL = 'gpt-4o';
+    const plain = await (await POST(request(JUDGE))).json();
+    expect(mockCreate.mock.calls.map(call => call[0].reasoning_effort)).toEqual(['low', 'medium', 'low', undefined]);
+    expect([low.provenance.effort, medium.provenance.effort, plain.provenance.effort]).toEqual(['low', 'medium', undefined]);
+    // The effort is part of the request: the same prompt at another effort is another request.
+    expect(low.provenance.hash).not.toBe(medium.provenance.hash);
   });
 });

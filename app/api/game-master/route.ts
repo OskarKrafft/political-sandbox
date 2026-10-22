@@ -6,6 +6,22 @@ import {
 } from '@/lib/modules/game-master';
 
 const VALID_MODELS = ['gpt-4o', 'gpt-5-nano', 'gpt-5-mini', 'gpt-5'];
+const VALID_EFFORTS = ['minimal', 'low', 'medium', 'high'] as const;
+type Effort = (typeof VALID_EFFORTS)[number];
+
+/**
+ * How much a reasoning model deliberates before answering (`GM_EFFORT`,
+ * default `low`). Unset, gpt-5-mini runs at `medium`: 2,267 reasoning tokens
+ * for answers of 119-650 tokens and a month end of 23 s in the median. `low`
+ * halves that with the same choices; `minimal` is faster but stops choosing
+ * (docs/reviews/20261022_measurement_game_master_performance.md). Models
+ * without reasoning (gpt-4o) get none.
+ */
+function effortFor(model: string): Effort | undefined {
+  if (!model.startsWith('gpt-5')) return undefined;
+  const configured = process.env.GM_EFFORT as Effort | undefined;
+  return configured && VALID_EFFORTS.includes(configured) ? configured : 'low';
+}
 
 interface Job {
   requested?: string;
@@ -51,7 +67,7 @@ function jobFor(body: unknown): Job | null {
  * - `judge`: the firmness of red lines a bill crosses → bounded factors;
  * - `persons`: which of the offered actions the persons take this month, and
  *   the convictions of new talents (G29).
- * Every answer carries the model, the request's hash and the raw answer, which
+ * Every answer carries the model, its reasoning effort, the request's hash and the raw answer, which
  * the game logs so that a replay never asks again. Without an API key the
  * route says so and the game falls back to its local search and rule values.
  */
@@ -64,18 +80,20 @@ export async function POST(request: Request) {
 
   const configured = process.env.GM_MODEL && VALID_MODELS.includes(process.env.GM_MODEL) ? process.env.GM_MODEL : 'gpt-5-mini';
   const model = job.requested && VALID_MODELS.includes(job.requested) ? job.requested : configured;
-  const hash = requestHash(model, job.system, job.user);
+  const effort = effortFor(model);
+  const hash = requestHash(model, effort ?? '', job.system, job.user);
 
   try {
     const completion = await new OpenAI({ apiKey, timeout: 60_000 }).chat.completions.create({
       model,
       messages: [{ role: 'system', content: job.system }, { role: 'user', content: job.user }],
       response_format: { type: 'json_object' },
+      ...(effort ? { reasoning_effort: effort } : {}),
     });
     const raw = completion.choices[0].message.content ?? '{}';
     let json: unknown = null;
     try { json = JSON.parse(raw); } catch { json = null; }
-    const provenance = { model, hash, raw: raw.slice(0, RAW_LIMIT) };
+    const provenance = { model, ...(effort ? { effort } : {}), hash, raw: raw.slice(0, RAW_LIMIT) };
     const answer = job.parse(json);
     return answer ? NextResponse.json({ ok: true, ...answer, provenance }) : NextResponse.json({ ok: false, error: 'unreadable', provenance });
   } catch (error: unknown) {
