@@ -1,5 +1,38 @@
 # Playtest-Report: Live-Simulation gegen OpenAI (v1.0)
 
+> ## ⚠️ Überholt — falscher Stand getestet (Nachtrag 22. Oktober 2026)
+>
+> Dieser Report wurde gegen `main` @ `d2ac40d` gefahren. `main` stammt vom
+> **27. Dezember 2025**. Der tatsächliche Entwicklungskopf ist
+> `feature/m3-game-master` (14. Oktober 2026, enthält `feature/m2-player-experience`
+> vollständig, 302 Dateien, 38 dokumentierte Sessions). Das hätte vor dem Schreiben
+> dieses Reports geprüft werden müssen.
+>
+> **Hinfällig**, weil auf m3 gelöst:
+> * P0-1 / TD-004 (fehlende Simulations-UI) — m3 hat Landing, Koalitionsbildung,
+>   Zielsetzung und Dashboard; im Browser bis Monat 5 von 56 durchgespielt.
+> * P0-2 / TD-005 (Tailwind fehlt) — m3 nutzt Tailwind mit shadcn/ui, next-intl,
+>   Recharts; die UI ist fertig gestaltet.
+> * TD-011 (Lint-Fehler) — `npm run lint` auf m3 ist sauber.
+> * P2-2 / TD-010 teilweise (kein Längenlimit) — m3 validiert mit zod,
+>   `max(5_000)` auf der Pressemitteilung.
+>
+> **Weiterhin gültig und auf m3 gemessen:**
+> * P1-8 / TD-008 (Reasoning-Token, Latenz) — auf m3 verschärft, weil jetzt drei
+>   LLM-Routen betroffen sind und der Game Master jedes Monatsende blockiert.
+>   Neu gemessen in [gm_performance_measurement_20261022.md](gm_performance_measurement_20261022.md).
+> * P2-3 (ungültiges Modell fällt still zurück), P2-5 (veraltete Modell-Whitelist)
+>   — auf m3 unverändert in allen drei Routen.
+>
+> **Nicht nachgeprüft:** die Befunde zur Metrik-Varianz (P1-1 bis P1-3). Die
+> Analyst-Route existiert auf m3 weiter, der Spielzustand kommt dort aber aus dem
+> Weltmodell und nicht mehr aus `gameState`-Deltas des Analysten. Die Befunde
+> sind damit weder bestätigt noch widerlegt.
+>
+> **Gesundheit von m3** (22. Oktober 2026): Build ✅ · Lint ✅ · 314/314 Tests ✅ ·
+> Browser-Durchlauf bis Monat 5 ohne Konsolenfehler · merged konfliktfrei nach `main`.
+
+
 **Datum:** 15. Oktober 2026
 **Agent:** Claude Code (CTO / Chief Architect)
 **Branch:** `claude/laughing-edison-aja95s`

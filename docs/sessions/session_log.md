@@ -353,3 +353,63 @@ TD-006 gefunden. Genau diese Lücke schließt ein Live-Playtest.
     4. TD-007 `applySimulationResult()` per TDD inkl. Clamping
     5. TD-006 `budgetImpact` aus dem LLM-Schema lösen (LLM für Narrativ, Code für Zahlen)
     6. TD-009 Rundenhistorie vor Phase 2
+
+## Session 9: Korrektur des Playtests + Game-Master-Performance (Oct 22, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code (Chief Architect + QA)
+**Branch**: `claude/laughing-edison-aja95s`
+
+### Korrektur vorab
+Session 8 wurde gegen `main` @ `d2ac40d` (27. Dez 2025) gefahren. Der echte
+Entwicklungskopf ist `feature/m3-game-master` (14. Okt 2026). Der Report von
+Session 8 trägt jetzt einen Überholt-Vermerk; TD-004, TD-005, TD-011 und TD-010
+(teilweise) sind auf m3 gelöst.
+
+### Work Log
+*   m3 in separatem Worktree geprüft: Build ✅, Lint ✅, **314/314 Tests** ✅
+*   Browser-Durchlauf bis **Monat 5 von 56**: Landing → Koalitionsverhandlung
+    (CDU+SPD, Mitgliedervotum 83 %, Stabilität 72) → Kabinett → Ziele → Dashboard.
+    **Null Konsolenfehler.**
+*   `feature/m3-game-master` merged **konfliktfrei** nach `main`
+*   Game-Master-Latenz im Spiel gemessen: 23,3 / 9,9 / 24,1 / 14,1 s pro Monatsende
+*   Vier echte GM-Payloads abgefangen, eingefroren und verschränkt über vier
+    `reasoning_effort`-Stufen vermessen (48 Latenz- + 77 Token-Messungen, 0 Fehler)
+*   Report erstellt: `docs/reviews/gm_performance_measurement_20261022.md`
+
+### Key Findings
+*   **86 % der GM-Tokens sind Reasoning** bei JSON-Antworten von 119–650 Token.
+    `reasoning_effort` ist auf keiner der drei LLM-Routen gesetzt; `default`
+    entspricht bei `gpt-5-mini` messgleich `medium`.
+*   **`low` halbiert die Wartezeit** (23,3 s → 8,5 s Median, 0,43× paarweise) bei
+    praktisch unverändertem Verhalten.
+*   **`minimal` wird nicht empfohlen**, obwohl 6,3× schneller: Es hört auf
+    auszuwählen. Wo die Grenze 2 Stellungnahmen erlaubt und alle anderen Stufen
+    exakt 2 liefern, liefert `minimal` 8/3/5 — die Aufzählung aller Personen mit
+    Motiv. Die Engine kappt das (`monthlyCaps().admit()`), aber dann entscheidet
+    die Listenposition statt des Game Masters. Beim `judge`-Payload fällt
+    `minimal` Urteile, wo `default` sich konsistent enthält.
+*   **Bezug zu Säule 10**: 56 Monate × 23 s ≈ 21 Minuten Blockade pro Kampagne.
+    Das trifft die Akzeptanzkriterien 2 und 4 aus Abschnitt 11.5 direkt — die
+    Monatsbilanz liegt hinter der Wartezeit.
+
+### Methodischer Hinweis
+Ein erster, blockweiser Sweep ergab scheinbar `minimal` ≈ 3–11 s gegen 17–24 s.
+Der Wiederholungslauf widersprach dem (19–58 s für dieselbe Konfiguration). Die
+Umgebung driftet stark; der blockweise Aufbau verwechselte Konfiguration mit
+Tageszeit. Die Messung wurde verworfen und verschränkt neu aufgebaut.
+
+### Context Handoff (Current State)
+*   **Status**: COMPLETED — **keine Code-Änderung**. Die Instrumentierung lief in
+    einem separaten Worktree und wurde zurückgenommen.
+*   **Hinweis**: Der Merge von m3 in diesen Branch wurde von der
+    Berechtigungsprüfung blockiert. Der Fix liegt deshalb als Patch im Report
+    (Abschnitt 5.1) statt als Commit und muss direkt auf m3 landen.
+*   **Next Step (Vorschlag, wartet auf Freigabe)**:
+    1. `reasoning_effort: 'low'` auf `/api/game-master`, über `GM_EFFORT`
+       umstellbar, Stufe in die Provenance; vorher Bot-Lauf über mehrere Seeds
+       zur Absicherung
+    2. Gleiche Prüfung für `/api/goals` und `/api/simulate` (nicht gemessen)
+    3. Strukturell und wirksamer als jede Modellstufe: GM-Aufruf beim Öffnen von
+       „Ihr Zug" starten und die Monatsbilanz nicht darauf warten lassen
+*   **Owner-Entscheidung offen**: m3 nach `main` mergen — `main` steht seit Dez
+    2025 still, die Roadmap vermerkt sie als Level 0, bis der Merge erfolgt.
