@@ -1,0 +1,125 @@
+/**
+ * Procedures and proposals (data model, Sections 2.4 and 3).
+ *
+ * A proposal is how a change enters the world: it names the structural
+ * changes it would make and moves through the procedure that the changed
+ * institutions require. At every stage actors decide by their own motives
+ * and the procedure's rule; the proposal is enacted only if it survives
+ * every stage. Nothing here decides an outcome by fiat.
+ */
+
+import type { ActorId } from './core';
+import type { WorldChange } from './institutions';
+import type { RedLineJudgement } from './game-master';
+import type { Amendment, Dissent, Talk, Voice } from './people';
+import type { PartyLine } from './acts';
+
+export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court'
+  /** The other EU member states (intergovernmental conference, ratification). */
+  | 'member_states';
+
+export type DecisionRule =
+  /** Every governing party consents (coalition committee). */
+  | 'unanimity'
+  /** Passes once the stage before it passed (cabinet decision on an agreed draft). */
+  | 'formal'
+  /** More yes than no votes. */
+  | 'majority_cast'
+  /** More than half of all members. */
+  | 'absolute_majority'
+  /** Two thirds of all members. */
+  | 'two_thirds_members'
+  /** The Bundesrat may object with an absolute majority; the Bundestag overrides with an absolute majority of its members. */
+  | 'objection'
+  /** An absolute majority of all votes in favour. */
+  | 'consent'
+  /** Two thirds of all votes in favour. */
+  | 'two_thirds_votes'
+  /** A court applies the constitution's review rules (data model 2.4: judicial review). */
+  | 'judicial_review'
+  /** Every member state ratifies in its own procedure (parliament, in some a referendum). */
+  | 'ratification';
+
+export interface ProcedureStage {
+  kind: StageKind;
+  label: string;
+  rule: DecisionRule;
+  /**
+   * Typical duration in months. A stage of 0 months is decided in the same
+   * month as the stage before it (an expedited procedure).
+   */
+  months: number;
+}
+
+/** A procedure is an institution too: it can itself be changed (later milestones). */
+export interface Procedure {
+  id: string;
+  label: string;
+  /** How the procedure is named when it joins another one in a package ("Notlagenbeschluss"); defaults to the label. */
+  addendum?: string;
+  legalBasis: string;
+  stages: ProcedureStage[];
+}
+
+export type Vote = 'yes' | 'no' | 'abstain';
+
+export interface ActorVote {
+  vote: Vote;
+  /** Seats or Bundesrat votes. */
+  weight: number;
+  /** Why the actor voted this way, in plain language. */
+  reason: string;
+}
+
+export interface StageRecord {
+  stage: number;
+  kind: StageKind;
+  round: number;
+  passed: boolean;
+  /** One line on the result. */
+  note: string;
+  votes?: {
+    byActor: Record<ActorId, ActorVote>;
+    yes: number;
+    no: number;
+    abstain: number;
+    /** Votes needed under the stage's rule. */
+    required: number;
+    /** All members or votes of the body. */
+    total: number;
+  };
+}
+
+export interface Proposal {
+  id: string;
+  title: string;
+  author: ActorId;
+  changes: WorldChange[];
+  procedure: string;
+  /** Index of the current stage. */
+  stage: number;
+  stageStartedRound: number;
+  status: 'pending' | 'enacted' | 'failed';
+  createdRound: number;
+  /** The logged act that introduced the proposal. */
+  sourceLogId: string;
+  /** Governing parties that consented when it was introduced (e.g. the player agreeing to a partner initiative). */
+  agreedBy: ActorId[];
+  record: StageRecord[];
+  /** Campaigns interest groups run for or against it while it is pending. */
+  campaigns?: { actor: ActorId; stance: 'for' | 'against'; strength: number; round: number }[];
+  /** Talks the player's people held with its deciders (data model 2.10). */
+  talks?: Talk[];
+  /** Changes made to it while pending, after a talk. */
+  amendments?: Amendment[];
+  /** The Game Master's judgements of red lines it crosses (the latest per actor and line counts). */
+  judgements?: RedLineJudgement[];
+  /** Persons who spoke for or against it in public (G29). */
+  voices?: Voice[];
+  /** Members of parliament who break ranks at its next Bundestag vote (G29). */
+  dissent?: Dissent[];
+  /** The line a party's leadership set on the bill (M3, third slice): it decides that party's vote where the party decides. */
+  lines?: Partial<Record<ActorId, PartyLine>>;
+  /** The player's idea in their own words, when the bill came from the Game Master. */
+  intent?: { id: string; text: string };
+}

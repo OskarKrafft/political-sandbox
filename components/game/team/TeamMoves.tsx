@@ -1,0 +1,71 @@
+"use client";
+
+import { Handshake } from 'lucide-react';
+import type { World } from '@/lib/types/world';
+import { Button } from '@/components/ui/button';
+import { assignmentTitle, freeAssignments, teamOffices } from '@/lib/game-engine/team';
+import { ToneIcon } from '../ReportList';
+import { GlossaryText } from '../GlossaryText';
+
+/**
+ * "Between the cards" (owner, October 2026: your people are your budget):
+ * who in the team still has assignments this month, and what this month's
+ * assignments achieved. A talk's price can be paid here as well.
+ */
+export function TeamMoves({ world, onOpen, onAmend, blocked }: {
+  world: World;
+  onOpen: (person?: string) => void;
+  onAmend: (proposal: string, actor: string, person: string, scale: number) => void;
+  blocked: string | null;
+}) {
+  if (!world.people) return null;
+  const free = teamOffices(world).filter(entry => entry.person && entry.free > 0);
+  const total = freeAssignments(world);
+  const done = world.people.assignments.filter(entry => entry.round === world.meta.round);
+  return (
+    <section aria-label="Aufträge an Ihr Team" className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display text-base font-semibold flex items-center gap-2"><Handshake className="w-4 h-4" aria-hidden="true" />Aufträge an Ihr Team</h3>
+        <span className="text-xs text-muted-foreground tabular-nums">{total} {total === 1 ? 'Auftrag' : 'Aufträge'} frei in diesem Monat</span>
+      </div>
+      {blocked ? <p className="text-sm text-muted-foreground">{blocked}</p> : free.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
+          {free.map(entry => (
+            <li key={entry.office.id}>
+              <Button variant="outline" size="sm" className="h-auto w-full justify-start whitespace-normal py-1.5 text-left" onClick={() => onOpen(entry.person!.id)} aria-label={`Auftrag an ${entry.person!.name}`}>
+                <span className="flex min-w-0 flex-col items-start">
+                  <span className="font-medium">{entry.person!.name}</span>
+                  <span className="text-[11px] font-normal text-muted-foreground">{entry.office.label} · <span className="whitespace-nowrap">{entry.free} frei</span></span>
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-muted-foreground">Ihr Team hat alle Aufträge dieses Monats vergeben.</p>}
+      {done.length > 0 && (
+        <ul className="space-y-2" aria-label="Aufträge dieses Monats">
+          {done.map(entry => {
+            const proposal = entry.task.kind === 'talk' ? world.proposals?.find(candidate => candidate.id === (entry.task as { proposal: string }).proposal) : undefined;
+            const amended = proposal?.amendments?.some(amendment => amendment.round === entry.round && amendment.person === entry.person);
+            const price = entry.task.kind === 'talk' && entry.price !== undefined && entry.price < 1 && proposal?.status === 'pending' && !amended ? entry.price : null;
+            return (
+              <li key={entry.id} className="flex gap-2.5 rounded-lg border border-border bg-muted/20 p-3">
+                <ToneIcon tone={entry.tone} className="mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{assignmentTitle(world, entry.person, entry.task)}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5"><GlossaryText text={entry.outcome} /></p>
+                  {price !== null && entry.task.kind === 'talk' && (
+                    <Button size="sm" variant="outline" className="mt-2" disabled={!!blocked} onClick={() => onAmend(proposal!.id, (entry.task as { actor: string }).actor, entry.person, price)}>
+                      Entwurf auf {Math.round(price * 100)} % abschwächen
+                    </Button>
+                  )}
+                  {amended && <p className="text-xs text-success mt-1">Entwurf geändert.</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

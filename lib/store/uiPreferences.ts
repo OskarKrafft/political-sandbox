@@ -1,0 +1,53 @@
+"use client";
+
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+/**
+ * How much of the model the player wants to see (owner, October 2026: "the
+ * player chooses the level of detail"; vision pillar 10: the same world for
+ * every way of playing). Presentation only: the world computes the same in
+ * every level, and switching never changes it or its history.
+ *
+ * - simple: decisions, verdicts and plain reasons; the advisers lead.
+ * - advanced: every factor, vote and assumption the model shows today.
+ * - expert: in addition, every model value can be inspected and changed.
+ */
+export type DetailLevel = 'simple' | 'advanced' | 'expert';
+
+export const DETAIL_LEVELS: { id: DetailLevel; label: string; description: string }[] = [
+  { id: 'simple', label: 'Einfach', description: 'Entscheidungen und klare Gründe; die Beraterinnen und Berater führen.' },
+  { id: 'advanced', label: 'Fortgeschritten', description: 'Alle Faktoren, Abstimmungen und Annahmen hinter den Zahlen.' },
+  { id: 'expert', label: 'Experte', description: 'Dazu jeder Modellwert zum Nachsehen und Ändern.' },
+];
+
+interface UiPreferences {
+  detailLevel: DetailLevel;
+  /** The player has chosen how to play (the welcome is shown once). */
+  welcomed: boolean;
+  /** The last month whose report the player has seen (so a report opens once per month). */
+  reportSeenRound: number;
+  setDetailLevel: (level: DetailLevel) => void;
+  setWelcomed: (welcomed: boolean) => void;
+  setReportSeen: (round: number) => void;
+}
+
+export const useUiPreferences = create<UiPreferences>()(
+  persist(
+    (set) => ({
+      detailLevel: 'advanced',
+      welcomed: false,
+      reportSeenRound: 0,
+      setDetailLevel: (detailLevel) => set({ detailLevel }),
+      setWelcomed: (welcomed) => set({ welcomed }),
+      setReportSeen: (reportSeenRound) => set({ reportSeenRound }),
+    }),
+    { name: 'political-sandbox-ui', version: 1 },
+  ),
+);
+
+/** Whether a piece of the interface is shown at the player's level. */
+export const atLeast = (level: DetailLevel, required: DetailLevel): boolean =>
+  DETAIL_LEVELS.findIndex(entry => entry.id === level) >= DETAIL_LEVELS.findIndex(entry => entry.id === required);
+
+export const useDetailLevel = (): DetailLevel => useUiPreferences(state => state.detailLevel);

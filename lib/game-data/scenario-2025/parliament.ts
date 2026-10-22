@@ -1,0 +1,159 @@
+import type { Party } from '@/lib/types/enums';
+import type { Actor, Procedure } from '@/lib/types/world';
+
+/*
+ * The legislative order of the 2025 scenario: seats in the 21st Bundestag,
+ * the Länder governments that cast the Bundesrat's votes, the procedures of
+ * the Basic Law, and which procedure each institution of the scenario needs.
+ */
+
+/** 21st Bundestag after the election of 23 February 2025 (630 seats; CDU 164 + CSU 44). Source: Bundeswahlleiterin, bpb. */
+export const BUNDESTAG_SEATS_2025: Record<Party, number> = {
+  CDU: 208, AFD: 152, SPD: 120, GRUNE: 85, LINKE: 64, SSW: 1, FDP: 0, BSW: 0,
+};
+
+interface LandSpec { id: string; name: string; votes: number; government: Party[]; note?: string }
+
+/**
+ * Länder governments at the scenario start (spring 2025) with their Bundesrat
+ * votes (69 in total; Art. 51 GG). Source: Bundesrat composition, February 2025.
+ */
+export const LAENDER_2025: LandSpec[] = [
+  { id: 'bw', name: 'Baden-Württemberg', votes: 6, government: ['GRUNE', 'CDU'] },
+  { id: 'by', name: 'Bayern', votes: 6, government: ['CDU'], note: 'CSU mit den Freien Wählern; die Freien Wähler folgen hier der CSU.' },
+  { id: 'be', name: 'Berlin', votes: 4, government: ['CDU', 'SPD'] },
+  { id: 'bb', name: 'Brandenburg', votes: 4, government: ['SPD', 'BSW'] },
+  { id: 'hb', name: 'Bremen', votes: 3, government: ['SPD', 'GRUNE', 'LINKE'] },
+  { id: 'hh', name: 'Hamburg', votes: 3, government: ['SPD', 'GRUNE'] },
+  { id: 'he', name: 'Hessen', votes: 5, government: ['CDU', 'SPD'] },
+  { id: 'mv', name: 'Mecklenburg-Vorpommern', votes: 3, government: ['SPD', 'LINKE'] },
+  { id: 'ni', name: 'Niedersachsen', votes: 6, government: ['SPD', 'GRUNE'] },
+  { id: 'nw', name: 'Nordrhein-Westfalen', votes: 6, government: ['CDU', 'GRUNE'] },
+  { id: 'rp', name: 'Rheinland-Pfalz', votes: 4, government: ['SPD', 'GRUNE', 'FDP'] },
+  { id: 'sl', name: 'Saarland', votes: 3, government: ['SPD'] },
+  { id: 'sn', name: 'Sachsen', votes: 4, government: ['CDU', 'SPD'] },
+  { id: 'st', name: 'Sachsen-Anhalt', votes: 4, government: ['CDU', 'SPD', 'FDP'] },
+  { id: 'sh', name: 'Schleswig-Holstein', votes: 4, government: ['CDU', 'GRUNE'] },
+  { id: 'th', name: 'Thüringen', votes: 4, government: ['CDU', 'BSW', 'SPD'] },
+];
+
+/** Länder governments as actors: their votes are their weight; their parties decide them. */
+export function landActors(): Actor[] {
+  return LAENDER_2025.map(land => ({
+    id: `land.${land.id}`, kind: 'land_government', displayName: land.name,
+    identity: `Landesregierung ${land.name} (${land.government.join(', ')}).${land.note ? ` ${land.note}` : ''} Stimmt im Bundesrat einheitlich ab; uneinige Koalitionen enthalten sich.`,
+    weight: land.votes, government: [...land.government],
+    preferences: { ideal: {}, salience: {} }, traits: {}, memory: [],
+  }));
+}
+
+/**
+ * Procedures of the Basic Law used by the scenario. Durations are typical
+ * months per stage (authored estimates; urgent bills can be faster).
+ */
+export const PROCEDURES_2025: Procedure[] = [
+  {
+    id: 'federal_law', label: 'Einspruchsgesetz', legalBasis: 'Art. 76–78 GG',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+      { kind: 'bundestag', label: 'Bundestag', rule: 'majority_cast', months: 2 },
+      { kind: 'bundesrat', label: 'Bundesrat (Einspruch)', rule: 'objection', months: 1 },
+    ],
+  },
+  {
+    id: 'consent_law', label: 'Zustimmungsgesetz', addendum: 'Zustimmung des Bundesrates', legalBasis: 'Art. 77, 78 GG; Zustimmungspflicht z. B. nach Art. 105 Abs. 3 GG',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+      { kind: 'bundestag', label: 'Bundestag', rule: 'majority_cast', months: 2 },
+      { kind: 'bundesrat', label: 'Bundesrat (Zustimmung)', rule: 'consent', months: 1 },
+    ],
+  },
+  {
+    id: 'constitutional_amendment', label: 'Grundgesetzänderung', addendum: 'Grundgesetzänderung', legalBasis: 'Art. 79 Abs. 2 GG',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+      { kind: 'bundestag', label: 'Bundestag (Zweidrittelmehrheit)', rule: 'two_thirds_members', months: 2 },
+      { kind: 'bundesrat', label: 'Bundesrat (Zweidrittelmehrheit)', rule: 'two_thirds_votes', months: 1 },
+    ],
+  },
+  {
+    id: 'budget_law', label: 'Haushaltsgesetz', legalBasis: 'Art. 110 GG',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+      { kind: 'bundestag', label: 'Bundestag', rule: 'majority_cast', months: 3 },
+      { kind: 'bundesrat', label: 'Bundesrat (Einspruch)', rule: 'objection', months: 1 },
+    ],
+  },
+  {
+    // A supplementary budget with an emergency can pass within weeks: in 2023 the cabinet adopted the
+    // Nachtragshaushalt on 27 November and Bundestag and Bundesrat passed it on 15 December.
+    id: 'emergency_budget', label: 'Nachtragshaushalt mit Notlagenbeschluss (Eilverfahren)', addendum: 'Notlagenbeschluss',
+    legalBasis: 'Art. 110 und Art. 115 Abs. 2 Satz 6–8 GG',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 0 },
+      { kind: 'bundestag', label: 'Bundestag (Mehrheit der Mitglieder)', rule: 'absolute_majority', months: 1 },
+      { kind: 'bundesrat', label: 'Bundesrat (Einspruch)', rule: 'objection', months: 0 },
+    ],
+  },
+  {
+    id: 'executive', label: 'Regierungshandeln', legalBasis: 'Art. 80 GG (Verordnung) bzw. Haushaltsvollzug',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+    ],
+  },
+  {
+    id: 'abstract_review', label: 'Abstrakte Normenkontrolle', legalBasis: 'Art. 93 Abs. 1 Nr. 2 GG (Antrag eines Viertels des Bundestages, der Bundesregierung oder einer Landesregierung)',
+    stages: [{ kind: 'court', label: 'Bundesverfassungsgericht', rule: 'judicial_review', months: 9 }],
+  },
+  {
+    id: 'concrete_review', label: 'Konkrete Normenkontrolle', legalBasis: 'Art. 100 Abs. 1 GG (Vorlage eines Gerichts im Verfahren Betroffener)',
+    stages: [{ kind: 'court', label: 'Bundesverfassungsgericht', rule: 'judicial_review', months: 18 }],
+  },
+  {
+    id: 'party_statute', label: 'Satzungsänderung', addendum: 'Satzungsänderung auf dem Parteitag', legalBasis: 'Parteiengesetz, Parteisatzung',
+    stages: [
+      { kind: 'party_conference', label: 'Parteitag', rule: 'majority_cast', months: 2 },
+    ],
+  },
+];
+
+/** Default procedure by legal level; institutions can name their own. */
+export const DEFAULT_AMENDMENT: Record<string, string> = {
+  statute: 'federal_law', constitution: 'constitutional_amendment', regulation: 'executive', party_statute: 'party_statute', eu_treaty: 'eu_treaty',
+};
+
+/**
+ * Institutions whose change needs a procedure other than their legal level's
+ * default, with the legal reason (authored reading of the Basic Law).
+ */
+export const AMENDMENT_OVERRIDES: Record<string, { procedure: string; basis: string }> = {
+  wealth_tax: { procedure: 'consent_law', basis: 'Das Aufkommen steht den Ländern zu (Art. 106 Abs. 2 GG); Zustimmung nach Art. 105 Abs. 3 GG.' },
+  top_income_tax: { procedure: 'consent_law', basis: 'Gemeinschaftsteuer von Bund, Ländern und Gemeinden (Art. 106 Abs. 3 GG); Zustimmung nach Art. 105 Abs. 3 GG.' },
+  corporate_tax: { procedure: 'consent_law', basis: 'Gemeinschaftsteuer (Art. 106 Abs. 3 GG); Zustimmung nach Art. 105 Abs. 3 GG.' },
+  basic_income_support: { procedure: 'consent_law', basis: 'Regelt die Verwaltung der Jobcenter durch Länder und Kommunen (Art. 84 Abs. 1, Art. 91e GG).' },
+  education_programme: { procedure: 'consent_law', basis: 'Finanzhilfen an die Länder (Art. 104c GG).' },
+  public_housing: { procedure: 'consent_law', basis: 'Finanzhilfen für den sozialen Wohnungsbau der Länder (Art. 104d GG).' },
+  infrastructure_fund: { procedure: 'federal_law', basis: 'Das Sondervermögen besteht seit der Grundgesetzänderung vom März 2025 (Art. 143h GG); die jährlichen Mittel legt ein einfaches Gesetz fest.' },
+  care_staffing: { procedure: 'executive', basis: 'Personalbemessung per Rechtsverordnung des Gesundheitsministeriums.' },
+  vat: { procedure: 'consent_law', basis: 'Gemeinschaftsteuer von Bund, Ländern und Gemeinden (Art. 106 Abs. 3 GG); Zustimmung nach Art. 105 Abs. 3 GG.' },
+  solidarity_surcharge: { procedure: 'federal_law', basis: 'Das Aufkommen steht allein dem Bund zu (Art. 106 Abs. 1 Nr. 6 GG); ein Einspruchsgesetz.' },
+  debt_brake: { procedure: 'constitutional_amendment', basis: 'Art. 109 Abs. 3 und Art. 115 Abs. 2 GG; Änderung mit Zweidrittelmehrheit in Bundestag und Bundesrat (Art. 79 Abs. 2 GG).' },
+  emergency_borrowing: { procedure: 'emergency_budget', basis: 'Der Bundestag stellt die Notsituation mit der Mehrheit seiner Mitglieder fest und beschließt einen Tilgungsplan (Art. 115 Abs. 2 Satz 6–8 GG).' },
+  budget_law: { procedure: 'budget_law', basis: 'Der Haushaltsplan wird durch das Haushaltsgesetz festgestellt (Art. 110 Abs. 2 GG).' },
+  ecb_mandate: { procedure: 'eu_treaty', basis: 'Unabhängigkeit und Mandat stehen in den Verträgen (Art. 127, 130 AEUV): Änderung nach Art. 48 EUV mit Einstimmigkeit und Ratifikation in allen Mitgliedstaaten; in Deutschland zudem Änderung von Art. 88 GG mit Zweidrittelmehrheiten.' },
+};
+
+/** The Federal Constitutional Court: it decides cases by the review rules institutions carry. */
+export function courtActors(): Actor[] {
+  return [{
+    id: 'bverfg', kind: 'court', displayName: 'Bundesverfassungsgericht',
+    identity: 'Hüter der Verfassung in Karlsruhe. Entscheidet nur auf Antrag oder Vorlage, nach seiner Rechtsprechung, nicht nach Politik.',
+    weight: 1, preferences: { ideal: {}, salience: {} }, traits: {}, memory: [],
+  }];
+}

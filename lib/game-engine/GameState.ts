@@ -1,55 +1,101 @@
+/**
+ * GameState — Initial state factory.
+ * Type definition lives in lib/types/game-state.ts.
+ * This file creates the initial state for a new game.
+ */
 
-export interface GameState {
-    round: {
-        number: number;  // 1-55
-        month: number;   // 1-12
-        year: number;    // 2025-2029
-    };
-    resources: {
-        actions: number;          // Remaining actions this round
-        budget: number;           // In billions
-        politicalCapital: number; // 0-100
-        publicApproval: number;   // 0-100 (aggregated)
-    };
-    politics: {
-        parties: Record<string, {
-            name: string;
-            color: string;
-            seats: number; // Percent or count
-            alignment: number; // Left-Right spectrum 0-100
-        }>;
-    };
-    simulation: {
-        worldState: Record<string, any>;
-    };
-}
+import type { GameState } from '../types/game-state';
+import { ELECTION_2025 } from '../game-data/election-2025';
+
+export type { GameState };
 
 export function createInitialState(): GameState {
-    return {
-        round: {
-            number: 1,
-            month: 2, // Starts Feb 2025
-            year: 2025
+  return {
+    gameStarted: false,
+    campaign: {
+      pendingDilemma: null,
+      decisions: [],
+      result: null,
+    },
+    world: null,
+
+    round: {
+      number: 1,
+      month: 2, // Feb 2025
+      year: 2025,
+    },
+
+    actionPlayed: false,
+
+    // Public Standing
+    publicApproval: 40,
+    // The 2025 second-vote result. The world shares the modelled parties' votes
+    // among themselves (no 'others'), so its first polls are these, scaled to 100 %.
+    polls: {
+      CDU: 28.6,
+      AFD: 20.8,
+      SPD: 16.4,
+      GRUNE: 11.6,
+      LINKE: 8.8,
+      FDP: 4.3,
+      BSW: 4.97,
+      SSW: 0.2,
+    },
+    pollHistory: [
+      {
+        round: 1,
+        date: '2025-02',
+        results: {
+          CDU: 28.6,
+          AFD: 20.8,
+          SPD: 16.4,
+          GRUNE: 11.6,
+          LINKE: 8.8,
+          FDP: 4.3,
+          BSW: 4.97,
+          SSW: 0.2,
         },
-        resources: {
-            actions: 3,
-            budget: 50,
-            politicalCapital: 50,
-            publicApproval: 40
-        },
-        politics: {
-            parties: {
-                'SPD': { name: 'SPD', color: '#E3000F', seats: 20, alignment: 40 },
-                'CDU': { name: 'CDU/CSU', color: '#151518', seats: 30, alignment: 60 },
-                'GRUNE': { name: 'Bündnis 90/Die Grünen', color: '#46962b', seats: 15, alignment: 30 },
-                'FDP': { name: 'FDP', color: '#FFED00', seats: 5, alignment: 50 },
-                'AFD': { name: 'AfD', color: '#009EE0', seats: 20, alignment: 90 },
-                'LINKE': { name: 'Die Linke', color: '#BE3075', seats: 5, alignment: 10 },
-                'BSW': { name: 'BSW', color: '#FF8000', seats: 5, alignment: 20 }
-            }
-        },
-        simulation: {
-            worldState: {}
-        }
-    };
+      },
+    ],
+    mediaNarratives: [],
+
+    // Internal Standing (SPD)
+    factionApproval: {
+      jusos: 70,
+      seeheimer: 60,
+      parlamentarische_linke: 65,
+    },
+    memberApproval: 65,
+
+    // Coalition Standing
+    partyRelationships: {
+      SPD: 100,
+      CDU: 50,
+      GRUNE: 70,
+      FDP: 40,
+      LINKE: 55,
+      AFD: 0,
+      BSW: 30,
+      SSW: 60,
+    },
+
+    // Coalition & Government
+    election: ELECTION_2025,
+    coalition: null,
+    cabinet: [],
+    agreement: null,
+
+    // Budget (placeholder)
+    budget: {
+      totalBudget: 476, // Bundeshaushalt 2025 in billions EUR
+      schuldenbremseActive: true,
+      sondervermoegen: 100, // Infrastructure fund
+    },
+
+    // Events & Actions
+    events: [],
+    hand: [],
+    discardedActionIds: [],
+    campaignPromises: [],
+  };
 }

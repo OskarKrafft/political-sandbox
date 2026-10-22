@@ -1,0 +1,48 @@
+import type { ScenarioDefinition } from '@/lib/game-engine/world/engine';
+import type { NegotiationScenario } from '@/lib/game-engine/negotiation/model';
+import { scenarioAssumptions } from './assumptions';
+import { scenarioInstitutions } from './institutions';
+import { BASE_POLICY, INITIAL_PROBLEMS, ISSUES } from './issues';
+import { NEGOTIATION_2025, OFFICES } from './negotiation';
+import { COMPETENCE, partyActors } from './parties';
+import { SHOCKS } from './shocks';
+import { interestGroupActors, outletActors, segmentActors, wingActors } from './society';
+import { BUNDESTAG_SEATS_2025, courtActors, landActors, PROCEDURES_2025 } from './parliament';
+import { FISCAL_2025 } from './finances';
+import { ecbActor, EU_PROCEDURES, memberStateActors } from './europe';
+
+/** Germany after the February 2025 Bundestag election, played as the SPD. */
+import { FIGURES_2025, PEOPLE_2025, TALENT_NAMES_2025 } from './people';
+
+export const SCENARIO_2025: ScenarioDefinition = {
+  id: 'germany-2025',
+  player: 'SPD',
+  issues: ISSUES,
+  basePolicy: BASE_POLICY,
+  initialProblems: INITIAL_PROBLEMS,
+  competence: COMPETENCE,
+  actors: () => [...partyActors(), ...segmentActors(), ...wingActors(), ...outletActors(), ...landActors(), ...courtActors(), ...interestGroupActors(), ecbActor(), ...memberStateActors()],
+  institutions: scenarioInstitutions,
+  assumptions: scenarioAssumptions,
+  shocks: SHOCKS,
+  procedures: [...PROCEDURES_2025, ...EU_PROCEDURES],
+  seats: BUNDESTAG_SEATS_2025,
+  fiscal: FISCAL_2025,
+  // The 2029 Bundestag election in September (round 56).
+  electionRound: 56,
+  people: PEOPLE_2025,
+  figures: FIGURES_2025,
+  talentPool: TALENT_NAMES_2025,
+};
+
+/** Coalition talks between the CDU/CSU and the SPD, on the same actors the world uses. */
+export const NEGOTIATION_SCENARIO_2025: NegotiationScenario = {
+  // A coalition package cannot move what is decided at EU level.
+  issues: ISSUES.filter(issue => issue.level !== 'eu'),
+  basePolicy: BASE_POLICY,
+  offices: OFFICES,
+  params: NEGOTIATION_2025,
+  actors: [...partyActors(), ...wingActors()],
+  player: 'SPD',
+  partner: 'CDU',
+};

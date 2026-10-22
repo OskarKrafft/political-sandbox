@@ -70,11 +70,7 @@ describe('POST /api/simulate', () => {
                 weaknesses: 'Test weaknesses',
                 recommendation: 'Test recommendation'
             },
-            gameState: {
-                publicSentiment: 5,
-                partyCohesion: 3,
-                budgetImpact: 100
-            }
+            interpretation: { issue: 'housing', stance: 0.8, frame: 'promise' }
         };
 
         mockCreate.mockImplementation(async (params) => {
@@ -103,8 +99,38 @@ describe('POST /api/simulate', () => {
 
         expect(response.status).toBe(200);
         expect(data).toHaveProperty('bild');
-        expect(data.bild).toBe('# Media Response');
+        expect(data.bild.headline).toBe('Media Response');
+        expect(data.bild.text).toBe('# Media Response');
         expect(data.analyst.summary).toBe('Test summary');
+        expect(data.interpretation).toEqual({ issue: 'housing', stance: 0.8, frame: 'promise' });
+        expect(data).not.toHaveProperty('impacts');
+    });
+
+    it('validates the interpretation and never passes on metric deltas from the model', async () => {
+        const analystResponse = {
+            analysis: { summary: 'Test summary', strengths: '', weaknesses: '', recommendation: '' },
+            interpretation: { issue: 'not_an_issue', stance: 7, frame: 'revolution' },
+            impacts: { publicApproval: 99, pollImpacts: { SPD: 12 } },
+        };
+
+        mockCreate.mockImplementation(async (params) => ({
+            choices: [{
+                message: {
+                    content: params.response_format?.type === 'json_object'
+                        ? JSON.stringify(analystResponse)
+                        : '# Media Response'
+                }
+            }]
+        }));
+
+        const response = await POST(new NextRequest('http://localhost/api/simulate', {
+            method: 'POST',
+            body: JSON.stringify({ pressRelease: 'Test', model: 'gpt-5-nano' })
+        }));
+        const data = await response.json();
+
+        expect(data.interpretation).toEqual({ issue: 'democracy_society', stance: 1, frame: 'profile' });
+        expect(data).not.toHaveProperty('impacts');
     });
 
     it('should handle analyst JSON parse error', async () => {

@@ -1,49 +1,245 @@
-
+import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId } from '../types/world';
+import { nextIntentId, type JudgedLine } from '../game-engine/world/gm-records';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { GameState, createInitialState } from '../game-engine/GameState';
-import { GameLoop } from '../game-engine/GameLoop';
+import type {
+  ActionCard,
+  ActionOutcome,
+  CabinetAssignment,
+  CoalitionAgreement,
+  CoalitionState,
+  GameState,
+} from '../types/game-state';
+import { createInitialState } from '../game-engine/GameState';
+import { GameLoop, type BillFromGameMaster } from '../game-engine/GameLoop';
+import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
+import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availability';
+import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/Campaign';
+import { setAssumption } from '../game-engine/world/engine';
+import { setModelValue } from '../game-engine/world/settings';
+import { formGovernment, withWorld } from '../game-engine/government';
+import { goalSuggestions, legacyGoals, setGoals, validateGoal, type GoalDraft } from '../game-engine/goals';
+import type { BillDraft } from '../game-engine/bills';
 
-interface GameStore {
-    state: GameState;
-    advanceRound: () => void;
-    resetGame: () => void;
-    // Temporary debug actions
-    debugSetResource: (resource: keyof GameState['resources'], value: number) => void;
+export interface GameStore {
+  state: GameState;
+  startGame: () => void;
+  advanceRound: () => void;
+  resetGame: () => void;
+  formGovernment: (
+    coalition: CoalitionState,
+    agreement: CoalitionAgreement,
+    cabinet: CabinetAssignment[],
+    seed?: number,
+    partyOffices?: Record<string, string>,
+  ) => void;
+  setHand: (hand: ActionCard[]) => void;
+  drawCard: (deck: ActionDeckId, cardId?: string) => void;
+  resolveDilemma: (instanceId: string, choiceId: string) => void;
+  /** Plays a card from the action menu; the month continues until the player ends it. */
+  playAction: (action: ActionCard, moduleOutcome?: ActionOutcome) => void;
+  /** Introduces a bill drafted in the workshop or by the Game Master; it binds capacity, it does not end the month. */
+  introduceBill: (draft: BillDraft, gm?: BillFromGameMaster) => void;
+  /** Logs the Game Master's reading of an intent; returns its id (the bills it drafts carry it). */
+  recordIntent: (text: string, reading: GmReading, provenance: GmProvenance) => string | null;
+  /** Logs the Game Master's judgements of red lines on a pending bill. */
+  recordJudgements: (proposalId: string, lines: JudgedLine[], ruleFirmness: Record<string, number>, provenance: GmProvenance) => void;
+  /** What persons chose to do on their own this month (G29; a logged input). */
+  recordPersons: (choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance, parties?: PartyChoice[]) => void;
+  /** The SPD's line on an opposition motion (M3, third slice). */
+  setLine: (proposalId: string, vote: PartyLine) => void;
+  setAssumption: (id: string, option: string) => void;
+  /** Sets one of the model's values (a coefficient or an actor's disposition); logged like an assumption. */
+  setModelValue: (id: string, value: number) => void;
+  /** The team (data model 2.10): an assignment, a reshuffle, an amendment after a talk. */
+  assignTask: (personId: string, task: AssignmentTask) => void;
+  appoint: (officeId: string, personId: string) => void;
+  /** Back a side in the challenge for the chair, or stay neutral (null). */
+  backContest: (personId: string | null) => void;
+  amendBill: (proposalId: string, actor: string, personId: string, scale: number) => void;
+  /** Stores the player's goals; invalid drafts are rejected as a whole. */
+  setGoals: (goals: GoalDraft[]) => void;
+  devSkipToDashboard: () => void;
 }
 
 const gameLoop = new GameLoop();
 
+export const STORAGE_KEY = 'political-sandbox-v5';
+export const SCHEMA_VERSION = 5;
+
+/**
+ * Seed for a new world. A `?seed=` URL parameter makes a game reproducible
+ * (tests, shared scenarios); otherwise every government gets a fresh one.
+ * Randomness lives here in the UI layer, never in the engine.
+ */
+export function chooseSeed(): number {
+  if (typeof window !== 'undefined') {
+    const fromUrl = Number(new URLSearchParams(window.location.search).get('seed'));
+    if (Number.isInteger(fromUrl) && fromUrl > 0) return fromUrl;
+  }
+  return Math.floor(Math.random() * 2 ** 31);
+}
+
+export const migratePersistedState = (persistedState: unknown) => {
+  const defaults = createInitialState();
+  const persisted = persistedState && typeof persistedState === 'object' && 'state' in persistedState
+    && persistedState.state && typeof persistedState.state === 'object'
+    ? persistedState.state as Partial<GameState> & { campaign?: Partial<GameState['campaign']> & { scheduledConsequences?: unknown } } : {};
+  const round = Number.isFinite(persisted.round?.number)
+    ? Math.max(1, Math.min(CAMPAIGN_END_ROUND, Math.floor(persisted.round!.number))) : 1;
+  const authoredCards = Object.values(ACTION_DECKS).flat();
+  const handIds = new Set(Array.isArray(persisted.hand) ? persisted.hand.map(card => card?.id) : []);
+  const { scheduledConsequences: _dropped, ...campaign } = persisted.campaign ?? {};
+  void _dropped;
+  // Pre-world party moods (aggression, patience) and the old negotiation state are gone.
+  const { partyStates: _moods, negotiation: _negotiation, ...rest } = persisted as Partial<GameState> & { partyStates?: unknown; negotiation?: unknown };
+  void _moods; void _negotiation;
+  let migrated: GameState = {
+    ...defaults, ...rest,
+    round: roundDate(round),
+    polls: { ...defaults.polls, ...persisted.polls },
+    factionApproval: { ...defaults.factionApproval, ...persisted.factionApproval },
+    partyRelationships: { ...defaults.partyRelationships, ...persisted.partyRelationships },
+    hand: authoredCards.filter(card => handIds.has(card.id)).slice(0, HAND_LIMIT),
+    events: Array.isArray(persisted.events) ? persisted.events.map(({ effects: _effects, ...event }: GameState['events'][number] & { effects?: unknown }) => { void _effects; return event; }) : [],
+    discardedActionIds: Array.isArray(persisted.discardedActionIds) ? [...new Set(persisted.discardedActionIds)] : [],
+    campaign: { ...defaults.campaign, ...campaign },
+    world: persisted.world ?? null,
+  };
+  // Saves from before the causal core get a world calibrated to their current standing.
+  if (!migrated.world && migrated.coalition && !migrated.campaign.result) {
+    migrated = withWorld(migrated, migrated.coalition, migrated.agreement, chooseSeed());
+  }
+  // Saves from before player-defined goals keep the former win condition as their goal.
+  if (migrated.world && !migrated.world.goals && !migrated.campaign.result) {
+    migrated = { ...migrated, world: setGoals(migrated.world, legacyGoals(migrated.world).map(goal => ({ ...goal, source: 'legacy' as const })), migrated.round.number) };
+  }
+  // Results from before the goal balance carry no evaluations; the former win flag is gone.
+  if (migrated.campaign.result) {
+    const { won: _won, ...result } = migrated.campaign.result as GameState['campaign']['result'] & { won?: boolean };
+    void _won;
+    migrated = { ...migrated, campaign: { ...migrated.campaign, result: { ...result!, goals: result!.goals ?? [] } } };
+  }
+  return { state: concludeCampaign(migrated) };
+};
+
 export const useGameStore = create<GameStore>()(
-    persist(
-        (set) => ({
-            state: createInitialState(),
+  persist(
+    (set, get) => ({
+      state: createInitialState(),
 
-            advanceRound: () => set((store) => {
-                // Stop at round 55 if needed, but for now just loop
-                if (store.state.round.number >= 55) {
-                    // Optional: Handle game end
-                    return {};
-                }
-                return {
-                    state: gameLoop.advanceRound(store.state)
-                };
-            }),
+      startGame: () => set((store) => ({
+        state: {
+          ...store.state,
+          gameStarted: true,
+        },
+      })),
 
-            resetGame: () => set({ state: createInitialState() }),
+      advanceRound: () => set((store) => ({
+        state: gameLoop.advanceRound(store.state),
+      })),
 
-            debugSetResource: (resource, value) => set((store) => ({
-                state: {
-                    ...store.state,
-                    resources: {
-                        ...store.state.resources,
-                        [resource]: value
-                    }
-                }
-            }))
-        }),
-        {
-            name: 'political-sandbox-v1', // unique name for localStorage key
+      resetGame: () => {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(STORAGE_KEY);
         }
-    )
+        return set({ state: createInitialState() });
+      },
+
+      formGovernment: (coalition, agreement, cabinet, seed, partyOffices) => set((store) => store.state.campaign.result ? {} : ({
+        state: formGovernment(store.state, coalition, agreement, cabinet, seed ?? chooseSeed(), partyOffices),
+      })),
+
+      assignTask: (personId, task) => set((store) => ({ state: gameLoop.assignTask(store.state, personId, task) })),
+      appoint: (officeId, personId) => set((store) => ({ state: gameLoop.appoint(store.state, officeId, personId) })),
+      backContest: (personId) => set((store) => ({ state: gameLoop.backContest(store.state, personId) })),
+      amendBill: (proposalId, actor, personId, scale) => set((store) => ({ state: gameLoop.amendBill(store.state, proposalId, actor, personId, scale) })),
+
+      setHand: (hand) => set((store) => store.state.campaign.result ? {} : ({
+        state: {
+          ...store.state,
+          hand,
+        },
+      })),
+
+      drawCard: (deck, cardId) => set((store) => {
+        const available = getAvailableCards(store.state, deck);
+        const card = cardId ? available.find(candidate => candidate.id === cardId) : available[0];
+        return card ? { state: { ...store.state, hand: [...store.state.hand, card] } } : {};
+      }),
+
+      resolveDilemma: (instanceId, choiceId) => set((store) => ({
+        state: gameLoop.resolveDilemma(store.state, instanceId, choiceId),
+      })),
+
+      // The card is the month's main action; the player ends the month when ready (bills may follow).
+      playAction: (action, moduleOutcome) => set((store) => {
+        const resolvedState = gameLoop.resolveAction(store.state, action, moduleOutcome);
+        if (resolvedState === store.state) return {};
+        return { state: resolvedState };
+      }),
+
+      introduceBill: (draft, gm) => set((store) => {
+        const introduced = gameLoop.introduceBill(store.state, draft, gm);
+        return introduced === store.state ? {} : { state: introduced };
+      }),
+
+      recordIntent: (text, reading, provenance) => {
+        const before = get().state;
+        if (!before.world || before.campaign.result) return null;
+        const id = nextIntentId(before.world);
+        set({ state: gameLoop.recordIntent(before, text, reading, provenance) });
+        return id;
+      },
+
+      recordJudgements: (proposalId, lines, ruleFirmness, provenance) => set((store) => {
+        const judged = gameLoop.recordJudgements(store.state, proposalId, lines, ruleFirmness, provenance);
+        return judged === store.state ? {} : { state: judged };
+      }),
+
+      setLine: (proposalId, vote) => set((store) => {
+        const next = gameLoop.setLine(store.state, proposalId, vote);
+        return next === store.state ? {} : { state: next };
+      }),
+
+      recordPersons: (choices, convictions, provenance, parties) => set((store) => {
+        const recorded = gameLoop.recordPersons(store.state, choices, convictions, provenance, parties);
+        return recorded === store.state ? {} : { state: recorded };
+      }),
+
+      setAssumption: (id, option) => set((store) => store.state.world ? ({
+        state: { ...store.state, world: setAssumption(store.state.world, id, option) },
+      }) : {}),
+
+      setModelValue: (id, value) => set((store) => store.state.world && !store.state.campaign.result ? ({
+        state: { ...store.state, world: setModelValue(store.state.world, id, value) },
+      }) : {}),
+
+      setGoals: (goals) => set((store) => {
+        const world = store.state.world;
+        if (!world || store.state.campaign.result || !goals.length) return {};
+        if (goals.some(goal => validateGoal(world, goal).length > 0)) return {};
+        return { state: { ...store.state, world: setGoals(world, goals, store.state.round.number) } };
+      }),
+
+      devSkipToDashboard: () => set(() => {
+        const initialState = { ...createInitialState(), gameStarted: true };
+        const coalition: CoalitionState = {
+          isActive: true,
+          partners: ['SPD', 'CDU'],
+          leadingParty: 'CDU',
+          playerRole: 'vice-chancellor',
+          ministryAllocation: {},
+          stability: 80,
+        };
+        const governed = withWorld(initialState, coalition, null, chooseSeed());
+        return { state: { ...governed, world: setGoals(governed.world!, goalSuggestions(governed.world!).slice(0, 2), governed.round.number) } };
+      }),
+    }),
+    {
+      name: STORAGE_KEY,
+      version: SCHEMA_VERSION,
+      migrate: migratePersistedState,
+    },
+  ),
 );

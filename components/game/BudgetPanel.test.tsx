@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { applyActs, enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
+import type { World } from '@/lib/types/world';
+import { BudgetPanel } from './BudgetPanel';
+
+const months = (world: World, count: number) => { let current = world; for (let i = 0; i < count; i++) current = stepWorld(current); return current; };
+
+describe('the budget panel', () => {
+  it('shows the economy, the debt brake with its components, and next year\'s projection', () => {
+    renderWithI18n(<BudgetPanel world={governmentState(5).world!} />);
+    const panel = screen.getByRole('region', { name: 'Haushalt und Konjunktur' });
+    expect(panel).toHaveTextContent('Vorläufige Haushaltsführung: kein Haushalt für 2025');
+    expect(panel).toHaveTextContent('Arbeitslosenquote');
+    expect(panel).toHaveTextContent('Zinsausgaben');
+    const brake = within(panel).getByRole('region', { name: 'Schuldenbremse' });
+    expect(brake).toHaveTextContent('Schuldenbremse 2025');
+    expect(brake).toHaveTextContent('Verteidigung über der Schwelle');
+    expect(brake).toHaveTextContent('Sondervermögen (Art. 143h GG)');
+    expect(brake).toHaveTextContent(/Projektion für 2026 bei beschlossenen Regeln: Lücke von [\d,]+ Mrd\. €/);
+    expect(within(panel).getByRole('region', { name: 'Wer gewinnt, wer verliert' })).toHaveTextContent('Noch hat keine umgesetzte Regel die Einkommen einer Gruppe spürbar verändert.');
+  });
+
+  it('shows what enacted rules add to the budget lines and when a budget is in force', () => {
+    const enacted = enactChanges(governmentState(5).world!, [
+      { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 },
+      { kind: 'adjust_parameter', institution: 'rail_investment', parameter: 'bnPerYear', by: 4 },
+    ], { id: 'test', title: 'Test' }).world;
+    renderWithI18n(<BudgetPanel world={months(enacted, 20)} />);
+    const panel = screen.getByRole('region', { name: 'Haushalt und Konjunktur' });
+    expect(panel).toHaveTextContent('Haushalt beschlossen bis 2028');
+    fireEvent.click(within(panel).getByText(/Haushaltsposten des Bundes/));
+    expect(within(panel).getByTitle(/Investitionen \(Kernhaushalt\): .*davon \+4,0 Mrd\. € durch beschlossene Regeln/)).toBeInTheDocument();
+  });
+
+  it('shows who wins and who loses from the rules in force, per household and month', () => {
+    const enacted = enactChanges(governmentState(5).world!, [
+      { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 },
+      { kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 },
+    ], { id: 'test', title: 'Test' }).world;
+    renderWithI18n(<BudgetPanel world={months(enacted, 12)} />);
+    const region = screen.getByRole('region', { name: 'Wer gewinnt, wer verliert' });
+    const rows = within(region).getAllByRole('listitem');
+    expect(rows).toHaveLength(8);
+    // Sorted from the biggest winner down: low-wage households gain most from a higher minimum wage.
+    expect(rows[0]).toHaveTextContent(/^Prekär Beschäftigte & Geringverdienende\+\d+,\d €/);
+    expect(rows[0]).toHaveAttribute('title', expect.stringMatching(/pro Monat \(\+[\d,]+ % des Nettoeinkommens von rund 1\.900 €\)/));
+  });
+
+  it('shows the ECB\'s policy, its mandate and doubts about its independence', () => {
+    const world = governmentState(4).world!;
+    const { unmount } = renderWithI18n(<BudgetPanel world={world} />);
+    const ecb = screen.getByRole('region', { name: 'Geldpolitik der EZB' });
+    expect(ecb).toHaveTextContent('unabhängig · Preisstabilität vorrangig');
+    expect(ecb).toHaveTextContent(/Einlagesatz\s*2,25 %/);
+    expect(ecb).toHaveTextContent('Glaubwürdigkeit der EZB90 %');
+    expect(ecb).not.toHaveTextContent('Zweifel an der Unabhängigkeit');
+    unmount();
+    const attacked = applyActs(world, 'SPD', [{ kind: 'propose', title: 'EZB-Gesetz', changes: [{ kind: 'set_parameter', institution: 'ecb_mandate', parameter: 'independence', value: 0.5 }] }], { id: 'x', title: 'x' }).world;
+    renderWithI18n(<BudgetPanel world={months(attacked, 2)} />);
+    const after = screen.getByRole('region', { name: 'Geldpolitik der EZB' });
+    expect(after).toHaveTextContent(/Einlagesatz\s*2,00 %\s*Start: 2,25 %/);
+    expect(after).toHaveTextContent(/Zweifel an der Unabhängigkeit der EZB: Anleger verlangen höhere Inflationsaufschläge/);
+  });
+});

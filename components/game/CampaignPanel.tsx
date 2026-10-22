@@ -1,0 +1,121 @@
+import { useMemo } from 'react';
+import type { GameState } from '@/lib/types/game-state';
+import type { World } from '@/lib/types/world';
+import { dilemmaFor } from '@/lib/game-data/campaign-events';
+import { roundDate } from '@/lib/game-engine/Campaign';
+import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
+import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { formatParameter } from '@/lib/game-engine/world/changes';
+import { formatDistribution } from '@/lib/game-engine/world/distribution';
+import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
+
+const NAMES = new Map(PEOPLE_2025.map(person => [person.id, person.name]));
+import { ForecastChips } from './ForecastChips';
+
+interface ImplementationItem {
+  id: string;
+  label: string;
+  change: string;
+  progress: number;
+  fullRound: number;
+}
+
+/** Rules that are enacted but not yet fully implemented. */
+export function implementationQueue(world: World): ImplementationItem[] {
+  const items: ImplementationItem[] = [];
+  for (const institution of Object.values(world.institutions)) {
+    for (const [parameter, ramp] of Object.entries(institution.ramps)) {
+      const span = ramp.to - ramp.from;
+      if (Math.abs(span) < 1e-9) continue;
+      const progress = (institution.effective[parameter] - ramp.from) / span;
+      if (progress >= 0.999) continue;
+      const definition = institution.parameterDefinitions[parameter];
+      // Years (a budget law, an emergency) take effect at once; they are not implemented.
+      if (definition.unit === 'Jahr') continue;
+      const format = (value: number) => formatParameter(value, definition.unit);
+      items.push({
+        id: `${institution.id}.${parameter}`, label: institution.label,
+        change: `${definition.label}: ${format(ramp.from)} → ${format(ramp.to)} ${definition.unit}`,
+        progress: Math.max(0, progress), fullRound: ramp.startRound + institution.implementationLag,
+      });
+    }
+  }
+  return items.sort((a, b) => a.fullRound - b.fullRound);
+}
+
+/**
+ * A political decision waiting for the player (a calendar situation, a
+ * crisis, the partner's initiative, the annual budget): what each choice
+ * does, the procedure it starts and the adviser forecast.
+ */
+export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: (instanceId: string, choiceId: string) => void }) {
+  const pending = state.campaign.pendingDilemma;
+  const world = state.world;
+  const dilemma = useMemo(() => pending ? dilemmaFor(pending, world) : null, [pending, world]);
+  const choiceViews = useMemo(() => {
+    if (!world || !dilemma) return null;
+    const player = world.meta.player;
+    const forecasts = forecastAlternatives(world, player, dilemma.choices.map(choice => choice.acts));
+    return dilemma.choices.map((choice, index) => ({
+      facts: describeActs(world, player, choice.acts),
+      procedure: previewActs(world, player, choice.acts),
+      estimate: formatForecast(forecasts[index]),
+    }));
+  }, [world, dilemma]);
+  if (!dilemma || !pending) return null;
+  const kind = dilemma.trigger.kind === 'initiative' ? 'Initiative des Koalitionspartners' : dilemma.trigger.kind === 'budget' ? 'Haushaltsaufstellung' : 'Politische Entscheidung';
+  return <section className="rounded-xl border-2 border-warning/50 bg-warning/5 p-6" aria-labelledby="dilemma-title">
+    <p className="text-sm font-medium text-warning mb-1">{kind} – zuerst entscheiden</p>
+    <h2 id="dilemma-title" className="font-display text-2xl font-semibold">{dilemma.title}</h2>
+    <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-3xl">{dilemma.description}</p>
+    <div className="grid xl:grid-cols-3 gap-4 mt-5">
+      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="flex flex-col items-start rounded-xl border border-border bg-card p-4 text-left hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary transition-colors">
+        <h3 className="font-semibold">{choice.title}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
+        {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
+        {choiceViews && choiceViews[index].procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
+          <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}>{formatPreview(preview)}</p>
+          {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
+        </div>)}
+        {choiceViews && <ForecastChips items={choiceViews[index].estimate} className="mt-3 pt-3 border-t border-border w-full" />}
+      </button>)}
+    </div>
+    <p className="text-xs text-muted-foreground mt-4">Die Entscheidung selbst verbraucht keinen Monat. Ihre Folgen ergeben sich aus dem Weltmodell und werden über die nächsten Monate sichtbar.</p>
+  </section>;
+}
+
+/** Rules that are enacted but not yet fully in force, with the month they will be. */
+export function ImplementationQueue({ world }: { world: World }) {
+  const queue = implementationQueue(world);
+  if (!queue.length) return null;
+  return <section className="glass-card rounded-xl p-5" aria-label="In Umsetzung">
+    <h2 className="font-display text-lg font-semibold">Beschlossen, aber noch in Umsetzung</h2>
+    <div className="grid md:grid-cols-2 gap-3 mt-3">{queue.map(item => {
+      const date = roundDate(item.fullRound);
+      return <div key={item.id} className="rounded-lg border border-border p-3">
+        <p className="text-xs text-muted-foreground">Volle Wirkung ab {date.month.toString().padStart(2, '0')}/{date.year}</p>
+        <h3 className="font-medium mt-1">{item.label}</h3>
+        <p className="text-xs text-muted-foreground mt-1">{item.change}</p>
+        <div className="h-1.5 rounded-full bg-muted mt-2 overflow-hidden" role="progressbar" aria-label={`Umsetzung ${item.label}`} aria-valuenow={Math.round(item.progress * 100)} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-primary" style={{ width: `${Math.round(item.progress * 100)}%` }} /></div>
+      </div>;
+    })}</div>
+  </section>;
+}
+
+/** How the game works, in plain language, and the cabinet the player formed. */
+export function GameRules({ state }: { state: GameState }) {
+  return <section className="glass-card rounded-xl p-5 space-y-3 text-sm text-muted-foreground max-w-4xl" aria-label="So funktioniert das Spiel">
+    <h2 className="font-display text-lg font-semibold text-foreground">So funktioniert das Spiel</h2>
+    <p>Jeder Monat beginnt mit dem Lagevortrag: was auf dem Tisch liegt, was Sie im Blick behalten sollten, wie es um Ihre Ziele steht. Dann machen Sie Ihren Zug: Pro Monat spielen Sie eine Karte aus dem Aktionsmenü. Eigene Gesetzentwürfe aus der Gesetzeswerkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind. Mit „Monat beenden“ rechnet die Welt einen Monat weiter; die Monatsbilanz zeigt, was Ihre Züge bewirkt haben.</p>
+    <p>Karten und Entscheidungen setzen keine Werte: Sie bringen Gesetzentwürfe ein, senden Botschaften und prägen den Umgang mit anderen Akteuren. Wie Wählergruppen, Parteiflügel und die Union darauf reagieren, berechnet das Weltmodell. Die Beraterprognose ist eine Schätzung unter den aktuellen Annahmen, kein Versprechen.</p>
+    <p>Ein Gesetz gilt erst, wenn es sein Verfahren übersteht: Die Union stimmt im Koalitionsausschuss nach ihren Interessen, roten Linien, dem Koalitionsvertrag und ihren Erfahrungen mit Ihnen; im Bundestag zählen die Sitze, im Bundesrat die Stimmen der Landesregierungen. Wie streng Parteien auf Haushaltsdisziplin pochen, wie viel Steuer sie mittragen, wie fest ihre roten Linien sind und wie weit der Koalitionsvertrag reicht, hängt von der Lage ab.</p>
+    <p>Probleme wachsen, wenn niemand handelt, und Programme wirken erst nach ihrer Umsetzungszeit. Die Union verfolgt eine eigene Agenda. Fällt die Koalitionsstabilität unter ihre Schmerzgrenze, verlässt sie die Regierung; fällt die Mitgliederzustimmung auf 20 oder weniger, entziehen Ihnen die Mitglieder das Vertrauen. Sie managen die Partei; Ihre Leute haben ein Eigenleben – auch der Parteivorsitz kann in einer Kampfkandidatur wechseln, das Spiel geht dann weiter.</p>
+    <p>Es gibt keinen festen Sieg. Bei der Wahl im September 2029 zieht das Spiel Bilanz über Ihre eigenen Ziele. Wahlergebnisse sind Werte eines Modells mit ausgewiesenen Annahmen, keine Prognose.</p>
+    <p>Ihr Team ist Ihr Zugbudget zwischen den Karten: Jede Person in einem Amt hat einige Aufträge pro Monat – Gespräche mit denen, die über Ihre Entwürfe entscheiden (sie zählen bei dieser Entscheidung, und Sie erfahren den Preis eines Kompromisses), ein prominenter Fernsehauftritt pro Monat (wen schicken Sie?), Basisarbeit mit den Flügeln oder einmal im Monat ein Aufruf an die Mitglieder, Ressortarbeit. Wie gut ein Auftrag gelingt, hängt vom Profil ab; Menschen wachsen im Amt. Die Fachkenntnis der Ministerinnen und Minister bestimmt die Gestaltungskraft mit. Wer ehrgeizig ist und übergangen wird, wird unruhig; Umbesetzungen haben Folgen in den Flügeln.</p>
+    {!state.world?.people && state.cabinet.length > 0 && <>
+      <h3 className="font-semibold text-foreground pt-2">Ihr Kabinett</h3>
+      <ul className="grid md:grid-cols-2 gap-2">{state.cabinet.map(member => <li key={member.ministry}><span className="text-foreground">{member.ministry}</span>: {NAMES.get(member.politicianId) ?? member.politicianId}</li>)}</ul>
+      <p className="text-xs">In diesem älteren Spielstand wirken einzelne Ministerinnen und Minister nicht auf die Welt.</p>
+    </>}
+  </section>;
+}

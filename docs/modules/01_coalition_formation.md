@@ -1,662 +1,129 @@
-# Coalition Formation Module
-
-**Status:** ✅ Ready for Implementation (Research data integrated)
-**Priority:** Phase 2 - Week 1-2
-**Estimated Effort:** 1-2 weeks
-**Player Perspective:** You play as the SPD (Junior Partner in Grand Coalition)
-
----
-
-## 1. Overview
-
-**Purpose:** Form a post-election coalition government as the SPD and establish the political foundation for gameplay.
-
-**Key Context:**
-- **Player Party:** SPD (Fixed for MVP)
-- **Player Role:** Vice-Chancellor & Finance Minister (Junior Partner)
-- **Scenario:** Post-2025 Election ("Grand Coalition of Necessity")
-
-**Trigger:**
-- Round 1 (February 2025) - Start of game after Bundestagswahl 2025
-- Election Result: CDU/CSU (208) + SPD (120) = 328 Seats (Majority > 316)
-
-**Duration:** Single interaction session (~3-5 minutes player time for MVP)
-
-**Exit Condition:** Coalition agreement signed → Return to Government Dashboard
-
----
-
-## 2. User Flow (MVP - Simple & Fast)
-
-### Flow Diagram
-```
-Election Results Screen (Feb 23, 2025 Results)
-  ↓
-Coalition Options (Restricted to Viable: GroKo)
-  ↓
-Player Confirms Grand Coalition (Only viable option)
-  ↓
-AI Negotiation (Mocked 2-3 seconds for MVP)
-  ↓
-Coalition Agreement Display ("Responsibility for Germany")
-  ↓
-Ministry Assignments (Pre-determined Logic)
-  ↓
-→ Government Dashboard (Role: Vice Chancellor, Finance Minister)
-```
-
----
-
-### Step 1: Election Results Screen
-
-**Display:**
-- **Title:** "Bundestagswahl 2025 - Ergebnisse"
-- **Context:** "Die Ampel-Koalition ist gescheitert. Als SPD müssen Sie eine neue Regierung bilden."
-- **Visual Style:** Classic "Sitzverteilung" (Hemicycle/Parliament Arch)
-  - **Reference:** See `docs/assets/images/bundestag_hemicycle_example.png` (Bundestags-Halbkreis)
-  - **Details:**
-    - Dots representing individual seats
-    - Colored by party (Left to Right: Linke, SPD, Greens, SSW, FDP/BSW, CDU, AfD)
-    - **SPD highlighted** (pulsing or brighter opacity)
-  - **Majority Indicator:** Text overlay "Mehrheit ab 316 von 630 Sitzen"
-
-**Data (Official Final Result 2025):**
-```typescript
-{
-  "CDU/CSU": { seats: 208, percentage: 28.5 },
-  "AfD": { seats: 152, percentage: 20.8 },
-  "SPD": { seats: 120, percentage: 16.4 }, // Player Party (Junior Partner)
-  "GRÜNE": { seats: 85, percentage: 11.6 },
-  "LINKE": { seats: 64, percentage: 8.8 },
-  "SSW": { seats: 1, percentage: 0.2 },
-  "BSW": { seats: 0, percentage: 4.98 },
-  "FDP": { seats: 0, percentage: 4.3 }
-}
-// Majority needed: 316 (Total 630)
-```
-
-**User Action:** View results → Auto-advance after 3 seconds or click "Weiter"
-
----
-
-### Step 2: Coalition Options Screen
-
-**Display:**
-- **Title:** "Regierungsbildung: Die Qual der Wahl?"
-- **Context:** "Aufgrund der Brandmauer zur AfD (152 Sitze) und dem Scheitern von FDP/BSW ist nur **eine** stabile Regierung mathematisch möglich."
-- **Coalition Cards:**
-
-```
-┌──────────────────────────────────────────┐
-│ SPD + CDU/CSU (Große Koalition)          │
-│ ──────────────────────────────────────   │
-│ Sitze: 328 (52%) ✅ Mehrheit (>316)      │
-│ SPD-Rolle: Vizekanzler (Juniorpartner)  │
-│ Kanzler: Friedrich Merz (CDU)            │
-│ Politische Nähe: Mittel (45/100)         │
-│ Status: "Ehe der Vernunft"               │
-│                                          │
-│ [Verhandlungen beginnen]                 │
-(Only viable option enabled for MVP)       │
-└──────────────────────────────────────────┘
-
-┌──────────────────────────────────────────┐
-│ SPD + Grüne + SSW (Minderheit)           │
-│ ──────────────────────────────────────   │
-│ Sitze: 206 (33%) ❌ Keine Mehrheit       │
-│ Status: Instabil / Nicht regierungsfähig │
-│ [Gesperrt]                               │
-└──────────────────────────────────────────┘
-```
-
-**MVP Logic:**
-- Player is forced into the "Grand Coalition" path as it matches the historical scenario.
-- Alternative options (Black-Green, etc.) are shown but disabled or marked "Impossible".
-
-**User Action:** Click "Große Koalition" → Proceed
-
----
-
-### Step 3: Coalition Confirmation
-
-**Display:**
-```
-┌────────────────────────────────────────────┐
-│ Koalitionsverhandlungen mit CDU/CSU?       │
-│                                            │
-│ Als SPD werden Sie:                        │
-│  • Vizekanzler stellen                     │
-│  • Ca. 45% der Ministerien erhalten        │
-│  • Kompromisse mit CDU/CSU aushandeln      │
-│                                            │
-│ Erwartete SPD-Ministerien:                 │
-│  - Auswärtiges (Foreign Affairs)           │
-│  - Arbeit (Labor)                          │
-│  - Gesundheit (Health)                     │
-│  - ... (weitere nach Verhandlung)          │
-│                                            │
-│ [Verhandlungen beginnen]  [Zurück]         │
-└────────────────────────────────────────────┘
-```
-
-**User Action:** Confirm → AI Negotiation
-
----
-
-### Step 4: AI Negotiation (MVP - Fast/Mocked)
-
-**Display:**
-```
-┌───────────────────────────────────────┐
-│   Koalitionsverhandlungen laufen...   │
-│                                       │
-│   [=======>..................] 35%    │
-│                                       │
-│   Verhandlungsthema: Haushalt         │
-└───────────────────────────────────────┘
-```
-
-**MVP Behavior:**
-- Progress bar animates for 2-3 seconds
-- Topics rotate: Haushalt → Klima → Soziales → Sicherheit
-- Then reveals agreement
-
-**AI Backend (OpenAI call):**
-
-**Input:**
-- SPD position (player party)
-- Partner parties (e.g., CDU/CSU)
-- Election results (seat distribution)
-- Party preferences (from research data)
-
-**AI Prompt:**
-```
-You are simulating coalition negotiations in Germany after the 2025 Bundestagswahl.
-
-The SPD (??? seats) is negotiating with CDU/CSU (??? seats) to form a government.
-
-Context:
-- Total Bundestag seats: ???
-- Combined coalition seats: ??? (??% majority)
-- SPD role: Vizekanzler (junior partner, as CDU/CSU has more seats)
-
-Generate a realistic coalition agreement following German political conventions:
-
-1. Policy Priorities (rank as high/medium/low for each):
-   - Wirtschaft (Economy)
-   - Klima (Climate)
-   - Soziales (Social Policy)
-   - Sicherheit (Security)
-   - Europa (Foreign/EU Policy)
-
-2. Ministry Assignments (17 ministries total):
-   - Kanzleramt: CDU/CSU (leading party)
-   - Finanzen: Typically CDU/CSU or junior partner as trust signal
-   - Distribute remaining ~15 ministries roughly 55% CDU, 45% SPD (by seat share)
-
-   Consider party preferences:
-   - SPD traditionally prefers: Arbeit, Soziales, Gesundheit, Außen
-   - CDU/CSU traditionally prefers: Finanzen, Inneres, Verteidigung, Wirtschaft
-
-3. Agreement Summary (2-3 sentences in German)
-
-Output as valid JSON:
-{
-  "priorities": { "wirtschaft": "high", ... },
-  "ministries": { "Kanzleramt": "CDU", ... },
-  "summary": "Die Große Koalition fokussiert auf..."
-}
-```
-
-**Output:** Coalition agreement JSON
-
-**Future Enhancement:** Multi-round negotiation where player makes trade-offs
-
----
-
-### Step 5: Coalition Agreement Display
-
-**Display:**
-```
-┌──────────────────────────────────────────────────┐
-│ Koalitionsvertrag unterzeichnet                  │
-│ ────────────────────────────────────────────────│
-│ Große Koalition: CDU/CSU + SPD                   │
-│                                                  │
-│ Regierungsstruktur:                              │
-│  • Kanzler: CDU/CSU                              │
-│  • Vizekanzler: SPD (Sie)                        │
-│  • Koalitionsstabilität: 78% ●●●●●●●○○○         │
-│                                                  │
-│ Politische Schwerpunkte:                         │
-│  • Wirtschaft: Hoch                              │
-│  • Sicherheit: Hoch                              │
-│  • Soziales: Mittel                              │
-│  • Klima: Mittel                                 │
-│  • Europa: Hoch                                  │
-│                                                  │
-│ Ministerien der SPD (7 von 17):                  │
-│  ✓ Finanzen (Finance)                            │
-│  ✓ Verteidigung (Defense)                        │
-│  ✓ Arbeit & Soziales (Labor)                     │
-│  ✓ Justiz (Justice)                              │
-│  ✓ Umwelt & Klimaschutz (Environment)            │
-│  ✓ Entwicklung (Development)                     │
-│  ✓ Wohnen (Housing)                              │
-│                                                  │
-│ Ministerien der CDU/CSU (10 von 17):             │
-│  • Kanzleramt, Inneres, Auswärtiges,             │
-│    Wirtschaft & Energie, Verkehr,                │
-│    Bildung & Familie, Landwirtschaft,            │
-│    Gesundheit, Forschung, Digitales              │
-│                                                  │
-│ [Regierung bilden]                                │
-└──────────────────────────────────────────────────┘
-```
-
-**User Action:** Click "Regierung bilden" → Transition to Dashboard
-
----
-
-### Step 6: Transition to Government Dashboard (Role Check)
-
-**Display:** Brief animation (1 second): "Regierung gebildet. Runde 2 beginnt..."
-
-**State Updates:**
-- GameState.coalition populated
-- GameState.round.number = 2
-- **Player Role set to: 'vice-chancellor'**
-- **Ministries Unlocked:**
-  - Finanzministerium (Lars Klingbeil - Key leverage!)
-  - Verteidigungsministerium (Boris Pistorius)
-  - Arbeitsministerium
-  - Gesundheitsministerium
-  - Justizministerium
-  - Umweltministerium
-- **Locked:** Kanzleramt (CDU), Wirtschaft (CDU), Inneres (CSU)
-
----
-
-## 3. Data Model
-
-### GameState.election (Input)
-
-```typescript
-election: {
-  date: { month: 2, year: 2025 };  // Feb 23, 2025
-  totalSeats: number;  // Total Bundestag seats (including Überhangmandate)
-  results: Record<string, {
-    seats: number;
-    percentage: number;  // Zweitstimme percentage
-  }>;
-}
-```
-
-**Example (Real 2025 Data):**
-```typescript
-election: {
-  date: { month: 2, year: 2025 },
-  totalSeats: 630,
-  results: {
-    'CDU/CSU': { seats: 208, percentage: 28.5 },
-    'AfD': { seats: 152, percentage: 20.8 },
-    'SPD': { seats: 120, percentage: 16.4 },
-    'GRÜNE': { seats: 85, percentage: 11.6 },
-    'LINKE': { seats: 64, percentage: 8.8 },
-    'SSW': { seats: 1, percentage: 0.2 },
-    'FDP': { seats: 0, percentage: 4.3 }, // Scheitert an 5%
-    'BSW': { seats: 0, percentage: 4.98 } // Scheitert an 5%
-  }
-}
-```
-
----
-
-### GameState.coalition (Output)
-
-```typescript
-coalition: {
-  // Core coalition structure
-  parties: string[];  // ['CDU', 'SPD']
-  leadingParty: string;  // 'CDU' (most seats)
-  playerRole: 'chancellor' | 'vice-chancellor';  // 'vice-chancellor' (SPD is junior)
-
-  // Government positions
-  chancellor: string;  // 'CDU'
-  viceChancellor: string;  // 'SPD' (always player party for now)
-
-  // Coalition agreement
-  agreement: {
-    priorities: Record<string, 'high' | 'medium' | 'low'>;
-    summary: string;  // AI-generated summary
-  };
-
-  // Ministry assignments
-  ministries: Record<string, string>;  // Ministry -> Party
-
-  // SPD-specific data (player's ministries)
-  spdMinistries: string[];  // List of ministries SPD controls
-
-  // Coalition metadata
-  stability: number;  // 0-100
-  seatsTotal: number;  // Combined coalition seats
-  seatPercentage: number;  // Coalition percentage of Bundestag
-  startRound: number;  // Round when formed (usually 1)
-};
-```
-
-**Ministry List (13 Federal Ministries):**
-```typescript
-const MINISTRIES = [
-  'Kanzleramt',                   // Chancellery
-  'Finanzen',                     // Finance
-  'Inneres',                      // Interior
-  'Auswärtiges',                  // Foreign Affairs
-  'Wirtschaft & Energie',         // Economy & Energy (CDU)
-  'Verteidigung',                 // Defense
-  'Justiz',                       // Justice
-  'Arbeit & Soziales',            // Labor & Social Affairs
-  'Gesundheit',                   // Health
-  'Verkehr',                      // Transport
-  'Umwelt & Klimaschutz',         // Environment & Climate (SPD)
-  'Bildung & Familie',            // Education & Family (Merged)
-  'Landwirtschaft',               // Agriculture
-  'Entwicklung',                  // Development
-  'Wohnen',                       // Housing
-  'Forschung & Raumfahrt',        // Research & Space
-  'Digitales',                    // Digital Transformation
-];
-```
-
----
-
-## 4. Game Mechanics
-
-### Coalition Viability for SPD
-
-**Algorithm:**
-```typescript
-function calculateSPDCoalitionOptions(
-  electionResults: Record<string, number>,
-  spdSeats: number
-): CoalitionOption[] {
-  const totalSeats = 630;  // From election.totalSeats
-  const majorityNeeded = 316;  // Strict Majority (Article 63)
-  const options: CoalitionOption[] = [];
-
-  // Generate possible coalition using real 2025 logic
-  const partners = ['CDU/CSU'];  // For MVP, hardcode valid options or logic
-  // Real logic: Filter out AfD
-
-  // Two-party coalitions
-  for (const partner of partners) {
-    const coalitionSeats = spdSeats + electionResults[partner];
-    if (coalitionSeats >= majorityNeeded) {
-      options.push({
-        parties: ['SPD', partner],
-        seats: coalitionSeats,
-        seatPercentage: (coalitionSeats / totalSeats) * 100,
-        viable: true,
-        playerRole: spdSeats > electionResults[partner] ? 'chancellor' : 'vice-chancellor',
-        policyAlignment: calculatePolicyAlignment(['SPD', partner]),
-      });
-    }
-  }
-
-  // Three-party coalitions (most common: Ampel, Kenya, Deutschland)
-  const threePartyOptions = [
-    ['SPD', 'GRÜNE', 'FDP'],    // Ampel
-    ['SPD', 'CDU', 'GRÜNE'],    // Kenya
-    ['SPD', 'FDP', 'LINKE'],    // R2G
-    // Add more combinations as needed
-  ];
-
-  for (const combo of threePartyOptions) {
-    const coalitionSeats = combo.reduce((sum, party) => sum + electionResults[party], 0);
-    if (coalitionSeats >= majorityNeeded) {
-      options.push({
-        parties: combo,
-        seats: coalitionSeats,
-        seatPercentage: (coalitionSeats / totalSeats) * 100,
-        viable: true,
-        playerRole: determinePlayerRole('SPD', combo, electionResults),
-        policyAlignment: calculatePolicyAlignment(combo),
-      });
-    }
-  }
-
-  return options.sort((a, b) => b.seats - a.seats);  // Sort by seats (descending)
-}
-```
-
----
-
-### Ministry Assignment (Mathematical + Preferences)
-
-**Algorithm:**
-```typescript
-function assignMinistries(
-  coalition: { parties: string[]; seatsTotal: number },
-  electionResults: Record<string, number>,
-  partyPreferences: Record<string, string[]>  // From research data
-): Record<string, string> {
-  const ministries: Record<string, string> = {};
-
-  // Step 1: Assign Chancellery to leading party (most seats)
-  const leadingParty = coalition.parties.reduce((lead, party) =>
-    electionResults[party] > electionResults[lead] ? party : lead
-  );
-  ministries['Kanzleramt'] = leadingParty;
-  
-  // Step 1b: Specific logic for 2025 Grand Coalition (Finance to Junior Partner)
-  if (coalition.parties.includes('CDU/CSU') && coalition.parties.includes('SPD')) {
-      ministries['Finanzen'] = 'SPD'; // Lars Klingbeil
-      ministries['Inneres'] = 'CDU/CSU'; // CSU (Dobrindt)
-  }
-
-  // Step 2: Calculate seat-based quotas
-  const quotas = coalition.parties.map(party => ({
-    party,
-    quota: Math.round((electionResults[party] / coalition.seatsTotal) * 16),  // 16 remaining
-    assigned: 0
-  }));
-
-  // Step 3: Assign ministries based on preferences + quotas
-  const remainingMinistries = [
-    'Finanzen', 'Inneres', 'Auswärtiges', 'Wirtschaft & Energie', 'Verteidigung',
-    'Justiz', 'Arbeit & Soziales', 'Gesundheit', 'Verkehr', 'Umwelt & Klimaschutz',
-    'Bildung & Familie', 'Landwirtschaft', 'Entwicklung', 'Wohnen', 
-    'Forschung & Raumfahrt', 'Digitales'
-  ];
-
-  // Priority 1: Give parties their top preferences (if quota allows)
-  for (const ministry of remainingMinistries) {
-    for (const { party, quota, assigned } of quotas) {
-      if (assigned < quota && partyPreferences[party]?.includes(ministry)) {
-        ministries[ministry] = party;
-        assigned++;
-        break;
-      }
-    }
-  }
-
-  // Priority 2: Fill remaining ministries by seat share
-  for (const ministry of remainingMinistries) {
-    if (!ministries[ministry]) {
-      // Assign to party with unfilled quota
-      const partyWithQuota = quotas.find(q => q.assigned < q.quota);
-      if (partyWithQuota) {
-        ministries[ministry] = partyWithQuota.party;
-        partyWithQuota.assigned++;
-      }
-    }
-  }
-
-  return ministries;
-}
-```
-
-**Party Preferences (Will be provided by Gemini research):**
-```typescript
-const PARTY_PREFERENCES = {
-  'SPD': ['Arbeit & Soziales', 'Wohnen', 'Entwicklung', 'Umwelt & Klimaschutz'],
-  'CDU': ['Finanzen', 'Inneres', 'Wirtschaft & Energie', 'Verteidigung'],
-  'GRÜNE': ['Umwelt & Klimaschutz', 'Auswärtiges', 'Wirtschaft & Energie', 'Bildung & Familie'],
-  'FDP': ['Finanzen', 'Justiz', 'Verkehr', 'Digitales'],
-   // ... etc from research
-};
-```
-
----
-
-### Coalition Stability Score
-
-**Formula:**
-```typescript
-function calculateCoalitionStability(
-  coalition: Coalition,
-  agreement: CoalitionAgreement
-): number {
-  let stability = 50;  // Base
-
-  // Factor 1: Majority size
-  if (coalition.seatPercentage > 60) stability += 15;
-  else if (coalition.seatPercentage > 55) stability += 10;
-  else if (coalition.seatPercentage < 52) stability -= 10;
-
-  // Factor 2: Policy alignment
-  if (coalition.policyAlignment > 80) stability += 15;
-  else if (coalition.policyAlignment < 60) stability -= 15;
-
-  // Factor 3: Historical precedent
-  if (isHistoricalCoalition(coalition.parties)) stability += 10;
-  else stability -= 10;
-
-  // Factor 4: Ministry distribution fairness
-  const fairness = calculateMinistryDistributionFairness(coalition, agreement);
-  stability += fairness * 10;
-
-  return Math.max(0, Math.min(100, stability));
-}
-```
-
----
-
-## 5. UI Components
-
-### Required Components
-
-**1. ElectionResultsChart**
-- **Type:** Hemicycle (Parliament Arch) + List
-- **Visuals:** 
-  - 630 dots arranged in semi-circle
-  - Party colors: Linke (Purple), SPD (Red), Green (Green), FDP (Yellow), CDU (Black/Turquoise), AfD (Blue)
-  - Hover effects: Show seat count and percentage
-- **Reference:** `docs/assets/images/bundestag_hemicycle_example.png`
-
-**2. CoalitionOptionCard (Koalitionsrechner Style)**
-- **Type:** Stacked Horizontal Bar
-- **Visuals:**
-  - Grey background bar = Total Seats
-  - Colored segments = Coalition Partners
-  - **Vertical Line:** Majority Threshold (316)
-  - **Checkmark/Cross:** Viability indicator on the left
-- **Reference:** `docs/assets/images/coalition_options_example.png`
-- **Click Interaction:** Selects this option for negotiation
-
-**3. CoalitionAgreementView**
-- Government structure (Kanzler/Vizekanzler)
-- Policy priorities
-- SPD ministries (highlighted)
-- Partner ministries (listed)
-- Stability meter
-
-**4. NegotiationLoadingScreen**
-- Progress bar (0% → 100%)
-- Rotating topics
-- 2-3 second duration
-
----
-
-## 6. Success Criteria
-
-- [ ] User sees real 2025 election results
-- [ ] System calculates viable SPD coalition options
-- [ ] User can select coalition
-- [ ] AI generates realistic agreement (or fallback works)
-- [ ] Ministries assigned based on preferences + seat share
-- [ ] SPD ministries clearly identified
-- [ ] Player role (Kanzler/Vizekanzler) correctly determined
-- [ ] Coalition data saved to GameState
-- [ ] Transition to dashboard works
-- [ ] Action cards filtered by SPD ministries
-
----
-
-## 7. Implementation Checklist
-
-### Data Model
-- [ ] Add `election` to GameState (with real 2025 data)
-- [ ] Add `coalition` to GameState
-- [ ] Add party preferences data
-- [ ] Update `parties` with alignment scores and preferences
-
-### AI Module
-- [ ] Create `lib/modules/CoalitionNegotiator.ts`
-- [ ] Write SPD-focused negotiation prompt
-- [ ] Implement AI call with fallback
-- [ ] Test with different coalition combinations
-
-### Game Mechanics
-- [ ] `calculateSPDCoalitionOptions()` - Generate viable coalitions for SPD
-- [ ] `assignMinistries()` - Mathematical + preference-based assignment
-- [ ] `calculateCoalitionStability()` - Stability score
-- [ ] Unit tests for all functions
-
-### UI Components
-- [ ] `ElectionResultsChart` with SPD highlight
-- [ ] `CoalitionOptionCard` with role indicator
-- [ ] `CoalitionAgreementView` with SPD/partner split
-- [ ] `NegotiationLoadingScreen`
-
-### Integration
-- [ ] Round 1 triggers coalition module
-- [ ] Coalition → Dashboard transition
-- [ ] Action card filtering by SPD ministries
-- [ ] Full E2E test
-
----
-
-## 8. Future Enhancements
-
-### Multi-Round Negotiation
-- 3-5 rounds of back-and-forth
-- Player makes concessions as SPD
-- Partner parties have "red lines"
-- Trade priorities for ministries
-- Risk: Coalition talks collapse → minority government
-
-### Dynamic Coalition Events
-- Mid-game coalition renegotiation
-- Partner party threatens to leave
-- New election triggers
-
-### Coalition Partner AI
-- Partners make demands during gameplay
-- SPD must maintain coalition stability
-- Competing priorities between partners
-
----
-
-## 9. Dependencies
-
-**Blocking:** Gemini research data
-- Real 2025 Bundestagswahl results
-- Party preferences
-- Historical coalition data
-
-**Once research complete:** Implementation can proceed (Week 1-2 of Phase 2)
-
----
-
-**Ready for Implementation. Research data integrated.**
+# Module 01 — Coalition Formation
+
+**Status:** Level 1. Both modes (quick delegation and negotiating in person) run on a bargaining model built on the world's actors (Section 5). This spec describes the target behaviour in line with the [product vision](../ai_context/product_vision.md). Where the current code differs, the gap is listed in Section 6.
+
+## 1. Vision and design principles
+
+### "AI-powered negotiation with consequences"
+The player reviews the election result and decides whether to enter coalition talks or go into opposition. In talks, the player sets a mandate and negotiates with a partner (e.g., CDU/CSU, Greens, FDP) that has its own demands, rhetoric, red lines and voters to satisfy.
+
+The result is a **coalition agreement** that sets the government's agenda and the distribution of ministries. It decides whether the player governs or opposes and shapes the relationship with the partner for the rest of the legislative period.
+
+### Design principles
+- **Negotiation, not optimisation:** it plays like a conversation, not a maths puzzle. Players must make painful trade-offs.
+- **Hard but fair:** even partial wins feel rewarding.
+- **The deal shapes the game:**
+  - *Offices grant powers.* Ministries are offices with powers. Whoever holds the Finance Ministry drafts the budget; without it, the player's fiscal ideas must go through the partner or the coalition committee.
+  - *Commitments are institutions.* Clauses such as "no new debt" become institutions of the coalition (legal level `agreement`, see [data_model.md](../ai_context/data_model.md)). They can be broken, but breaking them costs trust and can end the coalition.
+- **Opposition is a full option**, not a failure state (vision Section 4.2).
+
+## 2. Actors: text-first identities
+
+Partner behaviour comes from **qualitative identities**, not numeric stats. The negotiator reads these and decides.
+
+### Party identity (`lib/game-data/parties.ts`)
+
+| Field | Purpose | Example |
+|---|---|---|
+| `corePhilosophy` | Fundamental worldview | "Fiscal responsibility above all. The Swabian housewife is our model." |
+| `rhetoricGuidelines` | How they speak | "Academic language, cite economists, avoid populism" |
+| `redLines[]` | Constraints they will not cross | ["No tax increases", "Strict debt brake adherence"] |
+| `preferredMinistries` | Wishlist | [Finance, Economy] |
+
+### Politician profiles
+
+| Field | Purpose | Example |
+|---|---|---|
+| `bio` | Character | "A veteran dealmaker who prefers backroom talks to speeches." |
+| `strengths[]` | What they excel at | ["Detail-oriented", "Trusted by unions"] |
+| `weaknesses[]` | Vulnerabilities | ["Uncharismatic", "Scandal-prone"] |
+
+### How decisions turn into game state
+1. **Input:** the partner's identity, its memory of past interactions, the election result, its manifesto, the current offer.
+2. **Decision:** the partner's negotiator is an **actor agent** (data model, Section 5). It chooses from its action space — accept, counter with a concrete offer, or walk away — and states its reasons.
+3. **State:** the engine records the decision. Trust is not set by the model: it is **derived** from the history of offers measured against the partner's priorities and red lines, and from the partner's memory of how the player behaved.
+
+> Behaviour emerges from identity and memory. Numbers are derived by the engine, never chosen by the model.
+
+## 3. Player journey
+
+### Phase 1 — Setup
+1. **Election result:** seat distribution (bar chart and hemicycle).
+2. **Partner selection:** choose a mathematically viable coalition or opposition.
+3. **Mandate (preparation):**
+   - *Context:* current relationship and manifesto summaries.
+   - *Personnel:* lead negotiators per policy cluster.
+   - *Framing:* free-text description of the general position.
+   - *Guidelines:* arguments per policy cluster.
+   - *Ministry wishlist:* desired ministries with justification.
+
+### Phase 2 — Negotiation
+The player chooses between negotiating personally or delegating.
+
+**A. Player negotiates**
+- *Proposal:* submit the offer defined in preparation.
+- *Partner decides* as an actor agent:
+  - *Accept* if the offer is acceptable given its priorities, red lines and relationship.
+  - *Counter-offer* that changes specific terms (e.g., demands Finance) with an explanation.
+  - *Walk away* if red lines are crossed or trust collapses.
+- *Loop:* the player accepts, counters or walks away.
+
+**B. Delegation**
+- The player's own negotiator, also an actor agent, negotiates within the mandate. The same rules apply.
+
+### Phase 3 — Result
+1. **Coalition agreement:** policy priorities, commitments and ministry distribution, stored as institutions of the coalition.
+2. **Cabinet:** assign politicians to the secured ministries; chemistry and competence matter.
+3. **Powers and proposals:**
+   - Holding a ministry adds that ministry's actions to the player's action space.
+   - Distinctive clauses (e.g., "meat tax to fund education") become proposals that the GM can present as cards.
+
+## 4. Inputs and outputs
+
+**Inputs:** election result, party identities and manifestos (`lib/game-data/election-2025.ts`, PDFs in `docs/assets/01_coalition_formation/`), relationships and actor memory, the state of the world (economy, polls).
+
+**Module state:** negotiation partner, current offer, round, history of offers and decisions.
+
+**Outputs:** coalition agreement (priorities, commitments, ministries), cabinet, the player's role (government or opposition), new powers and proposals, and the partner's memory of the talks.
+
+## 5. Current implementation (Level 1)
+
+The talks run before the world exists, but on **the same actors**: the CDU/CSU and the three SPD wings judge a package with the ideal points, salience and red lines they later govern with (`lib/game-data/scenario-2025/parties.ts`, `society.ts`). Everything is pure and deterministic.
+
+**Package.** Portfolios (16 negotiable ministries; the Chancellery goes to the larger party) and, per policy cluster, the leading party and its strength (high/medium/low).
+
+**Expected course.** A package becomes a course per issue: inherited course + priority shift × (leading party's position − inherited course) + ministerial discretion × (minister's party's position − inherited course). Shifts: high 0.45, medium 0.25, low 0.1; discretion 0.1 (`scenario-2025/negotiation.ts`).
+
+**Utility.** (1 − office seeking) × policy score + office seeking × (office share)^0.5. The policy score is the weighted quadratic loss, normalised between "the counterpart gets everything" (0) and "we get everything" (1). Wings use their party's span so that their judgements share one currency. The concave office term reflects that the first portfolios matter most. Office seeking: SPD 0.5, CDU/CSU 0.4. Office shares weigh each portfolio by its general value and by the party's revealed interest in it (SPD: Finance ×3, Defence ×2; CDU/CSU: Economy, Foreign Office, Interior ×2, Agriculture and Research ×1.5).
+
+**Calibration to 2025.** Office seeking, discretion and portfolio interests were grid-searched so that the talks land near the real outcome: the SPD held 7 of the 16 negotiable portfolios (Finance, Labour, Defence, Environment, Housing, Justice, Development; 44 % of the office value at 37 % of the seats), and 84.6 % of its members approved. The fair package now gives the SPD 7 portfolios worth 44 % of the office value, 5 of them the real ones (Transport and Health instead of Environment and Development); the default quick game ends with 7 SPD portfolios and 83 % approval. Because the scenario is calibrated to this outcome, reproducing it is not evidence for the model.
+
+**Fair reference.** The asymmetric Nash bargaining solution with seat shares as bargaining weights (SPD 120, CDU/CSU 208 → 37 %), found by deterministic local search. Where nothing can be traded it reproduces Gamson's law; where preferences differ the parties trade what matters little to them for what matters a lot.
+
+**Partner agent.** Aspiration starts 0.12 above its fair utility and falls to it by round 5 (Boulware curve, concedes late). It accepts an offer that reaches the aspiration and crosses none of its red lines. Otherwise it counters with the package that gives the SPD the most (by the SPD's public platform) while reaching its aspiration, staying close to the SPD's offer, respecting public red lines, the SPD's declared ministry and the member vote it expects. Its last offer is final.
+
+**Delegation (quick mode).** The same kind of agent, driven by the player's mandate: ministry priorities raise the office value of those ministries (×3 … ×1.4), the first one is declared non-negotiable; cluster ambitions scale the salience of the cluster's issues (70 = neutral). The default mandate holds five of the portfolios the SPD got in 2025, Finance first. Guidelines, strategy and the team are not interpreted yet (Game Master, M3).
+
+**Negotiating line.** The player decides how the delegation weighs the mandate against the members: *Mandat durchsetzen* (stance 0), *Ausgewogen* (50), *Basis mitnehmen* (100). The delegation's utility is (1 − stance) × mandate + stance × the wings' size-weighted utility. Its reference package is the Nash solution between the partner and this utility; the solutions for the pure mandate and the pure members' view seed the search (with portfolio swaps), so that changing the line moves the result along the trade-off rather than between local optima. The line only matters where mandate and wings disagree: with the default mandate all three lines end in the same deal; with an office mandate the wings care little about, *Basis mitnehmen* buys a higher member vote at the cost of the mandate. Three positions instead of a slider, because the discrete package space makes small steps noisy.
+
+**Member vote.** Each wing votes yes with probability sigmoid(logit(0.846) + 6 × (its utility − its utility of the fair package)); 0.846 is the 2025 result. If the deal fails, the partner renegotiates once (best package for itself that passes); if none passes, the talks fail.
+
+**Starting conditions.** Partner satisfaction = sigmoid(logit(0.55) + 6 × (partner utility − fair)); each wing's mood shifts the same way from its pre-talks level; stability follows from both with the coalition mechanic's weights and a fresh-coalition base of 0.55. The store recomputes this from the package (`lib/game-engine/government.ts`), so the UI cannot pass in its own numbers. The world is calibrated to these values.
+
+**Explanations.** Every move carries computed reasons: the changes against the previous package, valued by the mover; red lines touched; the member vote. The protocol is stored with the agreement.
+
+## 6. Code
+
+- UI: `components/modules/coalition/` (preparation with the bargaining situation, interactive negotiation, protocol and vote, cabinet).
+- Engine: `lib/game-engine/negotiation/` (model, protocol and agents, statements); `lib/game-engine/government.ts` (forming the government).
+- Scenario: `lib/game-data/scenario-2025/negotiation.ts` (offices, seats, parameters, default mandate).
+- Types: `lib/types/negotiation.ts`; the agreement in `lib/types/game-state.ts`.
+- Tests: `lib/game-engine/negotiation/negotiation.test.ts`, `components/modules/coalition/*.test.tsx`, a long-run campaign from a negotiated start in `lib/game-engine/world/simulation.test.ts`.
+
+## 7. Gaps to the target
+
+- Ministries do not grant powers, and commitments are not institutions; after formation the agreement shapes the partner's judgement, gates reforms and decides bills in the coalition committee: a bill in a field the agreement gives its author is covered by the contract, a bill in the partner's field weighs heavier (G12; data model, Section 3).
+- The partner never walks away and there is no opposition path (G12, G13).
+- Guidelines, strategy and the negotiating team have no effect yet; free text needs the Game Master (G11).
+- The partner's words are assembled from computed reasons; a model voice (`NegotiationVoiceInput`) is specified but not wired (G16).
+- Only CDU/CSU + SPD; parameters are authored estimates (G14).

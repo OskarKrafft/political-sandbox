@@ -1,0 +1,150 @@
+/**
+ * Who wins and who loses (vision Section 7: "every change shows who wins and
+ * who loses"; L2). Rules declare which households they reach through a
+ * distribution channel (consumption, top incomes, wealth, transfers, rents,
+ * public services, …); voter segments declare, as households, how strongly
+ * they are exposed to each channel. The result is a change in net household
+ * income per month for every segment, measured from the start.
+ */
+
+import type { Actor, Institution, World } from '@/lib/types/world';
+import { actorsOfKind } from './model';
+import { model } from './settings';
+import { revenueAmount, type AssumptionReader, worldAssumptions } from './fiscal';
+
+const DEFAULT_HOUSEHOLDS_MILLION = 41.3;
+
+/** € per household per month that an amount in € bn per year corresponds to. */
+export function perHouseholdMonth(world: World, bnPerYear: number): number {
+  return bnPerYear * 1e9 / ((world.fiscal?.householdsMillion ?? DEFAULT_HOUSEHOLDS_MILLION) * 1e6) / 12;
+}
+
+/** Segments that are modelled as households. */
+export const householdSegments = (world: World): Actor[] =>
+  actorsOfKind(world, 'voter_segment').filter(segment => !!segment.household);
+
+/**
+ * How a channel's amount is shared among segments: each segment's exposure
+ * relative to the population average, so that the weighted average is one.
+ * A channel no segment declares reaches every household alike.
+ */
+export function channelShare(world: World, channel: string): Record<string, number> {
+  const segments = householdSegments(world);
+  const weight = segments.reduce((sum, segment) => sum + segment.weight, 0) || 1;
+  const average = segments.reduce((sum, segment) => sum + segment.weight * (segment.household!.exposure[channel] ?? 0), 0) / weight;
+  return Object.fromEntries(segments.map(segment => [segment.id, average > 0 ? (segment.household!.exposure[channel] ?? 0) / average : 1]));
+}
+
+/** Per channel: € per average household per month the rules add at the given values, measured from the start. */
+export function channelAmounts(world: World, values: (institution: Institution) => Record<string, number>, gdp: number, assumption: AssumptionReader): Record<string, number> {
+  const amounts: Record<string, number> = {};
+  const add = (channel: string, value: number) => { if (value) amounts[channel] = (amounts[channel] ?? 0) + value; };
+  for (const institution of Object.values(world.institutions)) {
+    const current = values(institution);
+    for (const cost of institution.costs) {
+      if (!cost.channel) continue;
+      const units = current[cost.parameter] - institution.parameterDefinitions[cost.parameter].reference;
+      const bn = cost.perGdpPercent ? units * gdp / 100 * cost.bnPerUnit : units * cost.bnPerUnit;
+      add(cost.channel, perHouseholdMonth(world, bn));
+    }
+    for (const revenue of institution.revenues ?? []) {
+      if (!revenue.channel) continue;
+      add(revenue.channel, -perHouseholdMonth(world, revenueAmount(institution, revenue, current, assumption)));
+    }
+    for (const effect of institution.incidence ?? []) {
+      const units = current[effect.parameter] - institution.parameterDefinitions[effect.parameter].reference;
+      add(effect.channel, units * effect.eurPerUnit / 12 * (effect.assumption ? assumption(effect.assumption) : 1));
+    }
+  }
+  return amounts;
+}
+
+/** Change of net household income per month for every household segment (€), measured from the start. */
+export function householdIncomes(world: World, values: (institution: Institution) => Record<string, number>, gdp: number, assumption: AssumptionReader): Record<string, number> {
+  const amounts = channelAmounts(world, values, gdp, assumption);
+  const incomes: Record<string, number> = Object.fromEntries(householdSegments(world).map(segment => [segment.id, 0]));
+  for (const [channel, amount] of Object.entries(amounts)) {
+    const shares = channelShare(world, channel);
+    for (const id of Object.keys(incomes)) incomes[id] += amount * (shares[id] ?? 0);
+  }
+  return incomes;
+}
+
+export interface DistributionEntry {
+  segment: string;
+  label: string;
+  /** € per household per month. */
+  euros: number;
+  /** Percent of the segment's net household income. */
+  percent: number;
+}
+
+/**
+ * Who would win and who would lose if a set of parameter changes were fully
+ * in force: the difference to the rules as enacted now, per segment.
+ */
+export function distributionImpact(world: World, parameters: { institution: string; parameter: string; to: number }[]): DistributionEntry[] {
+  if (!world.fiscal || !parameters.length) return [];
+  const assumption = worldAssumptions(world);
+  const gdp = world.variables['macro.gdp'] ?? 0;
+  const changed: Record<string, Record<string, number>> = {};
+  for (const change of parameters) {
+    changed[change.institution] = { ...(changed[change.institution] ?? world.institutions[change.institution]?.parameters ?? {}), [change.parameter]: change.to };
+  }
+  const before = householdIncomes(world, institution => institution.parameters, gdp, assumption);
+  const after = householdIncomes(world, institution => changed[institution.id] ?? institution.parameters, gdp, assumption);
+  return householdSegments(world).map(segment => {
+    const euros = after[segment.id] - before[segment.id];
+    return { segment: segment.id, label: segment.displayName, euros, percent: euros / segment.household!.netIncomeEur * 100 };
+  });
+}
+
+/** One line for previews: the biggest winner and loser, if anyone gains or loses more than a few euros. */
+export function formatDistribution(entries: DistributionEntry[], threshold = 2): string | null {
+  const sorted = [...entries].sort((a, b) => b.euros - a.euros);
+  const winner = sorted[0];
+  const loser = sorted[sorted.length - 1];
+  const euros = (value: number) => `${value > 0 ? '+' : '−'}${Math.abs(Math.round(value)).toLocaleString('de-DE')} €`;
+  const parts: string[] = [];
+  if (winner && winner.euros >= threshold) parts.push(`gewinnt am meisten: ${winner.label} ${euros(winner.euros)}`);
+  if (loser && loser.euros <= -threshold) parts.push(`verliert am meisten: ${loser.label} ${euros(loser.euros)}`);
+  return parts.length ? `Pro Haushalt und Monat ${parts.join(', ')}` : null;
+}
+
+/** What a set of parameter changes would do to each channel once fully in force (€ per average household and month). */
+export function channelImpact(world: World, parameters: { institution: string; parameter: string; to: number }[], assumption: AssumptionReader = worldAssumptions(world)): Record<string, number> {
+  if (!parameters.length) return {};
+  const gdp = world.variables['macro.gdp'] ?? 0;
+  const changed: Record<string, Record<string, number>> = {};
+  for (const change of parameters) {
+    changed[change.institution] = { ...(changed[change.institution] ?? world.institutions[change.institution]?.parameters ?? {}), [change.parameter]: change.to };
+  }
+  const before = channelAmounts(world, institution => institution.parameters, gdp, assumption);
+  const after = channelAmounts(world, institution => changed[institution.id] ?? institution.parameters, gdp, assumption);
+  const channels = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return Object.fromEntries([...channels].map(channel => [channel, (after[channel] ?? 0) - (before[channel] ?? 0)]).filter(([, value]) => Math.abs(value as number) > 1e-9));
+}
+
+/** How much an interest group gains (positive) or loses from a channel impact, weighted by what it speaks for. */
+export function groupStake(group: Actor, impact: Record<string, number>): number {
+  return Object.entries(group.interests ?? {}).reduce((sum, [channel, weight]) => sum + weight * (impact[channel] ?? 0), 0);
+}
+
+export interface CampaignStance {
+  group: string;
+  label: string;
+  stance: 'for' | 'against';
+  /** Weighted € per average household and month at stake for the group's clientele. */
+  stake: number;
+}
+
+/** The interest groups whose stake in a set of parameter changes is large enough to campaign, and on which side. */
+export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number }[], assumption: AssumptionReader = worldAssumptions(world)): CampaignStance[] {
+  if (!world.fiscal || !parameters.length) return [];
+  const channels = channelImpact(world, parameters, assumption);
+  return actorsOfKind(world, 'interest_group').flatMap(group => {
+    const stake = groupStake(group, channels);
+    return Math.abs(stake) >= model(world).lobby.threshold ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake }] : [];
+  });
+}
+

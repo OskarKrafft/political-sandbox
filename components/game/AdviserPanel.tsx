@@ -1,0 +1,64 @@
+"use client";
+
+import { useDeferredValue, useMemo } from 'react';
+import { FilePen, Handshake, Lightbulb, Play } from 'lucide-react';
+import type { ActionCard, GameState } from '@/lib/types/game-state';
+import type { BillDraft } from '@/lib/game-engine/bills';
+import { recommendations, type Recommendation } from '@/lib/game-engine/briefing';
+import { Button } from '@/components/ui/button';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
+import { ForecastChips } from './ForecastChips';
+import { ToneIcon } from './ReportList';
+import { GlossaryText } from './GlossaryText';
+
+/**
+ * What the advisers would do this month (vision 9.1: meaningful agency, with
+ * stakes shown before commitment). Suggestions follow the player's own goals,
+ * today's chances in the procedure and the model's forecast; they are advice,
+ * never a promise, and the player is free to ignore them.
+ */
+export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
+  state: GameState;
+  onPlay: (card: ActionCard) => void;
+  onDraft: (draft: BillDraft) => void;
+  /** Opens the assignment for a talk the advisers suggest. */
+  onTalk?: (talk: NonNullable<Recommendation['talk']>) => void;
+}) {
+  const level = useDetailLevel();
+  // Forecasts step the world for each candidate: the screen updates first, the advice follows.
+  const deferred = useDeferredValue(state);
+  const computed = useMemo(() => recommendations(deferred), [deferred]);
+  const advice: Recommendation[] | null = deferred === state ? computed : null;
+
+  return (
+    <section aria-label="Empfehlungen der Berater" className="space-y-3">
+      <h3 className="font-display text-base font-semibold flex items-center gap-2"><Lightbulb className="w-4 h-4 text-german-gold" aria-hidden="true" />Ihre Beraterinnen und Berater empfehlen</h3>
+      {advice === null ? (
+        <p className="text-sm text-muted-foreground" role="status">Die Berater rechnen die Möglichkeiten durch …</p>
+      ) : advice.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{state.actionPlayed ? 'Ihr Monatszug steht. Für weitere Gesetzentwürfe haben die Berater gerade keinen Vorschlag.' : 'Keine Empfehlung für diesen Monat. Sie können den Monat beenden oder selbst etwas vorschlagen.'}</p>
+      ) : (
+        <ol className="grid md:grid-cols-3 gap-3">
+          {advice.map(entry => (
+            <li key={entry.id} className="flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
+              <p className="text-xs text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf (kostet keinen Monat)' : entry.kind === 'talk' ? 'Gespräch (Auftrag an Ihr Team)' : 'Karte (Ihr Zug für diesen Monat)'}</p>
+              <h4 className="font-semibold leading-snug mt-1">{entry.title}</h4>
+              <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                {entry.reasons.slice(0, level === 'simple' ? 2 : 4).map(reason => <li key={reason} className="flex gap-1.5"><ToneIcon tone="positive" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={reason} /></span></li>)}
+                {entry.risk && <li className="flex gap-1.5 text-warning"><ToneIcon tone="warning" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={entry.risk} /></span></li>}
+              </ul>
+              {entry.kind === 'card' && level !== 'simple' && <ForecastChips items={entry.forecast} className="mt-3" />}
+              <div className="mt-auto pt-3">
+                {entry.kind === 'card' && entry.card
+                  ? <Button size="sm" className="gap-1.5 w-full" onClick={() => onPlay(entry.card!)}><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</Button>
+                  : entry.kind === 'talk' && entry.talk && onTalk
+                    ? <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => onTalk(entry.talk!)}><Handshake className="w-3.5 h-3.5" aria-hidden="true" />Gespräch vorbereiten</Button>
+                    : entry.draft && <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => onDraft(entry.draft!)}><FilePen className="w-3.5 h-3.5" aria-hidden="true" />In der Werkstatt öffnen</Button>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

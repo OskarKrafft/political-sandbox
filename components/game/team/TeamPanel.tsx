@@ -1,0 +1,184 @@
+"use client";
+
+import { useMemo, useState } from 'react';
+import { Landmark, Users } from 'lucide-react';
+import type { Person, World } from '@/lib/types/world';
+import { Button } from '@/components/ui/button';
+import { appointmentBlockReason, appointmentPreview } from '@/lib/game-engine/world/people';
+import { fieldMatch, officeFit, officeTitle } from '@/lib/game-engine/world/people-core';
+import { beliefs, beliefSource, bench, figureGroups, teamOffices, teamWarnings, type TeamOffice } from '@/lib/game-engine/team';
+import { ministersFactor } from '@/lib/game-engine/world/people-core';
+import { Monogram, PersonCard } from './PersonCard';
+import { ContestCard } from './ContestCard';
+import { ToneIcon } from '../ReportList';
+import { monthLabel } from '@/lib/game-engine/bills';
+
+const selectClass = 'w-full rounded-md border border-input bg-background px-2.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+function History({ world, person }: { world: World; person: Person }) {
+  if (!person.history.length) return null;
+  return (
+    <details className="mt-3 text-xs">
+      <summary className="cursor-pointer text-muted-foreground">Verlauf</summary>
+      <ol className="mt-2 space-y-1.5">
+        {[...person.history].reverse().slice(0, 8).map((event, index) => (
+          <li key={`${event.round}-${index}`} className="flex gap-2">
+            <ToneIcon tone={event.tone} className="h-3.5 w-3.5 mt-px" />
+            <span><span className="text-muted-foreground">{monthLabel(world, event.round)}:</span> {event.text}</span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+/** Choose someone else for an office and see what follows before deciding. */
+function Reshuffle({ world, officeId, onAppoint, blocked }: { world: World; officeId: string; onAppoint: (office: string, person: string) => void; blocked: string | null }) {
+  const people = world.people!;
+  const office = people.offices[officeId];
+  const candidates = useMemo(() => Object.values(people.persons)
+    .filter(person => person.id !== office.holder)
+    .map(person => ({ person, fit: officeFit(person, office), match: fieldMatch(person, office) }))
+    .sort((a, b) => b.fit - a.fit), [people, office]);
+  const [choice, setChoice] = useState('');
+  const preview = choice ? appointmentPreview(world, officeId, choice) : null;
+  const reason = blocked ?? (choice ? appointmentBlockReason(world, officeId, choice) : null);
+  return (
+    <details className="mt-3">
+      <summary className="cursor-pointer text-xs font-medium text-primary">Umbesetzen …</summary>
+      <div className="mt-2 space-y-2">
+        <select className={selectClass} value={choice} onChange={event => setChoice(event.target.value)} aria-label={`Neu besetzen: ${officeTitle(office)}`}>
+          <option value="">Person wählen</option>
+          {candidates.map(({ person, match }) => (
+            <option key={person.id} value={person.id}>{person.name}{office.kind === 'minister' ? (match ? ' – kennt das Fachgebiet' : ' – fachfremd') : ''}</option>
+          ))}
+        </select>
+        {preview && (
+          <ul className="space-y-1 text-xs" aria-label="Folgen der Umbesetzung">
+            {preview.consequences.map(line => <li key={line} className="flex gap-1.5"><ToneIcon tone="neutral" className="h-3.5 w-3.5 mt-px" />{line}</li>)}
+          </ul>
+        )}
+        {reason && choice && <p className="text-xs text-warning">{reason}</p>}
+        <Button size="sm" disabled={!choice || !!reason} onClick={() => { onAppoint(officeId, choice); setChoice(''); }}>Umbesetzen</Button>
+      </div>
+    </details>
+  );
+}
+
+/** A person's convictions for their card (G29). */
+const beliefsOf = (world: World, person: Person) => ({ lines: beliefs(world, person).map(belief => belief.text), source: beliefSource(world, person) });
+
+/** One of the other parties' leading figures: role, standing, convictions and what they did lately. */
+function FigureCard({ world, person }: { world: World; person: Person }) {
+  const own = beliefs(world, person);
+  const last = person.history.at(-1);
+  return (
+    <li aria-label={`Person: ${person.name}`} className="rounded-xl border border-border bg-background p-3">
+      <div className="flex items-start gap-2.5">
+        <Monogram person={person} size="sm" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold leading-tight">{person.name}{person.leads && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[10px] font-normal text-muted-foreground align-middle">führt die Partei</span>}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{person.role ?? person.background}{person.left ? ` · bis ${monthLabel(world, person.left.round)} ${world.actors[person.left.from]?.displayName ?? person.left.from}` : ''}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Beliebtheit <span className="tabular-nums text-foreground">{Math.round(person.popularity)}</span> · Ehrgeiz {person.ambition >= 15 ? 'hoch' : person.ambition >= 12 ? 'mittel' : 'gering'}</p>
+          {own.length > 0 && <p className="text-xs text-muted-foreground mt-1">{own.map(belief => belief.text).join('; ')}</p>}
+          {last && <p className="text-xs mt-1 flex gap-1.5"><ToneIcon tone={last.tone} className="h-3.5 w-3.5 mt-px" /><span><span className="text-muted-foreground">{monthLabel(world, last.round)}:</span> {last.text}</span></p>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function OfficeTile({ world, entry, onAppoint, blocked }: { world: World; entry: TeamOffice; onAppoint: (office: string, person: string) => void; blocked: string | null }) {
+  const { office, person, free } = entry;
+  const title = officeTitle(office);
+  return (
+    <li aria-label={`Amt: ${title}`} className="rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-baseline justify-between gap-2 mb-2">
+        <h4 className="font-display font-semibold">{title}</h4>
+        {person && <span className="text-xs text-muted-foreground tabular-nums">{free} von {office.slots} {office.slots === 1 ? 'Auftrag' : 'Aufträgen'} frei</span>}
+      </div>
+      {person ? (
+        <PersonCard person={person} role={office.kind === 'minister' && !fieldMatch(person, office) ? 'fachfremd im Ressort' : undefined} beliefs={beliefsOf(world, person)}>
+          <History world={world} person={person} />
+        </PersonCard>
+      ) : <p className="text-sm text-warning">{office.kind === 'minister' ? 'Unbesetzt: Das Ressort führen nur die Beamten.' : 'Unbesetzt.'}</p>}
+      <Reshuffle world={world} officeId={office.id} onAppoint={onAppoint} blocked={blocked} />
+    </li>
+  );
+}
+
+/**
+ * The team (vision pillar 5; data model 2.10): who holds which office, how
+ * each develops, who is restless without one. Reshuffles show their
+ * consequences before the player decides.
+ */
+export function TeamPanel({ world, onAppoint, onBack, blocked }: {
+  world: World;
+  onAppoint: (office: string, person: string) => void;
+  /** Back a side in a challenge for the chair, or stay neutral (null). */
+  onBack?: (person: string | null) => void;
+  blocked: string | null;
+}) {
+  const offices = teamOffices(world);
+  const others = bench(world);
+  const warnings = teamWarnings(world);
+  const ministers = ministersFactor(world);
+  const groups = figureGroups(world);
+  if (!world.people) return null;
+  return (
+    <section aria-label="Ihr Team" className="space-y-6">
+      <div>
+        <h2 className="font-display text-xl font-semibold flex items-center gap-2"><Users className="w-5 h-5" aria-hidden="true" />Ihr Team</h2>
+        <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
+          Sie managen die Partei; Ihre Leute haben ein Eigenleben. Wer welches Amt hat, entscheidet, wie viel Ihre Regierung tragen kann, wie Gespräche über Ihre Entwürfe laufen und wie vertreten sich die Flügel fühlen. Menschen wachsen im Amt und an ihren Aufträgen; wer ehrgeizig ist und übergangen wird, wird unruhig.
+          {' '}Die Fähigkeiten sind Schätzungen des Spiels, keine Urteile über reale Personen.
+        </p>
+        {ministers && <p className="text-xs text-muted-foreground mt-2">Gestaltungskraft: {ministers.label} ×{ministers.value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
+      </div>
+      {onBack && <ContestCard world={world} onBack={onBack} blocked={blocked} />}
+      {warnings.length > 0 && (
+        <ul className="space-y-2" aria-label="Unruhe im Team">
+          {warnings.map(warning => (
+            <li key={warning.text} className="flex gap-2.5 rounded-lg border border-warning/40 bg-warning/5 p-3">
+              <ToneIcon tone="warning" className="mt-0.5" />
+              <div><p className="text-sm font-medium">{warning.text}</p><p className="text-xs text-muted-foreground mt-0.5">{warning.detail}</p></div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div>
+        <h3 className="font-display text-base font-semibold mb-3">Ämter</h3>
+        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {offices.map(entry => <OfficeTile key={entry.office.id} world={world} entry={entry} onAppoint={onAppoint} blocked={blocked} />)}
+        </ul>
+      </div>
+      <div>
+        <h3 className="font-display text-base font-semibold mb-1">Ohne Amt</h3>
+        <p className="text-xs text-muted-foreground mb-3">Eine Berufung geben Sie oben über „Umbesetzen“ im jeweiligen Amt.</p>
+        <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+          {others.map(person => (
+            <li key={person.id}><PersonCard person={person} role="ohne Amt" compact beliefs={beliefsOf(world, person)}><History world={world} person={person} /></PersonCard></li>
+          ))}
+        </ul>
+      </div>
+      {groups.length > 0 && (
+        <div aria-label="Köpfe der anderen Parteien">
+          <h3 className="font-display text-base font-semibold mb-1 flex items-center gap-2"><Landmark className="w-4 h-4" aria-hidden="true" />Köpfe der anderen Parteien</h3>
+          <p className="text-xs text-muted-foreground mb-3 max-w-3xl">
+            Sie handeln auch: beziehen Stellung zu Entwürfen, stimmen abweichend, fordern ihre Führung heraus. Ihre Rollen sind der Stand zu Spielbeginn; was sie im Spiel tun, ist Fiktion. Ehrgeiz und Überzeugungen sind Schätzungen des Spiels.
+          </p>
+          <div className="space-y-4">
+            {groups.map(group => (
+              <div key={group.party}>
+                <h4 className="text-sm font-medium mb-2">{group.name}</h4>
+                <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                  {group.figures.map(person => <FigureCard key={person.id} world={world} person={person} />)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

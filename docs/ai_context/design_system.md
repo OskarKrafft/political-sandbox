@@ -1,0 +1,496 @@
+# Design System — Political Sandbox
+
+**Current Version**: Loveable UI Integration (Dec 28, 2025)
+**Status**: Active Design System
+**Origin**: Ported from a Loveable.ai prototype in December 2025 (prototype source removed in October 2026; see git history).
+
+---
+
+## Design Vision
+
+Political Sandbox combines the gravitas of German political institutions with the clarity of modern data journalism, the strategic depth of grand strategy games like Crusader Kings III and Europa Universalis IV, and the squad management of Football Manager.
+
+The design is intentionally **neutral and institutional** - the player's chosen party should inform accent colors, not dominate the base palette. This allows the interface to feel like a professional political simulation rather than partisan propaganda.
+
+---
+
+### Interface principles from the product vision
+
+- **Player experience is a design constraint.** Apply vision pillar 10 and Sections 9/11.5 to mechanics and flows: identify the intended player, meaningful choice, stakes, feedback and reason to engage. The patterns below are implementation tools; their success is judged in observed play.
+- **Decisions before detail.** Give the player a clear situation, relevant choices and feedback, with deeper data nearby. Guidance and detail levels serve different experience levels and play styles in the same world.
+- **Reward reflects the world.** Show real progress, relationships, discoveries and setbacks in relation to the player's goals; distinguish announcement, decision and implementation. Do not invent metric bonuses to make feedback feel satisfying.
+- **Cards are views, not rules.** A card presents an action in the world model. It never shows authored effect numbers as facts; expected consequences appear as adviser estimates from the model, labelled as estimates with their uncertainty.
+- **"Why?" on every number.** Any value that changes can be opened into its causal trace.
+- **Assumptions are visible.** Contested assumptions have a settings panel and are named wherever they drive an outcome.
+- **Free text is always available.** Next to the cards, the player can always type "I want to…".
+- **Briefing first.** Each round opens with an adviser-style summary with drill-down.
+- **Party-neutral.** The interface never takes a side; see principle 4 below.
+
+### The game screen: Lagezentrum (October 2026)
+
+Built after the owner's playtest ("noch nicht ausreichend spielbar") and his choices of October 13. The screen follows the loop of vision 9.1 from top to bottom; each step answers one question.
+
+| Step | Question | Pattern |
+|---|---|---|
+| Orient | What is going on, what matters this month? | **Lagevortrag** (`MonthBriefing`): month as the headline, phase and months to the election; "Auf dem Tisch" numbered by urgency, "Im Blick", the state of every goal. Lines carry a tone icon with a text alternative and a one-line reason. |
+| Choose | What could I do, and what would it do? | **Ihr Zug**: a pending decision first (it blocks the month's end, with the reason next to the button); up to three suggestions with reasons, risk and forecast (`AdviserPanel`); then **every action** by theme (`ActionMenu`) with the procedure it starts and how it would fare today; blocked actions say why. Forecasts are computed on request. |
+| Act | Did it work? | A status strip confirms the card played and each bill introduced, with the stage that decides next; once the card is played the menu folds away. |
+| See consequences | What did my month do, and why? | **Monat beenden** (header and end of the move) opens the **Monatsbilanz** (`MonthReportDialog`): laws, numbers with their largest drivers, events, rules now in force, goals; "Was jetzt?" after a setback. Focus starts on "Weiter", so Enter continues. |
+| Reflect | Where can I dig deeper? | Dossiers as tabs: Gesetzgebung, Team, Haushalt & Wirtschaft, Lage & Akteure, Warum?, Chronik, Spielregeln, and for experts Modellwerte. |
+
+Cross-cutting: **detail levels** (simple, advanced, expert) change what is shown and what can be set, never what the world computes; a welcome dialog asks once. **Terms** from the glossary (`lib/game-data/glossary.ts`) are explained on hover and keyboard focus (`GlossaryText`), the first time they appear in a text. On phones the header does not stick, and nothing scrolls sideways at 390 px.
+
+**Category references (as of October 2026, from design knowledge rather than new market research; patterns, not looks):**
+
+- *Football Manager* — the inbox and a single "Continue" that refuses to advance while something needs an answer: our pending decision blocks "Monat beenden" and says why.
+- *Civilization VI/VII* — the end-turn button that names what is still open, and advisers that suggest a next step with a reason: "Monat beenden", the suggestions.
+- *Crusader Kings III* — nested tooltips that explain every term where it appears: `GlossaryText` (one level so far).
+- *Democracy 4* — policies as a web of visible causes and effects, changes that take time, political capital as the scarce resource: "Warum?", implementation queue, Gestaltungskraft.
+- *Into the Breach* — the consequence of a move is shown before it is made: procedure previews and adviser forecasts on every action, labelled as estimates.
+- *Frostpunk 2* — council votes whose support can be read before the vote: "how it would fare today" on cards and drafts.
+- *Suzerain* — dense political text kept readable through a consistent register and term explanations; our briefing lines are one sentence plus one reason.
+
+What we deliberately do not copy: points, currencies or bonuses that the world does not compute (vision: reward reflects the world). Whether the loop is engaging is a question for observed play (G27), not for this list.
+
+### The Game Master (October 2026)
+
+Built for M3's first slice: the player says what they want, in their own words, at the top of "Ihr Zug" — the most direct path from an idea to a move (vision pillar 1, and for newcomers the shortest way past a menu of dozens of rules). The panel follows the loop rather than adding a chat:
+
+| Step | Pattern |
+|---|---|
+| Say it | A labelled textarea "Ich möchte …" with three example chips (they fill the field; nothing is sent until the player chooses "Übersetzen"); Ctrl/⌘ + Enter sends. The hint says whether a model answers or only the keyword search. |
+| Understand | **"So verstehe ich Sie"** (focus moves there when the answer arrives; a live region announces it): the GM's reading in one or two sentences; for advanced players the legal level and the anchors the GM names, marked as its statement ("Das Verfahren selbst bestimmt die Welt"). An ambiguous intent gets one **question with answers as buttons**. |
+| Choose | **Moves as cards**, the same grammar as the advisers' suggestions: kind and route ("Gesetzentwurf · Kompromiss"), title, the GM's reason, then what the **world** computes — the changes, the procedure's verdict today, who loses most, capacity and timetable; for a talk the decider's answer before and after; for a reshuffle its consequences. A move that cannot be taken now says why (the same block reasons as everywhere). "Annäherung" marks a route that only approximates the idea. |
+| Red lines | A quiet box under a bill: the line that can decide first, with its firmness by the rules; the rest in one line. "Game Master einschätzen lassen" — the answer shows the factor and the GM's reason, and the preview recomputes. Where a judgement could not tip the vote, the box says so before the player asks ("… sie zeigt aber, wie fest die Linie hier ist"). |
+| Act | "Einbringen" / "Spielen" / "Beauftragen" / "Umbesetzen …" (two steps) — the move is confirmed in place ("Eingebracht – das Dossier Gesetzgebung verfolgt den Entwurf"); "In der Werkstatt anpassen" opens the workshop with the route. |
+| Remember | "Was diese Welt noch nicht kennt" (a dashed box: gaps are kept for the world's growth); the footer names the model or "Ohne KI … Stichwortsuche" and that the reading is in the log; "Frühere Ideen" lists earlier readings with their gaps. |
+
+At month end the header button reads "Game Master wägt ab …" while due judgements and the persons' choices are asked; the month report lists them under Gesetzgebung ("Game Master zu CDU/CSU: …"), and after a blocked bill "Was jetzt?" suggests asking the GM for a face-saving route.
+
+Category references (October 2026, patterns, not looks): *command palettes* (Raycast, VS Code) — intent in words, then concrete actions to choose from, never an action taken silently; *Into the Breach* — the consequence of a move is shown before it is taken; *Crusader Kings III* — a clear "why" next to every opinion, here the GM's reason next to its factor; *Suzerain* — politics in plain language, answers as choices. What we do not copy: a chat that narrates outcomes. The GM proposes; the world decides.
+
+### The team (October 2026)
+
+Built for the owner's request of October 13: personnel "like a Football Manager game, but for politics", with "your people are your budget" between the cards. The pattern follows the loop above rather than adding a separate game.
+
+| Where | Pattern |
+|---|---|
+| Forming the government (`CabinetSelectionView`) | One tile per office (ministries, Fraktionsvorsitz, Generalsekretariat) with a select whose options say "im Amt", "kennt das Fachgebiet" or "fachfremd", and the chosen person's card below. A **Teamcheck** beside it: offices filled, the ministers' expertise with the capacity factor it gives (×0,80–1,20), wings represented. "Team vorschlagen" fills only empty offices and keeps the player's choices. Skills stay visible on phones: they are what the choice is about. |
+| A person (`PersonCard`) | A monogram ring (party colour; a dashed outer ring and the label "fiktiv" for invented talents), name, office or "ohne Amt", background, then **four skills as five pips plus a word** (schwach, solide, stark, herausragend; experts also see the number and the growth since the start), then mood with a tone icon, popularity and months in office. No portraits of real people, no invented private matters. |
+| Between the cards (`TeamMoves` in "Ihr Zug") | A grid of buttons, one per office holder with assignments left ("Lars Klingbeil · Fraktionsvorsitz · 2 frei"), and this month's results with their tone; a talk's price can be paid from there ("Entwurf auf 60 % abschwächen"). |
+| The assignment (`AssignmentDialog`) | Who? (a select with free assignments) → What? (four radio cards; closed ones say why, e.g. "Die Sendeplätze dieses Monats sind vergeben") → the details (bill and decider, issue by salience, wing or members) → a **preview** computed from the world → the answer at once, with "Entwurf so ändern" when a decider names a price. Neutral lines use an info icon, never an empty circle (it read as a radio button). |
+| The dossier (`TeamPanel`, tab "Team") | Restlessness first (warnings), then the offices with each holder's card, history and **"Umbesetzen …"**: choose a person and read the consequences (who loses the office, which wing remembers, settling in) before confirming. Below, the bench ("Ohne Amt"). |
+
+**Persons as actors (M3, second slice).** People act on their own, and the screen shows it where it matters, never as a separate feed:
+
+| Where | Pattern |
+|---|---|
+| Month report | A section **"Personen"** after "Ihr Team": one line per act ("Markus Söder stellt sich gegen „…“"), the party and the person's reason in quotes; a note under the heading says who decided ("Wer handelt, hat der Game Master entschieden; was daraus folgt, berechnet die Welt." or the rules, when no model answered). Reasons are shown at every detail level. |
+| A bill | Under the GM's notes: "Öffentlich: Markus Söder (CDU/CSU) dagegen · Heidi Reichinnek (Die Linke) dafür" (a megaphone icon) and, in the warning colour, members who break ranks ("… und 11 weitere Abgeordnete der SPD stimmen mit Nein"). In the vote record they are their own row ("… und Gefolgsleute"). |
+| A person's card | "Überzeugungen (Schätzung des Spiels aus dem öffentlichen Profil): Sicherheit & Verteidigung: deutlich näher an „…“ als der Flügel" — words, never offsets; the source changes for talents ("vom Game Master gesetzt", "nach den Regeln des Spiels"). |
+| A challenge (`ContestCard`, in "Ihr Zug") | A warning-tinted card: the chair and the challenger with monograms and popularity, "Parteitag im Mai 2025", the forecast in one sentence ("Nach heutigem Stand behält … den Parteivorsitz (knapp)") as a status line, for advanced players what moves the delegates with signs, then three choices as buttons, each with its consequence underneath (back the chair, back the challenger, stay neutral) and the hint that an office ends the challenge. Once chosen, one line says where the manager stands. The briefing puts the contest on the desk. Football Manager's board meetings and CK3's factions — a threat announced with time to respond — are the pattern; no hidden dice. |
+| Opposition motions (`MotionsCard`, in "Ihr Zug") | A plain card titled "Anträge der Opposition" with the default in one line ("Ohne Ihre Entscheidung lehnt die SPD mit der Koalition ab."). Per motion: its title, what it changes and when the Bundestag votes, for advanced players which SPD wings want it; then the three lines as equal tiles (reject with the coalition, vote with the opposition, free vote), each with "Heute: abgelehnt (270 Ja, 360 Nein)" — green when it would pass — and who would remember it. The line in force is the filled button in a primary-tinted tile (it does not fade like a disabled button). A firewall leaves one tile and says why and where it can be changed. One column on a phone. Like the challenge: a decision with its consequences before choosing, not a dialog that stops the month. |
+| Unrest | The team's warnings put what persons might do first: a challenge for the chair ("… könnte gegen Saskia Esken um den Parteivorsitz kandidieren"), a defection, a resignation, a vacant office, a dissent on a coming vote, criticism; the briefing shows the first two. |
+| The other parties | **"Köpfe der anderen Parteien"** at the end of the team tab, by party (the largest first): compact cards with a monogram ring in the party's colour, "führt die Partei", role at the start, popularity, ambition in a word, convictions in words and the latest act. The note says roles are as of the start, what they do is fiction, ambition and convictions are estimates. |
+
+Category references (October 2026, patterns, not looks): *Football Manager* — attributes on a fixed scale in words and pips, development over time, the squad's mood and players who go to the press when left out; *Crusader Kings III* — people with traits whose opinions follow how they are treated, and vassals who plot when the ruler is weak (our challenges); *Suzerain* — politicians as people with records, not stats only. What we do not copy: overall ratings, star scores or a "chemistry" bonus the world does not compute.
+
+### The landing page: Mehrheiten (October 2026)
+
+The owner renamed the game "Mehrheiten" and asked for a landing page that is "viel ansprechender", state of the art and user-centred. The hero is the subject itself: the 2025 Bundestag as a hemicycle of 630 seats (`MajorityHemicycle`). After a short intro the seats of a coalition fill from the left; a gold line marks 316. Visitors pick parties (chips with `aria-pressed`), the count runs up and a live region says whether the majority holds. Below: how one month plays (four steps in order, so numbered), the honest facts about the model, a closing call to action ("Mit dem Wahlergebnis beginnen") and a note that real people appear in fiction.
+
+- Tokens: `--color-majority` (gold dark enough for 3:1 on the background), `--color-majority-ink` (its text), `--color-landing-idle` (empty seats).
+- One orchestrated moment (the chamber filling); no scroll-triggered fades. The headline scales with `clamp()` so it never overflows at 390 px.
+
+## Core Principles
+
+### 1. Institutional Clarity
+The interface should feel like a well-designed government document or quality newspaper infographic. Clean, readable, authoritative. No unnecessary decoration.
+
+### 2. Data-Forward
+Political data (polls, resources, timelines) should help players make decisions and understand consequences. Give relevant charts clear, immediate readability; place supporting detail behind progressive disclosure when it competes with the current choice.
+
+### 3. Strategic Depth
+Players choose how deeply to inspect the world. Every panel serves a player task; density follows that task and the chosen detail level. Support both adviser-led play and detailed experimentation without making expert knowledge a prerequisite.
+
+### 4. Party-Neutral Foundation
+The base theme uses German national colors (gold, black, white) subtly and elegantly. Party colors appear only where contextually relevant (player's chosen faction accent).
+
+### 5. Accessible & Professional
+High contrast, clear typography, consistent spacing. The interface should work for hours of gameplay without eye strain.
+
+---
+
+## Color Palette
+
+### Foundation Colors
+
+Based on Tailwind CSS v4 `@theme` directive in `app/globals.css`:
+
+| Purpose | CSS Variable | HSL Value | Usage |
+|---------|--------------|-----------|-------|
+| Background | `--color-background` | `40 20% 98%` | Page background - warm off-white |
+| Foreground | `--color-foreground` | `220 25% 12%` | Primary text - near black with blue undertone |
+| Card | `--color-card` | `40 15% 96%` | Card backgrounds - subtle warmth |
+| Card Foreground | `--color-card-foreground` | `220 25% 12%` | Text on cards |
+| Muted | `--color-muted` | `40 10% 93%` | Muted backgrounds |
+| Muted Foreground | `--color-muted-foreground` | `220 10% 45%` | Secondary text |
+| Border | `--color-border` | `40 15% 88%` | Borders and dividers |
+
+### German National Colors
+
+Used sparingly for branding and neutral interface elements:
+
+| Purpose | CSS Variable | HSL Value | Hex | Usage |
+|---------|--------------|-----------|-----|-------|
+| German Gold | `--color-german-gold` | `45 85% 55%` | `#EEBD2B` | Brand accents, highlights |
+| German Gold Muted | `--color-german-gold-muted` | `45 50% 70%` | - | Subtle gold tints |
+| German Red | `--color-german-red` | `0 72% 50%` | `#E30613` | Alert/warning accent |
+| German Dark | `--color-german-dark` | `0 0% 12%` | `#1F1F1F` | Dark backgrounds, logos |
+
+### Status Colors
+
+| Purpose | CSS Variable | HSL Value | Usage |
+|---------|--------------|-----------|-------|
+| Success | `--color-success` | `142 60% 40%` | Positive changes, gains |
+| Destructive | `--color-destructive` | `0 65% 50%` | Negative changes, crises |
+| Warning | `--color-warning` | `38 92% 50%` | Warnings, attention needed |
+| Info | `--color-info` | `210 75% 50%` | Informational elements |
+
+### German Party Colors (Official Branding)
+
+Authentic colors from each party's official branding. Use in charts, party labels, and election visualizations:
+
+| Party | CSS Variable | HSL Value | Hex | Usage |
+|-------|--------------|-----------|-----|-------|
+| **CDU/CSU** | `--color-party-cdu` | `0 0% 20%` | `#333333` | Dark gray/black |
+| **SPD** | `--color-party-spd` | `0 72% 51%` | `#E3000F` | Classic red |
+| **Grüne** | `--color-party-greens` | `142 55% 40%` | `#46962B` | Green |
+| **FDP** | `--color-party-fdp` | `48 95% 50%` | `#FFED00` | Yellow |
+| **AfD** | `--color-party-afd` | `210 80% 50%` | `#009EE0` | Light blue |
+| **Linke** | `--color-party-linke` | `330 70% 45%` | `#BE3075` | Magenta |
+| **BSW** | `--color-party-bsw` | `280 50% 40%` | `#8B2D8D` | Purple |
+| **SSW** | `--color-party-ssw` | `210 60% 45%` | `#003A70` | Dark blue |
+
+**Implementation Note**: Tailwind v4 auto-generates utility classes from `@theme` directive:
+- Use: `bg-party-spd`, `text-party-cdu`, `border-party-greens`
+- For inline styles (React): Use hex values directly (`#E3000F`)
+
+---
+
+## Typography
+
+### Font Stack
+
+| Purpose | Font | Fallback | Weight |
+|---------|------|----------|--------|
+| **Display** | Sora | system-ui, sans-serif | 600-700 |
+| **Body** | DM Sans | system-ui, sans-serif | 400-500 |
+| **Data/Mono** | JetBrains Mono | monospace | 400-500 |
+
+**Configuration**: Defined in `app/[locale]/layout.tsx` using Next.js `localFont`
+
+### Type Scale
+
+| Element | Size | Weight | Usage |
+|---------|------|--------|-------|
+| **Display (H1)** | 2.5rem (40px) | 600 | Major section headers |
+| **H2** | 1.5rem (24px) | 600 | Panel headers |
+| **H3** | 1.25rem (20px) | 600 | Sub-sections |
+| **Body** | 1rem (16px) | 400 | General content |
+| **Small** | 0.875rem (14px) | 400 | Metadata, labels |
+| **Mono Data** | 0.875rem (14px) | 500 | Numbers, percentages |
+
+---
+
+## Component Patterns
+
+### Cards
+
+The foundation of the UI. Every major content block is a card.
+
+**Tailwind Classes**:
+```tsx
+<Card className="bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
+  {/* content */}
+</Card>
+```
+
+**Variants**:
+- **Standard**: `bg-card border border-border shadow-sm`
+- **Elevated**: `shadow-lg`
+- **Interactive**: `hover:shadow-md transition-shadow cursor-pointer`
+- **Glass**: `bg-card/80 backdrop-blur-lg` (used for sticky headers)
+
+### Buttons
+
+**shadcn/ui Button Variants** (from `components/ui/button.tsx`):
+
+| Variant | Usage | Example |
+|---------|-------|---------|
+| `default` | Primary actions | "Start Game", "Confirm" |
+| `destructive` | Dangerous actions | "Delete", "Reset" |
+| `outline` | Secondary actions | "Cancel", "Back" |
+| `ghost` | Tertiary actions | Icon buttons, menu items |
+| `link` | Text links | Navigation |
+
+**Custom Variants** (Loveable-specific):
+- `power`: High-impact primary actions with glow effect
+- `gold`: German gold accent buttons
+- `glass`: Translucent buttons for overlays
+- `action`: Action card activation buttons
+
+### Data Visualization
+
+**Charts** (`components/game/PollTrendChart.tsx`, `ElectionBarChart.tsx`):
+- Use Recharts library
+- Apply party colors for each party's data
+- Neutral gray for grid lines (10% opacity)
+- Tooltips with white background, clean formatting
+
+**Parliament Hemicycle** (`components/visualizations/Hemicycle.tsx`):
+- Custom SVG component
+- Seats arranged in semi-circle
+- Colored by party using official party colors
+- Responsive sizing
+
+**Winners and losers** (`components/game/BudgetPanel.tsx`, region "Wer gewinnt, wer verliert"):
+- Diverging bars from a centre line, one row per household group, sorted from the biggest gain to the biggest loss
+- Gains in `primary/70`, losses in `foreground/40` – deliberately not green and red, because a loss for one group is often the point of a policy, not a failure
+- Euros per household and month first, the share of net income in muted text; the exact figures and the group's income in the row's `title`
+
+### Status Indicators
+
+- **Positive changes**: Green `▲` + `text-success`
+- **Negative changes**: Red `▼` + `text-destructive`
+- **Neutral changes**: Gray `-` + `text-muted-foreground`
+
+---
+
+## Layout & Spacing
+
+### Global Container Padding
+
+Defined in `app/globals.css`:
+```css
+@layer components {
+  .container {
+    padding-left: 1.5rem;  /* 24px */
+    padding-right: 1.5rem; /* 24px */
+  }
+}
+```
+
+**Page-Level Padding**: All page headers and main content use `px-6` (24px horizontal padding)
+
+### Spacing System
+
+Based on 4px grid (Tailwind defaults):
+
+| Token | Pixels | Usage |
+|-------|--------|-------|
+| `2` | 8px | Tight spacing within components |
+| `4` | 16px | Standard element spacing |
+| `6` | 24px | Section spacing, card padding |
+| `8` | 32px | Large section gaps |
+| `12` | 48px | Major section separation |
+
+### Card Padding Standards
+
+- **Default**: `p-6` (24px all sides)
+- **Large Cards**: `p-8` (32px all sides)
+- **Compact**: `p-4` (16px all sides)
+
+---
+
+## Animations
+
+### Principles
+- Subtle and purposeful
+- Never blocking user interaction
+- Faster for feedback (200ms), slower for content (400-600ms)
+- Respect `prefers-reduced-motion`
+
+### Custom Animations (from `tailwind.config.ts`)
+
+| Animation | Duration | Usage |
+|-----------|----------|-------|
+| `float` | 3s | Subtle floating effect for badges |
+| `slide-in` | 0.5s | Content appearing from below |
+| `fade-in` | 0.4s | General content fade-in |
+| `ticker` | 30s | News ticker continuous scroll |
+
+**Usage**:
+```tsx
+<div className="animate-float">...</div>
+<div className="animate-fade-in">...</div>
+```
+
+---
+
+## Accessibility
+
+### Contrast & Readability
+- Minimum 4.5:1 contrast ratio for all text
+- High contrast mode supported via CSS variables
+- Large click targets (min 44x44px)
+
+### Keyboard Navigation
+- All interactive elements focusable
+- Visible focus indicators (ring)
+- Logical tab order
+
+### Screen Readers
+- Semantic HTML throughout
+- ARIA labels where needed
+- Alt text for all images/charts
+
+### Access across player needs
+
+- Never convey essential status or choices by colour alone
+- Preserve the critical path at enlarged text and browser zoom
+- Explain unfamiliar political terms in context, with deeper detail available
+- Verify these requirements with supported assistive technologies and observed play; the list is a target, not evidence that today's implementation passes
+
+### Motion
+- A global `prefers-reduced-motion: reduce` rule in `app/globals.css` shortens every animation and transition to near zero; the landing's chamber then shows its end state at once
+- Motion answers the player's action or marks one moment (the landing's chamber); no decorative loops in the game screen
+
+---
+
+## Responsive Design
+
+### Breakpoints
+
+Using Tailwind defaults:
+
+| Name | Min Width | Layout |
+|------|-----------|--------|
+| **Mobile** | < 640px | Single column, stacked cards |
+| **Tablet** | 640-1024px | 2 columns where appropriate |
+| **Desktop** | > 1024px | Full 3-column layout with sidebars |
+
+### Responsive Patterns
+
+**Dashboard Grid**:
+```tsx
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  {/* Responsive 1/2/3 column layout */}
+</div>
+```
+
+**Mobile-First Approach**: Design for mobile, enhance for larger screens
+
+---
+
+## Component Library
+
+### shadcn/ui Components Used
+
+**Active** (integrated into game):
+- `Button`, `Card`, `Dialog`, `Progress`, `Tabs`, `Tooltip`, `ScrollArea`, `Select`
+
+**Available** (not yet used, candidates for cleanup):
+- 40+ additional components imported from Loveable project
+
+**Reference**: `components/ui/` folder
+
+### Game-Specific Components
+
+**Active**:
+- `MajorityHemicycle` (landing), `PersonCard`/`Monogram`/`SkillMeter`, `TeamMoves`, `AssignmentDialog`, `TeamPanel`, `MonthBriefing`, `AdviserPanel`, `ActionMenu`, `MonthReportDialog`, `DetailLevelSwitch`/`WelcomeDialog`, `GlossaryText`, `ReportList`/`ToneIcon`, `ModelSettingsPanel`, `BillWorkshop`, `LegislationPanel`, `BudgetPanel`, `WorldPanel`, `WhyPanel`, `MetricsSidebar`, `EventFeed`, `NewsTicker`, `PollTrendChart`, `ElectionBarChart`, `Hemicycle`
+
+**Reference**: `components/game/` folder
+
+---
+
+## Implementation Guidelines
+
+### When Building New Components
+
+1. **Start with shadcn/ui base**: Check if a base component exists in `components/ui/`
+2. **Apply design tokens**: Use CSS variables (`--color-*`) for consistency
+3. **Follow spacing rules**: Use standard padding/margin tokens
+4. **Add animations sparingly**: Only when they serve a purpose
+5. **Test accessibility**: Keyboard navigation, screen readers, color contrast
+
+### Color Usage
+
+**DO**:
+```tsx
+// Use Tailwind utilities for theme colors
+<div className="bg-card text-foreground border-border">
+
+// Use party color utilities for political data
+<div className="bg-party-spd text-white">
+
+// Use inline hex for React charts (Recharts compatibility)
+<Bar fill="#E3000F" />
+```
+
+**DON'T**:
+```tsx
+// Don't use hardcoded hex in Tailwind classes
+<div className="bg-[#E3000F]">  // Use bg-party-spd instead
+
+// Don't use CSS variables in inline React styles
+<Bar fill="hsl(var(--color-party-spd))" />  // Won't work! Use hex.
+```
+
+---
+
+## File References
+
+| File | Purpose |
+|------|---------|
+| `app/globals.css` | Global styles, `@theme` directive, color definitions |
+| `tailwind.config.ts` | Tailwind configuration, animations, fonts |
+| `app/[locale]/layout.tsx` | Font definitions (Sora, DM Sans, JetBrains Mono) |
+| `components/ui/` | shadcn/ui base components |
+| `components/game/` | Game-specific components |
+
+---
+
+## Design Evolution
+
+### v0.1 - v0.2: Original Design
+- Simple, minimal UI
+- Focus on press release module
+- Basic Tailwind styling
+
+### v0.3: Loveable UI Integration (Dec 28, 2025)
+- **Added**: Premium Loveable design system
+- **Added**: German gold accent colors
+- **Added**: Complete component library (shadcn/ui)
+- **Added**: Custom fonts (Sora, DM Sans, JetBrains Mono)
+- **Updated**: Tailwind v4 with `@theme` directive
+- **Status**: Active design system
+
+### v0.5: The Game Master (Oct 13, 2026)
+- **Added**: the Game Master panel in "Ihr Zug" (intent, reading, clarifying question, moves with the world's previews, red lines with judgements, gaps, earlier ideas); "Game Master wägt ab …" at month end; two glossary terms (Game Master, Annäherung)
+
+### v0.4: Lagezentrum, the team and "Mehrheiten" (Oct 13, 2026)
+- **Added**: the Lagezentrum loop (briefing, the player's move, month report, dossiers), detail levels, terms in context
+- **Added**: the team (person cards with skills as pips, assignments, reshuffles with previews)
+- **Renamed**: the game is "Mehrheiten"; a new landing page with a live majority hemicycle
+- **Added**: majority tokens, a global reduced-motion rule
+
+---
+
+## Future Considerations
+
+### Party-Themed Modes
+When player selects a party, consider dynamic accent theming:
+- SPD: Red accent highlights
+- CDU: Black/dark gray accents
+- Grüne: Green accent highlights
+
+This should be an overlay on the neutral base, not a replacement.
+
+### Dark Mode
+A dark mode variant is defined in CSS but not currently active. Consider implementing for evening play sessions.
+
+---
+
+**Last Updated**: October 13, 2026
+**Status**: Active, comprehensive design system for all new components

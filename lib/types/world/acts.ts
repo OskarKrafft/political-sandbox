@@ -1,0 +1,62 @@
+/**
+ * Actor acts — what an actor does in a round (data model, Section 4, source 1).
+ * Acts are facts. Their consequences are computed by the mechanics.
+ */
+
+import type { ActorId, IssueId, MediaChannel, NarrativeFrame } from './core';
+import type { InteractionKind } from './actors';
+import type { WorldChange } from './institutions';
+
+export type Intensity = 'low' | 'medium' | 'high';
+
+/** 'platform' = the actor's own programme, 'policy' = current government policy. */
+export type StanceSpec = number | 'platform' | 'policy';
+
+export type ActorAct =
+  /**
+   * Introduces a proposal; it is enacted only if it survives its procedure.
+   * `author` names another actor whose initiative the acting actor backs
+   * (both count as having agreed in the coalition).
+   */
+  | {
+    kind: 'propose'; changes: WorldChange[]; author?: ActorId; title?: string;
+    /** The player's idea in their own words, when the Game Master drafted the bill (data model 3: `rawIntent`). */
+    intent?: { id: string; text: string };
+  }
+  | {
+    kind: 'communicate';
+    /** Issues the message is about; 'best_record' picks the issue where the government moved most towards the actor. */
+    issues: IssueId[] | 'best_record';
+    stance?: StanceSpec;
+    frame: NarrativeFrame;
+    intensity: Intensity;
+    channel: MediaChannel;
+    subject?: 'self' | 'government';
+  }
+  | {
+    kind: 'interact';
+    /** An actor id, or 'wings' for every wing of the acting party. */
+    target: ActorId | 'wings';
+    interaction: InteractionKind;
+    size: 1 | 2 | 3;
+    issue?: IssueId;
+  }
+  | { kind: 'mobilise'; intensity: Intensity }
+  /**
+   * Sets the acting party's line on a pending bill where it decides next
+   * (M3, third slice; owner: the player decides how the SPD votes): in the
+   * coalition committee yes or no (with `scale` below 1 it agrees to a
+   * softened version: the bill's changes are scaled towards the status quo),
+   * in the Bundestag yes, no or a free vote.
+   */
+  | { kind: 'line'; proposal: string; vote: PartyLine; scale?: number };
+
+/** A party's line on a bill: for, against, or a free vote of its members. */
+export type PartyLine = 'yes' | 'no' | 'free';
+
+/** Situation choices and cards resolve into acts plus player-facing facts. */
+export interface ActDefinition {
+  title: string;
+  description: string;
+  acts: ActorAct[];
+}

@@ -1,0 +1,230 @@
+"use client";
+
+import { useMemo, useState } from 'react';
+import type { AssignmentTask, World } from '@/lib/types/world';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { assignmentBlockReason, describeChanges, implementationsInProgress, talkPreview } from '@/lib/game-engine/world/people';
+import { scaleChanges } from '@/lib/game-engine/world/legislation';
+import { officeTitle, skillLevel } from '@/lib/game-engine/world/people-core';
+import { model } from '@/lib/game-engine/world/settings';
+import { assignmentTitle, talkOptions, teamOffices } from '@/lib/game-engine/team';
+import { wingsOf } from '@/lib/game-engine/world/model';
+import { cn } from '@/lib/utils';
+import { ToneIcon } from '../ReportList';
+import { GlossaryText } from '../GlossaryText';
+
+type Kind = AssignmentTask['kind'];
+
+const KINDS: { kind: Kind; label: string; hint: string }[] = [
+  { kind: 'talk', label: 'Gespräch über einen Entwurf', hint: 'Mit jemandem, der über einen Ihrer Entwürfe entscheidet: Es zählt bei dieser Entscheidung, und Sie erfahren den Preis.' },
+  { kind: 'appearance', label: 'Auftritt in den Medien', hint: 'Die SPD-Position zu einem Thema im Fernsehen vertreten.' },
+  { kind: 'base', label: 'Basisarbeit', hint: 'Mit einem Parteiflügel sprechen oder die Mitglieder mobilisieren.' },
+  { kind: 'ministry', label: 'Ressortarbeit', hint: 'Die Umsetzung beschlossener Regeln im eigenen Ministerium beschleunigen.' },
+];
+
+const selectClass = 'w-full rounded-md border border-input bg-background px-2.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/**
+ * Giving one of the team an assignment (data model 2.10): who, what, and –
+ * before committing – what it is expected to do. A talk's answer comes at
+ * once, with the decider's price; accepting it amends the bill.
+ */
+export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign, onAmend, blocked }: {
+  world: World;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initial?: { person?: string; task?: AssignmentTask };
+  onAssign: (person: string, task: AssignmentTask) => void;
+  onAmend: (proposal: string, actor: string, person: string, scale: number) => void;
+  /** Why the team cannot act at all now. */
+  blocked?: string | null;
+}) {
+  const holders = useMemo(() => teamOffices(world).filter(entry => entry.person), [world]);
+  const firstFree = holders.find(entry => entry.free > 0)?.person?.id ?? holders[0]?.person?.id ?? '';
+  const talks = useMemo(() => talkOptions(world), [world]);
+  const issues = useMemo(() => Object.values(world.issues)
+    .map(issue => ({ id: issue.id, label: issue.label, salience: world.variables[`salience.${issue.id}`] ?? 0 }))
+    .sort((a, b) => b.salience - a.salience), [world]);
+  const wings = useMemo(() => wingsOf(world, world.meta.player), [world]);
+
+  const [personId, setPersonId] = useState(initial?.person ?? firstFree);
+  const [kind, setKind] = useState<Kind>(() => initial?.task?.kind ?? (talks.length ? 'talk'
+    : (world.people?.assignments ?? []).filter(done => done.round === world.meta.round && done.task.kind === 'appearance').length < model(world).people.appearancesPerMonth ? 'appearance' : 'base'));
+  const [proposalId, setProposalId] = useState(initial?.task?.kind === 'talk' ? initial.task.proposal : talks[0]?.proposal.id ?? '');
+  const option = talks.find(entry => entry.proposal.id === proposalId) ?? talks[0];
+  const [actor, setActor] = useState(initial?.task?.kind === 'talk' ? initial.task.actor : option?.targets[0]?.actor ?? '');
+  const [issue, setIssue] = useState(initial?.task?.kind === 'appearance' ? initial.task.issue : issues[0]?.id ?? '');
+  const [baseTarget, setBaseTarget] = useState(initial?.task?.kind === 'base' ? initial.task.target : 'members');
+  const [submitted, setSubmitted] = useState<number | null>(null);
+
+  const people = world.people!;
+  const person = people.persons[personId];
+  const entry = holders.find(candidate => candidate.person?.id === personId);
+  const targetActor = option?.targets.some(target => target.actor === actor) ? actor : option?.targets[0]?.actor ?? '';
+  const optionId = option?.proposal.id;
+  const task = useMemo((): AssignmentTask | null => (kind === 'talk' ? (optionId && targetActor ? { kind: 'talk', proposal: optionId, actor: targetActor } : null)
+    : kind === 'appearance' ? { kind: 'appearance', issue }
+    : kind === 'base' ? { kind: 'base', target: baseTarget }
+    : { kind: 'ministry' }), [kind, optionId, targetActor, issue, baseTarget]);
+  const reason = blocked ?? (task && person ? assignmentBlockReason(world, personId, task) : 'Kein Entwurf, über den sich jetzt sprechen ließe.');
+  const result = submitted !== null && people.assignments.length > submitted ? people.assignments.at(-1)! : null;
+  const p = model(world).people;
+  const thisMonth = people.assignments.filter(done => done.round === world.meta.round);
+  const slotsLeft = Math.max(0, p.appearancesPerMonth - thisMonth.filter(done => done.task.kind === 'appearance').length);
+  const membersCalled = thisMonth.filter(done => done.task.kind === 'base' && done.task.target === 'members').length >= p.mobilisationsPerMonth;
+
+  const preview = useMemo(() => {
+    if (!person || !task || reason) return null;
+    if (task.kind === 'talk') {
+      const proposal = world.proposals!.find(entry => entry.id === task.proposal)!;
+      const talk = talkPreview(world, proposal, task.actor, person);
+      const name = world.actors[task.actor]?.displayName ?? task.actor;
+      const lines: { tone: 'positive' | 'negative' | 'warning' | 'neutral'; text: string }[] = [
+        { tone: talk.before?.vote === 'yes' ? 'positive' : 'negative', text: `Heute: ${name} ${talk.before?.vote === 'yes' ? 'stimmt zu' : 'lehnt ab'} (${talk.before?.reason ?? '–'}).` },
+        { tone: 'neutral', text: `${person.name} verhandelt ${skillLevel(person.skills.negotiation)}: Das Gespräch wiegt ${talk.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} in ihrer Abwägung.` },
+      ];
+      if (talk.after?.vote === 'yes' && talk.before?.vote !== 'yes') lines.push({ tone: 'positive', text: 'Danach würde sie voraussichtlich zustimmen.' });
+      else if (talk.after?.vote !== 'yes') lines.push(talk.price !== null
+        ? { tone: 'warning', text: `Danach wohl weiter nein; ihr Preis: ${describeChanges(world, scaleChanges(world, proposal.changes, talk.price))} (${Math.round(talk.price * 100)} % des Vorhabens).` }
+        : { tone: 'negative', text: 'Auch danach ist kein Kompromiss in Sicht.' });
+      return lines;
+    }
+    if (task.kind === 'appearance') {
+      const media = person.skills.media;
+      const strength = media >= p.appearanceHigh ? 'starke' : media >= p.appearanceMedium ? 'solide' : 'schwache';
+      return [{ tone: 'neutral' as const, text: `${person.name} tritt ${skillLevel(media)} auf: ${strength} Wirkung; die eigene Beliebtheit wächst mit.` }];
+    }
+    if (task.kind === 'base') {
+      const organisation = person.skills.organisation;
+      if (task.target === 'members') return [{ tone: 'neutral' as const, text: `Mobilisierung ${organisation >= p.baseLarge ? 'stark' : organisation >= p.baseMedium ? 'spürbar' : 'gering'} (Organisation ${skillLevel(organisation)}).` }];
+      const close = person.wing === task.target;
+      return [{ tone: 'neutral' as const, text: `Ein Gespräch, das der Flügel ${close ? 'als Gespräch unter Vertrauten' : 'als Zeichen der Einbindung'} wahrnimmt (Organisation ${skillLevel(organisation)}).` }];
+    }
+    const office = entry?.office;
+    const running = office ? implementationsInProgress(world, office) : [];
+    return [{ tone: 'neutral' as const, text: `Je ein Monat früher: ${running.map(item => item.label).join(', ')}.` }];
+  }, [world, person, task, reason, entry, p]);
+
+  const submit = () => {
+    if (!task || reason) return;
+    setSubmitted(people.assignments.length);
+    onAssign(personId, task);
+  };
+  const price = result?.task.kind === 'talk' && result.price !== undefined && result.price < 1 ? result.price : null;
+  const amended = result?.task.kind === 'talk' && (world.proposals?.find(entry => entry.id === (result.task as { proposal: string }).proposal)?.amendments ?? []).some(amendment => amendment.round === world.meta.round && amendment.person === result.person);
+
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next) setSubmitted(null); onOpenChange(next); }}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">Auftrag an Ihr Team</DialogTitle>
+          <DialogDescription>Jede Person in einem Amt hat einige Aufträge pro Monat. Wie gut einer gelingt, hängt von ihrem Profil ab.</DialogDescription>
+        </DialogHeader>
+
+        {result ? (
+          <section aria-label="Ergebnis des Auftrags" className="space-y-4">
+            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status">
+              <ToneIcon tone={result.tone} className="mt-0.5" />
+              <div>
+                <p className="text-sm font-medium">{assignmentTitle(world, result.person, result.task)}</p>
+                <p className="text-sm text-muted-foreground mt-1"><GlossaryText text={result.outcome} /></p>
+              </div>
+            </div>
+            {price !== null && !amended && result.task.kind === 'talk' && (
+              <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-2">
+                <p className="text-sm">Den Entwurf auf {Math.round(price * 100)} % abschwächen und so den Preis zahlen? Er bleibt in seinem Verfahren; die nächste Entscheidung fällt mit der geänderten Fassung.</p>
+                <Button size="sm" onClick={() => onAmend((result.task as { proposal: string }).proposal, (result.task as { actor: string }).actor, result.person, price)}>Entwurf so ändern</Button>
+              </div>
+            )}
+            {amended && <p className="text-sm text-success" role="status">Der Entwurf ist geändert.</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setSubmitted(null)}>Weiteren Auftrag geben</Button>
+              <Button onClick={() => { setSubmitted(null); onOpenChange(false); }}>Fertig</Button>
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-5">
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Wer?</span>
+              <select className={selectClass} value={personId} onChange={event => setPersonId(event.target.value)} aria-label="Person">
+                {holders.map(candidate => (
+                  <option key={candidate.person!.id} value={candidate.person!.id}>
+                    {candidate.person!.name} – {officeTitle(candidate.office)} ({candidate.free} von {candidate.office.slots} frei)
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium mb-1.5">Was?</legend>
+              {KINDS.map(entry => {
+                const disabled = entry.kind === 'talk' ? !talks.length
+                  : entry.kind === 'ministry' ? holders.find(candidate => candidate.person?.id === personId)?.office.kind !== 'minister'
+                  : entry.kind === 'appearance' ? slotsLeft === 0 : false;
+                const hint = entry.kind === 'talk' && !talks.length ? 'Gerade liegt kein eigener Entwurf vor, über den jemand noch entscheidet.'
+                  : entry.kind === 'appearance' ? (slotsLeft === 0 ? 'Die Sendeplätze dieses Monats sind vergeben.' : `${entry.hint} Noch ${slotsLeft} von ${p.appearancesPerMonth} Sendeplätzen frei.`)
+                  : entry.hint;
+                return (
+                  <div key={entry.kind} className={cn('flex gap-3 rounded-lg border p-3', kind === entry.kind ? 'border-foreground/60 bg-muted/40' : 'border-border', disabled && 'opacity-50')}>
+                    <input id={`assignment-${entry.kind}`} type="radio" name="assignment-kind" className="mt-1" checked={kind === entry.kind} disabled={disabled}
+                      onChange={() => setKind(entry.kind)} aria-describedby={`assignment-${entry.kind}-hint`} />
+                    <div>
+                      <label htmlFor={`assignment-${entry.kind}`} className={cn('block text-sm font-medium', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>{entry.label}</label>
+                      <p id={`assignment-${entry.kind}-hint`} className="text-xs text-muted-foreground">{hint}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </fieldset>
+
+            {kind === 'talk' && option && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-medium">Entwurf</span>
+                  <select className={selectClass} value={option.proposal.id} onChange={event => { setProposalId(event.target.value); setActor(''); }} aria-label="Entwurf">
+                    {talks.map(entry => <option key={entry.proposal.id} value={entry.proposal.id}>{entry.proposal.title}</option>)}
+                  </select>
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-medium">Mit wem?</span>
+                  <select className={selectClass} value={targetActor} onChange={event => setActor(event.target.value)} aria-label="Gesprächspartner">
+                    {option.targets.map(target => <option key={target.actor} value={target.actor}>{target.label} – {target.why}</option>)}
+                  </select>
+                </label>
+              </div>
+            )}
+            {kind === 'appearance' && (
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Thema (die wichtigsten zuerst)</span>
+                <select className={selectClass} value={issue} onChange={event => setIssue(event.target.value)} aria-label="Thema">
+                  {issues.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                </select>
+              </label>
+            )}
+            {kind === 'base' && (
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Mit wem?</span>
+                <select className={selectClass} value={baseTarget} onChange={event => setBaseTarget(event.target.value)} aria-label="Basis">
+                  <option value="members" disabled={membersCalled}>Mitglieder mobilisieren{membersCalled ? ' (diesen Monat schon geschehen)' : ''}</option>
+                  {wings.map(wing => <option key={wing.id} value={wing.id}>{wing.displayName}</option>)}
+                </select>
+              </label>
+            )}
+
+            <section aria-label="Vorschau des Auftrags" className="rounded-lg border border-border bg-muted/20 p-3 space-y-1.5">
+              {reason ? <p className="text-sm text-muted-foreground">{reason}</p> : preview?.map(line => (
+                <p key={line.text} className="flex gap-2 text-sm"><ToneIcon tone={line.tone} className="mt-0.5" /><span><GlossaryText text={line.text} /></span></p>
+              ))}
+            </section>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Abbrechen</Button>
+              <Button onClick={submit} disabled={!!reason}>Auftrag erteilen</Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

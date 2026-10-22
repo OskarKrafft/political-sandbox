@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '@/lib/types/game-state';
+import type { ActionDeckId } from '@/lib/game-data/action-cards';
+import { dilemmaFor } from '@/lib/game-data/campaign-events';
+import { GameLoop } from '../GameLoop';
+import { getAvailableCards, HAND_LIMIT } from '../action-availability';
+import { governmentState, negotiatedState } from '../test-helpers';
+
+/*
+ * Seeded long-run campaigns (testing strategy: simulation runs). They check
+ * that consequences emerge from the model: doing nothing is punished,
+ * relentless confrontation breaks the coalition without any scripted break,
+ * and cooperative governing keeps it and passes a budget every year — with
+ * plausible, bounded numbers.
+ */
+
+const loop = new GameLoop();
+
+interface Strategy { decks: ActionDeckId[]; prefer: string[]; avoid?: string[] }
+
+const PASSIVE: Strategy = { decks: [], prefer: ['agreement', 'defer', 'local', 'mediation', 'unity', 'record', 'competence', 'agree', 'mediate', 'discipline'] };
+const CONFRONT: Strategy = { decks: ['government', 'party', 'media'], prefer: ['profile', 'cap', 'conditions', 'ticket', 'targeted', 'campaign', 'staff', 'wealth', 'restart', 'contrast', 'social', 'confront', 'participate', 'block'] };
+// A cooperative government does not open a fight over the ECB's treaty mandate.
+const COOPERATE: Strategy = { decks: ['economy', 'government', 'media'], prefer: ['agreement', 'build', 'retraining', 'network', 'retrofit', 'pact', 'training', 'investment', 'unity', 'record', 'competence', 'mediate', 'deliver', 'soften'], avoid: ['economy-ecb-mandate', 'economy-ecb-independence'] };
+
+function play(strategy: Strategy, seed: number, start: GameState = governmentState(1, seed)): GameState {
+  let state = loop.advanceRound(start);
+  for (let turn = 0; turn < 90 && !state.campaign.result; turn++) {
+    const pending = state.campaign.pendingDilemma;
+    if (pending) {
+      const ids = dilemmaFor(pending, state.world)!.choices.map(choice => choice.id);
+      state = loop.resolveDilemma(state, pending.instanceId, ids.find(id => strategy.prefer.includes(id)) ?? ids[0]);
+      continue;
+    }
+    for (const deck of strategy.decks) {
+      while (state.hand.length < HAND_LIMIT) {
+        const card = getAvailableCards(state, deck).find(candidate => candidate.execution.kind === 'immediate' && !strategy.avoid?.includes(candidate.id));
+        if (!card) break;
+        state = { ...state, hand: [...state.hand, card] };
+      }
+    }
+    const playable = state.hand.find(card => card.execution.kind === 'immediate');
+    if (playable) state = loop.resolveAction(state, playable);
+    state = loop.advanceRound(state);
+  }
+  return state;
+}
+
+describe('seeded campaigns', () => {
+  const seeds = [3, 8];
+  const start = governmentState(1, 3);
+
+  it('punishes doing nothing: the SPD loses ground, the AfD gains, approval falls', () => {
+    for (const seed of seeds) {
+      const end = play(PASSIVE, seed);
+      expect(end.campaign.result?.reason).toBe('election');
+      expect(end.campaign.result?.voteShares.SPD).toBeLessThan(start.polls.SPD);
+      expect(end.campaign.result?.voteShares.AFD).toBeGreaterThan(start.polls.AFD);
+      expect(end.publicApproval).toBeLessThan(start.publicApproval);
+    }
+  }, 60000);
+
+  it('lets relentless confrontation end the coalition early, without a scripted break', () => {
+    for (const seed of seeds) {
+      const end = play(CONFRONT, seed);
+      expect(end.campaign.result?.reason).toBe('coalition_collapse');
+      expect(end.campaign.result!.endedAt.number).toBeLessThan(56);
+      expect(end.world?.meta.coalitionEndedBy).toBe('CDU');
+      expect(end.events.some(event => event.title.includes('beendet die Koalition'))).toBe(true);
+    }
+  }, 60000);
+
+  it('keeps a cooperative government together and rewards it over passivity', () => {
+    for (const seed of seeds) {
+      const cooperative = play(COOPERATE, seed);
+      const passive = play(PASSIVE, seed);
+      expect(cooperative.campaign.result?.reason).toBe('election');
+      expect(cooperative.coalition!.stability).toBeGreaterThan(30);
+      expect(cooperative.campaign.result!.voteShares.SPD - passive.campaign.result!.voteShares.SPD).toBeGreaterThan(2);
+      expect(cooperative.campaign.decisions.length).toBeGreaterThan(12);
+      expect(cooperative.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
+      // Every year a budget passed; the debt brake held at the end of the term, debt stayed plausible.
+      expect(cooperative.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2029);
+      expect(cooperative.world!.variables['debt.ratio']).toBeGreaterThan(40);
+      expect(cooperative.world!.variables['debt.ratio']).toBeLessThan(60);
+      // Interest groups fought over bills; household incomes moved, within plausible bounds.
+      expect(cooperative.world!.proposals!.filter(proposal => (proposal.campaigns?.length ?? 0) > 0).length).toBeGreaterThan(5);
+      const shares = Object.entries(cooperative.world!.variables).filter(([id]) => id.startsWith('incomeShare.')).map(([, value]) => value);
+      expect(shares).toHaveLength(8);
+      expect(shares.some(share => Math.abs(share) > 0.5)).toBe(true);
+      // Four minimum-wage rises lift the precarious group's share by about 10 % over the term (9.96 before persons acted, 10.03 with
+      // one more bill passed): the bound guards against runaway values, not against that.
+      for (const share of shares) expect(Math.abs(share)).toBeLessThan(12);
+    }
+  }, 60000);
+
+  it('starts a negotiated government from its agreement and keeps it playable', () => {
+    const start = negotiatedState(3);
+    const assessment = start.agreement!.assessment!;
+    expect(start.agreement!.memberVote!.passed).toBe(true);
+    expect(start.world!.variables['satisfaction.CDU']).toBeCloseTo(assessment.partnerSatisfaction, 6);
+    expect(start.coalition!.stability).toBe(start.agreement!.stabilityAtSigning);
+    const end = play(COOPERATE, 3, start);
+    expect(end.campaign.result?.reason).toBe('election');
+    expect(end.memberApproval).toBeGreaterThan(40);
+    // Holding Finance lets the SPD push its tax agenda, which strains the partner: the coalition holds, but only just.
+    expect(end.coalition!.stability).toBeGreaterThan(20);
+  }, 60000);
+});

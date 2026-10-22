@@ -1,0 +1,79 @@
+/**
+ * The Game Master's records in the world (vision Section 5; data model 3 and 5).
+ *
+ * The GM never writes state. What it produces becomes part of the world only
+ * as a logged input, so that a replay reuses it instead of asking a model again
+ * (pillar 9):
+ * - a reading of the player's intent ("Ich möchte …"): the moves it proposes,
+ *   each one an ordinary move of the game (a bill, a card, an assignment, an
+ *   appointment) that the engine validates and previews; the gaps the world
+ *   could not represent faithfully;
+ * - a judgement of how firm a red line is for one actor and one bill, within
+ *   bounds around the rule-based value (owner, October 2026).
+ */
+
+import type { ActorId } from './core';
+import type { AssignmentTask, PersonId } from './people';
+
+/** One rule change of a bill the GM drafts: a parameter of an institution in force, set to a value. */
+export interface GmBillChange {
+  institution: string;
+  parameter: string;
+  value: number;
+}
+
+/**
+ * A move the GM proposes. Every kind is a move the player could make by hand;
+ * the GM only fills in what the player meant.
+ */
+export type GmMove =
+  /** A bill (one of up to three routes): the same draft the workshop produces. */
+  | { kind: 'bill'; label: string; rationale: string; title?: string; changes: GmBillChange[]; approximate?: boolean }
+  /** A card from the action menu (the month's main action); a press release carries the GM's draft text. */
+  | { kind: 'card'; card: string; rationale: string; text?: string }
+  /** An assignment for a person in office. */
+  | { kind: 'assignment'; person: PersonId; task: AssignmentTask; rationale: string }
+  /** A reshuffle: a person into an office. */
+  | { kind: 'appointment'; office: string; person: PersonId; rationale: string };
+
+/** The GM's reading of an intent, validated against the world's vocabulary. */
+export interface GmReading {
+  /** "So verstehe ich Sie": one or two sentences. */
+  summary: string;
+  /** Legal level as the GM reads it (e.g. "Bundesgesetz", "Grundgesetz", "EU-Verträge", "Parteiarbeit"). */
+  level: string;
+  /** Legal anchors the GM names (voice, not computation: the procedure comes from the world). */
+  anchors: string[];
+  /** A clarifying question with answers to choose from, when the intent is ambiguous. */
+  question?: { text: string; options: string[] };
+  moves: GmMove[];
+  /** What the world cannot (yet) represent of the idea: the work list for the rule smith (M4). */
+  gaps: string[];
+  /** Anything the player should know (approximations, dropped proposals). */
+  note: string;
+}
+
+/** Where a reading came from: a model (with its raw answer and the request's hash) or the local search without a model. */
+export interface GmProvenance {
+  model: string;
+  /** Hash of the request (prompt and vocabulary), as the data model requires for every model call. */
+  hash: string;
+  /** The model's answer as received (truncated for very long answers); absent for the local search. */
+  raw?: string;
+}
+
+/** The GM's judgement of one red line for one actor on one bill. */
+export interface RedLineJudgement {
+  actor: ActorId;
+  /** The red line's label (`RedLine.label`, or the tax limit's label). */
+  line: string;
+  /** Factor on the rule-based firmness, within the model's bounds (`gm.minFactor`–`gm.maxFactor`). */
+  factor: number;
+  /** Why, in German, shown to the player. */
+  reason: string;
+  round: number;
+  /** The rule-based firmness when the GM judged (a later shift of the situation can call for a new judgement). */
+  ruleFirmness: number;
+  /** Model that judged. */
+  model: string;
+}

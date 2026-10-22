@@ -1,0 +1,621 @@
+/**
+ * World engine: creation and calibration, actor acts, monthly steps,
+ * invariants and replay. The engine is the only writer of the world
+ * (data model, Section 4); everything here is a pure function.
+ */
+
+import type { Party } from '@/lib/types/enums';
+import type {
+  Actor, ActorAct, Assumption, IssueDefinition, LogEntry, MemoryEntry, Narrative,
+  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup,
+  PersonDefinition, TalentPool,
+} from '@/lib/types/world';
+import { MODEL } from './constants';
+import { model, setModelValue } from './settings';
+import { runMechanic } from './context';
+import { clamp, logit, softmax } from './math';
+import { CORE_MECHANICS } from './mechanics';
+import { applyChange, formatParameter } from './changes';
+import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
+import { calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
+import {
+  actorsOfKind, approvalGroups, definitionFor, issueIds, outletTone, partyIds, partyUtilityGroups, perceivedStance,
+  segmentExposure, segmentSalience, sumValues, wingsOf, type Getter,
+} from './model';
+import { seedState } from './rng';
+import { createPeople } from './people-model';
+
+export interface ScenarioDefinition {
+  id: string;
+  player: Party;
+  issues: IssueDefinition[];
+  basePolicy: Record<string, number>;
+  initialProblems: Record<string, number>;
+  competence: Record<Party, Record<string, number>>;
+  actors(): Actor[];
+  institutions(): Institution[];
+  assumptions(): Assumption[];
+  shocks: ShockTemplate[];
+  /** How decisions are made (data model 2.4). */
+  procedures: Procedure[];
+  /** Bundestag seats per party at the start. */
+  seats: Record<Party, number>;
+  /** The federal budget and the economy at the start (vision Section 7). */
+  fiscal?: FiscalSetup;
+  /** Round of the next general election. */
+  electionRound?: number;
+  /** The player's party's people at the start (data model 2.10). */
+  people?: PersonDefinition[];
+  /** Leading figures of the other parties (G29: persons as actors). */
+  figures?: PersonDefinition[];
+  /** Names for fictional talents who come up during the game. */
+  talentPool?: TalentPool;
+}
+
+export type { WorldStart };
+
+/** Headline variables recorded every month for charts and trends. */
+export function headlineVariables(world: World): string[] {
+  const player = world.meta.player;
+  const partner = world.meta.partner;
+  return [
+    'gov.approval', `members.${player}`, 'coalition.stability',
+    ...(partner ? [`satisfaction.${partner}`, `trust.${partner}`] : []),
+    ...partyIds(world).map(party => `poll.${party}`),
+    ...wingsOf(world, player).map(wing => `wing.${wing.id}`),
+    ...issueIds(world).map(issue => `problem.${issue}`),
+    ...issueIds(world).map(issue => `policy.${issue}`),
+    'macro.growth', 'macro.unemployment', 'macro.inflation', 'budget.borrowing', 'budget.gap', 'debt.ratio',
+    'macro.bondYield', 'ecb.policyRate', 'macro.inflationExpectations',
+  ].filter(id => world.variables[id] !== undefined);
+}
+
+function family(world: World, id: string, label: string, unit: string, min: number, max: number, kind: VariableDefinition['kind'], derivedBy?: string) {
+  world.variableDefinitions[id] = { id, label, unit, min, max, kind, derivedBy, provenance: 'scenario' };
+}
+
+/** Sets a starting value; the variable must belong to a defined family. */
+function define(world: World, id: string, value: number) {
+  if (!definitionFor(world, id)) throw new Error(`No definition for ${id}`);
+  world.variables[id] = value;
+}
+
+const getter = (world: World): Getter => (id: string) => {
+  const value = world.variables[id];
+  if (value === undefined) throw new Error(`unknown variable ${id}`);
+  return value;
+};
+
+export function createWorld(scenario: ScenarioDefinition, start: WorldStart): World {
+  const player = scenario.player;
+  const partner = start.coalition.partners.find(party => party !== player) ?? null;
+  const governing = start.coalition.partners.includes(player) ? [...start.coalition.partners] : [];
+  const ministries = Object.fromEntries(Object.entries(start.coalition.ministryAllocation).filter(([, party]) => !!party)) as Record<string, Party>;
+  const world: World = {
+    meta: {
+      schemaVersion: 1, scenarioId: scenario.id, seed: start.seed, rng: seedState(start.seed), round: start.round, startRound: start.round,
+      player, partner, chancellorParty: start.coalition.leadingParty, governingParties: governing, ministries,
+      agreement: start.agreement?.policyPriorities ?? {}, coalitionEndedBy: null,
+      ...(scenario.electionRound !== undefined ? { electionRound: scenario.electionRound } : {}),
+      start: structuredClone(start),
+    },
+    issues: Object.fromEntries(scenario.issues.map(issue => [issue.id, issue])),
+    variables: {}, variableDefinitions: {},
+    actors: Object.fromEntries(scenario.actors().map(actor => [actor.id, actor])),
+    institutions: Object.fromEntries(scenario.institutions().map(institution => [institution.id, institution])),
+    assumptions: Object.fromEntries(scenario.assumptions().map(assumption => [assumption.id, assumption])),
+    narratives: [], shocks: scenario.shocks, log: [], trace: [], history: {}, termCache: {},
+    procedures: Object.fromEntries(scenario.procedures.map(procedure => [procedure.id, procedure])),
+    proposals: [],
+  };
+  // The player's people in their offices (data model 2.10): the chosen team, or the recommended one.
+  const people = createPeople(world, scenario.people ?? [], start.team, scenario.talentPool, scenario.figures);
+  if (people) world.people = people;
+  const issues = issueIds(world);
+  const parties = partyIds(world);
+  const segments = actorsOfKind(world, 'voter_segment');
+  const wings = wingsOf(world, player);
+
+  family(world, 'months.inOffice', 'Monate im Amt', 'Monate', 0, 600, 'derived', 'clock');
+  family(world, 'seats.*', 'Sitze im Bundestag', 'Sitze', 0, 1000, 'state');
+  family(world, 'fiscal.programmeCosts', 'Zusätzliche Programmkosten', 'Mrd. €/Jahr', -500, 500, 'derived', 'problems');
+  family(world, 'policy.*', 'Regierungskurs', 'Position 0–1', 0, 1, 'derived', 'policy');
+  family(world, 'problem.*', 'Problemdruck', 'Index 0–1', 0, 1, 'state', 'problems');
+  family(world, 'problemDelta.*', 'Veränderung des Problemdrucks', 'Index', -1, 1, 'derived', 'problems');
+  family(world, 'shock.*', 'Exogener Schock', 'Index', 0, 1, 'state', 'shocks');
+  family(world, 'salience.*', 'Öffentliche Wichtigkeit', 'Anteil', 0, 1, 'derived', 'opinion');
+  family(world, 'poll.*', 'Umfrage', '%', 0, 100, 'derived', 'opinion');
+  family(world, 'mobilisation.*', 'Mobilisierung', 'Index 0–1', 0, 1, 'state', 'profiles');
+  family(world, 'competence.*', 'Kompetenzzuschreibung', 'Index 0–1', 0, 1, 'state', 'competence');
+  family(world, 'profile.*', 'Jüngste Botschaft', 'Position 0–1', 0, 1, 'state');
+  family(world, 'profileStrength.*', 'Nachhall der Botschaft', 'Index 0–1', 0, 1, 'state', 'profiles');
+  family(world, 'stance.*', 'Wahrgenommene Position', 'Position 0–1', 0, 1, 'derived', 'stances');
+  family(world, 'approval.*', 'Zustimmung im Segment', 'Anteil', 0, 1, 'derived', 'opinion');
+  family(world, 'gov.approval', 'Zustimmung zur Regierung', '%', 0, 100, 'derived', 'opinion');
+  family(world, 'wing.*', 'Zufriedenheit des Flügels', 'Index 0–100', 0, 100, 'derived', 'party');
+  family(world, 'members.*', 'Mitgliederzustimmung', 'Index 0–100', 0, 100, 'derived', 'party');
+  family(world, 'satisfaction.*', 'Zufriedenheit des Partners', 'Index 0–100', 0, 100, 'derived', 'coalition');
+  family(world, 'trust.*', 'Vertrauen des Partners', 'Index 0–100', 0, 100, 'derived', 'coalition');
+  family(world, 'coalition.stability', 'Koalitionsstabilität', 'Index 0–100', 0, 100, 'derived', 'coalition');
+  family(world, 'reference.*', 'Ausgangswert', 'wie Bezugsgröße', -1000, 1000, 'calibration');
+  family(world, 'calibration.*', 'Kalibrierungskonstante', 'Logit', -50, 50, 'calibration');
+
+  define(world, 'months.inOffice', 0);
+  for (const party of partyIds(world)) define(world, `seats.${party}`, scenario.seats[party] ?? 0);
+  define(world, 'fiscal.programmeCosts', 0);
+  for (const issue of issues) {
+    define(world, `policy.${issue}`, scenario.basePolicy[issue]);
+    define(world, `reference.policy.${issue}`, scenario.basePolicy[issue]);
+    define(world, `problem.${issue}`, scenario.initialProblems[issue]);
+    define(world, `reference.problem.${issue}`, scenario.initialProblems[issue]);
+    define(world, `problemDelta.${issue}`, 0);
+    define(world, `shock.${issue}`, 0);
+    define(world, `salience.${issue}`, 0);
+  }
+  for (const party of parties) {
+    define(world, `poll.${party}`, start.targets.polls[party] ?? 0);
+    define(world, `reference.poll.${party}`, Math.max(0.1, start.targets.polls[party] ?? 0));
+    define(world, `calibration.intercept.${party}`, 0);
+    define(world, `mobilisation.${party}`, 0);
+    for (const issue of issues) {
+      const platform = world.actors[party].preferences.ideal[issue];
+      define(world, `competence.${party}.${issue}`, scenario.competence[party][issue]);
+      define(world, `reference.competence.${party}.${issue}`, scenario.competence[party][issue]);
+      define(world, `profile.${party}.${issue}`, platform);
+      define(world, `profileStrength.${party}.${issue}`, 0);
+      define(world, `stance.${party}.${issue}`, platform);
+    }
+  }
+  const get = getter(world);
+  for (const party of parties) {
+    for (const issue of issues) {
+      const stance = perceivedStance(world, get, party, issue);
+      world.variables[`stance.${party}.${issue}`] = stance;
+      define(world, `reference.stance.${party}.${issue}`, stance);
+    }
+  }
+
+  // --- Approval: all relative terms are zero at the start, so the constant is the target's logit.
+  const approvalTarget = clamp(start.targets.approval / 100, 0.02, 0.98);
+  define(world, 'gov.approval', approvalTarget * 100);
+  define(world, 'calibration.gov', logit(approvalTarget));
+  for (const segment of segments) {
+    define(world, `approval.${segment.id}`, approvalTarget);
+    define(world, `reference.approval.${segment.id}`, approvalTarget);
+  }
+  const startCheck = approvalGroups(world, get, segments[0], segmentSalience(world, get, segments[0], segmentExposure(world, segments[0])), segmentExposure(world, segments[0]), 0);
+  if (Math.abs(sumValues(startCheck)) > 1e-9) throw new Error('Approval terms must be zero at the start');
+
+  // --- Party intercepts: iterative proportional fitting to the starting polls.
+  const totalPoll = parties.reduce((sum, party) => sum + Math.max(0.05, start.targets.polls[party] ?? 0), 0);
+  const targetShare = Object.fromEntries(parties.map(party => [party, Math.max(0.05, start.targets.polls[party] ?? 0) / totalPoll]));
+  const params = { months: 0, costOfRuling: 0, retrospective: 0 };
+  const baseUtilities = segments.map(segment => {
+    const exposure = segmentExposure(world, segment);
+    const salience = segmentSalience(world, get, segment, exposure);
+    return parties.map(party => (segment.affinity?.[party] ?? 0)
+      + sumValues(partyUtilityGroups(world, get, segment, party, salience, exposure, approvalTarget, params)));
+  });
+  const intercepts = parties.map(() => 0);
+  for (let iteration = 0; iteration < 400; iteration++) {
+    const modelShare = parties.map((_, index) => segments.reduce((sum, segment, k) =>
+      sum + segment.weight * softmax(baseUtilities[k].map((value, j) => value + intercepts[j]))[index], 0));
+    parties.forEach((party, index) => { intercepts[index] += Math.log(targetShare[party] / modelShare[index]); });
+  }
+  parties.forEach((party, index) => {
+    world.variables[`calibration.intercept.${party}`] = intercepts[index];
+    world.variables[`poll.${party}`] = 100 * targetShare[party];
+    world.variables[`reference.poll.${party}`] = 100 * targetShare[party];
+  });
+
+  // --- Wings and members. Wing moods keep their differences but are shifted so
+  // that their weighted average reproduces the member approval target.
+  const wingWeight = wings.reduce((sum, wing) => sum + wing.weight, 0);
+  const wingTarget = (id: string) => start.targets.wings[id] ?? start.targets.members;
+  const wingAverage = wings.reduce((sum, wing) => sum + wing.weight / wingWeight * wingTarget(wing.id), 0);
+  const wingOffset = start.targets.members - wingAverage;
+  let members = 0;
+  for (const wing of wings) {
+    const target = clamp((wingTarget(wing.id) + wingOffset) / 100, 0.02, 0.98);
+    define(world, `wing.${wing.id}`, target * 100);
+    define(world, `calibration.wing.${wing.id}`, logit(target));
+    const salienceTotal = issues.reduce((sum, issue) => sum + wing.preferences.salience[issue], 0);
+    const contrast = partner ? issues.reduce((sum, issue) => sum + wing.preferences.salience[issue] / salienceTotal
+      * Math.abs(world.variables[`stance.${player}.${issue}`] - world.variables[`stance.${partner}.${issue}`]), 0) : 0;
+    define(world, `reference.contrast.${wing.id}`, contrast);
+    members += wing.weight / wingWeight * target * 100;
+  }
+  define(world, `members.${player}`, wings.length ? members : start.targets.members);
+
+  // --- Partner and stability.
+  if (partner) {
+    const actor = world.actors[partner];
+    const salienceTotal = issues.reduce((sum, issue) => sum + actor.preferences.salience[issue], 0);
+    const contrast = issues.reduce((sum, issue) => sum + actor.preferences.salience[issue] / salienceTotal
+      * Math.abs(world.variables[`stance.${player}.${issue}`] - actor.preferences.ideal[issue]), 0);
+    const priorities = Object.values(world.meta.agreement);
+    const partnerHigh = priorities.filter(priority => priority?.owningParty === partner && priority.level === 'high').length;
+    const playerHigh = priorities.filter(priority => priority?.owningParty === player && priority.level === 'high').length;
+    const satisfaction = clamp(start.targets.partnerSatisfaction ?? 55 + 6 * (partnerHigh - playerHigh), 30, 85);
+    define(world, 'reference.contrast.partner', contrast);
+    define(world, `satisfaction.${partner}`, satisfaction);
+    define(world, `trust.${partner}`, 50);
+    define(world, 'calibration.partner', logit(satisfaction / 100));
+    const stability = clamp(start.targets.stability, 5, 95);
+    define(world, 'coalition.stability', stability);
+    define(world, 'calibration.stability', logit(stability / 100) - model(world).stabilityPartnerWeight * (satisfaction - 50) / 50 - model(world).stabilityMembersWeight * (world.variables[`members.${player}`] - 50) / 50);
+  }
+
+  if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
+
+  for (const id of headlineVariables(world)) world.history[id] = [world.variables[id]];
+  return world;
+}
+
+/**
+ * The economy and the federal budget at the start. The debt brake's
+ * residual allowance (financial transactions and other items) is calibrated
+ * so that the starting budget complies, as the 2025 budget did.
+ */
+function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => number) {
+  world.fiscal = { calendarYear: setup.calendarYear, lines: structuredClone(setup.lines), householdsMillion: setup.householdsMillion };
+  const exact = (id: string, label: string, unit: string, min: number, max: number, kind: VariableDefinition['kind'], derivedBy?: string) =>
+    family(world, id, label, unit, min, max, kind, derivedBy);
+  exact('macro.gdp', 'Bruttoinlandsprodukt (nominal)', 'Mrd. €/Jahr', 0, 1e6, 'derived', 'economy');
+  exact('macro.potential', 'Produktionspotenzial (nominal)', 'Mrd. €/Jahr', 0, 1e6, 'state', 'economy');
+  exact('macro.outputGap', 'Produktionslücke', '% des Potenzials', -30, 30, 'state', 'economy');
+  exact('macro.growth', 'Wirtschaftswachstum (real)', '% p. a.', -30, 30, 'derived', 'economy');
+  exact('macro.inflation', 'Inflation', '%', -10, 50, 'state', 'economy');
+  exact('macro.unemployment', 'Arbeitslosenquote', '%', 0, 50, 'state', 'economy');
+  exact('macro.bondYield', 'Rendite zehnjähriger Bundesanleihen', '%', -5, 30, 'derived', 'economy');
+  exact('line.*', 'Haushaltsposten des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  for (const line of setup.lines) exact(`line.${line.id}`, line.label, 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.spending', 'Ausgaben des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.revenue', 'Einnahmen des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.balance', 'Finanzierungssaldo des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.borrowing', 'Neuverschuldung des Bundes', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.allowed', 'Erlaubte Kreditaufnahme (Schuldenbremse)', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.gap', 'Überschreitung der Schuldenbremse', 'Mrd. €/Jahr', 0, 1e5, 'derived', 'public_finances');
+  exact('budget.room', 'Spielraum unter der Schuldenbremse', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.plannedRoom', 'Geplanter Spielraum im nächsten Haushaltsjahr', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.discretionary', 'Haushaltswirkung beschlossener Regeln', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.laenderRevenue', 'Mehreinnahmen der Länder', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('budget.provisional', 'Vorläufige Haushaltsführung', '0/1', 0, 1, 'derived', 'public_finances');
+  exact('debtBrake.*', 'Komponente der Schuldenbremse', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'public_finances');
+  exact('debt.federal', 'Schulden des Bundes', 'Mrd. €', 0, 1e6, 'state', 'public_finances');
+  exact('debt.ratio', 'Schuldenquote des Bundes', '% des BIP', 0, 1000, 'derived', 'public_finances');
+  exact('debt.effectiveRate', 'Durchschnittszins der Bundesschulden', '%', -5, 30, 'state', 'public_finances');
+  exact('reference.macro.gdp', 'Ausgangswert: BIP', 'Mrd. €/Jahr', 0, 1e6, 'calibration');
+  exact('calibration.potentialGrowth', 'Potenzialwachstum (real)', '% p. a.', -5, 10, 'calibration');
+  exact('calibration.naturalUnemployment', 'Strukturelle Arbeitslosenquote', '%', 0, 50, 'calibration');
+  exact('calibration.debtBrakeOther', 'Schuldenbremse: finanzielle Transaktionen und Sonstiges', 'Mrd. €/Jahr', -1e4, 1e4, 'calibration');
+
+  const gdp = setup.gdpBn;
+  define(world, 'macro.gdp', gdp);
+  define(world, 'macro.potential', gdp / (1 + setup.outputGapPct / 100));
+  define(world, 'macro.outputGap', setup.outputGapPct);
+  define(world, 'macro.growth', setup.growthPct);
+  define(world, 'macro.inflation', setup.inflationPct);
+  define(world, 'macro.unemployment', setup.unemploymentPct);
+  define(world, 'macro.bondYield', setup.bondYieldPct);
+  define(world, 'reference.macro.gdp', gdp);
+  define(world, 'reference.macro.outputGap', setup.outputGapPct);
+  define(world, 'reference.macro.unemployment', setup.unemploymentPct);
+  define(world, 'reference.macro.inflation', setup.inflationPct);
+  define(world, 'reference.macro.bondYield', setup.bondYieldPct);
+  define(world, 'calibration.potentialGrowth', setup.potentialGrowthPct);
+  define(world, 'calibration.naturalUnemployment', setup.unemploymentPct + model(world).fiscal.okun * setup.outputGapPct);
+  define(world, 'calibration.debtBrakeOther', 0);
+  define(world, 'debt.federal', setup.debtBn);
+  define(world, 'debt.ratio', setup.debtBn / gdp * 100);
+  define(world, 'reference.debt.ratio', setup.debtBn / gdp * 100);
+  define(world, 'debt.effectiveRate', setup.interestBn / setup.debtBn * 100);
+
+  // The ECB and the euro area (monetary_policy mechanic).
+  if (setup.monetary) {
+    const monetary = setup.monetary;
+    exact('ecb.policyRate', 'Einlagesatz der EZB', '%', -1, 20, 'state', 'monetary_policy');
+    exact('ecb.credibility', 'Glaubwürdigkeit der EZB', 'Anteil 0–1', 0, 1, 'state', 'monetary_policy');
+    exact('ecb.doubt', 'Zweifel der Märkte an der Unabhängigkeit der EZB', 'Anteil 0–1', 0, 1, 'state', 'monetary_policy');
+    exact('macro.inflationExpectations', 'Langfristige Inflationserwartungen', '%', -5, 50, 'state', 'monetary_policy');
+    exact('euro.inflation', 'Inflation im Euroraum', '%', -10, 50, 'derived', 'monetary_policy');
+    exact('euro.outputGap', 'Produktionslücke im Euroraum', '% des Potenzials', -30, 30, 'derived', 'monetary_policy');
+    exact('euro.restInflation', 'Inflation im übrigen Euroraum', '%', -10, 50, 'state', 'monetary_policy');
+    exact('euro.restOutputGap', 'Produktionslücke im übrigen Euroraum', '% des Potenzials', -30, 30, 'state', 'monetary_policy');
+    exact('calibration.neutralRate', 'Neutraler Realzins', '%', -5, 10, 'calibration');
+    exact('calibration.germanyShare', 'Anteil Deutschlands am BIP des Euroraums', 'Anteil 0–1', 0, 1, 'calibration');
+    const rest = (value: number, german: number) => (value - monetary.germanyShare * german) / (1 - monetary.germanyShare);
+    define(world, 'ecb.policyRate', monetary.policyRatePct);
+    define(world, 'ecb.credibility', monetary.credibility);
+    define(world, 'ecb.doubt', 0);
+    define(world, 'macro.inflationExpectations', monetary.expectationsPct);
+    define(world, 'euro.inflation', monetary.euroInflationPct);
+    define(world, 'euro.outputGap', monetary.euroOutputGapPct);
+    define(world, 'euro.restInflation', rest(monetary.euroInflationPct, setup.inflationPct));
+    define(world, 'euro.restOutputGap', rest(monetary.euroOutputGapPct, setup.outputGapPct));
+    define(world, 'calibration.neutralRate', monetary.neutralRealRatePct);
+    define(world, 'calibration.germanyShare', monetary.germanyShare);
+    define(world, 'reference.ecb.policyRate', monetary.policyRatePct);
+    define(world, 'reference.ecb.credibility', monetary.credibility);
+    define(world, 'reference.macro.inflationExpectations', monetary.expectationsPct);
+  }
+
+  const programmes = programmeBudget(world, institution => institution.effective, gdp, worldAssumptions(world));
+  const input = { round: world.meta.round, gdp, outputGap: setup.outputGapPct, debt: setup.debtBn, effectiveRate: setup.interestBn / setup.debtBn * 100, programmes };
+  const uncalibrated = evaluateBudget(world, get, input);
+  world.variables['calibration.debtBrakeOther'] = Math.max(0, uncalibrated.borrowing - (uncalibrated.allowance.total - uncalibrated.allowance.other));
+  const figures = evaluateBudget(world, get, input);
+  for (const line of setup.lines) define(world, `line.${line.id}`, figures.lines[line.id] ?? 0);
+  define(world, 'budget.spending', figures.spending);
+  define(world, 'budget.revenue', figures.revenue);
+  define(world, 'budget.balance', figures.balance);
+  define(world, 'budget.borrowing', figures.borrowing);
+  define(world, 'budget.allowed', figures.allowance.total);
+  define(world, 'budget.gap', figures.gap);
+  define(world, 'budget.room', figures.room);
+  define(world, 'budget.plannedRoom', 0);
+  define(world, 'budget.discretionary', figures.discretionary);
+  define(world, 'budget.laenderRevenue', figures.laenderRevenue);
+  const enactedFor = world.institutions.budget_law?.parameters.enactedForYear;
+  define(world, 'budget.provisional', enactedFor !== undefined && calendarYear(world) > enactedFor ? 1 : 0);
+  define(world, 'reference.budget.interestShare', (figures.lines.interest ?? 0) / Math.max(1, figures.revenue) * 100);
+  for (const [component, value] of Object.entries(figures.allowance)) {
+    if (component !== 'inForce' && component !== 'total') define(world, `debtBrake.${component}`, value as number);
+  }
+  const planned = projectBudget(world, monthsToNextBudgetYear(world));
+  world.variables['budget.plannedRoom'] = planned?.allowance.inForce ? planned.room : 0;
+
+  // Distribution: income changes per household segment, measured from the start.
+  exact('income.*', 'Veränderung des Haushaltseinkommens', '€ pro Monat', -1e5, 1e5, 'derived', 'distribution');
+  exact('incomeShare.*', 'Veränderung des Haushaltseinkommens', '% des Nettoeinkommens', -100, 1000, 'derived', 'distribution');
+  for (const segment of Object.values(world.actors)) {
+    if (segment.kind !== 'voter_segment' || !segment.household) continue;
+    define(world, `income.${segment.id}`, 0);
+    define(world, `incomeShare.${segment.id}`, 0);
+  }
+}
+
+// ------------------------------------------------------------------
+// Acts
+// ------------------------------------------------------------------
+
+const INTERACTION_LABELS: Record<MemoryEntry['kind'], string> = {
+  concession: 'Zugeständnis', cooperation: 'Zusammenarbeit', consultation: 'Einbindung',
+  public_conflict: 'Öffentlicher Konflikt', unilateral: 'Alleingang', discipline: 'Disziplinierung',
+};
+
+const FRAME_LABELS: Record<Narrative['frame'], string> = {
+  profile: 'Profilierung', promise: 'Versprechen', achievement: 'Erfolgsbilanz', conflict: 'Konflikt', unity: 'Geschlossenheit',
+  accountability: 'Rechenschaft', listening: 'Zuhören', crisis: 'Krise', mobilisation: 'Mobilisierung',
+};
+
+
+
+function resolveIssues(world: World, actor: Party, issues: string[] | 'best_record'): string[] {
+  if (issues !== 'best_record') return issues.filter(issue => world.issues[issue]);
+  const platform = world.actors[actor].preferences.ideal;
+  const salience = world.actors[actor].preferences.salience;
+  let best = issueIds(world)[0];
+  let bestScore = -Infinity;
+  for (const issue of issueIds(world)) {
+    const moved = world.variables[`policy.${issue}`] - world.variables[`reference.policy.${issue}`];
+    const towards = Math.sign(platform[issue] - world.variables[`reference.policy.${issue}`]) * moved;
+    const score = towards * (salience[issue] ?? 1);
+    if (score > bestScore) { bestScore = score; best = issue; }
+  }
+  return [best];
+}
+
+function resolveStance(world: World, actor: Party, issue: string, stance: StanceSpec | undefined): number | null {
+  if (stance === undefined) return null;
+  if (stance === 'platform') return world.actors[actor].preferences.ideal[issue];
+  if (stance === 'policy') return world.variables[`policy.${issue}`];
+  return clamp(stance);
+}
+
+export function makeNarrative(world: World, base: Omit<Narrative, 'tones'>): Narrative {
+  const tones = Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)]));
+  return { ...base, tones };
+}
+
+export interface ApplyResult { world: World; facts: string[]; logId: string }
+
+/**
+ * Applies an actor's acts in the current round. Acts are facts: parameter
+ * changes, messages, interactions. Nothing here touches a derived metric.
+ */
+export function applyActs(world: World, actor: Party, acts: ActorAct[], source: { id: string; title: string }): ApplyResult {
+  const next = structuredClone(world);
+  const round = next.meta.round;
+  const logId = `action:${source.id}:${round}:${next.log.length}`;
+  const facts: string[] = [];
+  for (const act of acts) {
+    if (act.kind === 'propose') {
+      facts.push(...introduceProposal(next, (act.author ?? actor) as Party, act.changes, act.title ?? source.title, logId, act.author ? [actor] : [], act.intent));
+    } else if (act.kind === 'communicate') {
+      const issues = resolveIssues(next, actor, act.issues);
+      const weight = model(next).profileShift[act.intensity];
+      const subject = act.subject === 'government' ? 'government' : actor;
+      const narrativeIssues = issues.length ? issues : [null];
+      for (const issue of narrativeIssues) {
+        const stance = issue ? resolveStance(next, actor, issue, act.stance) : null;
+        if (issue && stance !== null && subject === actor) {
+          const strengthId = `profileStrength.${actor}.${issue}`;
+          const profileId = `profile.${actor}.${issue}`;
+          const strength = next.variables[strengthId];
+          next.variables[profileId] = (next.variables[profileId] * strength + stance * weight) / (strength + weight);
+          next.variables[strengthId] = Math.min(model(next).profileMaxStrength, strength + weight);
+        }
+        // News value falls when the same story is still running (saturation).
+        const running = next.narratives
+          .filter(narrative => narrative.subject === subject && narrative.issue === issue && narrative.frame === act.frame)
+          .reduce((sum, narrative) => sum + narrative.intensity, 0);
+        next.narratives.push(makeNarrative(next, {
+          id: `${logId}:${issue ?? 'general'}`, round, title: source.title, issue, subject, frame: act.frame, stance,
+          channel: act.channel, intensity: model(next).intensity[act.intensity] / Math.sqrt(narrativeIssues.length) / (1 + model(next).saturation * running),
+          sourceLogId: logId,
+        }));
+      }
+      const topic = issues.length ? issues.map(issue => next.issues[issue].label).join(', ') : 'Regierungsarbeit';
+      facts.push(`Botschaft (${FRAME_LABELS[act.frame]}): ${topic}`);
+    } else if (act.kind === 'interact') {
+      const targets = act.target === 'wings' ? wingsOf(next, actor).map(wing => wing.id) : [act.target];
+      for (const target of targets) {
+        const recipient = next.actors[target];
+        if (!recipient) continue;
+        recipient.memory.push({ id: `${logId}:${target}:${recipient.memory.length}`, round, from: actor, kind: act.interaction, size: act.size, issue: act.issue, note: source.title });
+      }
+      const names = act.target === 'wings' ? 'Parteiflügel' : next.actors[act.target]?.displayName ?? act.target;
+      facts.push(`${INTERACTION_LABELS[act.interaction]} gegenüber ${names}`);
+      if (act.interaction === 'public_conflict' || act.interaction === 'unilateral') {
+        next.narratives.push(makeNarrative(next, {
+          id: `${logId}:conflict`, round, title: source.title, issue: act.issue ?? null, subject: 'government', frame: 'conflict',
+          stance: null, channel: 'press', intensity: 0.2 * act.size, sourceLogId: logId,
+        }));
+      } else if (act.interaction === 'cooperation' && act.target !== 'wings') {
+        next.narratives.push(makeNarrative(next, {
+          id: `${logId}:unity`, round, title: source.title, issue: act.issue ?? null, subject: 'government', frame: 'unity',
+          stance: null, channel: 'press', intensity: 0.1 * act.size, sourceLogId: logId,
+        }));
+      }
+    } else if (act.kind === 'line') {
+      // The party's line on a pending bill where it decides next (M3, third slice); a softened yes scales the bill first.
+      const index = (next.proposals ?? []).findIndex(proposal => proposal.id === act.proposal && proposal.status === 'pending');
+      if (index >= 0) {
+        const proposal = { ...next.proposals![index] };
+        if (act.scale !== undefined && act.scale > 0 && act.scale < 1) {
+          proposal.changes = scaleChanges(next, proposal.changes, act.scale);
+          if (!proposal.title.endsWith('(Kompromiss)')) proposal.title = `${proposal.title} (Kompromiss)`;
+        }
+        proposal.lines = { ...(proposal.lines ?? {}), [actor]: act.vote };
+        next.proposals = next.proposals!.map((entry, position) => (position === index ? proposal : entry));
+        facts.push(`Linie der ${next.actors[actor]?.displayName ?? actor} zu „${proposal.title}“: ${LINE_LABELS[act.vote]}${act.scale !== undefined && act.scale < 1 ? ` (auf ${Math.round(act.scale * 100)} % abgeschwächt)` : ''}`);
+      }
+    } else if (act.kind === 'mobilise') {
+      const id = `mobilisation.${actor}`;
+      next.variables[id] = Math.min(1, next.variables[id] + model(next).mobilisation[act.intensity]);
+      facts.push('Mobilisierung der Parteibasis');
+    }
+  }
+  next.log.push({ id: logId, round, kind: 'action', actor, sourceId: source.id, title: source.title, acts, facts });
+  return { world: next, facts, logId };
+}
+
+/**
+ * A proposal enters its procedure; nothing changes until it is enacted.
+ * Worlds from before the legislative process (no procedures) enact directly.
+ */
+function introduceProposal(world: World, author: Party, changes: WorldChange[], title: string, logId: string, agreedBy: Party[], intent?: { id: string; text: string }): string[] {
+  const impact = changeImpact(world, changes);
+  const moving = impact.parameters.filter(change => Math.abs(change.to - change.from) > 1e-9);
+  const describe = (change: ChangeImpact['parameters'][number]) => {
+    const institution = world.institutions[change.institution];
+    const definition = institution.parameterDefinitions[change.parameter];
+    return `${institution.label}: ${definition.label} ${formatParameter(change.from, definition.unit)} → ${formatParameter(change.to, definition.unit)} ${definition.unit}`;
+  };
+  if (!moving.length) return changes.flatMap(change => applyChange(world, change, logId));
+  const procedure = procedureFor(world, changes);
+  if (!procedure) return changes.flatMap(change => applyChange(world, change, logId));
+  // A package that needs several procedures gets their combination, registered so that its stages can be looked up.
+  if (!world.procedures![procedure.id]) world.procedures = { ...world.procedures, [procedure.id]: procedure };
+  const round = world.meta.round;
+  const proposals = world.proposals ?? [];
+  world.proposals = [...proposals, {
+    id: `proposal:${round}:${proposals.length}`, title, author, changes: structuredClone(changes), procedure: procedure.id,
+    stage: firstStageFor(world, author, procedure), stageStartedRound: round, status: 'pending', createdRound: round, sourceLogId: logId,
+    agreedBy: [...new Set([author, ...agreedBy])], record: [], ...(intent ? { intent: { ...intent } } : {}),
+  }];
+  return moving.map(change => `Vorschlag (${procedure.label}): ${describe(change)}`);
+}
+
+const LINE_LABELS = { yes: 'dafür', no: 'dagegen', free: 'Abstimmung freigegeben' } as const;
+
+/**
+ * Enacts changes without a procedure: for seeding a scenario with historical
+ * facts and for testing mechanics in isolation. Play never uses it; there,
+ * changes enter the world only through proposals that pass their procedure.
+ */
+export function enactChanges(world: World, changes: WorldChange[], source: { id: string; title: string }): { world: World; facts: string[] } {
+  const next = structuredClone(world);
+  const logId = `enacted:${source.id}:${next.meta.round}:${next.log.length}`;
+  const facts = changes.flatMap(change => applyChange(next, change, logId));
+  next.log.push({ id: logId, round: next.meta.round, kind: 'decision', actor: next.meta.player, title: source.title, description: facts.join('; '), tone: 'neutral' });
+  return { world: next, facts };
+}
+
+/** Records an actor's decision that is not itself an act (e.g., leaving the coalition). */
+export function logDecision(world: World, entry: Omit<Extract<LogEntry, { kind: 'decision' }>, 'id' | 'round' | 'kind'>): World {
+  const next = structuredClone(world);
+  next.log.push({ ...entry, id: `decision:${next.meta.round}:${next.log.length}`, round: next.meta.round, kind: 'decision' });
+  return next;
+}
+
+/** The player changes a contested assumption; the change is logged so that replays reproduce it. */
+export function setAssumption(world: World, id: string, option: string): World {
+  const assumption = world.assumptions[id];
+  if (!assumption || assumption.current === option || !assumption.options.some(candidate => candidate.id === option)) return world;
+  const next = structuredClone(world);
+  next.assumptions[id].current = option;
+  next.log.push({ id: `assumption:${next.meta.round}:${next.log.length}`, round: next.meta.round, kind: 'assumption', assumption: id, option });
+  return next;
+}
+
+// ------------------------------------------------------------------
+// Monthly step
+// ------------------------------------------------------------------
+
+export class InvariantViolation extends Error {}
+
+export function checkInvariants(world: World): void {
+  for (const [id, value] of Object.entries(world.variables)) {
+    const definition = definitionFor(world, id);
+    if (!definition) throw new InvariantViolation(`variable without definition: ${id}`);
+    if (!Number.isFinite(value)) throw new InvariantViolation(`non-finite value: ${id}`);
+    if (value < definition.min - 1e-9 || value > definition.max + 1e-9) throw new InvariantViolation(`${id} out of bounds: ${value}`);
+  }
+  const pollSum = partyIds(world).reduce((sum, party) => sum + world.variables[`poll.${party}`], 0);
+  if (Math.abs(pollSum - 100) > 0.01) throw new InvariantViolation(`polls sum to ${pollSum}`);
+}
+
+export interface StepOptions { recordHistory?: boolean }
+
+/** Advances the world by one month: runs every mechanic in phase order. */
+export function stepWorld(world: World, options: StepOptions = {}): World {
+  // History, trace and log only grow; copy them shallowly instead of deep-cloning.
+  const { history, trace: previousTrace, log, ...rest } = world;
+  const next: World = { ...structuredClone(rest), history, trace: previousTrace, log: [...log] };
+  next.meta.round += 1;
+  const trace: Record<string, MetricExplanation> = {};
+  for (const mechanic of CORE_MECHANICS) runMechanic(next, mechanic, trace);
+  checkInvariants(next);
+  if (options.recordHistory !== false) {
+    for (const id of headlineVariables(next)) next.history[id] = [...(next.history[id] ?? []), next.variables[id]];
+    next.trace = [...next.trace, { round: next.meta.round, metrics: trace }].slice(-12);
+  }
+  return next;
+}
+
+/** A light copy for what-if runs: no log, trace or history to clone. */
+export function forkForForecast(world: World): World {
+  return { ...world, log: [], trace: [], history: {} };
+}
+
+export type ReplayEntry =
+  | { kind: 'acts'; round: number; actor: Party; acts: ActorAct[]; source: { id: string; title: string } }
+  | { kind: 'step' }
+  | { kind: 'assumption'; id: string; option: string }
+  | { kind: 'setting'; id: string; value: number };
+
+/** Rebuilds a world from its start and an ordered list of inputs. */
+export function replay(initial: World, entries: ReplayEntry[]): World {
+  let world = initial;
+  for (const entry of entries) {
+    if (entry.kind === 'step') world = stepWorld(world);
+    else if (entry.kind === 'assumption') world = setAssumption(world, entry.id, entry.option);
+    else if (entry.kind === 'setting') world = setModelValue(world, entry.id, entry.value);
+    else world = applyActs(world, entry.actor, entry.acts, entry.source).world;
+  }
+  return world;
+}
+
+export { MODEL };

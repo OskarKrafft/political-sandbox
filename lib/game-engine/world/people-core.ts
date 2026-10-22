@@ -1,0 +1,201 @@
+/**
+ * The squad's core rules (data model 2.10): skills in words, offices, how
+ * well a person fits one, the recommended team, capacity from the ministers
+ * and what talks add to a decision. No dependency on the rest of the model,
+ * so that situation.ts and legislation.ts can use it.
+ */
+
+import type { PolicyCluster } from '@/lib/types/enums';
+import type { ActorId, Office, PeopleState, Person, PersonDefinition, PersonId, Proposal, Skill, TalentPool, World } from '@/lib/types/world';
+import { model } from './settings';
+import { clamp } from './math';
+
+export const SKILL_LABELS: Record<Skill, string> = { negotiation: 'Verhandlung', media: 'Auftritt', expertise: 'Fachkenntnis', organisation: 'Organisation' };
+export const SKILLS = Object.keys(SKILL_LABELS) as Skill[];
+
+/** A skill in words: the profile is qualitative, the number is for experts. */
+export function skillLevel(value: number): 'schwach' | 'solide' | 'stark' | 'herausragend' {
+  return value >= 16 ? 'herausragend' : value >= 12 ? 'stark' : value >= 8 ? 'solide' : 'schwach';
+}
+
+/** The policy fields a ministry works on (issues name their ministry; ministries without an issue of their own map here). */
+const MINISTRY_FIELDS: Record<string, PolicyCluster[]> = {
+  Kanzleramt: ['wirtschaft_arbeit_finanzen', 'aussen_europa_verteidigung', 'staat_gesellschaft_recht'],
+  Finanzen: ['wirtschaft_arbeit_finanzen'],
+  Wirtschaft: ['wirtschaft_arbeit_finanzen', 'klima_umwelt_infrastruktur'],
+  'Arbeit & Soziales': ['wirtschaft_arbeit_finanzen'],
+  Inneres: ['staat_gesellschaft_recht'],
+  Justiz: ['staat_gesellschaft_recht'],
+  Gesundheit: ['staat_gesellschaft_recht'],
+  Auswärtiges: ['aussen_europa_verteidigung'],
+  Verteidigung: ['aussen_europa_verteidigung'],
+  Entwicklung: ['aussen_europa_verteidigung'],
+  Verkehr: ['klima_umwelt_infrastruktur'],
+  Umwelt: ['klima_umwelt_infrastruktur'],
+  Wohnen: ['klima_umwelt_infrastruktur'],
+  Landwirtschaft: ['klima_umwelt_infrastruktur'],
+  Bildung: ['bildung_zukunft_innovation', 'staat_gesellschaft_recht'],
+  Forschung: ['bildung_zukunft_innovation'],
+  Digitales: ['bildung_zukunft_innovation'],
+};
+
+export function ministryFields(ministry: string): PolicyCluster[] {
+  return MINISTRY_FIELDS[ministry] ?? [];
+}
+
+/** The offices of the player's party: the chair, its ministries, the parliamentary group and the party's headquarters. */
+export function officesFor(world: { meta: Pick<World['meta'], 'player' | 'ministries' | 'round'> }): Office[] {
+  const { player, ministries, round } = world.meta;
+  const own = Object.entries(ministries).filter(([, party]) => party === player).map(([ministry]) => ministry);
+  return [
+    { id: 'party_chair', kind: 'party_chair', label: 'Parteivorsitz', holder: null, since: round, slots: 2 },
+    ...own.map((ministry): Office => ({ id: `minister:${ministry}`, kind: 'minister', label: ministry, ministry, holder: null, since: round, slots: 1 })),
+    { id: 'group_leader', kind: 'group_leader', label: 'Fraktionsvorsitz', holder: null, since: round, slots: 2 },
+    { id: 'general_secretary', kind: 'general_secretary', label: 'Generalsekretariat', holder: null, since: round, slots: 2 },
+  ];
+}
+
+/** Whether a person knows the field an office works on. */
+export function fieldMatch(person: Pick<Person, 'fields'>, office: Pick<Office, 'kind' | 'ministry'>): boolean {
+  if (office.kind !== 'minister') return true;
+  return ministryFields(office.ministry ?? '').some(field => person.fields.includes(field));
+}
+
+/** How well a person fits an office (1–20): the skills the office needs, and field knowledge for ministries. */
+export function officeFit(person: Pick<Person, 'skills' | 'fields' | 'startOffice'>, office: Pick<Office, 'id' | 'kind' | 'ministry'>): number {
+  const { negotiation, media, expertise, organisation } = person.skills;
+  // Someone who already runs this office knows its people and files.
+  const known = person.startOffice === office.id ? 1.5 : 0;
+  if (office.kind === 'minister') return known + 0.6 * expertise * (fieldMatch(person, office) ? 1 : 0.75) + 0.2 * negotiation + 0.2 * organisation;
+  if (office.kind === 'group_leader') return known + 0.5 * negotiation + 0.3 * organisation + 0.2 * media;
+  if (office.kind === 'party_chair') return known + 0.4 * media + 0.35 * negotiation + 0.25 * organisation;
+  return known + 0.45 * media + 0.45 * organisation + 0.1 * negotiation;
+}
+
+/** The skills an office trains month by month. */
+export const OFFICE_SKILLS: Record<Office['kind'], Skill[]> = {
+  party_chair: ['media', 'negotiation'],
+  minister: ['expertise'],
+  group_leader: ['negotiation', 'organisation'],
+  general_secretary: ['media', 'organisation'],
+};
+
+/**
+ * A team that fits. Incumbents keep the office they held at the start (the
+ * real roster, owner decision October 2026); every other office goes to the
+ * best remaining fit, strongest pairs first, so one office's pick does not
+ * take someone who fits a later office much better.
+ */
+export function recommendedTeam(persons: Pick<Person, 'id' | 'skills' | 'fields' | 'startOffice' | 'popularity'>[], offices: Pick<Office, 'id' | 'kind' | 'ministry'>[]): Record<string, PersonId> {
+  const team: Record<string, PersonId> = {};
+  const used = new Set<PersonId>();
+  for (const office of offices) {
+    const incumbent = persons.find(person => person.startOffice === office.id);
+    if (incumbent) { team[office.id] = incumbent.id; used.add(incumbent.id); }
+  }
+  const pairs = offices.filter(office => !team[office.id]).flatMap(office => persons
+    .filter(person => !used.has(person.id))
+    .map(person => ({ office: office.id, id: person.id, fit: officeFit(person, office), popularity: person.popularity })))
+    .sort((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.office.localeCompare(b.office) || a.id.localeCompare(b.id));
+  for (const pair of pairs) {
+    if (team[pair.office] || used.has(pair.id)) continue;
+    team[pair.office] = pair.id;
+    used.add(pair.id);
+  }
+  return team;
+}
+
+/** Builds the squad: persons from their definitions, offices from the ministries, holders from the chosen team. */
+export function createPeople(world: Pick<World, 'meta'>, definitions: PersonDefinition[], team?: Record<string, PersonId>, talentPool?: TalentPool, figures: PersonDefinition[] = []): PeopleState | undefined {
+  if (!definitions.length) return undefined;
+  const offices = officesFor(world);
+  const known = new Set(definitions.map(definition => definition.id));
+  const chosen = team && Object.values(team).every(id => known.has(id)) && new Set(Object.values(team)).size === Object.values(team).length
+    ? team : {};
+  const fallback = recommendedTeam(definitions.filter(definition => !Object.values(chosen).includes(definition.id)), offices.filter(office => !chosen[office.id]));
+  const holders = { ...fallback, ...chosen };
+  const round = world.meta.round;
+  const persons: Record<PersonId, Person> = {};
+  for (const definition of definitions) {
+    const office = offices.find(candidate => holders[candidate.id] === definition.id);
+    persons[definition.id] = {
+      ...structuredClone(definition),
+      initialSkills: { ...definition.skills },
+      basePopularity: definition.popularity,
+      satisfaction: office ? 65 : 55,
+      monthsInOffice: 0,
+      history: office ? [{ round, text: `Amt bei Regierungsbildung: ${officeTitle(office)}`, tone: 'positive' }] : [],
+    };
+  }
+  // The other parties' leading figures act too (G29) but hold none of the player's offices.
+  const others: Record<PersonId, Person> = {};
+  for (const definition of figures) {
+    if (definition.party === world.meta.player) continue;
+    others[definition.id] = {
+      ...structuredClone(definition), initialSkills: { ...definition.skills }, basePopularity: definition.popularity,
+      satisfaction: 60, monthsInOffice: 0, history: [],
+    };
+  }
+  return {
+    persons,
+    offices: Object.fromEntries(offices.map(office => [office.id, { ...office, holder: holders[office.id] ?? null }])),
+    assignments: [],
+    ...(talentPool ? { talentPool } : {}),
+    ...(Object.keys(others).length ? { figures: others } : {}),
+  };
+}
+
+/** "Ministerium Finanzen", "Fraktionsvorsitz" */
+export function officeTitle(office: Pick<Office, 'kind' | 'label'>): string {
+  return office.kind === 'minister' ? `Ministerium ${office.label}` : office.label;
+}
+
+/** The office a person holds, if any. */
+export function officeOf(people: PeopleState, person: PersonId): Office | null {
+  return Object.values(people.offices).find(office => office.holder === person) ?? null;
+}
+
+/** Assignments a person in office still has this month. */
+export function freeSlots(world: World, office: Office): number {
+  const used = (world.people?.assignments ?? []).filter(entry => entry.office === office.id && entry.round === world.meta.round).length;
+  return Math.max(0, office.slots - used);
+}
+
+/** A minister's expertise as it counts in office: field knowledge and settling in. */
+export function effectiveExpertise(world: World, office: Office, person: Person): number {
+  const p = model(world).people;
+  const settling = office.appointed && world.meta.round - office.since < p.settlingMonths ? p.settlingFactor : 1;
+  return person.skills.expertise * (fieldMatch(person, office) ? 1 : 0.8) * settling;
+}
+
+/**
+ * How the SPD's ministers shape the government's capacity (Gestaltungskraft):
+ * a factor from their average expertise in office, or null without people.
+ */
+export function ministersFactor(world: World): { label: string; value: number } | null {
+  const people = world.people;
+  if (!people) return null;
+  const ministers = Object.values(people.offices).filter(office => office.kind === 'minister');
+  if (!ministers.length) return null;
+  const values = ministers.map(office => {
+    const person = office.holder ? people.persons[office.holder] : null;
+    // A vacant ministry is run by its civil servants alone.
+    return person ? effectiveExpertise(world, office, person) : 6;
+  });
+  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const value = clamp(1 + model(world).people.capacitySpread * (average - model(world).people.capacityCenter) / 8, 0.8, 1.2);
+  return { label: `Fachkenntnis der eigenen Ministerinnen und Minister (Ø ${average.toLocaleString('de-DE', { maximumFractionDigits: 1 })})`, value };
+}
+
+/**
+ * What the player's talks add to one decider's assessment of a bill: the
+ * strongest talk counts fully, every further one a share of the one before.
+ */
+export function talkPressure(world: World, proposal: Pick<Proposal, 'talks'>, actor: ActorId): { value: number; reason: string } {
+  const talks = (proposal.talks ?? []).filter(talk => talk.actor === actor).sort((a, b) => b.value - a.value);
+  if (!talks.length) return { value: 0, reason: '' };
+  const decay = model(world).people.repeatDecay;
+  const value = talks.reduce((sum, talk, index) => sum + talk.value * decay ** index, 0);
+  const name = world.people?.persons[talks[0].person]?.name ?? talks[0].person;
+  return { value, reason: `Gespräch mit ${name}` };
+}
