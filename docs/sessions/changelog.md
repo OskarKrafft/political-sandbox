@@ -1,5 +1,16 @@
 # Changelog
 
+## main wieder auf Stand, Game Master vermessen (22. Okt. 2026)
+
+- **Vom Owner entschieden (22. Okt. 2026):** `feature/m3-game-master` nach `main` mergen. `main` stand seit dem 27. Dezember 2025 still, während die Entwicklung auf m2 und darauf aufbauend m3 weiterlief; die Roadmap führte `main` deshalb als Level 0.
+- **Merge durchgeführt.** `main` war ein direkter Vorfahr von m3, es ging nichts verloren; der zusammengeführte Baum ist mit dem von m3 identisch. Geprüft vor dem Merge: Build, Lint und 314/314 Tests grün, im Browser von der Landing-Seite über die Koalitionsverhandlungen (CDU+SPD, Mitgliedervotum 83 %, Stabilität 72), das Kabinett und die Ziele bis Monat 5 von 56 ohne Konsolenfehler. m2 und m3 sind damit vollständig in `main` und können gelöscht werden.
+- **Der Game Master wurde vermessen** ([Report](../reviews/20261022_measurement_game_master_performance.md)): **86 % der erzeugten Tokens sind Reasoning**, bei JSON-Antworten von 119–650 Tokens. Ein Monatsende blockiert im Median **23 Sekunden**, über 56 Monate rund 21 Minuten je Kampagne. `reasoning_effort` ist auf keiner der drei LLM-Routen gesetzt, und bei `gpt-5-mini` entspricht die Voreinstellung messgleich `medium`: Die Route fährt heute die teuerste sinnvolle Stufe.
+- **Empfehlung `low`, nicht `minimal`.** `low` halbiert die Wartezeit auf 8,5 s bei unverändertem Verhalten. `minimal` wäre 6,3× schneller, hört aber auf auszuwählen: Wo die Grenze zwei Stellungnahmen erlaubt und jede andere Stufe exakt zwei liefert, liefert `minimal` acht — die Aufzählung aller Personen mit Motiv. `monthlyCaps().admit()` kappt das, aber dann entscheidet die Listenposition statt des Game Masters; beim `judge`-Payload fällt `minimal` Urteile, wo sich die Voreinstellung dreimal von drei enthält.
+- **Gegen Säule 10 ist das kein Kostenthema, sondern ein Erlebnisthema:** Die Monatsbilanz liegt hinter der Wartezeit (Abschnitt 11.5, Kriterien 2 und 4).
+- **Noch zu entscheiden:** ob `reasoning_effort: 'low'` auf `/api/game-master` gesetzt wird (Patch im Report, Abschnitt 6.1; vorher ein Bot-Lauf über mehrere Seeds zur Absicherung, drei Wiederholungen je Zelle sind für eine Verhaltensaussage dünn), dieselbe Prüfung für `/api/goals` und `/api/simulate`, und der größere Hebel: ob der Game Master überhaupt noch am Monatsende aufgerufen wird oder beim Öffnen von „Ihr Zug" (Abschnitt 6.2).
+- **Methodischer Hinweis:** Ein erster, blockweiser Messlauf legte `minimal` nahe; sein Wiederholungslauf widersprach sich selbst (19–58 s für dieselbe Konfiguration), weil die Umgebung stark driftet. Die Zahlen wurden verworfen und verschränkt neu erhoben (Stufe pro Anfrage, alle Stufen am selben Payload, Reihenfolge rotierend).
+- **Am Spielcode wurde nichts geändert.** Die Instrumentierung lief in einem getrennten Worktree und wurde zurückgenommen.
+
 ## Meilenstein 3, dritter Schritt: Parteien als Akteure (14. Okt. 2026)
 
 - **Vom Owner entschieden (14. Okt. 2026, auf den Vorschlag nach der Produktvision):**

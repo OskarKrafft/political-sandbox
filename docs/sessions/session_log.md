@@ -161,10 +161,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 *   **Correction first.** An earlier live playtest in this session line ran against
     `main` @ `d2ac40d` (27 December 2025) and therefore tested a stale tree. Its
-    report (`docs/reviews/playtest_report_live_openai_v1.md`) now carries a
-    superseded note; its findings on the missing simulation UI, the missing
-    Tailwind install, the lint errors and the missing input cap are all resolved
-    on this branch.
+    findings on the missing simulation UI, the missing Tailwind install, the lint
+    errors and the missing input cap are all resolved on the current head; its
+    finding on unstable metric deltas from the analyst is moot, because the
+    analyst returns an interpretation and no metrics (AGENTS.md Section 8,
+    vision 11.2). That report has been removed again rather than kept as a
+    superseded document; it is in git history at `4cc40a0` and `e650725`.
+*   **Second correction.** That session also worked from the pre-merge `CLAUDE.md`
+    and never read `AGENTS.md`, so it missed the review naming convention, the
+    English-for-docs rule and the changelog duty. Fixed in this entry.
 *   **Health of the current head** before measuring: `npm run build`, `npm run lint`
     and 314/314 Vitest tests green; played in the browser from the landing page
     through the coalition talks (CDU+SPD, member vote 83 %, stability 72), the
@@ -177,7 +182,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
     is set per request by header, all four levels run back to back on the same
     payload, order rotating, so environment drift hits every level alike. 48 latency
     and 77 token measurements, no failures. Report:
-    `docs/reviews/gm_performance_measurement_20261022.md`.
+    `docs/reviews/20261022_measurement_game_master_performance.md`.
 
 ### Key Findings
 
