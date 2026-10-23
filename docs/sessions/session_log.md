@@ -236,7 +236,7 @@ was reverted.
 
 ### Context Handoff
 
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh` = `feature/experience-redesign` + `main` + the work of October 22. `main` is an ancestor of it: bringing `main` up to date is one fast-forward merge, with the owner's approval. `feature/experience-redesign` can then be retired.
-*   **Owner decisions needed**: merging into `main`; the open items of Sessions 39–44 (changelog "noch zu bestätigen").
+*   **Branch**: `main`, fast-forwarded to the merge (`c50239e`) on the owner's word ("merge it into main directly"); `claude/funny-brahmagupta-5qoqyh` is identical. `feature/experience-redesign` and the other merged branches can be deleted.
+*   **Owner decisions needed**: the open items of Sessions 39–44 (changelog "noch zu bestätigen").
 *   **Next Step**: the redesign's live eval (`EVAL_RECORD=1 npm run eval:live`; `api.openai.com` is reachable in this environment), then the observed playtest (G27).
 

@@ -1,6 +1,6 @@
 # Gap Register and Technical Debt
 
-**Status:** October 23, 2026 (Milestone 3 on `main` since October 22; the experience redesign, M4's first slice and the Game Master in the background together on `claude/funny-brahmagupta-5qoqyh`). Resolved items are removed; their history is in the changelog and in git.
+**Status:** October 23, 2026 (on `main` since October 23: Milestone 3, the experience redesign, M4's first slice and the Game Master in the background). Resolved items are removed; their history is in the changelog and in git.
 
 ## 1. Vision gaps
 
