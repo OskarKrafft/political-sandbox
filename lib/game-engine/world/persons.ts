@@ -28,6 +28,7 @@ import { changeImpact, isCourtCase, judgeProposal, refusesCooperation, type Chan
 import { chairInCabinet, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, separationBars, separationStatute } from './people-core';
 import { seededHash } from './people-model';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
+import { loggedPersons } from './gm-records';
 
 // ------------------------------------------------------------------
 // Who the persons are and what they believe
@@ -647,7 +648,7 @@ export const personsMechanic: MechanicDefinition = {
     if (!world.people) return;
     const round = world.meta.round;
     const p = model(world).persons;
-    const logged = [...world.log].reverse().find((entry): entry is Extract<World['log'][number], { kind: 'persons' }> => entry.kind === 'persons' && entry.round === round - 1);
+    const logged = loggedPersons(world, round - 1);
     const people = structuredClone(world.people);
     // Talents who came up get their convictions: from the Game Master if it set them (owner: "Game Master entscheidet für
     // Nachwuchs", adjustable), else from the rules.

@@ -52,11 +52,23 @@ export const gmVocabularySchema = z.object({
   persons: z.array(z.object({
     ref: text(160), name: text(160), office: text(160).optional(), officeLabel: text(200).optional(), free: z.number(),
     skills: text(200), fields: text(300), wing: text(160).optional(),
+    /** Whether ministry work is possible now (an implementation runs in the ministry). */
+    ministry: z.boolean().optional(),
   })).max(120),
   offices: z.array(z.object({ ref: text(160), label: text(200), holder: text(160).optional() })).max(60),
   bills: z.array(z.object({ ref: text(160), title: text(300), stage: text(160), deciders: z.array(z.object({ ref: text(160), name: text(160) })).max(40) })).max(40),
   issues: z.array(z.object({ ref: text(160), label: text(160) })).max(60),
   bases: z.array(z.object({ ref: text(160), label: text(160) })).max(20),
+  /**
+   * The law as the world holds it (M3, fourth slice): the procedures with
+   * their stages and legal basis, and for each rule the procedure its change
+   * needs, its legal basis and what the Constitutional Court reviews. The GM
+   * names anchors from here instead of from memory.
+   */
+  procedures: z.array(z.object({ ref: text(80), label: text(160), stages: text(800), basis: text(400) })).max(30).optional(),
+  laws: z.array(z.object({ ref: text(160), label: text(300), procedure: text(80), basis: text(600).optional(), review: z.array(text(700)).max(4).optional() })).max(120).optional(),
+  /** Which actors and processes the world models, so that the GM does not report them as gaps. */
+  world: text(2_000).optional(),
 });
 export type GmVocabulary = z.infer<typeof gmVocabularySchema>;
 
@@ -101,6 +113,72 @@ const interpretAnswerSchema = z.object({
   note: z.string().max(800).default(''),
 });
 
+const TASK_KINDS = new Set(['talk', 'appearance', 'base', 'ministry']);
+type Loose = Record<string, unknown>;
+const isObject = (value: unknown): value is Loose => !!value && typeof value === 'object' && !Array.isArray(value);
+const cut = (value: unknown, max: number): unknown => (typeof value === 'string' ? value.slice(0, max) : value);
+const prefixed = (value: unknown, prefix: string): unknown => (typeof value === 'string' && value && !value.includes(':') ? `${prefix}:${value}` : value);
+
+/**
+ * Models write the same move in several layouts (measured live on October
+ * 22, 2026: a third of the proposed moves were dropped for their layout, not
+ * their content): nested under its type ({"type": "card", "card": {"ref": …}}),
+ * the task as an object ({"task": {"type": "ministry"}}), "description" for
+ * the rationale, refs without their prefix, texts longer than the contract
+ * allows. The contract is about what a move means: such layouts are brought
+ * into the documented one and long texts are cut. References and values are
+ * checked afterwards as strictly as before.
+ */
+export function normalizeMove(candidate: unknown): unknown {
+  if (!isObject(candidate)) return candidate;
+  let move: Loose = { ...candidate };
+  if (typeof move.type !== 'string' && typeof move.kind === 'string') move.type = move.kind;
+  for (const key of [String(move.type), 'move', 'details']) {
+    const inner = move[key];
+    if (!isObject(inner)) continue;
+    const rest = { ...move };
+    delete rest[key];
+    move = { ...rest, ...inner, type: move.type };
+  }
+  if (isObject(move.task)) {
+    const task = move.task;
+    const kind = [task.type, task.task_type, task.kind, task.task, task.name].find(value => typeof value === 'string' && TASK_KINDS.has(value));
+    move = { ...task, ...move, type: move.type, task: kind };
+  }
+  if (move.type === 'card' && !move.ref && typeof move.card === 'string') move.ref = move.card;
+  if (typeof move.rationale !== 'string' || !move.rationale.trim()) {
+    const reason = [move.description, move.reason, move.begruendung].find(value => typeof value === 'string' && value.trim());
+    if (reason) move.rationale = reason;
+  }
+  if (Array.isArray(move.changes)) {
+    move.changes = move.changes.map(change => (isObject(change) ? { ...change, ref: prefixed(change.ref ?? change.rule, 'rule') } : change));
+  }
+  if (move.type === 'card') move.ref = prefixed(move.ref, 'card');
+  move.person = prefixed(move.person, 'person');
+  move.office = prefixed(move.office, 'office');
+  move.bill = prefixed(move.bill, 'bill');
+  move.actor = prefixed(move.actor, 'actor');
+  move.issue = prefixed(move.issue, 'issue');
+  return { ...move, label: cut(move.label, 80), rationale: cut(move.rationale, 600), title: cut(move.title, 200), text: cut(move.text, 1_500) };
+}
+
+/** The answer's texts cut to the contract's lengths and its lists to their limits (see `normalizeMove`). */
+export function normalizeAnswer(raw: unknown): unknown {
+  if (!isObject(raw)) return raw;
+  const texts = (value: unknown, count: number, max: number) => (Array.isArray(value)
+    ? value.map(entry => (isObject(entry) ? entry.text ?? entry.description ?? entry.gap : entry)).filter(entry => typeof entry === 'string').slice(0, count).map(entry => (entry as string).slice(0, max))
+    : value);
+  const question = isObject(raw.question) && typeof raw.question.text === 'string' && Array.isArray(raw.question.options) && raw.question.options.length >= 2
+    ? { text: raw.question.text.slice(0, 400), options: texts(raw.question.options, 4, 240) }
+    : null;
+  return {
+    ...raw,
+    summary: cut(raw.summary, 600), level: cut(raw.level, 120), note: cut(raw.note, 800),
+    anchors: texts(raw.anchors, 8, 160), gaps: texts(raw.gaps, 6, 400), question,
+    moves: Array.isArray(raw.moves) ? raw.moves.slice(0, 12) : raw.moves,
+  };
+}
+
 /** At most this many routes for one bill idea, and moves in all. */
 export const MAX_BILL_ROUTES = 3;
 export const MAX_MOVES = 6;
@@ -125,7 +203,7 @@ const strip = (ref: string | undefined, prefix: string): string | null => (ref &
  * for an answer that cannot be read at all.
  */
 export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReading | null {
-  const parsed = interpretAnswerSchema.safeParse(raw);
+  const parsed = interpretAnswerSchema.safeParse(normalizeAnswer(raw));
   if (!parsed.success) return null;
   const answer = parsed.data;
   const notes: string[] = [];
@@ -142,7 +220,7 @@ export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReadin
   let routes = 0;
 
   for (const candidate of answer.moves) {
-    const parsedMove = moveSchema.safeParse(candidate);
+    const parsedMove = moveSchema.safeParse(normalizeMove(candidate));
     if (!parsedMove.success) { dropped++; continue; }
     const move = parsedMove.data;
     const rationale = withoutRefs(move.rationale);
@@ -182,18 +260,55 @@ export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReadin
     if (moves.length >= MAX_MOVES) break;
   }
 
+  const anchors = resolveAnchors(answer.anchors, vocabulary);
   if (dropped) notes.push(dropped === 1 ? 'Ein Vorschlag passte nicht zu den Regeln und Personen dieser Welt und wurde verworfen.' : `${dropped} Vorschläge passten nicht zu den Regeln und Personen dieser Welt und wurden verworfen.`);
   if (clamped) notes.push('Werte außerhalb des möglichen Bereichs wurden auf die Grenze gesetzt.');
   const question = answer.question && answer.question.text.trim() ? { text: withoutRefs(answer.question.text), options: answer.question.options.map(option => withoutRefs(option)).filter(Boolean) } : undefined;
   return {
     summary: withoutRefs(answer.summary) || (answer.understood ? 'Ihre Idee in Zügen dieser Welt.' : 'Die Idee lässt sich so noch nicht in Züge übersetzen.'),
     level: answer.level.trim(),
-    anchors: answer.anchors.map(anchor => anchor.trim()).filter(Boolean),
+    anchors,
     ...(question && question.options.length >= 2 ? { question } : {}),
     moves,
     gaps: answer.gaps.map(gap => withoutRefs(gap)).filter(Boolean),
     note: [withoutRefs(answer.note), ...notes].filter(Boolean).join(' '),
   };
+}
+
+/** Article citations in a legal text ("Art. 127, 130 AEUV", "Art. 1 Abs. 1 i. V. m. Art. 20 Abs. 1 GG" as two). */
+export function citations(text: string): string[] {
+  const found: string[] = [];
+  for (const match of text.matchAll(/((?:Art\.\s?\d+[a-z]?[^;:()]*?)+)\s(GG|AEUV|EUV)\b/g)) {
+    for (const part of match[1].split(/(?=Art\.)/)) {
+      const article = part.replace(/\s*(?:i\.\s?V\.\s?m\.|und|sowie|bzw\.|oder|,)\s*$/, '').replace(/\s+/g, ' ').trim();
+      if (/^Art\.\s?\d/.test(article)) found.push(`${article} ${match[2]}`);
+    }
+  }
+  return found;
+}
+
+/**
+ * The anchors as legal citations. Given the law of the world (M3, fourth
+ * slice), the model often names a rule or procedure by its reference
+ * ("proc:eu_treaty"): those are replaced by the citations in the world's
+ * legal basis, so the anchors the player reads come from the world's data.
+ */
+function resolveAnchors(anchors: string[], vocabulary: GmVocabulary): string[] {
+  const procedures = new Map((vocabulary.procedures ?? []).map(procedure => [procedure.ref, procedure]));
+  const laws = new Map((vocabulary.laws ?? []).map(law => [law.ref, law]));
+  const fromText = (text: string) => { const found = citations(text); return found.length ? found : [text.slice(0, 160)]; };
+  const resolved = anchors.flatMap(anchor => {
+    const ref = anchor.trim();
+    if (!ref) return [];
+    const procedure = procedures.get(ref);
+    if (procedure) return fromText(procedure.basis);
+    const law = ref.startsWith('rule:') ? laws.get(ref) ?? laws.get(ref.split('.')[0]) : undefined;
+    if (law) return fromText(law.basis ?? procedures.get(law.procedure)?.basis ?? law.label);
+    // A reference the law does not list says nothing a player can read.
+    if (/^(rule|proc|card|person|office|bill|actor|issue|wing):/.test(ref)) return [];
+    return [ref];
+  });
+  return [...new Set(resolved)].slice(0, 8);
 }
 
 function assignmentTask(
@@ -229,9 +344,17 @@ export function gmInterpretSystemPrompt(): string {
     '- Zahlen nur als Parameterwerte von Regeln. Nenne nie Wirkungen wie Umfragewerte oder Zustimmung.',
     '- Kann die Welt die Idee nicht genau abbilden (eine neue Institution, Steuer oder ein neuer Akteur), schlage die nächstbeste Annäherung vor ("approximate": true) und beschreibe in "gaps", was der Welt fehlt. Antworte nie nur mit „nicht möglich“.',
     '- Ist die Absicht so mehrdeutig, dass sich die Züge unterscheiden würden, stelle eine Rückfrage ("question": {"text", "options": 2–4 kurze Antworten}); du kannst trotzdem Züge für die wahrscheinlichste Lesart anbieten.',
-    '- "level": die rechtliche Ebene in wenigen Worten (z. B. "Bundesgesetz", "Grundgesetzänderung", "EU-Verträge", "Parteiarbeit", "Regierungshandeln"). "anchors": Rechtsgrundlagen, die du sicher kennst (z. B. "Art. 106 GG"), sonst leer.',
-    '- Wähle nur Züge, die jetzt möglich sind: Karten ohne "gesperrt", Personen mit freien Aufträgen. Gesperrtes darfst du in "note" erwähnen.',
+    '- "level": die rechtliche Ebene in wenigen Worten (z. B. "Bundesgesetz", "Grundgesetzänderung", "EU-Verträge", "Parteiarbeit", "Regierungshandeln"). "anchors": die Rechtsgrundlagen als Artikel (z. B. "Art. 127 AEUV", "Art. 79 Abs. 2 GG"), aus „Recht“ für die Verfahren und Regeln, die deine Züge berühren; weitere nur, wenn du sie sicher kennst.',
+    '- "gaps": nur, was der Welt wirklich fehlt (eine Institution, Steuer, ein Akteur, ein Verfahren, das nirgends steht). Was unter „Was die Welt abbildet“ und „Recht“ steht – Verfahren mit allen Stufen, der Bundesrat mit den Landesregierungen, das Bundesverfassungsgericht mit seinen Prüfmaßstäben, die EU-Mitgliedstaaten, die EZB, Interessengruppen, Medien, Haushalt –, ist abgebildet und keine Lücke. Gesetzestechnik (Übergangsfristen, Verwaltungsdetails) ist keine Lücke.',
+    '- Wähle nur Züge, die jetzt möglich sind: Karten ohne "gesperrt", Personen mit freien Aufträgen, "ministry" nur, wo „Ressortarbeit möglich“ steht. Gesperrtes darfst du in "note" erwähnen.',
     '- Höchstens sechs Züge. Antworte auf Deutsch, knapp und konkret.',
+    'Jeder Zug ist ein flaches Objekt, genau so (Werte sind Beispiele):',
+    '  {"type": "bill", "label": "Kompromiss", "rationale": "…", "title": "…", "changes": [{"ref": "rule:…", "value": 14}], "approximate": false}',
+    '  {"type": "card", "ref": "card:…", "rationale": "…", "text": "nur für die Pressemitteilung"}',
+    '  {"type": "assignment", "person": "person:…", "task": "talk", "bill": "bill:…", "actor": "actor:…", "rationale": "…"}',
+    '  {"type": "assignment", "person": "person:…", "task": "appearance", "issue": "issue:…", "rationale": "…"}',
+    '  {"type": "assignment", "person": "person:…", "task": "base", "target": "wing:… oder members", "rationale": "…"}',
+    '  {"type": "appointment", "office": "office:…", "person": "person:…", "rationale": "…"}',
     'Stimme: Die Spielerin liest "summary", "question", "note" und "rationale" als Worte ihrer Büroleiterin – loyal, illusionslos, trocken; sie siezt die Spielerin und spricht in der ersten Person („Wenn ich Sie richtig verstehe …“). Sie bleibt in der Welt: keine Referenzen wie rule:… oder bill:…, keine Wörter wie Simulation, Spiel oder Spielwelt; sie verspricht keinen Erfolg und rät nicht ab.',
     '"gaps" sind ein nüchterner Vermerk für die Entwickler, was der Welt fehlt: in Klartext, ohne Referenzen.',
     'Antworte nur mit JSON: {"understood": boolean, "summary": "1–2 Sätze: wie du die Absicht verstehst", "level": string, "anchors": [string], "question": {"text": string, "options": [string]} | null, "moves": [...], "gaps": [string], "note": string}',
@@ -247,11 +370,14 @@ export function gmInterpretUserPrompt(intent: string, vocabulary: GmVocabulary):
     `Lage:\n${vocabulary.situation}`,
     section('Regeln (ref | Bedeutung | Einheit | Bereich | aktuell | Thema | Verfahren):', vocabulary.rules.map(rule => `${rule.ref} | ${rule.label} | ${rule.unit} | ${fmt(rule.min)}–${fmt(rule.max)} | aktuell ${fmt(rule.current)} | ${rule.issue} | ${rule.procedure}`)),
     section('Aktionsmenü (ref | Name | Bereich | Beschreibung | Status):', vocabulary.cards.map(card => `${card.ref} | ${card.name} | ${card.deck} | ${card.description} | ${card.blocked ? `gesperrt: ${card.blocked}` : 'frei'}${card.press ? ' | braucht Text' : ''}`)),
-    section('Personen (ref | Name | Amt | freie Aufträge | Stärken | Fachgebiete | Flügel):', vocabulary.persons.map(person => `${person.ref} | ${person.name} | ${person.office ? `${person.office} (${person.officeLabel ?? ''})` : 'ohne Amt'} | ${person.free} | ${person.skills} | ${person.fields} | ${person.wing ?? '–'}`)),
+    section('Personen (ref | Name | Amt | freie Aufträge | Stärken | Fachgebiete | Flügel):', vocabulary.persons.map(person => `${person.ref} | ${person.name} | ${person.office ? `${person.office} (${person.officeLabel ?? ''})` : 'ohne Amt'} | ${person.free}${person.ministry ? ', Ressortarbeit möglich' : ''} | ${person.skills} | ${person.fields} | ${person.wing ?? '–'}`)),
     section('Ämter (ref | Amt | Inhaber):', vocabulary.offices.map(office => `${office.ref} | ${office.label} | ${office.holder ?? 'unbesetzt'}`)),
     section('Laufende eigene Entwürfe (ref | Titel | nächste Entscheidung | Entscheider):', vocabulary.bills.map(bill => `${bill.ref} | ${bill.title} | ${bill.stage} | ${bill.deciders.map(decider => `${decider.ref} (${decider.name})`).join(', ') || '–'}`)),
     section('Themen (ref | Thema):', vocabulary.issues.map(issue => `${issue.ref} | ${issue.label}`)),
     section('Basisarbeit (ref | mit wem):', vocabulary.bases.map(base => `${base.ref} | ${base.label}`)),
+    ...(vocabulary.procedures?.length ? [section('Recht – Verfahren (ref | Verfahren | Stufen | Rechtsgrundlage):', vocabulary.procedures.map(procedure => `${procedure.ref} | ${procedure.label} | ${procedure.stages} | ${procedure.basis}`))] : []),
+    ...(vocabulary.laws?.length ? [section('Recht – Regeln (ref | Regel | Verfahren | Rechtsgrundlage | Karlsruhe prüft):', vocabulary.laws.map(law => `${law.ref} | ${law.label} | ${law.procedure} | ${law.basis ?? '–'} | ${law.review?.join('; ') || '–'}`))] : []),
+    ...(vocabulary.world ? [`Was die Welt abbildet:\n${vocabulary.world}`] : []),
   ].join('\n\n');
 }
 
@@ -346,6 +472,8 @@ export const gmPersonsRequestSchema = z.object({
     options: z.array(z.object({ ref: text(200), label: text(300), motive: z.number() })).min(1).max(8),
   })).max(12).default([]),
   limits: z.object({ statements: z.number(), dramatic: z.number(), criticisms: z.number(), spread: z.number(), parties: z.number().default(0) }),
+  // What was already decided this month when the Game Master is asked again (the limits are what is left).
+  earlier: z.array(text(300)).max(60).optional(),
   model: z.string().optional(),
 }).refine(request => request.persons.length + request.talents.length + request.parties.length > 0);
 export type GmPersonsRequest = z.infer<typeof gmPersonsRequestSchema>;
@@ -405,7 +533,8 @@ export function gmPersonsSystemPrompt(): string {
     'Für jede Person nennt das Spiel die Handlungen, für die sie in diesem Monat ein Motiv hat, mit einer Neigung nach den Regeln des Spiels (über 0: sie würde eher handeln). Entscheide, wer was tut — aus ihrem Profil, ihren Überzeugungen, ihrem Ehrgeiz und ihrer Loyalität und der Lage.',
     '- Die meisten Personen tun in einem Monat nichts. Wähle nur, was zu der Person und der Lage passt; du darfst von der Neigung abweichen.',
     '- Wähle für eine Person höchstens eine der angebotenen Handlungen, mit ihrem ref. Was nicht angeboten ist, gibt es nicht.',
-    '- Grenzen pro Monat, je nach Lage (in der Reihenfolge deiner Liste angewandt): Stellungnahmen (eine pro Partei und Seite eines Entwurfs), öffentliche Kritik an einer Parteiführung (höchstens eine pro Flügel oder Partei), dramatische Schritte (Rücktritt, Kampfkandidatur, Parteiwechsel).',
+    '- Grenzen pro Monat, je nach Lage (in der Reihenfolge deiner Liste angewandt; was darüber hinausgeht, verfällt): Stellungnahmen, öffentliche Kritik an einer Parteiführung (höchstens eine pro Flügel oder Partei), dramatische Schritte (Rücktritt, Kampfkandidatur, Parteiwechsel).',
+    '- Zu einem Entwurf spricht je Partei höchstens eine Person dafür und eine dagegen: Wähle je Partei die passendste Stimme, nicht mehrere derselben Partei auf derselben Seite. Ordne deine Liste nach Wichtigkeit.',
     '- Die Spielerin ist die Managerin ihrer Partei, keine Person darin. Eine Kampfkandidatur richtet sich gegen die Parteivorsitzende; der Parteitag entscheidet einen Monat später.',
     '- Die Folgen berechnet das Spiel; du entscheidest nur, wer handelt. Begründe jede Handlung in einem Satz auf Deutsch, aus Sicht der Person, politisch und sachlich: keine Aussagen über Privatleben, keine Zitate realer Personen. Was reale Personen im Spiel tun, ist Fiktion.',
     '- Für neue Talente setzt du Überzeugungen: je Thema eine Abweichung vom Flügel (oder der Partei) im angegebenen Spielraum, negativ zum ersten Pol, positiv zum zweiten. Passend zu Herkunft und Profil; nicht jedes Thema braucht eine Abweichung.',
@@ -415,10 +544,15 @@ export function gmPersonsSystemPrompt(): string {
 }
 
 export function gmPersonsUserPrompt(request: GmPersonsRequest): string {
+  const earlier = request.earlier ?? [];
   const lines = [
     `Lage:\n${request.situation}`,
-    `Grenzen in diesem Monat (aus der Lage: strittige Entwürfe, Stimmung der Mitglieder, Umfragen, Krise, Wahl): höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
+    `Grenzen ${earlier.length ? 'für den Rest dieses Monats' : 'in diesem Monat'} (aus der Lage: strittige Entwürfe, Stimmung der Mitglieder, Umfragen, Krise, Wahl): höchstens ${request.limits.statements} Stellungnahmen, ${request.limits.criticisms} Fälle öffentlicher Kritik an einer Parteiführung, ${request.limits.dramatic} dramatische Schritte.`,
   ];
+  if (earlier.length) {
+    lines.push(`Seit deiner letzten Entscheidung hat sich die Lage durch Züge der Spielerin geändert. Schon für diesen Monat entschieden (gilt weiter; wer hier steht, wird nicht mehr gefragt):\n${earlier.map(entry => `- ${entry}`).join('\n')}`);
+    lines.push('Gefragt wird nur nach dem, was neu ist. Auch hier gilt: Die meisten tun nichts.');
+  }
   if (request.persons.length) {
     lines.push('Personen und angebotene Handlungen (ref | Handlung | Neigung):');
     for (const person of request.persons) {

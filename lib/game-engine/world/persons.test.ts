@@ -91,6 +91,10 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     // A logged month in which nobody wanted to act: the rules do not step in.
     const quiet = stepWorld(log(world, []));
     expect(quiet.proposals!.find(entry => entry.id === id)!.voices ?? []).toEqual([]);
+
+    // Asked again within the month (a follow-up after the player's moves): both answers count, the earlier first, within the same limits.
+    const twice = stepWorld(log(log(world, [choices[4]]), [choices[0], choices[5]]));
+    expect(twice.proposals!.find(entry => entry.id === id)!.voices!.map(voice => voice.person).sort()).toEqual(['cdu-merz', 'linke-reichinnek']);
   });
 
   it('lets members break ranks in a Bundestag vote with their followers, and the vote counts them apart', () => {

@@ -7,10 +7,10 @@ import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { governmentState } from './test-helpers';
 import { GameLoop } from './GameLoop';
 import {
-  draftCrossings, dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, resolveMove, resolveReading, ruleFirmnessOf, stageCrossings, stems,
+  anchorSources, draftCrossings, dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, resolveMove, resolveReading, ruleFirmnessOf, stageCrossings, stems,
   toPartyChoices, toPersonChoices,
 } from './game-master';
-import { gmPersonsRequestSchema } from '../modules/game-master';
+import { gmPersonsRequestSchema, gmVocabularySchema } from '../modules/game-master';
 import { changeImpact, coalitionStance, decideStage, draftProposal } from './world/legislation';
 import { directGetter } from './world/fiscal';
 import { gmGaps, intents, nextIntentId } from './world/gm-records';
@@ -38,6 +38,32 @@ describe('the Game Master\'s vocabulary', () => {
     expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-wiese', free: 0 }));
     expect(vocabulary.bases.map(base => base.ref)).toEqual(['wing:jusos', 'wing:seeheimer', 'wing:parlamentarische_linke', 'members']);
     expect(vocabulary.bills).toEqual([]);
+  });
+
+  it('carries the law as the world holds it: procedures with their stages, legal bases, the court\'s review standards, and what the world models', () => {
+    // The route accepts it: within the contract's limits.
+    expect(gmVocabularySchema.safeParse(vocabulary).success).toBe(true);
+    const treaty = vocabulary.procedures!.find(procedure => procedure.ref === 'proc:eu_treaty')!;
+    expect(treaty.basis).toContain('Art. 48 EUV');
+    expect(treaty.stages).toContain('Regierungskonferenz der Mitgliedstaaten (einstimmig)');
+    expect(treaty.stages).toContain('Ratifikation in allen Mitgliedstaaten');
+    const ecb = vocabulary.laws!.find(law => law.ref === 'rule:ecb_mandate')!;
+    expect(ecb).toMatchObject({ procedure: 'proc:eu_treaty' });
+    expect(ecb.basis).toMatch(/Art\. 127, 130 AEUV.*Art\. 48 EUV.*Art\. 88 GG/);
+    expect(vocabulary.laws!.find(law => law.ref === 'rule:wealth_tax')!.review![0]).toContain('22. Juni 1995');
+    expect(vocabulary.laws!.find(law => law.ref === 'rule:debt_brake')!.basis).toContain('Art. 79 Abs. 2 GG');
+    // Every procedure a rule names is listed.
+    const listed = new Set(vocabulary.procedures!.map(procedure => procedure.ref));
+    expect(vocabulary.laws!.every(law => listed.has(law.procedure))).toBe(true);
+    expect(vocabulary.world).toContain('Bundesrat: 16 Landesregierungen');
+    expect(vocabulary.world).toContain('26 weitere Mitgliedstaaten');
+    expect(vocabulary.world).toContain('Bundesverfassungsgericht');
+    // Ministry work is offered only where an implementation runs: none at the start.
+    expect(vocabulary.persons.some(person => person.ministry)).toBe(false);
+    expect(JSON.stringify(vocabulary).length).toBeLessThan(40_000);
+    // Anchors the world's law cites are told apart from those only the model names.
+    expect(anchorSources(state.world!, ['Art. 127 AEUV', 'Art. 88 GG', 'Art. 3 Abs. 2 GG', 'Art. 23 GG', 'Art. 50 EUV', 'EU-Vertragsänderungsverfahren']))
+      .toEqual({ held: ['Art. 127 AEUV', 'Art. 88 GG', 'Art. 3 Abs. 2 GG', 'Art. 23 GG'], named: ['Art. 50 EUV', 'EU-Vertragsänderungsverfahren'] });
   });
 
   it('briefs the GM on the situation in German', () => {

@@ -57,6 +57,8 @@ export interface GmReading {
 /** Where a reading came from: a model (with its raw answer and the request's hash) or the local search without a model. */
 export interface GmProvenance {
   model: string;
+  /** The reasoning effort the model answered with (`GM_REASONING`); absent for models without reasoning, the local search and older saves. */
+  effort?: string;
   /** Hash of the request (prompt and vocabulary), as the data model requires for every model call. */
   hash: string;
   /** The model's answer as received (truncated for very long answers); absent for the local search. */

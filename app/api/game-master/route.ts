@@ -75,7 +75,7 @@ function jobFor(body: unknown): Job | null {
  *   month or an idea's end — text only, checked against the facts it was given;
  * - `extend`: the rule smith (M4, first slice) — a rule the world lacks for an
  *   idea, drafted in the world's grammar and held to its catalog and scale.
- * Every answer carries the model, the request's hash and the raw answer, which
+ * Every answer carries the model, its reasoning effort, the request's hash and the raw answer, which
  * the game logs so that a replay never asks again. Without an API key the
  * route says so and the game falls back to its local search and rule values.
  */
@@ -91,7 +91,9 @@ export async function POST(request: Request) {
       const answer = await callModel({ system: job.system, user, model });
       let json: unknown = null;
       try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
-      return { parsed: job.parse(json), provenance: { model: answer.model, hash: requestHash(model, job.system, user), raw: answer.raw.slice(0, RAW_LIMIT) } };
+      // The effort is part of the request (another effort is another request) and of the logged provenance.
+      const effort = answer.effort;
+      return { parsed: job.parse(json), provenance: { model: answer.model, ...(effort ? { effort } : {}), hash: requestHash(model, effort ?? '', job.system, user), raw: answer.raw.slice(0, RAW_LIMIT) } };
     };
     let result = await ask(job.user);
     const problem = job.repair?.(result.parsed) ?? null;

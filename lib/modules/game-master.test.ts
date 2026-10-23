@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, unknownPerson, withoutRefs, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
+  citations, gmInterpretSystemPrompt, gmInterpretUserPrompt, gmJudgeUserPrompt, gmNarrateRequestSchema, unknownPerson, withoutRefs, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, requestHash,
   type GmJudgeRequest, type GmPersonsRequest, type GmVocabulary,
 } from './game-master';
@@ -51,6 +51,69 @@ describe('the Game Master interpreter contract', () => {
       { kind: 'appointment', office: 'minister:Verteidigung', person: 'talent-1', rationale: 'Neue Gesichter' },
     ]);
     expect(reading.note).toBe('');
+  });
+
+  it('reads the layouts models write as the documented one, and cuts long texts instead of losing the reading', () => {
+    // Shapes captured from gpt-5-mini on October 22, 2026; each was dropped before.
+    const reading = parseGmReading({
+      understood: true, summary: 'Mindestlohn auf 15 Euro.', level: 'Bundesgesetz', anchors: ['MiLoG'],
+      moves: [
+        { type: 'bill', bill: { changes: [{ ref: 'rule:minimum_wage.levelEur', value: 15 }], label: 'Ambitioniert', rationale: 'Sofort 15 Euro.' } },
+        { type: 'card', card: { ref: 'card:media-press-release', text: 'Wer arbeitet, muss davon leben können.' }, note: 'Vorher werben.' },
+        { type: 'assignment', person: 'person:pistorius', task: { task_type: 'appearance', issue: 'issue:defence', description: 'Er erklärt es im Fernsehen.' } },
+        { type: 'assignment', assignment: { person: 'pistorius', task: 'talk', bill: 'bill:proposal:4:0', actor: 'CDU' }, description: 'Mit der Union reden.' },
+        { kind: 'appointment', office: 'office:minister:Verteidigung', person: 'person:talent-1', reason: 'Neue Gesichter.' },
+      ],
+      gaps: Array.from({ length: 9 }, (_, index) => ({ text: `Lücke ${index + 1}` })),
+      note: 'x'.repeat(2_000),
+    }, VOCABULARY)!;
+    expect(reading).not.toBeNull();
+    expect(reading.moves).toEqual([
+      { kind: 'bill', label: 'Ambitioniert', rationale: 'Sofort 15 Euro.', changes: [{ institution: 'minimum_wage', parameter: 'levelEur', value: 15 }] },
+      { kind: 'card', card: 'media-press-release', rationale: '', text: 'Wer arbeitet, muss davon leben können.' },
+      { kind: 'assignment', person: 'pistorius', task: { kind: 'appearance', issue: 'defence' }, rationale: 'Er erklärt es im Fernsehen.' },
+      { kind: 'assignment', person: 'pistorius', task: { kind: 'talk', proposal: 'proposal:4:0', actor: 'CDU' }, rationale: 'Mit der Union reden.' },
+      { kind: 'appointment', office: 'minister:Verteidigung', person: 'talent-1', rationale: 'Neue Gesichter.' },
+    ]);
+    expect(reading.gaps).toEqual(['Lücke 1', 'Lücke 2', 'Lücke 3', 'Lücke 4', 'Lücke 5', 'Lücke 6']);
+    expect(reading.note.length).toBeLessThanOrEqual(800);
+    // The references are still checked as strictly: a nested move with an invented rule is dropped and said so.
+    const invented = parseGmReading({ moves: [{ type: 'bill', bill: { changes: [{ ref: 'rule:voting_age.years', value: 14 }] } }] }, VOCABULARY)!;
+    expect(invented.moves).toEqual([]);
+    expect(invented.note).toContain('Ein Vorschlag passte nicht');
+  });
+
+  it('names anchors from the world\'s law when the model cites a rule or procedure by its reference', () => {
+    const vocabulary: GmVocabulary = {
+      ...VOCABULARY,
+      procedures: [{ ref: 'proc:eu_treaty', label: 'Änderung der EU-Verträge', stages: '…', basis: 'Art. 48 EUV; in Deutschland Art. 23 Abs. 1 Satz 3 i. V. m. Art. 79 Abs. 2 GG' }],
+      laws: [{ ref: 'rule:ecb_mandate', label: 'Mandat und Unabhängigkeit der EZB', procedure: 'proc:eu_treaty', basis: 'Unabhängigkeit und Mandat stehen in den Verträgen (Art. 127, 130 AEUV): Änderung nach Art. 48 EUV; zudem Art. 88 GG.' }],
+    };
+    const reading = parseGmReading({ anchors: ['proc:eu_treaty', 'rule:ecb_mandate.independence', 'Art. 88 GG', 'card:media-press-release'] }, vocabulary)!;
+    expect(reading.anchors).toEqual(['Art. 48 EUV', 'Art. 23 Abs. 1 Satz 3 GG', 'Art. 79 Abs. 2 GG', 'Art. 127, 130 AEUV', 'Art. 88 GG']);
+    expect(citations('Art. 76–78 GG; Art. 105 Abs. 3 GG und Art. 115 Abs. 2 Satz 6–8 GG')).toEqual(['Art. 76–78 GG', 'Art. 105 Abs. 3 GG', 'Art. 115 Abs. 2 Satz 6–8 GG']);
+    expect(citations('Art. 1 Abs. 1 i. V. m. Art. 20 Abs. 1 GG (menschenwürdiges Existenzminimum)')).toEqual(['Art. 1 Abs. 1 GG', 'Art. 20 Abs. 1 GG']);
+  });
+
+  it('tells the model the law as the world holds it, what the world models, and the layout of each move', () => {
+    const prompt = gmInterpretUserPrompt('Ich möchte die EZB an Weisungen binden.', {
+      ...VOCABULARY,
+      persons: [{ ...VOCABULARY.persons[0], ministry: true }],
+      procedures: [{ ref: 'proc:eu_treaty', label: 'Änderung der EU-Verträge', stages: 'Koalitionsausschuss (einstimmig) → Regierungskonferenz der Mitgliedstaaten (einstimmig) → Ratifikation in allen Mitgliedstaaten', basis: 'Art. 48 EUV' }],
+      laws: [{ ref: 'rule:ecb_mandate', label: 'Mandat und Unabhängigkeit der EZB', procedure: 'proc:eu_treaty', basis: 'Art. 127, 130 AEUV; Art. 88 GG' }, { ref: 'rule:wealth_tax', label: 'Vermögensteuer', procedure: 'proc:consent_law', review: ['Art. 3 Abs. 1 GG: BVerfG 1995'] }],
+      world: 'Bundesrat: 16 Landesregierungen.',
+    });
+    expect(prompt).toContain('Recht – Verfahren (ref | Verfahren | Stufen | Rechtsgrundlage):\nproc:eu_treaty | Änderung der EU-Verträge | Koalitionsausschuss (einstimmig) → Regierungskonferenz');
+    expect(prompt).toContain('rule:ecb_mandate | Mandat und Unabhängigkeit der EZB | proc:eu_treaty | Art. 127, 130 AEUV; Art. 88 GG | –');
+    expect(prompt).toContain('rule:wealth_tax | Vermögensteuer | proc:consent_law | – | Art. 3 Abs. 1 GG: BVerfG 1995');
+    expect(prompt).toContain('Was die Welt abbildet:\nBundesrat: 16 Landesregierungen.');
+    expect(prompt).toContain('person:pistorius | Boris Pistorius | office:minister:Verteidigung (Bundesminister der Verteidigung) | 1, Ressortarbeit möglich');
+    // An older client without the law gets the prompt as before.
+    expect(gmInterpretUserPrompt('x', VOCABULARY)).not.toContain('Recht –');
+    const system = gmInterpretSystemPrompt();
+    expect(system).toContain('aus „Recht“ für die Verfahren und Regeln');
+    expect(system).toContain('ist abgebildet und keine Lücke');
+    expect(system).toContain('{"type": "card", "ref": "card:…"');
   });
 
   it('drops invented references, holds values in range, limits routes and keeps the question and the gaps', () => {
@@ -190,6 +253,14 @@ describe('the persons contract (G29)', () => {
     // Nobody acting is an answer too; an unreadable one is not.
     expect(parseGmPersons({}, request)).toEqual({ choices: [], convictions: {}, parties: [] });
     expect(parseGmPersons('kein json', request)).toBeNull();
+  });
+
+  it('tells a follow-up what is already decided this month and that the limits are what is left', () => {
+    expect(gmPersonsUserPrompt(request)).not.toContain('Schon für diesen Monat entschieden');
+    const prompt = gmPersonsUserPrompt({ ...request, earlier: ['Die Linke: Antrag der Linken: Vermögensteuer 0 → 1,5 %'] });
+    expect(prompt).toContain('Grenzen für den Rest dieses Monats');
+    expect(prompt).toContain('Schon für diesen Monat entschieden (gilt weiter; wer hier steht, wird nicht mehr gefragt):\n- Die Linke: Antrag der Linken');
+    expect(gmPersonsRequestSchema.safeParse({ ...request, earlier: ['x'.repeat(301)] }).success).toBe(false);
   });
 
   it('tells the model the situation, the limits, each person\'s profile and offered actions, and the talents\' issues', () => {

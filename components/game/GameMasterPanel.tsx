@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeLines, lastModelFailure, testModelConnection, type GmAnswer, type Judged } from '@/lib/game-master-client';
 import type { ModelCheck } from '@/lib/modules/model-status';
-import { draftCrossings, judgesAll, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
+import { anchorSources, draftCrossings, judgesAll, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
 import { draftChanges, monthLabel, previewBill, type BillDraft } from '@/lib/game-engine/bills';
 import { findCard } from '@/lib/game-engine/action-availability';
 import { asSentence, draftProposal, formatPreview } from '@/lib/game-engine/world/legislation';
@@ -198,6 +198,7 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
   const moves = useMemo(() => reading.moves.map(move => resolveMove(state, move)), [state, reading]);
   const [taken, setTaken] = useState<number[]>([]);
   const take = (index: number) => setTaken(list => [...list, index]);
+  const anchors = state.world ? anchorSources(state.world, reading.anchors) : { held: [], named: reading.anchors };
   return (
     <article className="space-y-4" aria-label="Lesart Ihrer Büroleiterin">
       <div>
@@ -206,7 +207,11 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
         {level !== 'simple' && (reading.level || reading.anchors.length > 0) && (
           <p className="text-xs text-muted-foreground mt-1 flex items-start gap-1.5">
             <BookOpen className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
-            <span>{[reading.level && `Ebene: ${reading.level}`, reading.anchors.length && `Rechtsgrundlagen laut Büroleiterin: ${reading.anchors.join(', ')}`].filter(Boolean).join(' · ')}. Das Verfahren selbst bestimmt die Welt.</span>
+            <span>{[
+              reading.level && `Ebene: ${reading.level}`,
+              anchors.held.length && `Rechtsgrundlagen: ${anchors.held.join(', ')} (im Recht der Welt hinterlegt)`,
+              anchors.named.length && `${anchors.held.length ? 'weitere ' : 'Rechtsgrundlagen '}laut Büroleiterin: ${anchors.named.join(', ')}`,
+            ].filter(Boolean).join(' · ')}. Das Verfahren selbst bestimmt die Welt.</span>
           </p>
         )}
       </div>

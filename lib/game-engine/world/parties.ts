@@ -29,6 +29,7 @@ import { changeImpact, firstStageFor, isCourtCase, policyGain, procedureFor } fr
 import { parameterChangeText } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
+import { loggedPersons } from './gm-records';
 
 /** Rules an opposition party can move by a motion in the Bundestag; the partner also by the government's own regulation. */
 const OPPOSITION_PROCEDURES = new Set(['federal_law', 'consent_law', 'constitutional_amendment']);
@@ -252,7 +253,7 @@ export const partiesMechanic: MechanicDefinition = {
     const world = ctx.world;
     if (!world.procedures) return;
     const round = world.meta.round;
-    const logged = [...world.log].reverse().find((entry): entry is Extract<World['log'][number], { kind: 'persons' }> => entry.kind === 'persons' && entry.round === round - 1);
+    const logged = loggedPersons(world, round - 1);
     const options = partyOptions(world, round);
     const choices = logged?.parties ? validPartyChoices(world, round, logged.parties, options) : rulePartyChoices(world, round, options);
     if (!choices.length) return;

@@ -13,6 +13,16 @@ import { draftCrossings } from '../lib/game-engine/game-master';
 const SEED = 42;
 
 // Read the browser's actual saved game; never seed state or bypass the UI flow.
+/**
+ * The world without what the Game Master answered in the background: it is
+ * asked when a month opens and after the player's moves, so its logged
+ * answers can land between a move and the next look at the save.
+ */
+function withoutGameMaster(world: GameState['world']) {
+  return world && { ...world, log: world.log.filter(entry => entry.kind !== 'persons' && entry.kind !== 'judgement') };
+}
+const lastInput = (state: GameState) => withoutGameMaster(state.world)!.log.at(-1);
+
 async function savedGame(page: Page): Promise<GameState> {
   return page.evaluate(() => {
     const saved = localStorage.getItem('political-sandbox-v5');
@@ -319,7 +329,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(moves.getByRole('list', { name: 'Aufträge dieses Monats' })).toContainText(`${secretary}: Auftritt zu Wohnen & Mieten`);
     const worked = await savedGame(page);
     expect(worked.world!.people!.assignments).toEqual([expect.objectContaining({ person: secretaryId, task: { kind: 'appearance', issue: 'housing' } })]);
-    expect(worked.world!.log.at(-1)).toMatchObject({ kind: 'assignment', person: secretaryId });
+    expect(lastInput(worked)).toMatchObject({ kind: 'assignment', person: secretaryId });
 
     await page.getByRole('tab', { name: 'Team' }).click();
     const office = page.getByRole('listitem', { name: 'Amt: Generalsekretariat' });
@@ -330,7 +340,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(office.getByRole('article', { name: 'Person: Lena Hartwig' })).toBeVisible();
     const reshuffled = await savedGame(page);
     expect(reshuffled.world!.people!.offices.general_secretary.holder).toBe('talent-hartwig');
-    expect(reshuffled.world!.log.at(-1)).toMatchObject({ kind: 'appointment', office: 'general_secretary', person: 'talent-hartwig', from: secretaryId });
+    expect(lastInput(reshuffled)).toMatchObject({ kind: 'appointment', office: 'general_secretary', person: 'talent-hartwig', from: secretaryId });
   });
 
   await test.step('Draft a bill in the workshop: set an instrument, read the preview, introduce it', async () => {
@@ -365,7 +375,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     // The simple level keeps the decisions and hides the model's machinery; the world is unchanged.
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).getByRole('radio', { name: 'Einfach' }).click();
     await expect(page.getByText('Verhalten nach Lage', { exact: true })).toHaveCount(0);
-    expect((await savedGame(page)).world).toEqual(drafted.world);
+    expect(withoutGameMaster((await savedGame(page)).world)).toEqual(withoutGameMaster(drafted.world));
     // An expert sets a model value; it is logged like an assumption.
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).getByRole('radio', { name: 'Experte' }).click();
     await page.getByRole('tab', { name: 'Modellwerte' }).click();
@@ -377,7 +387,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(values.getByRole('status', { name: 'Eigene Werte' })).toContainText('Rote Linien: Faktor Krise 0,6 → 0,4');
     const tuned = await savedGame(page);
     expect(tuned.world!.settings).toEqual({ 'situation.crisisFirmness': 0.4 });
-    expect(tuned.world!.log.at(-1)).toMatchObject({ kind: 'setting', setting: 'situation.crisisFirmness', value: 0.4, from: 0.6 });
+    expect(lastInput(tuned)).toMatchObject({ kind: 'setting', setting: 'situation.crisisFirmness', value: 0.4, from: 0.6 });
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).getByRole('radio', { name: 'Fortgeschritten' }).click();
     await page.getByRole('banner').getByRole('button', { name: 'Monat beenden' }).click();
     await page.getByRole('dialog', { name: /^Monatsbilanz / }).getByRole('button', { name: /^Weiter in den / }).click();

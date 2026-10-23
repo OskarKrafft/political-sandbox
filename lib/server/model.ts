@@ -69,7 +69,13 @@ export interface ModelCall {
   model?: string;
 }
 
-export interface ModelAnswer { raw: string; model: string; ms: number }
+export interface ModelAnswer {
+  raw: string;
+  model: string;
+  ms: number;
+  /** The reasoning effort the model answered with; absent for models without reasoning or when the model rejected it. */
+  effort?: 'minimal' | 'low' | 'medium' | 'high';
+}
 
 /** Calls the model once (and once more without optional parameters the model rejects). Throws `ModelError`. */
 export async function callModel(call: ModelCall): Promise<ModelAnswer> {
@@ -79,7 +85,9 @@ export async function callModel(call: ModelCall): Promise<ModelAnswer> {
   const client = new OpenAI({ apiKey, timeout: timeoutMs(), maxRetries: 0 });
   const effort = reasoningEffort(model);
   const started = Date.now();
+  let answeredWithEffort = false;
   const attempt = async (optional: boolean) => {
+    answeredWithEffort = !!effort && optional;
     const completion = await client.chat.completions.create({
       model,
       messages: [{ role: 'system', content: call.system }, { role: 'user', content: call.user }],
@@ -109,7 +117,7 @@ export async function callModel(call: ModelCall): Promise<ModelAnswer> {
       await new Promise(resolve => setTimeout(resolve, wait));
       raw = await run();
     }
-    return { raw, model, ms: Date.now() - started };
+    return { raw, model, ms: Date.now() - started, ...(answeredWithEffort && effort ? { effort } : {}) };
   } catch (error) {
     throw classify(error);
   }
