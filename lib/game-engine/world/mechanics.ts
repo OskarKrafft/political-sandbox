@@ -13,7 +13,7 @@ import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
   outletTone, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
-import { changeImpact, decideStage, isCourtCase, newCourtCases } from './legislation';
+import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases } from './legislation';
 import { campaignStances, householdIncomes, householdSegments } from './distribution';
 import {
   calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
@@ -844,6 +844,23 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
         }]);
       }
       return proposal;
+    }
+    // The Bundesrat refused its consent to a government bill: the mediation committee looks for a compromise, once (Art. 77 Abs. 2 GG).
+    // (Not the player's own bills: accepting a weaker version is the player's decision; G9.)
+    if (!record.passed && stage.kind === 'bundesrat' && stage.rule === 'consent' && !original.mediated && original.author !== world.meta.player
+      && (world.meta.governingParties as string[]).includes(original.author)) {
+      const compromise = mediationCompromise(world, original, ctx.get);
+      if (compromise) {
+        const title = original.title.endsWith('(Vermittlungsausschuss)') ? original.title : `${original.title} (Vermittlungsausschuss)`;
+        ctx.appendLog({
+          id: `mediation:${round}:${world.log.length}`, round, kind: 'decision', actor: original.author,
+          title: `Vermittlungsausschuss: Kompromiss zu „${original.title}“`,
+          description: `${record.note} Der Ausschuss schlägt eine auf ${Math.round(compromise.scale * 100)} % abgeschwächte Fassung vor; der Bundestag bestätigt sie, der Bundesrat stimmt erneut ab – die Parteien legen ihre Linie neu fest.`,
+          tone: 'neutral',
+        });
+        return { ...proposal, title, changes: compromise.changes, lines: undefined, mediated: { round, scale: compromise.scale }, stageStartedRound: round };
+      }
+      record.note = `${record.note} Der Vermittlungsausschuss findet keinen Kompromiss.`;
     }
     if (!record.passed) {
       proposal.status = 'failed';

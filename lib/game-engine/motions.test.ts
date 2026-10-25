@@ -16,6 +16,8 @@ const toElection = (world: World): World => {
 
 /** Lower basic income support: a consent law (the Jobcenter run by Länder and municipalities), drafted by the government. */
 const TAX_CUT: WorldChange[] = [{ kind: 'set_parameter', institution: 'basic_income_support', parameter: 'generosity', value: 0.4 }];
+/** More generous basic income support: a consent law the SPD would carry on its own judgement. */
+const RAISE: WorldChange[] = [{ kind: 'set_parameter', institution: 'basic_income_support', parameter: 'generosity', value: 0.6 }];
 /** A tax whose whole revenue goes to the Länder (Art. 106 Abs. 2 GG). */
 const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
 
@@ -66,6 +68,34 @@ describe('the SPD in opposition through the Länder it governs (vision 4.2: oppo
     for (let month = 0; month < 3 && next.proposals!.find(entry => entry.id === proposal.id)!.status === 'pending'; month++) next = stepWorld(next);
     expect(next.proposals!.find(entry => entry.id === proposal.id)!.status).toBe('failed');
     expect(next.actors[proposal.author].memory.some(entry => entry.from === 'SPD' && entry.note === 'Die SPD blockiert „Bürgergeldreform der Regierung“ im Bundesrat')).toBe(true);
+  });
+
+  it('sends a refused bill to the mediation committee once: a weaker compromise, and the SPD decides again (Art. 77 GG, multi-round)', () => {
+    // A bill the SPD's Länder would carry on their own judgement, blocked by the leadership's line.
+    const { world, proposal } = atBundesrat(opposition, RAISE, 'Bürgergeldreform der Regierung');
+    expect(decideStage(world, proposal).passed).toBe(true);
+    const lined = applyActs(world, 'SPD', [{ kind: 'line', proposal: proposal.id, vote: 'no' }], { id: 'line:gov-bill', title: 'Blockade' }).world;
+    const find = (current: World) => current.proposals!.find(entry => entry.id === proposal.id)!;
+    let next = lined;
+    for (let month = 0; month < 3 && !find(next).mediated; month++) next = stepWorld(next);
+    const compromise = find(next);
+    expect(compromise).toMatchObject({ status: 'pending', title: 'Bürgergeldreform der Regierung (Vermittlungsausschuss)', stage: proposal.stage });
+    expect(compromise.lines).toBeUndefined();
+    expect(compromise.mediated!.scale).toBeLessThan(1);
+    // Weaker than the refused bill: the generosity rises by less.
+    const value = (entry: Proposal) => (entry.changes[0] as Extract<WorldChange, { kind: 'set_parameter' }>).value;
+    expect(value(compromise)).toBeLessThan(value(proposal));
+    expect(value(compromise)).toBeGreaterThan(0.5);
+    expect(next.log.some(entry => entry.kind === 'decision' && entry.title === 'Vermittlungsausschuss: Kompromiss zu „Bürgergeldreform der Regierung“')).toBe(true);
+    expect(pendingMotions(next).map(entry => entry.id)).toContain(proposal.id);
+    // Blocked again, it fails for good: there is no second mediation.
+    let again = applyActs(next, 'SPD', [{ kind: 'line', proposal: proposal.id, vote: 'no' }], { id: 'line:again', title: 'Erneut blockiert' }).world;
+    for (let month = 0; month < 3 && find(again).status === 'pending'; month++) again = stepWorld(again);
+    expect(find(again).status).toBe('failed');
+    // Left to the Länder, the compromise passes the Bundesrat.
+    let accepted = next;
+    for (let month = 0; month < 3 && find(accepted).status === 'pending' && find(accepted).stage === proposal.stage; month++) accepted = stepWorld(accepted);
+    expect(find(accepted).record.at(-1)).toMatchObject({ kind: 'bundesrat', passed: true });
   });
 
   it('lets the Länder put their revenue before the party\'s line: no blockade of a tax that fills their budgets', () => {

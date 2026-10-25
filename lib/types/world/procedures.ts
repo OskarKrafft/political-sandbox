@@ -120,6 +120,8 @@ export interface Proposal {
   dissent?: Dissent[];
   /** The line a party's leadership set on the bill (M3, third slice): it decides that party's vote where the party decides. */
   lines?: Partial<Record<ActorId, PartyLine>>;
+  /** The mediation committee (Art. 77 Abs. 2 GG) proposed this compromise after the Bundesrat refused its consent: the share of the original changes it keeps. Once mediated, a bill that fails again fails for good. */
+  mediated?: { round: number; scale: number };
   /** The player's idea in their own words, when the bill came from the Game Master. */
   intent?: { id: string; text: string };
 }

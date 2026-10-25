@@ -756,6 +756,29 @@ export function judgeMargin(world: World, proposal: Proposal, actor: string, imp
 }
 
 /** A bill's changes scaled towards today's rules (an amendment that meets a decider halfway). */
+/** The shares of a bill the mediation committee tries, the least weakening first. */
+export const MEDIATION_SCALES = [0.75, 0.5, 0.25];
+
+/**
+ * The mediation committee (Art. 77 Abs. 2 GG; G9): after the Bundesrat refused
+ * its consent, the members of Bundestag and Bundesrat look for the least
+ * weakened version that a Bundesrat majority would accept on the Länder's own
+ * judgement — the parties' lines on the refused bill no longer bind — and
+ * that, where possible, the parties whose line refused it would not oppose
+ * either. Null if no version would pass.
+ */
+export function mediationCompromise(world: World, proposal: Proposal, get: Getter = direct(world)): { scale: number; changes: WorldChange[] } | null {
+  const refusers = Object.entries(proposal.lines ?? {}).filter(([, line]) => line === 'no').map(([party]) => party as Party);
+  const band = model(world).legislation.abstainBand;
+  const candidates = MEDIATION_SCALES.map(scale => ({ scale, changes: scaleChanges(world, proposal.changes, scale) }))
+    .filter(candidate => decideStage(world, { ...proposal, changes: candidate.changes, lines: undefined }, get).passed);
+  const acceptable = candidates.find(candidate => {
+    const impact = changeImpact(world, candidate.changes);
+    return refusers.every(party => oppositionAssessment(world, party, impact, get, 0, NO_LOBBY, undefined, proposal.author).margin >= -band - model(world).legislation.oppositionReluctance);
+  });
+  return acceptable ?? candidates[0] ?? null;
+}
+
 export function scaleChanges(world: World, changes: WorldChange[], scale: number): WorldChange[] {
   return changes.map(change => {
     if (change.kind === 'adjust_parameter') return { ...change, by: change.by * scale };

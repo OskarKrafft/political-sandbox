@@ -56,6 +56,7 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
               </h2>
               {view.chamber === 'bundesrat' && (
                 <p className="mt-2 text-sm text-foreground/80">
+                  {proposal.mediated && <>Der Vermittlungsausschuss schlägt diese auf {Math.round(proposal.mediated.scale * 100)} % abgeschwächte Fassung vor; scheitert sie, ist der Entwurf endgültig gescheitert. </>}
                   Die SPD regiert mit in {view.lands.map(land => `${land.name} (${land.votes})`).join(', ')}. Ihre Linie bindet die SPD in diesen Landesregierungen; zieht ein Partner nicht mit, enthält sich das Land – bei einem Zustimmungsgesetz zählt das wie ein Nein.
                 </p>
               )}
