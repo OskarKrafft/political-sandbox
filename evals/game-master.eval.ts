@@ -111,6 +111,7 @@ function draftOutcome(draft: RuleDraft): string {
     `${draft.label} – ${draft.procedure} (${draft.legalLevel}), Thema ${draft.issue}, Wirkung nach ${draft.lag} Monaten`,
     ...Object.entries(draft.parameters).map(([key, definition]) => `Stellschraube ${key}: ${definition.label} ${definition.min}–${definition.max} ${definition.unit}, heute ${definition.reference}`),
     ...draft.routes.map(route => `Weg „${route.label}“: ${Object.entries(route.values).map(([key, value]) => `${key}=${value}`).join(', ')}`),
+    ...(draft.assumption ? [`Annahme: ${draft.assumption.question} – ${draft.assumption.options.map(option => `${option.label} ×${option.value}${option.id === draft.assumption!.defaultOption ? ' (voreingestellt)' : ''}`).join(', ')}`] : []),
     ...(draft.approximation ? [`Annäherung: ${draft.approximation}`] : []),
     ...draft.notes.map(note => `Prüfung: ${note}`),
   ].join('\n');
@@ -174,6 +175,10 @@ describe(`Game Master eval (${LIVE ? 'live' : 'aufgezeichnet'})`, () => {
   extend('buergerrat', 'Ein ausgeloster Bürgerrat mit aufschiebendem Veto gegen Bundesgesetze', draft => [
     check('Eine Verfassungsänderung', draft.procedure === 'constitutional_amendment', draft.procedure),
   ], true);
+  extend('vier-tage-woche', 'Vier-Tage-Woche bei vollem Lohnausgleich, gesetzlich', draft => [
+    check('Nennt, was strittig ist, als Annahme (eine neue oder eine der Welt)', !!draft.assumption || [...draft.problems, ...draft.revenues, ...draft.incidence].some(effect => !!effect.assumption),
+      draft.assumption ? `${draft.assumption.question}: ${draft.assumption.options.map(option => `${option.label} ×${option.value}`).join(', ')}` : 'keine'),
+  ]);
 });
 
 afterAll(() => {

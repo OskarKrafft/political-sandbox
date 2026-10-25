@@ -47,6 +47,7 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
           <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Was sie bewirkt</summary>
             <ul className="mt-1.5 space-y-0.5">{groups.flatMap(group => group.lines.map(line => <li key={`${group.label}-${line}`}><span className="text-muted-foreground">{group.label}: </span>{line}</li>))}</ul>
+            {draft.assumption && <p className="mt-1.5 text-muted-foreground">Strittig: {draft.assumption.question} – eingestellt unter „Lage &amp; Akteure“, Annahmen des Weltmodells.</p>}
             {draft.approximation && <p className="mt-1.5 text-muted-foreground">Annäherung: {draft.approximation}</p>}
           </details>
         )}
@@ -97,6 +98,8 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
 
+      {draft.assumption && <DraftAssumption assumption={draft.assumption} />}
+
       {draft.approximation && <p className="rounded-lg border border-warning/50 bg-warning/5 p-3 text-sm"><span className="font-semibold">Annäherung.</span> {draft.approximation}</p>}
 
       {(draft.uncertainty || draft.sources.length > 0 || draft.notes.length > 0) && (
@@ -118,6 +121,31 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The contested relationship the draft brings (M4, second slice): the
+ * question, every option with the factor it puts on the effects and the
+ * position behind it. The effects above are shown under the preset option.
+ */
+function DraftAssumption({ assumption }: { assumption: NonNullable<RuleDraft['assumption']> }) {
+  return (
+    <div className="rounded-lg border border-border p-3 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Strittig – eine neue Annahme</p>
+      <p className="mt-1 font-medium">{assumption.question}</p>
+      <ul className="mt-1.5 space-y-1">
+        {assumption.options.map(option => (
+          <li key={option.id}>
+            <span className="font-medium">{option.label}</span>{' '}
+            <span className="text-muted-foreground">({option.value === 0 ? 'keine Wirkung' : `Wirkung ×${de(option.value)}`}{option.id === assumption.defaultOption ? ', voreingestellt' : ''})</span>
+            {option.rationale && <> – {option.rationale}</>}
+            {option.sources.length > 0 && <span className="text-muted-foreground"> ({option.sources.join('; ')})</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-xs text-muted-foreground">Die Wirkungen oben gelten bei der voreingestellten Option. Mit der Regel kommt die Annahme in die Welt; Sie stellen sie wie jede andere unter „Lage &amp; Akteure“ ein, und die Erklärungen nennen sie.</p>
+    </div>
   );
 }
 

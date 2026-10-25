@@ -168,9 +168,13 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
       basis: 'Art. 74 Abs. 1 Nr. 22 GG (Straßenverkehr)', issue: 'issue:climate_energy', lag: 3,
       parameters: [{ key: 'limit', label: 'Tempolimit', unit: 'km/h unter 200', min: 0, max: 100, reference: 0 }],
       positions: [{ issue: 'issue:climate_energy', parameter: 'limit', perUnit: 0.002 }],
-      problems: [{ issue: 'issue:climate_energy', parameter: 'limit', perUnit: -0.00005 }],
+      problems: [{ issue: 'issue:climate_energy', parameter: 'limit', perUnit: -0.00005, assumption: 'new' }],
       routes: [{ label: 'Tempo 130', values: { limit: 70 } }, { label: 'Tempo 150', values: { limit: 50 } }],
       uncertainty: 'Die Einsparung hängt vom Verkehr ab.', sources: ['Umweltbundesamt 2023'],
+      assumption: { question: 'Wie viel CO₂ spart ein Tempolimit?', defaultOption: 'Wie das UBA schätzt', options: [
+        { label: 'Wenig', value: 0.4, rationale: 'Auf vielen Abschnitten wird ohnehin langsam gefahren.', sources: [] },
+        { label: 'Wie das UBA schätzt', value: 1, rationale: 'Rund 6,7 Mio. t CO₂ im Jahr bei Tempo 120.', sources: ['Umweltbundesamt 2023'] },
+      ] },
     }, { catalog: ruleCatalog(start.world!) });
     const draft = result && 'draft' in result ? result.draft : null;
     const fetchMock = gmFetch(true, body => body.task === 'extend'
@@ -199,7 +203,11 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     expect(card).toHaveTextContent('Einspruchsgesetz');
     expect(card).toHaveTextContent('heute 0 → 70 (Tempo 130)');
     expect(card).toHaveTextContent('Klima & Energie: Richtung „hohe Klimaambition“ (+14 Punkte)');
-    expect(card).toHaveTextContent('Lindert: Energiekosten und Klimarückstand');
+    expect(card).toHaveTextContent('Lindert: Energiekosten und Klimarückstand (je nach Annahme „Wie viel CO₂ spart ein Tempolimit?“)');
+    // What is contested comes as a new assumption, every option with its factor and the position behind it.
+    expect(card).toHaveTextContent('Strittig – eine neue Annahme');
+    expect(card).toHaveTextContent('Wenig (Wirkung ×0,4) – Auf vielen Abschnitten wird ohnehin langsam gefahren.');
+    expect(card).toHaveTextContent('Wie das UBA schätzt (Wirkung ×1, voreingestellt) – Rund 6,7 Mio. t CO₂ im Jahr bei Tempo 120. (Umweltbundesamt 2023)');
 
     fireEvent.click(within(card).getByRole('button', { name: 'In die Welt aufnehmen' }));
     expect(grown).toHaveBeenCalledWith(draft, 'Ich möchte ein Tempolimit von 130', expect.objectContaining({ model: 'gpt-5-mini' }));
@@ -212,5 +220,6 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     expect(routes[0]).toHaveTextContent(/Einspruchsgesetz: scheitert nach heutigem Stand im Koalitionsausschuss – CDU\/CSU blockiert/);
     expect(within(routes[0]).getByRole('button', { name: 'Einbringen' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' })).toHaveTextContent('Neue Regel dieser Welt');
+    expect(screen.getByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' })).toHaveTextContent('Strittig: Wie viel CO₂ spart ein Tempolimit?');
   });
 });

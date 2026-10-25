@@ -60,8 +60,10 @@ export function rebuildWorld(world: World, scenario: ScenarioDefinition, options
   const fixed = options.fixAssumption;
   let current = createWorld(scenario, start);
   if (fixed) {
-    if (!current.assumptions[fixed.id]?.options.some(option => option.id === fixed.option)) return null;
-    current = { ...current, assumptions: { ...current.assumptions, [fixed.id]: { ...current.assumptions[fixed.id], current: fixed.option } } };
+    // An assumption a grown rule brought enters with its extension and is held from then on.
+    const grown = world.log.some(entry => entry.kind === 'extension' && entry.draft.assumption?.id === fixed.id && entry.draft.assumption.options.some(option => option.id === fixed.option));
+    if (!current.assumptions[fixed.id]?.options.some(option => option.id === fixed.option) && !grown) return null;
+    if (current.assumptions[fixed.id]) current = holdAssumption(current, fixed);
   }
   const inputs = inputsByRound(world);
   for (let round = start.round; round < world.meta.round; round++) {
@@ -75,6 +77,9 @@ export function rebuildWorld(world: World, scenario: ScenarioDefinition, options
   return current;
 }
 
+const holdAssumption = (world: World, fixed: { id: string; option: string }): World =>
+  ({ ...world, assumptions: { ...world.assumptions, [fixed.id]: { ...world.assumptions[fixed.id], current: fixed.option } } });
+
 /** One logged input: an act, an assumption change (unless the replay holds that assumption fixed) or a model value. */
 function applyInput(world: World, entry: InputEntry, fixed?: { id: string; option: string }): World {
   if (entry.kind === 'action') return applyActs(world, entry.actor as Party, entry.acts, { id: entry.sourceId, title: entry.title }).world;
@@ -87,8 +92,11 @@ function applyInput(world: World, entry: InputEntry, fixed?: { id: string; optio
   if (entry.kind === 'intent') return applyIntentEntry(world, entry);
   if (entry.kind === 'judgement') return applyJudgementEntry(world, entry);
   if (entry.kind === 'persons') return applyPersonsEntry(world, entry);
-  // A rule the world grew comes back from the logged draft (M4, first slice).
-  if (entry.kind === 'extension') return applyExtensionEntry(world, entry);
+  // A rule the world grew comes back from the logged draft (M4, first slice), with its assumption held if the replay holds it.
+  if (entry.kind === 'extension') {
+    const grown = applyExtensionEntry(world, entry);
+    return fixed && entry.draft.assumption?.id === fixed.id && grown.assumptions[fixed.id] ? holdAssumption(grown, fixed) : grown;
+  }
   // A government formed after an election (several legislative terms).
   if (entry.kind === 'formation') return applyFormation(world, entry);
   return entry.assumption !== fixed?.id ? setAssumption(world, entry.assumption, entry.option) : world;

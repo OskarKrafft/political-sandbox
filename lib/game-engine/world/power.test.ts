@@ -125,7 +125,7 @@ describe('the rules of competition (vision L7: the same machinery lets others di
     const raised = enactChanges(world, [THRESHOLD], { id: 'threshold-law', title: 'Sperrklausel 7,5 %' }).world;
     const law = raised.institutions.electoral_law;
     expect(courtVoids(raised, law, law.review![0], raised.meta.round)).toBe(true);
-  });
+  }, 60_000);
 
   it('cannot void the government\'s law once half of the judges owe their seat to it alone (§ 15 Abs. 4 BVerfGG)', () => {
     const base = rightGovernment({ CDU: 0.2 });

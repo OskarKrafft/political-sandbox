@@ -1,5 +1,19 @@
 # Changelog
 
+## Die Welt wächst mit ihren Annahmen: Was an einer neuen Regel strittig ist (M4, zweiter Schritt; L4, L8; 25. Okt. 2026)
+
+- **Warum:** Die Vision verlangt, dass jede Erweiterung der Welt „ihre Annahmen, ihre Belege und ihre Unsicherheit“ nennt (Abschnitt 5, Regelschmied) und dass strittige Zusammenhänge Einstellungen der Spielerin sind, keine versteckten Vorgaben (Säule 4, Abkürzung 9). Bisher stand die Unsicherheit einer neuen Regel nur als Text im Entwurf; ihre Wirkung war eine feste Zahl des Modells.
+- **Gebaut:**
+  - Streiten Fachleute darüber, wie stark eine Wirkung ist, und passt keine Annahme der Welt, bringt der Entwurf eine **eigene Annahme** mit: eine Frage, zwei bis vier Optionen (Faktoren von 0 bis 2 auf die Wirkungen, die sie nennen, jede mit der Position dahinter und Quellen) und die am besten belegte als Voreinstellung. Wirkungen bleiben auch unter der stärksten Option im Maß der Regeln dieser Welt.
+  - Mit der Regel kommt die Annahme in die Welt: einstellbar unter „Lage & Akteure“ wie die Annahmen des Szenarios (mit dem Hinweis, aus welcher Regel sie stammt), genannt in den Erklärungen, und eine Wiederholung des Spiels kann sie auf einer anderen Option halten und sagen, was sie geändert hätte (L8 für gewachsene Regeln).
+  - Die Karte des Entwurfs zeigt „Strittig – eine neue Annahme“ mit allen Optionen; die Wirkungen gelten bei der Voreinstellung.
+  - Der Regelschmied bekommt nur Annahmen der Welt angeboten, die Faktoren auf eine Wirkung sind – nicht die Gewichte der Meinungsbildung oder der Konjunktur, die auf einer Regel etwas anderes bedeuten würden.
+  - Die Mechaniken, die die Wirkungen der Regeln auswerten, deklarieren die Annahmen gewachsener Regeln (`gen_*`); die Laufzeit prüft deklarierte Annahmen wie deklarierte Lesezugriffe.
+- **Gemessen (live, gpt-5-mini):** Tempolimit, Chatbot-Verbot und Vier-Tage-Woche bringen jeweils eine eigene Annahme mit. Zwei Befunde behoben: Das Modell nannte seine neue Annahme in den Wirkungen mit eigenem Namen statt „new“ (jetzt als die eigene gelesen), und bei der Vier-Tage-Woche widersprachen die Faktoren den Bezeichnungen („Deutlich negativ ×0,5“; jetzt sagt der Auftrag, dass der Faktor die Größe der angegebenen Wirkung skaliert).
+- **Tests:** Vitest 453 (die Grammatik der Annahme, die Aufnahme in die Welt, die Wirkung je Option über zwölf Monate, eine Wiederholung über 14 Monate mit der Annahme auf anderer Option); Eval 9/9 mit einem neuen Fall (Vier-Tage-Woche). Ein Test aus L7 bekam eine längere Zeitgrenze (er lief unter Last knapp über 5 s).
+- **Noch zu bestätigen:** das Feld `RuleDraft.assumption` und das Muster `gen_*` in den deklarierten Annahmen.
+- **Noch offen (G11):** neue Themen mit den Positionen aller Akteure, neue Akteure und Verfahrensstufen, generierte Mechaniken als Code.
+
 ## Die Bundesrats-Karte spricht richtig (25. Okt. 2026)
 
 - **Gefunden beim Durchspielen eines Oppositionsstands (Runde 62):** Bei einem Einspruchsgesetz nannte die Karte das Ergebnis wie bei einem Zustimmungsgesetz („angenommen (22 von 69 Stimmen dafür, nötig 35)“); dazu „Die Grüne merkt sich die Blockade“, „Gemeinsam mit Die Linke“ und „→ 2030 Jahr“.

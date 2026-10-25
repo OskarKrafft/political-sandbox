@@ -12,7 +12,7 @@
  *   bounds around the rule-based value (owner, October 2026).
  */
 
-import type { ActorId, IssueId } from './core';
+import type { ActorId, AssumptionOption, IssueId } from './core';
 import type { CostEffect, IncidenceEffect, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect } from './institutions';
 import type { AssignmentTask, PersonId } from './people';
 
@@ -113,6 +113,14 @@ export interface RuleDraft {
   routes: { label: string; values: Record<string, number> }[];
   /** What is uncertain about the effects and what they rest on. */
   uncertainty: string;
+  /**
+   * The contested relationship the rule's uncertain effects rest on, when no
+   * assumption of the world fits (vision 5, job 3: every extension states its
+   * assumptions). It enters the world with the rule, under the rule's id; its
+   * options are factors on the effects that name it, and the player chooses
+   * among them like among the scenario's assumptions (pillar 4, L8).
+   */
+  assumption?: { id: string; question: string; options: AssumptionOption[]; defaultOption: string };
   /** Where the draft simplifies (a national law for an EU regulation …), shown to the player. */
   approximation?: string;
   sources: string[];

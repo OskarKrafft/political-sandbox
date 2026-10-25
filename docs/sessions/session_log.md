@@ -1,58 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
-
----
-
-## Session 44: The Game Master in the Background and Reading the World's Law (Oct 22, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner: "just keep pushing towards the product vision". Close Session 39's open decisions (effort, the blocking month end), run the first live evaluation of the GM, and take the next M3 step the evidence points to.
-
-### Work Log
-
-*   **Effort** (`a8eee4b`): `reasoning_effort` `low` by default on `/api/game-master` (`GM_REASONING`), part of the request hash and logged as `effort` in the provenance.
-*   **Background calls** (`110afc7`): `lib/game-master-month.ts` asks when the month opens and, debounced, after each change of the world, only for what is new (`personsRequest(world, asked)`: persons who chose are left out, offered options stay offered, remaining limits, `earlier[]`); the month end settles only what is on its way. `loggedPersons` reads several `persons` entries a month in log order (mechanics, month report). Failed persons calls are forgotten twice a month at most; answers for another month are dropped. The dashboard shows "Der Game Master wägt im Hintergrund ab."; e2e checks of the last input ignore GM records.
-*   **Tooltips through a portal** (`b62fa64`): the React DOM-nesting warning in the glossary test is gone.
-*   **Live evaluation** (report `docs/reviews/20261022_evaluation_game_master_live.md`; scripts in the scratchpad, not committed; about 1.30 USD): campaigns at `low` and `medium` against rules-only on seeds 3 and 8 for 24 months; ten free-text intents. Month-end wait 0.4 s median at `low`; outcomes unchanged against `medium`; `medium` cannot hide in the background (25 s calls, timeouts).
-*   **M3, fourth slice** (`25c9299`): the GM reads with the world's law — `gmLaw` puts procedures with stages and legal basis, rules' bases, the court's review standards and what the world models into the vocabulary; the prompt cites from it, reports only real gaps, shows each move's layout; `normalizeMove`/`normalizeAnswer` accept the layouts seen live and cut long texts; anchors given as references resolve to citations (`citations`); the panel tells the world's citations from the GM's own (`anchorSources`); the persons' prompt states "one voice per party and side". Live: 10/10 readings, 52 moves kept and 3 dropped (34 and 18 before), L1 anchors exactly as the vision lists them; statements dropped by the limit 25 % → 0 % in a 12-month re-run.
-*   Docs: changelog, data model (Section 5 contract rows, the background calls, the fourth slice, persons as actors, Section 6), architecture, roadmap (stale status fixed, fourth slice), gap register (stale status fixed, G11 narrowed, GM call and background debt), testing strategy (live evaluations), design system (v0.6), playtest guide, README (`GM_REASONING`).
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 324 tests (49 files).
-*   Production build and Playwright 3/3 on the final code, with the preinstalled Chromium (the pinned Playwright 1.64 expects a newer browser build than `/opt/pw-browsers` has; a local config in the scratchpad pointed `executablePath` at `chromium-1194`). No screenshots of the two small UI changes (the background status line, the anchors line); both sit in wrapping text.
-*   Live runs replayed exactly from their logs in every arm.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; not merged (`main` is at `fa51f5a`).
-*   **Owner decisions needed** (changelog): the contract additions (`procedures`, `laws`, `world`, `persons[].ministry`, `earlier`, `effort`) and several `persons` entries a month; whether office holders may speak publicly against their own government's bills, and at what cost; whether a reading's 13 s needs a progress view or streaming; older items unchanged.
-*   **Next Step**: the observed playtest (G27; parties, persons and the GM — the guide is updated), now without the month-end wait. Then the next M3 step: wings and interest groups choosing from their action spaces (G21, L5), parties that bargain (G17), or the GM's procedural routes (G11).
-
----
-
-## Session 45: One Branch for Everything (Oct 23, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner asked which branch is most ahead (`feature/experience-redesign`, 25 commits beyond `main`), then: build on it, port the work of October 22, and "at some point main is up to date".
-
-### Work Log
-
-*   Merged `claude/funny-brahmagupta-5qoqyh` (which contains `main`) into `feature/experience-redesign`; 16 files in conflict.
-*   Code: the redesign's model layer stays (`lib/server/model.ts`, `GM_REASONING`); `ModelAnswer.effort` added, so the route logs the effort and hashes it. The interpreter keeps the chief of staff's voice and gains the world's law and the move layouts; anchors outside the world's law read "laut Büroleiterin". The vocabulary's `ministry` flag uses the redesign's double roles (`officesOf`). The cockpit asks the GM in the background (`GameMasterMonth`) and shows the status line under "Ihr Zug"; the month end settles, then narrates as before. `GM_EFFORT` renamed to `GM_REASONING` everywhere.
-*   Docs: sessions renumbered (the parallel 39 and 40 of `main`'s line are 43 and 44); changelog entry for the merge; gap register, roadmap, architecture, data model, testing strategy and design system (v0.7) reconciled.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 388 tests (62 files); `npm run eval` 8/8; production build; Playwright 4/4 with the preinstalled Chromium (local config in the scratchpad).
-*   No screenshot of the cockpit's new status line.
-
-### Context Handoff
-
-*   **Branch**: `main`, fast-forwarded to the merge (`c50239e`) on the owner's word ("merge it into main directly"); `claude/funny-brahmagupta-5qoqyh` is identical. `feature/experience-redesign` and the other merged branches can be deleted.
-*   **Owner decisions needed**: the open items of Sessions 39–44 (changelog "noch zu bestätigen").
-*   **Next Step**: the redesign's live eval (`EVAL_RECORD=1 npm run eval:live`; `api.openai.com` is reachable in this environment), then the observed playtest (G27).
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) and Sessions 44–45 (the Game Master in the background, one branch for everything) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
 
@@ -209,3 +157,25 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
 *   **Owner decisions needed**: the estimated Land values (verify against the Bundeswahlleiterin), the `coalition_<party>` trait and the BSW's value, the new variables; the items of Sessions 47–50.
 *   **Next Step**: voters and media that react to norm-breaking (L7), Landtag elections that feed back into federal moods (G38), or the Game Master creating actors on the founding machinery (Level 4).
+
+## Session 52: The World Grows with Its Assumptions (Oct 25, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner: "Continue working!! Keep pushing". Vision Section 5 (rule smith): "every extension states its assumptions, its evidence and its uncertainty". A grown rule's contested effect was a fixed number of the model; it should be a setting of the player (pillar 4, L8).
+
+### Work Log
+
+*   `lib/modules/rule-smith.ts`: `RuleDraft.assumption` — 2–4 options as factors (0–2) on problem, revenue and incidence effects, effects bounded under the strongest option, an invented name read as the draft's own, the default named or closest to 1; the prompt says what a factor means.
+*   `lib/game-engine/world/extensions.ts`: the catalog offers only factor assumptions; the assumption enters `World.assumptions` with the extension; `describeRule` shows effects under the preset option. `counterfactual.ts`: a replay can hold a grown assumption fixed from its extension on. Mechanics declare `gen_*`; the runtime matches declared assumptions as patterns.
+*   Screens: "Strittig – eine neue Annahme" on the draft card; the World panel says which rule an assumption came with.
+*   Eval: a new case (four-day week). Live runs against the model: two findings fixed (invented names, factors contradicting labels).
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 453 (75 files); eval 9/9 recorded, 3/3 live; production build; Playwright 4/4.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
+*   **Owner decisions needed**: `RuleDraft.assumption` and the `gen_*` pattern; the items of Sessions 47–51.
+*   **Next Step**: the rule smith opens a new issue dimension with every actor's position (L4); then new actors of existing kinds; the sandbox runtime (B.7) needs the owner.

@@ -109,6 +109,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
           const current = assumption.options.find(option => option.id === assumption.current);
           return <li key={assumption.id} className="text-sm">
             <label className="block font-medium" htmlFor={`assumption-${assumption.id}`}>{assumption.question}</label>
+            {world.institutions[assumption.id]?.provenance === 'generated' && <p className="text-xs text-muted-foreground">Mit der Regel „{world.institutions[assumption.id].label}“ in die Welt gekommen (Entwurf der KI)</p>}
             <select
               id={`assumption-${assumption.id}`}
               className="mt-1 w-full rounded-md border border-border bg-card px-2 py-1 text-sm"

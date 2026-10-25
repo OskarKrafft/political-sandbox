@@ -63,4 +63,20 @@ export const SYNTHETIC: Record<string, string[]> = {
     positions: [{ issue: 'issue:democracy_society', parameter: 'vetoMonths', perUnit: 0.02 }],
     routes: [{ label: 'Sechs Monate', values: { vetoMonths: 6 } }], uncertainty: 'Wie stark ein solcher Rat bremst, ist offen.', sources: [],
   })],
+  'vier-tage-woche': [json({
+    possible: true, label: 'Vier-Tage-Woche bei vollem Lohnausgleich', description: 'Die gesetzliche Regelarbeitszeit sinkt auf vier Tage, der Lohn bleibt.', legalLevel: 'statute', procedure: 'procedure:federal_law',
+    basis: 'Art. 74 Abs. 1 Nr. 12 GG (Arbeitsrecht)', issue: 'issue:labour', lag: 24,
+    parameters: [{ key: 'hoursCut', label: 'Kürzung der Regelarbeitszeit', unit: 'Stunden pro Woche', min: 0, max: 8, reference: 0 }],
+    positions: [{ issue: 'issue:labour', parameter: 'hoursCut', perUnit: 0.04 }],
+    problems: [{ issue: 'issue:economy_industry', parameter: 'hoursCut', perUnit: 0.0006, assumption: 'new' }, { issue: 'issue:labour', parameter: 'hoursCut', perUnit: -0.0008 }],
+    incidence: [{ parameter: 'hoursCut', channel: 'channel:business', eurPerUnit: -60, assumption: 'new' }],
+    routes: [{ label: 'Vier Tage', values: { hoursCut: 8 } }, { label: 'Halber Schritt', values: { hoursCut: 4 } }],
+    uncertainty: 'Ob die Produktivität den Ausfall auffängt, ist umstritten.',
+    assumption: { question: 'Wie viel der kürzeren Arbeitszeit fängt höhere Produktivität auf?', defaultOption: 'Teilweise', options: [
+      { label: 'Fast alles', value: 0.2, rationale: 'Pilotprojekte berichten kaum Einbußen.', sources: ['4 Day Week Global, Pilot Deutschland 2024'] },
+      { label: 'Teilweise', value: 1, rationale: 'Ein Teil des Ausfalls bleibt, vor allem in Schichtbetrieben.', sources: [] },
+      { label: 'Wenig', value: 1.8, rationale: 'In Industrie, Pflege und Handel fehlen die Stunden einfach.', sources: ['IW Köln'] },
+    ] },
+    sources: ['Arbeitszeitgesetz'],
+  })],
 };

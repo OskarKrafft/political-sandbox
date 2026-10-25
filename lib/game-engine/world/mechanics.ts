@@ -28,6 +28,13 @@ import { courtMechanic, ruleChangeStory, touchesPower } from './power';
 import { laenderMechanic } from './laender';
 import { monthLabel } from './fiscal';
 
+/**
+ * The assumptions rules the world grew bring with them (M4, second slice):
+ * the mechanics that evaluate the rules' declarative effects read them, as
+ * they read the scenario's assumptions named on its rules' effects.
+ */
+const GROWN_ASSUMPTIONS = 'gen_*';
+
 const DRIVER_FLOOR = 0.005;
 const MAX_DRIVERS = 8;
 
@@ -84,7 +91,7 @@ const economy: MechanicDefinition = {
   id: 'economy', label: 'Konjunktur', phase: 25,
   reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*'],
   writes: ['macro.gdp', 'macro.potential', 'macro.outputGap', 'macro.growth', 'macro.inflation', 'macro.unemployment', 'macro.bondYield'],
-  assumptions: ['fiscal_multiplier', 'debt_yield_sensitivity', 'wealth_tax_yield'],
+  assumptions: ['fiscal_multiplier', 'debt_yield_sensitivity', 'wealth_tax_yield', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     if (!world.fiscal) return;
@@ -206,7 +213,7 @@ const publicFinances: MechanicDefinition = {
   id: 'public_finances', label: 'Bundeshaushalt', phase: 27,
   reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'ecb.*', 'reference.*', 'calibration.*'],
   writes: ['line.*', 'budget.*', 'debt.*', 'debtBrake.*'],
-  assumptions: ['wealth_tax_yield', 'debt_yield_sensitivity'],
+  assumptions: ['wealth_tax_yield', 'debt_yield_sensitivity', GROWN_ASSUMPTIONS],
   capabilities: ['log', 'narratives'],
   run(ctx) {
     const world = ctx.world;
@@ -292,7 +299,7 @@ const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
   reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
-  assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment'],
+  assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     const change: Record<string, number> = Object.fromEntries(issueIds(world).map(issue => [issue, world.issues[issue].problemTrend]));
@@ -434,7 +441,7 @@ interface SegmentView { exposure: Exposure; salience: Record<string, number> }
  */
 const distribution: MechanicDefinition = {
   id: 'distribution', label: 'Verteilung', phase: 75,
-  reads: ['macro.gdp'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield'],
+  reads: ['macro.gdp'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     const segments = householdSegments(world);
@@ -772,7 +779,7 @@ const coalition: MechanicDefinition = {
  */
 const lobbying: MechanicDefinition = {
   id: 'lobbying', label: 'Verbände', phase: 7,
-  reads: ['policy.*', 'macro.gdp'], writes: [], assumptions: ['wealth_tax_yield'],
+  reads: ['policy.*', 'macro.gdp'], writes: [], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
   capabilities: ['proposals', 'narratives', 'log'],
   run(ctx) {
     const world = ctx.world;

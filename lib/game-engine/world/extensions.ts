@@ -13,13 +13,19 @@
  * The addition is a logged input (`extension`): a replay adds the rule again
  * from the logged draft, at the same month, without asking a model (pillar 9).
  *
+ * Where experts disagree how strong an effect is, the draft brings its own
+ * contested assumption (M4, second slice): options as factors on the effects
+ * that name it. It enters the world's assumptions with the rule, the player
+ * sets it like the scenario's own, explanations name it, and a replay can hold
+ * it at another option to show what it changed (L8 over a grown rule).
+ *
  * Not yet (stepping stones, gap register G11): new issue dimensions with every
- * actor's position, new actors, new assumptions, generated mechanics as code,
- * EU legislation (EU regulations are played as national law, and say so).
+ * actor's position, new actors, generated mechanics as code, EU legislation
+ * (EU regulations are played as national law, and say so).
  */
 
-import type { GmBillChange, GmMove, GmProvenance, Institution, LogEntry, RuleDraft, World } from '@/lib/types/world';
-import { normalizeRuleDraft, type RuleAnswer, type RuleCatalog } from '@/lib/modules/rule-smith';
+import type { Assumption, GmBillChange, GmMove, GmProvenance, Institution, LogEntry, RuleDraft, World } from '@/lib/types/world';
+import { normalizeRuleDraft, RULE_LIMITS, type RuleAnswer, type RuleCatalog } from '@/lib/modules/rule-smith';
 import { householdSegments } from './distribution';
 
 type ExtensionEntry = Extract<LogEntry, { kind: 'extension' }>;
@@ -67,6 +73,16 @@ function example(institution: Institution): string {
   return parts.join(' | ');
 }
 
+/**
+ * The assumptions a drafted effect may rest on: those whose options are
+ * factors on an effect (the scenario's assumptions on problems, yields and
+ * incomes, and those of rules the world grew), not the weights of opinion or
+ * the economy, which would mean something else on a rule's effect.
+ */
+const FACTOR_USES = new Set(['problems', 'public_finances', 'distribution']);
+const isFactor = (assumption: Assumption) => assumption.usedBy.some(use => FACTOR_USES.has(use))
+  && assumption.options.every(option => option.value >= 0 && option.value <= RULE_LIMITS.assumptionFactor);
+
 /** What the rule smith may refer to in this world. */
 export function ruleCatalog(world: World): RuleCatalog {
   const exposures = new Set(householdSegments(world).flatMap(segment => Object.keys(segment.household?.exposure ?? {})));
@@ -75,7 +91,7 @@ export function ruleCatalog(world: World): RuleCatalog {
     issues: Object.values(world.issues).map(issue => ({ ref: `issue:${issue.id}`, label: issue.label, low: issue.lowPole, high: issue.highPole, problem: issue.problemLabel })),
     channels: channels.map(channel => ({ ref: `channel:${channel}`, label: CHANNEL_LABELS[channel] ?? channel })),
     lines: (world.fiscal?.lines ?? []).map(line => ({ ref: `line:${line.id}`, label: line.label })),
-    assumptions: Object.values(world.assumptions).map(assumption => ({ ref: `assumption:${assumption.id}`, question: assumption.question })),
+    assumptions: Object.values(world.assumptions).filter(isFactor).map(assumption => ({ ref: `assumption:${assumption.id}`, question: assumption.question })),
     procedures: RULE_PROCEDURES.filter(id => world.procedures?.[id]).map(id => ({ ref: `procedure:${id}`, label: world.procedures![id].label, basis: world.procedures![id].legalBasis ?? '' })),
     rules: Object.values(world.institutions).map(institution => ({ ref: `rule:${institution.id}`, label: institution.label })),
     examples: EXAMPLES.map(id => world.institutions[id]).filter((institution): institution is Institution => !!institution).map(example),
@@ -84,14 +100,18 @@ export function ruleCatalog(world: World): RuleCatalog {
 
 /** A draft back in the answer's shape, so that the world can check it with the same rules as the server. */
 function asAnswer(draft: RuleDraft): RuleAnswer {
+  const ref = (assumption: string | undefined) => (assumption && assumption === draft.assumption?.id ? { assumption: 'new' } : assumption ? { assumption } : {});
   return {
     possible: true, reason: '', label: draft.label, description: draft.description, legalLevel: draft.legalLevel, procedure: draft.procedure, basis: draft.basis,
     issue: draft.issue, lag: draft.lag,
     parameters: Object.entries(draft.parameters).map(([key, definition]) => ({ key, ...definition })),
-    positions: draft.positions, problems: draft.problems,
+    positions: draft.positions,
+    problems: draft.problems.map(problem => ({ issue: problem.issue, parameter: problem.parameter, perUnit: problem.perUnit, ...ref(problem.assumption) })),
     costs: draft.costs.map(cost => ({ parameter: cost.parameter, bnPerUnit: cost.bnPerUnit, ...(cost.line ? { line: cost.line } : {}), ...(cost.channel ? { channel: cost.channel } : {}) })),
-    revenues: draft.revenues.map(revenue => ({ parameter: revenue.parameter, bnPerUnit: revenue.bnPerUnit, level: revenue.level, ...(revenue.channel ? { channel: revenue.channel } : {}) })),
-    incidence: draft.incidence, routes: draft.routes, uncertainty: draft.uncertainty,
+    revenues: draft.revenues.map(revenue => ({ parameter: revenue.parameter, bnPerUnit: revenue.bnPerUnit, level: revenue.level, ...(revenue.channel ? { channel: revenue.channel } : {}), ...ref(revenue.assumption) })),
+    incidence: draft.incidence.map(effect => ({ parameter: effect.parameter, channel: effect.channel, eurPerUnit: effect.eurPerUnit, ...ref(effect.assumption) })),
+    routes: draft.routes, uncertainty: draft.uncertainty,
+    ...(draft.assumption ? { assumption: { question: draft.assumption.question, defaultOption: draft.assumption.options.find(option => option.id === draft.assumption!.defaultOption)?.label, options: draft.assumption.options } } : {}),
     ...(draft.approximation ? { approximation: draft.approximation } : {}), sources: draft.sources,
   };
 }
@@ -105,8 +125,23 @@ export function checkRuleDraft(world: World, draft: RuleDraft): RuleDraft | null
   const result = normalizeRuleDraft(asAnswer(draft), ruleCatalog(world));
   if (!result || !('draft' in result)) return null;
   let id = result.draft.id;
-  for (let suffix = 2; world.institutions[id]; suffix++) id = `${result.draft.id}_${suffix}`;
-  return { ...result.draft, id, notes: [...new Set([...draft.notes, ...result.draft.notes])] };
+  for (let suffix = 2; world.institutions[id] || world.assumptions[id]; suffix++) id = `${result.draft.id}_${suffix}`;
+  // The draft's own assumption takes the rule's id, and its effects follow it.
+  const renamed = <T extends { assumption?: string }>(effect: T): T => (effect.assumption && effect.assumption === result.draft.assumption?.id ? { ...effect, assumption: id } : effect);
+  return {
+    ...result.draft, id,
+    problems: result.draft.problems.map(renamed), revenues: result.draft.revenues.map(renamed), incidence: result.draft.incidence.map(renamed),
+    ...(result.draft.assumption ? { assumption: { ...result.draft.assumption, id } } : {}),
+    notes: [...new Set([...draft.notes, ...result.draft.notes])],
+  };
+}
+
+/** The draft's own assumption as it enters the world: used by the mechanics of the effects that name it, at its default. */
+export function assumptionFromDraft(draft: RuleDraft): Assumption | null {
+  if (!draft.assumption) return null;
+  const names = (effects: { assumption?: string }[]) => effects.some(effect => effect.assumption === draft.assumption!.id);
+  const usedBy = [names(draft.problems) && 'problems', names(draft.revenues) && 'public_finances', names(draft.incidence) && 'distribution'].filter((use): use is string => !!use);
+  return { ...draft.assumption, usedBy, current: draft.assumption.defaultOption };
 }
 
 /** The institution a draft becomes: today's values in force, nothing changed yet. */
@@ -135,7 +170,13 @@ export function extendWorld(world: World, draft: RuleDraft, intent: string, prov
 /** Applies a logged extension (live and on replay). */
 export function applyExtensionEntry(world: World, entry: ExtensionEntry): World {
   if (world.institutions[entry.draft.id]) return { ...world, log: [...world.log, entry] };
-  return { ...world, institutions: { ...world.institutions, [entry.draft.id]: institutionFromDraft(entry.draft) }, log: [...world.log, entry] };
+  const assumption = assumptionFromDraft(entry.draft);
+  return {
+    ...world,
+    institutions: { ...world.institutions, [entry.draft.id]: institutionFromDraft(entry.draft) },
+    ...(assumption && !world.assumptions[assumption.id] ? { assumptions: { ...world.assumptions, [assumption.id]: assumption } } : {}),
+    log: [...world.log, entry],
+  };
 }
 
 /** The rules the world grew, oldest first, with the idea each was drafted for. */
@@ -166,6 +207,13 @@ const signed = (value: number, digits = 1) => `${value > 0 ? '+' : value < 0 ? '
  */
 export function describeRule(world: World, draft: RuleDraft): { policy: string[]; problems: string[]; money: string[]; incomes: string[] } {
   const route = draft.routes[0]?.values ?? {};
+  // An effect resting on an assumption is shown as the world will compute it: under the option in force (the draft's own: its default).
+  const own = (id: string | undefined) => (id && draft.assumption?.id === id && !world.assumptions[id] ? assumptionFromDraft(draft) : null);
+  const assumptionNamed = (id: string | undefined) => (id ? world.assumptions[id] ?? own(id) ?? undefined : undefined);
+  const factor = (id: string | undefined) => {
+    const assumption = assumptionNamed(id);
+    return assumption ? assumption.options.find(option => option.id === assumption.current)?.value ?? 1 : 1;
+  };
   const units = (parameter: string) => (route[parameter] ?? draft.parameters[parameter]?.reference ?? 0) - (draft.parameters[parameter]?.reference ?? 0);
   const issue = (id: string) => world.issues[id];
   const policy = draft.positions.flatMap(effect => {
@@ -176,16 +224,16 @@ export function describeRule(world: World, draft: RuleDraft): { policy: string[]
   const problems = draft.problems.flatMap(effect => {
     const change = effect.perUnit * units(effect.parameter);
     if (Math.abs(change) < 1e-7 || !issue(effect.issue)) return [];
-    const assumption = effect.assumption ? world.assumptions[effect.assumption] : undefined;
+    const assumption = assumptionNamed(effect.assumption);
     return [`${change < 0 ? 'Lindert' : 'Verschärft'}: ${issue(effect.issue).problemLabel}${assumption ? ` (je nach Annahme „${assumption.question}“)` : ''}`];
   });
   const money = [
     ...draft.costs.map(effect => effect.bnPerUnit * units(effect.parameter)).filter(value => Math.abs(value) >= 0.05).map(value => `${value > 0 ? 'Kostet' : 'Spart'} den Bund ${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. € im Jahr`),
-    ...draft.revenues.map(effect => ({ value: effect.bnPerUnit * units(effect.parameter), level: effect.level })).filter(entry => Math.abs(entry.value) >= 0.05)
+    ...draft.revenues.map(effect => ({ value: effect.bnPerUnit * units(effect.parameter) * factor(effect.assumption), level: effect.level })).filter(entry => Math.abs(entry.value) >= 0.05)
       .map(entry => `${entry.value > 0 ? 'Bringt' : 'Kostet'} ${entry.level === 'laender' ? 'den Ländern' : 'dem Bund'} ${Math.abs(entry.value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. € Steuern im Jahr`),
   ];
   const incomes = draft.incidence.flatMap(effect => {
-    const value = effect.eurPerUnit * units(effect.parameter);
+    const value = effect.eurPerUnit * units(effect.parameter) * factor(effect.assumption);
     if (Math.abs(value) < 1) return [];
     return [`${CHANNEL_LABELS[effect.channel] ?? effect.channel}: ${signed(value, 0)} € je Haushalt und Jahr im Schnitt`];
   });

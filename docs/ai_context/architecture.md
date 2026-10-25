@@ -200,7 +200,7 @@ e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 **The world is the only source of the metrics.** `GameLoop.syncProjections` copies approval, polls, member approval, wings, stability and partner trust into `GameState` for the UI; nothing else writes them.
 
 ### A.3 One month in the world
-`stepWorld` runs the mechanics in phase order; each declares what it reads and writes, and the runtime enforces it.
+`stepWorld` runs the mechanics in phase order; each declares what it reads and writes, and the runtime enforces it. Declared assumptions are matched like reads: the mechanics that evaluate institutions' declarative effects declare `gen_*`, the assumptions rules grown by the rule smith bring (M4, second slice).
 
 | Phase | Mechanic | What it does |
 |---|---|---|

@@ -18,7 +18,7 @@
  */
 
 import { z } from 'zod';
-import type { LegalLevel, RuleDraft } from '@/lib/types/world';
+import type { AssumptionOption, LegalLevel, RuleDraft } from '@/lib/types/world';
 
 const text = (max: number) => z.string().max(max);
 
@@ -75,7 +75,13 @@ export const RULE_LIMITS = {
   /** Annual income per average household, €. */
   incidenceEur: 3_000,
   lagMonths: 48,
+  /** Options of a new assumption, and the largest factor one may put on the effects that name it. */
+  assumptionOptions: 4,
+  assumptionFactor: 2,
 } as const;
+
+/** How an effect names the assumption its own draft brings ("assumption": "new"). */
+const NEW_ASSUMPTION = /^(assumption:)?(new|neu|neue annahme|own|eigene)$/i;
 
 const LEGAL_LEVELS: LegalLevel[] = ['party_statute', 'agreement', 'regulation', 'statute', 'constitution', 'eu_secondary_law', 'eu_treaty', 'convention'];
 
@@ -113,10 +119,12 @@ export interface RuleAnswer {
   positions: { issue: string; parameter: string; perUnit: number }[];
   problems: { issue: string; parameter: string; perUnit: number; assumption?: string }[];
   costs: { parameter: string; bnPerUnit: number; line?: string; channel?: string }[];
-  revenues: { parameter: string; bnPerUnit: number; level: 'federal' | 'laender'; channel?: string }[];
-  incidence: { parameter: string; channel: string; eurPerUnit: number }[];
+  revenues: { parameter: string; bnPerUnit: number; level: 'federal' | 'laender'; channel?: string; assumption?: string }[];
+  incidence: { parameter: string; channel: string; eurPerUnit: number; assumption?: string }[];
   routes: { label: string; values: Record<string, number> }[];
   uncertainty: string;
+  /** A contested relationship the world does not have yet; effects name it with "new". */
+  assumption?: { question: string; defaultOption?: string; options: { label: string; value: number; rationale: string; sources: string[] }[] };
   approximation?: string;
   sources: string[];
 }
@@ -132,10 +140,14 @@ const itemSchemas = {
   problems: z.object({ issue: words(160), parameter: words(120), perUnit: num, assumption: maybe(160) }),
   costs: z.object({ parameter: words(120), bnPerUnit: num, line: maybe(120), channel: maybe(120) }),
   revenues: z.object({
-    parameter: words(120), bnPerUnit: num, channel: maybe(120),
+    parameter: words(120), bnPerUnit: num, channel: maybe(120), assumption: maybe(160),
     level: z.preprocess(value => (typeof value === 'string' && /l(ä|ae|a)nder|land/i.test(value) ? 'laender' : 'federal'), z.enum(['federal', 'laender'])),
   }),
-  incidence: z.object({ parameter: words(120), channel: words(120), eurPerUnit: num }),
+  incidence: z.object({ parameter: words(120), channel: words(120), eurPerUnit: num, assumption: maybe(160) }),
+  options: z.object({
+    label: words(60), value: num, rationale: words(400),
+    sources: z.preprocess(value => (Array.isArray(value) ? value.filter(entry => typeof entry === 'string') : typeof value === 'string' ? [value] : []), z.array(z.string())),
+  }),
   routes: z.object({
     label: words(60),
     // An object of values, or a list of { parameter | key, value }.
@@ -178,9 +190,21 @@ export function readRuleAnswer(raw: unknown): RuleAnswer | null {
       values: Object.fromEntries(Object.entries(route.values).flatMap(([key, value]) => { const parsed = num.safeParse(value); return parsed.success ? [[key, parsed.data]] : []; })),
     })),
     uncertainty: text('uncertainty', 900),
+    ...readAssumption(source.assumption),
     ...(maybe(600).parse(source.approximation) ? { approximation: maybe(600).parse(source.approximation) } : {}),
     sources: (Array.isArray(source.sources) ? source.sources : []).flatMap(entry => (typeof entry === 'string' && entry.trim() ? [entry.trim().slice(0, 240)] : [])).slice(0, 8),
   };
+}
+
+/** A new assumption as the model wrote it: a question and options; nothing when either is missing. */
+function readAssumption(raw: unknown): Pick<RuleAnswer, 'assumption'> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const source = raw as Record<string, unknown>;
+  const question = words(300).parse(source.question);
+  const options = items(source.options, itemSchemas.options, 8).map(option => ({ ...option, sources: option.sources.map(entry => entry.trim().slice(0, 240)).filter(Boolean).slice(0, 4) }));
+  if (!question || options.length < 2) return {};
+  const defaultOption = maybe(60).parse(source.defaultOption);
+  return { assumption: { question, options, ...(defaultOption ? { defaultOption } : {}) } };
 }
 
 const strip = (ref: string | undefined, prefix: string): string => (ref ?? '').trim().replace(new RegExp(`^${prefix}:`), '');
@@ -189,6 +213,35 @@ const camel = (key: string): string => {
   return (joined.charAt(0).toLowerCase() + joined.slice(1)).replace(/^[0-9]+/, '').slice(0, 32);
 };
 const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 4 });
+
+/**
+ * The draft's own assumption, held to the grammar: two to four options with
+ * distinct names, each a factor from 0 (no effect) to the bound on the
+ * effects that name it, the default the one named or the one closest to the
+ * effect as stated (1). It takes the rule's id.
+ */
+function ownAssumption(answer: RuleAnswer['assumption'], id: string, notes: string[]): RuleDraft['assumption'] {
+  if (!answer) return undefined;
+  const options: AssumptionOption[] = [];
+  for (const candidate of answer.options) {
+    if (options.length >= RULE_LIMITS.assumptionOptions) break;
+    const label = candidate.label.trim();
+    if (!label || !Number.isFinite(candidate.value) || options.some(option => option.label.toLowerCase() === label.toLowerCase())) continue;
+    const value = Math.min(RULE_LIMITS.assumptionFactor, Math.max(0, candidate.value));
+    if (value !== candidate.value) notes.push(`Die Option „${label}“ der neuen Annahme lag außerhalb von 0 bis ${RULE_LIMITS.assumptionFactor} und wurde auf ${de(value)} gesetzt.`);
+    let optionId = ruleId(label).replace(/^gen_/, '') || `option${options.length + 1}`;
+    for (let suffix = 2; options.some(option => option.id === optionId); suffix++) optionId = `${optionId}_${suffix}`;
+    options.push({ id: optionId, label, value, rationale: candidate.rationale.trim(), sources: candidate.sources });
+  }
+  if (options.length < 2 || new Set(options.map(option => option.value)).size < 2) {
+    notes.push('Die neue Annahme hatte keine zwei unterscheidbaren Optionen und wurde weggelassen.');
+    return undefined;
+  }
+  const named = answer.defaultOption?.trim().toLowerCase();
+  const chosen = (named ? options.find(option => option.label.toLowerCase() === named || option.id === named) : undefined)
+    ?? [...options].sort((a, b) => Math.abs(a.value - 1) - Math.abs(b.value - 1))[0];
+  return { id, question: answer.question.trim(), options, defaultOption: chosen.id };
+}
 
 /** A draft; a reasoned refusal from the model; or why the answer does not make a rule of this world. */
 export type RuleResult = { draft: RuleDraft } | { refused: string } | { invalid: string };
@@ -250,13 +303,33 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   if (!Object.keys(parameters).length) return { invalid: 'Der Entwurf hatte keine Stellschraube mit einem Bereich.' };
   const range = (key: string) => parameters[key].max - parameters[key].min;
 
-  // Effects: known references only, held to the scale of the scenario's rules.
+  // A contested relationship of its own: options as factors on the effects that name it.
+  const id = ruleId(label);
+  const own = ownAssumption(answer.assumption, id, notes);
+  const factorOf = (assumption: string | undefined) => (own && assumption === own.id ? Math.max(1, ...own.options.map(option => option.value)) : 1);
+  /** The assumption an effect names: the draft's own, one of the world's, or none (with a note). */
+  const assumptionOf = (ref: string | undefined): string | undefined => {
+    if (!ref) return undefined;
+    if (NEW_ASSUMPTION.test(ref.trim()) || (own && ref.trim() === own.question)) {
+      if (own) return own.id;
+      notes.push('Eine Wirkung nannte eine neue Annahme, die der Entwurf nicht beschrieb; sie gilt ohne sie.');
+      return undefined;
+    }
+    const known = strip(ref, 'assumption');
+    if (assumptions.has(known)) return known;
+    // Models name their new assumption in their own words ("employmentEffect"): with one in the draft, that is the one meant (live eval, October 25).
+    if (own) return own.id;
+    notes.push(`Die Annahme „${known}“ kennt die Welt nicht; die Wirkung gilt ohne sie.`);
+    return undefined;
+  };
+
+  // Effects: known references only, held to the scale of the scenario's rules (under the strongest option of their assumption).
   let dropped = 0;
-  const bound = (key: string, perUnit: number, limit: number, what: string): number => {
-    const full = Math.abs(perUnit) * range(key);
-    if (full <= limit) return perUnit;
+  const bound = (key: string, perUnit: number, limit: number, what: string, factor = 1): number => {
+    const full = Math.abs(perUnit) * range(key) * factor;
+    if (full <= limit + 1e-12) return perUnit;
     notes.push(`${what} war größer als bei jeder Regel dieser Welt und wurde auf deren Maß begrenzt.`);
-    return Math.sign(perUnit) * (limit / range(key));
+    return Math.sign(perUnit) * (limit / (range(key) * factor));
   };
   const take = <T,>(list: T[]) => list.slice(0, RULE_LIMITS.effectsPerKind);
 
@@ -271,9 +344,8 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     const parameter = parameterOf(effect.parameter);
     const target = issueOf(effect.issue);
     if (!parameter || !issues.has(target) || effect.perUnit === 0) { dropped++; return []; }
-    const assumption = effect.assumption ? strip(effect.assumption, 'assumption') : undefined;
-    if (assumption && !assumptions.has(assumption)) notes.push(`Die Annahme „${assumption}“ kennt die Welt nicht; die Wirkung gilt ohne sie.`);
-    return [{ issue: target, parameter, perUnit: bound(parameter, effect.perUnit, RULE_LIMITS.problem, 'Die Wirkung auf den Problemdruck'), ...(assumption && assumptions.has(assumption) ? { assumption } : {}) }];
+    const assumption = assumptionOf(effect.assumption);
+    return [{ issue: target, parameter, perUnit: bound(parameter, effect.perUnit, RULE_LIMITS.problem, 'Die Wirkung auf den Problemdruck', factorOf(assumption)), ...(assumption ? { assumption } : {}) }];
   }));
   const costs = take(answer.costs.flatMap(effect => {
     const parameter = parameterOf(effect.parameter);
@@ -286,14 +358,31 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     const parameter = parameterOf(effect.parameter);
     if (!parameter || effect.bnPerUnit === 0) { dropped++; return []; }
     const channel = effect.channel ? channelOf(effect.channel) : undefined;
-    return [{ parameter, bnPerUnit: bound(parameter, effect.bnPerUnit, RULE_LIMITS.revenueBn, 'Das Aufkommen'), level: effect.level, ...(channel && channels.has(channel) ? { channel } : {}) }];
+    const assumption = assumptionOf(effect.assumption);
+    return [{ parameter, bnPerUnit: bound(parameter, effect.bnPerUnit, RULE_LIMITS.revenueBn, 'Das Aufkommen', factorOf(assumption)), level: effect.level, ...(channel && channels.has(channel) ? { channel } : {}), ...(assumption ? { assumption } : {}) }];
   }));
   const incidence = take(answer.incidence.flatMap(effect => {
     const parameter = parameterOf(effect.parameter);
     const channel = channelOf(effect.channel);
     if (!parameter || !channels.has(channel) || effect.eurPerUnit === 0) { dropped++; return []; }
-    return [{ parameter, channel, eurPerUnit: bound(parameter, effect.eurPerUnit, RULE_LIMITS.incidenceEur, 'Die Wirkung auf die Einkommen') }];
+    const assumption = assumptionOf(effect.assumption);
+    return [{ parameter, channel, eurPerUnit: bound(parameter, effect.eurPerUnit, RULE_LIMITS.incidenceEur, 'Die Wirkung auf die Einkommen', factorOf(assumption)), ...(assumption ? { assumption } : {}) }];
   }));
+  // A new assumption no effect names is the uncertainty of the rule's effect on the problems; without one it is dropped.
+  let assumption = own;
+  if (own && ![...problems, ...revenues, ...incidence].some(effect => effect.assumption === own.id)) {
+    const open = problems.filter(effect => !effect.assumption);
+    if (open.length) {
+      for (const effect of open) {
+        effect.assumption = own.id;
+        effect.perUnit = bound(effect.parameter, effect.perUnit, RULE_LIMITS.problem, 'Die Wirkung auf den Problemdruck', factorOf(own.id));
+      }
+      notes.push(`Die neue Annahme „${own.question}“ gilt für die Wirkung auf den Problemdruck.`);
+    } else {
+      notes.push(`Die neue Annahme „${own.question}“ bezog sich auf keine Wirkung und wurde weggelassen.`);
+      assumption = undefined;
+    }
+  }
   if (dropped) notes.push(dropped === 1 ? 'Eine Wirkung bezog sich auf etwas, das die Welt nicht kennt, und wurde weggelassen.' : `${dropped} Wirkungen bezogen sich auf etwas, das die Welt nicht kennt, und wurden weggelassen.`);
 
   // Routes: what the idea means in the rule's parameters, held to their ranges.
@@ -335,12 +424,12 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
 
   return {
     draft: {
-      id: ruleId(label), label, description: answer.description.trim(), legalLevel, procedure,
+      id, label, description: answer.description.trim(), legalLevel, procedure,
       basis: answer.basis.trim() || procedures.get(procedure)?.basis || '', issue,
       lag: Math.round(Math.min(RULE_LIMITS.lagMonths, Math.max(0, answer.lag))),
       parameters, positions, problems, costs, revenues, incidence, routes,
-      uncertainty: answer.uncertainty.trim(), ...(approximation ? { approximation } : {}),
-      sources: answer.sources.map(source => source.trim()).filter(Boolean), notes,
+      uncertainty: answer.uncertainty.trim(), ...(assumption ? { assumption } : {}), ...(approximation ? { approximation } : {}),
+      sources: answer.sources.map(source => source.trim()).filter(Boolean), notes: [...new Set(notes)],
     },
   };
 }
@@ -367,23 +456,25 @@ export function gmExtendSystemPrompt(): string {
     'Die Grammatik:',
     '- "parameters": ein bis drei Stellschrauben mit Bereich ("min", "max") und dem heutigen Wert ("reference", meist der Status quo: 0 oder "nicht eingeführt"). Schlüssel in camelCase.',
     '- "positions": wie weit die Regel die Regierungspolitik auf einem Thema verschiebt ("perUnit" je Einheit des Parameters; das Thema läuft von 0 = erster Pol bis 1 = zweiter Pol). Mindestens eine. Die Akteure beurteilen die Regel danach selbst.',
-    '- "problems": wie die Regel das Problem hinter einem Thema monatlich verändert (negativ = lindert). Optional mit einer bestehenden Annahme ("assumption"), wenn die Forschung streitet.',
+    '- "problems": wie die Regel das Problem hinter einem Thema monatlich verändert (negativ = lindert). Optional mit einer Annahme ("assumption"), wenn die Forschung streitet.',
     '- "costs": Bundesausgaben in Mrd. € pro Jahr je Einheit, mit Haushaltslinie ("line") und optional dem Kanal der Haushalte, die sie erhalten ("channel").',
     '- "revenues": Steueraufkommen in Mrd. € pro Jahr je Einheit ("level": "federal" oder "laender"), mit dem Kanal, der es trägt.',
     '- "incidence": Wirkung auf Haushaltseinkommen ohne Haushaltsweg in € pro Durchschnittshaushalt und Jahr je Einheit, über einen Kanal (negativ = verlieren). Verbände machen danach Kampagnen.',
     '- "legalLevel" ("statute", "constitution", "regulation", "eu_secondary_law", "eu_treaty", "party_statute", …), "procedure" (eine Referenz aus der Liste) und "basis" (Rechtsgrundlage in Worten).',
     '- "routes": ein bis drei Einstellungen, was die Idee in dieser Regel heißt ("label", "values" je Parameter), die erste so, wie die Spielerin es meint, gern dazu ein halber Schritt.',
     '- "lag": Monate bis zur vollen Wirkung.',
+    '- "assumption" (optional): Streiten Fachleute darüber, wie stark eine Wirkung ist, und passt keine Annahme der Liste, beschreibe den strittigen Zusammenhang als neue Annahme: "question" (eine Frage), zwei bis vier "options" mit "label", "value", "rationale" (die Position dahinter) und "sources", dazu "defaultOption" (das Label der Option, die du für am besten belegt hältst). "value" ist ein Faktor auf die Größe der Wirkungen, wie du sie angibst: Gib die Wirkungen in der Höhe deiner voreingestellten Option an (Faktor 1); eine Option, nach der die Wirkung kleiner ist, hat einen Faktor unter 1 (0 = keine Wirkung), eine, nach der sie größer ist, über 1 (höchstens 2). Die Labels sagen, wie stark die Wirkung ist, nicht in welche Richtung. Wirkungen in "problems", "revenues" oder "incidence" nennen sie mit "assumption": "new". Die Spielerin kann die Annahme später selbst einstellen.',
     'Regeln:',
     '- Bleibe im Maß der Beispielregeln. Nenne nie Wirkungen auf Umfragen, Zustimmung, Stabilität oder andere abgeleitete Zahlen – die rechnet die Welt.',
     '- Jede politische Idee ist zulässig; bewerte sie nicht. Beschreibe Wirkungen nach dem besten Wissen; wo Fachleute streiten, sag es in "uncertainty".',
     '- Ist die Idee eigentlich EU-Recht, gib "eu_secondary_law" an und erkläre in "approximation", was die nationale Annäherung vereinfacht.',
     '- Eine neue Regel braucht ein Gesetz (eine Verordnung setzt eine gesetzliche Ermächtigung voraus, Art. 80 GG); wähle das Verfahren aus der Liste nach dem, was die Regel ändert (Steuern der Länder: Zustimmungsgesetz; Grundgesetz: Verfassungsänderung).',
     '- Die Stellschrauben sind Inhalte der Regel – was gilt (Umfang, Höhe, Schwelle, Frist), nicht Tätigkeiten der Regierung wie „Einsatz für eine EU-Initiative“: Wege dorthin bietet das Spiel selbst.',
-    '- Verwende nur Referenzen aus den Listen. Erfinde keine Themen, Kanäle oder Annahmen.',
+    '- Verwende nur Referenzen aus den Listen. Erfinde keine Themen oder Kanäle; eine neue Annahme nur über "assumption".',
+    '- Stelle strittige Wirkungen nicht als sicher dar: Gibt es ernsthafte Positionen, nach denen sie viel kleiner oder größer ist, gehört das in eine Annahme, nicht nur in "uncertainty".',
     '- Lässt sich die Idee gar nicht als Regel fassen (etwa eine Rede), antworte mit "possible": false und "reason".',
-    'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "approximation": "", "sources": ["Verpackungsgesetz"]}',
-    'Antworte nur mit JSON: {"possible": boolean, "reason": string, "label": string, "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?}], "incidence": [{"parameter", "channel", "eurPerUnit"}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "approximation": string, "sources": [string]}',
+    'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005, "assumption": "new"}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "assumption": {"question": "Wie stark senkt ein Pfand den Verbrauch von Einwegbechern?", "defaultOption": "Deutlich", "options": [{"label": "Kaum", "value": 0.3, "rationale": "Bequemlichkeit schlägt kleine Beträge.", "sources": []}, {"label": "Deutlich", "value": 1, "rationale": "Pfandsysteme senken Einwegmüll erfahrungsgemäß stark.", "sources": ["Erfahrungen mit dem Einwegpfand seit 2003"]}]}, "approximation": "", "sources": ["Verpackungsgesetz"]}',
+    'Antworte nur mit JSON: {"possible": boolean, "reason": string, "label": string, "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?, "assumption"?}], "incidence": [{"parameter", "channel", "eurPerUnit", "assumption"?}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "assumption"?: {"question", "defaultOption", "options": [{"label", "value", "rationale", "sources"}]}, "approximation": string, "sources": [string]}',
   ].join('\n');
 }
 

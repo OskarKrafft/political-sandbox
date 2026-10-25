@@ -102,7 +102,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       world.variables[id] = Math.min(definition.max, Math.max(definition.min, value));
     },
     assumption(id) {
-      if (!mechanic.assumptions.includes(id)) throw new MechanicViolation(`${mechanic.id} reads undeclared assumption ${id}`);
+      if (!matches(mechanic.assumptions, id)) throw new MechanicViolation(`${mechanic.id} reads undeclared assumption ${id}`);
       const assumption = world.assumptions[id];
       if (!assumption) throw new MechanicViolation(`unknown assumption ${id}`);
       const option = assumption.options.find(candidate => candidate.id === assumption.current)
