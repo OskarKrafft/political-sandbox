@@ -14,6 +14,7 @@
 
 import type { ActorId, AssumptionOption, IssueId } from './core';
 import type { CostEffect, IncidenceEffect, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect } from './institutions';
+import type { PolicyCluster } from '../enums';
 import type { AssignmentTask, PersonId } from './people';
 
 /** One rule change of a bill the GM drafts: a parameter of an institution in force, set to a value. */
@@ -90,6 +91,33 @@ export interface RedLineJudgement {
  * is validated against the world and held to the scale of the scenario's own
  * rules; what the validation changed is in `notes`.
  */
+/**
+ * A policy dimension the world did not have, opened with a rule whose
+ * conflict no issue of the world captures (M4, third slice): a citizens'
+ * chamber chosen by lot is not more or less "democracy and cohesion" on the
+ * scenario's axis. The parties' positions are the Game Master's estimates,
+ * each with its reason; every other actor's position follows from how the new
+ * conflict lines up with the world's (`related`).
+ */
+export interface GrownIssue {
+  id: IssueId;
+  label: string;
+  lowPole: string;
+  highPole: string;
+  problemLabel: string;
+  cluster: PolicyCluster;
+  /** The ministry responsible (as in `WorldMeta.ministries`): who answers for the course. */
+  ministry: string;
+  /** Today's course on the new dimension (0 = first pole, 1 = second), the problem behind it and its monthly trend. */
+  course: number;
+  problem: number;
+  trend: number;
+  /** How the new conflict lines up with issues of the world: weights from −1 to 1, together at most 1 in absolute value. */
+  related: { issue: IssueId; weight: number }[];
+  /** The parties' positions (0–1) and how much the dimension matters to them, as the Game Master estimates them. */
+  parties: Record<string, { ideal: number; salience?: number; reason: string }>;
+}
+
 export interface RuleDraft {
   /** The institution's id in the world (`gen_…`). */
   id: string;
@@ -121,6 +149,8 @@ export interface RuleDraft {
    * among them like among the scenario's assumptions (pillar 4, L8).
    */
   assumption?: { id: string; question: string; options: AssumptionOption[]; defaultOption: string };
+  /** A policy dimension the rule opens because no issue of the world captures its conflict; `issue` and effects may name it. */
+  newIssue?: GrownIssue;
   /** Where the draft simplifies (a national law for an EU regulation …), shown to the player. */
   approximation?: string;
   sources: string[];

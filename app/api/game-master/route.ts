@@ -5,7 +5,7 @@ import {
   gmNarrateRequestSchema, gmNarrateSystemPrompt, gmNarrateUserPrompt, gmPersonsRequestSchema, gmPersonsSystemPrompt, gmPersonsUserPrompt,
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
 } from '@/lib/modules/game-master';
-import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseRuleDraft, ruleRepairPrompt } from '@/lib/modules/rule-smith';
+import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseRuleDraft, ruleReconsiderPrompt, ruleRepairPrompt } from '@/lib/modules/rule-smith';
 
 interface Job {
   requested?: string;
@@ -15,6 +15,8 @@ interface Job {
   parse(json: unknown): Record<string, unknown> | null;
   /** For an answer that did not make a valid result: what to tell the model so that it can try once more. */
   repair?(parsed: Record<string, unknown> | null): string | null;
+  /** Which answer to keep after a repair (default: the second). */
+  prefer?(first: Record<string, unknown> | null, second: Record<string, unknown> | null): 'first' | 'second';
 }
 
 /** Which task the body asks for, validated against its contract. */
@@ -50,7 +52,11 @@ function jobFor(body: unknown): Job | null {
       requested: request.model, system: gmExtendSystemPrompt(), user: gmExtendUserPrompt(request),
       parse: json => { const result = parseRuleDraft(json, request); return result ? { ...result } : null; },
       // A draft that does not make a rule of this world gets one more try, told why (owner's first live run).
-      repair: parsed => (!parsed ? ruleRepairPrompt('Die Antwort war kein lesbares JSON-Objekt.') : typeof parsed.invalid === 'string' ? ruleRepairPrompt(parsed.invalid) : null),
+      repair: parsed => (!parsed ? ruleRepairPrompt('Die Antwort war kein lesbares JSON-Objekt.') : typeof parsed.invalid === 'string' ? ruleRepairPrompt(parsed.invalid)
+        // A draft on an axis that does not carry the parties' support: once more, asked to open the conflict as an issue of its own.
+        : typeof parsed.reconsider === 'string' ? ruleReconsiderPrompt(parsed.reconsider) : null),
+      // A usable first draft is kept when the second try makes none.
+      prefer: (first, second) => (first && 'draft' in first && !(second && 'draft' in second) ? 'first' : 'second'),
     };
   }
   const narrate = gmNarrateRequestSchema.safeParse(body);
@@ -99,7 +105,8 @@ export async function POST(request: Request) {
     const problem = job.repair?.(result.parsed) ?? null;
     if (problem) {
       console.warn('Model answer did not hold, asking once more:', problem, result.provenance.raw.slice(0, 600));
-      result = await ask(`${job.user}\n\n${problem}`);
+      const retry = await ask(`${job.user}\n\n${problem}`);
+      result = job.prefer?.(result.parsed, retry.parsed) === 'first' ? result : retry;
     }
     if (!result.parsed) console.warn('Unreadable model answer:', result.provenance.raw.slice(0, 600));
     return result.parsed ? NextResponse.json({ ok: true, ...result.parsed, provenance: result.provenance }) : NextResponse.json({ ok: false, error: 'unreadable', provenance: result.provenance });

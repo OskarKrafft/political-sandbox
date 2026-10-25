@@ -26,6 +26,7 @@ import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { courtMechanic, ruleChangeStory, touchesPower } from './power';
 import { laenderMechanic } from './laender';
+import { agendaMechanic } from './grown-issues';
 import { monthLabel } from './fiscal';
 
 /**
@@ -456,7 +457,7 @@ const distribution: MechanicDefinition = {
 
 const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
-  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*'],
+  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
   assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting'],
   capabilities: ['trace', 'termCache'],
@@ -938,5 +939,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

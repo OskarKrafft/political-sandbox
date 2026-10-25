@@ -458,6 +458,20 @@ export const MODEL = {
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
   },
+  /**
+   * New issues on the agenda (M4, third slice): how voters' attention for a policy dimension the rule smith opened
+   * follows the agenda. A rule on it in force draws all of it; these are the rest.
+   */
+  agenda: {
+    /** Attention while a bill on the issue is pending (share of full attention). */
+    pending: 0.6,
+    /** Attention from coverage: × the summed intensity of stories on the issue (at most 1). */
+    media: 0.6,
+    /** Share of the gap to the agenda's level closed per month when attention rises … */
+    rise: 0.3,
+    /** … and when it falls (issues stay in memory longer than they take to arrive). */
+    decay: 0.05,
+  },
   /** Landtag elections (G32): what a Land's own politics adds to the national swing, and how Land coalitions form. */
   laender: {
     /** The minister-president's party at a Landtag election: × (1 + this) on its share (the incumbent's bonus). */

@@ -56,12 +56,43 @@ export const SYNTHETIC: Record<string, string[]> = {
     costs: [{ parameter: 'coverage', bnPerUnit: 5.5, channel: 'channel:families' }],
     routes: [{ label: 'Alle Schulkinder', values: { coverage: 1 } }, { label: 'Grundschulen zuerst', values: { coverage: 0.4 } }], uncertainty: 'Die Kosten hängen an der Teilnahme.', sources: [],
   })],
+  // First on the scenario's democracy axis, where the AfD and the Greens stand at opposite poles though both want the council:
+  // the world asks once more, and the second answer opens the conflict as an issue of its own.
   buergerrat: [json({
     possible: true, label: 'Ausgeloster Bürgerrat mit aufschiebendem Veto', description: 'Ein per Los besetzter Bürgerrat kann Bundesgesetze für eine Frist aufhalten.', legalLevel: 'constitution',
     procedure: 'procedure:constitutional_amendment', basis: 'Art. 79 GG', issue: 'issue:democracy_society', lag: 18,
     parameters: [{ key: 'vetoMonths', label: 'Aufschiebendes Veto in Monaten', unit: 'Monate', min: 0, max: 12, reference: 0 }],
     positions: [{ issue: 'issue:democracy_society', parameter: 'vetoMonths', perUnit: 0.02 }],
     routes: [{ label: 'Sechs Monate', values: { vetoMonths: 6 } }], uncertainty: 'Wie stark ein solcher Rat bremst, ist offen.', sources: [],
+    support: [{ party: 'party:AFD', value: 0.85 }, { party: 'GRUNE', value: 0.7 }, { party: 'LINKE', value: 0.7 }, { party: 'BSW', value: 0.8 }, { party: 'CDU', value: 0.2 }, { party: 'SPD', value: 0.55 }, { party: 'FDP', value: 0.35 }],
+  }), json({
+    possible: true, label: 'Ausgeloster Bürgerrat mit aufschiebendem Veto', description: 'Ein per Los besetzter Bürgerrat kann Bundesgesetze für eine Frist aufhalten.', legalLevel: 'constitution',
+    procedure: 'procedure:constitutional_amendment', basis: 'Art. 79 GG', issue: 'new', lag: 18,
+    parameters: [{ key: 'vetoMonths', label: 'Aufschiebendes Veto in Monaten', unit: 'Monate', min: 0, max: 12, reference: 0 }],
+    positions: [{ issue: 'new', parameter: 'vetoMonths', perUnit: 0.04 }, { issue: 'issue:democracy_society', parameter: 'vetoMonths', perUnit: 0.005 }],
+    newIssue: {
+      label: 'Bürgerbeteiligung', lowPole: 'rein repräsentative Demokratie', highPole: 'starke direkte Beteiligung', problemLabel: 'Distanz zwischen Bürgern und Politik',
+      cluster: 'cluster:staat_gesellschaft_recht', ministry: 'Inneres', course: '0,15', problem: 0.45, trend: 0.001,
+      related: [{ issue: 'Demokratie & Zusammenhalt', weight: 0.5 }],
+      parties: { SPD: { ideal: 0.55, reason: 'Offen für Bürgerräte.' }, CDU: { ideal: 0.2, reason: 'Repräsentatives Prinzip.' }, GRUNE: { ideal: 0.7, reason: 'Bürgerräte angestoßen.' }, AFD: { ideal: 0.85, reason: 'Volksabstimmungen.' }, LINKE: 0.7 },
+    },
+    routes: [{ label: 'Sechs Monate', values: { vetoMonths: 6 } }], uncertainty: 'Wie stark ein solcher Rat bremst, ist offen.', sources: [],
+    support: [{ party: 'party:AFD', value: 0.85 }, { party: 'GRUNE', value: 0.7 }, { party: 'LINKE', value: 0.7 }, { party: 'BSW', value: 0.8 }, { party: 'CDU', value: 0.2 }, { party: 'SPD', value: 0.55 }, { party: 'FDP', value: 0.35 }],
+  })],
+  'social-media-u16': [json({
+    possible: true, label: 'Social-Media-Verbot unter 16', description: 'Plattformen dürfen Konten nur ab 16 Jahren anbieten, mit Altersprüfung.', legalLevel: 'statute', procedure: 'procedure:federal_law',
+    basis: 'Art. 74 Abs. 1 Nr. 7 GG (öffentliche Fürsorge, Jugendschutz)', issue: 'new', lag: 12,
+    parameters: [{ key: 'minimumAge', label: 'Mindestalter für Konten', unit: 'Jahre über 13', min: 0, max: 3, reference: 0 }],
+    positions: [{ issue: 'new', parameter: 'minimumAge', perUnit: 0.2 }],
+    problems: [{ issue: 'new', parameter: 'minimumAge', perUnit: -0.002 }],
+    routes: [{ label: 'Ab 16', values: { minimumAge: 3 } }], uncertainty: 'Ob Altersprüfungen wirken, ist umstritten.', sources: ['Australien, Online Safety Amendment 2024'],
+    support: [{ party: 'CDU', value: 0.7 }, { party: 'SPD', value: 0.65 }, { party: 'GRUNE', value: 0.5 }, { party: 'FDP', value: 0.15 }, { party: 'AFD', value: 0.25 }, { party: 'LINKE', value: 0.45 }, { party: 'BSW', value: 0.6 }],
+    newIssue: {
+      label: 'Digitale Plattformen', lowPole: 'freie Plattformen, wenig Regulierung', highPole: 'strenge Regulierung und Jugendschutz', problemLabel: 'Schäden durch Plattformen und Desinformation',
+      cluster: 'cluster:bildung_zukunft_innovation', ministry: 'ministry:Bildung', course: 0.35, problem: 0.5, trend: 0.002,
+      related: [{ issue: 'issue:education', weight: 0.2 }],
+      parties: [{ party: 'CDU', ideal: 0.7, reason: 'Jugendschutz.' }, { party: 'FDP', ideal: 0.15, reason: 'Freiheit im Netz.' }, { party: 'AFD', ideal: 0.2, reason: 'Gegen Zensur.' }, { party: 'GRUNE', ideal: 0.6, reason: 'Plattformen in die Pflicht.' }],
+    },
   })],
   'vier-tage-woche': [json({
     possible: true, label: 'Vier-Tage-Woche bei vollem Lohnausgleich', description: 'Die gesetzliche Regelarbeitszeit sinkt auf vier Tage, der Lohn bleibt.', legalLevel: 'statute', procedure: 'procedure:federal_law',

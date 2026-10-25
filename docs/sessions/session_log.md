@@ -158,7 +158,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Owner decisions needed**: the estimated Land values (verify against the Bundeswahlleiterin), the `coalition_<party>` trait and the BSW's value, the new variables; the items of Sessions 47–50.
 *   **Next Step**: voters and media that react to norm-breaking (L7), Landtag elections that feed back into federal moods (G38), or the Game Master creating actors on the founding machinery (Level 4).
 
-## Session 52: The World Grows with Its Assumptions (Oct 25, 2026)
+## Session 52: The World Grows with Its Assumptions and Issues (Oct 25, 2026)
 **Status**: COMPLETED
 **Agent**: Claude Code
 **Goal**: The owner: "Continue working!! Keep pushing". Vision Section 5 (rule smith): "every extension states its assumptions, its evidence and its uncertainty". A grown rule's contested effect was a fixed number of the model; it should be a setting of the player (pillar 4, L8).
@@ -169,13 +169,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   `lib/game-engine/world/extensions.ts`: the catalog offers only factor assumptions; the assumption enters `World.assumptions` with the extension; `describeRule` shows effects under the preset option. `counterfactual.ts`: a replay can hold a grown assumption fixed from its extension on. Mechanics declare `gen_*`; the runtime matches declared assumptions as patterns.
 *   Screens: "Strittig – eine neue Annahme" on the draft card; the World panel says which rule an assumption came with.
 *   Eval: a new case (four-day week). Live runs against the model: two findings fixed (invented names, factors contradicting labels).
+*   L4, third slice: a new policy dimension (`lib/game-engine/world/grown-issues.ts`): `RuleDraft.newIssue` with the parties' estimated positions, every other actor projected from the related issues, the issue's variables, neutral entry (contrast references shifted, voters' attention starting at 0), the `agenda` mechanic (phase 45). The rule smith estimates each party's support first; `issueFit` checks the chosen issue against it, and the route asks once more when it does not carry the conflict. Screens: the draft card's "Ein neues Thema", the World panel's attention.
+*   Live: the model opened "Beteiligung & Vetorechte" for the citizens' council after the second ask; without the check it never used the field, and asked after the issue it bent its estimates to the axis (now asked first).
 
 ### Verification
 
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 453 (75 files); eval 9/9 recorded, 3/3 live; production build; Playwright 4/4.
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 463 (77 files); eval 10/10 recorded, live runs as above; production build; Playwright 4/4.
 
 ### Context Handoff
 
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
-*   **Owner decisions needed**: `RuleDraft.assumption` and the `gen_*` pattern; the items of Sessions 47–51.
-*   **Next Step**: the rule smith opens a new issue dimension with every actor's position (L4); then new actors of existing kinds; the sandbox runtime (B.7) needs the owner.
+*   **Owner decisions needed**: `RuleDraft.assumption` and the `gen_*` pattern; `RuleDraft.newIssue`, `IssueDefinition.provenance`, `support`, `attention.*` and the `agenda` mechanic; the items of Sessions 47–51.
+*   **Next Step**: L4's remaining parts need grammar the owner approves — a body that votes (a citizens' chamber as a new procedure stage), new procedures, and the sandbox runtime for generated code (B.7). Within the grammar: interest groups and Länder with positions on new issues, a revision dialogue for drafts.

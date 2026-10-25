@@ -134,16 +134,42 @@ export function segmentExposure(world: World, segment: Actor): Exposure {
   return exposure;
 }
 
-/** Salience weights of a segment (sum to 1): base interest × problem pressure × media attention. */
+/** How much of their attention voters give an issue: all for the world's own, what the agenda gave a new one (M4, `grown-issues.ts`). */
+export function attentionOf(world: World, get: Getter, issue: string): number {
+  return world.issues[issue]?.provenance === 'generated' ? get(`attention.${issue}`) : 1;
+}
+
+/** Salience weights of a segment (sum to 1): base interest × problem pressure × media attention (× the agenda's attention for a new issue). */
 export function segmentSalience(world: World, get: Getter, segment: Actor, exposure: Exposure): Record<string, number> {
   const issues = issueIds(world);
   const raw: Record<string, number> = {};
   for (const issue of issues) {
     raw[issue] = (segment.preferences.salience[issue] ?? 0)
       * (model(world).salienceProblemBase + get(`problem.${issue}`))
-      * (1 + model(world).salienceMediaBoost * (exposure.issues[issue] ?? 0));
+      * (1 + model(world).salienceMediaBoost * (exposure.issues[issue] ?? 0))
+      * attentionOf(world, get, issue);
   }
   return normalise(raw, issues);
+}
+
+/**
+ * How far the player's stance is from the partner's, weighted by what a wing
+ * cares about: the profile a wing misses in a coalition (the `party`
+ * mechanic's term, measured against `reference.contrast.<wing>`).
+ */
+export function wingContrast(world: World, get: Getter, wing: Actor): number {
+  const partner = world.meta.partner;
+  if (!partner) return 0;
+  const issues = issueIds(world);
+  const total = issues.reduce((sum, issue) => sum + wing.preferences.salience[issue], 0);
+  return issues.reduce((sum, issue) => sum + wing.preferences.salience[issue] / total * Math.abs(get(`stance.${world.meta.player}.${issue}`) - get(`stance.${partner}.${issue}`)), 0);
+}
+
+/** How far the player's stance is from the partner's ideals, by the partner's salience (the `coalition` mechanic's rivalry term). */
+export function partnerContrast(world: World, get: Getter, actor: Actor): number {
+  const issues = issueIds(world);
+  const total = issues.reduce((sum, issue) => sum + actor.preferences.salience[issue], 0);
+  return issues.reduce((sum, issue) => sum + actor.preferences.salience[issue] / total * Math.abs(get(`stance.${world.meta.player}.${issue}`) - actor.preferences.ideal[issue]), 0);
 }
 
 /**

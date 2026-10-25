@@ -19,14 +19,20 @@
  * sets it like the scenario's own, explanations name it, and a replay can hold
  * it at another option to show what it changed (L8 over a grown rule).
  *
- * Not yet (stepping stones, gap register G11): new issue dimensions with every
- * actor's position, new actors, generated mechanics as code, EU legislation
- * (EU regulations are played as national law, and say so).
+ * Where no issue of the world captures the idea's conflict, the draft opens a
+ * new policy dimension with it (M4, third slice; `grown-issues.ts`).
+ *
+ * Not yet (stepping stones, gap register G11): new actors, new procedures,
+ * generated mechanics as code, EU legislation (EU regulations are played as
+ * national law, and say so).
  */
 
 import type { Assumption, GmBillChange, GmMove, GmProvenance, Institution, LogEntry, RuleDraft, World } from '@/lib/types/world';
 import { normalizeRuleDraft, RULE_LIMITS, type RuleAnswer, type RuleCatalog } from '@/lib/modules/rule-smith';
+import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import { householdSegments } from './distribution';
+import { addIssue } from './grown-issues';
+import { partyIds } from './model';
 
 type ExtensionEntry = Extract<LogEntry, { kind: 'extension' }>;
 
@@ -88,30 +94,43 @@ export function ruleCatalog(world: World): RuleCatalog {
   const exposures = new Set(householdSegments(world).flatMap(segment => Object.keys(segment.household?.exposure ?? {})));
   const channels = [...new Set([...Object.keys(CHANNEL_LABELS), ...exposures])].filter(channel => exposures.has(channel) || !exposures.size);
   return {
-    issues: Object.values(world.issues).map(issue => ({ ref: `issue:${issue.id}`, label: issue.label, low: issue.lowPole, high: issue.highPole, problem: issue.problemLabel })),
+    issues: Object.values(world.issues).map(issue => ({ ref: `issue:${issue.id}`, label: issue.label, low: issue.lowPole, high: issue.highPole, problem: issue.problemLabel, cluster: issue.cluster, ministry: issue.ministry })),
     channels: channels.map(channel => ({ ref: `channel:${channel}`, label: CHANNEL_LABELS[channel] ?? channel })),
     lines: (world.fiscal?.lines ?? []).map(line => ({ ref: `line:${line.id}`, label: line.label })),
     assumptions: Object.values(world.assumptions).filter(isFactor).map(assumption => ({ ref: `assumption:${assumption.id}`, question: assumption.question })),
     procedures: RULE_PROCEDURES.filter(id => world.procedures?.[id]).map(id => ({ ref: `procedure:${id}`, label: world.procedures![id].label, basis: world.procedures![id].legalBasis ?? '' })),
     rules: Object.values(world.institutions).map(institution => ({ ref: `rule:${institution.id}`, label: institution.label })),
     examples: EXAMPLES.map(id => world.institutions[id]).filter((institution): institution is Institution => !!institution).map(example),
+    parties: partyIds(world).map(party => ({
+      ref: `party:${party}`, label: world.actors[party].displayName, salience: Math.max(0, ...Object.values(world.actors[party].preferences.salience)),
+      ideals: Object.fromEntries(Object.entries(world.actors[party].preferences.ideal).filter(([, value]) => value >= 0 && value <= 1)),
+    })),
+    clusters: [...new Set(Object.values(world.issues).map(issue => issue.cluster))].map(cluster => ({ ref: `cluster:${cluster}`, label: POLICY_CLUSTER_DISPLAY_NAMES[cluster] ?? cluster })),
+    ministries: [...new Set([...Object.keys(world.meta.ministries), ...Object.values(world.issues).map(issue => issue.ministry)])].map(ministry => ({ ref: `ministry:${ministry}`, label: ministry })),
   };
 }
 
 /** A draft back in the answer's shape, so that the world can check it with the same rules as the server. */
 function asAnswer(draft: RuleDraft): RuleAnswer {
   const ref = (assumption: string | undefined) => (assumption && assumption === draft.assumption?.id ? { assumption: 'new' } : assumption ? { assumption } : {});
+  const topic = (issue: string) => (issue === draft.newIssue?.id ? 'new' : issue);
+  const grown = draft.newIssue;
   return {
     possible: true, reason: '', label: draft.label, description: draft.description, legalLevel: draft.legalLevel, procedure: draft.procedure, basis: draft.basis,
-    issue: draft.issue, lag: draft.lag,
+    issue: topic(draft.issue), lag: draft.lag,
     parameters: Object.entries(draft.parameters).map(([key, definition]) => ({ key, ...definition })),
-    positions: draft.positions,
-    problems: draft.problems.map(problem => ({ issue: problem.issue, parameter: problem.parameter, perUnit: problem.perUnit, ...ref(problem.assumption) })),
+    positions: draft.positions.map(position => ({ ...position, issue: topic(position.issue) })),
+    problems: draft.problems.map(problem => ({ issue: topic(problem.issue), parameter: problem.parameter, perUnit: problem.perUnit, ...ref(problem.assumption) })),
     costs: draft.costs.map(cost => ({ parameter: cost.parameter, bnPerUnit: cost.bnPerUnit, ...(cost.line ? { line: cost.line } : {}), ...(cost.channel ? { channel: cost.channel } : {}) })),
     revenues: draft.revenues.map(revenue => ({ parameter: revenue.parameter, bnPerUnit: revenue.bnPerUnit, level: revenue.level, ...(revenue.channel ? { channel: revenue.channel } : {}), ...ref(revenue.assumption) })),
     incidence: draft.incidence.map(effect => ({ parameter: effect.parameter, channel: effect.channel, eurPerUnit: effect.eurPerUnit, ...ref(effect.assumption) })),
-    routes: draft.routes, uncertainty: draft.uncertainty,
+    routes: draft.routes, uncertainty: draft.uncertainty, support: [],
     ...(draft.assumption ? { assumption: { question: draft.assumption.question, defaultOption: draft.assumption.options.find(option => option.id === draft.assumption!.defaultOption)?.label, options: draft.assumption.options } } : {}),
+    ...(grown ? { newIssue: {
+      label: grown.label, lowPole: grown.lowPole, highPole: grown.highPole, problemLabel: grown.problemLabel, cluster: `cluster:${grown.cluster}`, ministry: `ministry:${grown.ministry}`,
+      course: grown.course, problem: grown.problem, trend: grown.trend, related: grown.related,
+      parties: Object.entries(grown.parties).map(([party, position]) => ({ party, ...position })),
+    } } : {}),
     ...(draft.approximation ? { approximation: draft.approximation } : {}), sources: draft.sources,
   };
 }
@@ -171,6 +190,12 @@ export function extendWorld(world: World, draft: RuleDraft, intent: string, prov
 export function applyExtensionEntry(world: World, entry: ExtensionEntry): World {
   if (world.institutions[entry.draft.id]) return { ...world, log: [...world.log, entry] };
   const assumption = assumptionFromDraft(entry.draft);
+  // A new policy dimension enters first: the rule's effects work on it.
+  if (entry.draft.newIssue && !world.issues[entry.draft.newIssue.id]) {
+    const next = structuredClone(world);
+    addIssue(next, entry.draft.newIssue);
+    world = next;
+  }
   return {
     ...world,
     institutions: { ...world.institutions, [entry.draft.id]: institutionFromDraft(entry.draft) },
@@ -215,7 +240,7 @@ export function describeRule(world: World, draft: RuleDraft): { policy: string[]
     return assumption ? assumption.options.find(option => option.id === assumption.current)?.value ?? 1 : 1;
   };
   const units = (parameter: string) => (route[parameter] ?? draft.parameters[parameter]?.reference ?? 0) - (draft.parameters[parameter]?.reference ?? 0);
-  const issue = (id: string) => world.issues[id];
+  const issue = (id: string) => world.issues[id] ?? (draft.newIssue?.id === id ? draft.newIssue : undefined);
   const policy = draft.positions.flatMap(effect => {
     const shift = effect.perUnit * units(effect.parameter);
     if (Math.abs(shift) < 1e-6 || !issue(effect.issue)) return [];

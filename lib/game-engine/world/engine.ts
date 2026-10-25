@@ -131,6 +131,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   family(world, 'problemDelta.*', 'Veränderung des Problemdrucks', 'Index', -1, 1, 'derived', 'problems');
   family(world, 'shock.*', 'Exogener Schock', 'Index', 0, 1, 'state', 'shocks');
   family(world, 'salience.*', 'Öffentliche Wichtigkeit', 'Anteil', 0, 1, 'derived', 'opinion');
+  family(world, 'attention.*', 'Aufmerksamkeit für ein neues Thema', 'Anteil', 0, 1, 'state', 'agenda');
   family(world, 'poll.*', 'Umfrage', '%', 0, 100, 'derived', 'opinion');
   family(world, 'mobilisation.*', 'Mobilisierung', 'Index 0–1', 0, 1, 'state', 'profiles');
   family(world, 'competence.*', 'Kompetenzzuschreibung', 'Index 0–1', 0, 1, 'state', 'competence');

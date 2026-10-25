@@ -42,7 +42,7 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
       <section aria-label={`Neue Regel: ${draft.label}`} className="rounded-2xl border-2 border-success/60 bg-card p-4">
         <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-success"><Check className="h-3.5 w-3.5" aria-hidden="true" />Neue Regel dieser Welt<span className="font-normal text-muted-foreground">· Entwurf der KI ({model})</span></p>
         <h3 className="mt-1 font-display text-lg font-bold leading-tight">{draft.label}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{procedure?.label ?? draft.procedure} · {world.issues[draft.issue]?.label ?? draft.issue} · {draft.lag ? `volle Wirkung nach ${draft.lag} ${draft.lag === 1 ? 'Monat' : 'Monaten'}` : 'wirkt sofort'}. Heute gilt der Status quo; ändern kann sie nur ein Gesetz – auch eines der anderen Parteien.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{procedure?.label ?? draft.procedure} · {world.issues[draft.issue]?.label ?? draft.newIssue?.label ?? draft.issue} · {draft.lag ? `volle Wirkung nach ${draft.lag} ${draft.lag === 1 ? 'Monat' : 'Monaten'}` : 'wirkt sofort'}. Heute gilt der Status quo; ändern kann sie nur ein Gesetz – auch eines der anderen Parteien.</p>
         {groups.length > 0 && (
           <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Was sie bewirkt</summary>
@@ -67,7 +67,7 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
 
       <dl className="grid gap-3 text-sm sm:grid-cols-3">
         <div><dt className="text-xs text-muted-foreground">Verfahren</dt><dd className="font-medium">{procedure?.label ?? draft.procedure}</dd>{draft.basis && <dd className="text-xs text-muted-foreground">{draft.basis}</dd>}</div>
-        <div><dt className="text-xs text-muted-foreground">Politikfeld</dt><dd className="font-medium">{world.issues[draft.issue]?.label ?? draft.issue}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Politikfeld</dt><dd className="font-medium">{world.issues[draft.issue]?.label ?? (draft.newIssue?.id === draft.issue ? `${draft.newIssue.label} (neu)` : draft.issue)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Volle Wirkung</dt><dd className="font-medium">{draft.lag ? `nach ${draft.lag} ${draft.lag === 1 ? 'Monat' : 'Monaten'}` : 'sofort'}</dd></div>
       </dl>
 
@@ -98,6 +98,8 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
 
+      {draft.newIssue && <DraftIssue world={world} issue={draft.newIssue} />}
+
       {draft.assumption && <DraftAssumption assumption={draft.assumption} />}
 
       {draft.approximation && <p className="rounded-lg border border-warning/50 bg-warning/5 p-3 text-sm"><span className="font-semibold">Annäherung.</span> {draft.approximation}</p>}
@@ -121,6 +123,33 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The policy dimension the draft opens (M4, third slice): its poles, how it
+ * lines up with the world's issues, and the parties' positions as the Game
+ * Master estimates them, each with its reason. Everyone else's position
+ * follows from the relation; voters weigh it as it reaches the agenda.
+ */
+function DraftIssue({ world, issue }: { world: World; issue: NonNullable<RuleDraft['newIssue']> }) {
+  const pole = (value: number) => (value < 0.35 ? issue.lowPole : value > 0.65 ? issue.highPole : null);
+  const parties = Object.entries(issue.parties).sort((a, b) => b[1].ideal - a[1].ideal);
+  return (
+    <div className="rounded-lg border border-border p-3 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ein neues Thema für diese Welt</p>
+      <p className="mt-1 font-medium">{issue.label}: {issue.lowPole} ↔ {issue.highPole}</p>
+      {issue.related.length > 0 && <p className="mt-1 text-muted-foreground">Hängt zusammen mit {issue.related.map(entry => `${world.issues[entry.issue]?.label ?? entry.issue} (${entry.weight > 0 ? 'gleichläufig' : 'gegenläufig'}, ${Math.round(100 * Math.abs(entry.weight))} %)`).join(', ')}.</p>}
+      {parties.length > 0 && (
+        <ul className="mt-1.5 space-y-0.5">
+          {parties.map(([party, entry]) => {
+            const near = pole(entry.ideal);
+            return <li key={party}><span className="font-medium">{world.actors[party]?.displayName ?? party}</span>: {near ? `eher „${near}“` : 'zwischen den Polen'}{entry.reason ? <span className="text-muted-foreground"> – {entry.reason}</span> : null}</li>;
+          })}
+        </ul>
+      )}
+      <p className="mt-1.5 text-xs text-muted-foreground">Die Positionen sind Schätzungen der KI; die übrigen Akteure stehen, wo ihre Haltung zu den verwandten Themen sie hinstellt. Wählerinnen und Wähler beachten das Thema erst, wenn es auf die Agenda kommt – mit einem Entwurf, einer Regel in Kraft oder Berichten.</p>
+    </div>
   );
 }
 

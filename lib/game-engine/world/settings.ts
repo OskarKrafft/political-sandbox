@@ -308,6 +308,10 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.campaignStake': ['parties_agency', 'Kampagne: nötiger Abstand zum Regierungskurs × Bedeutung'],
   'parties.campaignCooldown': ['parties_agency', 'Monate zwischen zwei Kampagnen einer Partei'],
   'parties.campaignIntensity': ['parties_agency', 'Kampagne: Aufmerksamkeit der Geschichte'],
+  'agenda.pending': ['media', 'Neues Thema: Aufmerksamkeit, solange ein Entwurf dazu ansteht (Anteil)'],
+  'agenda.media': ['media', 'Neues Thema: Aufmerksamkeit durch Berichterstattung (Anteil)'],
+  'agenda.rise': ['media', 'Neues Thema: Anstieg der Aufmerksamkeit pro Monat (Anteil der Lücke)'],
+  'agenda.decay': ['media', 'Neues Thema: Abklingen der Aufmerksamkeit pro Monat (Anteil der Lücke)'],
   'laender.incumbency': ['parties_agency', 'Landtagswahl: Bonus der Partei des Regierungschefs (Anteil)'],
   'laender.officeValue': ['parties_agency', 'Landesregierung: Wert der Ämter für die führende Partei'],
   'laender.continuity': ['parties_agency', 'Landesregierung: Bonus, die bisherige Koalition fortzusetzen'],
@@ -350,7 +354,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {

@@ -42,6 +42,8 @@ export interface IssueDefinition {
    * government cannot move it by itself, so the coalition talks leave it out.
    */
   level?: 'national' | 'eu';
+  /** 'generated': opened during play by the Game Master's rule smith for an idea no issue of the world captured (M4). */
+  provenance?: 'generated';
 }
 
 export type VariableKind = 'state' | 'derived' | 'calibration';

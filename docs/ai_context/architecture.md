@@ -113,6 +113,8 @@ lib/
                                (governing parties, Chancellery, ministries, agreement, baselines, team)
     founding.ts                a new party during play (L5): its name, programme, seats and voters; `addParty` defines its
                                actor and variables in the step's working copy (the persons mechanic's `foundParty`)
+    grown-issues.ts            a new policy dimension during play (M4, third slice): every actor's position on it (the
+                               parties' as estimated, the rest projected), its variables, the neutral entry, the `agenda` mechanic
     laender.ts                 Landtag elections (G32): the Länder's party strength swung with the national polls, the
                                election on its round, the Land coalition (incl. the decisive ballot), the `laender` mechanic
     power.ts                   the rules of competition (L7): seats under a changed electoral law, the judges' election,
@@ -216,6 +218,7 @@ e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 | 27 | public_finances | budget lines from baselines and the rules' costs and revenues, interest from debt and refinancing, borrowing and debt, the debt brake's allowance and gap, the planned room for next year, provisional budget when no budget law covers the year |
 | 30 | problems | problem stocks: scenario trend + effects of effective rules (scaled by assumptions) + shocks; the budget problem follows the debt-brake gap and the interest burden, the economy problem the output gap, the labour problem unemployment, the cost of living inflation and expectations |
 | 40 | policy | government course per issue from enacted rules |
+| 45 | agenda | voters' attention for a policy dimension the rule smith opened (M4, third slice): towards all of it once a rule on it is in force, a share while a bill on it is pending or the media cover it, back slowly when it leaves the agenda |
 | 50 | media | stories lose attention (news half-life assumption) |
 | 55 | profiles | messages and mobilisation fade |
 | 60 | stances | perceived party positions: platform, recent messages (discounted by the credibility gap) and the government record they are responsible for |

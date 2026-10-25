@@ -1,0 +1,23 @@
+/** A model's answer for the tests of new policy dimensions (M4, third slice). */
+
+/** A citizens' council chosen by lot (litmus L4): no issue of the world captures it, so the draft opens one. */
+export const COUNCIL = {
+  possible: true, label: 'Ausgeloster Bürgerrat mit aufschiebendem Veto', description: 'Ein per Los besetzter Bürgerrat kann Bundesgesetze für einige Monate aufhalten.',
+  legalLevel: 'statute', procedure: 'procedure:federal_law', basis: 'Art. 76 GG', issue: 'new', lag: 6,
+  parameters: [{ key: 'vetoMonths', label: 'Aufschiebendes Veto', unit: 'Monate', min: 0, max: 12, reference: 0 }],
+  positions: [{ issue: 'new', parameter: 'vetoMonths', perUnit: 0.04 }, { issue: 'issue:democracy_society', parameter: 'vetoMonths', perUnit: 0.005 }],
+  problems: [{ issue: 'new', parameter: 'vetoMonths', perUnit: -0.0005 }],
+  routes: [{ label: 'Sechs Monate', values: { vetoMonths: 6 } }], uncertainty: 'Wie oft ein solcher Rat bremst, ist offen.', sources: ['Bürgerrat Ernährung im Wandel (Bundestag, 2023/24)'],
+  newIssue: {
+    label: 'Bürgerbeteiligung', lowPole: 'rein repräsentative Demokratie', highPole: 'starke direkte Beteiligung (Bürgerräte, Abstimmungen)', problemLabel: 'Distanz zwischen Bürgern und Politik',
+    cluster: 'Staat, Gesellschaft & Recht', ministry: 'ministry:Inneres', course: 0.15, problem: 0.45, trend: 0.01,
+    related: [{ issue: 'issue:democracy_society', weight: 0.9 }, { issue: 'Migration & Integration', weight: 0.6 }, { issue: 'issue:space', weight: 0.3 }],
+    parties: [
+      { party: 'AFD', ideal: 0.85, salience: 5, reason: 'Fordert Volksabstimmungen nach Schweizer Vorbild.' },
+      { party: 'CDU/CSU', ideal: 0.2, reason: 'Hält am repräsentativen Prinzip fest.' },
+      { party: 'party:GRUNE', ideal: 0.7, reason: 'Hat den ersten Bürgerrat des Bundestags angestoßen.' },
+      { party: 'Die Linke', ideal: 1.4, reason: 'Will mehr direkte Demokratie.' },
+      { party: 'Piraten', ideal: 0.9, reason: 'Nicht im Bundestag.' },
+    ],
+  },
+};

@@ -18,7 +18,7 @@
  */
 
 import { z } from 'zod';
-import type { AssumptionOption, LegalLevel, RuleDraft } from '@/lib/types/world';
+import type { AssumptionOption, GrownIssue, LegalLevel, RuleDraft } from '@/lib/types/world';
 
 const text = (max: number) => z.string().max(max);
 
@@ -27,7 +27,7 @@ const text = (max: number) => z.string().max(max);
 // ------------------------------------------------------------------
 
 export const ruleCatalogSchema = z.object({
-  issues: z.array(z.object({ ref: text(120), label: text(160), low: text(240), high: text(240), problem: text(240) })).max(40),
+  issues: z.array(z.object({ ref: text(120), label: text(160), low: text(240), high: text(240), problem: text(240), cluster: text(80).optional(), ministry: text(80).optional() })).max(40),
   channels: z.array(z.object({ ref: text(120), label: text(200) })).max(30),
   lines: z.array(z.object({ ref: text(120), label: text(160) })).max(30),
   assumptions: z.array(z.object({ ref: text(160), question: text(400) })).max(60),
@@ -36,6 +36,11 @@ export const ruleCatalogSchema = z.object({
   rules: z.array(z.object({ ref: text(160), label: text(300) })).max(200),
   /** A few of the scenario's rules in compact form: the scale to stay within. */
   examples: z.array(text(900)).max(8),
+  /** For a new policy dimension: the parties whose positions it needs, the policy clusters and the ministries of the world. */
+  // Salience weights are not normalised (a party's highest is often above 1).
+  parties: z.array(z.object({ ref: text(60), label: text(120), salience: z.number().min(0).max(100), ideals: z.record(z.string(), z.number().min(0).max(1)).optional() })).max(20).default([]),
+  clusters: z.array(z.object({ ref: text(80), label: text(120) })).max(12).default([]),
+  ministries: z.array(z.object({ ref: text(80), label: text(120) })).max(30).default([]),
 });
 export type RuleCatalog = z.infer<typeof ruleCatalogSchema>;
 
@@ -75,11 +80,15 @@ export const RULE_LIMITS = {
   /** Annual income per average household, €. */
   incidenceEur: 3_000,
   lagMonths: 48,
+  /** A new dimension's problem trend per month, at most the scenario's fastest (housing, 0.004). */
+  issueTrend: 0.004,
   /** Options of a new assumption, and the largest factor one may put on the effects that name it. */
   assumptionOptions: 4,
   assumptionFactor: 2,
 } as const;
 
+/** How a draft names the policy dimension it opens ("issue": "new"). */
+const NEW_ISSUE = /^(issue:)?(new|neu|neues thema|own|eigenes)$/i;
 /** How an effect names the assumption its own draft brings ("assumption": "new"). */
 const NEW_ASSUMPTION = /^(assumption:)?(new|neu|neue annahme|own|eigene)$/i;
 
@@ -105,6 +114,9 @@ export function ruleId(label: string): string {
  * a draft wrapped in another object is unwrapped, and an effect that does not
  * fit is dropped on its own instead of failing the whole answer.
  */
+/** A party's position on a new dimension as the model gives it. */
+type PartyPosition = { party: string; ideal: number; salience?: number; reason: string };
+
 export interface RuleAnswer {
   possible: boolean;
   reason: string;
@@ -125,6 +137,15 @@ export interface RuleAnswer {
   uncertainty: string;
   /** A contested relationship the world does not have yet; effects name it with "new". */
   assumption?: { question: string; defaultOption?: string; options: { label: string; value: number; rationale: string; sources: string[] }[] };
+  /** How much each party would support the idea as drafted (0–1), the model's estimate: the world checks the rule's issue against it. */
+  support: { party: string; value: number }[];
+  /** A policy dimension the world does not have yet; the rule and its effects name it with "new". */
+  newIssue?: {
+    label: string; lowPole: string; highPole: string; problemLabel: string; cluster: string; ministry: string;
+    course?: number; problem?: number; trend?: number;
+    related: { issue: string; weight: number }[];
+    parties: PartyPosition[];
+  };
   approximation?: string;
   sources: string[];
 }
@@ -144,6 +165,9 @@ const itemSchemas = {
     level: z.preprocess(value => (typeof value === 'string' && /l(ä|ae|a)nder|land/i.test(value) ? 'laender' : 'federal'), z.enum(['federal', 'laender'])),
   }),
   incidence: z.object({ parameter: words(120), channel: words(120), eurPerUnit: num, assumption: maybe(160) }),
+  related: z.object({ issue: words(160), weight: num }),
+  support: z.object({ party: words(60), value: num }),
+  partyPositions: z.object({ party: words(60), ideal: num, salience: z.preprocess(absent, num.optional()), reason: words(240) }),
   options: z.object({
     label: words(60), value: num, rationale: words(400),
     sources: z.preprocess(value => (Array.isArray(value) ? value.filter(entry => typeof entry === 'string') : typeof value === 'string' ? [value] : []), z.array(z.string())),
@@ -191,6 +215,9 @@ export function readRuleAnswer(raw: unknown): RuleAnswer | null {
     })),
     uncertainty: text('uncertainty', 900),
     ...readAssumption(source.assumption),
+    support: items(Array.isArray(source.support) ? source.support
+      : source.support && typeof source.support === 'object' ? Object.entries(source.support as Record<string, unknown>).map(([party, value]) => ({ party, value })) : [], itemSchemas.support, 20),
+    ...readIssue(source.newIssue),
     ...(maybe(600).parse(source.approximation) ? { approximation: maybe(600).parse(source.approximation) } : {}),
     sources: (Array.isArray(source.sources) ? source.sources : []).flatMap(entry => (typeof entry === 'string' && entry.trim() ? [entry.trim().slice(0, 240)] : [])).slice(0, 8),
   };
@@ -205,6 +232,29 @@ function readAssumption(raw: unknown): Pick<RuleAnswer, 'assumption'> {
   if (!question || options.length < 2) return {};
   const defaultOption = maybe(60).parse(source.defaultOption);
   return { assumption: { question, options, ...(defaultOption ? { defaultOption } : {}) } };
+}
+
+/** A new policy dimension as the model wrote it; nothing without a name. Parties may come as a list or as an object by party. */
+function readIssue(raw: unknown): Pick<RuleAnswer, 'newIssue'> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const source = raw as Record<string, unknown>;
+  const text = (key: string, max: number) => words(max).parse(source[key]);
+  const label = text('label', 80);
+  if (!label) return {};
+  const number = (key: string) => { const parsed = num.safeParse(source[key]); return parsed.success ? parsed.data : undefined; };
+  const parties = Array.isArray(source.parties) ? source.parties
+    : source.parties && typeof source.parties === 'object' ? Object.entries(source.parties as Record<string, unknown>).map(([party, value]) => (value && typeof value === 'object' ? { party, ...(value as object) } : { party, ideal: value })) : [];
+  const course = number('course');
+  const problem = number('problem');
+  const trend = number('trend');
+  return {
+    newIssue: {
+      label, lowPole: text('lowPole', 160), highPole: text('highPole', 160), problemLabel: text('problemLabel', 160), cluster: text('cluster', 80), ministry: text('ministry', 80),
+      ...(course !== undefined ? { course } : {}), ...(problem !== undefined ? { problem } : {}), ...(trend !== undefined ? { trend } : {}),
+      related: items(source.related, itemSchemas.related, 6),
+      parties: items(parties, itemSchemas.partyPositions, 20),
+    },
+  };
 }
 
 const strip = (ref: string | undefined, prefix: string): string => (ref ?? '').trim().replace(new RegExp(`^${prefix}:`), '');
@@ -243,8 +293,127 @@ function ownAssumption(answer: RuleAnswer['assumption'], id: string, notes: stri
   return { id, question: answer.question.trim(), options, defaultOption: chosen.id };
 }
 
-/** A draft; a reasoned refusal from the model; or why the answer does not make a rule of this world. */
-export type RuleResult = { draft: RuleDraft } | { refused: string } | { invalid: string };
+/**
+ * The draft's own policy dimension, held to the world: a name no issue has
+ * (else that issue is meant), two poles, how it lines up with the world's
+ * issues (weights scaled to at most 1 together) and the parties' positions,
+ * each bounded — salience at most the party's highest on any issue. Without
+ * either a relation or a party's position nobody's stance could follow, and
+ * it is not opened.
+ */
+function ownIssue(answer: RuleAnswer['newIssue'], support: RuleAnswer['support'], catalog: RuleCatalog, knownIssue: (value: string | undefined) => string, issues: Set<string>, notes: string[]):
+  { issue: GrownIssue } | { existing: string } | undefined {
+  if (!answer) return undefined;
+  const label = answer.label.trim();
+  const same = catalog.issues.find(entry => entry.label.trim().toLowerCase() === label.toLowerCase());
+  if (same) {
+    notes.push(`Das Thema „${label}“ gibt es schon; der Entwurf nutzt es.`);
+    return { existing: strip(same.ref, 'issue') };
+  }
+  if (!answer.lowPole.trim() || !answer.highPole.trim()) {
+    notes.push(`Das neue Thema „${label}“ hatte keine zwei Pole und wurde nicht eröffnet.`);
+    return undefined;
+  }
+  const related: GrownIssue['related'] = [];
+  for (const entry of answer.related) {
+    const issue = knownIssue(entry.issue);
+    if (!issues.has(issue) || !Number.isFinite(entry.weight) || entry.weight === 0) continue;
+    const weight = Math.max(-1, Math.min(1, entry.weight));
+    const known = related.find(item => item.issue === issue);
+    if (known) known.weight = Math.max(-1, Math.min(1, known.weight + weight));
+    else related.push({ issue, weight });
+  }
+  const total = related.reduce((sum, entry) => sum + Math.abs(entry.weight), 0);
+  if (total > 1 + 1e-9) {
+    for (const entry of related) entry.weight /= total;
+    notes.push(`Die Bezüge des neuen Themas „${label}“ zu den Themen der Welt waren zusammen stärker als eins und wurden anteilig gekürzt.`);
+  }
+  const partyOf = (value: string) => {
+    const wanted = strip(value, 'party').toLowerCase();
+    return catalog.parties.find(entry => strip(entry.ref, 'party').toLowerCase() === wanted || entry.label.toLowerCase() === wanted || entry.label.toLowerCase().replace(/[^a-zäöü]/g, '') === wanted.replace(/[^a-zäöü]/g, ''));
+  };
+  const parties: GrownIssue['parties'] = {};
+  // Without positions on the dimension, the parties' support for the idea stands for them (the idea points to the second pole).
+  const positions: PartyPosition[] = answer.parties.length ? answer.parties : support.map(entry => ({ party: entry.party, ideal: entry.value, reason: '' }));
+  for (const entry of positions) {
+    const party = partyOf(entry.party);
+    if (!party || !Number.isFinite(entry.ideal)) continue;
+    const id = strip(party.ref, 'party');
+    const salience = entry.salience !== undefined && Number.isFinite(entry.salience) ? Math.max(0, Math.min(party.salience, entry.salience)) : undefined;
+    parties[id] = { ideal: Math.max(0, Math.min(1, entry.ideal)), ...(salience !== undefined ? { salience } : {}), reason: entry.reason.trim() };
+  }
+  if (!related.length && !Object.keys(parties).length) {
+    notes.push(`Das neue Thema „${label}“ hatte weder Bezüge zu den Themen der Welt noch Positionen der Parteien und wurde nicht eröffnet.`);
+    return undefined;
+  }
+  const strongest = [...related].sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))[0];
+  const near = strongest ? catalog.issues.find(entry => strip(entry.ref, 'issue') === strongest.issue) : undefined;
+  const find = (entries: { ref: string; label: string }[], prefix: string, value: string) => {
+    const wanted = value.trim().toLowerCase();
+    return wanted ? entries.find(entry => strip(entry.ref, prefix).toLowerCase() === strip(wanted, prefix) || entry.label.toLowerCase() === wanted) : undefined;
+  };
+  const cluster = find(catalog.clusters, 'cluster', answer.cluster);
+  const ministry = find(catalog.ministries, 'ministry', answer.ministry);
+  let id = ruleId(label);
+  for (let suffix = 2; issues.has(id); suffix++) id = `${ruleId(label)}_${suffix}`;
+  const unit = (value: number | undefined, fallback: number) => (value !== undefined && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback);
+  return {
+    issue: {
+      id, label, lowPole: answer.lowPole.trim(), highPole: answer.highPole.trim(), problemLabel: answer.problemLabel.trim() || label,
+      cluster: cluster ? strip(cluster.ref, 'cluster') : near?.cluster ?? catalog.clusters[0]?.ref.replace(/^cluster:/, '') ?? 'staat_gesellschaft_recht',
+      ministry: ministry ? strip(ministry.ref, 'ministry') : near?.ministry ?? 'Kanzleramt',
+      course: unit(answer.course, 0.5), problem: Math.max(0.02, Math.min(0.98, unit(answer.problem, 0.3))),
+      trend: Math.max(-RULE_LIMITS.issueTrend, Math.min(RULE_LIMITS.issueTrend, answer.trend !== undefined && Number.isFinite(answer.trend) ? answer.trend : 0)),
+      related, parties,
+    },
+  };
+}
+
+/**
+ * A draft; a reasoned refusal from the model; or why the answer does not make
+ * a rule of this world. `reconsider` asks the model once more (the route's
+ * repair) when the parties' support for the idea does not follow from the
+ * issue the draft put it on — a conflict of its own the world should open.
+ */
+export type RuleResult = { draft: RuleDraft; reconsider?: string } | { refused: string } | { invalid: string };
+
+/** Below this correlation between the parties' support and their positions on the rule's issue, the issue does not carry the conflict. */
+export const ISSUE_FIT_MINIMUM = 0.3;
+
+const correlation = (pairs: [number, number][]): number => {
+  const mean = (index: 0 | 1) => pairs.reduce((sum, pair) => sum + pair[index], 0) / pairs.length;
+  const [mx, my] = [mean(0), mean(1)];
+  const cov = pairs.reduce((sum, [x, y]) => sum + (x - mx) * (y - my), 0);
+  const vx = pairs.reduce((sum, [x]) => sum + (x - mx) ** 2, 0);
+  const vy = pairs.reduce((sum, [, y]) => sum + (y - my) ** 2, 0);
+  return vx > 0 && vy > 0 ? cov / Math.sqrt(vx * vy) : 1;
+};
+
+/**
+ * Whether the parties' support for the idea follows from their positions on
+ * the issue the rule moves most, in the direction it moves it: the
+ * correlation, and the pair of parties that contradicts the axis most (close
+ * in support, far apart on the issue — or the reverse). Null without at
+ * least four parties' support and positions.
+ */
+export function issueFit(catalog: RuleCatalog, issue: string, direction: number, support: Record<string, number>):
+  { correlation: number; pair: [string, string] | null } | null {
+  const rows = catalog.parties.flatMap(party => {
+    const id = strip(party.ref, 'party');
+    const ideal = party.ideals?.[issue];
+    return support[id] !== undefined && ideal !== undefined ? [{ id, label: party.label, support: support[id], position: direction >= 0 ? ideal : 1 - ideal }] : [];
+  });
+  if (rows.length < 4) return null;
+  const r = correlation(rows.map(row => [row.support, row.position]));
+  let pair: [string, string] | null = null;
+  let worst = 0;
+  for (const a of rows) for (const b of rows) {
+    // The same side on the idea, opposite sides on the axis (or the reverse).
+    const contradiction = Math.abs(a.position - b.position) - Math.abs(a.support - b.support);
+    if (a.id < b.id && contradiction > worst && (a.support - b.support) * (a.position - b.position) <= 0) { worst = contradiction; pair = [a.label, b.label]; }
+  }
+  return { correlation: r, pair };
+}
 
 /**
  * Holds a drafted rule to the catalog and to the scale of the scenario's
@@ -270,9 +439,20 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     const found = wanted ? entries.find(entry => entry.label.toLowerCase() === wanted) ?? entries.find(entry => entry.label.toLowerCase().includes(wanted) || wanted.includes(entry.label.toLowerCase())) : undefined;
     return found ? strip(found.ref, prefix) : id;
   };
-  const issueOf = byName(catalog.issues, 'issue', issues);
+  const knownIssue = byName(catalog.issues, 'issue', issues);
   const channelOf = byName(catalog.channels, 'channel', channels);
   const lineOf = byName(catalog.lines, 'line', lines);
+
+  // A policy dimension of its own, when no issue of the world captures the rule's conflict (or the one of that name, if the world has it).
+  const opened = ownIssue(answer.newIssue, answer.support, catalog, knownIssue, issues, notes);
+  let grown = opened && 'issue' in opened ? opened.issue : undefined;
+  const existing = opened && 'existing' in opened ? opened.existing : undefined;
+  if (grown) issues.add(grown.id);
+  const issueOf = (value: string | undefined): string => {
+    const wanted = (value ?? '').trim();
+    if (NEW_ISSUE.test(wanted) || (grown && wanted.toLowerCase() === grown.label.toLowerCase())) return grown?.id ?? existing ?? wanted;
+    return knownIssue(value);
+  };
 
   const label = answer.label.trim();
   const issue = issueOf(answer.issue);
@@ -383,6 +563,11 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
       assumption = undefined;
     }
   }
+  // A new dimension nothing names is not opened: the rule stays in the world's own.
+  if (grown && issue !== grown.id && !positions.some(effect => effect.issue === grown!.id) && !problems.some(effect => effect.issue === grown!.id)) {
+    notes.push(`Das neue Thema „${grown.label}“ bezog sich auf keine Wirkung und wurde nicht eröffnet.`);
+    grown = undefined;
+  }
   if (dropped) notes.push(dropped === 1 ? 'Eine Wirkung bezog sich auf etwas, das die Welt nicht kennt, und wurde weggelassen.' : `${dropped} Wirkungen bezogen sich auf etwas, das die Welt nicht kennt, und wurden weggelassen.`);
 
   // Routes: what the idea means in the rule's parameters, held to their ranges.
@@ -422,13 +607,35 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     procedure = procedures.has(fallback) ? fallback : 'federal_law';
   }
 
+  // Does the issue carry the conflict? The parties' support, as the model estimates it, against their positions on the issue the rule moves most.
+  const support: Record<string, number> = {};
+  for (const entry of answer.support) {
+    const party = catalog.parties.find(item => strip(item.ref, 'party').toLowerCase() === strip(entry.party, 'party').toLowerCase() || item.label.toLowerCase() === entry.party.trim().toLowerCase());
+    if (party && Number.isFinite(entry.value)) support[strip(party.ref, 'party')] = Math.max(0, Math.min(1, entry.value));
+  }
+  const main = [...positions].sort((a, b) => Math.abs(b.perUnit) * range(b.parameter) - Math.abs(a.perUnit) * range(a.parameter))[0];
+  // The direction the idea moves the issue: the effect's sign where the first route takes the parameter.
+  const shift = main ? (routes[0]?.values[main.parameter] ?? parameters[main.parameter].reference) - parameters[main.parameter].reference : 0;
+  const fit = !grown && main ? issueFit(catalog, main.issue, Math.sign(main.perUnit * (shift || 1)), support) : null;
+  let reconsider: string | undefined;
+  if (fit && fit.correlation < ISSUE_FIT_MINIMUM) {
+    const axis = catalog.issues.find(entry => strip(entry.ref, 'issue') === main.issue)?.label ?? main.issue;
+    reconsider = [
+      `Die Unterstützung der Parteien, die du geschätzt hast, folgt nicht aus ihren Positionen auf „${axis}“${fit.pair ? ` (${fit.pair[0]} und ${fit.pair[1]} stehen dort weit auseinander, zu dieser Idee aber nicht – oder umgekehrt)` : ''}. Auf dieser Achse würden die Akteure falsch urteilen: Das ist ein eigener Konflikt.`,
+      'Eröffne deshalb ein neues Thema. Ändere dafür drei Dinge: (1) "issue": "new"; (2) in "positions" die Hauptwirkung auf "issue": "new" (eine kleinere auf ein Thema der Welt darf bleiben); (3) füge hinzu:',
+      '"newIssue": {"label": "<kurzer Name des Konflikts>", "lowPole": "<Gegenposition>", "highPole": "<Position der Idee>", "problemLabel": "<das Problem dahinter>", "cluster": "<cluster:… aus der Liste>", "ministry": "<ministry:… aus der Liste>", "course": <heute 0–1>, "problem": <0–1>, "trend": 0, "related": [{"issue": "<issue:…>", "weight": <−1 bis 1>}], "parties": [{"party": "<party:…>", "ideal": <0–1>, "reason": "<ein Satz>"} für jede Partei]}',
+    ].join(' ');
+    notes.push(`Die Unterstützung der Parteien folgt kaum aus ihren Positionen auf „${axis}“ (Korrelation ${de(Math.round(fit.correlation * 100) / 100).replace('-', '−')}); ein eigenes Thema wäre genauer.`);
+  }
+
   return {
+    ...(reconsider ? { reconsider } : {}),
     draft: {
       id, label, description: answer.description.trim(), legalLevel, procedure,
       basis: answer.basis.trim() || procedures.get(procedure)?.basis || '', issue,
       lag: Math.round(Math.min(RULE_LIMITS.lagMonths, Math.max(0, answer.lag))),
       parameters, positions, problems, costs, revenues, incidence, routes,
-      uncertainty: answer.uncertainty.trim(), ...(assumption ? { assumption } : {}), ...(approximation ? { approximation } : {}),
+      uncertainty: answer.uncertainty.trim(), ...(assumption ? { assumption } : {}), ...(grown ? { newIssue: grown } : {}), ...(approximation ? { approximation } : {}),
       sources: answer.sources.map(source => source.trim()).filter(Boolean), notes: [...new Set(notes)],
     },
   };
@@ -438,6 +645,11 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
 export function parseRuleDraft(raw: unknown, request: Pick<GmExtendRequest, 'catalog'>): RuleResult | null {
   const answer = readRuleAnswer(raw);
   return answer ? normalizeRuleDraft(answer, request.catalog) : null;
+}
+
+/** What to tell the model when its draft holds but puts the idea on an axis that does not carry it (the issue fit). */
+export function ruleReconsiderPrompt(problem: string): string {
+  return `Prüfe deinen Entwurf noch einmal: ${problem} Antworte erneut, vollständig und nur mit JSON nach dem Schema.`;
 }
 
 /** What to tell the model when its draft did not make a rule, so that it can try once more. */
@@ -463,6 +675,8 @@ export function gmExtendSystemPrompt(): string {
     '- "legalLevel" ("statute", "constitution", "regulation", "eu_secondary_law", "eu_treaty", "party_statute", …), "procedure" (eine Referenz aus der Liste) und "basis" (Rechtsgrundlage in Worten).',
     '- "routes": ein bis drei Einstellungen, was die Idee in dieser Regel heißt ("label", "values" je Parameter), die erste so, wie die Spielerin es meint, gern dazu ein halber Schritt.',
     '- "lag": Monate bis zur vollen Wirkung.',
+    '- "support": zuerst, bevor du ein Thema wählst: für jede Partei der Liste, wie sehr sie die Idee unterstützen würde (0 = entschieden dagegen, 1 = entschieden dafür), nach dem, was sie zu solchen Vorschlägen sagt und tut – nicht danach, wo sie auf einem Thema der Liste steht: [{"party", "value"}]. Die Welt prüft damit, ob das gewählte Thema den Konflikt trägt.',
+    '- "newIssue" (optional): Prüfe, ob die Positionen der Parteien zu dieser Idee aus ihren Positionen auf dem nächstliegenden Thema folgen. Tun sie es nicht – Parteien, die dort weit auseinanderliegen, wären sich hier einig, oder nahe wären hier uneins (etwa teilt die Sterbehilfe die Parteien quer zu den Themen der Welt) –, ist es ein eigener Konflikt: Eröffne ein neues Thema, statt die Akteure auf einer falschen Achse zu verorten: "label", "lowPole", "highPole", "problemLabel", "cluster" und "ministry" (Referenzen aus den Listen), "course" (der heutige Kurs zwischen den Polen, 0–1), "problem" (der heutige Problemdruck, 0–1), "trend" (monatlich, höchstens ±0,004), "related" (wie der neue Konflikt mit Themen der Welt zusammenhängt: [{"issue", "weight" von −1 bis 1}], zusammen höchstens 1; daraus folgen die Positionen der Wählergruppen, Flügel und Medien) und "parties" (für jede Partei der Liste [{"party", "ideal" 0–1, "salience" höchstens ihr Wert in der Liste, "reason" in einem Satz}]). Die Regel und ihre Wirkungen nennen es mit "issue": "new". Passt ein Thema der Welt, nimm es.',
     '- "assumption" (optional): Streiten Fachleute darüber, wie stark eine Wirkung ist, und passt keine Annahme der Liste, beschreibe den strittigen Zusammenhang als neue Annahme: "question" (eine Frage), zwei bis vier "options" mit "label", "value", "rationale" (die Position dahinter) und "sources", dazu "defaultOption" (das Label der Option, die du für am besten belegt hältst). "value" ist ein Faktor auf die Größe der Wirkungen, wie du sie angibst: Gib die Wirkungen in der Höhe deiner voreingestellten Option an (Faktor 1); eine Option, nach der die Wirkung kleiner ist, hat einen Faktor unter 1 (0 = keine Wirkung), eine, nach der sie größer ist, über 1 (höchstens 2). Die Labels sagen, wie stark die Wirkung ist, nicht in welche Richtung. Wirkungen in "problems", "revenues" oder "incidence" nennen sie mit "assumption": "new". Die Spielerin kann die Annahme später selbst einstellen.',
     'Regeln:',
     '- Bleibe im Maß der Beispielregeln. Nenne nie Wirkungen auf Umfragen, Zustimmung, Stabilität oder andere abgeleitete Zahlen – die rechnet die Welt.',
@@ -470,11 +684,11 @@ export function gmExtendSystemPrompt(): string {
     '- Ist die Idee eigentlich EU-Recht, gib "eu_secondary_law" an und erkläre in "approximation", was die nationale Annäherung vereinfacht.',
     '- Eine neue Regel braucht ein Gesetz (eine Verordnung setzt eine gesetzliche Ermächtigung voraus, Art. 80 GG); wähle das Verfahren aus der Liste nach dem, was die Regel ändert (Steuern der Länder: Zustimmungsgesetz; Grundgesetz: Verfassungsänderung).',
     '- Die Stellschrauben sind Inhalte der Regel – was gilt (Umfang, Höhe, Schwelle, Frist), nicht Tätigkeiten der Regierung wie „Einsatz für eine EU-Initiative“: Wege dorthin bietet das Spiel selbst.',
-    '- Verwende nur Referenzen aus den Listen. Erfinde keine Themen oder Kanäle; eine neue Annahme nur über "assumption".',
+    '- Verwende nur Referenzen aus den Listen. Erfinde keine Kanäle; ein neues Thema nur über "newIssue", eine neue Annahme nur über "assumption".',
     '- Stelle strittige Wirkungen nicht als sicher dar: Gibt es ernsthafte Positionen, nach denen sie viel kleiner oder größer ist, gehört das in eine Annahme, nicht nur in "uncertainty".',
     '- Lässt sich die Idee gar nicht als Regel fassen (etwa eine Rede), antworte mit "possible": false und "reason".',
-    'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005, "assumption": "new"}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "assumption": {"question": "Wie stark senkt ein Pfand den Verbrauch von Einwegbechern?", "defaultOption": "Deutlich", "options": [{"label": "Kaum", "value": 0.3, "rationale": "Bequemlichkeit schlägt kleine Beträge.", "sources": []}, {"label": "Deutlich", "value": 1, "rationale": "Pfandsysteme senken Einwegmüll erfahrungsgemäß stark.", "sources": ["Erfahrungen mit dem Einwegpfand seit 2003"]}]}, "approximation": "", "sources": ["Verpackungsgesetz"]}',
-    'Antworte nur mit JSON: {"possible": boolean, "reason": string, "label": string, "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?, "assumption"?}], "incidence": [{"parameter", "channel", "eurPerUnit", "assumption"?}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "assumption"?: {"question", "defaultOption", "options": [{"label", "value", "rationale", "sources"}]}, "approximation": string, "sources": [string]}',
+    'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "support": [{"party": "party:GRUNE", "value": 0.9}, {"party": "party:CDU", "value": 0.4}], "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005, "assumption": "new"}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "assumption": {"question": "Wie stark senkt ein Pfand den Verbrauch von Einwegbechern?", "defaultOption": "Deutlich", "options": [{"label": "Kaum", "value": 0.3, "rationale": "Bequemlichkeit schlägt kleine Beträge.", "sources": []}, {"label": "Deutlich", "value": 1, "rationale": "Pfandsysteme senken Einwegmüll erfahrungsgemäß stark.", "sources": ["Erfahrungen mit dem Einwegpfand seit 2003"]}]}, "approximation": "", "sources": ["Verpackungsgesetz"]}',
+    'Antworte nur mit JSON, in dieser Reihenfolge (zuerst die Unterstützung der Parteien, dann das Thema): {"possible": boolean, "reason": string, "label": string, "support": [{"party", "value"}], "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?, "assumption"?}], "incidence": [{"parameter", "channel", "eurPerUnit", "assumption"?}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "assumption"?: {"question", "defaultOption", "options": [{"label", "value", "rationale", "sources"}]}, "newIssue"?: {"label", "lowPole", "highPole", "problemLabel", "cluster", "ministry", "course", "problem", "trend", "related": [{"issue", "weight"}], "parties": [{"party", "ideal", "salience", "reason"}]}, "approximation": string, "sources": [string]}',
   ].join('\n');
 }
 
@@ -488,6 +702,9 @@ export function gmExtendUserPrompt(request: GmExtendRequest): string {
     `Haushaltslinien des Bundes:\n${catalog.lines.map(line => `${line.ref} | ${line.label}`).join('\n')}`,
     `Annahmen (strittige Zusammenhänge):\n${catalog.assumptions.map(assumption => `${assumption.ref} | ${assumption.question}`).join('\n') || '(keine)'}`,
     `Verfahren:\n${catalog.procedures.map(procedure => `${procedure.ref} | ${procedure.label} | ${procedure.basis}`).join('\n')}`,
+    ...(catalog.parties.length ? [`Parteien (für ein neues Thema; Wert = höchste Wichtigkeit eines Themas für sie):\n${catalog.parties.map(party => `${party.ref} | ${party.label} | ${party.salience.toLocaleString('de-DE', { maximumFractionDigits: 3 })}`).join('\n')}`] : []),
+    ...(catalog.clusters.length ? [`Politikbereiche: ${catalog.clusters.map(cluster => `${cluster.ref} (${cluster.label})`).join('; ')}`] : []),
+    ...(catalog.ministries.length ? [`Ministerien: ${catalog.ministries.map(ministry => ministry.ref).join('; ')}`] : []),
     `Regeln, die es schon gibt:\n${catalog.rules.map(rule => rule.label).join('; ')}`,
     `Beispielregeln (das Maß):\n${catalog.examples.join('\n')}`,
   ].join('\n\n');
