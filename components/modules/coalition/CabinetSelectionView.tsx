@@ -20,6 +20,8 @@ interface CabinetSelectionViewProps {
     /** Ministers by ministry, and the party's offices (parliamentary group, general secretary). */
     onFormCabinet: (assignments: Record<Ministry, string>, partyOffices: Record<string, string>) => void;
     onBack: () => void;
+    /** A later term (several terms): the world's people as they are now, its statutes, and who holds an office today. */
+    world?: World;
 }
 
 /** The offices people held at the start, for the bench ("bisher: Fraktionsvorsitz"). */
@@ -48,12 +50,12 @@ const STATUTES = { meta: { player: 'SPD' }, institutions: Object.fromEntries(sce
  * the chair keeps the chair (or a new chair their ministry or group) where
  * the statute allows both.
  */
-function placed(team: Record<string, string>, office: string, person: string, offices: Office[]): Record<string, string> {
+function placed(team: Record<string, string>, office: string, person: string, offices: Office[], statutes: Pick<World, 'meta' | 'institutions'> = STATUTES): Record<string, string> {
     const without = (keep: string | null) => Object.fromEntries(Object.entries(team).filter(([key, value]) => value !== person || key === keep));
     const held = Object.entries(team).filter(([key, value]) => value === person && key !== office).map(([key]) => key);
     for (const keep of [...held].sort((a, b) => Number(b === 'party_chair') - Number(a === 'party_chair'))) {
         const candidate = { ...without(keep), [office]: person };
-        if (validTeam(STATUTES, candidate, offices)) return candidate;
+        if (validTeam(statutes, candidate, offices)) return candidate;
     }
     return { ...without(null), [office]: person };
 }
@@ -64,10 +66,17 @@ function placed(team: Record<string, string>, office: string, person: string, of
  * ministers' expertise shapes how much the government can carry, the team's
  * skills decide how talks and appearances go, and people grow in office.
  */
-export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack }: CabinetSelectionViewProps) => {
-    const offices = useMemo(() => officesFor({ meta: { player: 'SPD', round: 1, ministries: Object.fromEntries(obtainedMinistries.map(ministry => [ministry, 'SPD'])) } }), [obtainedMinistries]);
-    const people = useMemo(() => new Map(PEOPLE_2025.map(person => [person.id, person])), []);
-    const [team, setTeam] = useState<Record<string, string>>({});
+export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack, world }: CabinetSelectionViewProps) => {
+    const offices = useMemo(() => officesFor({ meta: { player: 'SPD', round: world?.meta.round ?? 1, ministries: Object.fromEntries(obtainedMinistries.map(ministry => [ministry, 'SPD'])) } }), [obtainedMinistries, world]);
+    // The 2025 roster, or in a later term the party's people as the world holds them (grown, aged in office, new talents).
+    const roster = useMemo<PersonDefinition[]>(() => (world?.people ? Object.values(world.people.persons) : PEOPLE_2025), [world]);
+    const statutes = world ?? STATUTES;
+    const people = useMemo(() => new Map(roster.map(person => [person.id, person])), [roster]);
+    // In a later term whoever holds an office that continues keeps it unless the player changes it.
+    const [team, setTeam] = useState<Record<string, string>>(() => (world?.people
+        ? Object.fromEntries(offices.flatMap(office => { const holder = world.people!.offices[office.id]?.holder; return holder ? [[office.id, holder]] : []; }))
+        : {}));
+    const heldNow = (id: string) => (world?.people ? Object.values(world.people.offices).find(office => office.holder === id) : undefined);
 
     const chosen = new Set(Object.values(team));
     const complete = offices.every(office => team[office.id]);
@@ -76,7 +85,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
     const wingCounts = [...new Set(wings)].map(wing => `${wing} ${wings.filter(entry => entry === wing).length}`);
 
     const choose = (office: string, person: string) => setTeam(current => {
-        if (person) return placed(current, office, person, offices);
+        if (person) return placed(current, office, person, offices, statutes);
         const next = { ...current };
         delete next[office];
         return next;
@@ -92,11 +101,16 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
     };
     const officeById = new Map(offices.map(office => [office.id, office]));
     const placeName = (id: string) => (id === BENCH ? 'die Bank (ohne Amt)' : officeTitle(officeById.get(id)!));
-    const boardPeople = useMemo(() => new Map(PEOPLE_2025.map(person => [person.id, { id: person.id, name: person.name, party: person.party, real: person.real }])), []);
-    const benchPeople = PEOPLE_2025
+    const boardPeople = useMemo(() => new Map(roster.map(person => [person.id, { id: person.id, name: person.name, party: person.party, real: person.real }])), [roster]);
+    const benchPeople = roster
         .filter(person => !chosen.has(person.id))
-        .sort((a, b) => Number(!!b.startOffice) - Number(!!a.startOffice) || b.popularity - a.popularity);
+        .sort((a, b) => Number(!!(heldNow(b.id) ?? b.startOffice)) - Number(!!(heldNow(a.id) ?? a.startOffice)) || b.popularity - a.popularity);
     const startLabel = (id: string) => (id.startsWith('minister:') ? `Ministerium ${id.slice('minister:'.length)}` : START_OFFICES[id] ?? id);
+    const benchNote = (person: PersonDefinition) => {
+        const held = heldNow(person.id);
+        if (held) return `bisher: ${officeTitle(held)}`;
+        return !world && person.startOffice ? `bisher: ${startLabel(person.startOffice)}` : strengths(person)[0];
+    };
 
     return (
         <OfficeBoard people={boardPeople} placeName={placeName} onDrop={drop}>
@@ -112,7 +126,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                     {offices.map(office => {
                         const title = officeTitle(office);
                         const selected = team[office.id] ? people.get(team[office.id]) : undefined;
-                        const candidates = PEOPLE_2025
+                        const candidates = roster
                             .map(person => ({ person, fit: officeFit(person, office) }))
                             .sort((a, b) => b.fit - a.fit || b.person.popularity - a.person.popularity);
                         const hint = dragging ? fitVerdict(people.get(dragging.id)!, office) : null;
@@ -132,7 +146,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                     <option value="">Person wählen</option>
                                     {candidates.map(({ person }) => {
                                         const elsewhere = chosen.has(person.id) && team[office.id] !== person.id;
-                                        const both = elsewhere && validTeam(STATUTES, { ...team, [office.id]: person.id }, offices);
+                                        const both = elsewhere && validTeam(statutes, { ...team, [office.id]: person.id }, offices);
                                         const note = office.kind === 'minister' ? (fieldMatch(person, office) ? 'kennt das Fachgebiet' : 'fachfremd') : strengths(person)[0];
                                         return <option key={person.id} value={person.id}>{person.name}{person.startOffice === office.id ? ' – im Amt' : ''} – {note}{both ? ` (zusätzlich zum ${office.kind === 'party_chair' ? 'bisherigen Amt' : 'Parteivorsitz'})` : elsewhere ? ' (anderswo eingeplant)' : ''}</option>;
                                     })}
@@ -151,7 +165,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                         {benchPeople.length ? (
                             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 max-h-[420px] overflow-y-auto pr-1">
                                 {benchPeople.map(person => (
-                                    <li key={person.id}><DraggablePerson person={boardPeople.get(person.id)!} note={person.startOffice ? `bisher: ${startLabel(person.startOffice)}` : strengths(person)[0]} /></li>
+                                    <li key={person.id}><DraggablePerson person={boardPeople.get(person.id)!} note={benchNote(person)} /></li>
                                 ))}
                             </ul>
                         ) : <p className="text-sm text-muted-foreground">Alle sind eingeplant.</p>}
@@ -160,7 +174,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                     <div className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-8 space-y-5">
                         <h3 className="font-display font-semibold text-xl">Teamcheck</h3>
                         <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => ({
-                            ...recommendedTeam(PEOPLE_2025.filter(person => !Object.values(current).includes(person.id)), offices.filter(office => !current[office.id])),
+                            ...recommendedTeam(roster.filter(person => !Object.values(current).includes(person.id)), offices.filter(office => !current[office.id])),
                             ...current,
                         }))}>
                             <Sparkles className="w-4 h-4" aria-hidden="true" />Team vorschlagen

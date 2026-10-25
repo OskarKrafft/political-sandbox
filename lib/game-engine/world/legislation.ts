@@ -611,7 +611,7 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
   if (!governing) return oppositionStance(world, party, impact, get, 0, lobby, judgements);
   // A coalition bill: the governing parties carry it. A motion from the opposition: the coalition rejects it together, unless a
   // governing party wants it so much that it votes with the opposition (M3, third slice).
-  const coalitionBill = !proposal || (world.meta.governingParties as string[]).includes(proposal.author) || proposal.author === world.meta.player;
+  const coalitionBill = !proposal || (world.meta.governingParties as string[]).includes(proposal.author);
   if (coalitionBill) return { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' };
   // The player's party leaves the coalition line only by the player's decision (owner: "Sie, als Entscheidung").
   if (party === world.meta.player) return { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: ohne andere Entscheidung der Parteiführung lehnt die SPD Anträge der Opposition mit der Koalition ab' };
@@ -621,13 +621,26 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
     : { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: Anträge der Opposition lehnt die Koalition gemeinsam ab' };
 }
 
+/** Procedures only a government can start: its own regulations, the budget, emergency credit, an initiative for an EU treaty change. */
+export const GOVERNMENT_PROCEDURES = new Set(['executive', 'budget_law', 'emergency_budget', 'eu_treaty']);
+
+/** Why a party outside the government cannot start this procedure, or null. */
+export function governmentOnlyReason(world: Pick<World, 'meta' | 'procedures'>, author: string, procedureId: string | null | undefined): string | null {
+  if (!procedureId || (world.meta.governingParties as string[]).includes(author)) return null;
+  const part = procedureId.split('+').find(id => GOVERNMENT_PROCEDURES.has(id));
+  if (!part) return null;
+  const label = world.procedures?.[part]?.label ?? part;
+  return `${label}: Das bringt nur eine Regierung ein. In der Opposition stellt die SPD Anträge im Bundestag.`;
+}
+
 /**
- * Where a bill enters its procedure: a governing party's bill (or the
- * player's) goes through the coalition committee and the cabinet; an
- * opposition party's motion goes straight to the Bundestag (M3, third slice).
+ * Where a bill enters its procedure: a governing party's bill (the player's
+ * while the SPD governs) goes through the coalition committee and the
+ * cabinet; a motion from the opposition — the SPD's too, in opposition — goes
+ * straight to the Bundestag (M3, third slice).
  */
 export function firstStageFor(world: Pick<World, 'meta'>, author: string, procedure: Pick<Procedure, 'stages'>): number {
-  const governing = (world.meta.governingParties as string[]).includes(author) || author === world.meta.player;
+  const governing = (world.meta.governingParties as string[]).includes(author);
   if (governing) return 0;
   const bundestag = procedure.stages.findIndex(stage => stage.kind === 'bundestag');
   return bundestag >= 0 ? bundestag : 0;

@@ -56,7 +56,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
   it('opens a month with what is on the desk and what deserves watching', () => {
     const state = withGoals(governmentState(1, 42));
     const brief = briefing(state)!;
-    expect(brief).toMatchObject({ title: 'Die ersten 100 Tage', month: 'Februar 2025', clock: 'Monat 1 von 56 · noch 55 Monate bis zur Wahl' });
+    expect(brief).toMatchObject({ title: 'Die ersten 100 Tage', month: 'Februar 2025', clock: '1. Legislatur · noch 55 Monate bis zur Wahl' });
     expect(brief.agenda[0]).toMatchObject({ tone: 'warning', text: 'Kein Haushalt für 2025' });
     expect(brief.watch.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Drängendstes Thema: /), expect.stringMatching(/^Gestaltungskraft: \d+ von \d+ frei$/)]));
     // A pending decision comes first; the budget season is announced two months ahead.

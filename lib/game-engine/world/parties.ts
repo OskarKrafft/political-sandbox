@@ -125,7 +125,6 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
   const player = world.meta.player;
   const playerWings = wingsOf(world, player as Party);
   const partner = world.meta.partner && !world.meta.coalitionEndedBy ? world.actors[world.meta.partner] : null;
-  const playerActor = world.actors[player];
   const keyOf = (proposal: Proposal) => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`);
   const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending').flatMap(keyOf));
   // A party does not table the same rule again soon after it failed.
@@ -136,12 +135,13 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
   for (const party of actingParties(world)) {
     const options: PartyOption[] = [];
     const governing = isGoverning(world, party.id);
+    const partners = governing ? world.meta.governingParties.filter(other => other !== party.id).map(other => world.actors[other]).filter(Boolean) : [];
     const seats = world.variables[`seats.${party.id}`] ?? 0;
 
     // Bills: the opposition's motions need seats; the partner's initiatives wait for the government to settle in.
     const rested = round - lastAct(world, party.id, 'bill') >= p.billCooldown;
     const allowed = governing ? PARTNER_PROCEDURES : OPPOSITION_PROCEDURES;
-    if (rested && seats > 0 && (!governing || round >= p.initiativeStart)) {
+    if (rested && seats > 0 && (!governing || round - (world.meta.governmentSince ?? 0) >= p.initiativeStart)) {
       const bills: PartyOption[] = [];
       const recent = tried(party.id);
       for (const institution of Object.values(world.institutions)) {
@@ -161,7 +161,8 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
               const wedge = Math.max(0, ...playerWings.map(wing => weight * policyGain(world, wing, impact)));
               if (wedge > 0 && policyGain(world, partner, impact) < 0) motive += p.wedgeWeight * wedge;
             }
-            if (governing && playerActor) motive += 0.3 * Math.min(0, weight * policyGain(world, playerActor, impact));
+            // A governing party wants bills its coalition partners can carry (the SPD while it governs).
+            if (governing) for (const other of partners) motive += 0.3 * Math.min(0, weight * policyGain(world, other, impact));
             if (!best || motive > best.motive) best = { ref: `bill:${key}=${value}`, action, label: `${partyBillTitle(world, party.id, action)} – ${describeBill(world, action)}`, motive };
           }
           if (best) bills.push(best);
@@ -179,7 +180,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
         if (ideal === undefined || course === undefined) return [];
         const score = ((party.preferences.salience[issue] ?? 0) / total) * Math.abs(ideal - course) * (1 + (world.variables[`problem.${issue}`] ?? 0)) * (1 + 0.5 * closeness);
         if (score < p.campaignStake / 2) return [];
-        const label = `${governing ? 'Profil gegen die SPD' : 'Kampagne gegen den Regierungskurs'}: ${world.issues[issue]?.label ?? issue}`;
+        const label = `${governing ? (isGoverning(world, player) ? 'Profil gegen die SPD' : 'Profil in der Koalition') : 'Kampagne gegen den Regierungskurs'}: ${world.issues[issue]?.label ?? issue}`;
         return [{ ref: `campaign:${issue}`, action: { kind: 'campaign' as const, issue }, label, motive: (score - p.campaignStake) * 10 }];
       });
       options.push(...campaigns.sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, 2));
@@ -276,7 +277,7 @@ export const partiesMechanic: MechanicDefinition = {
           status: 'pending', createdRound: round, sourceLogId: id, agreedBy: [party.id as Party], record: [],
         });
         const where = isGoverning(world, party.id)
-          ? 'Sie geht in den Koalitionsausschuss; die SPD muss antworten.'
+          ? isGoverning(world, world.meta.player) ? 'Sie geht in den Koalitionsausschuss; die SPD muss antworten.' : 'Sie geht in den Koalitionsausschuss der Regierung.'
           : `Der Antrag geht direkt in den ${procedure.stages[stage]?.label ?? 'Bundestag'}; Sie bestimmen, wie die SPD abstimmt.`;
         ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${party.displayName} bringt ein: ${title}`, description: `${describeBill(world, action)}. ${where}${why}`, tone: 'neutral' });
         const institution = world.institutions[action.institution];
@@ -287,7 +288,9 @@ export const partiesMechanic: MechanicDefinition = {
       } else {
         const ideal = party.preferences.ideal[action.issue] ?? null;
         const label = world.issues[action.issue]?.label ?? action.issue;
-        const title = isGoverning(world, party.id) ? `${party.displayName} profiliert sich gegen die SPD: ${label}` : `${party.displayName} greift die Regierung an: ${label}`;
+        const title = isGoverning(world, party.id)
+          ? isGoverning(world, world.meta.player) ? `${party.displayName} profiliert sich gegen die SPD: ${label}` : `${party.displayName} profiliert sich in der Koalition: ${label}`
+          : `${party.displayName} greift die Regierung an: ${label}`;
         narratives.push(story(world, {
           id, round, title, issue: action.issue, subject: party.id as Party, frame: isGoverning(world, party.id) ? 'conflict' : 'profile',
           stance: ideal, channel: 'press', intensity: model(world).parties.campaignIntensity,

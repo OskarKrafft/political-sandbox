@@ -14,7 +14,7 @@ import { createInitialState } from '../game-engine/GameState';
 import { GameLoop, type BillFromGameMaster } from '../game-engine/GameLoop';
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availability';
-import { CAMPAIGN_END_ROUND, concludeCampaign, roundDate } from '../game-engine/Campaign';
+import { concludeCampaign, forming, roundDate } from '../game-engine/Campaign';
 import { setAssumption } from '../game-engine/world/engine';
 import { setModelValue } from '../game-engine/world/settings';
 import { formGovernment, withWorld } from '../game-engine/government';
@@ -64,6 +64,12 @@ export interface GameStore {
   devSkipToDashboard: () => void;
   /** Continues in a world the idea mode played (the same seed, log and history): the full game takes over. */
   adoptState: (state: GameState) => void;
+  /** After an election (several terms): the SPD goes into opposition; the others form their government. */
+  formOpposition: () => void;
+  /** After an election: the SPD governs with the coalition its talks agreed and the team the player chose. */
+  formGovernmentAfterElection: (coalition: CoalitionState, agreement: CoalitionAgreement, cabinet: CabinetAssignment[], partyOffices?: Record<string, string>) => void;
+  /** After an election: the player ends the game; the balance of the term follows. */
+  endGame: () => void;
 }
 
 const gameLoop = new GameLoop();
@@ -90,7 +96,7 @@ export const migratePersistedState = (persistedState: unknown) => {
     && persistedState.state && typeof persistedState.state === 'object'
     ? persistedState.state as Partial<GameState> & { campaign?: Partial<GameState['campaign']> & { scheduledConsequences?: unknown } } : {};
   const round = Number.isFinite(persisted.round?.number)
-    ? Math.max(1, Math.min(CAMPAIGN_END_ROUND, Math.floor(persisted.round!.number))) : 1;
+    ? Math.max(1, Math.floor(persisted.round!.number)) : 1;
   const authoredCards = Object.values(ACTION_DECKS).flat();
   const handIds = new Set(Array.isArray(persisted.hand) ? persisted.hand.map(card => card?.id) : []);
   const { scheduledConsequences: _dropped, ...campaign } = persisted.campaign ?? {};
@@ -159,7 +165,7 @@ export const useGameStore = create<GameStore>()(
       backContest: (personId) => set((store) => ({ state: gameLoop.backContest(store.state, personId) })),
       amendBill: (proposalId, actor, personId, scale) => set((store) => ({ state: gameLoop.amendBill(store.state, proposalId, actor, personId, scale) })),
 
-      setHand: (hand) => set((store) => store.state.campaign.result ? {} : ({
+      setHand: (hand) => set((store) => store.state.campaign.result || forming(store.state) ? {} : ({
         state: {
           ...store.state,
           hand,
@@ -236,6 +242,9 @@ export const useGameStore = create<GameStore>()(
       }),
 
       adoptState: (adopted) => set(() => (adopted.world ? { state: adopted } : {})),
+      formOpposition: () => set((store) => ({ state: gameLoop.formOpposition(store.state) })),
+      formGovernmentAfterElection: (coalition, agreement, cabinet, partyOffices) => set((store) => ({ state: gameLoop.formGovernmentAfterElection(store.state, coalition, agreement, cabinet, partyOffices) })),
+      endGame: () => set((store) => ({ state: gameLoop.endGame(store.state) })),
       devSkipToDashboard: () => set(() => {
         const initialState = { ...createInitialState(), gameStarted: true };
         const coalition: CoalitionState = {

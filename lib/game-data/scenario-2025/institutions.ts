@@ -398,6 +398,23 @@ const SPECS: Spec[] = [
   separation('AFD', 'AfD', { government: 0, groupChair: 0, transition: 0 },
     'Die Bundessatzung der AfD kennt keine Trennung von Amt und Mandat: Die Bundessprecher Alice Weidel und Tino Chrupalla führen zugleich die Bundestagsfraktion.'),
   {
+    // The electoral law is a rule of the world, not an engine constant (vision 11.2, shortcut 8): the next election applies the law then in force.
+    id: 'electoral_law', label: 'Bundeswahlgesetz', legalLevel: 'statute', issue: 'democracy_society', lag: 1,
+    description: 'Wie aus Zweitstimmen Sitze werden: 630 Sitze nach Sainte-Laguë/Schepers unter den Parteien über der Sperrklausel; Parteien nationaler Minderheiten (der SSW) sind von ihr befreit (Bundeswahlgesetz in der Fassung von 2023, vereinfacht: ohne Grundmandatsklausel und getrennte Listen von CDU und CSU). Ein Einspruchsgesetz; es gilt ab der nächsten Wahl.',
+    parameters: {
+      threshold: p('Sperrklausel', '%', 5, 0, 10),
+      seats: p('Sitze im Bundestag', 'Sitze', 630, 400, 800),
+      minorityExemption: p('Parteien nationaler Minderheiten von der Sperrklausel befreit', '0/1', 1, 0, 1),
+    },
+    // The court accepted five percent as the upper bound of a threshold under electoral equality.
+    review: [{
+      id: 'electoral_equality', when: [{ parameter: 'threshold', op: '>', value: 5 }],
+      basis: 'Art. 38 Abs. 1, Art. 21 Abs. 1 GG (Wahl- und Chancengleichheit)',
+      precedent: 'BVerfGE 1, 208; 82, 322; 95, 408: Eine Sperrklausel von mehr als fünf Prozent ist mit der Gleichheit der Wahl nicht zu vereinbaren.',
+      voids: ['threshold'], concrete: false,
+    }],
+  },
+  {
     id: 'spd_member_vote', label: 'SPD-Mitgliederentscheid über den Regierungskurs', legalLevel: 'party_statute', issue: 'democracy_society', lag: 1,
     description: 'Parteistatut: Die Mitglieder stimmen über zentrale Richtungsentscheidungen der Regierungsbeteiligung ab.',
     parameters: { enabled: p('Eingeführt', '0/1', 0, 0, 1) },

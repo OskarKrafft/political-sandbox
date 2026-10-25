@@ -49,7 +49,7 @@ export async function runDelegation(io: DelegationIo, limit: number, policy: Del
     io.advance();
     const after = io.state();
     if (after === before || !after.world || after.world.meta.round === before.world?.meta.round) {
-      stop = { reason: 'end', text: 'Die Legislatur ist zu Ende.' };
+      stop = { reason: 'end', text: 'Die Kampagne ist zu Ende.' };
       break;
     }
     months.push(monthPlayed(before, after, moves));

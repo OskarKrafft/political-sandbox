@@ -7,10 +7,12 @@ import { LandingPage } from '@/components/pages/LandingPage';
 import { GameDashboard } from '@/components/pages/GameDashboard';
 import { GoalSetup } from '@/components/pages/GoalSetup';
 import { IdeaMode } from '@/components/idea/IdeaMode';
+import { NewTerm } from '@/components/pages/NewTerm';
+import { needsGoals } from '@/lib/game-engine/formation';
 import { useIdeaStore } from '@/lib/store/ideaStore';
 
 export default function Home() {
-  const { state, startGame, advanceRound, formGovernment, setGoals, adoptState } = useGameStore();
+  const { state, startGame, advanceRound, formGovernment, setGoals, adoptState, resetGame, formOpposition, formGovernmentAfterElection, endGame } = useGameStore();
   const ideaOpen = useIdeaStore(store => store.open);
   const openIdea = useIdeaStore(store => store.openIdea);
   const closeIdea = useIdeaStore(store => store.closeIdea);
@@ -47,9 +49,14 @@ export default function Home() {
     );
   }
 
-  // STATE 3: Government formed - the player sets their own goals for the legislative period
-  if (state.world && !state.world.goals && !state.campaign.result) {
-    return <GoalSetup world={state.world} onConfirm={setGoals} />;
+  // An election was held (several terms): the night, the term's balance, and who governs now.
+  if (state.world?.meta.formationPending && !state.campaign.result) {
+    return <NewTerm state={state} onOpposition={formOpposition} onGovern={formGovernmentAfterElection} onEnd={endGame} onReset={resetGame} />;
+  }
+
+  // STATE 3: Government formed - the player sets their own goals for the legislative period (again in every new term)
+  if (state.world && needsGoals(state.world) && !state.campaign.result) {
+    return <GoalSetup world={state.world} onConfirm={setGoals} previous={state.campaign.terms?.at(-1)?.goals} />;
   }
 
   // STATE 4: Round 2+ - Game Dashboard

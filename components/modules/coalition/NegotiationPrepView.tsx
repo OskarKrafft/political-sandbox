@@ -12,7 +12,7 @@ import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
 const NEGOTIATORS = PEOPLE_2025.filter(person => person.real);
 import { cn } from '@/lib/utils';
 import { DEFAULT_MANDATE, OFFICES } from '@/lib/game-data/scenario-2025/negotiation';
-import { negotiationContext, partyName } from '@/lib/game-engine/negotiation';
+import { negotiationContext, partyName, type NegotiationScenario } from '@/lib/game-engine/negotiation';
 import { Portrait } from '@/components/people/Portrait';
 import { SceneHead } from './CoalitionFrame';
 
@@ -34,9 +34,11 @@ const FIRST_CHOICES = (priority: Ministry[]) => OFFICES.filter(office => office.
 interface NegotiationPrepViewProps {
     onStartNegotiation: (data: NegotiationPrepData) => void;
     onBack: () => void;
+    /** A later term's talks (several terms); absent: the 2025 talks with the Union. */
+    scenario?: NegotiationScenario;
 }
 
-export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationPrepViewProps) => {
+export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario }: NegotiationPrepViewProps) => {
     // State 1: Ministry Priorities (Simple Array for Ordering)
     const [ministryPriority, setMinistryPriority] = useState<Ministry[]>(DEFAULT_MANDATE.ministryPriority);
 
@@ -121,7 +123,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
     const SPD_PROMISES = INITIAL_SPD_PROMISES;
     const CDU_PROMISES = INITIAL_CDU_PROMISES;
 
-    const situation = negotiationContext(null);
+    const situation = negotiationContext(null, scenario);
+    const partnerLabel = partyName(situation, situation.partner);
 
     const used = Math.min(100, (currentBudgetUsage / POLICY_BUDGET) * 100);
     return (
@@ -129,7 +132,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
             <SceneHead
                 kicker="Vor den Gesprächen"
                 title="Ihr Mandat für die Delegation"
-                lead="Was ist Ihnen das Wichtigste? Danach verhandelt Ihre Delegation – oder Sie selbst. Die Union bewertet jedes Paket nach ihren eigenen Zielen und roten Linien; am Ende stimmen Ihre Mitglieder ab."
+                lead={`Was ist Ihnen das Wichtigste? Danach verhandelt Ihre Delegation – oder Sie selbst. Ihr Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen Ihre Mitglieder ab.`}
             />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -251,7 +254,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                         </ul>
                     </section>}
 
-                    <details className="rounded-2xl border border-border bg-card p-5">
+                    {!scenario && <details className="rounded-2xl border border-border bg-card p-5">
                         <summary className="cursor-pointer text-sm font-semibold">Wahlversprechen von SPD und Union</summary>
                         <div className="mt-3 space-y-4 text-sm">
                             {([['SPD', SPD_PROMISES, 'bg-party-spd'], ['CDU/CSU', CDU_PROMISES, 'bg-party-cdu']] as const).map(([name, promises, dot]) => (
@@ -263,7 +266,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 </div>
                             ))}
                         </div>
-                    </details>
+                    </details>}
                 </aside>
             </div>
 
@@ -349,7 +352,7 @@ function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContex
                     <span className="bg-party-spd" style={{ width: `${ctx.weights.player * 100}%` }} />
                     <span className="flex-1 bg-party-cdu" />
                 </div>
-                <p><strong className="font-numeric">{seats[ctx.player]}</strong> SPD-Sitze, <strong className="font-numeric">{seats[ctx.partner]}</strong> der Union.</p>
+                <p><strong className="font-numeric">{seats[ctx.player]}</strong> Sitze der SPD, <strong className="font-numeric">{seats[ctx.partner]}</strong> Sitze: {partyName(ctx, ctx.partner)}.</p>
                 <p className="text-muted-foreground">Verhandlungsgewicht der SPD: {Math.round(ctx.weights.player * 100)} %. Ein fairer Kompromiss teilt Ämter und Kurs ungefähr in diesem Verhältnis.</p>
             </div>
             <div className="text-sm">
@@ -359,13 +362,13 @@ function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContex
                 </ul>
             </div>
             <div className="text-sm">
-                <p className="font-medium">Rote Linien der Union</p>
+                <p className="font-medium">Rote Linien: {partyName(ctx, ctx.partner)}</p>
                 <ul className="mt-1 space-y-1">
                     {(partner.redLines ?? []).map(line => <li key={line.label} className="flex gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm bg-nein" aria-hidden="true" />{line.label}</li>)}
                 </ul>
             </div>
             <p className="text-xs text-muted-foreground">
-                Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum ({memberVote.source}). Die Union kennt diese Hürde.
+                Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum ({memberVote.source}). Ihr Gegenüber kennt diese Hürde.
             </p>
         </section>
     );

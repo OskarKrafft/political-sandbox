@@ -176,3 +176,23 @@ export function budgetDilemma(world: World, params: BudgetParams): CampaignDilem
 
 export const isBudgetDilemma = (pending: Pick<PendingDilemma, 'dilemmaId'>): boolean =>
   pending.dilemmaId === BUDGET_DRAFT || pending.dilemmaId === BUDGET_PARTNER;
+
+/**
+ * The budget of a government without the SPD (several legislative terms): the
+ * party that holds the finance ministry drafts it by its own line on taxes and
+ * spending — cuts if it wants a lean state, enforcement and the top rate if it
+ * wants more public spending, half and half in between. A decision of an AI
+ * actor, logged as its act; the procedure decides it like any budget.
+ */
+export function governmentBudgetActs(world: World, params: BudgetParams, author: string): ActorAct[] {
+  const gap = roundUp(params.gap);
+  if (gap <= 0) return propose(params, [], '', author);
+  const line = world.actors[author]?.preferences.ideal.budget_taxes ?? 0.5;
+  if (line < 0.45) return propose(params, [cuts(gap)], 'Kürzungen', author);
+  if (line > 0.6) {
+    const all = revenuePackage(world, gap);
+    return propose(params, [...(all.raised < gap ? [cuts(gap - all.raised)] : []), ...all.changes], 'Steuererhöhungen', author);
+  }
+  const half = revenuePackage(world, gap / 2);
+  return propose(params, [cuts(gap - half.raised), ...half.changes], 'Konsolidierung', author);
+}

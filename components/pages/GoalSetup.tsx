@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { GoalCondition, World } from '@/lib/types/world';
+import type { GoalCondition, GoalEvaluation, World } from '@/lib/types/world';
+import { calendarYear } from '@/lib/game-engine/world/fiscal';
 import {
   describeCondition, goalSuggestions, goalVocabulary, measureRef, validateGoal, type GoalDraft, type GoalMeasureOption,
 } from '@/lib/game-engine/goals';
@@ -38,14 +39,26 @@ type Status =
  * can adjust the translation before adopting it. Without a model connection,
  * ready-made goals are offered.
  */
-export function GoalSetup({ world, onConfirm, translate = translateWithApi }: {
+export function GoalSetup({ world, onConfirm, translate = translateWithApi, previous }: {
   world: World;
   onConfirm: (goals: GoalDraft[]) => void;
   translate?: Translate;
+  /** The last term's goals as measured at its election (several terms): those not reached are offered again. */
+  previous?: GoalEvaluation[];
 }) {
   const vocabulary = useMemo(() => goalVocabulary(world), [world]);
   const byRef = useMemo(() => new Map(vocabulary.map(option => [option.ref, option])), [vocabulary]);
-  const suggestions = useMemo(() => goalSuggestions(world), [world]);
+  // Goals of the last term not reached come first, then the suggestions (one goal is offered once).
+  const suggestions = useMemo(() => {
+    const unmet = (world.goals ?? []).filter(goal => previous?.some(evaluation => evaluation.goalId === goal.id && !evaluation.met))
+      .map(goal => ({ text: goal.text, summary: goal.summary, conditions: goal.conditions.map(condition => ({ ...condition, measure: { ...condition.measure } })) }))
+      .filter(draft => validateGoal(world, draft).length === 0);
+    const fresh = goalSuggestions(world).filter(draft => !unmet.some(entry => entry.summary === draft.summary));
+    return [...unmet, ...fresh];
+  }, [world, previous]);
+  const later = (world.meta.elections?.length ?? 0) > 0;
+  const year = calendarYear(world, world.meta.electionRound ?? 56);
+  const governs = world.meta.governingParties.includes(world.meta.player);
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [goals, setGoals] = useState<GoalDraft[]>([]);
@@ -78,11 +91,11 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi }: {
     <main className="min-h-screen bg-background px-6 py-12">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3 text-center">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">Vor dem ersten Regierungsmonat</p>
-          <h1 className="font-display text-4xl font-semibold">Ihre Ziele bis zur Wahl 2029</h1>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : 'Vor dem ersten Regierungsmonat'}</p>
+          <h1 className="font-display text-4xl font-semibold">Ihre Ziele bis zur Wahl {year}</h1>
           <p className="mx-auto max-w-2xl text-muted-foreground">
-            Schreiben Sie in eigenen Worten, was Ihre Regierung erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
-            Sie sehen die Übersetzung und können sie anpassen, bevor Sie sie übernehmen. Am Ende der Legislatur steht eine Bilanz pro Ziel.
+            Schreiben Sie in eigenen Worten, was {governs ? 'Ihre Regierung' : 'die SPD in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
+            Sie sehen die Übersetzung und können sie anpassen, bevor Sie sie übernehmen. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was Sie zuletzt nicht erreicht haben, steht oben bei den Vorschlägen.' : ''}
           </p>
         </header>
 

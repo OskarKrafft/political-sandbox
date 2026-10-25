@@ -27,7 +27,6 @@ import { citations, type GmJudgeRequest, type GmPersonsRequest, type GmVocabular
 import { actionMenu, findCard, getCardBlockReason } from './action-availability';
 import { billBlockReason, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, type BillDraft } from './bills';
 import { briefing } from './briefing';
-import { CAMPAIGN_END_ROUND } from './Campaign';
 import { teamBlockReason } from './GameLoop';
 import { assignmentTitle, strengths } from './team';
 import { changeImpact, decideStage, isCourtCase, judgeProposal, lineCrossings, TAX_LIMIT_LINE } from './world/legislation';
@@ -468,7 +467,7 @@ export const judgesAll = (world: World): boolean => model(world).gm.judgeAll >= 
  * could change the decision (or its aftermath in the coalition).
  */
 export function dueJudgements(world: World): DueJudgement[] {
-  if (!world.procedures || world.meta.round >= CAMPAIGN_END_ROUND) return [];
+  if (!world.procedures || world.meta.formationPending) return [];
   const next = world.meta.round + 1;
   const due: DueJudgement[] = [];
   for (const proposal of world.proposals ?? []) {

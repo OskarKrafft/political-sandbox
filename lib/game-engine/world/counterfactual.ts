@@ -19,9 +19,10 @@ import { setModelValue } from './settings';
 import { amend, appoint, assign, backContest } from './people';
 import { applyIntentEntry, applyJudgementEntry, applyPersonsEntry } from './gm-records';
 import { applyExtensionEntry } from './extensions';
+import { applyFormation } from './formation';
 
-type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' | 'persons' | 'backing' | 'extension' }>;
-const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement', 'persons', 'backing', 'extension']);
+type InputEntry = Extract<LogEntry, { kind: 'action' | 'assumption' | 'setting' | 'assignment' | 'appointment' | 'amendment' | 'intent' | 'judgement' | 'persons' | 'backing' | 'extension' | 'formation' }>;
+const INPUTS = new Set(['action', 'assumption', 'setting', 'assignment', 'appointment', 'amendment', 'intent', 'judgement', 'persons', 'backing', 'extension', 'formation']);
 
 function inputsByRound(world: World): Map<number, InputEntry[]> {
   const byRound = new Map<number, InputEntry[]>();
@@ -88,6 +89,8 @@ function applyInput(world: World, entry: InputEntry, fixed?: { id: string; optio
   if (entry.kind === 'persons') return applyPersonsEntry(world, entry);
   // A rule the world grew comes back from the logged draft (M4, first slice).
   if (entry.kind === 'extension') return applyExtensionEntry(world, entry);
+  // A government formed after an election (several legislative terms).
+  if (entry.kind === 'formation') return applyFormation(world, entry);
   return entry.assumption !== fixed?.id ? setAssumption(world, entry.assumption, entry.option) : world;
 }
 

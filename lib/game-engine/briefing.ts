@@ -26,7 +26,7 @@ import type { Goal, GoalCondition } from '../types/world';
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { getCardBlockReason } from './action-availability';
-import { BUDGET_SEASON_START, CAMPAIGN_END_ROUND, issuePressure } from './Campaign';
+import { BUDGET_SEASON_START, forming, issuePressure, monthsUntilElection, playerGoverns, termNumber } from './Campaign';
 import { billBlockReason, capacity, draftableInstitutions, draftChanges, monthLabel, pendingPhrase, type BillDraft } from './bills';
 import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, measureRef, measureValue } from './goals';
 import { calendarMonth, calendarYear } from './world/fiscal';
@@ -285,7 +285,7 @@ export interface Briefing {
   title: string;
   /** "April 2025" */
   month: string;
-  /** "Monat 4 von 56 · noch 53 Monate bis zur Wahl" */
+  /** "1. Legislatur · noch 53 Monate bis zur Wahl" */
   clock: string;
   /** What is on the government's desk, most urgent first. */
   agenda: ReportLine[];
@@ -296,9 +296,14 @@ export interface Briefing {
 export function phaseTitle(state: GameState): string {
   const round = state.round.number;
   if (state.campaign.result) return 'Die Bilanz';
-  if (round >= CAMPAIGN_END_ROUND - 6) return 'Wahlkampf';
-  if (round <= 4) return 'Die ersten 100 Tage';
-  if (round < 24) return 'Regieren und Vertrauen gewinnen';
+  if (forming(state)) return 'Regierungsbildung';
+  if (monthsUntilElection(state) <= 6) return 'Wahlkampf';
+  const world = state.world;
+  // The first government took office in round 1 (February 2025); later ones when they were formed.
+  const inOffice = round - (world?.meta.governmentSince ?? 1) + 1;
+  if (world && !playerGoverns(world)) return inOffice <= 4 ? 'Neu in der Opposition' : 'Opposition mit Biss';
+  if (inOffice <= 4) return 'Die ersten 100 Tage';
+  if (inOffice < 24) return 'Regieren und Vertrauen gewinnen';
   return 'Die Reformbilanz wächst';
 }
 
@@ -399,7 +404,7 @@ export function briefing(state: GameState): Briefing | null {
   return {
     title: phaseTitle(state),
     month: monthLabel(world, round),
-    clock: `Monat ${round} von ${CAMPAIGN_END_ROUND}${months !== null ? ` · noch ${months} Monate bis zur Wahl` : ''}`,
+    clock: `${termNumber(world)}. Legislatur${months !== null ? ` · noch ${months} Monate bis zur Wahl` : ''}`,
     agenda,
     watch,
   };

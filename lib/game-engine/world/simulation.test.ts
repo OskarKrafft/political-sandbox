@@ -26,6 +26,8 @@ const COOPERATE: Strategy = { decks: ['economy', 'government', 'media'], prefer:
 function play(strategy: Strategy, seed: number, start: GameState = governmentState(1, seed)): GameState {
   let state = loop.advanceRound(start);
   for (let turn = 0; turn < 90 && !state.campaign.result; turn++) {
+    // These campaigns end at their first election (regular or early): the player stops there.
+    if (state.world?.meta.formationPending) { state = loop.endGame(state); break; }
     const pending = state.campaign.pendingDilemma;
     if (pending) {
       const ids = dilemmaFor(pending, state.world)!.choices.map(choice => choice.id);
@@ -60,13 +62,15 @@ describe('seeded campaigns', () => {
     }
   }, 60000);
 
-  it('lets relentless confrontation end the coalition early, without a scripted break', () => {
+  it('lets relentless confrontation end the coalition early, without a scripted break, and calls an early election', () => {
     for (const seed of seeds) {
       const end = play(CONFRONT, seed);
-      expect(end.campaign.result?.reason).toBe('coalition_collapse');
-      expect(end.campaign.result!.endedAt.number).toBeLessThan(56);
       expect(end.world?.meta.coalitionEndedBy).toBe('CDU');
       expect(end.events.some(event => event.title.includes('beendet die Koalition'))).toBe(true);
+      // The game goes on to an early election three months later (Art. 68 GG), not to a game over.
+      expect(end.world?.meta.elections?.at(-1)).toMatchObject({ early: true });
+      expect(end.campaign.result?.reason).toBe('election');
+      expect(end.campaign.result!.endedAt.number).toBeLessThan(56);
     }
   }, 60000);
 

@@ -529,6 +529,8 @@ export function stepMonth(run: IdeaRun): IdeaRun {
   else if (bill?.status === 'failed') next.fork = failedFork(next, bill);
   if (next.outcome === 'running' && next.state.round.number - next.startRound >= IDEA_MONTHS) next.outcome = 'timeout';
   if (next.state.campaign.result) next.outcome = 'timeout';
+  // An election (after a broken coalition) ends the idea's window: a new government is the full game's business.
+  if (next.state.world?.meta.formationPending || next.baseline.world?.meta.formationPending) next.outcome = 'timeout';
   return next;
 }
 

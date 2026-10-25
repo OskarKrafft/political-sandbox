@@ -6,8 +6,21 @@ import { BUDGET_DRAFT, BUDGET_PARTNER, type BudgetParams } from '../game-data/bu
 import { calendarMonth, calendarYear, monthsToNextBudgetYear, projectBudget } from './world/fiscal';
 import { evaluateGoal } from './goals';
 
+/** The end of the first term (the 2025 scenario's election); later terms end at the world's next election. */
 export const CAMPAIGN_END_ROUND = 56;
-export const CAMPAIGN_START_ROUND = 48;
+/** Months before an election in which the parties campaign. */
+export const CAMPAIGN_MONTHS = 8;
+
+/** A government is being formed after an election: the month waits for it. */
+export const forming = (state: Pick<GameState, 'world'>): boolean => !!state.world?.meta.formationPending;
+/** The round of the next general election (the first term's end in worlds that do not know it). */
+export const nextElectionRound = (state: Pick<GameState, 'world'>): number => state.world?.meta.electionRound ?? CAMPAIGN_END_ROUND;
+/** Months until the next general election. */
+export const monthsUntilElection = (state: Pick<GameState, 'world' | 'round'>): number => Math.max(0, nextElectionRound(state) - state.round.number);
+/** Whether the player's party is in the government. */
+export const playerGoverns = (world: Pick<World, 'meta'>): boolean => world.meta.governingParties.includes(world.meta.player);
+/** The legislative term the game is in: 1 from the 2025 election, one more with every election held since. */
+export const termNumber = (world: Pick<World, 'meta'> | null | undefined): number => 1 + (world?.meta.elections?.length ?? 0);
 
 /** Issue pressure (public salience × problem) above which an issue situation arises. */
 export const ISSUE_PRESSURE_THRESHOLD = 0.07;
@@ -36,19 +49,28 @@ export function normalizeVoteShares(polls: GameState['polls']): GameState['polls
 }
 
 /**
- * Ends the campaign when an actor ends the coalition, when the party statute
- * removes the leadership, or at the election, and draws the balance of the
- * player's goals.
+ * Ends the game when the party statute removes the leadership (members below
+ * its threshold), and draws the balance of the player's goals. Elections and
+ * a broken coalition no longer end it (several terms): the election is a
+ * milestone, a broken coalition calls an early election. The player ends the
+ * game at an election (`endGame`).
  */
 export function concludeCampaign(state: GameState): GameState {
   if (state.campaign.result || !state.coalition) return state;
   const world = state.world;
   const leadershipThreshold = world?.actors[world.meta.player]?.traits.leadershipThreshold ?? 20;
-  const reason = world?.meta.coalitionEndedBy ? 'coalition_collapse'
-    : state.memberApproval <= leadershipThreshold ? 'party_revolt'
-    : state.round.number >= CAMPAIGN_END_ROUND ? 'election' : null;
+  // Worlds from before several terms (no world, or no elections in it) still end with their election.
+  const legacyEnd = !world?.meta.electionRound && state.round.number >= CAMPAIGN_END_ROUND;
+  const reason = state.memberApproval <= leadershipThreshold ? 'party_revolt' : legacyEnd ? 'election' : null;
   if (!reason) return state;
-  const voteShares = normalizeVoteShares(state.polls);
+  return withResult(state, reason);
+}
+
+/** The game ends here: the balance of the goals, the shares of the last election (or today's polls). */
+export function withResult(state: GameState, reason: 'election' | 'party_revolt'): GameState {
+  const world = state.world;
+  const last = world?.meta.elections?.at(-1);
+  const voteShares = last && last.round === state.round.number ? last.shares as GameState['polls'] : normalizeVoteShares(state.polls);
   const ended: GameState = {
     ...state,
     campaign: { ...state.campaign, pendingDilemma: null, result: { reason, endedAt: { ...state.round }, voteShares, goals: [] } },
@@ -87,7 +109,7 @@ export const BUDGET_RETRY = 3;
 export function budgetSituation(state: GameState): PendingDilemma | null {
   const world = state.world;
   const rule = world?.institutions.budget_law;
-  if (!world?.fiscal || !rule) return null;
+  if (!world?.fiscal || !rule || world.meta.formationPending || !playerGoverns(world)) return null;
   const round = state.round.number;
   if (round !== world.meta.round) return null;
   const year = calendarYear(world, round);
@@ -117,28 +139,84 @@ export function budgetSituation(state: GameState): PendingDilemma | null {
   return { instanceId: `${dilemmaId}:${target}:${round}`, dilemmaId, round, params: { ...params } };
 }
 
+/**
+ * The budget of a government the SPD is not part of: from June the finance
+ * ministry's party drafts next year's budget (and tries again while a year has
+ * none), with the amounts from the world's projection. Null while the SPD
+ * governs (then the budget is the player's situation) or when nothing is due.
+ */
+export function governmentBudget(world: World): { author: string; params: BudgetParams } | null {
+  const rule = world.institutions.budget_law;
+  if (!world.fiscal || !rule || world.meta.formationPending || world.meta.governingParties.includes(world.meta.player)) return null;
+  const author = world.meta.ministries.Finanzen ?? world.meta.chancellorParty;
+  if (!author || !world.meta.governingParties.includes(author)) return null;
+  const round = world.meta.round;
+  const year = calendarYear(world, round);
+  const month = calendarMonth(round);
+  const budgets = (world.proposals ?? []).filter(proposal => proposal.changes.some(change => change.institution === 'budget_law'));
+  if (budgets.some(proposal => proposal.status === 'pending')) return null;
+  const last = budgets.reduce((latest, proposal) => Math.max(latest, proposal.createdRound), -Infinity);
+  const enactedFor = rule.parameters.enactedForYear;
+  const seasonStart = round - (month - BUDGET_SEASON_START);
+  let target: number | null = null;
+  let monthsAhead = 1;
+  if (month >= BUDGET_SEASON_START && enactedFor < year + 1 && (last < seasonStart || round - last >= BUDGET_RETRY)) {
+    target = year + 1;
+    monthsAhead = monthsToNextBudgetYear(world);
+  } else if (month < BUDGET_SEASON_START && enactedFor < year && round - last >= BUDGET_RETRY) {
+    target = year;
+    monthsAhead = Math.max(1, 7 - month);
+  }
+  if (target === null) return null;
+  const projection = projectBudget(world, monthsAhead);
+  if (!projection) return null;
+  return {
+    author,
+    params: { year: target, fromYear: Math.min(target, enactedFor + 1), partner: 0, gap: Math.round(projection.gap * 10) / 10, room: Math.round(Math.max(0, projection.room) * 10) / 10 },
+  };
+}
+
 /** Which issue situations are under the most pressure right now. */
 export function issuePressure(world: World, issue: string): number {
   return (world.variables[`salience.${issue}`] ?? 0) * (world.variables[`problem.${issue}`] ?? 0);
 }
 
+/** Situations that make sense in opposition (the rest are a government's: its coalition, its record, its response to a problem). */
+const OPPOSITION_SITUATIONS = new Set(['party-crisis', 'debate']);
+
+/**
+ * The round a calendar situation falls on in the current term: the first
+ * term's rounds as authored; in later terms those of the term's first years
+ * count from its election, those of its last months towards the next one.
+ */
+export function calendarRound(world: World, authored: number): number {
+  const elected = world.meta.elections?.at(-1)?.round;
+  if (elected === undefined) return authored;
+  return authored >= CAMPAIGN_END_ROUND - CAMPAIGN_MONTHS - 4
+    ? authored + (world.meta.electionRound ?? CAMPAIGN_END_ROUND) - CAMPAIGN_END_ROUND
+    : authored + elected - 1;
+}
+
 /**
  * The next political situation, arising from the calendar, a crisis in the
- * coalition or party, the partner's own agenda, or pressure on an issue.
+ * coalition or party, the partner's own agenda, or pressure on an issue. In
+ * opposition only the party's own situations arise.
  */
 export function nextDilemma(state: GameState): PendingDilemma | null {
   const world = state.world;
-  if (!state.coalition || !world || state.campaign.result || state.round.number < 4) return null;
+  if (!state.coalition || !world || state.campaign.result || world.meta.formationPending || state.round.number < 4) return null;
   const round = state.round.number;
   const decisions = state.campaign.decisions;
   const make = (dilemmaId: string): PendingDilemma => ({ instanceId: `${dilemmaId}:${round}`, dilemmaId, round });
+  const governs = playerGoverns(world);
+  const fits = (id: string) => governs || OPPOSITION_SITUATIONS.has(id);
 
-  const calendar = CAMPAIGN_DILEMMAS.find(dilemma => dilemma.trigger.kind === 'calendar' && dilemma.trigger.round === round);
+  const calendar = CAMPAIGN_DILEMMAS.find(dilemma => dilemma.trigger.kind === 'calendar' && calendarRound(world, dilemma.trigger.round) === round && fits(dilemma.id));
   if (calendar) return make(calendar.id);
 
   for (const dilemma of CAMPAIGN_DILEMMAS) {
     const trigger = dilemma.trigger;
-    if (trigger.kind !== 'metric_below') continue;
+    if (trigger.kind !== 'metric_below' || !fits(dilemma.id)) continue;
     const value = trigger.metric === 'stability' ? state.coalition.stability : state.memberApproval;
     const recent = round - lastDecisionRound(decisions, decision => decision.dilemmaId === dilemma.id) < trigger.cooldown;
     if (value <= trigger.threshold && !recent) return make(dilemma.id);
@@ -153,6 +231,7 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
 
   if (round - lastDecisionRound(decisions, () => true) < SITUATION_GAP) return null;
 
+  if (!governs) return null;
   const pressured = CAMPAIGN_DILEMMAS
     .filter(dilemma => dilemma.trigger.kind === 'issue')
     .map(dilemma => ({ dilemma, issue: (dilemma.trigger as { issue: string }).issue }))
@@ -164,7 +243,7 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
 }
 
 export function campaignPhase(state: GameState): 'coalition' | 'governance' | 'campaign' | 'election' {
-  if (state.campaign.result?.reason === 'election') return 'election';
+  if (state.campaign.result?.reason === 'election' || forming(state)) return 'election';
   if (!state.coalition) return 'coalition';
-  return state.round.number >= CAMPAIGN_START_ROUND ? 'campaign' : 'governance';
+  return monthsUntilElection(state) <= CAMPAIGN_MONTHS ? 'campaign' : 'governance';
 }

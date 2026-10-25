@@ -48,6 +48,7 @@ describe('Landing Page UI', () => {
             amendBill: vi.fn(),
             setGoals: vi.fn(),
             adoptState: vi.fn(),
+            formOpposition: vi.fn(), formGovernmentAfterElection: vi.fn(), endGame: vi.fn(),
         };
         vi.mocked(useGameStore).mockReturnValue(store);
 

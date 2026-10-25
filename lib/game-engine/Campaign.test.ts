@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import {
-  awaitingAnswer, budgetSituation, CAMPAIGN_END_ROUND, concludeCampaign,
+  awaitingAnswer, budgetSituation, CAMPAIGN_END_ROUND, concludeCampaign, withResult,
   ISSUE_PRESSURE_THRESHOLD, issuePressure, nextDilemma, normalizeVoteShares, roundDate,
 } from './Campaign';
 import { getAvailableCards, getCardBlockReason } from './action-availability';
@@ -24,13 +24,23 @@ const budgeted = (state: GameState): GameState => {
 describe('campaign rules', () => {
   const loop = new GameLoop();
 
-  it('reaches September 2029 in round 56 and never advances beyond the ending', () => {
+  it('holds the election in September 2029 (round 56): the term goes into the record, the month waits for a government', () => {
     expect(roundDate(CAMPAIGN_END_ROUND)).toEqual({ number: 56, month: 9, year: 2029 });
-    const ended = loop.advanceRound(governmentState(55));
-    expect(ended.round.number).toBe(56);
-    expect(ended.campaign.result?.reason).toBe('election');
-    expect(loop.advanceRound(ended)).toBe(ended);
-    expect(ended.campaign.pendingDilemma).toBeNull();
+    const elected = loop.advanceRound(governmentState(55));
+    expect(elected.round.number).toBe(56);
+    expect(elected.campaign.result).toBeNull();
+    expect(elected.world!.meta.formationPending).toBe(true);
+    expect(loop.advanceRound(elected)).toBe(elected);
+    expect(elected.campaign.pendingDilemma).toBeNull();
+    expect(elected.campaign.terms).toEqual([expect.objectContaining({ number: 1, governing: true, government: ['CDU', 'SPD'], chancellor: 'CDU', election: elected.world!.meta.elections![0] })]);
+    // The player can stop here, with the election's result as the balance …
+    const ended = loop.endGame(elected);
+    expect(ended.campaign.result).toMatchObject({ reason: 'election', voteShares: elected.world!.meta.elections![0].shares });
+    // … or go on, for instance into opposition, and the months run again.
+    const opposition = loop.formOpposition(elected);
+    expect(opposition.coalition?.playerRole).toBe('opposition');
+    expect(opposition.agreement).toBeNull();
+    expect(loop.advanceRound(opposition).round.number).toBe(57);
   });
 
   it('requires a pending choice before passing or playing a card', () => {
@@ -56,10 +66,10 @@ describe('campaign rules', () => {
     expect(loop.resolveDilemma(chosen, instance, 'listen')).toBe(chosen);
   });
 
-  it('ends the government when the partner leaves or the party statute removes the leadership', () => {
+  it('goes on when the partner leaves (an early election follows); the party statute removing the leadership ends the game', () => {
     const exited = governmentState(10);
     exited.world = { ...exited.world!, meta: { ...exited.world!.meta, coalitionEndedBy: 'CDU' } };
-    expect(concludeCampaign(exited).campaign.result?.reason).toBe('coalition_collapse');
+    expect(concludeCampaign(exited).campaign.result).toBeNull();
     const revolt = { ...governmentState(10), memberApproval: 20 };
     const ended = concludeCampaign(revolt);
     expect(ended.campaign.result?.reason).toBe('party_revolt');
@@ -182,11 +192,11 @@ describe('campaign rules', () => {
       { text: 'SPD über 45 %', summary: '', conditions: [{ measure: { kind: 'variable', variable: 'poll.SPD' }, op: '>=', target: 45 }] },
       { text: 'Bis zur Wahl regieren', summary: '', conditions: [{ measure: { kind: 'term_completed' }, op: '>=', target: 1 }] },
     ], 2);
-    const result = concludeCampaign(state).campaign.result!;
+    const result = withResult(state, 'election').campaign.result!;
     expect(result.reason).toBe('election');
     expect(result.goals.map(goal => goal.met)).toEqual([false, true]);
     expect(result).not.toHaveProperty('won');
-    expect(concludeCampaign({ ...state, world: { ...state.world, goals: undefined } }).campaign.result!.goals).toEqual([]);
+    expect(withResult({ ...state, world: { ...state.world!, goals: undefined } }, 'election').campaign.result!.goals).toEqual([]);
   });
 
   it('rejects a locked reform even when it is present in a stale saved hand', () => {

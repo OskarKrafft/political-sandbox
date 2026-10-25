@@ -5,7 +5,7 @@ import { useGameStore } from '@/lib/store/gameStore';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
-import { CAMPAIGN_END_ROUND } from '@/lib/game-engine/Campaign';
+import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
 import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DilemmaPanel, GameRules, ImplementationQueue } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
@@ -100,7 +100,7 @@ export const GameDashboard = () => {
   useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
   // The Game Master judges red lines of bills decided next month and decides which of the actions on offer persons and
   // parties take (G29: "immer KI"): asked in the background when the month opens and after the player's moves.
-  const ended = !!state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND;
+  const ended = !!state.campaign.result || forming(state);
   useEffect(() => {
     if (!world || ended) return;
     const timer = setTimeout(() => gmMonth.sync(), GM_SYNC_DELAY_MS);
@@ -248,7 +248,8 @@ export const GameDashboard = () => {
   const kpis = cockpitKpis(state);
   const desk = deskCounts(state);
   const deskCount = Number(desk.decision) + desk.motions + Number(desk.contest);
-  const monthsLeft = CAMPAIGN_END_ROUND - state.round.number;
+  const monthsLeft = monthsUntilElection(state);
+  const role = world && !playerGoverns(world) ? ' · in der Opposition' : '';
 
   const area = (value: string, label: string, Icon: ComponentType<{ className?: string }>, badge?: number | string | null) => (
     <TabsTrigger value={value}
@@ -269,7 +270,7 @@ export const GameDashboard = () => {
             <div className="min-w-0">
               <h1 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('title')}</h1>
               <p className="font-display text-lg font-bold leading-tight">{formattedDate}</p>
-              <p className="hidden sm:block text-[11px] text-muted-foreground">Monat {state.round.number} von {CAMPAIGN_END_ROUND}{monthsLeft > 0 ? ` · noch ${monthsLeft} bis zur Wahl` : ''}</p>
+              <p className="hidden sm:block text-[11px] text-muted-foreground">{termNumber(world)}. Legislatur{role}{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</p>
             </div>
           </div>
           <KpiStrip kpis={kpis} onPolls={() => setShowPolls(true)} className="order-3 w-full lg:order-2 lg:w-auto lg:flex-1" />

@@ -255,10 +255,12 @@ export function agendaCapacity(world: World, impactOf: (changes: WorldChange[]) 
   const player = world.meta.player;
   const ministries = Object.values(world.meta.ministries);
   const share = ministries.length ? ministries.filter(party => party === player).length / ministries.length : 0.5;
+  const governs = world.meta.governingParties.includes(player);
+  // In opposition the parliamentary group drafts the motions: no ministries, no coalition to hold together.
   const factors: Factor[] = [
-    { label: `${Math.round(share * 100)} % der Ministerien`, value: s.ministryBase + s.ministryWeight * share },
+    governs ? { label: `${Math.round(share * 100)} % der Ministerien`, value: s.ministryBase + s.ministryWeight * share } : { label: 'Opposition: Entwürfe aus der Fraktion', value: s.ministryBase },
   ];
-  if (has(world, 'coalition.stability')) {
+  if (governs && world.meta.partner && has(world, 'coalition.stability')) {
     factors.push({ label: 'Stabilität der Koalition', value: clamp(s.stabilityBase + (1 - s.stabilityBase) * world.variables['coalition.stability'] / s.stabilityReference, 0.4, 1.2) });
   }
   // Who runs the ministries matters (pillar 5): their expertise in office, field knowledge and settling in.

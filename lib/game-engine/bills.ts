@@ -20,12 +20,12 @@
 
 import type { ActorAct, Institution, ParameterDefinition, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
-import { CAMPAIGN_END_ROUND } from './Campaign';
-import { changeImpact, previewActs, procedureFor, type ProcedurePreview } from './world/legislation';
+import { forming } from './Campaign';
+import { changeImpact, governmentOnlyReason, previewActs, procedureFor, type ProcedurePreview } from './world/legislation';
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
 import { campaignStances, type CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
-import { calendarMonth, calendarYear } from './world/fiscal';
+import { calendarYear, monthLabel } from './world/fiscal';
 import { agendaCapacity, billCost, type Capacity } from './world/situation';
 
 /** The annual budget law belongs to the summer budget situation; it is not drafted by hand. */
@@ -120,9 +120,7 @@ export function draftCost(world: World, changes: WorldChange[]): number {
   return billCost(world, procedureFor(world, changes)?.id ?? null, changeImpact(world, changes).course);
 }
 
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-/** "Dezember 2025" for a round of this world. */
-export const monthLabel = (world: World, round: number): string => `${MONTHS[calendarMonth(round) - 1]} ${calendarYear(world, round)}`;
+export { monthLabel } from './world/fiscal';
 
 /** When a draft would be decided and in force if every stage passed: months of its procedure plus the rules' implementation. */
 export interface BillTiming {
@@ -158,7 +156,8 @@ export const pendingPhrase = (count: number): string =>
 /** Why the player cannot introduce any bill now (whatever it says), or null. */
 export function workshopBlockReason(state: GameState): string | null {
   if (!state.world?.procedures) return 'In diesem älteren Spielstand nicht verfügbar.';
-  if (state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND) return 'Die Kampagne ist beendet.';
+  if (state.campaign.result) return 'Die Kampagne ist beendet.';
+  if (forming(state)) return 'Erst wird eine Regierung gebildet.';
   if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
   return null;
 }
@@ -173,6 +172,9 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   // A party's statute is changed only by its own conference (owner, October 15).
   const foreign = changes.map(change => world.institutions[change.institution]).find(institution => institution?.party && institution.party !== world.meta.player);
   if (foreign) return `„${foreign.label}“ ist die Satzung einer anderen Partei: Ändern kann sie nur deren eigener Parteitag.`;
+  // In opposition the SPD tables motions; regulations, budgets and treaty initiatives are the government's.
+  const governmentOnly = governmentOnlyReason(world, world.meta.player, procedureFor(world, changes)?.id);
+  if (governmentOnly) return governmentOnly;
   // Only the coalition's own bills clash; an opposition motion on the same rule does not stop the government's bill.
   const pending = (world.proposals ?? []).filter(proposal => proposal.status === 'pending'
     && (proposal.author === world.meta.player || (world.meta.governingParties as string[]).includes(proposal.author)));

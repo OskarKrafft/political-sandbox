@@ -5,7 +5,7 @@ import type { Ministry, Party, PolicyCluster } from '@/lib/types/enums';
 import type { CoalitionAgreement } from '@/lib/types/game-state';
 import type { CoalitionPackage, NegotiationPrepData, NegotiationSession, PriorityLevel } from '@/lib/types/negotiation';
 import {
-  acceptOffer, clonePackage, CLUSTERS, clusterLabel, delegationUtility, makeOffer, memberVote, negotiationContext, partyName, samePackage,
+  acceptOffer, clonePackage, CLUSTERS, clusterLabel, delegationUtility, makeOffer, memberVote, negotiationContext, partyColour, partyName, samePackage, type NegotiationScenario,
   startSession, toAgreement, turnStatement,
 } from '@/lib/game-engine/negotiation';
 import { roundDate } from '@/lib/game-engine/Campaign';
@@ -18,6 +18,8 @@ interface NegotiationViewProps {
   moods: Record<string, number>;
   onNegotiationComplete: (agreement: CoalitionAgreement) => void;
   onBack: () => void;
+  /** A later term's talks (several terms); absent: the 2025 talks. */
+  scenario?: NegotiationScenario;
 }
 
 const LEVELS: PriorityLevel[] = ['high', 'medium', 'low'];
@@ -27,8 +29,8 @@ const points = (value: number) => Math.round(value * 100);
  * Coalition talks the player leads in person. Every judgement — the partner's
  * answer, its counteroffer, the member vote — comes from the negotiation engine.
  */
-export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack }: NegotiationViewProps) => {
-  const ctx = useMemo(() => negotiationContext(prepData), [prepData]);
+export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack, scenario }: NegotiationViewProps) => {
+  const ctx = useMemo(() => negotiationContext(prepData, scenario), [prepData, scenario]);
   const [session, setSession] = useState<NegotiationSession>(() => startSession(ctx));
   const [draft, setDraft] = useState<CoalitionPackage | null>(null);
 
@@ -94,7 +96,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
       <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" aria-label={draft ? 'Ihr Gegenangebot' : `Angebot der ${partner}`}>
         <div className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
           {!draft && (
-            <div className="flex gap-4 rounded-xl bg-background p-4" style={{ boxShadow: `inset 4px 0 0 ${ctx.partner === 'CDU' ? 'var(--color-party-cdu)' : 'var(--color-muted-foreground)'}` }}>
+            <div className="flex gap-4 rounded-xl bg-background p-4" style={{ boxShadow: `inset 4px 0 0 ${partyColour(ctx.partner)}` }}>
               <MessageSquareQuote className="mt-1 h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

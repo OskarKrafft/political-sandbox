@@ -1,6 +1,6 @@
 import type { RoundInfo } from './game-state';
 import type { Party } from './enums';
-import type { ActorAct, GoalEvaluation } from './world';
+import type { ActorAct, ElectionRecord, GoalEvaluation } from './world';
 
 export interface DilemmaChoice {
   id: string;
@@ -44,7 +44,13 @@ export interface CampaignDecision {
   choiceTitle: string;
 }
 
-/** How the legislative period ended, and the balance of the player's own goals (no win or loss). */
+/**
+ * How the game ended, and the balance of the player's own goals (no win or
+ * loss): at an election, when the player chose to stop there; or when the
+ * party took the leadership away. (`coalition_collapse` ended the game in
+ * saves from before several terms; since then a broken coalition calls an
+ * early election.)
+ */
 export interface CampaignResult {
   reason: 'election' | 'coalition_collapse' | 'party_revolt';
   endedAt: RoundInfo;
@@ -52,8 +58,27 @@ export interface CampaignResult {
   goals: GoalEvaluation[];
 }
 
+/** A legislative term that ended with an election (several terms, vision Section 8). */
+export interface TermRecord {
+  /** 1 for the term from the 2025 election. */
+  number: number;
+  /** The round the term began (the formation of its government). */
+  from: number;
+  /** The election that ended it. */
+  election: ElectionRecord;
+  /** Who governed at its end, and who led. */
+  government: Party[];
+  chancellor: Party;
+  /** Whether the player's party governed at its end. */
+  governing: boolean;
+  /** The player's goals for the term, measured at the election. */
+  goals: GoalEvaluation[];
+}
+
 export interface CampaignState {
   pendingDilemma: PendingDilemma | null;
   decisions: CampaignDecision[];
   result: CampaignResult | null;
+  /** The terms behind the player, oldest first; absent before the first election. */
+  terms?: TermRecord[];
 }

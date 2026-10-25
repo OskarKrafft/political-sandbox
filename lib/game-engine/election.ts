@@ -13,12 +13,14 @@
  */
 
 import { PARTY_COLORS } from '../types/enums';
-import type { Actor } from '../types/world';
+import type { Actor, World } from '../types/world';
+import { calendarYear, monthLabel } from './world/fiscal';
 import type { GameState } from '../types/game-state';
 import type { ElectionResult } from '../types/static-data';
 import { ELECTION_2025, PREVIOUS_ELECTION_2021, SPD_LOWEST_BEFORE_2025 } from '../game-data/election-2025';
 import { LAND_SHAPES } from '../game-data/geo/laender';
 import { partyActors } from '../game-data/scenario-2025/parties';
+import { allocateSeats, ELECTORAL_THRESHOLD, THRESHOLD_EXEMPT } from './world/elections';
 
 export interface NightParty {
   id: string;
@@ -60,29 +62,8 @@ export interface ElectionNight {
   aside: string;
 }
 
-export const ELECTORAL_THRESHOLD = 5;
-export const THRESHOLD_EXEMPT = ['SSW'];
-
-/** Seats by Sainte-Laguë (highest averages with divisors 0.5, 1.5, 2.5 …) among the parties over the threshold. */
-export function allocateSeats(shares: Record<string, number>, seats = 630, threshold = ELECTORAL_THRESHOLD, exempt: string[] = THRESHOLD_EXEMPT): Record<string, number> {
-  const eligible = Object.entries(shares).filter(([party, share]) => share > 0 && party !== 'Sonstige' && (share >= threshold || exempt.includes(party)));
-  const result: Record<string, number> = Object.fromEntries(Object.keys(shares).filter(party => party !== 'Sonstige').map(party => [party, 0]));
-  for (let seat = 0; seat < seats; seat++) {
-    let best: string | null = null;
-    let bestQuotient = -1;
-    for (const [party, share] of eligible) {
-      const quotient = share / (result[party] + 0.5);
-      // Ties go to the larger party, then alphabetically (deterministic).
-      if (quotient > bestQuotient + 1e-12 || (Math.abs(quotient - bestQuotient) <= 1e-12 && best !== null && (share > shares[best] || (share === shares[best] && party < best)))) {
-        best = party;
-        bestQuotient = quotient;
-      }
-    }
-    if (!best) break;
-    result[best]++;
-  }
-  return result;
-}
+// The electoral law lives in the world (a rule politics can change); the 2025 opening uses the law of 2023.
+export { allocateSeats, ELECTORAL_THRESHOLD, THRESHOLD_EXEMPT } from './world/elections';
 
 /** Majorities of two or three parties, without a party in a combination that refuses to work with another in it. */
 export function majorities(seats: Record<string, number>, names: Record<string, string>, majority: number, compatible: (a: string, b: string) => boolean): Majority[] {
@@ -129,6 +110,8 @@ export interface NightInput {
   names: Record<string, string>;
   player: string;
   totalSeats?: number;
+  /** The threshold the election applied (the electoral law in force); 5 % by default. */
+  threshold?: number;
   /** Whether two parties would govern together (the world's incompatibilities). */
   compatible: (a: string, b: string) => boolean;
 }
@@ -136,7 +119,9 @@ export interface NightInput {
 /** The evening as a broadcast tells it: results, seats, majorities and the lines that matter. */
 export function electionNight(input: NightInput): ElectionNight {
   const totalSeats = input.totalSeats ?? 630;
-  const seats = input.seats ?? allocateSeats(input.shares, totalSeats);
+  const threshold = input.threshold ?? ELECTORAL_THRESHOLD;
+  const seats = input.seats ?? allocateSeats(input.shares, totalSeats, threshold);
+  const hurdle = threshold === 5 ? 'Fünf-Prozent-Hürde' : `${de(threshold, threshold % 1 ? 1 : 0)}-Prozent-Hürde`;
   const majority = Math.floor(totalSeats / 2) + 1;
   const parties: NightParty[] = Object.entries(input.shares)
     .filter(([party]) => party !== 'Sonstige')
@@ -145,7 +130,7 @@ export function electionNight(input: NightInput): ElectionNight {
       return {
         id, name: input.names[id] ?? id, color: (PARTY_COLORS as Record<string, string>)[id] ?? 'var(--color-muted-foreground)', share, seats: seats[id] ?? 0,
         ...(previous !== undefined ? { previous } : {}), delta: previous !== undefined ? share - previous : null,
-        out: share < ELECTORAL_THRESHOLD && !THRESHOLD_EXEMPT.includes(id),
+        out: share < threshold && !THRESHOLD_EXEMPT.includes(id),
       };
     })
     .sort((a, b) => b.share - a.share);
@@ -173,8 +158,8 @@ export function electionNight(input: NightInput): ElectionNight {
   if (loss && loss.delta! <= -2) lines.push(`Verluste für ${loss.name}: ${points(loss.delta!)} Punkte.`);
   for (const party of parties) {
     const change = party.delta !== null ? ` (${points(party.delta)})` : '';
-    const wasIn = input.previousSeats ? (input.previousSeats[party.id] ?? 0) > 0 : party.previous !== undefined && party.previous >= ELECTORAL_THRESHOLD;
-    if (party.out && party.share >= 4.9) lines.push(`${party.name} scheitert denkbar knapp an der Fünf-Prozent-Hürde: ${sharePct(party.share)}${change}.`);
+    const wasIn = input.previousSeats ? (input.previousSeats[party.id] ?? 0) > 0 : party.previous !== undefined && party.previous >= threshold;
+    if (party.out && party.share >= threshold - 0.1) lines.push(`${party.name} scheitert denkbar knapp an der ${hurdle}: ${sharePct(party.share)}${change}.`);
     else if (party.out && wasIn) lines.push(`${party.name} fliegt aus dem Bundestag: ${sharePct(party.share)}${change}.`);
     else if (party.out && party.share >= 3) lines.push(input.previousSeats ? `${party.name} bleibt draußen: ${sharePct(party.share)}${change}.` : `${party.name} ist mit ${sharePct(party.share)}${change} nicht im Bundestag.`);
     else if (!party.out && input.previousSeats && !wasIn && !THRESHOLD_EXEMPT.includes(party.id)) lines.push(`${party.name} zieht in den Bundestag ein: ${sharePct(party.share)}${change}.`);
@@ -216,10 +201,36 @@ export function openingNight(election: ElectionResult = ELECTION_2025): Election
   });
 }
 
+/**
+ * An election held in the world (several terms): its shares and seats as the
+ * world computed them under the electoral law then in force, the changes
+ * against the election before (2025's official result for the first).
+ */
+export function termNight(world: World, index = (world.meta.elections?.length ?? 0) - 1): ElectionNight | null {
+  const record = world.meta.elections?.[index];
+  if (!record) return null;
+  const before = index > 0 ? world.meta.elections![index - 1] : null;
+  const previous = before ? before.shares : Object.fromEntries(Object.entries(ELECTION_2025.results).map(([party, entry]) => [party, entry.percentage]));
+  const previousSeats = before ? before.seats : Object.fromEntries(Object.entries(ELECTION_2025.results).map(([party, entry]) => [party, entry.seats]));
+  const year = calendarYear(world, record.round);
+  const previousYear = before ? calendarYear(world, before.round) : 2025;
+  const names = Object.fromEntries(Object.keys(record.shares).map(party => [party, world.actors[party]?.displayName ?? NIGHT_NAMES[party] ?? party]));
+  const player = world.meta.player;
+  const lowestBefore = Math.min(SPD_LOWEST_BEFORE_2025, ...[ELECTION_2025.results.SPD?.percentage ?? Infinity, ...(world.meta.elections ?? []).slice(0, index).map(entry => entry.shares[player] ?? Infinity)]);
+  return electionNight({
+    title: `${record.early ? 'Vorgezogene ' : ''}Bundestagswahl ${year}`, date: monthLabel(world, record.round), shares: record.shares, seats: record.seats,
+    previous, previousSeats, previousYear, names, player, totalSeats: record.totalSeats, threshold: record.threshold,
+    ...(player === 'SPD' ? { lowest: lowestBefore } : {}), compatible: compatibleBy(world.actors),
+  });
+}
+
 /** The end of the term: the game's final polls as votes, seats by the electoral law, the changes against 2025. */
 export function closingNight(state: GameState): ElectionNight | null {
   const result = state.campaign.result;
   if (!result || result.reason !== 'election') return null;
+  // An election the world held: its own night.
+  const held = state.world?.meta.elections?.at(-1);
+  if (state.world && held && held.round === result.endedAt.number) return termNight(state.world);
   const previous = Object.fromEntries(Object.entries(ELECTION_2025.results).map(([party, entry]) => [party, entry.percentage]));
   const previousSeats = Object.fromEntries(Object.entries(ELECTION_2025.results).map(([party, entry]) => [party, entry.seats]));
   const names = Object.fromEntries(Object.keys(result.voteShares).map(party => [party, state.world?.actors[party]?.displayName ?? NIGHT_NAMES[party] ?? party]));

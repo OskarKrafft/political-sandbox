@@ -16,7 +16,7 @@ export type FormationStep = (typeof FORMATION_STEPS)[number];
  * night, the idea mode and the cockpit: the mark, where the player is on the
  * way to a government, the theme and a restart.
  */
-export function CoalitionFrame({ step, onReset, children }: { step: FormationStep; onReset: () => void; children: ReactNode }) {
+export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbildung 2025' }: { step: FormationStep; onReset: () => void; children: ReactNode; title?: string }) {
   const current = FORMATION_STEPS.indexOf(step);
   const steps = useRef<HTMLOListElement>(null);
   // On a phone the steps scroll sideways; keep the current one in view (without moving the page).
@@ -32,7 +32,7 @@ export function CoalitionFrame({ step, onReset, children }: { step: FormationSte
           <div className="flex items-center gap-3">
             <Mark className="h-5 w-9 text-foreground" />
             <span className="font-display text-lg font-semibold">Mehrheiten</span>
-            <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Regierungsbildung 2025</span>
+            <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">{title}</span>
           </div>
           <ol ref={steps} aria-label="Regierungsbildung" className="order-3 flex w-full items-center gap-x-4 gap-y-1 overflow-x-auto text-sm lg:order-2 lg:w-auto">
             {FORMATION_STEPS.map((label, index) => (

@@ -32,15 +32,18 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
   const motions = all.filter(view => !view.firewall);
   const settled = all.filter(view => view.firewall);
   const choice = motions.length > 0;
+  // In opposition the SPD votes on the government's bills too, and without a decision by its own judgement (several terms).
+  const opposition = !world.meta.governingParties.includes(world.meta.player);
+  const title = opposition ? 'Abstimmungen im Bundestag' : 'Anträge der Opposition';
   return (
-    <section aria-label="Anträge der Opposition" className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
+    <section aria-label={title} className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold" style={choice ? { color: 'var(--color-majority-ink)' } : undefined}>{choice ? 'Jetzt entscheiden · ' : ''}<GlossaryText text="Anträge der Opposition" /></p>
-        <span className="text-xs text-muted-foreground">Ohne Ihre Entscheidung lehnt die SPD mit der Koalition ab.</span>
+        <p className="text-sm font-semibold" style={choice ? { color: 'var(--color-majority-ink)' } : undefined}>{choice ? 'Jetzt entscheiden · ' : ''}<GlossaryText text={title} /></p>
+        <span className="text-xs text-muted-foreground">{opposition ? 'Ohne Ihre Entscheidung stimmt die SPD nach eigener Linie.' : 'Ohne Ihre Entscheidung lehnt die SPD mit der Koalition ab.'}</span>
       </div>
       {motions.map((view, at) => {
         const proposal = view.proposal;
-        const current = view.line ?? 'no';
+        const current = view.line ?? view.standing;
         const lead = at === 0;
         return (
           <article key={proposal.id} aria-label={proposal.title} className={cn('space-y-3', at > 0 && 'border-t border-border pt-5')}>
@@ -84,7 +87,7 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
           {settled.map(view => (
             <li key={view.proposal.id} className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-medium">{view.proposal.title}</span>
-              <span className="text-muted-foreground">Abstimmung {view.decides}: {level !== 'simple' ? view.firewall : 'Die SPD lehnt mit der Koalition ab.'}</span>
+              <span className="text-muted-foreground">Abstimmung {view.decides}: {level !== 'simple' ? view.firewall : opposition ? 'Die SPD lehnt ab.' : 'Die SPD lehnt mit der Koalition ab.'}</span>
             </li>
           ))}
         </ul>

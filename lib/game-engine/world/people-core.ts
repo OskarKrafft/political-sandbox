@@ -215,6 +215,7 @@ export function createPeople(world: Pick<World, 'meta'> & Partial<Pick<World, 'i
 
 /** "Ministerium Finanzen", "Fraktionsvorsitz" */
 export function officeTitle(office: Pick<Office, 'kind' | 'label'>): string {
+  if (office.kind === 'minister' && office.label === 'Kanzleramt') return 'Bundeskanzleramt';
   return office.kind === 'minister' ? `Ministerium ${office.label}` : office.label;
 }
 

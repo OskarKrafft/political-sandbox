@@ -258,6 +258,24 @@ export type LogEntry =
     intent: string;
     draft: RuleDraft;
   } & GmProvenance)
+  | {
+    /**
+     * A government was formed after an election (several legislative terms):
+     * who governs, the coalition agreement's priorities, how the agreement
+     * starts the coalition and who takes the player's offices. An input:
+     * applied live and on replay; when the player's party stays out, the
+     * other parties' coalition as the formation computed it.
+     */
+    id: string;
+    round: number;
+    kind: 'formation';
+    government: GovernmentSetup;
+    agreement: { policyPriorities: Partial<Record<PolicyCluster, { level: 'high' | 'medium' | 'low'; owningParty: Party }>> } | null;
+    /** How the agreement starts the coalition (the negotiation's assessment); absent: the defaults of a fair deal. */
+    targets?: { partnerSatisfaction?: number; stability?: number };
+    /** The player's offices (office id → person); absent: the incumbents and the best fit. */
+    team?: Record<string, PersonId>;
+  }
   | ({
     /**
      * The Game Master judged how firm red lines are for a pending bill (an
@@ -322,6 +340,35 @@ export interface WorldMeta {
   electionRound?: number;
   /** The start the world was created from (absent in saves from before replay from the log). */
   start?: WorldStart;
+  /**
+   * The general elections held during play (several legislative terms, vision
+   * Section 8), oldest first; absent before the first.
+   */
+  elections?: ElectionRecord[];
+  /** Set by an election until a new government is formed (a `formation` input clears it). */
+  formationPending?: boolean;
+  /** The round the government in office was formed (its time in office counts from here); absent: the start. */
+  governmentSince?: number;
+}
+
+/** A general election as the world computed it: shares of the second votes, seats by the electoral law in force. */
+export interface ElectionRecord {
+  round: number;
+  /** Second-vote shares in percent (the polls on election day, normalised). */
+  shares: Record<string, number>;
+  seats: Record<string, number>;
+  totalSeats: number;
+  /** The threshold that applied (Bundeswahlgesetz in force). */
+  threshold: number;
+  /** Called early after a coalition broke (Art. 68 GG). */
+  early: boolean;
+}
+
+/** A government as a formation sets it up: who governs, who leads, who runs which ministry. */
+export interface GovernmentSetup {
+  partners: Party[];
+  leadingParty: Party;
+  ministryAllocation: Partial<Record<string, Party>>;
 }
 
 /** Per-metric bookkeeping needed to explain the next change. */

@@ -100,7 +100,7 @@ export interface CoalitionState {
   isActive: boolean;
   partners: Party[];
   leadingParty: Party;
-  playerRole: 'chancellor' | 'vice-chancellor';
+  playerRole: 'chancellor' | 'vice-chancellor' | 'opposition';
   ministryAllocation: Partial<Record<Ministry, Party>>;
   stability: number;                    // 0-100
 }

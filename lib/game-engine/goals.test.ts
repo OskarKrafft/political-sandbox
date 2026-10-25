@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { concludeCampaign, roundDate } from './Campaign';
+import { concludeCampaign, roundDate, withResult } from './Campaign';
 import {
   describeCondition, evaluateGoal, formatMeasureValue, goalSuggestions, goalVocabulary, legacyGoals, measureRef, setGoals, validateGoal,
   type GoalDraft,
@@ -60,9 +60,12 @@ describe('player-defined goals', () => {
     expect(wage.met).toBe(true);
     expect(survive.met).toBe(true);
 
-    const collapsed = concludeCampaign({ ...state, world: { ...state.world, meta: { ...state.world.meta, coalitionEndedBy: 'CDU' } } });
-    expect(collapsed.campaign.result!.goals.map(goal => goal.met)).toEqual([spd.met, true, false]);
-    const election = concludeCampaign({ ...state, round: roundDate(56) });
+    // A broken coalition misses "in office at the election"; the game goes on to an early election.
+    const collapsed = { ...state, world: { ...state.world, meta: { ...state.world.meta, coalitionEndedBy: 'CDU' as const } } };
+    expect(concludeCampaign(collapsed).campaign.result).toBeNull();
+    expect(collapsed.world.goals!.map(goal => evaluateGoal(collapsed, goal).met)).toEqual([spd.met, true, false]);
+    // At a regular election the coalition held.
+    const election = withResult({ ...state, round: roundDate(56) }, 'election');
     expect(election.campaign.result!.goals[2].met).toBe(true);
     expect(election.campaign.result).not.toHaveProperty('won');
   });

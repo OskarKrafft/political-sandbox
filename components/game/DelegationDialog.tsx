@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Hand, Users } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { DelegatedMonth, DelegationDigest, DelegationPolicy } from '@/lib/game-engine/delegation';
-import { CAMPAIGN_END_ROUND } from '@/lib/game-engine/Campaign';
+import { monthsUntilElection } from '@/lib/game-engine/Campaign';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -42,7 +42,8 @@ export function DelegationDialog({ state, open, onOpenChange, onRun, onReport }:
   onReport: () => void;
 }) {
   const level = useDetailLevel();
-  const left = Math.max(0, CAMPAIGN_END_ROUND - state.round.number);
+  // Up to the election at most: there the advisers hand back anyway.
+  const left = Math.max(1, monthsUntilElection(state));
   const [span, setSpan] = useState(Math.min(3, left) || 1);
   const [bills, setBills] = useState(true);
   const [phase, setPhase] = useState<'choose' | 'running' | 'done'>('choose');

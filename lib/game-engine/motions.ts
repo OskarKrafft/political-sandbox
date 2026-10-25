@@ -1,15 +1,17 @@
 /**
  * The SPD's line on the opposition's motions (M3, third slice; owner: "Sie,
  * als Entscheidung"). A motion goes straight to the Bundestag; without a
- * decision the SPD rejects it with the coalition. The view shows, for each
- * way the player could decide, how the vote would go today and who would
- * remember it — before choosing (vision pillar 4: transparent consequences).
+ * decision the SPD rejects it with the coalition. In opposition (several
+ * terms) the SPD votes on the government's bills too, and without a decision
+ * by its own judgement. The view shows, for each way the player could decide,
+ * how the vote would go today and who would remember it — before choosing
+ * (vision pillar 4: transparent consequences).
  */
 
 import type { Party } from '../types/enums';
 import type { PartyLine, Proposal, StageRecord, World } from '../types/world';
 import { monthLabel } from './bills';
-import { changeImpact, decideStage, policyGain, refusesCooperation } from './world/legislation';
+import { changeImpact, decideStage, isCourtCase, policyGain, refusesCooperation } from './world/legislation';
 import { describeChanges } from './world/people';
 import { isOppositionMotion } from './world/parties';
 import { model } from './world/settings';
@@ -33,8 +35,12 @@ export interface MotionView {
   changes: string;
   /** "im Juni 2026" or "Ende dieses Monats". */
   decides: string;
-  /** The line the player set, or undefined (then: with the coalition). */
+  /** The line the player set, or undefined (then: with the coalition; in opposition: by the party's own judgement). */
   line?: PartyLine;
+  /** How the SPD votes without a decision: with the coalition (no), or in opposition by its own judgement. */
+  standing: 'yes' | 'no';
+  /** A bill of the government (the SPD in opposition), not a motion. */
+  government: boolean;
   /** The SPD's wings that want it, and those against. */
   wingsFor: string[];
   wingsAgainst: string[];
@@ -42,10 +48,19 @@ export interface MotionView {
 }
 
 const LABELS: Record<PartyLine, string> = { no: 'Mit der Koalition ablehnen', yes: 'Zustimmen (wechselnde Mehrheit)', free: 'Abstimmung freigeben' };
+const OPPOSITION_LABELS: Record<PartyLine, string> = { no: 'Ablehnen', yes: 'Zustimmen', free: 'Abstimmung freigeben' };
 
-/** The opposition's motions waiting for their vote in the Bundestag. */
+const governs = (world: World) => (world.meta.governingParties as string[]).includes(world.meta.player);
+
+/**
+ * The bills waiting for their vote in the Bundestag on which the SPD decides:
+ * the opposition's motions while it governs; in opposition every bill but its
+ * own (the government's and the other parties').
+ */
 export function pendingMotions(world: World): Proposal[] {
-  return (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && isOppositionMotion(world, proposal)
+  const inGovernment = governs(world);
+  return (world.proposals ?? []).filter(proposal => proposal.status === 'pending'
+    && (inGovernment ? isOppositionMotion(world, proposal) : proposal.author !== world.meta.player && !isCourtCase(world, proposal))
     && world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundestag');
 }
 
@@ -67,10 +82,24 @@ export function motionView(world: World, proposal: Proposal): MotionView {
   const remembering = wings.filter(entry => entry.gain >= stake).map(entry => entry.wing.displayName);
   const partnerName = partner ? world.actors[partner]?.displayName ?? partner : '';
   const lines: PartyLine[] = firewallReason(world, proposal.author) ? ['no'] : ['no', 'yes', 'free'];
+  const inGovernment = governs(world);
+  const government = !inGovernment && (world.meta.governingParties as string[]).includes(proposal.author);
+  // Without a decision: with the coalition, or in opposition by the party's own judgement.
+  const own = decideStage(world, { ...proposal, lines: Object.fromEntries(Object.entries(proposal.lines ?? {}).filter(([party]) => party !== player)) }).votes?.byActor[player]?.vote;
+  const standing: 'yes' | 'no' = inGovernment ? 'no' : own === 'yes' ? 'yes' : 'no';
+  const against = wings.filter(entry => entry.gain < 0).map(entry => entry.wing.displayName);
   const options = lines.map(vote => {
     const record = decideStage(world, { ...proposal, lines: { ...(proposal.lines ?? {}), [player]: vote } });
     const partnerNo = !!partner && record.votes?.byActor[partner]?.vote === 'no';
     const freeYes = Object.entries(record.votes?.byActor ?? {}).filter(([actor, entry]) => actor === `free:${player}:yes` && entry.weight > 0).reduce((sum, [, entry]) => sum + entry.weight, 0);
+    if (!inGovernment) {
+      const consequence = vote === 'no'
+        ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'hätten' : 'hätte'} gern zugestimmt.` : 'Kein Flügel der SPD hängt daran.')
+        : vote === 'yes'
+          ? government ? `Die SPD hilft der Regierung${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.` : `Gemeinsam mit ${world.actors[proposal.author]?.displayName ?? proposal.author} gegen die Regierung.`
+          : 'Die Flügel stimmen nach ihrer Überzeugung.';
+      return { vote, label: OPPOSITION_LABELS[vote], outcome: tallyText(record), passes: record.passed, consequence };
+    }
     const consequence = vote === 'no'
       ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'merken' : 'merkt'} sich das Nein.` : 'Kein Flügel der SPD hängt an dem Antrag.')
       : vote === 'yes'
@@ -86,6 +115,8 @@ export function motionView(world: World, proposal: Proposal): MotionView {
     changes: describeChanges(world, proposal.changes),
     decides: due <= world.meta.round + 1 ? 'Ende dieses Monats' : `im ${monthLabel(world, due)}`,
     line: proposal.lines?.[player],
+    standing,
+    government,
     wingsFor: wings.filter(entry => entry.gain > 0).map(entry => entry.wing.displayName),
     wingsAgainst: wings.filter(entry => entry.gain < 0).map(entry => entry.wing.displayName),
     options,

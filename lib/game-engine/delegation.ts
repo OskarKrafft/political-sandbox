@@ -24,7 +24,6 @@ import { evaluateGoal } from './goals';
 import { monthsToElection } from './world/situation';
 import { assignmentBlockReason } from './world/people';
 import { assignmentTitle, suggestedTalk } from './team';
-import { CAMPAIGN_END_ROUND } from './Campaign';
 
 const loop = new GameLoop();
 
@@ -105,7 +104,8 @@ export function adviserMoves(state: GameState, policy: DelegationPolicy = DEFAUL
 /** Before a month is played: what only the player may decide. */
 export function stopBefore(state: GameState): DelegationStop | null {
   const world = state.world;
-  if (!world || state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND) return { reason: 'end', text: 'Die Legislatur ist zu Ende.' };
+  if (!world || state.campaign.result) return { reason: 'end', text: 'Die Kampagne ist zu Ende.' };
+  if (world.meta.formationPending) return { reason: 'election', text: 'Gewählt ist: Jetzt wird eine Regierung gebildet, und darüber entscheiden Sie.' };
   if (state.campaign.pendingDilemma) return { reason: 'decision', text: 'Eine politische Entscheidung wartet; die trifft niemand für Sie.' };
   const contest = world.people?.contest;
   if (contest && contest.backing === undefined) {
@@ -213,7 +213,7 @@ export function delegate(state: GameState, limit: number, policy: DelegationPoli
     if (stop) break;
     const { state: moved, moves } = adviserMoves(current, policy);
     const after = loop.advanceRound(moved);
-    if (after === moved) { stop = { reason: 'end', text: 'Die Legislatur ist zu Ende.' }; current = moved; break; }
+    if (after === moved) { stop = { reason: 'end', text: 'Die Kampagne ist zu Ende.' }; current = moved; break; }
     months.push(monthPlayed(moved, after, moves));
     stop = handBack(moved, after, state);
     current = after;

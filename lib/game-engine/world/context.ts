@@ -4,7 +4,7 @@
  * (data model, Section 2.6).
  */
 
-import type { LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { ElectionRecord, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
@@ -25,7 +25,14 @@ export interface MechanicContext {
   appendLog(entry: LogEntry): void;
   explain(explanation: MetricExplanation): void;
   setTermCache(metric: string, data: Record<string, number[]>): void;
-  endCoalition(by: Party): void;
+  /**
+   * A party leaves the coalition: the rest governs as a minority until the
+   * early election, which is called for `earlyElection` unless the regular
+   * one comes sooner.
+   */
+  endCoalition(by: Party, earlyElection?: number): void;
+  /** Records a general election, sets the next regular one and makes the world wait for a new government. */
+  holdElection(record: ElectionRecord, nextElection: number): void;
   /** Replaces the proposals (legislation). */
   setProposals(proposals: Proposal[]): void;
   /** Enacts structural changes of a passed proposal; returns what changed. */
@@ -120,7 +127,19 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
     appendLog(entry) { allowed('log'); world.log.push(entry); },
     explain(explanation) { allowed('trace'); trace[explanation.metric] = explanation; },
     setTermCache(metric, data) { allowed('termCache'); world.termCache[metric] = data; },
-    endCoalition(by) { allowed('meta'); if (!world.meta.coalitionEndedBy) world.meta.coalitionEndedBy = by; },
+    endCoalition(by, earlyElection) {
+      allowed('meta');
+      if (world.meta.coalitionEndedBy) return;
+      world.meta.coalitionEndedBy = by;
+      world.meta.governingParties = world.meta.governingParties.filter(party => party !== by);
+      if (earlyElection !== undefined && (world.meta.electionRound === undefined || earlyElection < world.meta.electionRound)) world.meta.electionRound = earlyElection;
+    },
+    holdElection(record, nextElection) {
+      allowed('meta');
+      world.meta.elections = [...(world.meta.elections ?? []), record];
+      world.meta.electionRound = nextElection;
+      world.meta.formationPending = true;
+    },
     setProposals(proposals) { allowed('proposals'); world.proposals = proposals; },
     enact(changes, sourceLogId) { allowed('institutions'); return changes.flatMap(change => applyChange(world, change, sourceLogId)); },
     remember(actor, entry) {

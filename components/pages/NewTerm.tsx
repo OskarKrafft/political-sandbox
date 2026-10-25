@@ -1,0 +1,252 @@
+"use client";
+
+import { useEffect, useMemo, useState } from 'react';
+import { BrainCircuit, ChevronRight, DoorOpen, Handshake, Users } from 'lucide-react';
+import type { CabinetAssignment, CoalitionAgreement, CoalitionState, GameState } from '@/lib/types/game-state';
+import type { Ministry, Party } from '@/lib/types/enums';
+import { PARTY_COLORS } from '@/lib/types/enums';
+import type { NegotiationPrepData, NegotiationSession } from '@/lib/types/negotiation';
+import { termNight } from '@/lib/game-engine/election';
+import { formationPlan, governmentFromTalks, talksFor, type CoalitionOption, type TalksSetup } from '@/lib/game-engine/formation';
+import { negotiationContext, runDelegation, toAgreement } from '@/lib/game-engine/negotiation';
+import { monthLabel } from '@/lib/game-engine/bills';
+import { ElectionNight } from '@/components/election/ElectionNight';
+import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/MajorityHemicycle';
+import { GoalsProgress } from '@/components/game/GoalsProgress';
+import { CoalitionFrame, Panel, SceneHead, type FormationStep } from '@/components/modules/coalition/CoalitionFrame';
+import { NegotiationPrepView } from '@/components/modules/coalition/NegotiationPrepView';
+import { NegotiationView } from '@/components/modules/coalition/NegotiationView';
+import { AgreementScene, DelegationReplay } from '@/components/modules/coalition/AgreementScenes';
+import { CabinetSelectionView } from '@/components/modules/coalition/CabinetSelectionView';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+
+type Step = 'night' | 'balance' | 'formation' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
+
+const FRAME_STEP: Record<Exclude<Step, 'night' | 'balance'>, FormationStep> = {
+  formation: 'Einladung', prep: 'Mandat', negotiating: 'Verhandlung', agreement: 'Vertrag', cabinet: 'Team',
+};
+
+/** The Bundestag from the president's chair: left to right by the parties' course on taxes and spending. */
+const seating = (state: GameState, seats: Record<string, number>): HemicycleParty[] => {
+  const world = state.world!;
+  return Object.entries(seats).filter(([, count]) => count > 0)
+    .map(([id, count]) => ({ id, label: world.actors[id]?.displayName ?? id, seats: count, color: (PARTY_COLORS as Record<string, string>)[id] ?? 'var(--color-muted-foreground)', left: world.actors[id]?.preferences.ideal.budget_taxes ?? 0.5 }))
+    .sort((a, b) => b.left - a.left)
+    .map(({ left: _left, ...party }) => { void _left; return party; });
+};
+
+const pct = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * A new legislative term (vision Section 8: "Elections are milestones, not
+ * the end"; Section 4.2: opposition is a full role). Election night as the
+ * world computed it, the balance of the term behind the player, then the
+ * formation: who explores which coalition, whether the SPD is invited, leads
+ * or is not needed — and the player's choice to negotiate (the talks of 2025
+ * with today's partner, seats and course) or to go into opposition. The
+ * player may also stop the game here.
+ */
+export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
+  state: GameState;
+  onOpposition: () => void;
+  onGovern: (coalition: CoalitionState, agreement: CoalitionAgreement, cabinet: CabinetAssignment[], partyOffices: Record<string, string>) => void;
+  onEnd: () => void;
+  onReset: () => void;
+}) {
+  const world = state.world!;
+  const record = world.meta.elections!.at(-1)!;
+  const term = state.campaign.terms?.at(-1);
+  const night = useMemo(() => termNight(world), [world]);
+  const plan = useMemo(() => formationPlan(world), [world]);
+  const [step, setStep] = useState<Step>('night');
+  const [option, setOption] = useState<CoalitionOption | null>(null);
+  const [prepData, setPrepData] = useState<NegotiationPrepData | null>(null);
+  const [askMode, setAskMode] = useState(false);
+  const [mode, setMode] = useState<'simulated' | 'interactive'>('simulated');
+  const [session, setSession] = useState<NegotiationSession | null>(null);
+  const [agreement, setAgreement] = useState<CoalitionAgreement | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const talks: TalksSetup | null = useMemo(() => (option ? talksFor(world, option) : null), [option, world]);
+  const ctx = useMemo(() => (talks ? negotiationContext(prepData, talks.scenario) : null), [talks, prepData]);
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const names = (parties: string[]) => parties.map(name).join(', ').replace(/, ([^,]+)$/, ' und $1');
+  const player = world.meta.player;
+
+  // The delegation's talks replayed: the animation only reveals what was computed.
+  useEffect(() => {
+    if (step !== 'negotiating' || mode === 'interactive') return;
+    const timer = setInterval(() => setProgress(current => {
+      if (current >= 100) {
+        clearInterval(timer);
+        if (agreement) setStep('agreement'); else { setFailed(true); setStep('formation'); }
+        return 100;
+      }
+      return current + 4;
+    }), 80);
+    return () => clearInterval(timer);
+  }, [step, mode, agreement]);
+
+  if (step === 'night' && night) {
+    return (
+      <ElectionNight night={night} kicker={record.early ? 'Wahlabend · vorgezogene Neuwahl' : `Wahlabend · Ende der ${term?.number ?? 1}. Legislatur`}
+        continueLabel="Zur Bilanz der Legislatur" onContinue={() => setStep('balance')}
+        note={`Die Umfragen des Spiels am Wahltag, auf 100 % normiert – keine Prognose. Sitze nach dem Wahlrecht in Kraft: ${record.totalSeats} Sitze, Sperrklausel ${pct(record.threshold)} %. Veränderung gegenüber der Wahl davor in Prozentpunkten.`} />
+    );
+  }
+
+  const startTalks = (chosen: CoalitionOption) => { setOption(chosen); setFailed(false); setAgreement(null); setSession(null); setStep('prep'); };
+  const negotiate = (selected: 'simulated' | 'interactive') => {
+    setMode(selected);
+    setAskMode(false);
+    setProgress(0);
+    setAgreement(null);
+    if (selected === 'simulated' && talks && prepData) {
+      const context = negotiationContext(prepData, talks.scenario);
+      const result = runDelegation(context);
+      setSession(result);
+      if (result.status === 'agreed') setAgreement(toAgreement(context, result, { wings: state.factionApproval }, state.round));
+    }
+    setStep('negotiating');
+  };
+
+  if (step === 'balance') {
+    const goals = term?.goals ?? [];
+    const reached = goals.filter(goal => goal.met).length;
+    const own = record.shares[player] ?? 0;
+    return (
+      <main className="min-h-screen bg-background px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-4xl space-y-8">
+          <SceneHead kicker={`${term?.number ?? 1}. Legislatur · bis ${monthLabel(world, record.round)}`}
+            title={term?.governing ? 'Ihre Regierungsbilanz' : 'Ihre Bilanz in der Opposition'}
+            lead={`${goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht. ` : ''}Die SPD erhält ${pct(own)} % und ${record.seats[player] ?? 0} von ${record.totalSeats} Sitzen.`} />
+          {goals.length > 0 && (
+            <Panel title="Ihre Ziele" label="Bilanz Ihrer Ziele">
+              <GoalsProgress state={state} evaluations={goals} final />
+            </Panel>
+          )}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <Button variant="ghost" onClick={onEnd}>Das Spiel hier beenden</Button>
+            <Button size="lg" className="gap-2" onClick={() => setStep('formation')}>Wer regiert jetzt?<ChevronRight className="h-5 w-5" aria-hidden="true" /></Button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const frame = (content: React.ReactNode) => (
+    <CoalitionFrame step={FRAME_STEP[step as Exclude<Step, 'night' | 'balance'>] ?? 'Einladung'} onReset={onReset} title={`Regierungsbildung ${monthLabel(world, record.round).split(' ')[1]}`}>
+      {content}
+    </CoalitionFrame>
+  );
+
+  if (step === 'formation') {
+    const { chosen, without, formateur } = plan;
+    const leads = plan.player.leads;
+    const invited = plan.player.invited;
+    const title = leads ? 'Sie haben den Auftrag' : invited ? `${name(formateur)} lädt ein` : 'Es geht ohne Sie';
+    const lead = leads
+      ? `Die SPD ist stärkste Kraft. Sie entscheiden, mit wem Sie sondieren – oder ob Sie in die Opposition gehen.`
+      : invited
+        ? `Als stärkste Fraktion, die eine Mehrheit bilden kann, lädt ${name(formateur)} zu Sondierungen ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen.`
+        : chosen.minority
+          ? `Eine Mehrheit ohne die SPD gibt es nicht, mit ihr will niemand: ${names(chosen.parties)} regieren ohne eigene Mehrheit (${chosen.seats} von ${plan.totalSeats} Sitzen).`
+          : `${names(chosen.parties)} haben ${chosen.seats} von ${plan.totalSeats} Sitzen und bilden die Regierung. Die SPD wird nicht gebraucht.`;
+    return frame(
+      <div className="space-y-8">
+        <SceneHead kicker="Berlin, nach der Wahl" title={title} lead={lead} />
+        {failed && <p role="status" className="rounded-xl border border-warning/50 bg-warning/5 p-4 text-sm">Die Gespräche sind gescheitert. Sie können es mit anderem Mandat oder anderen Partnern versuchen – oder in die Opposition gehen.</p>}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <Panel title="Der neue Bundestag" label="Mehrheiten im Bundestag" className="p-4 sm:p-6">
+            <MajorityHemicycle parties={seating(state, record.seats)} majority={plan.majority} initialCoalition={chosen.parties} />
+            {plan.ruledOut.length > 0 && (
+              <p className="mt-3 text-sm text-muted-foreground">Rechnerisch auch: {plan.ruledOut.slice(0, 3).map(entry => `${names(entry.parties)} (${entry.seats})`).join(', ')} – aber dort will eine Partei nicht mit der anderen regieren.</p>
+            )}
+          </Panel>
+          <div className="space-y-4">
+            {(leads ? plan.player.choices : invited ? [chosen] : []).map((entry, index) => (
+              <Panel key={entry.parties.join('+')} label={`Koalition: ${names(entry.parties)}`} className={cn(index === 0 && 'border-primary/50')}>
+                <p className="text-xs text-muted-foreground">{entry.seats} von {plan.totalSeats} Sitzen{index === 0 && leads ? ' · am nächsten an Ihrem Kurs' : ''}</p>
+                <h2 className="mt-1 font-display text-xl font-semibold">{names(entry.parties)}</h2>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {entry.members.filter(member => member.party !== player).map(member => (
+                    <li key={member.party} className="text-muted-foreground">{name(member.party)}: {member.joins ? 'würde mitregieren' : 'zögert – ihr Kurs läge ohne die SPD näher'}</li>
+                  ))}
+                </ul>
+                <Button className="mt-3 w-full gap-2" onClick={() => startTalks(entry)}><Handshake className="h-4 w-4" aria-hidden="true" />{leads ? `Mit ${names(entry.parties.filter(party => party !== player))} sondieren` : 'Sondierungen aufnehmen'}</Button>
+              </Panel>
+            ))}
+            <Panel label="In die Opposition">
+              <h2 className="font-display text-lg font-semibold">In die Opposition</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Dann regieren {names(without.parties)}{without.minority ? ' – ohne eigene Mehrheit' : ''} ({without.seats} Sitze). Die SPD stellt Anträge, stimmt über die Vorlagen der Regierung ab und kann im Bundesrat und in Karlsruhe bremsen.
+              </p>
+              <Button variant={leads || invited ? 'outline' : 'default'} className="mt-3 w-full gap-2" onClick={onOpposition}><DoorOpen className="h-4 w-4" aria-hidden="true" />In die Opposition gehen</Button>
+            </Panel>
+          </div>
+        </div>
+      </div>,
+    );
+  }
+
+  if (!talks || !option) return null;
+  const partnerName = name(talks.partner);
+
+  if (step === 'prep') {
+    return frame(
+      <>
+        <Dialog open={askMode} onOpenChange={setAskMode}>
+          <DialogContent className="max-w-xl">
+            <DialogHeader>
+              <DialogTitle className="font-display text-2xl">Wer verhandelt?</DialogTitle>
+              <DialogDescription>Ihr Mandat steht. {partnerName} antwortet nach eigenen Präferenzen und roten Linien; am Ende stimmen die SPD-Mitglieder ab.{talks.third ? ` ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` : ''}</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3">
+              <button type="button" onClick={() => negotiate('interactive')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary">
+                <span className="flex items-center gap-2 font-semibold"><BrainCircuit className="h-5 w-5 text-primary" aria-hidden="true" />Selbst verhandeln</span>
+                <span className="text-sm text-muted-foreground">Angebote prüfen, Gegenangebote machen, annehmen – Runde für Runde.</span>
+              </button>
+              <button type="button" onClick={() => negotiate('simulated')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+                <span className="flex items-center gap-2 font-semibold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Die Delegation verhandeln lassen</span>
+                <span className="text-sm text-muted-foreground">Ihre Delegation verhandelt nach Ihrem Mandat.</span>
+              </button>
+            </div>
+            <Button variant="ghost" className="w-full" onClick={() => setAskMode(false)}>Abbrechen</Button>
+          </DialogContent>
+        </Dialog>
+        <NegotiationPrepView scenario={talks.scenario} onStartNegotiation={data => { setPrepData(data); setAskMode(true); }} onBack={() => setStep('formation')} />
+      </>,
+    );
+  }
+
+  if (step === 'negotiating') {
+    return frame(mode === 'interactive' && prepData
+      ? <NegotiationView scenario={talks.scenario} prepData={prepData} moods={state.factionApproval} onNegotiationComplete={result => { setAgreement(result); setStep('agreement'); }} onBack={() => setStep('prep')} />
+      : <DelegationReplay ctx={ctx!} session={session} progress={progress} />);
+  }
+
+  const government = agreement ? governmentFromTalks(world, option, talks, agreement.ministryAllocation as Partial<Record<Ministry, Party>>) : null;
+
+  if (step === 'agreement' && agreement && ctx) {
+    return frame(<AgreementScene ctx={ctx} agreement={agreement} onContinue={() => setStep('cabinet')} />);
+  }
+
+  if (step === 'cabinet' && agreement && government) {
+    const own = Object.entries(government.ministryAllocation).filter(([, party]) => party === player).map(([ministry]) => ministry as Ministry);
+    return frame(
+      <CabinetSelectionView world={world} obtainedMinistries={own} onBack={() => setStep('agreement')}
+        onFormCabinet={(assignments, partyOffices) => {
+          const coalition: CoalitionState = {
+            isActive: true, partners: option.parties, leadingParty: option.leader,
+            playerRole: option.leader === player ? 'chancellor' : 'vice-chancellor',
+            ministryAllocation: government.ministryAllocation, stability: agreement.stabilityAtSigning,
+          };
+          const cabinet: CabinetAssignment[] = Object.entries(assignments).map(([ministry, politicianId]) => ({ ministry: ministry as Ministry, politicianId, party: player }));
+          onGovern(coalition, { ...agreement, ministryAllocation: government.ministryAllocation, parties: option.parties }, cabinet, partyOffices);
+        }} />,
+    );
+  }
+  return null;
+}

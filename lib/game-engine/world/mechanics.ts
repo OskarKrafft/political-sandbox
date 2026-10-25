@@ -23,6 +23,8 @@ import { consentedCrossing, crossingLaw, judgementFor, redLineFirmness } from '.
 import { personsMechanic } from './persons';
 import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
+import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
+import { monthLabel } from './fiscal';
 
 const DRIVER_FLOOR = 0.005;
 const MAX_DRIVERS = 8;
@@ -43,7 +45,7 @@ function finishDrivers(drivers: Driver[], total: number): Driver[] {
 
 const clock: MechanicDefinition = {
   id: 'clock', label: 'Zeit im Amt', phase: 5, reads: [], writes: ['months.inOffice'], assumptions: [],
-  run(ctx) { ctx.set('months.inOffice', ctx.world.meta.round - ctx.world.meta.startRound); },
+  run(ctx) { ctx.set('months.inOffice', ctx.world.meta.round - (ctx.world.meta.governmentSince ?? ctx.world.meta.startRound)); },
 };
 
 const implementation: MechanicDefinition = {
@@ -681,7 +683,8 @@ const coalition: MechanicDefinition = {
     for (const issue of issues) {
       const weight = actor.preferences.salience[issue] / salienceTotal;
       const ideal = actor.preferences.ideal[issue];
-      const base = ctx.get(`reference.policy.${issue}`);
+      // The course since this coalition took office (the scenario's start in older saves).
+      const base = world.variables[`reference.course.${issue}`] !== undefined ? ctx.get(`reference.course.${issue}`) : ctx.get(`reference.policy.${issue}`);
       let gain = weight * ((ideal - base) ** 2 - (ideal - ctx.get(`policy.${issue}`)) ** 2);
       if (gain < 0) {
         const priority = world.meta.agreement[world.issues[issue].cluster];
@@ -742,11 +745,13 @@ const coalition: MechanicDefinition = {
     }
 
     if (stability < (actor.traits.exitThreshold ?? 0)) {
-      ctx.endCoalition(partner);
+      // The government loses its majority: the vote of confidence fails and the Bundestag is dissolved (Art. 68 GG).
+      const early = world.meta.round + EARLY_ELECTION_MONTHS;
+      ctx.endCoalition(partner, early);
       ctx.appendLog({
         id: `decision:exit:${world.meta.round}`, round: world.meta.round, kind: 'decision', actor: partner,
         title: `${actor.displayName} beendet die Koalition`,
-        description: 'Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt.',
+        description: `Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt. Die SPD regiert bis zur vorgezogenen Neuwahl allein ohne Mehrheit; gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`,
       });
     }
   },
@@ -903,5 +908,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, party, coalition, personnel,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel,
 ].sort((a, b) => a.phase - b.phase);

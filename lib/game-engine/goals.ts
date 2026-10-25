@@ -9,6 +9,7 @@ import type { GameState } from '../types/game-state';
 import type { Goal, GoalCondition, GoalEvaluation, GoalMeasure, World } from '../types/world';
 import { definitionFor, issueIds, partyIds, wingsOf } from './world/model';
 import { householdSegments } from './world/distribution';
+import { calendarYear } from './world/fiscal';
 
 /** One quantity a goal can be set on, with its current value. */
 export interface GoalMeasureOption {
@@ -85,8 +86,11 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
 export function measureValue(state: GameState, measure: GoalMeasure): number | null {
   const world = state.world;
   if (measure.kind === 'term_completed') {
+    // The coalition held until a regular election: not broken, and not voted early (several terms).
     const result = state.campaign.result;
-    return result ? (result.reason === 'election' ? 1 : 0) : 1;
+    const early = !!world?.meta.formationPending && !!world.meta.elections?.at(-1)?.early;
+    if (result) return result.reason === 'election' && !early && !world?.meta.coalitionEndedBy ? 1 : 0;
+    return world?.meta.coalitionEndedBy || early ? 0 : 1;
   }
   if (!world) return null;
   if (measure.kind === 'variable') return world.variables[measure.variable] ?? null;
@@ -161,11 +165,15 @@ export function goalSuggestions(world: World): GoalDraft[] {
   const vocabulary = new Map(goalVocabulary(world).map(option => [option.ref, option]));
   const has = (ref: string) => vocabulary.has(ref);
   const drafts: GoalDraft[] = [];
+  // The next election (several terms): its year, and a share worth reaching from where the party stands.
+  const year = calendarYear(world, world.meta.electionRound ?? 56);
+  const poll = vocabulary.get(`poll.${player}`)?.current ?? 0;
+  const target = Math.max(20, Math.ceil(poll + 3));
   if (has(`poll.${player}`)) drafts.push({
-    text: 'Die SPD wird bei der Wahl 2029 deutlich stärker.', summary: 'SPD bei der Wahl mindestens 20 %',
-    conditions: [{ measure: { kind: 'variable', variable: `poll.${player}` }, op: '>=', target: 20 }],
+    text: `Die SPD wird bei der Wahl ${year} deutlich stärker.`, summary: `SPD bei der Wahl mindestens ${target} %`,
+    conditions: [{ measure: { kind: 'variable', variable: `poll.${player}` }, op: '>=', target }],
   });
-  drafts.push({
+  if (world.meta.governingParties.includes(player)) drafts.push({
     text: 'Die Koalition hält bis zur Wahl.', summary: 'Die Regierung ist bei der Wahl noch im Amt',
     conditions: [{ measure: { kind: 'term_completed' }, op: '>=', target: 1 }],
   });

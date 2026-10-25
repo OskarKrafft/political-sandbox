@@ -2,12 +2,12 @@ import type { Ministry } from '@/lib/types/enums';
 import type { CoalitionPackage, MemberVote, NegotiationTurn, PriorityLevel } from '@/lib/types/negotiation';
 import { CLUSTERS, clusterLabel, partyName, turnStatement, type NegotiationContext } from '@/lib/game-engine/negotiation';
 import { cn } from '@/lib/utils';
+import { partyColour } from '@/lib/game-engine/negotiation';
 
 export const LEVEL_LABEL: Record<PriorityLevel, string> = { high: 'Hoch', medium: 'Mittel', low: 'Niedrig' };
 
 const percent = (share: number) => `${Math.round(share * 100)} %`;
 
-const partyColour = (party: string) => (party === 'SPD' ? 'var(--color-party-spd)' : party === 'CDU' ? 'var(--color-party-cdu)' : 'var(--color-muted-foreground)');
 
 /** Portfolios and cluster leadership of a package, side by side. */
 export function PackageSummary({ ctx, pkg, declared }: { ctx: NegotiationContext; pkg: CoalitionPackage; declared?: Ministry | null }) {

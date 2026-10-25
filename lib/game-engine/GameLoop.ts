@@ -1,6 +1,11 @@
-import type { ActionCard, ActionOutcome, GameEvent, GameState } from '../types/game-state';
+import type { ActionCard, ActionOutcome, CabinetAssignment, CoalitionAgreement, CoalitionState, GameEvent, GameState } from '../types/game-state';
+import type { TermRecord } from '../types/campaign';
 import type { Party, SPDFaction } from '../types/enums';
-import { CAMPAIGN_END_ROUND, concludeCampaign, nextDilemma } from './Campaign';
+import { CAMPAIGN_END_ROUND, concludeCampaign, forming, governmentBudget, nextDilemma, playerGoverns, withResult } from './Campaign';
+import { governmentBudgetActs } from '../game-data/budget-events';
+import { evaluateGoal } from './goals';
+import { formationEntry, formWithoutPlayer } from './formation';
+import { applyFormation } from './world/formation';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { findCard, getCardBlockReason } from './action-availability';
 import { billActs, billBlockReason, previewBill, type BillDraft } from './bills';
@@ -25,7 +30,8 @@ export interface BillFromGameMaster {
 /** Why the team cannot act now at all, or null. */
 export function teamBlockReason(state: GameState): string | null {
   if (!state.world?.people) return 'In diesem älteren Spielstand nicht verfügbar.';
-  if (state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND) return 'Die Kampagne ist beendet.';
+  if (state.campaign.result) return 'Die Kampagne ist beendet.';
+  if (forming(state)) return 'Erst wird eine Regierung gebildet.';
   if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
   return null;
 }
@@ -55,13 +61,71 @@ export function syncProjections(state: GameState): GameState {
     polls,
     factionApproval,
     memberApproval: Math.round(v[`members.${player}`] ?? state.memberApproval),
-    coalition: state.coalition && v['coalition.stability'] !== undefined
+    // The stability of the player's own coalition (in opposition the government's is not the player's to watch).
+    coalition: state.coalition && v['coalition.stability'] !== undefined && partner && world.meta.governingParties.includes(player)
       ? { ...state.coalition, stability: Math.round(v['coalition.stability']) }
       : state.coalition,
     partyRelationships: partner && v[`trust.${partner}`] !== undefined
       ? { ...state.partyRelationships, [partner]: Math.round(v[`trust.${partner}`]) }
       : state.partyRelationships,
   };
+}
+
+/** The term the election just ended, with the player's goals measured on election day. */
+function recordTerm(before: GameState, after: GameState): GameState {
+  const was = before.world!;
+  const world = after.world!;
+  const election = world.meta.elections!.at(-1)!;
+  const terms = after.campaign.terms ?? [];
+  const record: TermRecord = {
+    number: terms.length + 1,
+    from: terms.at(-1)?.election.round ?? was.meta.startRound,
+    election,
+    government: [...was.meta.governingParties],
+    chancellor: was.meta.chancellorParty,
+    governing: playerGoverns(was),
+    goals: (world.goals ?? []).map(goal => evaluateGoal(after, goal)),
+  };
+  return { ...after, campaign: { ...after.campaign, terms: [...terms, record] } };
+}
+
+/**
+ * A government without the SPD drafts its budget when it is due (several
+ * terms): the finance ministry's party decides by its own line; its act is
+ * logged like any actor's, and the procedure decides the bill.
+ */
+function governmentBudgetStep(state: GameState): GameState {
+  const world = state.world;
+  if (!world) return state;
+  const due = governmentBudget(world);
+  if (!due) return state;
+  const acts = governmentBudgetActs(world, due.params, due.author);
+  const applied = applyActs(world, due.author as Party, acts, { id: `budget:${world.meta.round}:${due.author}`, title: `Haushaltsentwurf ${due.params.year}` });
+  const name = world.actors[due.author]?.displayName ?? due.author;
+  return {
+    ...state, world: applied.world,
+    events: [...state.events, {
+      id: `budget:${world.meta.round}:${due.author}`, round: state.round.number, title: `Die Regierung legt den Haushalt ${due.params.year} vor`,
+      description: `Das Finanzministerium führt ${name}. ${applied.facts.join(' ')}`.trim(), type: 'neutral', facts: applied.facts,
+    }],
+  };
+}
+
+/** The game state around a world whose government was just formed: who governs, the player's role, the agreement and cabinet. */
+function afterFormation(state: GameState, world: NonNullable<GameState['world']>, agreement: CoalitionAgreement | null, cabinet: CabinetAssignment[]): GameState {
+  const player = world.meta.player;
+  const governs = world.meta.governingParties.includes(player);
+  const coalition: CoalitionState = {
+    isActive: true, partners: [...world.meta.governingParties], leadingParty: world.meta.chancellorParty,
+    playerRole: !governs ? 'opposition' : world.meta.chancellorParty === player ? 'chancellor' : 'vice-chancellor',
+    ministryAllocation: { ...world.meta.ministries }, stability: Math.round(world.variables['coalition.stability'] ?? 50),
+  };
+  const news = world.log.at(-1);
+  const next = syncProjections({
+    ...state, world, coalition, agreement: governs ? agreement : null, cabinet: governs ? cabinet : [],
+    events: news && news.kind === 'decision' ? [...state.events, { id: news.id, round: state.round.number, title: news.title, description: news.description, type: governs ? 'opportunity' : 'neutral' }] : state.events,
+  });
+  return { ...next, campaign: { ...next.campaign, pendingDilemma: nextDilemma(next) } };
 }
 
 export class GameLoop {
@@ -190,7 +254,9 @@ export class GameLoop {
     if (!state.world || state.campaign.result || state.campaign.pendingDilemma || lineBlockReason(state.world, proposalId, vote)) return state;
     const proposal = state.world.proposals!.find(entry => entry.id === proposalId)!;
     const { world } = applyActs(state.world, state.world.meta.player as Party, [{ kind: 'line', proposal: proposalId, vote }], { id: `line:${proposalId}`, title: `Abstimmung: ${proposal.title}` });
-    const titles: Record<PartyLine, string> = { no: 'Die SPD lehnt mit der Koalition ab', yes: 'Die SPD stimmt mit der Opposition', free: 'Die SPD gibt die Abstimmung frei' };
+    const titles: Record<PartyLine, string> = playerGoverns(state.world)
+      ? { no: 'Die SPD lehnt mit der Koalition ab', yes: 'Die SPD stimmt mit der Opposition', free: 'Die SPD gibt die Abstimmung frei' }
+      : { no: 'Die SPD lehnt ab', yes: 'Die SPD stimmt zu', free: 'Die SPD gibt die Abstimmung frei' };
     return {
       ...state, world,
       events: [...state.events, {
@@ -222,6 +288,37 @@ export class GameLoop {
     };
   }
 
+  /**
+   * After an election the SPD stays out of the government (several terms;
+   * vision 4.2: opposition is a full role): the others form what they can
+   * without it, and the SPD's ministers leave office.
+   */
+  formOpposition(state: GameState): GameState {
+    const world = state.world;
+    if (!world?.meta.formationPending || state.campaign.result) return state;
+    return afterFormation(state, formWithoutPlayer(world), null, []);
+  }
+
+  /**
+   * After an election the SPD governs: the coalition its talks agreed, the
+   * agreement's priorities and how it starts the coalition, and the team the
+   * player chose (ministers and party offices; the rest by the best fit).
+   */
+  formGovernmentAfterElection(state: GameState, coalition: CoalitionState, agreement: CoalitionAgreement, cabinet: CabinetAssignment[], partyOffices: Record<string, string> = {}): GameState {
+    const world = state.world;
+    if (!world?.meta.formationPending || state.campaign.result || !coalition.partners.includes(world.meta.player)) return state;
+    const team = { ...Object.fromEntries(cabinet.map(member => [`minister:${member.ministry}`, member.politicianId])), ...partyOffices };
+    const entry = formationEntry(world, { partners: coalition.partners, leadingParty: coalition.leadingParty, ministryAllocation: coalition.ministryAllocation }, { policyPriorities: agreement.policyPriorities },
+      { partnerSatisfaction: agreement.assessment?.partnerSatisfaction, stability: agreement.stabilityAtSigning }, team);
+    return afterFormation(state, applyFormation(world, entry), agreement, cabinet);
+  }
+
+  /** The player ends the game at an election: the final balance of the term just ended. */
+  endGame(state: GameState): GameState {
+    if (state.campaign.result || !forming(state)) return state;
+    return withResult(state, 'election');
+  }
+
   resolveDilemma(state: GameState, instanceId: string, choiceId: string): GameState {
     const pending = state.campaign.pendingDilemma;
     if (state.campaign.result || !pending || pending.instanceId !== instanceId || !state.world) return state;
@@ -246,10 +343,12 @@ export class GameLoop {
    * state receives the resulting projections, shocks and actor decisions.
    */
   advanceRound(state: GameState): GameState {
-    if (state.campaign.result || state.campaign.pendingDilemma) return state;
+    // After an election the month waits for a new government (several terms).
+    if (state.campaign.result || state.campaign.pendingDilemma || forming(state)) return state;
     const checked = concludeCampaign(state);
     if (checked.campaign.result) return checked;
-    if (state.round.number >= CAMPAIGN_END_ROUND) return state;
+    // Worlds from before several terms end with their election.
+    if (!state.world?.meta.electionRound && state.round.number >= CAMPAIGN_END_ROUND) return state;
     const nextMonth = state.round.month === 12 ? 1 : state.round.month + 1;
     const nextYear = state.round.month === 12 ? state.round.year + 1 : state.round.year;
     const nextRound = { number: state.round.number + 1, month: nextMonth, year: nextYear };
@@ -264,6 +363,9 @@ export class GameLoop {
           type: entry.kind === 'decision' && entry.tone === 'positive' ? 'opportunity' as const : entry.kind === 'decision' && entry.tone === 'neutral' ? 'neutral' as const : 'crisis' as const,
         }));
       next = syncProjections({ ...next, world, events: [...next.events, ...worldEvents] });
+      // An election was held: the term behind the player goes into the record; the month waits for a new government.
+      if (world.meta.formationPending && !state.world.meta.formationPending) next = recordTerm(state, next);
+      next = governmentBudgetStep(next);
     }
     next = {
       ...next,

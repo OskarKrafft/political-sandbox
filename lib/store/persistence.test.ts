@@ -38,8 +38,10 @@ describe('campaign save compatibility with real persistence', () => {
     expect(loaded.world?.meta.round).toBe(55);
     expect(loaded.world?.variables['coalition.stability']).toBeCloseTo(60, 6);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).version).toBe(SCHEMA_VERSION);
+    // The migrated world holds its election in round 56; the term goes into the record and a government is formed next.
     useGameStore.getState().advanceRound();
-    expect(useGameStore.getState().state.campaign.result?.reason).toBe('election');
+    expect(useGameStore.getState().state.world?.meta.formationPending).toBe(true);
+    expect(useGameStore.getState().state.campaign.terms).toHaveLength(1);
   });
 
   it('drops delta-based consequences from version-two saves and keeps decisions and pending situations', async () => {
@@ -71,7 +73,8 @@ describe('campaign save compatibility with real persistence', () => {
     useGameStore.getState().advanceRound();
     await useGameStore.persist.rehydrate();
     const ended = useGameStore.getState().state;
-    expect(ended.campaign.result?.reason).toBe('election');
+    expect(ended.world?.meta.formationPending).toBe(true);
+    expect(ended.campaign.terms?.[0]).toMatchObject({ number: 1, governing: true });
     useGameStore.getState().advanceRound();
     useGameStore.getState().drawCard('party');
     useGameStore.getState().setHand([ACTION_DECKS.party[0]]);

@@ -2,18 +2,27 @@ import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import type { ActionCard, GameState } from '../types/game-state';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
 import type { Proposal } from '../types/world';
-import { CAMPAIGN_END_ROUND } from './Campaign';
-import { decidedRound, proposalsFromSource, stageLabel, stagePhrase } from './world/legislation';
+import { forming } from './Campaign';
+import { decidedRound, governmentOnlyReason, procedureFor, proposalsFromSource, stageLabel, stagePhrase } from './world/legislation';
 
 export const HAND_LIMIT = 5;
 export const CARD_COOLDOWN = 4;
 
 export function getCardBlockReason(state: GameState, card: ActionCard): string | null {
-  if (state.campaign.result || state.round.number >= CAMPAIGN_END_ROUND) return 'Die Kampagne ist beendet.';
+  if (state.campaign.result) return 'Die Kampagne ist beendet.';
+  if (forming(state)) return 'Erst wird eine Regierung gebildet.';
   if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
   // Saves from before a rule existed cannot propose changes to it.
   const proposed = card.execution.kind === 'immediate' ? card.execution.outcome.acts.flatMap(act => act.kind === 'propose' ? act.changes : []) : [];
   if (state.world && proposed.some(change => !state.world!.institutions[change.institution])) return 'In diesem älteren Spielstand nicht verfügbar.';
+  // In opposition a card's bill is a motion; what only a government can start is closed (and with it what needs a ministry).
+  if (state.world && !state.world.meta.governingParties.includes(state.world.meta.player)) {
+    if (card.requirement) return `Nur in der Regierung: braucht das Ministerium ${card.requirement.ministry}.`;
+    for (const act of card.execution.kind === 'immediate' ? card.execution.outcome.acts : []) {
+      const reason = act.kind === 'propose' ? governmentOnlyReason(state.world, state.world.meta.player, procedureFor(state.world, act.changes)?.id) : null;
+      if (reason) return reason;
+    }
+  }
   const played = state.discardedActionIds.includes(card.id);
   const bill = cardBill(state, card);
   if (bill?.status === 'pending') return `Liegt im Gesetzgebungsverfahren: ${stageLabel(state.world!, bill)}.`;

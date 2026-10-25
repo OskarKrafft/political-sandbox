@@ -148,8 +148,9 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   });
 
   it('turns the same tax increase from tolerated to a red line as the election comes closer, month by month', () => {
-    // Multi-round: the world runs on; only the calendar moves the Union's tolerance.
-    let world = electionIn(base(), 14);
+    // Multi-round: the world runs on; only the calendar moves the Union's tolerance (up to the month before the election:
+    // in the election month itself the vote is held and the next election is four years away).
+    let world = electionIn(base(), 15);
     const vat = [set('vat', 'ratePct', 19.7)];
     const verdicts: (string | null)[] = [];
     const tolerances: number[] = [];
@@ -164,13 +165,13 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
       expect(recentCrisis(world, get)).toBe(false);
     }
     expect(verdicts[0]).toBeNull();
-    expect(verdicts.at(-1)).toMatch(/^Rote Linie: keine Steuererhöhung dieser Größenordnung \([\d,]+ Mrd\. € pro Jahr, toleriert [\d,]+ Mrd\. € – .*Wahl naht ×0,5\)$/);
+    expect(verdicts.at(-1)).toMatch(/^Rote Linie: keine Steuererhöhung dieser Größenordnung \([\d,]+ Mrd\. € pro Jahr, toleriert [\d,]+ Mrd\. € – .*Wahl naht ×0,5\d*\)$/);
     // The calendar narrows the tolerance every month; a new budget year's gap can widen it again for a while.
     expect(election.every((value, month) => month === 0 || value <= election[month - 1])).toBe(true);
-    expect(election.at(-1)).toBe(0.5);
+    expect(election.at(-1)).toBeLessThan(0.56);
     expect(tolerances.at(-1)!).toBeLessThan(tolerances[0] * 0.75);
     // Deterministic: the same months give the same values.
-    let again = electionIn(base(), 14);
+    let again = electionIn(base(), 15);
     for (let month = 0; month < 14; month++) again = stepWorld(again);
     expect(again.variables).toEqual(world.variables);
   });

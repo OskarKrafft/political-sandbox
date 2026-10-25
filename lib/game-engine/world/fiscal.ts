@@ -41,6 +41,10 @@ export function calendarYear(world: World, round = world.meta.round): number {
 
 export const calendarMonth = (round: number): number => round % 12 + 1;
 
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+/** "Dezember 2025" for a round of this world. */
+export const monthLabel = (world: World, round: number): string => `${MONTHS[calendarMonth(round) - 1]} ${calendarYear(world, round)}`;
+
 /** Lines the scenario's rules refer to by meaning. */
 export const DEFENCE_LINE = 'defence';
 export const INVESTMENT_LINE = 'investment';

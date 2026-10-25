@@ -3,7 +3,7 @@
 import { ChevronRight } from 'lucide-react';
 import type { CoalitionAgreement } from '@/lib/types/game-state';
 import type { NegotiationSession } from '@/lib/types/negotiation';
-import { CLUSTERS, clusterLabel, partyName, turnStatement, type NegotiationContext } from '@/lib/game-engine/negotiation';
+import { CLUSTERS, clusterLabel, partyColour, partyName, turnStatement, type NegotiationContext } from '@/lib/game-engine/negotiation';
 import { Narrator } from '@/components/press/PressReview';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -11,7 +11,6 @@ import { LEVEL_LABEL, NegotiationProtocol, VoteSummary } from './NegotiationPart
 import { Panel, SceneHead } from './CoalitionFrame';
 
 const LEVEL_WIDTH = { high: '100%', medium: '62%', low: '30%' } as const;
-const partyColour = (party: string) => (party === 'SPD' ? 'var(--color-party-spd)' : party === 'CDU' ? 'var(--color-party-cdu)' : 'var(--color-muted-foreground)');
 
 /**
  * The delegation at work (quick mode): the computed protocol replayed turn by
@@ -79,9 +78,9 @@ export function AgreementScene({ ctx, agreement, onContinue }: { ctx: Negotiatio
       {assessment && (
         <section aria-label="Startbedingungen" className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">Zufriedenheit der Union</p>
+            <p className="text-xs text-muted-foreground">Zufriedenheit: {partyName(ctx, ctx.partner)}</p>
             <p className="font-numeric text-3xl font-semibold">{Math.round(assessment.partnerSatisfaction)}</p>
-            <p className="text-xs text-muted-foreground">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für die Union.</p>
+            <p className="text-xs text-muted-foreground">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {partyName(ctx, ctx.partner)}.</p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">Stimmung der SPD-Mitglieder</p>
@@ -138,7 +137,7 @@ export function AgreementScene({ ctx, agreement, onContinue }: { ctx: Negotiatio
             </ul>
           </Panel>
           <Narrator text={better === null ? 'Unterschrieben ist unterschrieben. Ab jetzt zählt, was daraus wird.'
-            : better ? 'Mehr herausgeholt, als uns nach Sitzen zusteht. Die Union wird sich das merken – im Guten wie im Schlechten.'
+            : better ? `Mehr herausgeholt, als uns nach Sitzen zusteht. ${partyName(ctx, ctx.partner)} wird sich das merken – im Guten wie im Schlechten.`
             : 'Nicht alles, was wir wollten. Aber es trägt, und die Basis zieht mit. Fürs Erste.'} />
         </div>
       </div>

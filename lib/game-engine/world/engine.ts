@@ -146,6 +146,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   for (const issue of issues) {
     define(world, `policy.${issue}`, scenario.basePolicy[issue]);
     define(world, `reference.policy.${issue}`, scenario.basePolicy[issue]);
+    define(world, `reference.course.${issue}`, scenario.basePolicy[issue]);
     define(world, `problem.${issue}`, scenario.initialProblems[issue]);
     define(world, `reference.problem.${issue}`, scenario.initialProblems[issue]);
     define(world, `problemDelta.${issue}`, 0);

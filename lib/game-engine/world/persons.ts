@@ -193,7 +193,7 @@ function bundestagDue(world: World, proposal: Proposal, round: number): boolean 
 }
 
 /** Whether a bill comes from the coalition (the player's or a governing party's), not from the opposition. */
-const coalitionBill = (world: World, proposal: Proposal) => proposal.author === world.meta.player || (world.meta.governingParties as string[]).includes(proposal.author);
+const coalitionBill = (world: World, proposal: Proposal) => (world.meta.governingParties as string[]).includes(proposal.author);
 
 /**
  * A party's line on a bill: the author and those who agreed are for it; a line
