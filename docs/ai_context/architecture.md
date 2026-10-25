@@ -144,6 +144,8 @@ lib/
     game-master.ts             the GM's vocabulary of the world, moves checked against the live game, the keyword
                                search without a model, which red-line judgements are due and the judge's request,
                                the persons' and parties' request and their answer turned back into choices
+    onboarding.ts              the chief of staff's lessons: which one the situation calls for now (one a month,
+                               presentation only, kept per browser)
     situation-report.ts        "Verhalten nach Lage": every situational value with its disposition and factors
     Campaign.ts                calendar, situation triggers, the partner's initiatives awaiting the SPD's answer, endings
     motions.ts                 the opposition's motions before their vote: the SPD's three lines with today's

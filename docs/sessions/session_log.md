@@ -1,61 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–38 (up to parties as actors) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
-
----
-
-## Session 39: The Grand Bargain, Two Themes and the Idea Mode (Oct 14, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: The owner's feedback on the redesign prototype: AI connection that works and says why not; every path for an idea, including a grand bargain; light and dark; then the idea mode in the real app.
-
-### Work Log
-
-*   AI connection: `lib/server/model.ts` and `lib/modules/model-status.ts` classify every failure; reasoning effort low, timeouts 120 s server / 150 s client; "KI-Verbindung testen" in the GM panel.
-*   Grand bargain: `lib/game-engine/bargains.ts` — prices from the blocking deciders' preferences at every failing stage, packages judged through all stages with a cushion (checked: every offered package for six ideas was enacted), prices lowered as far as they hold, ranked by the SPD's cost; `BargainFinder` in the workshop and under the GM's failing bill moves. `legislation.ts` exposes the deciders' numbers and computes a bill's fiscal impact once per stage.
-*   Found on the way: previews now count the lobby campaigns a bill will draw (a bargain failed a month later without them); a cheaper Deutschlandticket costs the budget (0.08 bn € per euro); the budget preview names credit the debt brake exempts.
-*   Themes and type: tokens for "Plenum" and "Lagezentrum bei Nacht", `data-theme` before the first paint, `ThemeSwitch`; party colours as tokens; Archivo self-hosted (`@fontsource-variable/archivo`), so builds no longer need Google Fonts. Fixed the hardcoded FDP/BSW shares and the motion stage tracker.
-*   Idea mode: `lib/game-engine/idea.ts` (routes, forks, autopilot month, feed, debrief), `quick-start.ts`, `lib/store/ideaStore.ts`, `components/idea/` (IdeaMode, VoteCards), landing entry, `gameStore.adoptState`.
-*   Docs: changelog (two entries), data model, architecture, roadmap, design system (palette, typography, idea mode, v0.6), gap register (G17, G24, G25, new G31, engineering debt), README (idea mode, Tauschgeschäft).
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 333 tests (53 files); Playwright 4/4 (new: `e2e/idea-mode.spec.ts`, about 9 s) on a production build in the sandbox (Chromium via a local config, not committed).
-*   Screenshots of the workshop's bargain list, all coalition steps and the game in both themes, and the idea mode (desktop light and dark, phone) checked.
-
-### Context Handoff
-
-*   **Branch**: `feature/experience-redesign`, pushed; not merged.
-*   **To try**: pull, `npm install` (new font package), `.env.local` in the working folder, "KI-Verbindung testen"; on the landing page "Eine Idee durchspielen"; in the game the workshop's "Tauschgeschäft suchen"; the theme switch top right.
-*   **Owner decisions needed**: whether the cushion and the bargain search's constants should become model values; the narrator's voice (authored lines now; a model voice later?); still open from Session 38 (new kinds of the parties slice, `parties.*` start values, `PARTNER_AGENDA`), and the coalition break as a context-dependent process (proposed, not built).
-*   **Next Step**: the full game's cockpit on the new foundation (scaled to the whole game), people with portraits and drag and drop, maps (Bundesrat first), the election night; procedural routes in the idea mode (G31).
-
-## Session 40: Narrator, Map, Election Night, Portraits and the Cockpit (Oct 14, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: The owner's "Yes yes and go. Be ambitious!": the bargain search's settings as model values, an AI narrator, then the full game's cockpit on the new design, portraits with drag and drop, a Bundesrat map and election night.
-
-### Work Log
-
-*   Bargain search limits → model values (group "Tauschgeschäft (Suche)"; `bargains.*`).
-*   Narrator: Game Master task `narrate` (contract, route, client) — the chief of staff's line and BILD/taz/FAZ headlines from the facts the world computed; the route drops a line or headline with a number the facts lack. Idea mode (overlay beside the run, epilogue in the debrief), full game (`narrationStore`, after every month; month report and stage), election night (`occasion: 'election'`).
-*   Map: `lib/game-data/geo/laender.ts` (deutschlandGeoJSON, public domain), `laender-view.ts`, `previewEveryStage` (shared with the bargain search), `GermanyMap` (government, bloc in gold, vote); in idea routes/feed/debrief, the legislation panel, the cockpit's Bundesrat card and the new Länder area.
-*   Election night: `lib/game-engine/election.ts` (Sainte-Laguë with threshold, reproduces the 21st Bundestag; majorities without ruled-out partners; the evening's lines), `components/election/ElectionNight.tsx`; replaces "Das Wahlergebnis liegt vor." and precedes the term's balance (once per ended campaign); 2021 shares in `election-2025.ts`.
-*   Portraits and drag and drop: `components/people/Portrait.tsx` (photo / silhouette / illustration), `lib/game-data/portraits.{ts,json}` and `scripts/fetch-portraits.mjs`; `OfficeBoard` (dnd-kit) in the cabinet and the team (drop → reshuffle preview), `placeInTeam`, `fitVerdict`.
-*   Cockpit: `GameDashboard` rebuilt — header with `KpiStrip`, areas as a vertical tablist, the month as one stage (`MonthVoice`, briefing, move) with the situation at a glance; phone bar for "Monat beenden"; `MetricsSidebar` and `ElectionBarChart` removed.
-*   Docs: changelog, design system (narrator and press, election night, portraits and DnD, maps, cockpit), data model, architecture, roadmap, gap register (G27, G31, new G32, engineering debt), README.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 355 tests (59 files); Playwright 4/4 on a production build (the first flow now drags a person into an office, visits the Länder area and checks the month's narration).
-*   Screenshots: idea mode with narrator, press and maps (light, dark, phone), election night (light, dark, phone), cabinet drag and drop, the cockpit (month, Länder, team; light, dark, phone).
-
-### Context Handoff
-
-*   **Branch**: `feature/experience-redesign`, pushed; not merged.
-*   **To try**: pull, `npm install` (new: `@dnd-kit/core`); "Regierung bilden" opens election night; in the game the cockpit (Länder area, drag a person in the Team area by its grip); with `.env.local` the narrator writes after every month. Portraits: run `node scripts/fetch-portraits.mjs` on a machine with network, check every match, commit `public/portraits/` and `lib/game-data/portraits.json`.
-*   **Owner decisions needed**: portraits as licensed photos or silhouettes, never drawn likenesses of real people (recorded as "noch zu bestätigen"); still open from Sessions 38–39 (parties-slice kinds, `parties.*` start values, `PARTNER_AGENDA`, the coalition break as a process).
-*   **Next Step**: an observed playtest of the new opening, cockpit and idea mode (G27); procedural routes in the idea mode (G31); Landtag elections and more map modes (G32); a desktop app (Tauri) later.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–40 (up to the cockpit and election night) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
 
@@ -239,4 +184,30 @@ was reverted.
 *   **Branch**: `main`, fast-forwarded to the merge (`c50239e`) on the owner's word ("merge it into main directly"); `claude/funny-brahmagupta-5qoqyh` is identical. `feature/experience-redesign` and the other merged branches can be deleted.
 *   **Owner decisions needed**: the open items of Sessions 39–44 (changelog "noch zu bestätigen").
 *   **Next Step**: the redesign's live eval (`EVAL_RECORD=1 npm run eval:live`; `api.openai.com` is reachable in this environment), then the observed playtest (G27).
+
+---
+
+## Session 46: A First Month a Newcomer Can Read (Oct 25, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner's short playtest ("so much text … so many things to adjust") read through the product vision ("operate from the product vision", "do not overindex on my immediate feedback"): measure the newcomer's path, then focus it without touching the depth.
+
+### Work Log
+
+*   Deleting the seven merged branches failed: the session's credentials may push but not delete (HTTP 403); the owner has the command.
+*   Audit (script in the scratchpad): words, controls and length per screen on the newcomer's path, desktop and phone; month 1 split by headings. Review `docs/reviews/20261025_review_new_player_path.md`.
+*   Built (`45a3f8f`): the simple level's month (advisers first; team and full menu folded), the one-line motion without a choice, lessons by the chief of staff (`lib/game-engine/onboarding.ts`, `components/game/Lesson.tsx`, `uiPreferences.lessons*`), the mandate of two decisions (`NegotiationPrepView`). The first-month detection is anchored to the goals' month (a full game's world starts at the formation).
+*   Docs: review, changelog, design system v0.8, gap register G27, roadmap (player-experience track), architecture, testing strategy, README (the mandate), playtest guide (newcomer section).
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 397 (64 files); eval 8/8; production build; Playwright 4/4.
+*   Measured after: month 1 at "Einfach" 650 words, 49 controls, 2.7 screens (phone 6.3); the mandate 19 controls. Screenshots of the new month and mandate checked on desktop.
+*   One heavy expert-level component test now has 15 s; it timed out at 5 s on the unchanged code too.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` not yet updated (the owner merges).
+*   **Owner decisions needed**: whether this focus is the right direction before the next one (the team at formation, the agreement page, delegation); the lessons' wording and pace; older items unchanged.
+*   **Next Step**: an observed newcomer playtest (guide updated); then the team at formation and the agreement page by the same method.
 

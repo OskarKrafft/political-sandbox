@@ -90,7 +90,7 @@ Rebuilt on the redesign's tokens so that it scales to the full game (owner: "the
 
 - **Header** (sticky from tablet width): the mark, the month in the display face with its count to the election, the **key numbers** (`KpiStrip`: the player's poll, the government's approval, the members, the coalition, the partner's satisfaction — each with its change against last month, a trend line only from the third month on; the poll opens the history of all parties), the theme, reset and the primary **Monat beenden**. On a phone the button sits in a bar at the bottom, at the thumb.
 - **Areas** in a rail on the left (`role=tablist`, vertical; a scrolling row on a phone): Ihr Monat (with the number of things on the desk), Gesetzgebung (bills in procedure), Team (free assignments), Haushalt & Wirtschaft, **Länder** (the map: Bundesrat arithmetic or governments, and how the Länder would vote today on each of the player's bills), Lage & Akteure, Warum?, Chronik, Spielregeln, Modellwerte for experts. The detail level sits under the rail (in the header on wide screens).
-- **Ihr Monat** is one stage: the papers' headlines and the chief of staff first (`MonthVoice`; written by the Game Master after the month ends, the game's own line otherwise), then the Lagevortrag, then Ihr Zug (decision, Game Master, advisers, the desk: challenge, motions, assignments; all actions; end of the month). Beside it, from wide screens, **the situation at a glance** (`PollsCard`, `BundesratCard` with the gold Länder of the coalition, `TeamOnDuty` with portraits and free assignments as dots that open an assignment).
+- **Ihr Monat** is one stage: the papers' headlines and the chief of staff first (`MonthVoice`; written by the Game Master after the month ends, the game's own line otherwise), then the Lagevortrag, then Ihr Zug (decision, Game Master, advisers, the desk: challenge, motions, assignments; all actions; end of the month). **At "Einfach"** (since October 25) the move is focused: the advisers' three suggestions first, then "Ich möchte …", then the team behind one line ("Aufträge vergeben"; this month's results always shown) and the full menu behind another ("Alle 8 Aktionen ansehen"); the move's first sentence says where things are. A motion the SPD refuses anyway is one line at every level, never a ballot with one option. **Lessons:** the chief of staff explains one thing next to it, the first time it matters (`Lesson`, an `aside` "Hinweis: …" with "Ihre Büroleiterin · Hinweis n von 9", "Verstanden" and "Keine Hinweise mehr"); at most one new lesson a month; kept per browser. Beside it, from wide screens, **the situation at a glance** (`PollsCard`, `BundesratCard` with the gold Länder of the coalition, `TeamOnDuty` with portraits and free assignments as dots that open an assignment).
 - Ending the month brings the stage back and opens the Monatsbilanz, which also starts with the papers and the chief of staff.
 
 ### The coalition phase (October 15, 2026)
@@ -538,6 +538,12 @@ Using Tailwind defaults:
 - **Added**: in the cockpit's month, a status line "Der Game Master wägt im Hintergrund ab." beside the month-end button under "Ihr Zug" while an answer is on its way; the month end waits only for what is still on its way
 - **Changed**: the reading's anchors are told apart by source — cited in the world's law, or named by the chief of staff ("laut Büroleiterin")
 - **Fixed**: tooltips render through a portal (no `<div>` inside a paragraph, not cut off by a container)
+
+### v0.8: A first month a newcomer can read (Oct 25, 2026)
+- **Changed**: at "Einfach" the move leads with the advisers; the team and the full menu fold behind one line each (month 1: 931 → 650 words, 74 → 49 controls, 4.1 → 2.7 screens; [review](../reviews/20261025_review_new_player_path.md))
+- **Changed**: a motion without a choice is one line, not a ballot
+- **Added**: lessons by the chief of staff, one at a time, next to what they explain
+- **Changed**: the mandate asks two decisions first ("Das Ressort, auf das Sie bestehen" as cards with what each ministry holds and its weight; the line); the full mandate behind "Mandat im Detail anpassen" (40 → 19 controls)
 
 ### v0.4: Lagezentrum, the team and "Mehrheiten" (Oct 13, 2026)
 - **Added**: the Lagezentrum loop (briefing, the player's move, month report, dossiers), detail levels, terms in context

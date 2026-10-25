@@ -1,6 +1,16 @@
 # Begleiteter Private-Alpha-Playtest
 
-**Dauer:** 20–30 Minuten · **Stand:** 14. Oktober 2026 (Parteien als Akteure)
+**Dauer:** 20–30 Minuten · **Stand:** 25. Oktober 2026 (der erste Monat für Neue)
+
+## Newcomer playtest of the opening and the first months (October 25)
+
+Build: `main` after October 25, `/de?seed=42`, a fresh browser (or clear the site's storage, so the lessons start from the beginning), detail level **Einfach** in the welcome, without a key first. The person should not know the game. The question of this round (vision 11.5, criteria 1, 2 and 4; [review](../reviews/20261025_review_new_player_path.md)): can a newcomer get from the start to a first deliberate choice of their own, and through three months, without help — and do they want to go on?
+
+1. From "Regierung bilden" to the mandate, do not explain anything. At **Ihr Mandat für die Delegation**: which ministry do they insist on, and why? Do they understand that the delegation negotiates the rest? Do they open "Mandat im Detail anpassen" — and if so, what did they look for?
+2. In the first month: what do they look at first? Do they read the hint "Ein Monat, ein Zug"? Can they say, before clicking, what they will do this month and why? Do they open "Alle … Aktionen ansehen" or "Aufträge vergeben", and was something missing before they did?
+3. After the first Monatsbilanz: can they name one thing their move did, and one thing that happened without them?
+4. Over three months: does each new hint arrive when it is useful, or too early or too late? Does anyone press "Keine Hinweise mehr", and when?
+5. Record time to the first month, words the person says they skipped, moments of confusion and of curiosity, and whether they want to play on — and, separately, what you as observer think should change.
 
 ## Focused owner playtest of parties as actors (October 14, evening)
 
