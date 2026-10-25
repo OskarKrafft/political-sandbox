@@ -170,7 +170,8 @@ lib/
                                the term (`termNumber`, `monthsUntilElection`, `forming`, `playerGoverns`) and the AI
                                government's budget when the SPD is in opposition
     motions.ts                 bills of others before their Bundestag vote (in government the opposition's motions, in
-                               opposition every bill, the government's included): the SPD's three lines with today's
+                               opposition every bill, the government's included) and, in opposition, the government's
+                               bills at the Bundesrat where the SPD co-governs a Land: the SPD's three lines with today's
                                outcome and who would remember each, the firewall
   modules/press-interpretation parses the GM reading of a press release into acts
   modules/goal-interpretation  goal translation contract: prompt, validation of the model's answer

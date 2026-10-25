@@ -1,5 +1,17 @@
 # Changelog
 
+## Opposition über die Länder: die Linie der SPD im Bundesrat (Vision 4.2; 25. Okt. 2026)
+
+- **Warum:** „Opposition is a full role, not a failure state“ (4.2). In der Opposition konnte die SPD bisher Anträge stellen und im Bundestag abstimmen – gegen eine Mehrheit der Regierung fast immer folgenlos. Seit die Länder wählen, sitzt die SPD in vielen Landesregierungen; über sie hat eine Opposition in Deutschland ihren stärksten Hebel: Zustimmungsgesetze brauchen die Mehrheit im Bundesrat.
+- **Gebaut:**
+  - Die Linie einer Partei (dieselbe wie im Bundestag) bindet ihre Mitglieder in den Landesregierungen; zieht ein Koalitionspartner im Land nicht mit, enthält sich das Land – bei einem Zustimmungsgesetz zählt das wie ein Nein.
+  - **Landesinteresse vor Parteilinie:** Bringt ein Entwurf den Ländern Mehreinnahmen (oder kostet er sie Einnahmen) über das hinaus, was sie hinnehmen, entscheidet das Land nach eigenem Urteil – wie Ministerpräsidenten es tun. Eine Vermögensteuer, deren Aufkommen den Ländern zusteht, lässt sich so nicht blockieren.
+  - In der Opposition stehen Entwürfe der Regierung, die im Bundesrat anstehen, auf der Karte „Abstimmungen in Bundestag und Bundesrat“ – wo die SPD in mindestens einem Land mitregiert: „Im Bundesrat blockieren“, „Die SPD-Länder zustimmen lassen“ oder „Den Ländern überlassen“ (ohne Entscheidung), jeweils mit dem heutigen Ergebnis und den Ländern, in denen die SPD mitregiert.
+  - Scheitert ein Entwurf der Regierung an der Linie der SPD, merkt sich die Regierungspartei die Blockade.
+- **Beobachtet:** Nach den Landtagswahlen der ersten Legislatur sitzt die SPD in einem Seed in 15 von 16 Landesregierungen – als Partnerin der Union fast überall. Ihre Linie entscheidet dann über jedes Zustimmungsgesetz, das die Länderkassen nicht berührt.
+- **Tests:** Vitest 446 (die Linie bindet die SPD in den Ländern, ein uneiniges Land enthält sich; die Karte mit dem heutigen Ergebnis je Linie; die Erinnerung an die Blockade über mehrere Monate; Landesinteresse vor Parteilinie).
+- **Noch offen (G12, G13):** Kein Vermittlungsausschuss: Ein blockiertes Gesetz scheitert, statt verhandelt zu werden, und die SPD kann für ihre Stimmen keinen Preis nennen; Wählerinnen und Medien bewerten Blockaden nicht eigens; Koalitionspartner in den Ländern merken sich nicht, wenn die SPD ihr Land zur Enthaltung zwingt; Klagen in Karlsruhe aus eigener Hand und Untersuchungsausschüsse fehlen weiter.
+
 ## Landtagswahlen: Die Länder sind nicht mehr eingefroren (G32; 25. Okt. 2026)
 
 - **Warum:** Mit mehreren Legislaturen blieb ein großer Teil der Checks and Balances starr: Die 16 Landesregierungen waren die vom Frühjahr 2025, also auch die Mehrheiten im Bundesrat, die Antragsteller in Karlsruhe und die Bundesratshälfte des Verfassungsgerichts (L7). Die Vision nennt die Länder ausdrücklich als Akteure, die prüfen und bremsen (Säulen 6 und 7).

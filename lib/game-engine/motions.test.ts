@@ -1,0 +1,78 @@
+// @vitest-environment node
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Proposal, World, WorldChange } from '@/lib/types/world';
+import { governmentState } from './test-helpers';
+import { formWithoutPlayer } from './formation';
+import { applyActs, stepWorld } from './world/engine';
+import { decideStage, draftProposal } from './world/legislation';
+import { motionView, pendingMotions } from './motions';
+
+const toElection = (world: World): World => {
+  const round = world.meta.electionRound!;
+  let current = world;
+  while (current.meta.round < round) current = stepWorld(current);
+  return current;
+};
+
+/** Lower basic income support: a consent law (the Jobcenter run by Länder and municipalities), drafted by the government. */
+const TAX_CUT: WorldChange[] = [{ kind: 'set_parameter', institution: 'basic_income_support', parameter: 'generosity', value: 0.4 }];
+/** A tax whose whole revenue goes to the Länder (Art. 106 Abs. 2 GG). */
+const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
+
+let opposition: World;
+beforeAll(() => { opposition = formWithoutPlayer(toElection(governmentState(2, 42).world!)); });
+
+function atBundesrat(world: World, changes: WorldChange[] = TAX_CUT, title = 'Bürgergeldreform der Regierung'): { world: World; proposal: Proposal } {
+  const author = world.meta.governingParties[0];
+  const draft = draftProposal(world, author, changes, title)!;
+  const stage = world.procedures![draft.procedure].stages.findIndex(entry => entry.kind === 'bundesrat');
+  const proposal: Proposal = { ...draft, id: 'gov-bill', sourceLogId: 'gov-bill', stage, stageStartedRound: world.meta.round };
+  return { world: { ...world, proposals: [...(world.proposals ?? []), proposal] }, proposal };
+}
+
+describe('the SPD in opposition through the Länder it governs (vision 4.2: opposition is a full role)', () => {
+  it('lets the leadership\'s line bind the SPD in Land governments: a Land whose coalition disagrees abstains', () => {
+    const { world, proposal } = atBundesrat(opposition);
+    expect(world.procedures![proposal.procedure].stages[proposal.stage].rule).toBe('consent');
+    const spdLands = Object.values(world.actors).filter(actor => actor.kind === 'land_government' && (actor.government ?? []).includes('SPD'));
+    expect(spdLands.length).toBeGreaterThan(0);
+    const yes = decideStage(world, { ...proposal, lines: { SPD: 'yes' } });
+    const no = decideStage(world, { ...proposal, lines: { SPD: 'no' } });
+    for (const land of spdLands) {
+      expect(no.votes!.byActor[land.id].vote).not.toBe('yes');
+      if (land.government!.length === 1) expect(no.votes!.byActor[land.id].vote).toBe('no');
+    }
+    expect(no.votes!.yes).toBeLessThan(yes.votes!.yes);
+    expect(no.votes!.yes).toBeLessThanOrEqual(yes.votes!.yes - Math.min(...spdLands.map(land => land.weight)));
+  });
+
+  it('puts the government\'s bill at the Bundesrat on the SPD\'s card, with today\'s outcome for each line', () => {
+    const { world, proposal } = atBundesrat(opposition);
+    expect(pendingMotions(world).map(entry => entry.id)).toContain(proposal.id);
+    const view = motionView(world, proposal);
+    expect(view).toMatchObject({ chamber: 'bundesrat', standing: 'free', government: true });
+    expect(view.lands.length).toBeGreaterThan(0);
+    expect(view.options.map(option => option.label)).toEqual(['Im Bundesrat blockieren', 'Die SPD-Länder zustimmen lassen', 'Den Ländern überlassen']);
+    expect(view.options[0].outcome).toMatch(/^(angenommen|gescheitert) \(\d+ von 69 Stimmen dafür, nötig 35\)$/);
+    expect(view.options[0].consequence).toMatch(/merkt sich die Blockade/);
+  });
+
+  it('leaves a memory of the blockade with the government when the line stops its bill (multi-round)', () => {
+    const { world, proposal } = atBundesrat(opposition);
+    const lined = applyActs(world, 'SPD', [{ kind: 'line', proposal: proposal.id, vote: 'no' }], { id: 'line:gov-bill', title: 'Blockade' }).world;
+    // In this world the SPD sits in most Land governments after the Landtag elections: its line stops the bill.
+    expect(decideStage(lined, lined.proposals!.find(entry => entry.id === proposal.id)!).passed).toBe(false);
+    let next = lined;
+    for (let month = 0; month < 3 && next.proposals!.find(entry => entry.id === proposal.id)!.status === 'pending'; month++) next = stepWorld(next);
+    expect(next.proposals!.find(entry => entry.id === proposal.id)!.status).toBe('failed');
+    expect(next.actors[proposal.author].memory.some(entry => entry.from === 'SPD' && entry.note === 'Die SPD blockiert „Bürgergeldreform der Regierung“ im Bundesrat')).toBe(true);
+  });
+
+  it('lets the Länder put their revenue before the party\'s line: no blockade of a tax that fills their budgets', () => {
+    const { world, proposal } = atBundesrat(opposition, WEALTH_TAX, 'Vermögensteuer der Regierung');
+    const no = decideStage(world, { ...proposal, lines: { SPD: 'no' } });
+    const reasons = Object.values(no.votes!.byActor).map(vote => vote.reason).join(' ');
+    expect(reasons).toMatch(/Landesinteresse vor Parteilinie \(Mehreinnahmen der Länder [\d,]+ Mrd\. € pro Jahr\)/);
+    expect(reasons).not.toMatch(/SPD: Linie der Bundespartei: Ablehnung/);
+  });
+});

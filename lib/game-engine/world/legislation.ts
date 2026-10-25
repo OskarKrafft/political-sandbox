@@ -883,6 +883,16 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     for (const land of actorsOfKind(world, 'land_government')) {
       total += land.weight;
       const stances = (land.government ?? []).map(party => {
+        // A party's line (set by its leadership) binds its members in Land governments; a Land whose coalition disagrees abstains.
+        // Where the bill moves the Länder's revenue beyond what they tolerate, the Land's interest comes first (as minister-presidents do).
+        const line = proposal.lines?.[party];
+        const tolerance = model(world).legislation.laenderRevenueTolerance;
+        const landFirst = (line === 'no' && laenderRevenue > tolerance) || (line === 'yes' && -laenderRevenue > tolerance);
+        if ((line === 'yes' || line === 'no') && !landFirst) return { party, stance: { vote: line as Vote, weight: 0, reason: line === 'yes' ? 'Linie der Bundespartei: Zustimmung' : 'Linie der Bundespartei: Ablehnung' } };
+        if (landFirst) {
+          const own = world.meta.governingParties.includes(party) ? parliamentaryStance(world, party, impact, get) : oppositionStance(world, party, impact, get, landInterest, pressure(world, proposal, party), proposal.judgements, proposal.author);
+          return { party, stance: { ...own, reason: `Landesinteresse vor Parteilinie (${laenderRevenue > 0 ? 'Mehreinnahmen' : 'Einnahmeausfälle'} der Länder ${fmtBn(Math.abs(laenderRevenue))} pro Jahr): ${own.reason}` } };
+        }
         if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, pressure(world, proposal, party), proposal.judgements, proposal.author) };
         const stance = parliamentaryStance(world, party, impact, get);
         return { party, stance: -laenderRevenue > model(world).legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };

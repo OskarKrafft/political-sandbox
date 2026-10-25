@@ -37,8 +37,12 @@ export interface MotionView {
   decides: string;
   /** The line the player set, or undefined (then: with the coalition; in opposition: by the party's own judgement). */
   line?: PartyLine;
-  /** How the SPD votes without a decision: with the coalition (no), or in opposition by its own judgement. */
-  standing: 'yes' | 'no';
+  /** How the SPD votes without a decision: with the coalition (no), in opposition by its own judgement; in the Bundesrat the Länder decide (free). */
+  standing: PartyLine;
+  /** Where the vote is: the Bundestag, or the Bundesrat (the SPD in opposition, through the Länder it governs). */
+  chamber: 'bundestag' | 'bundesrat';
+  /** In the Bundesrat: the Länder in whose governments the SPD sits, with their votes. */
+  lands: { name: string; votes: number; alone: boolean }[];
   /** A bill of the government (the SPD in opposition), not a motion. */
   government: boolean;
   /** The SPD's wings that want it, and those against. */
@@ -49,6 +53,12 @@ export interface MotionView {
 
 const LABELS: Record<PartyLine, string> = { no: 'Mit der Koalition ablehnen', yes: 'Zustimmen (wechselnde Mehrheit)', free: 'Abstimmung freigeben' };
 const OPPOSITION_LABELS: Record<PartyLine, string> = { no: 'Ablehnen', yes: 'Zustimmen', free: 'Abstimmung freigeben' };
+const BUNDESRAT_LABELS: Record<PartyLine, string> = { no: 'Im Bundesrat blockieren', yes: 'Die SPD-Länder zustimmen lassen', free: 'Den Ländern überlassen' };
+
+/** The Länder in whose governments a party sits. */
+const landsOf = (world: World, party: string) => Object.values(world.actors)
+  .filter(actor => actor.kind === 'land_government' && (actor.government ?? []).includes(party as Party))
+  .map(actor => ({ name: actor.displayName, votes: actor.weight, alone: (actor.government ?? []).length === 1 }));
 
 const governs = (world: World) => (world.meta.governingParties as string[]).includes(world.meta.player);
 
@@ -59,9 +69,21 @@ const governs = (world: World) => (world.meta.governingParties as string[]).incl
  */
 export function pendingMotions(world: World): Proposal[] {
   const inGovernment = governs(world);
-  return (world.proposals ?? []).filter(proposal => proposal.status === 'pending'
-    && (inGovernment ? isOppositionMotion(world, proposal) : proposal.author !== world.meta.player && !isCourtCase(world, proposal))
-    && world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundestag');
+  // In opposition the SPD also decides how the Länder it co-governs vote in the Bundesrat (vision 4.2: opposition is a full role).
+  const inLands = !inGovernment && landsOf(world, world.meta.player).length > 0;
+  return (world.proposals ?? []).filter(proposal => {
+    if (proposal.status !== 'pending') return false;
+    const kind = world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind;
+    if (inGovernment) return kind === 'bundestag' && isOppositionMotion(world, proposal);
+    if (proposal.author === world.meta.player || isCourtCase(world, proposal)) return false;
+    return kind === 'bundestag' || (kind === 'bundesrat' && inLands);
+  });
+}
+
+function bundesratText(record: StageRecord): string {
+  const votes = record.votes;
+  if (!votes) return record.passed ? 'angenommen' : 'abgelehnt';
+  return `${record.passed ? 'angenommen' : 'gescheitert'} (${votes.yes} von ${votes.total} Stimmen dafür, nötig ${votes.required})`;
 }
 
 function tallyText(record: StageRecord): string {
@@ -84,14 +106,25 @@ export function motionView(world: World, proposal: Proposal): MotionView {
   const lines: PartyLine[] = firewallReason(world, proposal.author) ? ['no'] : ['no', 'yes', 'free'];
   const inGovernment = governs(world);
   const government = !inGovernment && (world.meta.governingParties as string[]).includes(proposal.author);
-  // Without a decision: with the coalition, or in opposition by the party's own judgement.
+  const chamber = stage.kind === 'bundesrat' ? 'bundesrat' : 'bundestag';
+  const lands = chamber === 'bundesrat' ? landsOf(world, player) : [];
+  // Without a decision: with the coalition, or in opposition by the party's own judgement; in the Bundesrat the Länder decide.
   const own = decideStage(world, { ...proposal, lines: Object.fromEntries(Object.entries(proposal.lines ?? {}).filter(([party]) => party !== player)) }).votes?.byActor[player]?.vote;
-  const standing: 'yes' | 'no' = inGovernment ? 'no' : own === 'yes' ? 'yes' : 'no';
+  const standing: PartyLine = chamber === 'bundesrat' ? 'free' : inGovernment ? 'no' : own === 'yes' ? 'yes' : 'no';
   const against = wings.filter(entry => entry.gain < 0).map(entry => entry.wing.displayName);
   const options = lines.map(vote => {
     const record = decideStage(world, { ...proposal, lines: { ...(proposal.lines ?? {}), [player]: vote } });
     const partnerNo = !!partner && record.votes?.byActor[partner]?.vote === 'no';
     const freeYes = Object.entries(record.votes?.byActor ?? {}).filter(([actor, entry]) => actor === `free:${player}:yes` && entry.weight > 0).reduce((sum, [, entry]) => sum + entry.weight, 0);
+    if (chamber === 'bundesrat') {
+      const author = world.actors[proposal.author]?.displayName ?? proposal.author;
+      const consequence = vote === 'no'
+        ? `${government ? `Die ${author} merkt sich die Blockade.` : 'Gegen den Entwurf.'} Wo die SPD mit anderen regiert und die nicht mitziehen, enthält sich das Land.`
+        : vote === 'yes'
+          ? `Die SPD-Länder tragen den Entwurf mit${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.`
+          : 'Die SPD in den Ländern entscheidet nach eigenem Urteil und dem Interesse ihres Landes.';
+      return { vote, label: BUNDESRAT_LABELS[vote], outcome: bundesratText(record), passes: record.passed, consequence };
+    }
     if (!inGovernment) {
       const consequence = vote === 'no'
         ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'hätten' : 'hätte'} gern zugestimmt.` : 'Kein Flügel der SPD hängt daran.')
@@ -116,6 +149,8 @@ export function motionView(world: World, proposal: Proposal): MotionView {
     decides: due <= world.meta.round + 1 ? 'Ende dieses Monats' : `im ${monthLabel(world, due)}`,
     line: proposal.lines?.[player],
     standing,
+    chamber,
+    lands,
     government,
     wingsFor: wings.filter(entry => entry.gain > 0).map(entry => entry.wing.displayName),
     wingsAgainst: wings.filter(entry => entry.gain < 0).map(entry => entry.wing.displayName),

@@ -343,6 +343,13 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
     if (blocker) remember(proposal.author, { from: blocker, kind: 'unilateral', size: 1, note: `${world.actors[blocker]?.displayName ?? blocker} blockiert „${proposal.title}“` });
     return;
   }
+  // The SPD's line stopped a government bill in the Bundesrat: the government remembers the blockade.
+  if (record.kind === 'bundesrat') {
+    if (!record.passed && proposal.lines?.[player] === 'no' && isGoverning(world, proposal.author) && proposal.author !== player) {
+      remember(proposal.author, { from: player, kind: 'unilateral', size: 2, note: `Die SPD blockiert „${proposal.title}“ im Bundesrat` });
+    }
+    return;
+  }
   if (record.kind !== 'bundestag' || isGoverning(world, proposal.author) || proposal.author === player) return;
   const author = world.actors[proposal.author]?.displayName ?? proposal.author;
   const free = Object.entries(votes).filter(([actor]) => actor.startsWith(`free:${player}:`));

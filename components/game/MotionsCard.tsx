@@ -34,7 +34,9 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
   const choice = motions.length > 0;
   // In opposition the SPD votes on the government's bills too, and without a decision by its own judgement (several terms).
   const opposition = !world.meta.governingParties.includes(world.meta.player);
-  const title = opposition ? 'Abstimmungen im Bundestag' : 'Anträge der Opposition';
+  // In opposition the SPD also decides how the Länder it co-governs vote on the government's bills (vision 4.2).
+  const bundesrat = all.some(view => view.chamber === 'bundesrat');
+  const title = opposition ? (bundesrat ? 'Abstimmungen in Bundestag und Bundesrat' : 'Abstimmungen im Bundestag') : 'Anträge der Opposition';
   return (
     <section aria-label={title} className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -48,10 +50,15 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
         return (
           <article key={proposal.id} aria-label={proposal.title} className={cn('space-y-3', at > 0 && 'border-t border-border pt-5')}>
             <div>
-              <p className="text-xs text-muted-foreground">Abstimmung {view.decides}</p>
+              <p className="text-xs text-muted-foreground">{view.chamber === 'bundesrat' ? 'Bundesrat' : 'Abstimmung'} {view.decides}</p>
               <h2 className={cn('mt-1 font-display font-bold leading-tight', lead ? 'text-[clamp(1.5rem,2.8vw,2.1rem)]' : 'text-lg')}>
-                {proposal.title}<span className="block text-muted-foreground">Wie stimmt die SPD?</span>
+                {proposal.title}<span className="block text-muted-foreground">{view.chamber === 'bundesrat' ? 'Wie stimmen die Länder, in denen die SPD regiert?' : 'Wie stimmt die SPD?'}</span>
               </h2>
+              {view.chamber === 'bundesrat' && (
+                <p className="mt-2 text-sm text-foreground/80">
+                  Die SPD regiert mit in {view.lands.map(land => `${land.name} (${land.votes})`).join(', ')}. Ihre Linie bindet die SPD in diesen Landesregierungen; zieht ein Partner nicht mit, enthält sich das Land – bei einem Zustimmungsgesetz zählt das wie ein Nein.
+                </p>
+              )}
               <p className="mt-2 text-sm text-foreground/80">{view.changes}.{level !== 'simple' && (view.wingsFor.length > 0 || view.wingsAgainst.length > 0) && <> In der SPD {view.wingsFor.length ? `dafür: ${view.wingsFor.join(', ')}` : 'niemand dafür'}{view.wingsAgainst.length ? `; dagegen: ${view.wingsAgainst.join(', ')}` : ''}.</>}</p>
             </div>
             <ul className="space-y-2" aria-label={`Linie der SPD zu ${proposal.title}`}>

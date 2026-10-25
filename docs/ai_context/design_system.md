@@ -559,6 +559,9 @@ Using Tailwind defaults:
 - **Added**: "Den Beratern übergeben" next to ending the month; the delegation dialog (how long, own bills, when they hand back), progress with "Anhalten", the digest "Während Sie delegiert haben" (why they hand back, the numbers, the months)
 - **Added**: a tenth lesson, "Routine abgeben", next to the month's last line
 
+### v1.3: The opposition in the Bundesrat (Oct 25, 2026)
+- **Changed**: in opposition the votes card is "Abstimmungen in Bundestag und Bundesrat" when a government bill waits at the Bundesrat; its question is "Wie stimmen die Länder, in denen die SPD regiert?", with the Länder and their votes, and the options "Im Bundesrat blockieren", "Die SPD-Länder zustimmen lassen", "Den Ländern überlassen" (the default)
+
 ### v1.2: Landtag elections (Oct 25, 2026)
 - **Added**: "Nächste Landtagswahlen" in the Länder area (the next four: Land, month, Bundesrat votes, the three strongest parties in the Land today); the briefing's "Im Blick" names Landtag elections three months ahead
 - **Changed**: the Länder area no longer says the governments are fixed

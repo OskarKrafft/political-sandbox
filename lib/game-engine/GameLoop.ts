@@ -261,7 +261,9 @@ export class GameLoop {
       ...state, world,
       events: [...state.events, {
         id: `line:${proposalId}:${state.round.number}:${world.log.length}`, round: state.round.number,
-        title: `${titles[vote]}: ${proposal.title}`, description: 'Entscheidung der Parteiführung; der Bundestag stimmt ab, wenn der Antrag an der Reihe ist.', type: 'neutral',
+        title: `${titles[vote]}: ${proposal.title}`, description: state.world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundesrat'
+          ? 'Entscheidung der Parteiführung: Sie bindet die SPD in den Landesregierungen; der Bundesrat stimmt ab, wenn der Entwurf an der Reihe ist.'
+          : 'Entscheidung der Parteiführung; der Bundestag stimmt ab, wenn der Antrag an der Reihe ist.', type: 'neutral',
       }],
     };
   }
