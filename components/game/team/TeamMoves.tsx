@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import { Handshake } from 'lucide-react';
 import type { World } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
@@ -12,23 +13,32 @@ import { GlossaryText } from '../GlossaryText';
  * who in the team still has assignments this month, and what this month's
  * assignments achieved. A talk's price can be paid here as well.
  */
-export function TeamMoves({ world, onOpen, onAmend, blocked }: {
+export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false }: {
   world: World;
   onOpen: (person?: string) => void;
   onAmend: (proposal: string, actor: string, person: string, scale: number) => void;
   blocked: string | null;
+  /** At the simple level the team waits behind one line (the team on duty is beside the month anyway); results always show. */
+  compact?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   if (!world.people) return null;
   const free = teamOffices(world).filter(entry => entry.person && entry.free > 0);
   const total = freeAssignments(world);
   const done = world.people.assignments.filter(entry => entry.round === world.meta.round);
+  const folded = compact && !open && !blocked && free.length > 0;
   return (
     <section aria-label="Aufträge an Ihr Team" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-display text-base font-semibold flex items-center gap-2"><Handshake className="w-4 h-4" aria-hidden="true" />Aufträge an Ihr Team</h3>
         <span className="text-xs text-muted-foreground tabular-nums">{total} {total === 1 ? 'Auftrag' : 'Aufträge'} frei in diesem Monat</span>
       </div>
-      {blocked ? <p className="text-sm text-muted-foreground">{blocked}</p> : free.length > 0 ? (
+      {folded ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-muted-foreground">Gespräche über Entwürfe, Auftritte, Basisarbeit: Sie kosten keinen Monat.</p>
+          <Button variant="outline" size="sm" aria-expanded={false} onClick={() => setOpen(true)}>Aufträge vergeben</Button>
+        </div>
+      ) : blocked ? <p className="text-sm text-muted-foreground">{blocked}</p> : free.length > 0 ? (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
           {free.map(entry => (
             <li key={entry.office.id}>

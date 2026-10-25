@@ -6,7 +6,7 @@ import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { CAMPAIGN_END_ROUND } from '@/lib/game-engine/Campaign';
-import { getCardBlockReason } from '@/lib/game-engine/action-availability';
+import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DilemmaPanel, GameRules, ImplementationQueue } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,7 @@ import { FilePen } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ComponentType } from 'react';
 import { MonthBriefing } from '@/components/game/MonthBriefing';
+import { Lesson } from '@/components/game/Lesson';
 import { AdviserPanel } from '@/components/game/AdviserPanel';
 import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
@@ -205,7 +206,10 @@ export const GameDashboard = () => {
   const unavailable = world?.procedures ? workshopBlockReason(state) : 'In diesem älteren Spielstand nicht verfügbar.';
   const free = world?.procedures ? capacity(world) : null;
   const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : judging ? 'Der Game Master wägt ab: rote Linien und was die Personen tun …' : null;
-  const menuOpen = !state.actionPlayed || menuShownRound === state.round.number;
+  // At the simple level the advisers lead the move and the full menu waits behind one line (vision 9.1: decisions
+  // first, depth by choice); at the other levels it stays open until the month's card is played.
+  const openActions = level === 'simple' ? Object.values(actionMenu(state)).flat().filter(entry => !entry.blocked).length : 0;
+  const menuOpen = level === 'simple' ? menuShownRound === state.round.number : !state.actionPlayed || menuShownRound === state.round.number;
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
   const openWorkshop = (draft?: BillDraft) => { setWorkshopDraft(draft ?? null); setWorkshopKey(key => key + 1); setWorkshopOpen(true); };
@@ -291,10 +295,12 @@ export const GameDashboard = () => {
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0 space-y-6">
                 {/* 0. What must be decided now comes first (owner, October 15: the design canvas's "Jetzt entscheiden"). */}
+                <Lesson state={state} anchor="lead" />
                 {pendingDecision ? <DilemmaPanel state={state} onChoose={resolveDilemma} />
                   : world?.procedures && <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : null} />}
                 {world && <MonthVoice state={state} />}
                 {/* 1. Orientation: the month's briefing */}
+                <Lesson state={state} anchor="briefing" />
                 <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} />
 
                 {/* 2. The player's move */}
@@ -305,6 +311,7 @@ export const GameDashboard = () => {
                       <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
                         {pendingDecision ? 'Oben wartet eine politische Entscheidung. Wählen Sie einen Kurs; danach können Sie Ihren Monatszug machen.'
                           : state.actionPlayed ? 'Ihre Karte für diesen Monat ist gespielt. Sie können noch Gesetzentwürfe einbringen und dann den Monat beenden.'
+                          : level === 'simple' ? 'Eine Karte pro Monat. Ihre Beraterinnen und Berater schlagen drei vor; alle anderen öffnen Sie weiter unten.'
                           : 'Eine Karte pro Monat. Gesetzentwürfe aus der Werkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind.'}
                       </p>
                     </div>
@@ -316,6 +323,9 @@ export const GameDashboard = () => {
                       </div>
                     )}
                   </div>
+
+                  <Lesson state={state} anchor="move" />
+                  <Lesson state={state} anchor="workshop" />
 
                   {playedEvent && (
                     <div className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 p-3" role="status" aria-label="Gespielt">
@@ -341,6 +351,9 @@ export const GameDashboard = () => {
                     </div>
                   )}
 
+                  {level === 'simple' && !pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
+
+                  <Lesson state={state} anchor="gm" />
                   {world && (
                     <GameMasterPanel
                       state={state}
@@ -354,22 +367,24 @@ export const GameDashboard = () => {
                     />
                   )}
 
-                  {!pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
+                  {level !== 'simple' && !pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
                   {!pendingDecision && world?.people && <ContestCard world={world} onBack={backContest} blocked={teamBlocked} />}
-                  {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} />}
+                  {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
+                  {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact={level === 'simple'} />}
 
                   {!pendingDecision && (
                     <div>
                       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                         <h3 className="font-display text-base font-semibold">Alle Aktionen</h3>
-                        {state.actionPlayed && (
+                        {(state.actionPlayed || level === 'simple') && (
                           <Button variant="ghost" size="sm" aria-expanded={menuOpen} aria-controls="action-menu" onClick={() => setMenuShownRound(menuOpen ? null : state.round.number)}>
-                            {menuOpen ? 'Ausblenden' : 'Für den nächsten Monat ansehen'}
+                            {menuOpen ? 'Ausblenden' : state.actionPlayed ? 'Für den nächsten Monat ansehen' : `Alle ${openActions} Aktionen ansehen`}
                           </Button>
                         )}
                       </div>
                       {state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Ihre Karte für diesen Monat ist gespielt. Im nächsten Monat stehen die Aktionen wieder offen.</p>}
+                      {!state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Regierung, Partei, Medien, Wirtschaft: jede Karte mit ihrem Verfahren und wie sie heute ausginge.</p>}
                       {menuOpen && <div id="action-menu"><ActionMenu state={state} onPlay={handlePlayCard} /></div>}
                     </div>
                   )}

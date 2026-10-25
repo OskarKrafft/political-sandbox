@@ -28,6 +28,9 @@ const POLICY_CLUSTERS: PolicyCluster[] = [
 
 const AVAILABLE_MINISTRIES = OFFICES;
 
+/** The ministries worth insisting on: the heavy ones and those already in the mandate. */
+const FIRST_CHOICES = (priority: Ministry[]) => OFFICES.filter(office => office.weight >= 50 || priority.includes(office.ministry));
+
 interface NegotiationPrepViewProps {
     onStartNegotiation: (data: NegotiationPrepData) => void;
     onBack: () => void;
@@ -48,6 +51,9 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
     // Negotiating line: mandate against the members' judgement
     const [stance, setStance] = useState(DEFAULT_MANDATE.stance);
 
+    // The full mandate is one click away; first come the two decisions that shape the talks (vision 11.5, criterion 1).
+    const [detail, setDetail] = useState(false);
+
     // State 3: Negotiators 
     const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>(DEFAULT_MANDATE.leadNegotiators);
 
@@ -61,6 +67,11 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
         if (index + direction < 0 || index + direction >= newItems.length) return;
         [newItems[index], newItems[index + direction]] = [newItems[index + direction], newItems[index]];
         setMinistryPriority(newItems);
+    };
+
+    /** The ministry the delegation must bring home: first in the order, the rest keeps its order (five at most). */
+    const handleInsist = (name: Ministry) => {
+        setMinistryPriority([name, ...ministryPriority.filter(m => m !== name)].slice(0, 5));
     };
 
     const handleRemoveMinistry = (index: number) => {
@@ -123,6 +134,34 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
                 <div className="space-y-6">
+                    {!detail && (
+                        <>
+                            <section aria-labelledby="mandate-first" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+                                <StepTitle id="mandate-first" number={1} title="Das Ressort, auf das Sie bestehen" hint="Alles andere verhandelt Ihre Delegation; dieses eine gibt sie nicht her." />
+                                <div role="radiogroup" aria-labelledby="mandate-first" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                    {FIRST_CHOICES(ministryPriority).map(office => {
+                                        const chosen = ministryPriority[0] === office.ministry;
+                                        return (
+                                            <button key={office.ministry} type="button" role="radio" aria-checked={chosen} onClick={() => handleInsist(office.ministry)}
+                                                className={cn('rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary', chosen ? 'border-party-spd bg-party-spd/10' : 'border-border bg-background hover:border-party-spd/50')}>
+                                                <span className="block font-semibold">{office.ministry}</span>
+                                                <span className="block text-xs text-muted-foreground">{office.description}{office.weight >= 75 ? ' · großes Gewicht' : ''}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                            <NegotiatingLine value={stance} onChange={setStance} number={2} />
+                            <section aria-label="Der Rest des Mandats" className="rounded-2xl border border-dashed border-border bg-card/60 p-5 sm:p-6">
+                                <p className="text-sm">
+                                    <span className="font-semibold">Den Rest verhandelt Ihre Delegation</span> nach dem bewährten Mandat: Ressorts in der Reihenfolge {ministryPriority.join(', ')}; Schwerpunkte {POLICY_CLUSTERS.map(cluster => `${POLICY_CLUSTER_DISPLAY_NAMES[cluster]} ${policies[cluster].value}`).join(', ')}.
+                                </p>
+                                <Button variant="outline" size="sm" className="mt-3" aria-expanded={false} onClick={() => setDetail(true)}>Mandat im Detail anpassen</Button>
+                            </section>
+                        </>
+                    )}
+                    {detail && (
+                    <>
                     <section aria-labelledby="mandate-ministries" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
                         <StepTitle id="mandate-ministries" number={1} title="Ressorts" hint="Bis zu fünf, in Ihrer Reihenfolge. Das oberste gilt als unverhandelbar; mindestens drei braucht das Mandat." />
                         <ol className="space-y-2">
@@ -181,12 +220,15 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                     </section>
 
                     <NegotiatingLine value={stance} onChange={setStance} />
+                    <Button variant="ghost" size="sm" aria-expanded={true} onClick={() => setDetail(false)}>Nur das Wichtigste zeigen</Button>
+                    </>
+                    )}
                 </div>
 
                 <aside className="space-y-4 lg:sticky lg:top-6">
                     <BargainingSituation ctx={situation} />
 
-                    <section aria-labelledby="mandate-notes" className="rounded-2xl border border-border bg-card p-5">
+                    {detail && <section aria-labelledby="mandate-notes" className="rounded-2xl border border-border bg-card p-5">
                         <h2 id="mandate-notes" className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Für die Delegation</h2>
                         <p className="mb-3 text-xs text-muted-foreground">Strategie, Leitlinien und Verhandlungsführung liest heute noch niemand; sie wirken, sobald der Game Master die Verhandlungen führt.</p>
                         <textarea aria-label="Übergeordnete Strategie" placeholder="z. B. Sozialen Fortschritt sichern, aber keine neuen Schulden …"
@@ -207,7 +249,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack }: NegotiationP
                                 </li>
                             ))}
                         </ul>
-                    </section>
+                    </section>}
 
                     <details className="rounded-2xl border border-border bg-card p-5">
                         <summary className="cursor-pointer text-sm font-semibold">Wahlversprechen von SPD und Union</summary>
@@ -267,11 +309,11 @@ const NEGOTIATING_LINES = [
 ];
 
 /** How hard the delegation pushes the mandate against what the members will accept. */
-function NegotiatingLine({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function NegotiatingLine({ value, onChange, number = 3 }: { value: number; onChange: (value: number) => void; number?: number }) {
     const current = NEGOTIATING_LINES.find(line => line.value === value) ?? NEGOTIATING_LINES[1];
     return (
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="negotiating-line">
-            <h2 className="flex items-center gap-2.5 font-display text-xl font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-foreground font-numeric text-sm text-background" aria-hidden="true">3</span><span id="negotiating-line">Verhandlungslinie</span></h2>
+            <h2 className="flex items-center gap-2.5 font-display text-xl font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-foreground font-numeric text-sm text-background" aria-hidden="true">{number}</span><span id="negotiating-line">Verhandlungslinie</span></h2>
             <p className="mt-1 mb-4 text-sm text-muted-foreground">Steuert Ihre Delegation im Schnellmodus und den „Wert für Ihr Mandat“, wenn Sie selbst verhandeln. Sie wirkt dort, wo Ihr Mandat und die Flügel Verschiedenes wollen.</p>
             <div role="radiogroup" aria-labelledby="negotiating-line" className="grid grid-cols-3 gap-2">
                 {NEGOTIATING_LINES.map(line => (

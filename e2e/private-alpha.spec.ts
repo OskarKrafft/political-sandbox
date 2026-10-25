@@ -122,6 +122,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 
   await test.step('Set a mandate and choose the recommended simulation', async () => {
     await prepareNegotiations(page);
+    // The mandate opens with two decisions (the ministry to insist on, the line); the rest is delegated until opened.
+    await expect(page.getByRole('radiogroup', { name: 'Das Ressort, auf das Sie bestehen' }).getByRole('radio', { name: /^Finanzen/ })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: 'Mandat im Detail anpassen' }).click();
     // The default mandate holds five ministries (Finance first); swap Environment for Justice.
     await expect(page.getByRole('button', { name: 'Finanzen höher priorisieren', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Umwelt entfernen', exact: true }).click();
@@ -472,6 +475,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 
 test('negotiation preparation enforces the budget and minimum ministry count', async ({ page }) => {
   await prepareNegotiations(page);
+  await page.getByRole('button', { name: 'Mandat im Detail anpassen' }).click();
   const start = page.getByRole('button', { name: 'Verhandlungen starten' });
   const economicPolicy = page.getByRole('slider', { name: 'Wirtschaft, Arbeit & Finanzen', exact: true });
   await economicPolicy.focus();

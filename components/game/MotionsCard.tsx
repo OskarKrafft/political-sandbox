@@ -26,10 +26,12 @@ const CARD: Record<PartyLine, { background: string; border?: string }> = {
 export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: (proposalId: string, vote: PartyLine) => void; blocked: string | null }) {
   const level = useDetailLevel();
   const id = useId();
-  // Motions with a real choice lead; those the SPD rejects anyway (a firewall) follow, smaller.
-  const motions = pendingMotions(world).map(proposal => motionView(world, proposal)).sort((a, b) => Number(!!a.firewall) - Number(!!b.firewall));
-  if (!motions.length) return null;
-  const choice = motions.some(view => !view.firewall);
+  const all = pendingMotions(world).map(proposal => motionView(world, proposal));
+  if (!all.length) return null;
+  // A motion the SPD rejects anyway (a firewall) offers no choice: one line, not a ballot (vision 9.1: decisions, not noise).
+  const motions = all.filter(view => !view.firewall);
+  const settled = all.filter(view => view.firewall);
+  const choice = motions.length > 0;
   return (
     <section aria-label="Anträge der Opposition" className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -39,17 +41,16 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
       {motions.map((view, at) => {
         const proposal = view.proposal;
         const current = view.line ?? 'no';
-        const lead = at === 0 && !view.firewall;
+        const lead = at === 0;
         return (
           <article key={proposal.id} aria-label={proposal.title} className={cn('space-y-3', at > 0 && 'border-t border-border pt-5')}>
             <div>
               <p className="text-xs text-muted-foreground">Abstimmung {view.decides}</p>
               <h2 className={cn('mt-1 font-display font-bold leading-tight', lead ? 'text-[clamp(1.5rem,2.8vw,2.1rem)]' : 'text-lg')}>
-                {proposal.title}{!view.firewall && <span className="block text-muted-foreground">Wie stimmt die SPD?</span>}
+                {proposal.title}<span className="block text-muted-foreground">Wie stimmt die SPD?</span>
               </h2>
               <p className="mt-2 text-sm text-foreground/80">{view.changes}.{level !== 'simple' && (view.wingsFor.length > 0 || view.wingsAgainst.length > 0) && <> In der SPD {view.wingsFor.length ? `dafür: ${view.wingsFor.join(', ')}` : 'niemand dafür'}{view.wingsAgainst.length ? `; dagegen: ${view.wingsAgainst.join(', ')}` : ''}.</>}</p>
             </div>
-            {view.firewall && <p className="text-sm text-muted-foreground">{view.firewall}</p>}
             <ul className="space-y-2" aria-label={`Linie der SPD zu ${proposal.title}`}>
               {view.options.map(option => {
                 const chosen = option.vote === current;
@@ -78,6 +79,16 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
           </article>
         );
       })}
+      {settled.length > 0 && (
+        <ul className={cn('space-y-1.5 text-sm', choice && 'border-t border-border pt-4')} aria-label="Anträge ohne Wahl">
+          {settled.map(view => (
+            <li key={view.proposal.id} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-medium">{view.proposal.title}</span>
+              <span className="text-muted-foreground">Abstimmung {view.decides}: {level !== 'simple' ? view.firewall : 'Die SPD lehnt mit der Koalition ab.'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {blocked && <p className="text-xs text-warning">{blocked}</p>}
     </section>
   );

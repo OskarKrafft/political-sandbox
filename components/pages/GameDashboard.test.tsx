@@ -52,7 +52,7 @@ describe('the game screen (Lagezentrum)', () => {
     beforeEach(() => {
         playAction.mockReset();
         advanceRound.mockReset();
-        useUiPreferences.setState({ welcomed: true, detailLevel: 'advanced' });
+        useUiPreferences.setState({ welcomed: true, detailLevel: 'advanced', lessonsOff: false, lessonsSeen: [], lessonMonth: null });
         store(mockState);
     });
 
@@ -95,6 +95,45 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Warum?' }));
         const why = screen.getByRole('region', { name: 'Warum hat sich das verändert?' });
         expect(within(why).getByText(/Runde 4/)).toBeDefined();
+    });
+
+    it('focuses the month at the simple level: the advisers lead, the team and the full menu wait one click away', async () => {
+        useUiPreferences.setState({ detailLevel: 'simple', lessonsOff: true });
+        const assignTask = vi.fn();
+        store(governmentState(4), { assignTask });
+        renderWithI18n(<GameDashboard />);
+        const move = screen.getByRole('region', { name: /^Ihr Zug im / });
+        // The advisers' suggestions come before "Ich möchte …" (the Game Master is one step below).
+        const advisers = within(move).getByRole('region', { name: 'Empfehlungen der Berater' });
+        const gm = within(move).getByText('Ihre Büroleiterin', { exact: false });
+        expect(advisers.compareDocumentPosition(gm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // The full menu is folded, with how many actions are open.
+        expect(screen.queryByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeNull();
+        fireEvent.click(within(move).getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ }));
+        expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeDefined();
+        // The team waits behind one line; its results would still show.
+        const team = within(move).getByRole('region', { name: 'Aufträge an Ihr Team' });
+        expect(within(team).queryByRole('button', { name: 'Auftrag an Matthias Miersch' })).toBeNull();
+        fireEvent.click(within(team).getByRole('button', { name: 'Aufträge vergeben' }));
+        expect(within(team).getByRole('button', { name: 'Auftrag an Matthias Miersch' })).toBeDefined();
+    });
+
+    it('teaches one thing at a time, next to it, and stops when the player says so', () => {
+        useUiPreferences.setState({ detailLevel: 'simple', lessonsOff: false, lessonsSeen: [], lessonMonth: null });
+        const state = governmentState(4);
+        store(state);
+        renderWithI18n(<GameDashboard />);
+        const lesson = screen.getByRole('complementary', { name: 'Hinweis: Ein Monat, ein Zug' });
+        expect(lesson).toHaveTextContent(/Hinweis 1 von \d+/);
+        // In the move it explains.
+        expect(screen.getByRole('region', { name: /^Ihr Zug im / })).toContainElement(lesson);
+        fireEvent.click(within(lesson).getByRole('button', { name: 'Verstanden' }));
+        expect(useUiPreferences.getState().lessonsSeen).toContain('move');
+        // One new lesson a month: nothing more now.
+        expect(screen.queryByRole('complementary', { name: /^Hinweis: / })).toBeNull();
+        // Switched off, none comes back.
+        useUiPreferences.setState({ lessonsSeen: [], lessonMonth: null, lessonsOff: true });
+        expect(screen.queryByRole('complementary', { name: /^Hinweis: / })).toBeNull();
     });
 
     it('puts the team to work between the cards: assignments in the move, the squad in its own dossier', () => {
@@ -188,5 +227,6 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.click(within(welcome).getByRole('button', { name: 'Spielen mit Detailstufe Einfach' }));
         expect(useUiPreferences.getState()).toMatchObject({ welcomed: true, detailLevel: 'simple' });
         expect(screen.queryByRole('tab', { name: 'Modellwerte' })).toBeNull();
-    });
+    // Renders the expert level's every model value, twice: slower than the default five seconds on a loaded machine.
+    }, 15_000);
 });

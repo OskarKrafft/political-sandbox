@@ -38,13 +38,17 @@ describe('the opposition\'s motions on screen (M3, third slice)', () => {
     expect(onLine).toHaveBeenLastCalledWith(motion.id, 'free');
   });
 
-  it('offers only the coalition line on a motion of a party the SPD does not cooperate with, and says why', () => {
+  it('puts a motion of a party the SPD does not cooperate with in one line, not on a ballot, and says why', () => {
     const world = withMotion('AFD');
     const motion = world.proposals!.find(proposal => proposal.author === 'AFD')!;
     renderWithI18n(<MotionsCard world={world} onLine={vi.fn()} blocked={null} />);
-    const article = screen.getByRole('article', { name: motion.title });
-    expect(within(article).getAllByRole('button')).toHaveLength(1);
-    expect(article).toHaveTextContent('Die SPD stimmt keinem Antrag der AfD zu – auch nicht in freier Abstimmung');
+    // No choice, so no voting cards and no "Jetzt entscheiden" (vision 9.1: decisions, not noise).
+    expect(screen.queryByRole('article', { name: motion.title })).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByText(/Jetzt entscheiden/)).toBeNull();
+    const line = within(screen.getByRole('list', { name: 'Anträge ohne Wahl' })).getByRole('listitem');
+    expect(line).toHaveTextContent(motion.title);
+    expect(line).toHaveTextContent('Die SPD stimmt keinem Antrag der AfD zu – auch nicht in freier Abstimmung');
   });
 
   it('shows nothing without motions, and no choices while blocked', () => {

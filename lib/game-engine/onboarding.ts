@@ -1,0 +1,101 @@
+/**
+ * Learning by playing (vision 9.1: "Introduce concepts when they become
+ * relevant, in plain language, with optional deeper explanations"; 11.5,
+ * criterion 1: a newcomer makes a deliberate choice using the game's
+ * guidance). The chief of staff explains one thing at a time, when the
+ * situation first makes it matter, at most one new thing a month.
+ *
+ * Presentation only: which lessons a player has seen is kept per browser,
+ * never in the save; the world computes the same with or without them, and a
+ * lesson never chooses for the player.
+ */
+
+import type { GameState } from '../types/game-state';
+import { pendingMotions, motionView } from './motions';
+import { freeAssignments } from './team';
+
+/** Where in the month a lesson stands: next to what it explains. */
+export type LessonAnchor = 'lead' | 'move' | 'team' | 'gm' | 'workshop' | 'briefing';
+
+export interface Lesson {
+  id: string;
+  anchor: LessonAnchor;
+  title: string;
+  /** At most about 40 words, in the chief of staff's voice. */
+  text: string;
+}
+
+interface Entry { lesson: Lesson; when: (state: GameState, played: number) => boolean }
+
+/** The lessons in order of importance; each waits until its situation arises. */
+const LESSONS: Entry[] = [
+  {
+    lesson: { id: 'move', anchor: 'move', title: 'Ein Monat, ein Zug', text: 'Jeden Monat spielen Sie eine Karte. Vorschläge stehen hier im Zug, alle Aktionen darunter. Dann „Monat beenden“: Die Welt rechnet weiter, und ich berichte, was daraus geworden ist.' },
+    when: (state, played) => played === 0 && !state.actionPlayed && !state.campaign.pendingDilemma,
+  },
+  {
+    lesson: { id: 'decision', anchor: 'lead', title: 'Eine Entscheidung hält den Monat an', text: 'Oben wartet eine Entscheidung, die niemand für Sie trifft. Jede Möglichkeit sagt vorher, was sie kostet und wer sie Ihnen übelnimmt. Erst danach geht der Monat weiter.' },
+    when: state => !!state.campaign.pendingDilemma,
+  },
+  {
+    lesson: { id: 'motions', anchor: 'lead', title: 'Anträge der Opposition', text: 'Die Opposition stellt Anträge. Tun Sie nichts, stimmt die SPD mit der Koalition. Stimmen Sie anders, freut das einen Flügel – und die Union merkt es sich.' },
+    when: state => !!state.world && pendingMotions(state.world).some(proposal => !motionView(state.world!, proposal).firewall),
+  },
+  {
+    lesson: { id: 'report', anchor: 'briefing', title: 'Was der Monat gebracht hat', text: 'Die Monatsbilanz zeigt, was Ihre Züge bewirkt haben und warum. Hier oben öffnen Sie sie wieder; unter „Warum?“ steht zu jeder Zahl, woher sie kommt.' },
+    when: (_state, played) => played >= 1,
+  },
+  {
+    lesson: { id: 'team', anchor: 'team', title: 'Ihr Team ist Ihr Budget', text: 'Jede Person im Amt hat ein, zwei Aufträge im Monat: ein Gespräch mit denen, die über Ihren Entwurf entscheiden, ein Auftritt, Basisarbeit. Das kostet keinen Monat – aber Zeit, die sonst niemand hat.' },
+    when: (state, played) => played >= 1 && !!state.world?.people && freeAssignments(state.world) > 0,
+  },
+  {
+    lesson: { id: 'gm', anchor: 'gm', title: 'Sagen Sie mir, was Sie wollen', text: 'Sie müssen nicht aus der Liste wählen. Schreiben Sie „Ich möchte …“, und ich mache daraus Züge, die diese Welt kennt. Ob es durchkommt, entscheiden die anderen.' },
+    when: (_state, played) => played >= 2,
+  },
+  {
+    lesson: { id: 'workshop', anchor: 'workshop', title: 'Eigene Gesetze', text: 'In der Werkstatt schreiben Sie selbst: jeden Satz, jeden Betrag einer geltenden Regel. Bevor Sie einbringen, sehen Sie, wer zustimmt, was es kostet und wer gewinnt. Es kostet keinen Monat, aber Gestaltungskraft.' },
+    when: (state, played) => played >= 3 && !!state.world?.procedures,
+  },
+  {
+    lesson: { id: 'goals', anchor: 'briefing', title: 'Woran Sie sich messen', text: 'Ihre Ziele stehen im Lagevortrag, mit dem heutigen Stand. Am Ende der Legislatur zählt, was davon erreicht ist – nicht, wie oft Sie recht hatten.' },
+    when: (state, played) => played >= 4 && !!state.world?.goals?.length,
+  },
+  {
+    lesson: { id: 'detail', anchor: 'move', title: 'Mehr sehen, wenn Sie wollen', text: 'Wer abstimmt und warum, welche Annahmen hinter einer Zahl stehen: Das zeigt die Detailstufe „Fortgeschritten“. Die Welt rechnet in jeder Stufe gleich.' },
+    when: (_state, played) => played >= 5,
+  },
+];
+
+export const LESSON_COUNT = LESSONS.length;
+
+/**
+ * Months the player has played (0 in the first month they can act). The world
+ * of a full game starts at the formation, a month before the first move; the
+ * player's goals are set in the first month they can act.
+ */
+export function monthsPlayed(state: GameState): number {
+  const world = state.world;
+  if (!world) return 0;
+  const goals = world.goals ?? [];
+  const first = Math.max(world.meta.startRound, goals.length ? Math.min(...goals.map(goal => goal.createdRound)) : world.meta.startRound);
+  return Math.max(0, world.meta.round - first);
+}
+
+/** A month of one game, to give at most one new lesson a month. */
+export const lessonMonth = (state: GameState): string => (state.world ? `${state.world.meta.start?.seed ?? ''}:${state.world.meta.round}` : '');
+
+/**
+ * The lesson to show now: the first one not seen whose situation holds, or
+ * the one already dismissed this month (none then), or null. `lastMonth` is
+ * the month in which the player last dismissed a lesson.
+ */
+export function nextLesson(state: GameState, seen: readonly string[], lastMonth: string | null): Lesson | null {
+  if (!state.world || state.campaign.result) return null;
+  if (lastMonth && lastMonth === lessonMonth(state)) return null;
+  const played = monthsPlayed(state);
+  return LESSONS.find(entry => !seen.includes(entry.lesson.id) && entry.when(state, played))?.lesson ?? null;
+}
+
+/** The position of a lesson in the course, for "Hinweis 2 von 9". */
+export const lessonNumber = (id: string): number => LESSONS.findIndex(entry => entry.lesson.id === id) + 1;

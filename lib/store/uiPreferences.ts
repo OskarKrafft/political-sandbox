@@ -29,10 +29,18 @@ interface UiPreferences {
   reportSeenRound: number;
   /** The ended campaign whose election night the player has watched (so it plays once). */
   nightSeen: string | null;
+  /** The chief of staff's lessons the player has dismissed (learning by playing; per browser, not per game). */
+  lessonsSeen: string[];
+  /** The month in which the player last dismissed a lesson: at most one new lesson a month. */
+  lessonMonth: string | null;
+  /** The player switched the lessons off. */
+  lessonsOff: boolean;
   setDetailLevel: (level: DetailLevel) => void;
   setWelcomed: (welcomed: boolean) => void;
   setReportSeen: (round: number) => void;
   setNightSeen: (key: string) => void;
+  dismissLesson: (id: string, month: string) => void;
+  setLessonsOff: (off: boolean) => void;
 }
 
 export const useUiPreferences = create<UiPreferences>()(
@@ -42,10 +50,15 @@ export const useUiPreferences = create<UiPreferences>()(
       welcomed: false,
       reportSeenRound: 0,
       nightSeen: null,
+      lessonsSeen: [],
+      lessonMonth: null,
+      lessonsOff: false,
       setDetailLevel: (detailLevel) => set({ detailLevel }),
       setWelcomed: (welcomed) => set({ welcomed }),
       setReportSeen: (reportSeenRound) => set({ reportSeenRound }),
       setNightSeen: (nightSeen) => set({ nightSeen }),
+      dismissLesson: (id, month) => set(state => ({ lessonsSeen: state.lessonsSeen.includes(id) ? state.lessonsSeen : [...state.lessonsSeen, id], lessonMonth: month })),
+      setLessonsOff: (lessonsOff) => set({ lessonsOff }),
     }),
     { name: 'political-sandbox-ui', version: 1 },
   ),
