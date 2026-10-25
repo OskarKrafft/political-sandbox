@@ -25,7 +25,7 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
-import { changeImpact, firstStageFor, isCourtCase, policyGain, procedureFor } from './legislation';
+import { changeImpact, firstStageFor, isCourtCase, policyGain, powerStake, procedureFor } from './legislation';
 import { parameterChangeText } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
@@ -153,7 +153,8 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
           for (const value of candidateValues(institution, parameter)) {
             const action: Extract<PartyAction, { kind: 'bill' }> = { kind: 'bill', institution: institution.id, parameter, value };
             const impact = changeImpact(world, [billChange(action)]);
-            const gain = weight * policyGain(world, party, impact);
+            // The rules of competition count by what they do to the party's power, restrained by its forbearance (vision L7).
+            const gain = weight * policyGain(world, party, impact) + powerStake(world, party.id, impact, party.id).value;
             if (gain <= 0) continue;
             let motive = gain - p.billStake;
             if (!governing && partner) {
@@ -162,7 +163,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
               if (wedge > 0 && policyGain(world, partner, impact) < 0) motive += p.wedgeWeight * wedge;
             }
             // A governing party wants bills its coalition partners can carry (the SPD while it governs).
-            if (governing) for (const other of partners) motive += 0.3 * Math.min(0, weight * policyGain(world, other, impact));
+            if (governing) for (const other of partners) motive += 0.3 * Math.min(0, weight * policyGain(world, other, impact) + powerStake(world, other.id, impact, party.id).value);
             if (!best || motive > best.motive) best = { ref: `bill:${key}=${value}`, action, label: `${partyBillTitle(world, party.id, action)} – ${describeBill(world, action)}`, motive };
           }
           if (best) bills.push(best);

@@ -1,0 +1,250 @@
+/**
+ * The rules of competition (vision L7, "the fear scenario"; pillar 2: the
+ * same institutional machinery that lets the player pursue a dream lets
+ * others dismantle).
+ *
+ * Some rules decide who holds power: how votes become seats (the electoral
+ * law) and whether a governing majority can elect the constitutional judges
+ * without the opposition. Every party weighs a change to them by what it
+ * gains — seats at today's polls, the power to elect the judges alone, or the
+ * loss of a court that protects it in opposition — and by its forbearance
+ * (Levitsky & Ziblatt: restraint in using a legal power against the spirit of
+ * the rules), a disposition × the situation: after a rival has played
+ * hardball against it, a party holds back less. A party with forbearance
+ * also refuses to hand the author of such a bill an advantage. No party line
+ * is built in: the motive is the same for every party; only the
+ * dispositions differ, and they are adjustable.
+ *
+ * Checks hold or fail through their actors: the partner in the coalition
+ * committee, the opposition and the Länder in the votes, and the court. Its
+ * judges serve twelve years, so a majority that elects judges alone changes
+ * the court only as terms end (the `court` mechanic); a senate finds a law
+ * unconstitutional only with a majority (§ 15 Abs. 4 BVerfGG), so once half
+ * of the judges owe their seat to the governing parties alone, the court no
+ * longer voids their laws.
+ */
+
+import type { Actor, Proposal, World } from '@/lib/types/world';
+import type { MechanicDefinition } from './context';
+import type { ChangeImpact } from './legislation';
+import type { Getter } from './model';
+import { actorsOfKind, partyIds } from './model';
+import { model } from './settings';
+import { allocateSeats, electoralLaw, normaliseShares } from './elections';
+import { combine, type Factor, type Situational } from './situation';
+
+/** The rules that decide who holds power. */
+export const ELECTORAL_LAW = 'electoral_law';
+export const COURT_ELECTION = 'constitutional_court';
+
+const direct = (world: World): Getter => id => world.variables[id] ?? 0;
+
+/** Whether a change touches the rules of competition at all. */
+export const touchesPower = (impact: Pick<ChangeImpact, 'parameters'>): boolean =>
+  impact.parameters.some(change => change.institution === ELECTORAL_LAW || change.institution === COURT_ELECTION);
+
+/** The electoral law before and after a change: the law in force, with the changed values from their `from` and their `to`. */
+function lawAfter(world: World, impact: Pick<ChangeImpact, 'parameters'>) {
+  const law = electoralLaw(world);
+  const before = { ...law, exempt: [...law.exempt] };
+  const after = { ...law, exempt: [...law.exempt] };
+  const set = (target: typeof law, parameter: string, value: number) => {
+    if (parameter === 'threshold') target.threshold = value;
+    if (parameter === 'seats') target.seats = Math.round(value);
+    if (parameter === 'minorityExemption') target.exempt = value >= 0.5 ? ['SSW'] : [];
+  };
+  for (const change of impact.parameters) {
+    if (change.institution !== ELECTORAL_LAW) continue;
+    set(before, change.parameter, change.from);
+    set(after, change.parameter, change.to);
+  }
+  return { before, after };
+}
+
+/** Each party's share of the Bundestag's seats (percentage points) after the change minus before, at today's polls. */
+export function seatShift(world: World, impact: Pick<ChangeImpact, 'parameters'>, get: Getter = direct(world)): Record<string, number> {
+  if (!impact.parameters.some(change => change.institution === ELECTORAL_LAW)) return {};
+  const { before, after } = lawAfter(world, impact);
+  const shares = normaliseShares(Object.fromEntries(partyIds(world).map(party => [party, get(`poll.${party}`)])));
+  const seatsBefore = allocateSeats(shares, before.seats, before.threshold, before.exempt);
+  const seatsAfter = allocateSeats(shares, after.seats, after.threshold, after.exempt);
+  const total = (seats: Record<string, number>) => Object.values(seats).reduce((sum, value) => sum + value, 0) || 1;
+  const totalBefore = total(seatsBefore);
+  const totalAfter = total(seatsAfter);
+  return Object.fromEntries(Object.keys(seatsAfter).map(party => [party, 100 * ((seatsAfter[party] ?? 0) / totalAfter - (seatsBefore[party] ?? 0) / totalBefore)]));
+}
+
+/** Whether the judges are elected with two thirds (the law in force, or after a change). */
+export function qualifiedElection(world: Pick<World, 'institutions'>, impact?: Pick<ChangeImpact, 'parameters'>): boolean {
+  const law = world.institutions[COURT_ELECTION];
+  const changed = impact?.parameters.find(change => change.institution === COURT_ELECTION && change.parameter === 'qualifiedMajority');
+  const value = changed ? changed.to : law?.effective.qualifiedMajority ?? law?.parameters.qualifiedMajority ?? 1;
+  return value >= 0.5;
+}
+
+/** Whether a share of the votes elects judges: two thirds, or more than half. */
+const elects = (share: number, qualified: boolean) => qualified ? share >= 2 / 3 - 1e-9 : share > 0.5;
+
+/** The governing parties' share of the Bundestag's seats. */
+export function governingSeatShare(world: World, get: Getter = direct(world)): number {
+  const total = partyIds(world).reduce((sum, party) => sum + get(`seats.${party}`), 0) || 1;
+  return world.meta.governingParties.reduce((sum, party) => sum + get(`seats.${party}`), 0) / total;
+}
+
+/** The Bundesrat's share of votes held by Länder governed only by the federal government's parties. */
+export function governingBundesratShare(world: World): number {
+  const governing = new Set<string>(world.meta.governingParties);
+  const lands = actorsOfKind(world, 'land_government');
+  const total = lands.reduce((sum, land) => sum + land.weight, 0) || 1;
+  return lands.filter(land => (land.government ?? []).length > 0 && (land.government ?? []).every(party => governing.has(party))).reduce((sum, land) => sum + land.weight, 0) / total;
+}
+
+/** +1 if the change lets today's government elect judges in the Bundestag without the opposition, −1 if it takes that away, else 0. */
+export function courtShift(world: World, impact: Pick<ChangeImpact, 'parameters'>, get: Getter = direct(world)): number {
+  if (!impact.parameters.some(change => change.institution === COURT_ELECTION)) return 0;
+  const share = governingSeatShare(world, get);
+  return Number(elects(share, qualifiedElection(world, impact))) - Number(elects(share, qualifiedElection(world)));
+}
+
+/** The share of the judges who owe their seat to a majority of today's governing parties alone (the most for any of them). */
+export function courtAlignment(world: World, get: Getter = direct(world)): { share: number; party: string | null } {
+  let best = { share: 0, party: null as string | null };
+  for (const party of world.meta.governingParties) {
+    const share = world.variables[`court.partisan.${party}`] === undefined ? 0 : get(`court.partisan.${party}`);
+    if (share > best.share) best = { share, party };
+  }
+  return best;
+}
+
+/** A senate decides with a majority: from half of the judges on, it cannot find the government's laws unconstitutional. */
+export const courtCaptured = (world: World, get: Getter = direct(world)): boolean => courtAlignment(world, get).share >= 0.5 - 1e-9;
+
+/** Changes of the rules of competition a party suffered from a rival recently (enacted bills that cost it seats or the court). */
+function hardballAgainst(world: World, party: string, get: Getter): Proposal[] {
+  const p = model(world).power;
+  const round = world.meta.round;
+  return (world.proposals ?? []).filter(proposal => {
+    if (proposal.status !== 'enacted' || proposal.author === party) return false;
+    const decided = proposal.record.at(-1)?.round ?? proposal.createdRound;
+    if (round - decided > p.hardballMemory) return false;
+    // Judged from what the law changed when it was enacted, at today's polls.
+    const parameters = proposal.changes.flatMap(change => {
+      const institution = world.institutions[change.institution];
+      const entry = institution?.history.find(item => item.parameter === change.parameter && item.sourceLogId === proposal.sourceLogId);
+      return entry ? [{ institution: change.institution, parameter: change.parameter, from: entry.from, to: entry.to }] : [];
+    });
+    if (!touchesPower({ parameters })) return false;
+    const seats = seatShift(world, { parameters }, get)[party] ?? 0;
+    const governs = (world.meta.governingParties as string[]).includes(party);
+    const court = parameters.some(change => change.institution === COURT_ELECTION && change.parameter === 'qualifiedMajority' && change.to < change.from) && !governs;
+    return seats < -0.5 || court;
+  });
+}
+
+/**
+ * A party's forbearance now: its disposition, lowered for a while after a
+ * rival changed the rules of competition against it (escalation, "constitutional hardball").
+ */
+export function forbearanceNow(world: World, actor: Actor, get: Getter = direct(world)): Situational {
+  const base = actor.traits.forbearance ?? 0.85;
+  const factors: Factor[] = [];
+  const hardball = hardballAgainst(world, actor.id, get);
+  if (hardball.length) factors.push({ label: `ein Rivale hat die Regeln gegen sie geändert (${world.actors[hardball[0].author]?.displayName ?? hardball[0].author})`, value: model(world).power.hardballFactor });
+  return combine(base, factors);
+}
+
+export interface PowerJudgement {
+  /** Decision units: what the party gains or loses, net of its restraint. */
+  value: number;
+  /** Seats (percentage points) and the court, for the party itself. */
+  own: number;
+  /** Why, in German (empty if the change does not touch the rules of competition). */
+  reason: string;
+}
+
+const NONE: PowerJudgement = { value: 0, own: 0, reason: '' };
+const pp = (value: number) => `${value > 0 ? '+' : '−'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Prozentpunkte der Sitze`;
+
+/** What a party gains from a change of the rules of competition (decision units): seats and the court, anticipating Karlsruhe. */
+function gainOf(world: World, party: string, impact: ChangeImpact, get: Getter, voided: boolean): { gain: number; seats: number; court: number } {
+  const p = model(world).power;
+  const seats = seatShift(world, impact, get)[party] ?? 0;
+  const shift = courtShift(world, impact, get);
+  const court = (world.meta.governingParties as string[]).includes(party) ? shift : -shift;
+  let gain = p.seatWeight * seats + p.courtWeight * court;
+  if (gain > 0 && voided) gain *= p.voidedShare;
+  return { gain, seats, court };
+}
+
+/**
+ * How a party judges a change of the rules of competition by another party
+ * (`author`) or by itself: its own gain (losses in full, gains discounted by
+ * its forbearance) minus its forbearance × the advantage the change gives the
+ * author. Zero for any other change.
+ */
+export function powerJudgement(world: World, party: string, impact: ChangeImpact, author: string | null, get: Getter = direct(world), voided = false): PowerJudgement {
+  if (!touchesPower(impact)) return NONE;
+  const actor = world.actors[party];
+  if (!actor) return NONE;
+  const p = model(world).power;
+  const f = Math.min(1, Math.max(0, forbearanceNow(world, actor, get).value));
+  const own = gainOf(world, party, impact, get, voided);
+  const advantage = author && world.actors[author] ? Math.max(0, author === party ? own.gain : gainOf(world, author, impact, get, voided).gain) : 0;
+  const value = (own.gain > 0 ? own.gain * (1 - f) : own.gain) - f * p.normWeight * advantage;
+  const parts: string[] = [];
+  if (Math.abs(own.seats) >= 0.05) parts.push(pp(own.seats));
+  if (own.court > 0) parts.push('könnte die Verfassungsrichter ohne die Opposition wählen');
+  if (own.court < 0) parts.push(`verlöre den Schutz durch ein unabhängiges Gericht`);
+  if (voided && own.gain > 0) parts.push('Karlsruhe würde es wohl kassieren');
+  if (advantage > 0 && f * p.normWeight * advantage >= 0.05) parts.push(author === party ? 'zögert, die Regeln zum eigenen Vorteil zu ändern' : `ändert die Regeln des Wettbewerbs zugunsten ${author === world.meta.player ? 'der SPD' : `von ${world.actors[author!]?.displayName ?? author}`}`);
+  return { value, own: own.gain, reason: parts.length ? `Machtfrage: ${parts.join(', ')}` : '' };
+}
+
+/**
+ * The court's composition (phase 96): each month a 144th of the judges'
+ * terms ends. In each chamber's half, a governing majority that can elect
+ * alone fills the seats with its own judges as far as its forbearance lets it
+ * (its seat-weighted mean); otherwise the seats go to judges elected across
+ * the camps. In the Bundesrat only Länder governed by the federal
+ * government's parties count for it. A continuous stand-in for sixteen
+ * staggered terms (gap register, G36).
+ */
+export const courtMechanic: MechanicDefinition = {
+  id: 'court', label: 'Bundesverfassungsgericht: Richterwahlen', phase: 96,
+  reads: ['seats.*', 'poll.*', 'court.partisan.*'], writes: ['court.partisan.*'], assumptions: [],
+  run(ctx) {
+    const world = ctx.world;
+    if (!world.institutions[COURT_ELECTION]) return;
+    const parties = partyIds(world).filter(party => world.variables[`court.partisan.${party}`] !== undefined);
+    if (!parties.length) return;
+    const get: Getter = id => ctx.get(id);
+    const qualified = qualifiedElection(world);
+    const governing = world.meta.governingParties as string[];
+    const seats = governing.map(party => ({ party, seats: get(`seats.${party}`) }));
+    const total = seats.reduce((sum, entry) => sum + entry.seats, 0) || 1;
+    const restraint = seats.reduce((sum, entry) => sum + entry.seats / total * Math.min(1, Math.max(0, forbearanceNow(world, world.actors[entry.party], get).value)), 0);
+    const bundestag = elects(governingSeatShare(world, get), qualified) ? 1 - restraint : 0;
+    const bundesrat = elects(governingBundesratShare(world), qualified) ? 1 - restraint : 0;
+    const own = 0.5 * bundestag + 0.5 * bundesrat;
+    const term = Math.max(1, model(world).power.judgeTerm);
+    // Terms are staggered: in the first twelve years the judges who leave are those of 2025, all elected across the
+    // camps; after that, those elected a term earlier (approximated by today's composition).
+    const original = world.meta.round - world.meta.startRound < term;
+    for (const party of parties) {
+      const share = get(`court.partisan.${party}`);
+      const leaving = original ? 0 : share;
+      ctx.set(`court.partisan.${party}`, Math.min(1, Math.max(0, share + (governing.includes(party) ? own - leaving : -leaving) / term)));
+    }
+  },
+};
+
+/** The court for the screen: how judges are elected, and how many owe their seat to a governing majority alone (a projection). */
+export function courtView(world: World): { qualified: boolean; judges: { party: string; name: string; count: number }[]; captured: boolean } | null {
+  if (!world.institutions[COURT_ELECTION]) return null;
+  const judges = partyIds(world)
+    .map(party => ({ party, name: world.actors[party]?.displayName ?? party, share: world.variables[`court.partisan.${party}`] ?? 0 }))
+    .filter(entry => entry.share * 16 >= 0.5)
+    .sort((a, b) => b.share - a.share || a.party.localeCompare(b.party))
+    .map(entry => ({ party: entry.party, name: entry.name, count: Math.round(entry.share * 16) }));
+  return { qualified: qualifiedElection(world), judges, captured: courtCaptured(world) };
+}

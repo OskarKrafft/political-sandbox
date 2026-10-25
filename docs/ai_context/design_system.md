@@ -559,6 +559,10 @@ Using Tailwind defaults:
 - **Added**: "Den Beratern übergeben" next to ending the month; the delegation dialog (how long, own bills, when they hand back), progress with "Anhalten", the digest "Während Sie delegiert haben" (why they hand back, the numbers, the months)
 - **Added**: a tenth lesson, "Routine abgeben", next to the month's last line
 
+### v1.1: The rules of competition (Oct 25, 2026)
+- **Added**: in the legislation panel, below the motions, one line "Bundesverfassungsgericht · Richterwahl mit {Zweidrittelmehrheit | einfacher Mehrheit} · {alle 16 Richter über die Lager hinweg gewählt | N von 16 Richtern hat eine Regierungsmehrheit mit X allein gewählt}", in the destructive tone once the court can no longer void the government's laws
+- **Added**: "Zurückhaltung in Machtfragen" under "Verhalten nach Lage" (every party but the player's: disposition, value now, factors)
+
 ### v1.0: Several terms (Oct 25, 2026)
 - **Added**: `NewTerm` — the election night from the world's record, the term's balance with the choice to stop, the formation (lead, invitation or "Es geht ohne Sie"; options with each member's verdict; "In die Opposition"), talks, agreement and team for the new term
 - **Changed**: the header's clock reads "N. Legislatur · noch N Monate bis zur Wahl" instead of "Monat X von 56"; the coalition frame and the agreement scene take their title, kicker and coalition name from the world

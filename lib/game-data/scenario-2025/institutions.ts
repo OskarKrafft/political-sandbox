@@ -415,6 +415,13 @@ const SPECS: Spec[] = [
     }],
   },
   {
+    id: 'constitutional_court', label: 'Wahl der Verfassungsrichter', legalLevel: 'statute', issue: 'democracy_society', lag: 0,
+    description: 'Bundestag und Bundesrat wählen je die Hälfte der 16 Richterinnen und Richter des Bundesverfassungsgerichts, jeweils mit zwei Dritteln der Stimmen (§§ 6, 7 BVerfGG); eine Amtszeit dauert zwölf Jahre, Wiederwahl ist ausgeschlossen (Art. 94 GG seit Dezember 2024). Die Zweidrittelmehrheit steht nicht im Grundgesetz – ein einfaches Gesetz kann sie senken. Kann eine Regierungsmehrheit allein wählen, wählt sie, so weit ihre Zurückhaltung reicht, die ihren; ein Senat stellt einen Verstoß gegen das Grundgesetz nur mit Mehrheit fest (§ 15 Abs. 4 BVerfGG).',
+    parameters: {
+      qualifiedMajority: p('Wahl mit Zweidrittelmehrheit (1) statt einfacher Mehrheit (0)', '0/1', 1, 0, 1),
+    },
+  },
+  {
     id: 'spd_member_vote', label: 'SPD-Mitgliederentscheid über den Regierungskurs', legalLevel: 'party_statute', issue: 'democracy_society', lag: 1,
     description: 'Parteistatut: Die Mitglieder stimmen über zentrale Richtungsentscheidungen der Regierungsbeteiligung ab.',
     parameters: { enabled: p('Eingeführt', '0/1', 0, 0, 1) },

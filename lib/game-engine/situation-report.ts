@@ -16,6 +16,7 @@ import { directGetter, assumptionValue } from './world/fiscal';
 import { coalitionClimate } from './world/legislation';
 import { beyondRedLine, partyIds, redLineValue } from './world/model';
 import { limitOf, personsLimits } from './world/persons';
+import { courtView, forbearanceNow } from './world/power';
 import { agreementBandNow, consentedCrossing, fiscalDisciplineNow, pocketbookWeight, redLineFirmness, taxIncreaseLimitNow, type Factor, type Situational } from './world/situation';
 
 export interface SituationRow {
@@ -28,7 +29,7 @@ export interface SituationRow {
 }
 
 export interface SituationSection {
-  id: 'capacity' | 'persons' | 'discipline' | 'tax_limit' | 'red_lines' | 'agreement' | 'pocketbook';
+  id: 'capacity' | 'persons' | 'discipline' | 'tax_limit' | 'red_lines' | 'agreement' | 'pocketbook' | 'forbearance';
   title: string;
   explanation: string;
   rows: SituationRow[];
@@ -127,6 +128,16 @@ export function situationReport(world: World): SituationSection[] {
       base: num(line.firmness.base), now: num(line.firmness.value), factors: line.firmness.factors,
     })),
   });
+
+  // The rules of competition (vision L7): how far each party holds back from tilting them in its favour.
+  if (courtView(world)) {
+    const restraint = parties.filter(id => id !== world.meta.player && world.actors[id]?.traits.forbearance !== undefined).map(id => ({ id, value: forbearanceNow(world, world.actors[id], get) }));
+    if (restraint.length) sections.push({
+      id: 'forbearance', title: 'Zurückhaltung in Machtfragen',
+      explanation: 'Wie weit eine Partei darauf verzichtet, die Regeln des Wettbewerbs – Wahlrecht, Wahl der Verfassungsrichter – zu ihren Gunsten zu ändern, und einem Urheber, der das tut, den Vorteil verweigert (0 = gar nicht, 1 = ganz). Jede Partei hat dasselbe Motiv, ihre Macht zu sichern; die Grundhaltung ist eine Schätzung des Spiels und einstellbar. Hat ein Rivale die Regeln gerade gegen sie geändert, hält sie sich weniger zurück.',
+      rows: restraint.map(({ id, value }) => ({ subject: name(id), base: num(value.base), now: num(value.value), factors: value.factors })),
+    });
+  }
 
   const partner = world.meta.partner;
   const priorities = Object.entries(world.meta.agreement ?? {}).flatMap(([cluster, priority]) => priority ? [{ cluster, priority }] : []);

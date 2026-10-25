@@ -102,6 +102,7 @@ export const SETTING_GROUPS = [
   { id: 'figures', label: 'Köpfe der anderen Parteien' },
   { id: 'persons_agency', label: 'Personen als Akteure' },
   { id: 'parties_agency', label: 'Parteien als Akteure' },
+  { id: 'power', label: 'Machtfragen (Regeln des Wettbewerbs)' },
   { id: 'game_master', label: 'Game Master' },
   { id: 'bargains', label: 'Tauschgeschäft (Suche)' },
 ] as const;
@@ -302,6 +303,13 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.campaignStake': ['parties_agency', 'Kampagne: nötiger Abstand zum Regierungskurs × Bedeutung'],
   'parties.campaignCooldown': ['parties_agency', 'Monate zwischen zwei Kampagnen einer Partei'],
   'parties.campaignIntensity': ['parties_agency', 'Kampagne: Aufmerksamkeit der Geschichte'],
+  'power.seatWeight': ['power', 'Wert eines Prozentpunkts der Sitze für eine Partei (Entscheidungseinheiten)'],
+  'power.courtWeight': ['power', 'Wert, die Verfassungsrichter ohne die Opposition wählen zu können (Entscheidungseinheiten)'],
+  'power.normWeight': ['power', 'Gewicht der Zurückhaltung gegen einen Vorteil für den Urheber'],
+  'power.voidedShare': ['power', 'Anteil eines Gewinns, den Karlsruhe kassieren würde, der trotzdem zählt'],
+  'power.judgeTerm': ['power', 'Amtszeit der Verfassungsrichter (Monate)'],
+  'power.hardballFactor': ['power', 'Zurückhaltung, nachdem ein Rivale die Regeln gegen die Partei geändert hat (×)'],
+  'power.hardballMemory': ['power', 'Monate, die eine Partei das erinnert'],
   'parties.actsPerMonth': ['parties_agency', 'Eigene Schritte der Parteien pro Monat (Grundwert; die Lage verschiebt ihn)'],
   'parties.partnerTension': ['parties_agency', 'Mehr Schritte, wenn der Koalitionspartner unzufrieden ist (×)'],
   'parties.wingStake': ['parties_agency', 'Flügel merkt sich ein Nein zu einem Antrag ab diesem Gewinn'],
@@ -330,11 +338,11 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth']);
+const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {
@@ -355,6 +363,7 @@ const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> 
   ratificationRisk: { label: 'Risiko bei der Ratifikation', max: 4 },
   cooperation_AFD: { label: 'Stimmt Anträgen der AfD zu (0 = nie, Brandmauer)', max: 1 },
   cooperation_LINKE: { label: 'Stimmt Anträgen der Linken zu (0 = nie)', max: 1 },
+  forbearance: { label: 'Zurückhaltung in Machtfragen (Grundhaltung, 0–1)', max: 1 },
 };
 const TRAIT_GROUP: Partial<Record<Actor['kind'], SettingGroup>> = { party: 'parties', wing: 'wings', media_outlet: 'outlets', member_state: 'member_states' };
 

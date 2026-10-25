@@ -133,7 +133,7 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   it('shows every situational value with its disposition and factors (transparent where it shapes play)', () => {
     const world = crisis(electionIn(base(), 3));
     const report = situationReport(world);
-    expect(report.map(section => section.id)).toEqual(['capacity', 'persons', 'discipline', 'tax_limit', 'red_lines', 'agreement', 'pocketbook']);
+    expect(report.map(section => section.id)).toEqual(['capacity', 'persons', 'discipline', 'tax_limit', 'red_lines', 'forbearance', 'agreement', 'pocketbook']);
     expect(labels(report.find(section => section.id === 'persons')!.rows[0].factors)).toEqual(expect.arrayContaining(['Krise', 'Wahl naht']));
     const discipline = report.find(section => section.id === 'discipline')!;
     expect(discipline.rows.find(row => row.subject === 'SPD')).toMatchObject({ base: '0,4' });
@@ -143,8 +143,13 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     expect(tax.rows[0].base).toMatch(/^0,2 % des BIP \([\d,]+ Mrd\. €\)$/);
     expect(report.find(section => section.id === 'agreement')!.rows[0].subject).toMatch(/\((hohe|mittlere|niedrige) Priorität, (SPD|CDU\/CSU)\)$/);
     expect(report.find(section => section.id === 'pocketbook')!.rows).toHaveLength(8);
-    // Without fiscal core, procedures, partner, assumptions and people only the red lines remain.
-    expect(situationReport({ ...world, fiscal: undefined, assumptions: {}, procedures: undefined, people: undefined, meta: { ...world.meta, partner: null } } as World).map(section => section.id)).toEqual(['red_lines']);
+    // Forbearance in the rules of competition (vision L7): every other party, the game's estimate as the disposition.
+    const restraint = report.find(section => section.id === 'forbearance')!;
+    expect(restraint.rows.map(row => row.subject)).not.toContain('SPD');
+    expect(restraint.rows.find(row => row.subject === 'AfD')).toMatchObject({ base: '0,35', now: '0,35', factors: [] });
+    expect(restraint.rows.find(row => row.subject === 'CDU/CSU')).toMatchObject({ base: '0,85' });
+    // Without fiscal core, procedures, partner, assumptions and people only the red lines and the restraint in power remain.
+    expect(situationReport({ ...world, fiscal: undefined, assumptions: {}, procedures: undefined, people: undefined, meta: { ...world.meta, partner: null } } as World).map(section => section.id)).toEqual(['red_lines', 'forbearance']);
   });
 
   it('turns the same tax increase from tolerated to a red line as the election comes closer, month by month', () => {

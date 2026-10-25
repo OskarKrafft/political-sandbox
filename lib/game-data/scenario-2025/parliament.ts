@@ -146,6 +146,7 @@ export const AMENDMENT_OVERRIDES: Record<string, { procedure: string; basis: str
   debt_brake: { procedure: 'constitutional_amendment', basis: 'Art. 109 Abs. 3 und Art. 115 Abs. 2 GG; Änderung mit Zweidrittelmehrheit in Bundestag und Bundesrat (Art. 79 Abs. 2 GG).' },
   emergency_borrowing: { procedure: 'emergency_budget', basis: 'Der Bundestag stellt die Notsituation mit der Mehrheit seiner Mitglieder fest und beschließt einen Tilgungsplan (Art. 115 Abs. 2 Satz 6–8 GG).' },
   budget_law: { procedure: 'budget_law', basis: 'Der Haushaltsplan wird durch das Haushaltsgesetz festgestellt (Art. 110 Abs. 2 GG).' },
+  constitutional_court: { procedure: 'federal_law', basis: 'Die Zweidrittelmehrheit steht in §§ 6, 7 BVerfGG, nicht im Grundgesetz (Art. 94 GG i. d. F. vom 20. Dezember 2024): ein Einspruchsgesetz, das der Bundestag mit seiner Mehrheit beschließt.' },
   ecb_mandate: { procedure: 'eu_treaty', basis: 'Unabhängigkeit und Mandat stehen in den Verträgen (Art. 127, 130 AEUV): Änderung nach Art. 48 EUV mit Einstimmigkeit und Ratifikation in allen Mitgliedstaaten; in Deutschland zudem Änderung von Art. 88 GG mit Zweidrittelmehrheiten.' },
 };
 

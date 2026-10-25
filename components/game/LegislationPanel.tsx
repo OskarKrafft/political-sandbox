@@ -8,6 +8,7 @@ import { distributionImpact, formatDistribution } from '@/lib/game-engine/world/
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { findPerson, personName } from '@/lib/game-engine/world/persons';
 import { isOppositionMotion } from '@/lib/game-engine/world/parties';
+import { courtView } from '@/lib/game-engine/world/power';
 import { Check, Circle, CircleDot, Landmark, Megaphone, Scale, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GermanyMap } from '@/components/map/GermanyMap';
@@ -221,6 +222,21 @@ function Motions({ world, motions }: { world: World; motions: Proposal[] }) {
  * cabinet, Bundestag and Bundesrat (vision pillar 7) — where it stands, how
  * it would fare today, and who voted how and why once it is decided.
  */
+/** Karlsruhe as a check (vision L7): how its judges are elected, and whose they are. */
+function Court({ world }: { world: World }) {
+  const court = courtView(world);
+  if (!court) return null;
+  const partisan = court.judges.length
+    ? court.judges.map(entry => `${entry.count} von 16 Richtern hat eine Regierungsmehrheit mit ${entry.name} allein gewählt`).join(' · ')
+    : 'alle 16 Richter über die Lager hinweg gewählt';
+  return (
+    <p className={cn('mt-5 border-t border-border pt-4 text-xs', court.captured ? 'text-destructive' : 'text-muted-foreground')} aria-label="Bundesverfassungsgericht">
+      <span className="font-medium text-foreground">Bundesverfassungsgericht</span> · Richterwahl mit {court.qualified ? 'Zweidrittelmehrheit' : 'einfacher Mehrheit'} · {partisan}
+      {court.captured ? ' – Gesetze der Regierung kann es nicht mehr für nichtig erklären (§ 15 Abs. 4 BVerfGG).' : '.'}
+    </p>
+  );
+}
+
 export function LegislationPanel({ world }: { world: World }) {
   // The opposition's motions are listed apart: the counts are the government's record (M3, third slice).
   const all = world.proposals ?? [];
@@ -250,6 +266,7 @@ export function LegislationPanel({ world }: { world: World }) {
         </div>
       )}
       {motions.length > 0 && <Motions world={world} motions={motions} />}
+      <Court world={world} />
     </section>
   );
 }

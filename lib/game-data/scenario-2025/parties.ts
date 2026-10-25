@@ -107,6 +107,22 @@ const COOPERATION: Partial<Record<Party, Partial<Record<Party, number>>>> = {
   SSW: { AFD: 0 },
 };
 
+/**
+ * Forbearance (Levitsky & Ziblatt): how far a party refrains from using a
+ * legal power to tilt the rules of competition in its favour — the electoral
+ * law, the election of the constitutional judges (vision L7). The game's
+ * estimate, adjustable as a disposition (`trait.<party>.forbearance`). Every
+ * party gets the same default; the AfD's lower value rests on the record at
+ * the scenario's start: the Bundesamt für Verfassungsschutz has observed it as
+ * a suspected anti-constitutional party since 2021 (confirmed by the OVG
+ * Münster in May 2024), three of its Land associations were classified as
+ * confirmed right-wing extremist, and research describes its communication as
+ * anti-pluralist, aimed at the institutions of pluralist democracy (Treib,
+ * Schäfer & Schlipphak). The motive itself is the same for every party.
+ */
+const FORBEARANCE: Partial<Record<Party, number>> = { AFD: 0.35 };
+const DEFAULT_FORBEARANCE = 0.85;
+
 export function partyActors(): Actor[] {
   return PARTY_ORDER.map(id => ({
     id,
@@ -132,6 +148,8 @@ export function partyActors(): Actor[] {
       taxAversion: TAX_AVERSION[id] ?? 0.3,
       ...(TAX_INCREASE_LIMIT[id] !== undefined ? { taxIncreaseLimitPct: TAX_INCREASE_LIMIT[id] } : {}),
       ...Object.fromEntries(Object.entries(COOPERATION[id] ?? {}).map(([other, value]) => [`cooperation_${other}`, value])),
+      /** Restraint in using power against the spirit of the rules of competition (see FORBEARANCE). */
+      forbearance: FORBEARANCE[id] ?? DEFAULT_FORBEARANCE,
     },
     reactions: PARTNER_REACTIONS,
     redLines: RED_LINES[id] ?? [],

@@ -451,6 +451,26 @@ export const MODEL = {
     wingStake: 0.15,
   },
   /**
+   * The rules of competition (vision L7): how parties weigh rules that decide who holds power — how votes become
+   * seats, who elects the constitutional judges — and what restrains them (forbearance, Levitsky & Ziblatt).
+   */
+  power: {
+    /** Decision units per percentage point of the Bundestag's seats a party gains or loses at today's polls. */
+    seatWeight: 0.5,
+    /** Decision units of being able to elect the constitutional judges without the opposition (or of losing that protection to the government). */
+    courtWeight: 3,
+    /** How heavily a party's forbearance (0–1) weighs a change that gives the bill's author an advantage (× that advantage). */
+    normWeight: 1,
+    /** A gain the court would void counts only this share: parties anticipate Karlsruhe. */
+    voidedShare: 0.2,
+    /** Months of a constitutional judge's term (twelve years, Art. 94 Abs. 1 GG since December 2024). */
+    judgeTerm: 144,
+    /** Forbearance after a rival changed the rules of competition against the party (×, for the months below). */
+    hardballFactor: 0.7,
+    /** Months a party remembers a rival's hardball. */
+    hardballMemory: 24,
+  },
+  /**
    * The grand bargain search (October 14; owner: "yes" to making it adjustable): what it offers, not what the
    * world does — the procedure still decides what passes.
    */

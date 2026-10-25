@@ -118,6 +118,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
 
   family(world, 'months.inOffice', 'Monate im Amt', 'Monate', 0, 600, 'derived', 'clock');
   family(world, 'seats.*', 'Sitze im Bundestag', 'Sitze', 0, 1000, 'state');
+  family(world, 'court.partisan.*', 'Verfassungsrichter, die eine Regierungsmehrheit mit dieser Partei allein gewählt hat', 'Anteil', 0, 1, 'state', 'court');
   family(world, 'fiscal.programmeCosts', 'Zusätzliche Programmkosten', 'Mrd. €/Jahr', -500, 500, 'derived', 'problems');
   family(world, 'policy.*', 'Regierungskurs', 'Position 0–1', 0, 1, 'derived', 'policy');
   family(world, 'problem.*', 'Problemdruck', 'Index 0–1', 0, 1, 'state', 'problems');
@@ -142,6 +143,8 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
 
   define(world, 'months.inOffice', 0);
   for (const party of partyIds(world)) define(world, `seats.${party}`, scenario.seats[party] ?? 0);
+  // In 2025 every judge was elected across the camps (two thirds in Bundestag and Bundesrat).
+  if (world.institutions.constitutional_court) for (const party of partyIds(world)) define(world, `court.partisan.${party}`, 0);
   define(world, 'fiscal.programmeCosts', 0);
   for (const issue of issues) {
     define(world, `policy.${issue}`, scenario.basePolicy[issue]);

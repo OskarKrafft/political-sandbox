@@ -1,6 +1,6 @@
 # Roadmap — Political Sandbox
 
-**Status:** October 25, 2026 (M3: the Game Master, persons and parties as actors, asked in the background and reading with the world's law; the experience redesign with the idea mode; M4 begun with the rule smith at the data level; on `claude/funny-brahmagupta-5qoqyh`: delegation to the advisers and, pulled forward from M5, several terms with formation and opposition). **Current maturity: Level 2 in progress, Level 3 begun, first step of Level 4** (see [product_vision.md](product_vision.md), Section 11.3). `main` carries all of it since October 23 (the redesign from `feature/experience-redesign` and the work of October 22, merged by the owner's decision).
+**Status:** October 25, 2026 (M3: the Game Master, persons and parties as actors, asked in the background and reading with the world's law; the experience redesign with the idea mode; M4 begun with the rule smith at the data level; on `claude/funny-brahmagupta-5qoqyh`: delegation to the advisers and, pulled forward from M5, several terms with formation and opposition and the first step of L7). **Current maturity: Level 2 in progress, Level 3 begun, first step of Level 4** (see [product_vision.md](product_vision.md), Section 11.3). `main` carries all of it since October 23 (the redesign from `feature/experience-redesign` and the work of October 22, merged by the owner's decision).
 
 Milestones are steps up the maturity ladder. Each one names the litmus scenarios (vision Section 11.1) it moves forward and ends with the definition of done (Section 11.4) plus an updated gap register in [technical_debt.md](../sessions/technical_debt.md).
 
@@ -125,13 +125,13 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Goal:** everyone plays by the same rules, and the rules are in play.
 
-- AI parties propose and enact institutional changes; courts, Länder, media and civil society act as checks.
+- AI parties propose and enact institutional changes; courts, Länder, media and civil society act as checks. *(First step October 25, L7: every party weighs the electoral law and the judges' election by its power, restrained by its forbearance; partners, opposition, Bundesrat and the court check it; the court changes only as its judges' terms end. Open: broadcasting, media and civil society as checks, voters who punish norm-breaking, Landtag elections; G36.)*
 - Multiple legislative periods; elections derived from voter segments; parties founded, split and taken over during play. *(First version October 25, pulled forward because the vision makes elections milestones rather than the end (Section 8) and opposition a full role (4.2): the election is a mechanic under a changeable electoral law (shortcut 8), a broken coalition calls an early election, the parties form the next government by their utilities and firewalls, and the SPD leads, joins or goes into opposition, term after term. Open: AI coalitions that bargain among themselves, the chancellor's election, Landtag elections, the opposition's further powers, parties founded or split (L5), parties that change the electoral law in their own interest (L7); G13.)*
 - Player-defined goals and an honest end-of-game account. *(First version done in M1: free-text goals over the world's measures, balance at the end of one term. Since October 25 new goals each term, the unmet ones offered first, and a balance per term. Open: goals with their own deadlines, an account of what changed for whom and at what cost.)*
 - Any party playable; co-op; online versus with a server-authoritative world; workshop mode with debrief.
 - Scenarios: 2024/2025 start, later Weimar 1928 and custom worlds.
 
-**Litmus progress:** L5, L7, and all scenarios passing.
+**Litmus progress:** L5, L7 (first step: the court and the electoral law), and all scenarios passing.
 
 ---
 

@@ -24,6 +24,16 @@ Build: `claude/funny-brahmagupta-5qoqyh` (or `main` once merged), `/de?seed=42`.
 5. Optional: lower the threshold in the electoral law ("Wahlrecht") by a bill and play to the next election. Who gets seats now, and who in the game would have wanted that?
 6. Record what was missing at each step: a coalition you expected but did not see, a power of the opposition you looked for, a moment where the game should have asked you.
 
+## Focused playtest of the rules of competition (L7, October 25)
+
+Build: `claude/funny-brahmagupta-5qoqyh`, `/de?seed=42`, detail level **Experte**. The question (vision L7, pillar 2): do checks and balances hold or fail through their actors — and can the player see why?
+
+1. Under "Lage & Akteure" → "Verhalten nach Lage", read "Zurückhaltung in Machtfragen". Is the estimate for each party clear, and is it fair that it is adjustable?
+2. Under "Modellwerte", lower the Union's firewall towards the AfD (`Stimmt Anträgen der AfD zu`) and the Union's forbearance; play (or delegate) to the 2029 election. Who forms a government now?
+3. If the AfD governs: watch "Gesetzgebung" for bills on "Wahl der Verfassungsrichter" or the "Bundeswahlgesetz". Who tabled them, who blocked them, and do the vote reasons ("Machtfrage: …") explain it?
+4. In the workshop, draft the same bill yourself as the SPD: lower the judges' majority. What does the preview say about your partner and the opposition?
+5. Record whether the court line ("Bundesverfassungsgericht · …") made the slow change of the court understandable, and what check you expected that the game did not have (broadcasting, the Federal President, the street).
+
 ## Focused owner playtest of parties as actors (October 14, evening)
 
 Build: `feature/m3-game-master`, `/de?seed=42`, detail level Fortgeschritten, with and without `OPENAI_API_KEY` (with a key the GM also chooses what the parties do). The question of this round: does the parliament feel like a place where others have agendas too — and do the SPD's votes feel like the player's decisions with consequences?

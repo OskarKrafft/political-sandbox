@@ -24,6 +24,7 @@ import { personsMechanic } from './persons';
 import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
+import { courtMechanic } from './power';
 import { monthLabel } from './fiscal';
 
 const DRIVER_FLOOR = 0.005;
@@ -872,7 +873,7 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
 
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
-  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*'], writes: [], assumptions: [],
+  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*', 'poll.*', 'court.partisan.*'], writes: [], assumptions: [],
   capabilities: ['proposals', 'institutions', 'log', 'memory', 'narratives'],
   run(ctx) {
     const world = ctx.world;
@@ -908,5 +909,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic,
 ].sort((a, b) => a.phase - b.phase);

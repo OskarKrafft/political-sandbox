@@ -98,6 +98,18 @@ describe('the legislation panel', () => {
     expect(campaigns).toHaveTextContent(/Dagegen machen mobil: .*Wirtschaftsverbände/);
   });
 
+  it('says how the court\'s judges are elected and whose they are (vision L7)', () => {
+    const world = governmentState(2).world!;
+    const { unmount } = renderWithI18n(<LegislationPanel world={world} />);
+    expect(screen.getByLabelText('Bundesverfassungsgericht')).toHaveTextContent('Bundesverfassungsgericht · Richterwahl mit Zweidrittelmehrheit · alle 16 Richter über die Lager hinweg gewählt.');
+    unmount();
+    // In force from the month after its enactment.
+    const simple = stepWorld(enactChanges(world, [{ kind: 'set_parameter', institution: 'constitutional_court', parameter: 'qualifiedMajority', value: 0 }], { id: 'court', title: 'Richterwahl' }).world);
+    const captured: World = { ...simple, variables: { ...simple.variables, 'court.partisan.CDU': 0.5 } };
+    renderWithI18n(<LegislationPanel world={captured} />);
+    expect(screen.getByLabelText('Bundesverfassungsgericht')).toHaveTextContent('Richterwahl mit einfacher Mehrheit · 8 von 16 Richtern hat eine Regierungsmehrheit mit CDU/CSU allein gewählt – Gesetze der Regierung kann es nicht mehr für nichtig erklären (§ 15 Abs. 4 BVerfGG).');
+  });
+
   it('lists rulings from Karlsruhe apart from laws', () => {
     let world: World = enactChanges(governmentState(2).world!, [
       { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 },

@@ -133,3 +133,28 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
 *   **Owner decisions needed**: the new fields (recorded "noch zu bestätigen" in the changelog: `WorldMeta.elections`, `formationPending`, `governmentSince`, the `formation` entry, `electoral_law`, `CampaignState.terms`, `playerRole: 'opposition'`, the redefined `term_completed`); whether the SPD's recovery in opposition (+4–6 points a term) is plausible (G14); the delegation thresholds from Session 47.
 *   **Next Step**: L7 — parties that weigh rules by their own power (seats under the electoral law, the court's composition), forbearance as an adjustable disposition, and checks that hold or fail through their actors; then L5 (splits) and AI coalitions that bargain.
+
+---
+
+## Session 49: The Rules of Competition (L7, First Step) (Oct 25, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: With several terms in place, the next distance to the vision was L7 ("the fear scenario"): a party in government changes the rules, and checks hold or fail through their actors. No party had a motive for the rules of competition, and the court ruled the same whoever had elected it.
+
+### Work Log
+
+*   Researched the court's law after the December 2024 amendment (the two-thirds rule remains in §§ 6, 7 BVerfGG; the BVerfGG change was an objection law; § 15 Abs. 4 BVerfGG).
+*   `lib/game-engine/world/power.ts`: seats under a changed electoral law at today's polls, the judges' election, forbearance × situation (hardball), every party's power stake; the `court` mechanic (phase 96) and `courtView`. The institution `constitutional_court`, the variables `court.partisan.*`, the trait `forbearance` (0.85; the AfD 0.35), the model values `power.*`.
+*   The stake enters party bills, the coalition committee, Bundestag and Bundesrat; `courtVoids` respects § 15 Abs. 4 BVerfGG; the legislation panel shows the court; "Verhalten nach Lage" shows forbearance.
+*   Measured a right-wing coalition over three terms (changelog): partners with forbearance stop the AfD five times; without it the judges' majority falls, yet after twelve years only 4 of 16 judges are partisan and the threshold stays at 5 %.
+*   Docs: changelog, data model, architecture, gap register (G36), roadmap, design system v1.1, testing strategy, README, playtest guide.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 432 (71 files); eval 8/8; production build; Playwright 4/4.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
+*   **Owner decisions needed**: the forbearance estimates (every party 0.85, the AfD 0.35, with their grounds) and the new instances (recorded "noch zu bestätigen"); the open items of Sessions 47 and 48.
+*   **Next Step**: L5 (a wing that splits into a new party, from the existing defection machinery), then voters and media that react to norm-breaking and Landtag elections (G32, G36); the observed playtest remains the most valuable evidence.
