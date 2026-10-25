@@ -24,11 +24,13 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
-import { changeImpact, isCourtCase, judgeProposal, refusesCooperation, type ChangeImpact } from './legislation';
+import { changeImpact, isCourtCase, judgeProposal, partyDative, refusesCooperation, type ChangeImpact } from './legislation';
+import { partyAccusative, partyGenitive } from './parties';
 import { chairInCabinet, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, separationBars, separationStatute } from './people-core';
 import { seededHash } from './people-model';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { loggedPersons } from './gm-records';
+import { foundingFor } from './founding';
 
 // ------------------------------------------------------------------
 // Who the persons are and what they believe
@@ -184,7 +186,7 @@ export interface PersonOption {
   motive: number;
 }
 
-const DRAMATIC = new Set<PersonAction['kind']>(['resign', 'challenge', 'defect']);
+const DRAMATIC = new Set<PersonAction['kind']>(['resign', 'challenge', 'defect', 'found']);
 
 /** The bills decided in the Bundestag in the step that `round` begins. */
 function bundestagDue(world: World, proposal: Proposal, round: number): boolean {
@@ -228,6 +230,12 @@ const standing = (person: Person) => 0.5 + person.popularity / 100;
  * `round` (for the client: the world's round + 1). Persons without any are
  * left out. The motive is the rules' estimate; a model may weigh otherwise.
  */
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Whether a party split within the last months (a founding's log entry names the party it left as its actor). */
+const splitFromRecently = (world: World, party: string, round: number, months: number): boolean =>
+  world.log.some(entry => entry.kind === 'decision' && entry.id.startsWith('found:') && entry.actor === party && round - entry.round < months);
+
 export function personOptions(world: World, round: number): Record<PersonId, PersonOption[]> {
   const result: Record<PersonId, PersonOption[]> = {};
   const people = world.people;
@@ -348,6 +356,17 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
         const ownDistance = ownParty ? (governing ? (distanceTo(world, person, ownParty) + distanceToCourse(world, person)) / 2 : distanceTo(world, person, ownParty)) : 0;
         if (closest && ownParty && ownDistance - closest.distance > p.defectMargin) {
           options.push({ ref: `defect:${closest.party.id}`, action: { kind: 'defect', party: closest.party.id as Party }, label: `Die Partei verlassen und zu ${closest.party.displayName} wechseln`, motive: (p.defectLoyalty - person.loyalty) / 8 + (p.defectSatisfaction - person.satisfaction) / 40 });
+        }
+        // Found a party of one's own (vision L5): someone who wants to lead rather than join, with a wing in revolt behind them.
+        const wingMood = person.wing ? world.variables[`wing.${person.wing}`] : undefined;
+        if (ownParty && wingMood !== undefined && wingMood < p.splitMood && person.ambition >= p.foundAmbition && person.popularity >= p.foundPopularity
+          && (person.followers ?? 0) >= p.foundFollowers && !splitFromRecently(world, person.party, round, p.foundCooldown)) {
+          const founding = foundingFor(world, person);
+          options.push({
+            ref: 'found', action: { kind: 'found' },
+            label: `Eine eigene Partei gründen („${founding.displayName}“, mit ${founding.seats} Abgeordneten)`,
+            motive: (person.ambition - p.foundAmbition) / 6 + (person.popularity - p.foundPopularity) / 40 + (p.splitMood - wingMood) / p.splitMood - person.loyalty / 20 + (p.defectLoyalty - person.loyalty) / 8,
+          });
         }
       }
     }
@@ -642,7 +661,7 @@ function applyContest(world: World, contest: Contest, decided: ContestForecast, 
 export const personsMechanic: MechanicDefinition = {
   id: 'persons', label: 'Personen handeln', phase: 6,
   reads: ['policy.*', 'reference.*', 'seats.*', 'wing.*', 'members.*', 'poll.*', 'satisfaction.*'], writes: ['seats.*'], assumptions: [],
-  capabilities: ['people', 'proposals', 'narratives', 'memory', 'log'],
+  capabilities: ['people', 'proposals', 'narratives', 'memory', 'log', 'actors'],
   run(ctx) {
     const world = ctx.world;
     if (!world.people) return;
@@ -713,7 +732,7 @@ export const personsMechanic: MechanicDefinition = {
         const gain = personGain(world, person, changeImpact(world, proposal.changes));
         const vote = gain > 0 ? 'yes' : 'no';
         proposals[index] = { ...proposal, dissent: [...(proposal.dissent ?? []), { person: person.id, party: person.party as Party, seats, vote, round }] };
-        const title = `${person.name} und ${seats > 1 ? `${seats - 1} weitere Abgeordnete` : 'Abgeordnete'} der ${partyName} stimmen ${vote === 'no' ? 'gegen' : 'für'} „${proposal.title}“`;
+        const title = `${person.name} und ${seats > 1 ? `${seats - 1} weitere Abgeordnete` : 'Abgeordnete'} ${partyGenitive(world, person.party)} stimmen ${vote === 'no' ? 'gegen' : 'für'} „${proposal.title}“`;
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.2) }));
         person.lastAct = round;
         person.history.push({ round, text: `Abweichende Stimme: „${proposal.title}“`, tone: 'negative' });
@@ -723,7 +742,7 @@ export const personsMechanic: MechanicDefinition = {
         const criticise = action.stance === 'criticise';
         if (criticise) person.lastCriticism = round;
         person.satisfaction = Math.min(100, person.satisfaction + (criticise ? 8 : 2));
-        const title = criticise ? `${person.name} kritisiert die ${person.party === player ? 'Parteiführung' : `Führung der ${partyName}`}` : `${person.name} stellt sich hinter die Parteiführung`;
+        const title = criticise ? `${person.name} kritisiert die ${person.party === player ? 'Parteiführung' : `Führung ${partyGenitive(world, person.party)}`}` : `${person.name} stellt sich hinter die Parteiführung`;
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: criticise ? 'conflict' : 'unity', stance: null, channel: 'press', intensity: intensity(criticise ? 0.15 : 0.08) }));
         person.history.push({ round, text: criticise ? 'Kritik an der Parteiführung in der Öffentlichkeit' : 'Rückendeckung für die Parteiführung', tone: criticise ? 'negative' : 'positive' });
         if (person.party === player && person.wing && world.actors[person.wing]) {
@@ -744,7 +763,7 @@ export const personsMechanic: MechanicDefinition = {
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.25) }));
         person.history.push({ round, text: `Rücktritt: ${what}`, tone: 'negative' });
         if (office && person.wing && world.actors[person.wing]) ctx.remember(person.wing, { id: `person:${round}:${person.id}:${person.wing}`, round, from: player, kind: 'unilateral', size: 1, note: title });
-        log(title, `${office ? (what.includes(' und ') ? 'Die Ämter sind frei; sie müssen neu besetzt werden.' : 'Das Amt ist frei; es muss neu besetzt werden.') : `Die ${partyName} sucht neue Köpfe.`}${why}`, person.party === player ? 'negative' : 'neutral');
+        log(title, `${office ? (what.includes(' und ') ? 'Die Ämter sind frei; sie müssen neu besetzt werden.' : 'Das Amt ist frei; es muss neu besetzt werden.') : `${capitalised(partyAccusative(world, person.party))} sucht neue Köpfe.`}${why}`, person.party === player ? 'negative' : 'neutral');
       } else if (action.kind === 'challenge') {
         person.lastAct = round;
         if (person.party === player) {
@@ -761,11 +780,33 @@ export const personsMechanic: MechanicDefinition = {
           const leader = Object.values(people.figures ?? {}).find(other => other.party === person.party && other.leads);
           const wins = !!leader && person.popularity > leader.popularity;
           if (leader && wins) { leader.leads = false; person.leads = true; }
-          const title = wins ? `${person.name} übernimmt die Führung der ${partyName}` : `${person.name} fordert die Führung der ${partyName} heraus – vergeblich`;
+          const title = wins ? `${person.name} übernimmt die Führung ${partyGenitive(world, person.party)}` : `${person.name} fordert die Führung ${partyGenitive(world, person.party)} heraus – vergeblich`;
           narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.25) }));
           person.history.push({ round, text: title, tone: wins ? 'positive' : 'negative' });
-          log(title, `Machtkampf in der ${partyName}.${why}`, 'neutral');
+          log(title, `Machtkampf in ${partyDative(world, person.party)}.${why}`, 'neutral');
         }
+      } else if (action.kind === 'found') {
+        // A new party (vision L5): the wing's programme, the followers' seats, the voters the opinion mechanic brings.
+        const founding = foundingFor(world, person);
+        if (world.actors[founding.id]) continue;
+        person.lastAct = round;
+        const from = person.party as Party;
+        if (from === player) for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null };
+        if (founding.seats > 0) ctx.set(`seats.${from}`, ctx.get(`seats.${from}`) - founding.seats);
+        ctx.foundParty(founding);
+        const wing = person.wing;
+        person.left = { round, from };
+        moveParty(people, person, founding.id as Party, player);
+        person.leads = true;
+        const title = `${person.name} verlässt ${partyAccusative(world, from)} und gründet eine eigene Partei: ${founding.displayName}${founding.seats > 1 ? ` – mit ${founding.seats} Abgeordneten` : ''}`;
+        narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: from, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.6) }));
+        person.history.push({ round, text: `Gründet ${founding.displayName}`, tone: 'negative' });
+        if (from === player && wing && world.actors[wing]) ctx.remember(wing, { id: `person:${round}:${person.id}:${wing}`, round, from: player, kind: 'unilateral', size: 3, note: title });
+        ctx.appendLog({
+          id: `found:${founding.id}`, round, kind: 'decision', actor: from, title,
+          description: `Das Programm ist das des Flügels${wing && world.actors[wing] ? ` „${world.actors[wing].displayName}“` : ''}; ${founding.seats ? `${founding.seats} Abgeordnete wechseln mit.` : 'ohne Mandat im Bundestag.'} Wie viele Wählerinnen folgen, entscheiden sie selbst – nach dem, was die neue Partei will und wer sie führt.${why}`,
+          tone: from === player ? 'negative' : 'neutral',
+        });
       } else if (action.kind === 'defect') {
         const target = world.actors[action.party];
         if (!target) continue;
@@ -782,7 +823,7 @@ export const personsMechanic: MechanicDefinition = {
         const wing = person.wing;
         person.left = { round, from };
         moveParty(people, person, action.party, player);
-        const title = `${person.name} verlässt die ${partyName} und wechselt zu ${target.displayName}${seats > 1 ? ` – mit ${seats} Abgeordneten` : ''}`;
+        const title = `${person.name} verlässt ${partyAccusative(world, from)} und wechselt zu ${target.displayName}${seats > 1 ? ` – mit ${seats} Abgeordneten` : ''}`;
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: from, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.4) }));
         person.history.push({ round, text: `Wechsel von ${partyName} zu ${target.displayName}`, tone: 'negative' });
         if (from === player && wing && world.actors[wing]) ctx.remember(wing, { id: `person:${round}:${person.id}:${wing}`, round, from: player, kind: 'unilateral', size: 2, note: title });

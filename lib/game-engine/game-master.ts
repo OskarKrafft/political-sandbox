@@ -739,7 +739,7 @@ export function personsRequest(world: World, asked?: AskedThisMonth): PersonsAsk
       }),
       limits: {
         statements: remaining(limitOf(limits.statements), used(['statement'])),
-        dramatic: remaining(limitOf(limits.dramatic), used(['resign', 'challenge', 'defect'])),
+        dramatic: remaining(limitOf(limits.dramatic), used(['resign', 'challenge', 'defect', 'found'])),
         criticisms: remaining(limitOf(limits.criticisms), used(['leadership:criticise'])),
         spread: p.talentSpread,
         parties: remaining(limitOf(partiesLimit(world, round)), logged?.parties?.length ?? 0),

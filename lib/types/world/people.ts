@@ -101,7 +101,9 @@ export type PersonAction =
   /** Challenges the party's chair (in the player's party: announced, the delegates decide a month later). */
   | { kind: 'challenge' }
   /** Leaves the party for another; a seat goes with them. */
-  | { kind: 'defect'; party: Party };
+  | { kind: 'defect'; party: Party }
+  /** Leaves the party and founds a new one with their wing's programme; the followers' seats go with them (vision L5). */
+  | { kind: 'found' };
 
 export interface PersonChoice {
   person: PersonId;

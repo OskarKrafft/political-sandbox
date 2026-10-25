@@ -177,7 +177,7 @@ export function teamWarnings(world: World): TeamWarning[] {
   return [...statute, ...risks.map(({ tone, text, detail }) => ({ tone, text, detail })), ...unhappy];
 }
 
-const RISK_ORDER = { challenge: 0, defect: 1, resign: 2, vacant: 3, dissent: 4, leadership: 5, statement: 6 } as const;
+const RISK_ORDER = { found: 0, challenge: 0, defect: 1, resign: 2, vacant: 3, dissent: 4, leadership: 5, statement: 6 } as const;
 
 /**
  * What the player's own people have a motive to do in the coming month (by
@@ -207,6 +207,8 @@ export function personRisks(world: World): (TeamWarning & { person?: string })[]
     if (action.kind === 'challenge') {
       const chair = people.offices.party_chair?.holder ? people.persons[people.offices.party_chair.holder] : null;
       risks.push({ ...base, text: `${person.name} könnte gegen ${chair?.name ?? 'den Vorsitz'} um den Parteivorsitz kandidieren`, detail: 'Ehrgeizig, beliebt, wenig loyal – und die Mitglieder sind unzufrieden oder der Vorsitz deutlich weniger beliebt. Ein Amt nimmt den Druck; sonst entscheidet ein Parteitag einen Monat nach der Ankündigung.' });
+    } else if (action.kind === 'found') {
+      risks.push({ ...base, text: `${person.name} erwägt, eine eigene Partei zu gründen`, detail: `${option.label}. Ehrgeizig, beliebt, kaum noch loyal – und der eigene Flügel ist in Aufruhr. Die Gefolgsleute nähmen ihre Sitze mit, ein Teil der Wählerinnen würde folgen. Ein Amt, ein Gespräch mit dem Flügel oder ein Kurswechsel ändern das.` });
     } else if (action.kind === 'defect') {
       risks.push({ ...base, text: `${person.name} erwägt, die Partei zu verlassen`, detail: `${option.label}. Wenig loyal und unzufrieden; ihre Überzeugungen liegen woanders näher. Mit einem Flügel in Aufruhr gehen Sitze mit.` });
     } else if (action.kind === 'resign') {

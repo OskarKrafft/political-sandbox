@@ -404,6 +404,14 @@ export const MODEL = {
     defectMinPoll: 2,
     /** A wing below this mood follows a person who leaves, with the followers' seats (a split). */
     splitMood: 25,
+    /** Founding a party (vision L5): the founder's ambition and popularity at least these, and this many followers. */
+    foundAmbition: 15,
+    foundPopularity: 40,
+    foundFollowers: 5,
+    /** Months before the same party splits again. */
+    foundCooldown: 36,
+    /** Share of the source party's voters who would follow at once: × the wing's weight, × up to 2 with its revolt, × popularity / 50 (3–50 %). */
+    splitVoters: 0.6,
     /** Months between two acts of the same person (statements excepted). */
     cooldown: 4,
     /** Dramatic acts (resignation, challenge, leaving) per month in a calm month; the situation scales it. */

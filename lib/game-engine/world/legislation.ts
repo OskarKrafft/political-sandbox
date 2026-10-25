@@ -617,7 +617,7 @@ export function partyDative(world: World, party: string): string {
   const name = world.actors[party]?.displayName ?? party;
   if (name === 'Die Linke') return 'der Linken';
   if (name === 'Grüne') return 'den Grünen';
-  if (name === 'BSW' || name === 'SSW') return `dem ${name}`;
+  if (name === 'BSW' || name === 'SSW' || name.startsWith('Bündnis ')) return `dem ${name}`;
   return `der ${name}`;
 }
 

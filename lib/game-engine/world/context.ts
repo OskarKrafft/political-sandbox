@@ -9,8 +9,9 @@ import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
 import { applyChange } from './changes';
+import { addParty, type PartyFounding } from './founding';
 
-export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people';
+export type Capability = 'narratives' | 'institutions' | 'log' | 'trace' | 'termCache' | 'meta' | 'proposals' | 'memory' | 'people' | 'actors';
 
 export interface MechanicContext {
   readonly world: World;
@@ -32,6 +33,8 @@ export interface MechanicContext {
    */
   endCoalition(by: Party, earlyElection?: number): void;
   /** Records a general election, sets the next regular one and makes the world wait for a new government. */
+  /** A new party enters the world (vision L5): its actor and its variables, from a founding the persons mechanic decided. */
+  foundParty(founding: PartyFounding): void;
   holdElection(record: ElectionRecord, nextElection: number): void;
   /** Replaces the proposals (legislation). */
   setProposals(proposals: Proposal[]): void;
@@ -134,6 +137,7 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       world.meta.governingParties = world.meta.governingParties.filter(party => party !== by);
       if (earlyElection !== undefined && (world.meta.electionRound === undefined || earlyElection < world.meta.electionRound)) world.meta.electionRound = earlyElection;
     },
+    foundParty(founding) { allowed('actors'); addParty(world, founding); },
     holdElection(record, nextElection) {
       allowed('meta');
       world.meta.elections = [...(world.meta.elections ?? []), record];

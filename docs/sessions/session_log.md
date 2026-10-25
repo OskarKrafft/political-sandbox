@@ -158,3 +158,27 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
 *   **Owner decisions needed**: the forbearance estimates (every party 0.85, the AfD 0.35, with their grounds) and the new instances (recorded "noch zu bestätigen"); the open items of Sessions 47 and 48.
 *   **Next Step**: L5 (a wing that splits into a new party, from the existing defection machinery), then voters and media that react to norm-breaking and Landtag elections (G32, G36); the observed playtest remains the most valuable evidence.
+
+---
+
+## Session 50: A New Party out of a Wing in Revolt (L5, First Step) (Oct 25, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: L5 — a split, a new party or a coup out of actor motives alone. Coups and defections with followers existed; the world could not take in a new party. The same capability (an actor that enters during play, with all its variables, replayable) is what Level 4 needs.
+
+### Work Log
+
+*   `lib/game-engine/world/founding.ts` (`foundingFor`, `addParty`), the persons' `found` action, `ctx.foundParty` with the capability `actors`, model values `persons.found*` and `splitVoters`, the team's warning, German articles for party names in person events.
+*   Tried with a save in the browser: the new party polls 4.5 % after six months, tables its own motion, SPD MPs break ranks for it; no console errors.
+*   Measured: no wing falls below 47 in idle terms or 54 under a hard course against the left; splits need sustained conflict (calibration question, G37).
+*   Docs: changelog, data model, architecture, gap register (G37), roadmap, testing strategy, README.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 436 (72 files); eval 8/8; production build; Playwright 4/4.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
+*   **Owner decisions needed**: the `found` action and `actors` capability; whether wings should react more strongly (splits are rare); the items of Sessions 47–49.
+*   **Next Step**: the observed playtest across the new arc (delegation, several terms, opposition); then voters and media that react to norm-breaking, Landtag elections, or the Game Master creating actors (Level 4) on the founding machinery.

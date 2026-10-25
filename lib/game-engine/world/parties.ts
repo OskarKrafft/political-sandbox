@@ -67,7 +67,18 @@ export function partyGenitive(world: World, party: string): string {
   if (name === 'Die Linke') return 'der Linken';
   if (name === 'Grüne') return 'der Grünen';
   if (name === 'BSW' || name === 'SSW') return `des ${name}`;
+  // A party founded during play is a "Bündnis" (vision L5): "des Bündnisses Philipp Türmer".
+  if (name.startsWith('Bündnis ')) return `des Bündnisses ${name.slice('Bündnis '.length)}`;
   return `der ${name}`;
+}
+
+/** "die Linke", "die Grünen", "das BSW", "das Bündnis …": a party's name as the object of a verb ("verlässt …"). */
+export function partyAccusative(world: World, party: string): string {
+  const name = world.actors[party]?.displayName ?? party;
+  if (name === 'Die Linke') return 'die Linke';
+  if (name === 'Grüne') return 'die Grünen';
+  if (name === 'BSW' || name === 'SSW' || name.startsWith('Bündnis ')) return `das ${name}`;
+  return `die ${name}`;
 }
 
 /** The round of the party's last act of a kind (from the log), or −∞. */
