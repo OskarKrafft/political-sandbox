@@ -1,36 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–40 (up to the cockpit and election night) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–41 (up to the cockpit, election night and the rule smith) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
-
-## Session 41: Coalition Phase, Chief of Staff, Election Night in Scenes and the Rule Smith (Oct 15, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: The owner's playtest feedback: rebuild the coalition phase ("how is this all the same???"); make the AI connection say what fails; "Ich möchte …" as an adviser with free-text answers; then "best of both worlds" with the design canvas — election night in scenes and the month's decision first.
-
-### Work Log
-
-*   Coalition phase on the new design: `CoalitionFrame` (steps in words), `InvitationScene` (options and invitation merged), `AgreementScenes`; restyled mandate, talks, agreement, team.
-*   AI connection: OpenAI's 429 read (which limit, wait, too large); one short wait-and-retry on per-minute limits; stale test status cleared after a model answer.
-*   "Ich möchte …" voiced by the chief of staff (one model call, the Game Master behind her; decision and reasons in the changelog); free-text answers to her questions; narration drops headlines naming people the facts do not name; plainer press disclaimer.
-*   Election night in scenes (`nightStory`, `landStory`, map mode `result`, the call into the invitation); sourced 2025 data (strongest party per Land, turnout, SPD's earlier low).
-*   The month's lead: the pending decision or the motions with a real choice above the press and the briefing ("Auch auf dem Tisch").
-*   Vision revisited (owner: "revisit the product vision"): pillar 1's biggest gap → M4 begun: the rule smith at the data level (`lib/modules/rule-smith.ts`, `world/extensions.ts`, log entry `extension`, `RuleSmith.tsx`), in the chief of staff's reading and the idea mode; grown rules listed in "Lage & Akteure"; the idea mode's start as in the canvas.
-*   Docs: changelog (owner decisions), design system, architecture, data model, module spec 01, gap register G12, README.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 370 tests (60 files); Playwright 4/4 on a production build.
-*   Screenshots of every new scene (light, dark, phone); the design canvas rendered locally for comparison; the rule smith with a stubbed model (a chatbot ban: blocked by the Union in the coalition committee, priced by the bargain search).
-*   No live model run of the rule smith yet (the owner's key): the prompt is untested against a real model.
-
-### Context Handoff
-
-*   **Branch**: `feature/experience-redesign`, pushed; not merged.
-*   **To try**: pull, `npm run dev`; "Regierung bilden" opens election night in scenes; in the month, decisions lead. With `.env.local` (note the leading dot) the chief of staff answers "Ich möchte …".
-*   **Owner decisions needed**: the `extension` log entry (recorded "noch zu bestätigen"); unchanged from Session 40 otherwise.
-*   **Next Step**: a live run of the rule smith with the owner's key (do drafts stay plausible and in scale?); the next rule-smith slices — new issue dimensions with every actor's position, new actors and assumptions, procedures as routes (G11, G31); an observed playtest (G27).
 
 ## Session 42: Office and Mandate, Readable Routes, an Eval for the Game Master (Oct 15, 2026)
 **Status**: COMPLETED
@@ -211,3 +183,29 @@ was reverted.
 *   **Owner decisions needed**: whether this focus is the right direction before the next one (the team at formation, the agreement page, delegation); the lessons' wording and pace; older items unchanged.
 *   **Next Step**: an observed newcomer playtest (guide updated); then the team at formation and the agreement page by the same method.
 
+---
+
+## Session 47: Handing the Routine to the Advisers (Oct 25, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: After the owner fast-forwarded `main` to `f78aaa1` ("Yes, and then keep pushing towards the product vision. Be ambitious"): the vision's delegation (pillar 8, pillar 10, 9.1 pacing, 11.5 criterion 3), built and measured over whole terms.
+
+### Work Log
+
+*   `main` fast-forwarded to `f78aaa1` on the owner's word.
+*   Engine: `lib/game-engine/delegation.ts` — the advisers' moves (card, draft, talk: each an ordinary logged move), the rules for handing back, the digest, `delegate` without a model. `Recommendation.promising` in `briefing.ts`.
+*   Screen: `lib/delegation-run.ts` (month by month through the store, the Game Master settled in between, "Anhalten"), `components/game/DelegationDialog.tsx`, the button in the move's last line, a tenth lesson ("Routine abgeben"). `DialogContent` takes `hideClose`.
+*   Tried in the browser (desktop and phone): the first version played two talks and no card in a month (fixed: the three budgets are used separately) and handed back after every passed bill (fixed: only failures and first-reached goals hand back; the rest goes into the digest).
+*   Measured whole terms on four seeds: SPD 19.0–19.9 % with the advisers vs 13.1–13.8 % idle, 14–26 own laws vs 5, goals met 1 of 3 either way; 27–34 hand-backs a term, half of them decisions. Review `20261025_review_new_player_path.md`, Section 7.
+*   Docs: changelog, design system v0.9, data model, architecture, testing strategy, gap register (G27, G28), roadmap.
+
+### Verification
+
+*   See the commit: tsc, lint, Vitest, eval, build, Playwright.
+*   One replay-heavy component test (`WhyPanel`) has 15 s now: it passes in 2.5 s alone and timed out at 5.2 s under the full parallel run.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
+*   **Owner decisions needed**: the thresholds for handing back (coalition 35/−10, members +10, six months to the election); whether advisers may ever take a political decision by a standing instruction; older items unchanged. The seven merged branches still need deleting (403 for this session).
+*   **Next Step**: advisers who plan across months (G28: sequencing bills towards a goal, appearances and base work in the routine), then the team at formation; the observed playtest stays the most valuable evidence (G27).

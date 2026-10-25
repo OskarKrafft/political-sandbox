@@ -75,3 +75,31 @@ Kept, by the owner's earlier decisions: the depth of the engine, election night 
 - **The way in:** about 4,000 words still come before the first month (election night, the agreement's 426 words). The night is a story by the owner's decision; the agreement could lead with what it means for the player and fold its terms.
 - **The month's remaining load:** the header's ticker and the side column (about 300 words together) are the same at every level.
 - **Delegation (9.1, pacing):** "Delegation and useful summaries should reduce repetitive administration while preserving strategic control" — advisers who can carry out a month's routine on request would be the next step beyond showing less.
+
+## 7. Later the same day: delegation, built and measured
+
+The last open item above was built first, because the vision names it twice: pillar 8 ("stay high-level (delegate to advisers, play cards, read the briefing)") and 9.1 ("Delegation and useful summaries should reduce repetitive administration while preserving strategic control"); pillar 10 asks that "a newcomer following advisers" has "a coherent way to play".
+
+**What it is.** "Den Beratern übergeben" beside ending the month: how long (3, 6, 12 months at most) and whether own bills may go in. Each month the advisers use the player's three budgets separately — the best recommended card that more speaks for than against, a draft to a goal with a majority today, one talk for a bill a decider rejects — and the Game Master answers for the other actors as on any month. They hand back where the player's judgement is needed: a political decision or a challenge for the chair, a failed bill of the player's, a goal first reached, a shock, the coalition below 35 or down 10, the members near the statute's threshold, six months to the election. The digest leads with the reason, then the four headline numbers, then each month (the advisers' moves, goals reached or slipped, laws and events). Every move is the player's own move in the log; replays are exact.
+
+**Measured over whole terms** (rules only, seeds 42, 7, 4, 11; the three suggested goals; at each political decision the first choice, for both players):
+
+| | Idle player | Advisers |
+|---|---:|---:|
+| SPD in the polls at the election | 13.1–13.8 % | 19.0–19.9 % |
+| Approval of the government | 16.5–19.1 | 27.4–32.7 |
+| Members | 54.5–58.9 | 70.3–74.3 |
+| Coalition stability | 35.8–42.4 | 48.8–55.1 |
+| Own bills enacted / failed | 5 / 11–15 | 14–26 / 6–11 |
+| Goals met (of 3) | 1 | 1 |
+| Hand-backs per term | — | 27–34 (decisions 15–18, failed bills 5–11, goals 2–3, crises 1–3, the election, the end) |
+
+A month takes about one second of computation without a model; on the screen, two months with the browser took four seconds.
+
+**Against the vision:**
+
+- *Delegation reduces administration (9.1):* a term of 55 months comes back to the player 27–34 times instead of 55 month ends and every move; half of the returns are political decisions, which stay the player's by design. The first version returned 36–40 times, mostly because a bill had passed — good news that needs no judgement — and a goal near its threshold flipped back and forth; both now go into the digest instead.
+- *Strategic control (9.1):* the player sets the goals the advisers follow, the span and whether own bills may go in, and takes every political decision. Whether the advisers may take such decisions by a standing instruction is the owner's call (today: never).
+- *A player directing at a high level can pursue their goals (11.5, criterion 3):* pursue, yes — every number moves the player's way, and the SPD ends six points higher. Reach, no — the advisers get within a point of 20 % and reduce the housing pressure to 0.68–0.78 against a target of 0.5. The heuristic they act on (G28) does not plan across months; that, not delegation itself, is the next limit.
+
+**Open:** whether players trust it and whether the digest keeps them oriented (observed playtest, G27); advisers who plan (G28, M3); the owner's thresholds for handing back.

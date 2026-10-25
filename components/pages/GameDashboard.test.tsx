@@ -136,6 +136,43 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.queryByRole('complementary', { name: /^Hinweis: / })).toBeNull();
     });
 
+    it('hands the routine to the advisers through the store, and takes it back with a digest (vision pillar 8)', async () => {
+        useUiPreferences.setState({ lessonsOff: true });
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+        const loop = new GameLoop();
+        let current = governmentState(4, 42);
+        const adoptState = vi.fn((next: GameState) => { current = next; });
+        advanceRound.mockImplementation(() => { current = loop.advanceRound(current); });
+        const handlers = { resetGame: vi.fn(), resolveDilemma: vi.fn(), playAction, advanceRound, introduceBill: vi.fn(), setAssumption: vi.fn(), setModelValue: vi.fn(), assignTask: vi.fn(), appoint: vi.fn(), backContest: vi.fn(), setLine: vi.fn(), amendBill: vi.fn(), recordJudgements: vi.fn(), recordPersons: vi.fn(), adoptState };
+        mockUseGameStore.mockImplementation(() => ({ state: current, ...handlers }));
+        try {
+            renderWithI18n(<GameDashboard />);
+            fireEvent.click(screen.getByRole('button', { name: 'Den Beratern übergeben' }));
+            const dialog = screen.getByRole('dialog', { name: 'Den Beratern übergeben' });
+            fireEvent.click(within(dialog).getByRole('radio', { name: '3 Monate' }));
+            fireEvent.click(within(dialog).getByRole('button', { name: 'Übergeben' }));
+            const done = await screen.findByRole('dialog', { name: 'Während Sie delegiert haben' }, { timeout: 25_000 });
+            // The advisers' moves went in as the player's moves, and the months ended through the store.
+            expect(adoptState).toHaveBeenCalled();
+            expect(advanceRound).toHaveBeenCalled();
+            expect(current.round.number).toBeGreaterThan(4);
+            expect(within(done).getByRole('complementary', { name: 'Warum die Berater zurückgeben' }).textContent).toMatch(/\S/);
+            expect(within(done).getByRole('list', { name: 'Die Monate' })).toHaveTextContent('Ihre Berater:');
+        } finally {
+            vi.unstubAllGlobals();
+            advanceRound.mockReset();
+        }
+    }, 30_000);
+
+    it('keeps the advisers waiting while a decision is the player\'s', () => {
+        let state = governmentState(4, 8);
+        const loop = new GameLoop();
+        for (let month = 0; month < 12 && !state.campaign.pendingDilemma; month++) state = loop.advanceRound(state);
+        store(state);
+        renderWithI18n(<GameDashboard />);
+        expect(screen.getByRole('button', { name: 'Den Beratern übergeben' })).toBeDisabled();
+    });
+
     it('puts the team to work between the cards: assignments in the move, the squad in its own dossier', () => {
         const assignTask = vi.fn();
         const appoint = vi.fn();

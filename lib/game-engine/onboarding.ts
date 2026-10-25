@@ -15,7 +15,7 @@ import { pendingMotions, motionView } from './motions';
 import { freeAssignments } from './team';
 
 /** Where in the month a lesson stands: next to what it explains. */
-export type LessonAnchor = 'lead' | 'move' | 'team' | 'gm' | 'workshop' | 'briefing';
+export type LessonAnchor = 'lead' | 'move' | 'team' | 'gm' | 'workshop' | 'briefing' | 'end';
 
 export interface Lesson {
   id: string;
@@ -56,6 +56,10 @@ const LESSONS: Entry[] = [
   {
     lesson: { id: 'workshop', anchor: 'workshop', title: 'Eigene Gesetze', text: 'In der Werkstatt schreiben Sie selbst: jeden Satz, jeden Betrag einer geltenden Regel. Bevor Sie einbringen, sehen Sie, wer zustimmt, was es kostet und wer gewinnt. Es kostet keinen Monat, aber Gestaltungskraft.' },
     when: (state, played) => played >= 3 && !!state.world?.procedures,
+  },
+  {
+    lesson: { id: 'delegate', anchor: 'end', title: 'Routine abgeben', text: 'Steht Ihre Linie, spielen die Berater ein paar Monate für Sie: die Karte, die sie empfehlen, Gespräche für Ihre Entwürfe. Sobald Sie gebraucht werden, geben sie zurück – mit einer Zusammenfassung.' },
+    when: (state, played) => played >= 3 && !state.campaign.pendingDilemma,
   },
   {
     lesson: { id: 'goals', anchor: 'briefing', title: 'Woran Sie sich messen', text: 'Ihre Ziele stehen im Lagevortrag, mit dem heutigen Stand. Am Ende der Legislatur zählt, was davon erreicht ist – nicht, wie oft Sie recht hatten.' },

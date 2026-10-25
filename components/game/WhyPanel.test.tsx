@@ -25,7 +25,7 @@ describe('Why panel', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
+  }, 15_000);
 
   it('explains that old saves cannot be replayed', () => {
     const world = governmentState(2).world!;

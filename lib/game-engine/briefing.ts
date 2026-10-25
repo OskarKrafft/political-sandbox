@@ -424,9 +424,11 @@ export interface Recommendation {
   deck?: ActionDeckId;
   /** A talk the advisers suggest: who, about which bill, with whom. */
   talk?: { person: string; proposal: string; actor: string };
+  /** More speaks for it than against it: the advisers would take it themselves (delegation). */
+  promising: boolean;
 }
 
-interface Candidate extends Recommendation { score: number; acts?: ActorAct[] }
+interface Candidate extends Omit<Recommendation, 'promising'> { score: number; acts?: ActorAct[] }
 
 /** How a set of changes moves a goal's condition: +1 towards it, −1 away, 0 not at all. */
 function goalAlignment(world: World, condition: GoalCondition, changes: WorldChange[]): number {
@@ -537,9 +539,9 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
   }
   const ranked = [...cards, ...candidates.filter(candidate => candidate.kind !== 'card')]
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
-  return ranked.slice(0, limit).map(({ score: _score, acts: _acts, ...recommendation }) => {
-    void _score; void _acts;
-    return recommendation;
+  return ranked.slice(0, limit).map(({ score, acts: _acts, ...recommendation }) => {
+    void _acts;
+    return { ...recommendation, promising: score > 0 };
   });
 }
 

@@ -136,6 +136,8 @@ lib/
                                verdict on a draft (`previewEveryStage`)
     quick-start.ts             a government in one step (delegated negotiation, best-fitting team, calibrated world)
     briefing.ts                projections for the month: briefing, month report, the advisers' recommendations
+    delegation.ts              the advisers play a month's routine (the card, a draft, a talk: each an ordinary logged
+                               move) and the rules on when they hand back; `delegate` runs months without a model
     team.ts                    projections of the team: offices with free assignments (one diary per person: the chair
                                may hold two offices), bench, warnings (also what persons might do, vacant offices, an
                                office the party's statute makes the chair give up), moods, growth, convictions in words,
@@ -163,6 +165,8 @@ lib/
                                and the persons' choices); network and time live here, never in the engine
   game-master-month.ts         GameMasterMonth: asks the GM in the background when a month opens and after the
                                player's moves (only what is new), so the month end waits only for answers on their way
+  delegation-run.ts            delegation on the screen: the advisers' months through the store, the GM settled in between,
+                               progress and "Anhalten" (the engine's `delegate` with time and the model added)
   store/narrationStore.ts      the Game Master's words on the full game's months (beside the save, keyed by world and month)
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a
                                world the idea mode played); ideaStore (the idea mode's run, the months on autopilot with

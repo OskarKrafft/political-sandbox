@@ -1,6 +1,6 @@
 # Begleiteter Private-Alpha-Playtest
 
-**Dauer:** 20–30 Minuten · **Stand:** 25. Oktober 2026 (der erste Monat für Neue)
+**Dauer:** 20–30 Minuten · **Stand:** 25. Oktober 2026 (der erste Monat für Neue, die Delegation an die Berater)
 
 ## Newcomer playtest of the opening and the first months (October 25)
 
@@ -10,7 +10,8 @@ Build: `main` after October 25, `/de?seed=42`, a fresh browser (or clear the sit
 2. In the first month: what do they look at first? Do they read the hint "Ein Monat, ein Zug"? Can they say, before clicking, what they will do this month and why? Do they open "Alle … Aktionen ansehen" or "Aufträge vergeben", and was something missing before they did?
 3. After the first Monatsbilanz: can they name one thing their move did, and one thing that happened without them?
 4. Over three months: does each new hint arrive when it is useful, or too early or too late? Does anyone press "Keine Hinweise mehr", and when?
-5. Record time to the first month, words the person says they skipped, moments of confusion and of curiosity, and whether they want to play on — and, separately, what you as observer think should change.
+5. From the fourth month (or when they seem tired of ending months): do they find **Den Beratern übergeben**? Before they press "Übergeben": what do they expect the advisers to do, and when to be called back? Afterwards, from the digest alone: can they say why the advisers handed back, what the advisers did, and one thing that went better or worse? Do they hand over again — and for how long?
+6. Record time to the first month, words the person says they skipped, moments of confusion and of curiosity, and whether they want to play on — and, separately, what you as observer think should change.
 
 ## Focused owner playtest of parties as actors (October 14, evening)
 

@@ -60,6 +60,9 @@ import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { cockpitKpis, deskCounts } from '@/lib/game-engine/cockpit';
 import { monthFacts, monthReport } from '@/lib/game-engine/briefing';
 import { narrationKey, useNarrationStore } from '@/lib/store/narrationStore';
+import { DelegationDialog, type RunAdvisers } from '@/components/game/DelegationDialog';
+import { stopBefore } from '@/lib/game-engine/delegation';
+import { runDelegation } from '@/lib/delegation-run';
 
 /** How long the move rests before the Game Master is asked about it (a burst of moves is one question). */
 const GM_SYNC_DELAY_MS = 1_200;
@@ -67,7 +70,7 @@ const GM_SYNC_DELAY_MS = 1_200;
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld } = useGameStore();
+  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   const [judging, setJudging] = useState(false);
   const [gmBusy, setGmBusy] = useState(false);
@@ -79,6 +82,9 @@ export const GameDashboard = () => {
   const [workshopDraft, setWorkshopDraft] = useState<BillDraft | null>(null);
   const [workshopKey, setWorkshopKey] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
+  // Handing the routine to the advisers (vision pillar 8, 9.1): months played through the store, the Game Master in between.
+  const [delegation, setDelegation] = useState({ open: false, key: 0 });
+  const [delegating, setDelegating] = useState(false);
   const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   // The cockpit's areas (design: one stage, depth one click away): the month first.
   const [view, setView] = useState('month');
@@ -116,6 +122,26 @@ export const GameDashboard = () => {
     setReportOpen(true);
     setView('month');
     void narrateMonth();
+  };
+
+  const runAdvisers: RunAdvisers = async (limit, policy, onMonth, stopped) => {
+    const startRound = useGameStore.getState().state.round.number;
+    setDelegating(true);
+    try {
+      return await runDelegation({
+        state: () => useGameStore.getState().state,
+        adopt: adoptState,
+        advance: advanceRound,
+        settle: () => (useGameStore.getState().state.world && gameMasterAvailable() ? gmMonth.settle() : Promise.resolve()),
+        stopped,
+        onMonth,
+      }, limit, policy);
+    } finally {
+      setDelegating(false);
+      setView('month');
+      // The narrator speaks once, on the last month played.
+      if (useGameStore.getState().state.round.number !== startRound) void narrateMonth();
+    }
   };
 
   // The Game Master narrates the month just past (owner: "Yes" to an AI narrator): text beside the game, never waited for.
@@ -206,6 +232,8 @@ export const GameDashboard = () => {
   const unavailable = world?.procedures ? workshopBlockReason(state) : 'In diesem älteren Spielstand nicht verfügbar.';
   const free = world?.procedures ? capacity(world) : null;
   const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : judging ? 'Der Game Master wägt ab: rote Linien und was die Personen tun …' : null;
+  // What only the player may decide comes first: then the advisers wait (lib/game-engine/delegation.ts).
+  const delegateReason = !world ? 'In diesem älteren Spielstand nicht verfügbar.' : endMonthReason ?? stopBefore(state)?.text ?? null;
   // At the simple level the advisers lead the move and the full menu waits behind one line (vision 9.1: decisions
   // first, depth by choice); at the other levels it stays open until the month's card is played.
   const openActions = level === 'simple' ? Object.values(actionMenu(state)).flat().filter(entry => !entry.blocked).length : 0;
@@ -351,7 +379,7 @@ export const GameDashboard = () => {
                     </div>
                   )}
 
-                  {level === 'simple' && !pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
+                  {level === 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
                   <Lesson state={state} anchor="gm" />
                   {world && (
@@ -367,7 +395,7 @@ export const GameDashboard = () => {
                     />
                   )}
 
-                  {level !== 'simple' && !pendingDecision && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
+                  {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
                   {!pendingDecision && world?.people && <ContestCard world={world} onBack={backContest} blocked={teamBlocked} />}
                   {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
@@ -389,7 +417,14 @@ export const GameDashboard = () => {
                     </div>
                   )}
 
+                  <Lesson state={state} anchor="end" />
                   <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+                    {world && (
+                      <Button variant="ghost" onClick={() => setDelegation(current => ({ open: true, key: current.key + 1 }))} disabled={!!delegateReason}
+                        title={delegateReason ?? 'Die Berater spielen die nächsten Monate nach Ihren Zielen und geben zurück, sobald Sie gebraucht werden.'} className="mr-auto gap-2">
+                        <Users className="w-4 h-4" aria-hidden="true" />Den Beratern übergeben
+                      </Button>
+                    )}
                     {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
                     <span role="status" className="text-xs text-muted-foreground">{gmBusy && !endMonthReason ? 'Der Game Master wägt im Hintergrund ab.' : ''}</span>
                     <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
@@ -486,6 +521,7 @@ export const GameDashboard = () => {
 
       <BillWorkshop key={`workshop:${workshopKey}`} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
       <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} />
+      {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
       {world?.people && (
         <AssignmentDialog key={`assignment:${assignment.key}`} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
