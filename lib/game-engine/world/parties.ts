@@ -347,6 +347,19 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
   if (record.kind === 'bundesrat') {
     if (!record.passed && proposal.lines?.[player] === 'no' && isGoverning(world, proposal.author) && proposal.author !== player) {
       remember(proposal.author, { from: player, kind: 'unilateral', size: 2, note: `Die SPD blockiert „${proposal.title}“ im Bundesrat` });
+      // A blockade is news: outlets that want the bill blame the blocker, those against it less or not at all.
+      const impact = changeImpact(world, proposal.changes);
+      const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
+      const stance = issue ? Math.min(1, Math.max(0, (world.variables[`policy.${issue}`] ?? 0.5) + (impact.course[issue] ?? 0))) : null;
+      const outlets = actorsOfKind(world, 'media_outlet');
+      const id = `blockade:${proposal.id}:${round}`;
+      ctx.setNarratives([...ctx.world.narratives, {
+        id, round, title: `SPD blockiert im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict', stance, channel: 'press', intensity: 0.25, sourceLogId: id,
+        tones: Object.fromEntries(outlets.map(outlet => {
+          const agreement = issue && stance !== null ? 1 - 2 * Math.abs((outlet.preferences.ideal[issue] ?? 0.5) - stance) : 0;
+          return [outlet.id, Math.max(-1, Math.min(1, -0.2 - 0.3 * agreement))];
+        })),
+      }]);
     }
     return;
   }

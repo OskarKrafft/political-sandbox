@@ -68,6 +68,9 @@ describe('the SPD in opposition through the Länder it governs (vision 4.2: oppo
     for (let month = 0; month < 3 && next.proposals!.find(entry => entry.id === proposal.id)!.status === 'pending'; month++) next = stepWorld(next);
     expect(next.proposals!.find(entry => entry.id === proposal.id)!.status).toBe('failed');
     expect(next.actors[proposal.author].memory.some(entry => entry.from === 'SPD' && entry.note === 'Die SPD blockiert „Bürgergeldreform der Regierung“ im Bundesrat')).toBe(true);
+    // A blockade is news about the SPD; outlets that want the bill are the harshest.
+    const story = next.narratives.find(narrative => narrative.id.startsWith(`blockade:${proposal.id}:`))!;
+    expect(story).toMatchObject({ subject: 'SPD', frame: 'conflict', title: 'SPD blockiert im Bundesrat: Bürgergeldreform der Regierung' });
   });
 
   it('sends a refused bill to the mediation committee once: a weaker compromise, and the SPD decides again (Art. 77 GG, multi-round)', () => {

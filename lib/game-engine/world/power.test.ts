@@ -93,9 +93,11 @@ describe('the rules of competition (vision L7: the same machinery lets others di
     const courtBills = (world: World) => (world.proposals ?? []).filter(proposal => proposal.changes.some(change => change.institution === 'constitutional_court'));
     let holding = rightGovernment();
     let world = rightGovernment({ CDU: 0.2 });
+    let story: World['narratives'][number] | undefined;
     for (let month = 0; month < 47; month++) {
       holding = stepWorld(holding);
       world = stepWorld(world);
+      story ??= world.narratives.find(narrative => narrative.id.startsWith('rules:'));
     }
     // With the Union's forbearance, nobody tries; the judges are elected across the camps.
     expect(courtBills(holding)).toEqual([]);
@@ -106,6 +108,12 @@ describe('the rules of competition (vision L7: the same machinery lets others di
     expect(['AFD', 'CDU']).toContain(enacted.author);
     expect(enacted.record.find(record => record.kind === 'bundestag')!.votes!.byActor.SPD.reason).toMatch(/verlöre den Schutz durch ein unabhängiges Gericht/);
     expect(world.institutions.constitutional_court.parameters.qualifiedMajority).toBe(0);
+    // The press reported it as a change of the rules in the author's favour, as critical as each outlet's watchdog disposition.
+    expect(story).toBeDefined();
+    expect(story!.id).toBe(`rules:${enacted.id}`);
+    expect(story!.subject).toBe(enacted.author);
+    expect(story!.frame).toBe('accountability');
+    expect(Object.values(story!.tones).every(tone => tone < 0)).toBe(true);
     const share = world.variables['court.partisan.AFD'];
     // Less than a third of the Bundestag's half is renewed before the next election; the Bundesrat's Länder are not the government's.
     expect(share).toBeGreaterThan(0.03);

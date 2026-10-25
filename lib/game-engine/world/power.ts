@@ -24,7 +24,7 @@
  * longer voids their laws.
  */
 
-import type { Actor, Proposal, World } from '@/lib/types/world';
+import type { Actor, Narrative, Proposal, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import type { ChangeImpact } from './legislation';
 import type { Getter } from './model';
@@ -237,6 +237,22 @@ export const courtMechanic: MechanicDefinition = {
     }
   },
 };
+
+/**
+ * The public's view of a change of the rules of competition that favours its
+ * author (L7: "checks hold or fail through their actors" — the media are one):
+ * a story about the author in the accountability frame, as critical as each
+ * outlet's watchdog disposition (its `candour`) makes it.
+ */
+export function ruleChangeStory(world: World, author: string, title: string, round: number, id: string): Narrative {
+  const name = world.actors[author]?.displayName ?? author;
+  const outlets = actorsOfKind(world, 'media_outlet');
+  return {
+    id, round, title: `${name} ändert die Regeln zu den eigenen Gunsten: ${title}`, issue: 'democracy_society', subject: author, frame: 'accountability',
+    stance: null, channel: 'press', intensity: 0.3, sourceLogId: id,
+    tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -Math.min(1, 0.3 + 0.3 * (outlet.traits.candour ?? 0))])),
+  };
+}
 
 /** The court for the screen: how judges are elected, and how many owe their seat to a governing majority alone (a projection). */
 export function courtView(world: World): { qualified: boolean; judges: { party: string; name: string; count: number }[]; captured: boolean } | null {

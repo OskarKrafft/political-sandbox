@@ -13,7 +13,7 @@ import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
   outletTone, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
-import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases } from './legislation';
+import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases, powerStake } from './legislation';
 import { campaignStances, householdIncomes, householdSegments } from './distribution';
 import {
   calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
@@ -24,7 +24,7 @@ import { personsMechanic } from './persons';
 import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
-import { courtMechanic } from './power';
+import { courtMechanic, ruleChangeStory, touchesPower } from './power';
 import { laenderMechanic } from './laender';
 import { monthLabel } from './fiscal';
 
@@ -876,7 +876,11 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
       });
     } else if (proposal.stage + 1 >= stages.length) {
       proposal.status = 'enacted';
+      // A change of the rules of competition in the author's own favour is news (L7).
+      const impact = changeImpact(world, proposal.changes);
+      const favoured = touchesPower(impact) && powerStake(world, proposal.author, impact, proposal.author, ctx.get).own > 0;
       const facts = ctx.enact(proposal.changes, proposal.sourceLogId);
+      if (favoured) ctx.setNarratives([...ctx.world.narratives, ruleChangeStory(world, proposal.author, proposal.title, round, `rules:${proposal.id}`)]);
       ctx.appendLog({
         id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
         title: `Beschlossen: ${proposal.title}`, description: `${record.note} ${facts.join('; ')}`,
