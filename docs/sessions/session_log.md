@@ -201,7 +201,7 @@ was reverted.
 
 ### Verification
 
-*   See the commit: tsc, lint, Vitest, eval, build, Playwright.
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 411 (67 files); eval 8/8; production build; Playwright 4/4. Delegation walked in the browser on the final build (desktop and phone): a card and a talk each month, back at the first political decision.
 *   One replay-heavy component test (`WhyPanel`) has 15 s now: it passes in 2.5 s alone and timed out at 5.2 s under the full parallel run.
 
 ### Context Handoff
