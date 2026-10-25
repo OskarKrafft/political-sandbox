@@ -122,4 +122,16 @@ describe('delegation: the advisers play the routine, the player keeps the judgem
     const state = governmentState(4, 4);
     expect(stopBefore({ ...state, campaign: { ...state.campaign, result: { reason: 'election' } as never } })?.reason).toBe('end');
   });
+  it('does not hand back for a failed motion in opposition, where failing against the majority is the rule (several terms)', () => {
+    let state = loop.advanceRound(governmentState(55, 42));
+    state = loop.formOpposition(state);
+    state = { ...state, world: setGoals(state.world!, goalSuggestions(state.world!).slice(0, 3), state.round.number) };
+    const run = delegate(state, 12);
+    expect(run.digest.stop.reason).not.toBe('bill');
+    // The opposition's motions were tabled and failed; the advisers carried on.
+    const motions = (run.state.world!.proposals ?? []).filter(proposal => proposal.author === 'SPD' && proposal.createdRound > state.world!.meta.round - 1);
+    expect(motions.some(proposal => proposal.status === 'failed')).toBe(true);
+    // The digest leaves out the coalition: it is the others'.
+    expect(run.digest.numbers.map(entry => entry.label)).not.toContain('Koalition');
+  }, 60_000);
 });

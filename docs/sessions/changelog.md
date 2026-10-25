@@ -1,5 +1,12 @@
 # Changelog
 
+## Delegation in der Opposition (25. Okt. 2026)
+
+- **Gefunden beim Durchspielen einer Oppositionszeit mit den Beratern:** Sie gaben alle zwei bis vier Monate zurück, weil ein Antrag der SPD gegen die Mehrheit der Regierung gescheitert war. In der Opposition ist das die Regel, keine Nachricht: Die Anträge setzen Themen, durchkommen sollen sie selten.
+- **Geändert:** Ein gescheiterter eigener Entwurf gibt nur zurück, solange die SPD regiert; in der Opposition steht er in der Zusammenfassung. Die Zusammenfassung zeigt in der Opposition keine Koalitionsstabilität mehr (es ist die der anderen); der Dialog nennt die Rückgaben passend zur Rolle (und nicht mehr „beschlossen“, das seit der Delegation nicht mehr zurückgibt).
+- **Gemessen:** Eine Legislatur in der Opposition mit den Beratern (Seed 42, Zeiträume von zwölf Monaten): Rückgaben bei einem erreichten Ziel, einer Krise und der nahenden Wahl; zehn Anträge eingebracht, keiner beschlossen; die SPD steigt von 20 auf 22,9 %.
+- **Tests:** Vitest 448.
+
 ## Opposition über die Länder: die Linie der SPD im Bundesrat (Vision 4.2; 25. Okt. 2026)
 
 - **Warum:** „Opposition is a full role, not a failure state“ (4.2). In der Opposition konnte die SPD bisher Anträge stellen und im Bundestag abstimmen – gegen eine Mehrheit der Regierung fast immer folgenlos. Seit die Länder wählen, sitzt die SPD in vielen Landesregierungen; über sie hat eine Opposition in Deutschland ihren stärksten Hebel: Zustimmungsgesetze brauchen die Mehrheit im Bundesrat.

@@ -196,11 +196,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   `lib/game-engine/world/laender.ts`: the swing, the Land coalition (majorities without refusals; the decisive ballot), the `laender` mechanic (phase 86), `ctx.setLandGovernment`; the trait `coalition_<party>` read by every formation and election night.
 *   Screens: "Nächste Landtagswahlen" in the Länder area, a briefing line three months ahead.
 *   Tried two seeds over the first term: Union-led coalitions in the west, anti-AfD minority governments in the east, the Linke leading Berlin.
-*   Opposition through the Länder (vision 4.2): the SPD's line binds its Land branches in the Bundesrat (a split Land abstains; the Länder's revenue comes first), the votes card offers it for the government's bills in opposition, a blockade is remembered; a refused government consent law goes once to the mediation committee; blockades and rule changes in one's own favour become news (the outlets' lines and watchdog dispositions set the tone). Observed: after the first term the SPD co-governs up to 15 of 16 Länder.
+*   Opposition through the Länder (vision 4.2): the SPD's line binds its Land branches in the Bundesrat (a split Land abstains; the Länder's revenue comes first), the votes card offers it for the government's bills in opposition, a blockade is remembered; a refused government consent law goes once to the mediation committee; blockades and rule changes in one's own favour become news (the outlets' lines and watchdog dispositions set the tone).
+*   Delegation in opposition: failed motions no longer hand back (they are the rule), the digest drops the others' coalition, the dialog's list fits the role. Observed: after the first term the SPD co-governs up to 15 of 16 Länder.
 
 ### Verification
 
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 447 (75 files); eval 8/8; production build; Playwright 4/4.
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 448 (75 files); eval 8/8; production build; Playwright 4/4.
 
 ### Context Handoff
 

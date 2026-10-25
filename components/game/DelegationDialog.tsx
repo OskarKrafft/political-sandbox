@@ -14,12 +14,12 @@ import { ToneIcon } from './ReportList';
 
 const SPANS = [3, 6, 12];
 
-/** When the advisers hand back: the stop rules of `lib/game-engine/delegation.ts`, as the player reads them. */
-const HAND_BACK = [
+/** When the advisers hand back: the stop rules of `lib/game-engine/delegation.ts`, as the player reads them (in opposition a failed motion is the rule). */
+const handBack = (governing: boolean) => [
   'eine politische Entscheidung wartet oder jemand den Parteivorsitz herausfordert,',
-  'ein Entwurf von Ihnen beschlossen ist oder scheitert,',
+  ...(governing ? ['ein Entwurf von Ihnen scheitert,'] : []),
   'ein Ziel erreicht ist,',
-  'eine Krise kommt, die Koalition wackelt oder die Mitglieder unruhig werden,',
+  governing ? 'eine Krise kommt, die Koalition wackelt oder die Mitglieder unruhig werden,' : 'eine Krise kommt oder die Mitglieder unruhig werden,',
   'die Wahl in Sicht kommt.',
 ];
 
@@ -109,7 +109,7 @@ export function DelegationDialog({ state, open, onOpenChange, onRun, onReport }:
               <section aria-labelledby="delegation-back" className="space-y-1.5">
                 <h3 id="delegation-back" className="font-display text-sm font-semibold">Sie bekommen den Schreibtisch zurück, sobald …</h3>
                 <ul className="list-disc pl-5 text-sm space-y-0.5">
-                  {HAND_BACK.map(line => <li key={line}>{line}</li>)}
+                  {handBack(!!state.world && (state.world.meta.governingParties as string[]).includes(state.world.meta.player)).map(line => <li key={line}>{line}</li>)}
                 </ul>
                 {level !== 'simple' && <p className="text-xs text-muted-foreground pt-1">Für die anderen Akteure entscheidet wie sonst der Game Master, Monat für Monat; ohne KI die Regeln des Spiels. Anträge der Opposition stimmt die SPD mit der Koalition ab.</p>}
               </section>

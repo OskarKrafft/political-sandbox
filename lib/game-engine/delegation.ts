@@ -127,8 +127,10 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
   if (after.campaign.result) return { reason: 'end', text: 'Die Kampagne ist entschieden.' };
   const player = world.meta.player;
   // A bill that passes needs no judgement (the digest reports it); one that fails does: try again, bargain, or let it go.
+  // In opposition a motion that fails against the government's majority is the rule, not news: the digest reports it.
+  const governing = (world.meta.governingParties as string[]).includes(player);
   for (const proposal of world.proposals ?? []) {
-    if (proposal.author !== player || proposal.status !== 'failed') continue;
+    if (!governing || proposal.author !== player || proposal.status !== 'failed') continue;
     if (was.proposals?.find(entry => entry.id === proposal.id)?.status === 'pending') {
       return { reason: 'bill', text: `„${proposal.title}“ ist gescheitert. Wie es weitergeht, entscheiden Sie.` };
     }
@@ -192,7 +194,8 @@ export function digest(before: GameState, after: GameState, months: DelegatedMon
     { id: `poll.${player}`, label: `${world.actors[player]?.displayName ?? player} in Umfragen`, unit: ' %' },
     { id: 'gov.approval', label: 'Zustimmung zur Regierung', unit: '' },
     { id: `members.${player}`, label: 'Mitglieder', unit: '' },
-    { id: 'coalition.stability', label: 'Koalition', unit: '' },
+    // In opposition the coalition is the others' (several terms).
+    ...((world.meta.governingParties as string[]).includes(player) ? [{ id: 'coalition.stability', label: 'Koalition', unit: '' }] : []),
   ].filter(entry => was.variables[entry.id] !== undefined && world.variables[entry.id] !== undefined)
     .map(entry => ({ label: entry.label, unit: entry.unit, before: Math.round(was.variables[entry.id] * 10) / 10, after: Math.round(world.variables[entry.id] * 10) / 10 }));
   return { months, stop, numbers };
