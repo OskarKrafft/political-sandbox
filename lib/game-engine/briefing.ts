@@ -28,6 +28,7 @@ import { dilemmaFor } from '../game-data/campaign-events';
 import { getCardBlockReason } from './action-availability';
 import { BUDGET_SEASON_START, forming, issuePressure, monthsUntilElection, playerGoverns, termNumber } from './Campaign';
 import { billBlockReason, capacity, draftableInstitutions, draftChanges, monthLabel, pendingPhrase, type BillDraft } from './bills';
+import { upcomingLandElections } from './world/laender';
 import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, measureRef, measureValue } from './goals';
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { forecastAlternatives, formatForecast, type ForecastItem } from './world/forecast';
@@ -369,6 +370,15 @@ export function briefing(state: GameState): Briefing | null {
   const months = monthsToElection(world, round);
   if (months !== null && months <= 12 && !state.campaign.result) {
     watch.push({ tone: 'warning', text: months === 0 ? 'Die Wahl ist in diesem Monat' : `Noch ${months} Monate bis zur Wahl`, detail: 'Parteien halten ihre roten Linien fester, Wählerinnen achten stärker auf ihr Portemonnaie.' });
+  }
+  // A Landtag election in the next three months: the Bundesrat may change (G32).
+  const landElection = upcomingLandElections(world).filter(entry => entry.round - round <= 3);
+  if (landElection.length && !state.campaign.result) {
+    const when = landElection[0].round === round ? 'in diesem Monat' : `im ${monthLabel(world, landElection[0].round)}`;
+    watch.push({
+      tone: 'neutral', text: `Landtagswahl${landElection.length > 1 ? 'en' : ''} ${when}: ${landElection.map(entry => entry.name).join(', ').replace(/, ([^,]+)$/, ' und $1')}`,
+      detail: `${landElection.reduce((sum, entry) => sum + entry.votes, 0)} Stimmen im Bundesrat stehen zur Wahl; die neue Landesregierung stimmt von da an über Ihre Entwürfe ab.`,
+    });
   }
   const issues = Object.values(world.issues).map(issue => ({ issue, pressure: issuePressure(world, issue.id), problem: world.variables[`problem.${issue.id}`] ?? 0 }))
     .sort((a, b) => b.pressure - a.pressure);

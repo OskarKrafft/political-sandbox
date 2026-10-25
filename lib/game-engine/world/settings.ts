@@ -308,6 +308,9 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.campaignStake': ['parties_agency', 'Kampagne: nötiger Abstand zum Regierungskurs × Bedeutung'],
   'parties.campaignCooldown': ['parties_agency', 'Monate zwischen zwei Kampagnen einer Partei'],
   'parties.campaignIntensity': ['parties_agency', 'Kampagne: Aufmerksamkeit der Geschichte'],
+  'laender.incumbency': ['parties_agency', 'Landtagswahl: Bonus der Partei des Regierungschefs (Anteil)'],
+  'laender.officeValue': ['parties_agency', 'Landesregierung: Wert der Ämter für die führende Partei'],
+  'laender.continuity': ['parties_agency', 'Landesregierung: Bonus, die bisherige Koalition fortzusetzen'],
   'power.seatWeight': ['power', 'Wert eines Prozentpunkts der Sitze für eine Partei (Entscheidungseinheiten)'],
   'power.courtWeight': ['power', 'Wert, die Verfassungsrichter ohne die Opposition wählen zu können (Entscheidungseinheiten)'],
   'power.normWeight': ['power', 'Gewicht der Zurückhaltung gegen einen Vorteil für den Urheber'],
@@ -347,7 +350,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {
@@ -369,6 +372,7 @@ const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> 
   cooperation_AFD: { label: 'Stimmt Anträgen der AfD zu (0 = nie, Brandmauer)', max: 1 },
   cooperation_LINKE: { label: 'Stimmt Anträgen der Linken zu (0 = nie)', max: 1 },
   forbearance: { label: 'Zurückhaltung in Machtfragen (Grundhaltung, 0–1)', max: 1 },
+  coalition_AFD: { label: 'Regiert mit der AfD (0 = nie; sonst gilt die Brandmauer bei Abstimmungen)', max: 1 },
 };
 const TRAIT_GROUP: Partial<Record<Actor['kind'], SettingGroup>> = { party: 'parties', wing: 'wings', media_outlet: 'outlets', member_state: 'member_states' };
 

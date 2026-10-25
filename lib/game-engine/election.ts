@@ -86,9 +86,9 @@ export function majorities(seats: Record<string, number>, names: Record<string, 
   return found.sort((a, b) => a.parties.length - b.parties.length || b.seats - a.seats);
 }
 
-/** Two parties govern together only if neither refuses to work with the other (traits `cooperation_<party>`, 0 = never). */
+/** Two parties govern together only if neither refuses to (traits `coalition_<party>`, else the firewall `cooperation_<party>`; 0 = never). */
 export function compatibleBy(actors: Record<string, Pick<Actor, 'traits'>>): (a: string, b: string) => boolean {
-  const willing = (party: string, other: string) => (actors[party]?.traits[`cooperation_${other}`] ?? 1) > 0;
+  const willing = (party: string, other: string) => (actors[party]?.traits[`coalition_${other}`] ?? actors[party]?.traits[`cooperation_${other}`] ?? 1) > 0;
   return (a, b) => willing(a, b) && willing(b, a);
 }
 

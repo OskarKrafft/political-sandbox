@@ -7,6 +7,7 @@ import { NEGOTIATION_2025, OFFICES } from './negotiation';
 import { COMPETENCE, partyActors } from './parties';
 import { SHOCKS } from './shocks';
 import { interestGroupActors, outletActors, segmentActors, wingActors } from './society';
+import { LAENDER_ELECTIONS_2025 } from './laender-elections';
 import { BUNDESTAG_SEATS_2025, courtActors, landActors, PROCEDURES_2025 } from './parliament';
 import { FISCAL_2025 } from './finances';
 import { ecbActor, EU_PROCEDURES, memberStateActors } from './europe';
@@ -30,6 +31,8 @@ export const SCENARIO_2025: ScenarioDefinition = {
   fiscal: FISCAL_2025,
   // The 2029 Bundestag election in September (round 56).
   electionRound: 56,
+  // Round 0 is January 2025.
+  laender: LAENDER_ELECTIONS_2025.map(land => ({ land: land.land, shares: land.shares, nextRound: (land.next.year - 2025) * 12 + land.next.month - 1, termMonths: land.termMonths })),
   people: PEOPLE_2025,
   figures: FIGURES_2025,
   talentPool: TALENT_NAMES_2025,

@@ -121,6 +121,17 @@ const COOPERATION: Partial<Record<Party, Partial<Record<Party, number>>>> = {
  * Schäfer & Schlipphak). The motive itself is the same for every party.
  */
 const FORBEARANCE: Partial<Record<Party, number>> = { AFD: 0.35 };
+
+/**
+ * Whom a party would govern with, where that differs from its firewall on
+ * votes (`coalition_<party>`, read before `cooperation_<party>` when
+ * coalitions form): the BSW ruled out a coalition with the AfD in 2024
+ * (Sahra Wagenknecht before the eastern Landtag elections) while voting on
+ * motions case by case.
+ */
+const COALITION: Partial<Record<Party, Partial<Record<Party, number>>>> = {
+  BSW: { AFD: 0 },
+};
 const DEFAULT_FORBEARANCE = 0.85;
 
 export function partyActors(): Actor[] {
@@ -148,6 +159,7 @@ export function partyActors(): Actor[] {
       taxAversion: TAX_AVERSION[id] ?? 0.3,
       ...(TAX_INCREASE_LIMIT[id] !== undefined ? { taxIncreaseLimitPct: TAX_INCREASE_LIMIT[id] } : {}),
       ...Object.fromEntries(Object.entries(COOPERATION[id] ?? {}).map(([other, value]) => [`cooperation_${other}`, value])),
+      ...Object.fromEntries(Object.entries(COALITION[id] ?? {}).map(([other, value]) => [`coalition_${other}`, value])),
       /** Restraint in using power against the spirit of the rules of competition (see FORBEARANCE). */
       forbearance: FORBEARANCE[id] ?? DEFAULT_FORBEARANCE,
     },

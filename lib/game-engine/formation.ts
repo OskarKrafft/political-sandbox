@@ -28,6 +28,7 @@ import { CLUSTERS } from './negotiation/model';
 import { NEGOTIATION_2025, OFFICES } from '../game-data/scenario-2025/negotiation';
 import { issueIds, partyIds, wingsOf } from './world/model';
 import { applyFormation, type FormationEntry } from './world/formation';
+import { governsWith } from './world/laender';
 
 /** Weight of a full share of the offices against policy in a party's utility (policy losses are squared distances, about 0.01–0.1). */
 export const OFFICE_VALUE = 0.08;
@@ -74,7 +75,7 @@ export interface FormationPlan {
 }
 
 const seatsOf = (world: World, party: Party) => world.variables[`seats.${party}`] ?? 0;
-const willing = (world: World, party: Party, other: Party) => (world.actors[party]?.traits[`cooperation_${other}`] ?? 1) > 0;
+const willing = (world: World, party: Party, other: Party) => governsWith(world, party, other);
 const compatible = (world: World, parties: Party[]) => parties.every((a, index) => parties.slice(index + 1).every(b => willing(world, a, b) && willing(world, b, a)));
 
 /** Issues a federal coalition decides (not those set at EU level). */

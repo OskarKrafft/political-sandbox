@@ -458,6 +458,15 @@ export const MODEL = {
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
   },
+  /** Landtag elections (G32): what a Land's own politics adds to the national swing, and how Land coalitions form. */
+  laender: {
+    /** The minister-president's party at a Landtag election: × (1 + this) on its share (the incumbent's bonus). */
+    incumbency: 0.2,
+    /** A Land coalition's value to its leader for the share of offices (as in the federal formation). */
+    officeValue: 0.036,
+    /** Bonus for continuing the incumbent coalition when it still has a majority. */
+    continuity: 0.01,
+  },
   /**
    * The rules of competition (vision L7): how parties weigh rules that decide who holds power — how votes become
    * seats, who elects the constitutional judges — and what restrains them (forbearance, Levitsky & Ziblatt).

@@ -92,6 +92,13 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     if (decided.text.startsWith('Beschlossen')) expect(monthReport(later)!.inForce[0].text).toBe('Wirkt jetzt voll: Gesetzlicher Mindestlohn');
   });
 
+  it('watches a Landtag election in the next three months: the Bundesrat may change (G32)', () => {
+    const state = governmentState(12, 4);
+    const lines = briefing(state)!.watch.map(line => line.text);
+    expect(lines).toContain('Landtagswahlen im März 2026: Baden-Württemberg und Rheinland-Pfalz');
+    expect(briefing(governmentState(4, 4))!.watch.some(line => line.text.startsWith('Landtagswahl'))).toBe(false);
+  });
+
   it('marks goals that were just met or lost', () => {
     const state = withGoals(governmentState(4, 42));
     const raised = { ...state, world: { ...state.world!, institutions: { ...state.world!.institutions, minimum_wage: {

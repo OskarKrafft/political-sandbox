@@ -559,6 +559,10 @@ Using Tailwind defaults:
 - **Added**: "Den Beratern übergeben" next to ending the month; the delegation dialog (how long, own bills, when they hand back), progress with "Anhalten", the digest "Während Sie delegiert haben" (why they hand back, the numbers, the months)
 - **Added**: a tenth lesson, "Routine abgeben", next to the month's last line
 
+### v1.2: Landtag elections (Oct 25, 2026)
+- **Added**: "Nächste Landtagswahlen" in the Länder area (the next four: Land, month, Bundesrat votes, the three strongest parties in the Land today); the briefing's "Im Blick" names Landtag elections three months ahead
+- **Changed**: the Länder area no longer says the governments are fixed
+
 ### v1.1: The rules of competition (Oct 25, 2026)
 - **Added**: in the legislation panel, below the motions, one line "Bundesverfassungsgericht · Richterwahl mit {Zweidrittelmehrheit | einfacher Mehrheit} · {alle 16 Richter über die Lager hinweg gewählt | N von 16 Richtern hat eine Regierungsmehrheit mit X allein gewählt}", in the destructive tone once the court can no longer void the government's laws
 - **Added**: "Zurückhaltung in Machtfragen" under "Verhalten nach Lage" (every party but the player's: disposition, value now, factors)

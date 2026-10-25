@@ -75,7 +75,7 @@ export function addParty(world: World, founding: PartyFounding): void {
     identity: `Gegründet ${monthLabel(world, world.meta.round)} von ${founding.founderName}${wing ? ` mit dem Flügel „${wing.displayName}“` : ''} der ${source.displayName}. Ihr Programm ist das des Flügels; ihre Grundhaltungen hat sie von der Mutterpartei mitgenommen.`,
     preferences: { ideal: { ...programme.preferences.ideal }, salience: { ...programme.preferences.salience } },
     // The dispositions of the people who leave; no firewall of its own yet, and nobody has one against it.
-    traits: Object.fromEntries(Object.entries(source.traits).filter(([trait]) => !trait.startsWith('cooperation_'))),
+    traits: Object.fromEntries(Object.entries(source.traits).filter(([trait]) => !trait.startsWith('cooperation_') && !trait.startsWith('coalition_'))),
     reactions: source.reactions ? { ...source.reactions } : undefined,
     redLines: [], memory: [],
   };

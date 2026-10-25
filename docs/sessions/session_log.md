@@ -182,3 +182,27 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
 *   **Owner decisions needed**: the `found` action and `actors` capability; whether wings should react more strongly (splits are rare); the items of Sessions 47–49.
 *   **Next Step**: the observed playtest across the new arc (delegation, several terms, opposition); then voters and media that react to norm-breaking, Landtag elections, or the Game Master creating actors (Level 4) on the founding machinery.
+
+---
+
+## Session 51: Landtag Elections (Oct 25, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner: "Continue working!! Keep pushing". With several terms, the frozen Länder (G32) kept the Bundesrat, the court's Bundesrat half and Karlsruhe's applicants fixed. The Länder should elect and govern on their own calendar.
+
+### Work Log
+
+*   Researched the 2025 Bundestag second-vote results by Land (official sources where the search reached them; the rest marked as estimates in `lib/game-data/scenario-2025/laender-elections.ts`); the Landtag calendar; the BSW's 2024 refusal to govern with the AfD.
+*   `lib/game-engine/world/laender.ts`: the swing, the Land coalition (majorities without refusals; the decisive ballot), the `laender` mechanic (phase 86), `ctx.setLandGovernment`; the trait `coalition_<party>` read by every formation and election night.
+*   Screens: "Nächste Landtagswahlen" in the Länder area, a briefing line three months ahead.
+*   Tried two seeds over the first term: Union-led coalitions in the west, anti-AfD minority governments in the east, the Linke leading Berlin.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 442 (74 files); eval 8/8; production build; Playwright 4/4.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
+*   **Owner decisions needed**: the estimated Land values (verify against the Bundeswahlleiterin), the `coalition_<party>` trait and the BSW's value, the new variables; the items of Sessions 47–50.
+*   **Next Step**: voters and media that react to norm-breaking (L7), Landtag elections that feed back into federal moods (G38), or the Game Master creating actors on the founding machinery (Level 4).

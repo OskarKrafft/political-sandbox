@@ -35,6 +35,8 @@ export interface MechanicContext {
   /** Records a general election, sets the next regular one and makes the world wait for a new government. */
   /** A new party enters the world (vision L5): its actor and its variables, from a founding the persons mechanic decided. */
   foundParty(founding: PartyFounding): void;
+  /** A Land's new government after its Landtag election (G32): it decides the Land's Bundesrat votes. */
+  setLandGovernment(land: string, parties: Party[]): void;
   holdElection(record: ElectionRecord, nextElection: number): void;
   /** Replaces the proposals (legislation). */
   setProposals(proposals: Proposal[]): void;
@@ -138,6 +140,12 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       if (earlyElection !== undefined && (world.meta.electionRound === undefined || earlyElection < world.meta.electionRound)) world.meta.electionRound = earlyElection;
     },
     foundParty(founding) { allowed('actors'); addParty(world, founding); },
+    setLandGovernment(land, parties) {
+      allowed('actors');
+      const target = world.actors[land];
+      if (!target || target.kind !== 'land_government') throw new MechanicViolation(`unknown Land ${land}`);
+      target.government = [...parties];
+    },
     holdElection(record, nextElection) {
       allowed('meta');
       world.meta.elections = [...(world.meta.elections ?? []), record];

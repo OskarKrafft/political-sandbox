@@ -24,6 +24,7 @@ import {
 } from './model';
 import { seedState } from './rng';
 import { createPeople } from './people-model';
+import { normaliseShares } from './elections';
 
 export interface ScenarioDefinition {
   id: string;
@@ -50,6 +51,8 @@ export interface ScenarioDefinition {
   figures?: PersonDefinition[];
   /** Names for fictional talents who come up during the game. */
   talentPool?: TalentPool;
+  /** The Länder at the polls (G32): each Land's party strength at the start and its next Landtag election. */
+  laender?: { land: string; shares: Partial<Record<Party, number>>; nextRound: number; termMonths: number }[];
 }
 
 export type { WorldStart };
@@ -118,6 +121,9 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
 
   family(world, 'months.inOffice', 'Monate im Amt', 'Monate', 0, 600, 'derived', 'clock');
   family(world, 'seats.*', 'Sitze im Bundestag', 'Sitze', 0, 1000, 'state');
+  family(world, 'landPoll.*', 'Parteistärke im Land', '%', 0, 100, 'derived', 'laender');
+  family(world, 'landElection.*', 'Nächste Landtagswahl', 'Runde', 0, 10000, 'state', 'laender');
+  family(world, 'landTerm.*', 'Wahlperiode des Landtags', 'Monate', 12, 120, 'calibration');
   family(world, 'court.partisan.*', 'Verfassungsrichter, die eine Regierungsmehrheit mit dieser Partei allein gewählt hat', 'Anteil', 0, 1, 'state', 'court');
   family(world, 'fiscal.programmeCosts', 'Zusätzliche Programmkosten', 'Mrd. €/Jahr', -500, 500, 'derived', 'problems');
   family(world, 'policy.*', 'Regierungskurs', 'Position 0–1', 0, 1, 'derived', 'policy');
@@ -143,6 +149,17 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
 
   define(world, 'months.inOffice', 0);
   for (const party of partyIds(world)) define(world, `seats.${party}`, scenario.seats[party] ?? 0);
+  // The Länder at the polls: their 2025 results (normalised over the modelled parties) and their calendar.
+  for (const land of scenario.laender ?? []) {
+    if (!world.actors[land.land]) continue;
+    const shares = normaliseShares(Object.fromEntries(partyIds(world).map(party => [party, land.shares[party] ?? 0])));
+    for (const party of partyIds(world)) {
+      define(world, `landPoll.${land.land}.${party}`, shares[party]);
+      define(world, `reference.landPoll.${land.land}.${party}`, land.shares[party] ?? 0);
+    }
+    define(world, `landElection.${land.land}`, land.nextRound);
+    define(world, `landTerm.${land.land}`, land.termMonths);
+  }
   // In 2025 every judge was elected across the camps (two thirds in Bundestag and Bundesrat).
   if (world.institutions.constitutional_court) for (const party of partyIds(world)) define(world, `court.partisan.${party}`, 0);
   define(world, 'fiscal.programmeCosts', 0);

@@ -25,6 +25,7 @@ import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { courtMechanic } from './power';
+import { laenderMechanic } from './laender';
 import { monthLabel } from './fiscal';
 
 const DRIVER_FLOOR = 0.005;
@@ -909,5 +910,5 @@ const legislation: MechanicDefinition = {
 };
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

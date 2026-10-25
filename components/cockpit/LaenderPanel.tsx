@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import type { World } from '@/lib/types/world';
 import { bundesratBlocs, landsView } from '@/lib/game-engine/laender-view';
 import { previewEveryStage } from '@/lib/game-engine/world/legislation';
+import { landShares, upcomingLandElections } from '@/lib/game-engine/world/laender';
+import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { GermanyMap, type MapMode } from '@/components/map/GermanyMap';
 import { cn } from '@/lib/utils';
 
@@ -16,6 +18,7 @@ export function LaenderPanel({ world }: { world: World }) {
   const [mode, setMode] = useState<Exclude<MapMode, 'vote'>>('bloc');
   const lands = useMemo(() => landsView(world), [world]);
   const blocs = bundesratBlocs(world);
+  const elections = useMemo(() => upcomingLandElections(world), [world]);
   const bills = useMemo(() => (world.proposals ?? [])
     .filter(proposal => proposal.author === world.meta.player && proposal.status === 'pending')
     .map(proposal => ({ proposal, record: previewEveryStage(world, proposal).find(entry => entry.kind === 'bundesrat') ?? null }))
@@ -25,7 +28,7 @@ export function LaenderPanel({ world }: { world: World }) {
       <div>
         <h2 className="font-display text-xl font-semibold">Die Länder</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Sechzehn Landesregierungen, {blocs.total} Stimmen im Bundesrat. Zustimmungsgesetze brauchen {blocs.majority} Ja-Stimmen; ein Land stimmt einheitlich ab, eine uneinige Landeskoalition enthält sich. Die Regierungen sind die vom Frühjahr 2025; Landtagswahlen kennt das Spiel noch nicht.
+          Sechzehn Landesregierungen, {blocs.total} Stimmen im Bundesrat. Zustimmungsgesetze brauchen {blocs.majority} Ja-Stimmen; ein Land stimmt einheitlich ab, eine uneinige Landeskoalition enthält sich. Jedes Land wählt nach seinem Kalender; die neue Regierung stimmt von da an im Bundesrat.
         </p>
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
@@ -47,6 +50,23 @@ export function LaenderPanel({ world }: { world: World }) {
               </div>
             ))}
           </dl>
+          {elections.length > 0 && (
+            <section aria-label="Nächste Landtagswahlen" className="rounded-2xl border border-border bg-card p-4">
+              <h3 className="font-display font-semibold">Nächste Landtagswahlen</h3>
+              <p className="text-xs text-muted-foreground">Stärke der Parteien im Land heute: das Ergebnis der Bundestagswahl 2025 dort, bewegt mit den bundesweiten Umfragen; die Partei des Regierungschefs bekommt bei der Wahl einen Amtsbonus.</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {elections.slice(0, 4).map(entry => {
+                  const top = Object.entries(landShares(world, entry.land)).sort((a, b) => b[1] - a[1]).slice(0, 3);
+                  return (
+                    <li key={entry.land} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span><span className="font-medium">{entry.name}</span> · {monthLabel(world, entry.round)} · {entry.votes} Stimmen</span>
+                      <span className="text-xs text-muted-foreground">{top.map(([party, share]) => `${world.actors[party]?.displayName ?? party} ${Math.round(share)} %`).join(' · ')}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           <section aria-label="Ihre Entwürfe im Bundesrat" className="rounded-2xl border border-border bg-card p-4">
             <h3 className="font-display font-semibold">Ihre Entwürfe im Bundesrat</h3>
             <p className="text-xs text-muted-foreground">Wie die Länder heute stimmen würden, wenn der Entwurf dort ankäme.</p>
