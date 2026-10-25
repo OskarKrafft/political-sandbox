@@ -8,6 +8,7 @@ import { statuteViews, teamWarnings } from '../team';
 import { enactChanges, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
 import { procedureFor } from './legislation';
+import { parameterChangeText } from './changes';
 import { appoint, appointmentBlockReason, appointmentPreview, assign, assignmentBlockReason, talkValue, taskOffice } from './people';
 import { personOptions } from './persons';
 import { chairInCabinet, createPeople, effectiveExpertise, freeSlots, officesFor, officesOf, secondOffice, separationBars, validTeam } from './people-core';
@@ -142,5 +143,13 @@ describe('office and mandate: the parties\' statutes (owner, October 15)', () =>
     expect(inside.length).toBeGreaterThan(0);
     expect(inside.length).toBe(outside.length);
     inside.forEach((motive, index) => expect(motive).toBeCloseTo(outside[index] + 0.5, 6));
+  });
+});
+
+describe('the wording of a parameter change', () => {
+  it('says a year as the number alone, a scale with its range and other units after the value', () => {
+    expect(parameterChangeText('Beschlossen bis einschließlich', 'Jahr', 2024, 2030)).toBe('Beschlossen bis einschließlich 2024 → 2030');
+    expect(parameterChangeText('Großzügigkeit', '0–1', 0.5, 0.6)).toMatch(/\(0–1\)$/);
+    expect(parameterChangeText('Anteil', '% des BIP', 2, 2.5)).toMatch(/ % des BIP$/);
   });
 });

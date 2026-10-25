@@ -11,11 +11,13 @@
 import type { Party } from '../types/enums';
 import type { PartyLine, Proposal, StageRecord, World } from '../types/world';
 import { monthLabel } from './bills';
-import { changeImpact, decideStage, isCourtCase, policyGain, refusesCooperation } from './world/legislation';
+import { changeImpact, decideStage, isCourtCase, partyDative, policyGain, refusesCooperation } from './world/legislation';
 import { describeChanges } from './world/people';
-import { isOppositionMotion } from './world/parties';
+import { isOppositionMotion, partyAccusative } from './world/parties';
 import { model } from './world/settings';
 import { wingsOf } from './world/model';
+
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export interface LineOption {
   vote: PartyLine;
@@ -54,6 +56,7 @@ export interface MotionView {
 const LABELS: Record<PartyLine, string> = { no: 'Mit der Koalition ablehnen', yes: 'Zustimmen (wechselnde Mehrheit)', free: 'Abstimmung freigeben' };
 const OPPOSITION_LABELS: Record<PartyLine, string> = { no: 'Ablehnen', yes: 'Zustimmen', free: 'Abstimmung freigeben' };
 const BUNDESRAT_LABELS: Record<PartyLine, string> = { no: 'Im Bundesrat blockieren', yes: 'Die SPD-Länder zustimmen lassen', free: 'Den Ländern überlassen' };
+const OBJECTION_LABELS: Record<PartyLine, string> = { no: 'Einspruch einlegen', yes: 'Die SPD-Länder zustimmen lassen', free: 'Den Ländern überlassen' };
 
 /** The Länder in whose governments a party sits. */
 const landsOf = (world: World, party: string) => Object.values(world.actors)
@@ -80,9 +83,14 @@ export function pendingMotions(world: World): Proposal[] {
   });
 }
 
-function bundesratText(record: StageRecord): string {
+function bundesratText(record: StageRecord, objection: boolean): string {
   const votes = record.votes;
   if (!votes) return record.passed ? 'angenommen' : 'abgelehnt';
+  // An objection law needs no consent: what counts is whether enough Länder object (and the Bundestag can still override them).
+  if (objection) {
+    if (votes.no < votes.required) return `kein Einspruch (${votes.no} von ${votes.total} Stimmen dagegen, Einspruch ab ${votes.required})`;
+    return `Einspruch (${votes.no} von ${votes.total} Stimmen dagegen)${record.passed ? ', vom Bundestag zurückgewiesen' : ', der Bundestag kann ihn nicht zurückweisen'}`;
+  }
   return `${record.passed ? 'angenommen' : 'gescheitert'} (${votes.yes} von ${votes.total} Stimmen dafür, nötig ${votes.required})`;
 }
 
@@ -117,19 +125,22 @@ export function motionView(world: World, proposal: Proposal): MotionView {
     const partnerNo = !!partner && record.votes?.byActor[partner]?.vote === 'no';
     const freeYes = Object.entries(record.votes?.byActor ?? {}).filter(([actor, entry]) => actor === `free:${player}:yes` && entry.weight > 0).reduce((sum, [, entry]) => sum + entry.weight, 0);
     if (chamber === 'bundesrat') {
-      const author = world.actors[proposal.author]?.displayName ?? proposal.author;
+      const objection = stage.rule === 'objection';
+      const name = world.actors[proposal.author]?.displayName ?? proposal.author;
+      const subject = capitalised(partyAccusative(world, proposal.author));
+      const remembers = `${subject} ${name === 'Grüne' ? 'merken' : 'merkt'} sich ${objection ? 'den Einspruch' : 'die Blockade'}.`;
       const consequence = vote === 'no'
-        ? `${government ? `Die ${author} merkt sich die Blockade.` : 'Gegen den Entwurf.'} Wo die SPD mit anderen regiert und die nicht mitziehen, enthält sich das Land.`
+        ? `${government ? remembers : 'Gegen den Entwurf.'} Wo die SPD mit anderen regiert und die nicht mitziehen, enthält sich das Land${objection ? '; einen Einspruch kann der Bundestag mit absoluter Mehrheit zurückweisen' : ''}.`
         : vote === 'yes'
           ? `Die SPD-Länder tragen den Entwurf mit${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.`
           : 'Die SPD in den Ländern entscheidet nach eigenem Urteil und dem Interesse ihres Landes.';
-      return { vote, label: BUNDESRAT_LABELS[vote], outcome: bundesratText(record), passes: record.passed, consequence };
+      return { vote, label: (objection ? OBJECTION_LABELS : BUNDESRAT_LABELS)[vote], outcome: bundesratText(record, objection), passes: record.passed, consequence };
     }
     if (!inGovernment) {
       const consequence = vote === 'no'
         ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'hätten' : 'hätte'} gern zugestimmt.` : 'Kein Flügel der SPD hängt daran.')
         : vote === 'yes'
-          ? government ? `Die SPD hilft der Regierung${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.` : `Gemeinsam mit ${world.actors[proposal.author]?.displayName ?? proposal.author} gegen die Regierung.`
+          ? government ? `Die SPD hilft der Regierung${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.` : `Gemeinsam mit ${partyDative(world, proposal.author)} gegen die Regierung.`
           : 'Die Flügel stimmen nach ihrer Überzeugung.';
       return { vote, label: OPPOSITION_LABELS[vote], outcome: tallyText(record), passes: record.passed, consequence };
     }

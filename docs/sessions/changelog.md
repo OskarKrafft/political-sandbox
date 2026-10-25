@@ -1,5 +1,11 @@
 # Changelog
 
+## Die Bundesrats-Karte spricht richtig (25. Okt. 2026)
+
+- **Gefunden beim Durchspielen eines Oppositionsstands (Runde 62):** Bei einem Einspruchsgesetz nannte die Karte das Ergebnis wie bei einem Zustimmungsgesetz („angenommen (22 von 69 Stimmen dafür, nötig 35)“); dazu „Die Grüne merkt sich die Blockade“, „Gemeinsam mit Die Linke“ und „→ 2030 Jahr“.
+- **Geändert:** Ein Einspruchsgesetz heißt auf der Karte „Einspruch einlegen“, das Ergebnis „kein Einspruch (… Stimmen dagegen, Einspruch ab 35)“ oder „Einspruch …, vom Bundestag zurückgewiesen“ bzw. „…, der Bundestag kann ihn nicht zurückweisen“; die Folge nennt die Zurückweisung mit absoluter Mehrheit. Parteinamen stehen im richtigen Fall, Jahre ohne Einheit.
+- **Tests:** Vitest 450.
+
 ## Delegation in der Opposition (25. Okt. 2026)
 
 - **Gefunden beim Durchspielen einer Oppositionszeit mit den Beratern:** Sie gaben alle zwei bis vier Monate zurück, weil ein Antrag der SPD gegen die Mehrheit der Regierung gescheitert war. In der Opposition ist das die Regel, keine Nachricht: Die Anträge setzen Themen, durchkommen sollen sie selten.

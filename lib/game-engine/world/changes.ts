@@ -20,7 +20,8 @@ export function parameterChangeText(label: string, unit: string, from: number, t
   if (unit === '0/1') return `${label} ${from >= 0.5 ? 'ja' : 'nein'} → ${to >= 0.5 ? 'ja' : 'nein'}`;
   const scale = /\d\s*[–-]\s*\d/.test(unit);
   const value = (number: number) => formatParameter(number, unit);
-  return scale ? `${label} ${value(from)} → ${value(to)} (${unit})` : `${label} ${value(from)} → ${value(to)}${unit ? ` ${unit}` : ''}`;
+  // A year is said as the number alone ("bis einschließlich 2024 → 2030").
+  return scale ? `${label} ${value(from)} → ${value(to)} (${unit})` : `${label} ${value(from)} → ${value(to)}${unit && unit !== 'Jahr' ? ` ${unit}` : ''}`;
 }
 
 export function applyChange(world: World, change: WorldChange, logId: string): string[] {

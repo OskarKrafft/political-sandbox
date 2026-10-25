@@ -18,6 +18,8 @@ const toElection = (world: World): World => {
 const TAX_CUT: WorldChange[] = [{ kind: 'set_parameter', institution: 'basic_income_support', parameter: 'generosity', value: 0.4 }];
 /** More generous basic income support: a consent law the SPD would carry on its own judgement. */
 const RAISE: WorldChange[] = [{ kind: 'set_parameter', institution: 'basic_income_support', parameter: 'generosity', value: 0.6 }];
+/** More defence spending: an objection law, which the Länder can only delay. */
+const DEFENCE: WorldChange[] = [{ kind: 'set_parameter', institution: 'defence_budget', parameter: 'pctGdp', value: 2.5 }];
 /** A tax whose whole revenue goes to the Länder (Art. 106 Abs. 2 GG). */
 const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
 
@@ -57,6 +59,16 @@ describe('the SPD in opposition through the Länder it governs (vision 4.2: oppo
     expect(view.options.map(option => option.label)).toEqual(['Im Bundesrat blockieren', 'Die SPD-Länder zustimmen lassen', 'Den Ländern überlassen']);
     expect(view.options[0].outcome).toMatch(/^(angenommen|gescheitert) \(\d+ von 69 Stimmen dafür, nötig 35\)$/);
     expect(view.options[0].consequence).toMatch(/merkt sich die Blockade/);
+  });
+
+  it('words an objection law as an objection the Bundestag can override, not as consent', () => {
+    const { world, proposal } = atBundesrat(opposition, DEFENCE, 'Wehretat der Regierung');
+    expect(world.procedures![proposal.procedure].stages[proposal.stage].rule).toBe('objection');
+    const view = motionView(world, proposal);
+    expect(view.options[0].label).toBe('Einspruch einlegen');
+    for (const option of view.options) expect(option.outcome).toMatch(/^(kein Einspruch \(\d+ von 69 Stimmen dagegen, Einspruch ab 35\)|Einspruch \(\d+ von 69 Stimmen dagegen\), der Bundestag kann ihn (nicht )?zurückweisen|Einspruch \(\d+ von 69 Stimmen dagegen\), vom Bundestag zurückgewiesen)$/);
+    expect(view.options[0].consequence).toMatch(/merkt sich den Einspruch/);
+    expect(view.options[0].consequence).toMatch(/einen Einspruch kann der Bundestag mit absoluter Mehrheit zurückweisen/);
   });
 
   it('leaves a memory of the blockade with the government when the line stops its bill (multi-round)', () => {
