@@ -58,12 +58,30 @@ export function DelegationReplay({ ctx, session, progress }: { ctx: NegotiationC
   );
 }
 
+/** "Die Große Koalition steht. Die CDU/CSU stellt den Kanzler, die SPD den Vizekanzler" — or, in a later term, any coalition. */
+function coalitionLead(ctx: NegotiationContext, parties?: string[]): string {
+  const members = parties?.length ? parties : [ctx.leading, ctx.leading === ctx.player ? ctx.partner : ctx.player];
+  if (members.length === 2 && members.includes('CDU') && members.includes(ctx.player) && ctx.leading === 'CDU') {
+    return `Die Große Koalition steht. Die ${partyName(ctx, ctx.leading)} stellt den Kanzler, die ${partyName(ctx, ctx.player)} den Vizekanzler`;
+  }
+  const names = members.map(party => partyName(ctx, party)).join(', ').replace(/, ([^,]+)$/, ' und $1');
+  return ctx.leading === ctx.player
+    ? `Die Koalition steht: ${names}. Die ${partyName(ctx, ctx.player)} stellt die Kanzlerschaft`
+    : `Die Koalition steht: ${names}. Das Kanzleramt geht an ${partyName(ctx, ctx.leading)}, die ${partyName(ctx, ctx.player)} stellt die Vizekanzlerschaft`;
+}
+
 /**
  * The signed agreement (design: the start of a government as a result, not a
  * form): the starting conditions it computes, the cabinet by party, the
  * priorities, the protocol, and the way on to the team.
  */
-export function AgreementScene({ ctx, agreement, onContinue }: { ctx: NegotiationContext; agreement: CoalitionAgreement; onContinue: () => void }) {
+export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, März 2025', parties }: {
+  ctx: NegotiationContext; agreement: CoalitionAgreement; onContinue: () => void;
+  /** Where and when (a later term: its month). */
+  kicker?: string;
+  /** All the coalition's parties when there are more than the two at the table (a later term). */
+  parties?: string[];
+}) {
   const allocation = agreement.ministryAllocation as Record<string, string>;
   // The Chancellery goes with the chancellor; the ministries are what was negotiated.
   const ministries = Object.keys(allocation).filter(ministry => ministry !== 'Kanzleramt');
@@ -72,8 +90,8 @@ export function AgreementScene({ ctx, agreement, onContinue }: { ctx: Negotiatio
   const better = assessment ? assessment.playerUtility >= assessment.playerFairUtility : null;
   return (
     <div className="space-y-8">
-      <SceneHead kicker="Berlin, März 2025" title="Koalitionsvertrag unterzeichnet"
-        lead={`Die Große Koalition steht. Die ${partyName(ctx, ctx.leading)} stellt den Kanzler, die ${partyName(ctx, ctx.player)} den Vizekanzler und ${ours.length} von ${ministries.length} Ministerien – ${agreement.negotiationRounds} ${agreement.negotiationRounds === 1 ? 'Verhandlungsrunde' : 'Verhandlungsrunden'}.`} />
+      <SceneHead kicker={kicker} title="Koalitionsvertrag unterzeichnet"
+        lead={`${coalitionLead(ctx, parties)} und ${ours.length} von ${ministries.length} Ministerien – ${agreement.negotiationRounds} ${agreement.negotiationRounds === 1 ? 'Verhandlungsrunde' : 'Verhandlungsrunden'}.`} />
 
       {assessment && (
         <section aria-label="Startbedingungen" className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">

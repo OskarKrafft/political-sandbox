@@ -106,6 +106,16 @@ Rebuilt after the owner's playtest ("dont like this screen … how is this all t
 
 What we do not do: invent a choice the 2025 result does not offer, or show any number the negotiation, the seat calculation or the scenario did not produce.
 
+**A new term (October 25; vision Section 8):** after an election the game does not end. `NewTerm` shows the night and the term's balance full-screen, then reuses the coalition phase's frame (its steps from Einladung to Team, the title "Regierungsbildung {Jahr}").
+
+- **Wahlabend**: the same scenes as in 2025, but every number comes from the world's own election record (shares, seats, the threshold of the law then in force) against the one before.
+- **Bilanz** ("Ihre Regierungsbilanz" / "Ihre Bilanz in der Opposition"): the term's goals with their balance and the result, and two ways on: "Wer regiert jetzt?" and "Das Spiel hier beenden" (a quiet secondary button: stopping is a choice, not a defeat).
+- **Regierungsbildung**: the headline says where the SPD stands — "Sie haben den Auftrag" (it leads and chooses the partner), "{Partei} lädt ein" (the formateur's proposal) or "Es geht ohne Sie" —, then the options as panels (the parties as chips in their colours, the seats, each member's verdict: joins or prefers its outside option), the majorities a firewall rules out, and a region "In die Opposition" with what forms without the SPD and its seats. A government without a majority says so ("Minderheitsregierung", "ohne eigene Mehrheit", the votes it lacks), never "Mehrheit".
+- **Mandat to Team**: the 2025 scenes with the world's scenario (the partner, today's seats and course), the agreement's kicker with the month and year and the coalition's name from its parties; the team board prefilled with today's holders.
+- **Opposition**: the cockpit is the same; its header reads "2. Legislatur · in der Opposition · noch N Monate bis zur Wahl", the motions card becomes "Abstimmungen im Bundestag" (every bill at the Bundestag stage, the government's included), and government-only actions say why they are closed.
+
+What we do not do: offer a coalition the formation did not produce, or call a minority a majority.
+
 **The month's lead (October 15; owner: the canvas's "Jetzt entscheiden"):** what must be decided now opens "Ihr Monat", above the press and the briefing: a pending decision (blocking the month) or, when none waits, the opposition's motions with a real choice. One card with a gold border: "Jetzt entscheiden · …" as kicker, the question as headline ("Antrag der Linken: Vermögensteuer — Wie stimmt die SPD?"), the stakes (what changes, which wings are for and against, what happens without a decision), and the options — for motions as voting cards (red square: with the coalition, blue: yes, white: free vote) with today's outcome on the right. The briefing then reads "Auch auf dem Tisch" and does not repeat the lead. Motions the SPD rejects anyway (a firewall) follow smaller; with only those, the card is not a lead.
 
 **The world grows (October 15; M4, first slice):** a gap in a reading ("Was diese Welt noch nicht kennt") offers "Regel entwerfen lassen". The draft is a card with a dashed gold border ("Neue Regel für diese Welt · Entwurf der KI (model)"): the name and description; procedure with basis, policy field, time to full effect; the parameters with range, today's value and the idea's value; "Was sie bewirkt, wie gemeint" in four tiles (Politik, Probleme, Haushalt, Einkommen), with the reminder that the world computes what follows; an approximation in the warning tone; uncertainty, sources and the validation's notes behind a disclosure; "In die Welt aufnehmen" / "Verwerfen" and the line that today's rule stays until a law changes it. Once taken in, the card shrinks to a green-bordered summary and the idea's routes on the new rule follow as ordinary bill cards. In the idea mode the same card ends in "Aufnehmen und durchspielen". In the fiction the "Grundsatzreferat" drafts; out of it, every draft says it is the AI's.
@@ -549,6 +559,11 @@ Using Tailwind defaults:
 - **Added**: "Den Beratern übergeben" next to ending the month; the delegation dialog (how long, own bills, when they hand back), progress with "Anhalten", the digest "Während Sie delegiert haben" (why they hand back, the numbers, the months)
 - **Added**: a tenth lesson, "Routine abgeben", next to the month's last line
 
+### v1.0: Several terms (Oct 25, 2026)
+- **Added**: `NewTerm` — the election night from the world's record, the term's balance with the choice to stop, the formation (lead, invitation or "Es geht ohne Sie"; options with each member's verdict; "In die Opposition"), talks, agreement and team for the new term
+- **Changed**: the header's clock reads "N. Legislatur · noch N Monate bis zur Wahl" instead of "Monat X von 56"; the coalition frame and the agreement scene take their title, kicker and coalition name from the world
+- **Added**: the opposition's cockpit ("in der Opposition", "Abstimmungen im Bundestag", closed government actions with their reason); the goal setup offers the last term's unmet goals first
+
 ### v0.4: Lagezentrum, the team and "Mehrheiten" (Oct 13, 2026)
 - **Added**: the Lagezentrum loop (briefing, the player's move, month report, dossiers), detail levels, terms in context
 - **Added**: the team (person cards with skills as pips, assignments, reshuffles with previews)
@@ -570,5 +585,5 @@ This should be an overlay on the neutral base, not a replacement.
 
 ---
 
-**Last Updated**: October 14, 2026
+**Last Updated**: October 25, 2026
 **Status**: Active, comprehensive design system for all new components

@@ -12,11 +12,25 @@ import { formatParameter } from '@/lib/game-engine/world/changes';
 import { isOppositionMotion } from '@/lib/game-engine/world/parties';
 import { changedSettings, formatSetting } from '@/lib/game-engine/world/settings';
 import { closingNight } from '@/lib/game-engine/election';
+import { calendarYear, monthLabel } from '@/lib/game-engine/world/fiscal';
 import { ElectionNight } from '@/components/election/ElectionNight';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 
 /** What the end-of-term numbers are, said once for the night and the summary. */
 const CLOSING_NOTE = 'Die Spielumfragen am Ende, auf 100 % normiert – keine Prognose. Sitze nach dem Wahlrecht von 2023 (Sainte-Laguë, Fünf-Prozent-Hürde, SSW befreit; Grundmandatsklausel nicht modelliert). Veränderung gegenüber 2025 in Prozentpunkten.';
+
+/** An election the world held (several terms): the law then in force, against the election before. */
+const heldElection = (state: GameState) => {
+  const held = state.world?.meta.elections?.at(-1);
+  const result = state.campaign.result;
+  return held && result?.reason === 'election' && held.round === result.endedAt.number ? held : null;
+};
+const closingNote = (state: GameState) => {
+  const held = heldElection(state);
+  return held
+    ? `Die Umfragen des Spiels am Wahltag, auf 100 % normiert – keine Prognose. Sitze nach dem Wahlrecht in Kraft: ${held.totalSeats} Sitze, Sperrklausel ${held.threshold.toLocaleString('de-DE')} %. Veränderung gegenüber der Wahl davor in Prozentpunkten.`
+    : CLOSING_NOTE;
+};
 
 /** The end of a campaign: election night first (once), then the balance of the term. */
 export function CampaignEnd({ state, onRestart }: { state: GameState; onRestart: () => void }) {
@@ -25,10 +39,12 @@ export function CampaignEnd({ state, onRestart }: { state: GameState; onRestart:
   const key = `${result.endedAt.year}-${result.endedAt.month}:${state.world?.log.length ?? state.campaign.decisions.length}`;
   const seen = useUiPreferences(store => store.nightSeen) === key;
   const setSeen = useUiPreferences(store => store.setNightSeen);
-  if (night && !seen) return <ElectionNight night={night} kicker="Wahlabend · Ende der Legislatur" continueLabel="Zur Bilanz der Legislatur" onContinue={() => setSeen(key)} note={CLOSING_NOTE} />;
+  // After an election the world held, the night was told before the player chose to stop.
+  if (night && !seen && !heldElection(state)) return <ElectionNight night={night} kicker="Wahlabend · Ende der Legislatur" continueLabel="Zur Bilanz der Legislatur" onContinue={() => setSeen(key)} note={CLOSING_NOTE} />;
   return <CampaignSummary state={state} onRestart={onRestart} />;
 }
 
+const seatsText = (seats: number) => `${seats} ${seats === 1 ? 'Sitz' : 'Sitze'}`;
 const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const FISCAL_SUMMARY: { id: string; label: string; format: (value: number) => string }[] = [
   { id: 'macro.growth', label: 'Wirtschaftswachstum (real)', format: value => `${de(value)} %` },
@@ -76,27 +92,43 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
   const title = result.reason === 'coalition_collapse' ? 'Die Koalition ist zerbrochen'
     : result.reason === 'party_revolt' ? 'Die Basis entzieht Ihnen das Mandat'
     : 'Bilanz der Legislatur';
+  const held = heldElection(state);
+  const terms = state.campaign.terms ?? [];
+  const governing = terms.at(-1)?.governing ?? true;
   const description = result.reason === 'coalition_collapse' ? 'Der Koalitionspartner hat die Regierung verlassen. Ihre Regierungszeit endet vorzeitig.'
     : result.reason === 'party_revolt' ? 'Die Mitgliederzustimmung ist unter die Schmerzgrenze der Partei gefallen. Sie verlangt eine neue Führung.'
-    : 'Die Legislatur ist mit der Wahl im September 2029 beendet.';
+    : `Die Legislatur ist mit der Wahl im ${held && world ? monthLabel(world, held.round) : 'September 2029'} beendet.`;
   const night = closingNight(state);
   const balance = goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht.` : 'Für diese Regierung waren keine eigenen Ziele erfasst.';
   return <main className="min-h-screen bg-background px-6 py-12"><div className="max-w-5xl mx-auto space-y-8">
     <header className="space-y-4 border-b border-border pb-8">
-      <p className="text-xs uppercase tracking-widest text-muted-foreground">Ihre Regierungsbilanz · {result.endedAt.month.toString().padStart(2, '0')}/{result.endedAt.year}</p>
+      <p className="text-xs uppercase tracking-widest text-muted-foreground">{governing ? 'Ihre Regierungsbilanz' : 'Ihre Bilanz in der Opposition'} · {result.endedAt.month.toString().padStart(2, '0')}/{result.endedAt.year}</p>
       <h1 className="font-display text-4xl font-semibold">{title}</h1>
       <p className="text-muted-foreground max-w-3xl">{description} {balance}</p>
       {settingChanges > 0 && <p className="text-sm text-warning max-w-3xl" role="note">Gespielt mit eigenen Modellwerten ({settingChanges} {settingChanges === 1 ? 'Änderung' : 'Änderungen'}): Das Ergebnis gilt für diese Werte, nicht für die des Szenarios.</p>}
       <Button onClick={onRestart}>Neue Kampagne starten</Button>
     </header>
+    {world && terms.length > 1 && <section className="glass-card rounded-xl p-6" aria-label="Ihre Legislaturen">
+      <h2 className="font-display text-xl font-semibold mb-4">Ihre Legislaturen</h2>
+      <ol className="space-y-2 text-sm">{terms.map(term => {
+        const met = term.goals.filter(goal => goal.met).length;
+        const share = term.election.shares[world.meta.player];
+        return <li key={term.number}>
+          <span className="font-medium">{term.number}. Legislatur ({calendarYear(world, term.from)}–{calendarYear(world, term.election.round)})</span>
+          {' · '}{term.government.map(party => partyDisplayName(party)).join(', ').replace(/, ([^,]+)$/, ' und $1')}, Kanzleramt {partyDisplayName(term.chancellor)}
+          {' · '}{term.governing ? 'in der Regierung' : 'in der Opposition'}
+          <span className="text-muted-foreground">{' · '}Wahl {calendarYear(world, term.election.round)}{term.election.early ? ' (vorgezogen)' : ''}: {partyDisplayName(world.meta.player)} {share !== undefined ? `${share.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` : '–'}{term.goals.length ? ` · ${met} von ${term.goals.length} ${term.goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht` : ''}</span>
+        </li>;
+      })}</ol>
+    </section>}
     <section className="glass-card rounded-xl p-6" aria-label="Bilanz Ihrer Ziele">
       <h2 className="font-display text-xl font-semibold mb-4">Ihre Ziele</h2>
       <GoalsProgress state={state} evaluations={goals} final />
     </section>
     <section className="glass-card rounded-xl p-6" aria-label="Simulierte Stimmenverteilung">
       <h2 className="font-display text-xl font-semibold">{result.reason === 'election' ? 'Simuliertes Wahlergebnis' : 'Politische Ausgangslage am Ende'}</h2>
-      <p className="text-xs text-muted-foreground mt-2 mb-5">{night ? CLOSING_NOTE : 'Auf 100 % normierte Spielumfragen, keine Wahlprognose.'}</p>
-      <div className="space-y-3">{(Object.entries(result.voteShares) as [Party, number][]).sort((a, b) => b[1] - a[1]).map(([party, share]) => <div key={party} className="grid grid-cols-[160px_1fr_65px_70px] items-center gap-3 text-sm"><span>{partyDisplayName(party)}</span><div className="h-3 rounded-full bg-muted overflow-hidden"><div className="h-full" style={{ width: `${share}%`, backgroundColor: PARTY_COLORS[party] ?? '#888' }} /></div><strong className="text-right">{share.toLocaleString('de-DE')} %</strong><span className="text-right tabular-nums text-muted-foreground">{night ? `${night.parties.find(entry => entry.id === party)?.seats ?? 0} Sitze` : ''}</span></div>)}</div>
+      <p className="text-xs text-muted-foreground mt-2 mb-5">{night ? closingNote(state) : 'Auf 100 % normierte Spielumfragen, keine Wahlprognose.'}</p>
+      <div className="space-y-3">{(Object.entries(result.voteShares) as [Party, number][]).sort((a, b) => b[1] - a[1]).map(([party, share]) => <div key={party} className="grid grid-cols-[160px_1fr_65px_70px] items-center gap-3 text-sm"><span>{partyDisplayName(party)}</span><div className="h-3 rounded-full bg-muted overflow-hidden"><div className="h-full" style={{ width: `${share}%`, backgroundColor: PARTY_COLORS[party] ?? '#888' }} /></div><strong className="text-right">{share.toLocaleString('de-DE')} %</strong><span className="text-right tabular-nums text-muted-foreground">{night ? seatsText(night.parties.find(entry => entry.id === party)?.seats ?? 0) : ''}</span></div>)}</div>
       {night && <p className="text-sm mt-4"><span className="font-medium">Rechnerische Mehrheiten (ab {night.majority} Sitzen):</span> {night.majorities.length ? night.majorities.slice(0, 4).map(entry => `${entry.names} (${entry.seats})`).join(' · ') : 'keine ohne Parteien, mit denen niemand regieren will'}.</p>}
     </section>
     <section className="glass-card rounded-xl p-6"><h2 className="font-display text-xl font-semibold">Was Sie verändert haben</h2><p className="text-muted-foreground text-sm mt-2">{state.campaign.decisions.length} politische Entscheidungen · {state.events.filter(event => event.sourceActionId).length} gespielte Aktionen · {reforms.length} {reforms.length === 1 ? 'Reform' : 'Reformen'}</p>

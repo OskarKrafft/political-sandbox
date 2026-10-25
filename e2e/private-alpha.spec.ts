@@ -499,7 +499,7 @@ test('negotiation preparation enforces the budget and minimum ministry count', a
   expect((await savedGame(page)).coalition).toBeNull();
 });
 
-test('a complete campaign preserves dilemmas and consequences and reaches the election review', async ({ page }, testInfo) => {
+test('a complete term preserves dilemmas and consequences, reaches the election, and the player stops there', async ({ page }, testInfo) => {
   // 56 months in which every party and person acts and votes are cast: about two minutes on a fast machine.
   test.setTimeout(240_000);
   const errors: string[] = [];
@@ -587,7 +587,7 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   let freed: string | null = null;
   for (let turns = 0; turns < 60; turns++) {
     state = await savedGame(page);
-    if (state.campaign.result) break;
+    if (state.campaign.result || state.world?.meta.formationPending) break;
     const pending = state.campaign.pendingDilemma;
     if (pending) {
       const options = dilemmaFor(pending, state.world)!.choices;
@@ -615,6 +615,23 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
     }
     await endMonth();
   }
+  // The election is a milestone, not the end (vision Section 8): the world held it, a government is to be formed.
+  const elected = await savedGame(page);
+  expect(elected.round).toEqual({ number: 56, month: 9, year: 2029 });
+  expect(elected.campaign.result).toBeNull();
+  expect(elected.world!.meta.formationPending).toBe(true);
+  expect(elected.campaign.terms).toHaveLength(1);
+  await expect(page.getByText('Bundestagswahl 2029 · Wahlabend · Ende der 1. Legislatur')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Die Lage am Wahlabend' })).toContainText('stärkste Kraft', { timeout: 15_000 });
+  // The countdown runs into the first numbers by itself.
+  await expect(page.getByRole('heading', { level: 1, name: /Prozent\.$/ })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Überspringen' }).click();
+  await page.getByRole('button', { name: 'Zur Bilanz der Legislatur' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ihre Regierungsbilanz' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Bilanz Ihrer Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
+  await expect(page.getByRole('button', { name: /Wer regiert jetzt\?/ })).toBeVisible();
+  // The player stops here; the night is not told again.
+  await page.getByRole('button', { name: 'Das Spiel hier beenden' }).click();
   const ended = await savedGame(page);
   expect(ended.round).toEqual({ number: 56, month: 9, year: 2029 });
   expect(ended.campaign.result?.reason).toBe('election');
@@ -624,14 +641,9 @@ test('a complete campaign preserves dilemmas and consequences and reaches the el
   const free = ended.world!.proposals!.find(proposal => proposal.lines?.SPD === 'free')!;
   expect(free.title).toBe(freed);
   expect(Object.keys(free.record.find(entry => entry.kind === 'bundestag')!.votes!.byActor).some(actor => actor.startsWith('free:SPD:'))).toBe(true);
-  // Election night at the end of the term: the game's final shares as seats, then the balance.
-  await expect(page.getByText('Bundestagswahl 2029 · Wahlabend · Ende der Legislatur')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Die Lage am Wahlabend' })).toContainText('stärkste Kraft', { timeout: 15_000 });
-  // The countdown runs into the first numbers by itself.
-  await expect(page.getByRole('heading', { level: 1, name: /Prozent\.$/ })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Überspringen' }).click();
-  await page.getByRole('button', { name: 'Zur Bilanz der Legislatur' }).click();
+  // The balance of the game: the world's election as seats under the law in force.
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Simulierte Stimmenverteilung' })).toContainText('Sperrklausel 5 %');
   await expect(page.getByRole('region', { name: 'Simulierte Stimmenverteilung' })).toContainText('Sitze');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bilanz der Legislatur');
   expect(ended.campaign.result!.goals).toHaveLength(2);

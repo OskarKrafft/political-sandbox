@@ -93,11 +93,12 @@ export function applyFormation(world: World, entry: FormationEntry): World {
   if (changed) define(next, 'months.inOffice', 0);
 
   reseat(next, entry.team);
+  const names = partners.map(party => next.actors[party]?.displayName ?? party).join(', ').replace(/, ([^,]+)$/, ' und $1');
   next.log.push({
     id: `${entry.id}:news`, round: entry.round, kind: 'decision', actor: entry.government.leadingParty,
     title: partners.includes(player)
-      ? `Neue Regierung: ${partners.map(party => next.actors[party]?.displayName ?? party).join(' und ')}${entry.government.leadingParty === player ? ' – die SPD stellt die Kanzlerschaft' : ''}`
-      : `Neue Regierung ohne die SPD: ${partners.map(party => next.actors[party]?.displayName ?? party).join(' und ')}`,
+      ? `Neue Regierung: ${names}${entry.government.leadingParty === player ? ' – die SPD stellt die Kanzlerschaft' : ''}`
+      : `Neue Regierung ohne die SPD: ${names}`,
     description: partners.includes(player)
       ? 'Der Koalitionsvertrag ist unterschrieben, die Ministerien sind verteilt.'
       : 'Die SPD geht in die Opposition. Ihre Ministerinnen und Minister räumen die Ämter.',

@@ -144,13 +144,17 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
 
   if (step === 'formation') {
     const { chosen, without, formateur } = plan;
+    // A minority government is said as one: how many votes it lacks (in the third ballot the most votes suffice, Art. 63 Abs. 4 GG).
+    const short = (entry: CoalitionOption) => (entry.minority ? ` – ${plan.majority - entry.seats} ${plan.majority - entry.seats === 1 ? 'Stimme' : 'Stimmen'} zu wenig für eine eigene Mehrheit` : '');
     const leads = plan.player.leads;
     const invited = plan.player.invited;
     const title = leads ? 'Sie haben den Auftrag' : invited ? `${name(formateur)} lädt ein` : 'Es geht ohne Sie';
     const lead = leads
       ? `Die SPD ist stärkste Kraft. Sie entscheiden, mit wem Sie sondieren – oder ob Sie in die Opposition gehen.`
       : invited
-        ? `Als stärkste Fraktion, die eine Mehrheit bilden kann, lädt ${name(formateur)} zu Sondierungen ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen.`
+        ? chosen.minority
+          ? `Eine Mehrheit gibt es nicht. ${name(formateur)} lädt zu einer Minderheitsregierung ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen${short(chosen)}.`
+          : `Als stärkste Fraktion, die eine Mehrheit bilden kann, lädt ${name(formateur)} zu Sondierungen ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen.`
         : chosen.minority
           ? `Eine Mehrheit ohne die SPD gibt es nicht, mit ihr will niemand: ${names(chosen.parties)} regieren ohne eigene Mehrheit (${chosen.seats} von ${plan.totalSeats} Sitzen).`
           : `${names(chosen.parties)} haben ${chosen.seats} von ${plan.totalSeats} Sitzen und bilden die Regierung. Die SPD wird nicht gebraucht.`;
@@ -168,7 +172,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
           <div className="space-y-4">
             {(leads ? plan.player.choices : invited ? [chosen] : []).map((entry, index) => (
               <Panel key={entry.parties.join('+')} label={`Koalition: ${names(entry.parties)}`} className={cn(index === 0 && 'border-primary/50')}>
-                <p className="text-xs text-muted-foreground">{entry.seats} von {plan.totalSeats} Sitzen{index === 0 && leads ? ' · am nächsten an Ihrem Kurs' : ''}</p>
+                <p className="text-xs text-muted-foreground">{entry.seats} von {plan.totalSeats} Sitzen{short(entry)}{index === 0 && leads ? ' · am nächsten an Ihrem Kurs' : ''}</p>
                 <h2 className="mt-1 font-display text-xl font-semibold">{names(entry.parties)}</h2>
                 <ul className="mt-2 space-y-1 text-sm">
                   {entry.members.filter(member => member.party !== player).map(member => (
@@ -230,7 +234,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   const government = agreement ? governmentFromTalks(world, option, talks, agreement.ministryAllocation as Partial<Record<Ministry, Party>>) : null;
 
   if (step === 'agreement' && agreement && ctx) {
-    return frame(<AgreementScene ctx={ctx} agreement={agreement} onContinue={() => setStep('cabinet')} />);
+    return frame(<AgreementScene ctx={ctx} agreement={agreement} onContinue={() => setStep('cabinet')} kicker={`Berlin, ${monthLabel(world, world.meta.round)}`} parties={option.parties} />);
   }
 
   if (step === 'cabinet' && agreement && government) {

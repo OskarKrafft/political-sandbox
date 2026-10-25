@@ -1,6 +1,6 @@
 # Begleiteter Private-Alpha-Playtest
 
-**Dauer:** 20–30 Minuten · **Stand:** 25. Oktober 2026 (der erste Monat für Neue, die Delegation an die Berater)
+**Dauer:** 20–30 Minuten · **Stand:** 25. Oktober 2026 (der erste Monat für Neue, die Delegation an die Berater, mehrere Legislaturen)
 
 ## Newcomer playtest of the opening and the first months (October 25)
 
@@ -12,6 +12,17 @@ Build: `main` after October 25, `/de?seed=42`, a fresh browser (or clear the sit
 4. Over three months: does each new hint arrive when it is useful, or too early or too late? Does anyone press "Keine Hinweise mehr", and when?
 5. From the fourth month (or when they seem tired of ending months): do they find **Den Beratern übergeben**? Before they press "Übergeben": what do they expect the advisers to do, and when to be called back? Afterwards, from the digest alone: can they say why the advisers handed back, what the advisers did, and one thing that went better or worse? Do they hand over again — and for how long?
 6. Record time to the first month, words the person says they skipped, moments of confusion and of curiosity, and whether they want to play on — and, separately, what you as observer think should change.
+
+## Focused playtest of several terms (October 25)
+
+Build: `claude/funny-brahmagupta-5qoqyh` (or `main` once merged), `/de?seed=42`. The question (vision Section 8, "Elections are milestones, not the end"; 4.2, opposition as a full role): does the election feel like a turning point with consequences, and is the game worth playing on — in government or in opposition?
+
+1. Get to the election quickly: hand the advisers twelve months at a time (they hand back six months before the election; play those by hand). Note where you stopped delegating, and why.
+2. On the election night and the balance: can you say, before "Wer regiert jetzt?", what you expect to happen and why? Was stopping here ("Das Spiel hier beenden") a real option for you?
+3. At the formation: does the screen make clear who explores, which coalitions the seats and firewalls allow, and why a party would or would not join? If the SPD is invited: do you accept, or go into opposition — and what decided it?
+4. Play six months in the second term. In government: does the new partner feel different from the Union of 2025? In opposition: is there enough to do (bills from the group, the SPD's line on the government's bills), and does it feel like a role rather than a waiting room?
+5. Optional: lower the threshold in the electoral law ("Wahlrecht") by a bill and play to the next election. Who gets seats now, and who in the game would have wanted that?
+6. Record what was missing at each step: a coalition you expected but did not see, a power of the opposition you looked for, a moment where the game should have asked you.
 
 ## Focused owner playtest of parties as actors (October 14, evening)
 
@@ -108,7 +119,7 @@ Use vision pillar 10 and Section 11.5 as the experience benchmark. The prescribe
 9. Spielen Sie bis zur ersten politischen Entscheidung in Runde 4. Vergleichen Sie, was die Optionen tun und was die Beraterprognose erwartet. Wählen Sie einen Kurs und prüfen Sie, ob ein Reload die Entscheidung erhält. Ändern Sie im „Lagebild“ eine Annahme und beobachten Sie, wie sich die Prognosen ändern.
 10. Im Juni 2025 legt das Finanzministerium die Haushalte 2025 und 2026 vor. Lesen Sie im Reiter „Haushalt & Wirtschaft“, wie groß die Lücke unter der Schuldenbremse ist, und entscheiden Sie sich für einen Weg. Was erwarten Sie von der Union, was vom Bundesrat? Verfolgen Sie danach unter „Wer gewinnt, wer verliert“, welche Haushalte Ihre Entscheidung spüren.
 11. Suchen Sie im Aktionsmenü die Reformen aus dem Koalitionsvertrag. Erklären Sie, welche Ihr Vertrag freischaltet und warum andere gesperrt sind, und bringen Sie eine verfügbare Reform ein. Verfolgen Sie sie über einige Monate: Wer hat zugestimmt, wer blockiert, und warum? Falls sie scheitert: Was müsste sich ändern?
-12. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 oder einer vorzeitigen Niederlage. Prüfen Sie die Bilanz Ihrer Ziele, wer in Ihrer Regierungszeit gewonnen und verloren hat und ob Karlsruhe ein Gesetz gekippt hat, und starten Sie eine neue Kampagne.
+12. Für einen längeren Kampagnentest: Regieren Sie bis zur Wahl im September 2029 (oder einer vorgezogenen Neuwahl, wenn die Koalition zerbricht). Prüfen Sie die Bilanz Ihrer Ziele, wer in Ihrer Regierungszeit gewonnen und verloren hat und ob Karlsruhe ein Gesetz gekippt hat. Entscheiden Sie dann, ob Sie aufhören oder weiterspielen: Wer kann jetzt regieren, und gehen Sie in die Regierung oder in die Opposition?
     *Optional:* Bringen Sie eine Vermögensteuer ein oder senken Sie das Bürgergeld deutlich. Was sagt die Vorschau über das Verfassungsrisiko, und was passiert Monate nach dem Beschluss?
     *Optional:* Spielen Sie unter „Wirtschaftspolitik“ einen Vorstoß zur EZB. Welches Verfahren zeigt die Karte? Was passiert mit Glaubwürdigkeit der EZB und Anleiherenditen im Bereich „Geldpolitik der EZB“, auch wenn der Entwurf scheitert? Stellen Sie im Lagebild die Annahme zur Glaubwürdigkeit der Zentralbank um und vergleichen Sie. Für eine kurze Session den Spielstand zur Fortsetzung behalten.
 
@@ -132,6 +143,7 @@ Use vision pillar 10 and Section 11.5 as the experience benchmark. The prescribe
 | Gewinner und Verlierer, Verbände, Karlsruhe | | | |
 | EZB, Märkte und Mitgliedstaaten | | | |
 | Wahl oder vorzeitige Niederlage | | | |
+| Regierungsbildung, Opposition, zweite Legislatur | | | |
 
 Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser und sichtbare Fehlermeldung festhalten. Nach Möglichkeit vor dem Reset einen Screenshot machen.
 
@@ -164,6 +176,7 @@ Bei Fehlern Schrittfolge, gewählte Karte beziehungsweise Ministerien, Browser u
 - Die Nachrichtenleiste zeigt jetzt Ereignisse des eigenen Spielstands. Sie ist kein Live-Nachrichtenfeed.
 - Es gibt keinen festen Sieg: Am Ende steht eine Bilanz der eigenen Ziele. Ziele können nur messen, was das Weltmodell kennt (Umfragen, Zustimmung, Problemdruck, Regierungskurs, Gesetze und Programme, Wachstum, Arbeitslosigkeit, Inflation, Schulden, das Nettoeinkommen der Wählergruppen); Armutsquoten und Ungleichheitsmaße fehlen noch.
 - Die Konjunktur ist ein kleines Modell mit geschätzten Kennzahlen; die EZB folgt einer festen Zinsregel, die anderen Mitgliedstaaten urteilen nach geschätzten Positionen von 2025, und Länderhaushalte fehlen. Die Verteilung beruht auf geschätzten Haushaltsprofilen der acht Wählergruppen, nicht auf einer Mikrosimulation; Verbände folgen einer festen Regel. Die Wahl nutzt normierte Umfragen des Weltmodells. Wählersegmente, Positionen und Effekte sind Schätzungen; eine Wirtschaftssimulation fehlt noch. Mit `?seed=<Zahl>` lassen sich Sessions wiederholen.
+- Mehrere Legislaturen: Die anderen Parteien bilden ihre Koalitionen nach einem Plan (Kurs und Ämter gegen das, was sie ohne diese Koalition erwarten können), nicht in eigenen Verhandlungen; die Kanzlerwahl wird nicht abgestimmt; Dreierbündnisse verhandelt die SPD nur mit dem stärksten Partner. Die Landesregierungen ändern sich nie (keine Landtagswahlen). In der Opposition gibt es Entwürfe aus der Fraktion und die Linie der SPD bei jeder Abstimmung im Bundestag, aber noch keine Klagen in Karlsruhe aus eigener Hand, keine Untersuchungsausschüsse und nur zwei Situationen (die Basis stellt die Führung infrage, die letzte Fernsehdebatte).
 - Version-1-Spielstände werden in die Kampagne übernommen. Beliebig beschädigte Spielstände, mobile Bedienung und Barrierefreiheit sind noch nicht umfassend geprüft.
 
 Nach der Session Blockaden und Verständnisprobleme beheben. Unplausible Reaktionen nicht durch feste Werte korrigieren, sondern im Modell (Akteursparameter, Annahmen) nachvollziehen und im Lückenregister festhalten.

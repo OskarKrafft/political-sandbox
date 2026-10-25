@@ -9,7 +9,7 @@ import { governmentState } from '@/lib/game-engine/test-helpers';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { DilemmaPanel, ImplementationQueue } from './CampaignPanel';
 import { ActionMenu } from './ActionMenu';
-import { CampaignSummary } from '../pages/CampaignSummary';
+import { CampaignEnd, CampaignSummary } from '../pages/CampaignSummary';
 import { setGoals } from '@/lib/game-engine/goals';
 import type { GameState } from '@/lib/types/game-state';
 import { setModelValue } from '@/lib/game-engine/world/settings';
@@ -176,5 +176,22 @@ describe('campaign decisions and review', () => {
     if ((world.proposals ?? []).some(bill => isOppositionMotion(world, bill))) expect(laws).toHaveTextContent('Anträge der Opposition');
     const economy = screen.getByRole('region', { name: 'Haushalt und Wirtschaft' });
     expect(economy).toHaveTextContent(/Wer gewonnen, wer verloren hat.*Prekär Beschäftigte & Geringverdienende\+\d+ €/);
+  });
+
+  it('ends after an election the world held without telling the night twice, with the law then in force and every term', () => {
+    const elected = loop.advanceRound(governmentState(55, 42));
+    const ended = loop.endGame(elected);
+    const term = ended.campaign.terms![0];
+    // A second term behind the player, in opposition (the record as the game keeps it).
+    const state = { ...ended, campaign: { ...ended.campaign, terms: [term, { ...term, number: 2, from: term.election.round, governing: false }] } };
+    renderWithI18n(<CampaignEnd state={state} onRestart={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
+    expect(screen.getByText(/Ihre Bilanz in der Opposition/)).toBeInTheDocument();
+    expect(screen.getByText(/Sperrklausel 5 %/)).toBeInTheDocument();
+    const terms = screen.getByRole('region', { name: 'Ihre Legislaturen' });
+    expect(within(terms).getAllByRole('listitem')).toHaveLength(2);
+    // (This world was created in round 55, so its first term starts there.)
+    expect(terms).toHaveTextContent(/1\. Legislatur \(\d{4}–2029\) · CDU\/CSU und SPD, Kanzleramt CDU\/CSU · in der Regierung/);
+    expect(terms).toHaveTextContent('in der Opposition');
   });
 });

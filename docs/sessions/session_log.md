@@ -1,109 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–41 (up to the cockpit, election night and the rule smith) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
-
----
-
-## Session 42: Office and Mandate, Readable Routes, an Eval for the Game Master (Oct 15, 2026)
-**Status**: COMPLETED
-**Agent**: Claude
-**Goal**: The owner's requests after the first live run of the rule smith: make the idea mode's routes understandable; research which parties separate party office and government office or mandate, model it faithfully and make it changeable; let the agent test with the model itself.
-
-### Work Log
-
-*   Research (sources in the changelog): Greens separate chair and government office or group chair (8 months' transition; one third MPs, since July 2026 one half); Linke: no majority of mandate holders on the board; SPD, CDU/CSU, AfD: no separation (the SPD debates it).
-*   Party statutes `office_separation_<party>` with `Institution.party`; the SPD chair may hold a second office (formation, reshuffle, a won contest) unless the statute bars it; costs and benefits as model values; `PeopleState.incompatibility` and the transition period in the `personnel` mechanic; other parties' statutes refused for SPD bills and hidden from the workshop; team panel, cockpit and assignment dialog show one diary per person; "Amt und Mandat in den Parteien" in "Lage & Akteure".
-*   Idea mode routes: one-line headline per route, a bargain named by its prices, duplicates merged, details behind "Was genau im Entwurf steht"; units with their own range said once.
-*   Rule smith: no ordinance for new rules (Art. 80 GG), rule contents not activities.
-*   `evals/` with `vitest.eval.config.ts`: `npm run eval` (recorded/synthetic answers, a parser regression), `npm run eval:live` (real model, report in `evals/reports/`, `EVAL_RECORD=1` records).
-*   Docs: changelog, data model, architecture, testing strategy, roadmap, gap register G33–G35.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 378 tests (61 files) plus the eval (8 cases on synthetic answers); Playwright 4/4 on a production build.
-*   No live model run from this session: the cloud environment's network allowlist blocks `api.openai.com` (403), and a network secret added mid-session did not reach the running session. The owner set it up for another session.
-
-### Context Handoff
-
-*   **Branch**: `feature/experience-redesign`, pushed; not merged.
-*   **To try**: pull; "Lage & Akteure" → "Amt und Mandat in den Parteien"; at the formation pick the chair for a ministry ("zusätzlich zum Parteivorsitz"); in the idea mode, "Die SPD soll Parteivorsitz und Ministeramt trennen" (needs the model) or the workshop's "Trennung von Amt und Mandat (SPD)".
-*   **Live eval**: in a session where `api.openai.com` is reachable (network secret on the environment), run `EVAL_RECORD=1 npm run eval:live`, read `evals/reports/…-live.md`, commit `evals/recorded/`.
-*   **Owner decisions needed**: `Institution.party`, `PeopleState.incompatibility` and the three double-role model values (recorded "noch zu bestätigen"); the `extension` log entry (Session 41).
-*   **Next Step** (proposed): the EU legislative procedure (Commission, Council by qualified majority, Parliament) so that EU ideas stop being approximated as German law (L1, the chatbot ban); then an emergent statute debate (G34: wings with views on party organisation, a statute motion as a person's action — a new action kind, needs approval); procedural routes in the idea mode (G31).
-
----
-
-## Session 43: Game Master Performance Measured (Oct 22, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code (Chief Architect + QA)
-**Goal**: Measure what the month end actually waits for, and whether a cheaper setting keeps the Game Master's judgement.
-
-### Work Log
-
-*   **Correction first.** An earlier live playtest in this session line ran against
-    `main` @ `d2ac40d` (27 December 2025) and therefore tested a stale tree. Its
-    findings on the missing simulation UI, the missing Tailwind install, the lint
-    errors and the missing input cap are all resolved on the current head; its
-    finding on unstable metric deltas from the analyst is moot, because the
-    analyst returns an interpretation and no metrics (AGENTS.md Section 8,
-    vision 11.2). That report has been removed again rather than kept as a
-    superseded document; it is in git history at `4cc40a0` and `e650725`.
-*   **Second correction.** That session also worked from the pre-merge `CLAUDE.md`
-    and never read `AGENTS.md`, so it missed the review naming convention, the
-    English-for-docs rule and the changelog duty. Fixed in this entry.
-*   **Health of the current head** before measuring: `npm run build`, `npm run lint`
-    and 314/314 Vitest tests green; played in the browser from the landing page
-    through the coalition talks (CDU+SPD, member vote 83 %, stability 72), the
-    cabinet and the goals to month 5 of 56 with no console errors.
-*   **Merged `feature/m3-game-master` into `main`** (owner asked). `main` had stood
-    since December 2025 and was an ancestor of the branch, so nothing was lost; the
-    merged tree is identical to the branch's.
-*   **Measurement.** Four real Game Master payloads captured from a running game and
-    frozen (3× `persons` with 38 persons and 4 parties, 1× `judge`). The effort level
-    is set per request by header, all four levels run back to back on the same
-    payload, order rotating, so environment drift hits every level alike. 48 latency
-    and 77 token measurements, no failures. Report:
-    `docs/reviews/20261022_measurement_game_master_performance.md`.
-
-### Key Findings
-
-*   **86 % of the Game Master's generated tokens are reasoning tokens**, for JSON
-    answers of 119–650 tokens. `reasoning_effort` is set on none of the three LLM
-    routes, and `default` measures the same as `medium` for `gpt-5-mini`: the route
-    runs the most expensive sensible setting today.
-*   **A month end blocks for 23 s (median).** Over 56 months that is about 21 minutes
-    per campaign — against pillar 10 this hits acceptance criteria 2 and 4 of
-    Section 11.5 directly, because the month report sits behind the wait.
-*   **`low` halves the wait** (23.3 s → 8.5 s median, 0.43× paired) and tracks
-    `default`'s behaviour.
-*   **`minimal` is not recommended** although 6.3× faster: it stops choosing. Where
-    the limits allow two statements and every other level returns exactly two, it
-    returns eight — every person with a motive, Reichinnek, Weidel and Wüst side by
-    side. `monthlyCaps().admit()` caps that, but then list position decides instead
-    of the Game Master. On the `judge` payload it returns judgements where `default`
-    abstains in all three runs.
-
-### Verification and limits
-
-A first, block-wise sweep suggested `minimal`; its repeat run contradicted itself
-(19–58 s for the same configuration) because the environment drifts. Those numbers
-were discarded and the experiment rebuilt interleaved. Three repeats per cell is
-little: the token finding is solid, the behaviour finding is a strong signal, not a
-proof. A bot run over several seeds should confirm that the figures do not move
-against `default` before the setting changes.
-
-No gameplay code was changed. The instrumentation ran in a separate worktree and
-was reverted.
-
-### Context Handoff
-
-*   **Branch**: `claude/laughing-edison-aja95s` (docs only), `main` now carries M2 and M3.
-*   **Owner decisions needed**: whether to set `reasoning_effort: 'low'` on
-    `/api/game-master` (patch in the report, Section 5.1) and whether the month
-    report should stop waiting for the Game Master at all (Section 5.2) — the
-    larger lever, and an architecture question rather than a setting.
-*   **Next Step**: the observed playtest of the parties that Session 38 left open
-    (`docs/playtesting/private-alpha.md`); it needs the owner, not an agent.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) and Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
 
@@ -209,3 +106,30 @@ was reverted.
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
 *   **Owner decisions needed**: the thresholds for handing back (coalition 35/−10, members +10, six months to the election); whether advisers may ever take a political decision by a standing instruction; older items unchanged. The seven merged branches still need deleting (403 for this session).
 *   **Next Step**: advisers who plan across months (G28: sequencing bills towards a goal, appearances and base work in the routine), then the team at formation; the observed playtest stays the most valuable evidence (G27).
+
+---
+
+## Session 48: Elections Are Milestones, Not the End (Oct 25, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: "Keep pushing towards the product vision and be very ambitious" (the owner will playtest once there is a good first attempt). The largest remaining distance to the vision was the game's arc: one term, one partner, the end at the election or at a coalition break, while the vision promises decades, elections as milestones (Section 8), opposition as a full role (4.2) and no electoral law as a constant (shortcut 8).
+
+### Work Log
+
+*   World: the `electoral_law` institution (threshold, seats, minority exemption; the 5 % limit as a review rule); the `election` mechanic (phase 85) with `ElectionRecord`s, the next election 48 months on, an early election three months after a coalition breaks; `applyFormation` and the logged `formation` entry; `reference.course.*` baselines per government; `governmentSince`.
+*   Formation (`lib/game-engine/formation.ts`): the formateur, minimal-winning two- and three-party majorities without firewalls, each party's utility (course and offices) against its outside option, a minority only when nothing else forms; talks with today's partner via `negotiationScenarioFor`; AI coalitions by d'Hondt and derived agreements.
+*   Game state: the campaign runs across terms (`TermRecord`, `playerRole: 'opposition'`, goals per term, `endGame`); in opposition government-only procedures and cards are closed, the SPD votes on every bill at the Bundestag stage, the AI government drafts its own budget, only party situations arise.
+*   Screens: `NewTerm` (the night from the world's record, the term's balance, "Wer regiert jetzt?" or "Das Spiel hier beenden", the formation with talks or opposition, agreement and team); the cockpit's clock in terms; the end screen without a second night, with the law in force and every term.
+*   Walked in the browser from a save one month before the 2029 election, into opposition and into government; fixed an AfD minority government (now the largest compatible bloc), a minority called a majority, no choice when the SPD led without a majority, and a 2025 agreement kicker for every coalition.
+*   Measured two terms on four seeds (changelog): in every seed the Union invites the SPD into a three-party coalition; the SPD ends the second term at 19.8–21.0 % in government and 23.8–24.5 % in opposition.
+*   Docs: changelog, data model (Section 1, Section 8, 9.3), architecture, roadmap (M5 pulled forward), gap register (G12, G13, G32), design system v1.0, testing strategy, README, playtest guide.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 424 (70 files); eval 8/8; production build; Playwright 4/4 (the complete-term test runs through the 2029 election into the new term's balance and stops there).
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
+*   **Owner decisions needed**: the new fields (recorded "noch zu bestätigen" in the changelog: `WorldMeta.elections`, `formationPending`, `governmentSince`, the `formation` entry, `electoral_law`, `CampaignState.terms`, `playerRole: 'opposition'`, the redefined `term_completed`); whether the SPD's recovery in opposition (+4–6 points a term) is plausible (G14); the delegation thresholds from Session 47.
+*   **Next Step**: L7 — parties that weigh rules by their own power (seats under the electoral law, the court's composition), forbearance as an adjustable disposition, and checks that hold or fail through their actors; then L5 (splits) and AI coalitions that bargain.

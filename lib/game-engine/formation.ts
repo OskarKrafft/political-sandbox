@@ -186,7 +186,8 @@ export function formationPlan(world: World): FormationPlan {
     ruledOut: ruledOut.map(combo => ({ parties: combo, seats: total(world, combo) })),
     chosen: main.chosen,
     without: others.chosen,
-    player: { invited: !leads && main.chosen.parties.includes(player), leads, choices: leads ? main.options : main.chosen.parties.includes(player) ? [main.chosen] : [] },
+    // Leading without any majority, the SPD can still form the minority government of its bloc.
+    player: { invited: !leads && main.chosen.parties.includes(player), leads, choices: leads ? (main.options.length ? main.options : [main.chosen]) : main.chosen.parties.includes(player) ? [main.chosen] : [] },
   };
 }
 
