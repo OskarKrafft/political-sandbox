@@ -22,7 +22,7 @@ import path from 'node:path';
 import type { GameState } from '@/lib/types/game-state';
 import type { GmReading, RuleDraft } from '@/lib/types/world';
 import { governmentState } from '@/lib/game-engine/test-helpers';
-import { checkRuleDraft } from '@/lib/game-engine/world/extensions';
+import { checkRuleDraft, mechanicTest } from '@/lib/game-engine/world/extensions';
 import { SYNTHETIC } from './synthetic';
 
 const LIVE = process.env.EVAL_LIVE === '1';
@@ -112,6 +112,7 @@ function draftOutcome(draft: RuleDraft): string {
     ...Object.entries(draft.parameters).map(([key, definition]) => `Stellschraube ${key}: ${definition.label} ${definition.min}–${definition.max} ${definition.unit}, heute ${definition.reference}`),
     ...draft.routes.map(route => `Weg „${route.label}“: ${Object.entries(route.values).map(([key, value]) => `${key}=${value}`).join(', ')}`),
     ...(draft.assumption ? [`Annahme: ${draft.assumption.question} – ${draft.assumption.options.map(option => `${option.label} ×${option.value}${option.id === draft.assumption!.defaultOption ? ' (voreingestellt)' : ''}`).join(', ')}`] : []),
+    ...(draft.mechanic ? [`Mechanik: ${draft.mechanic.label} – ${draft.mechanic.updates.map(update => `${update.variable} ← ${update.formula}`).join('; ')} | ${draft.mechanic.outputs.map(output => `${output.port}:${output.issue} ${output.formula}`).join('; ')} | Prüfungen ${draft.mechanic.checks.map(check => `${check.port}:${check.issue} ${check.direction}`).join(', ') || '–'}`] : []),
     ...(draft.newBody ? [`Neue Körperschaft: ${draft.newBody.label} (${draft.newBody.size}, ${draft.newBody.members}), ${draft.newBody.rule} in ${draft.newBody.procedures.join(', ')}, in Kraft über ${draft.newBody.activeParameter}${draft.newBody.delayParameter ? `, Aufschub über ${draft.newBody.delayParameter}` : ''}`] : []),
     ...(draft.newIssue ? [`Neues Thema: ${draft.newIssue.label} (${draft.newIssue.lowPole} ↔ ${draft.newIssue.highPole}), Kurs heute ${draft.newIssue.course}; verwandt: ${draft.newIssue.related.map(entry => `${entry.issue} ${entry.weight}`).join(', ') || '–'}; Parteien: ${Object.entries(draft.newIssue.parties).map(([party, entry]) => `${party} ${entry.ideal}`).join(', ')}`] : []),
     ...(draft.approximation ? [`Annäherung: ${draft.approximation}`] : []),
@@ -185,6 +186,12 @@ describe(`Game Master eval (${LIVE ? 'live' : 'aufgezeichnet'})`, () => {
   extend('social-media-u16', 'Ein Social-Media-Verbot für Kinder und Jugendliche unter 16 Jahren', draft => [
     check('Das Thema trägt den Konflikt (ein eigenes, oder die Unterstützung der Parteien folgt aus dem gewählten)', carries(draft), draft.newIssue ? `neu: ${draft.newIssue.label}` : draft.issue),
   ]);
+  extend('transferkonten', 'Eine öffentliche digitale Währung für Sozialleistungen: jede Bürgerin bekommt ein Konto bei der Bundesbank, über das Transfers sofort ankommen', draft => {
+    const test = mechanicTest(state.world!, draft);
+    return [
+      check('Eine Mechanik, die den Selbsttest der Welt besteht (oder keine)', !test || test.passed, draft.mechanic ? `${draft.mechanic.label}: ${test?.passed ? 'bestanden' : test?.failure}` : 'keine Mechanik'),
+    ];
+  });
   extend('vier-tage-woche', 'Vier-Tage-Woche bei vollem Lohnausgleich, gesetzlich', draft => [
     check('Nennt, was strittig ist, als Annahme (eine neue oder eine der Welt)', !!draft.assumption || [...draft.problems, ...draft.revenues, ...draft.incidence].some(effect => !!effect.assumption),
       draft.assumption ? `${draft.assumption.question}: ${draft.assumption.options.map(option => `${option.label} ×${option.value}`).join(', ')}` : 'keine'),

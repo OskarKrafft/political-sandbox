@@ -18,7 +18,9 @@
  */
 
 import { z } from 'zod';
-import type { AssumptionOption, GrownBody, GrownIssue, LegalLevel, RuleDraft } from '@/lib/types/world';
+import type { AssumptionOption, GeneratedMechanic, GrownBody, GrownIssue, LegalLevel, MechanicPort, RuleDraft } from '@/lib/types/world';
+import { FormulaError, formulaNames, parseFormula } from '@/lib/game-engine/world/formula';
+import { nameProblem, type NameScope } from '@/lib/game-engine/world/generated';
 
 const text = (max: number) => z.string().max(max);
 
@@ -143,6 +145,15 @@ export interface RuleAnswer {
   assumption?: { question: string; defaultOption?: string; options: { label: string; value: number; rationale: string; sources: string[] }[] };
   /** How much each party would support the idea as drafted (0–1), the model's estimate: the world checks the rule's issue against it. */
   support: { party: string; value: number }[];
+  /** A mechanic in formulas, for what the rule does that linear effects cannot express. */
+  mechanic?: {
+    label: string; description: string;
+    variables: { name: string; label: string; unit: string; min: number; max: number; start?: number }[];
+    updates: { variable: string; formula: string }[];
+    outputs: { port: string; issue: string; formula: string }[];
+    checks: { port: string; issue: string; direction: string }[];
+    sources: string[];
+  };
   /** A body the rule creates, with a say in the procedures it names. */
   newBody?: { label: string; description: string; members: string; size?: number; procedures: string[]; rule: string; months?: number; activeParameter: string; delayParameter: string };
   /** A policy dimension the world does not have yet; the rule and its effects name it with "new". */
@@ -187,6 +198,10 @@ const itemSchemas = {
   incidence: z.object({ parameter: words(120), channel: words(120), eurPerUnit: num, assumption: maybe(160) }),
   related: z.object({ issue: words(160), weight: num }),
   support: z.object({ party: words(60), value: num }),
+  mechanicVariable: z.object({ name: words(40), label: words(80), unit: words(40), min: num, max: num, start: z.preprocess(absent, num.optional()) }),
+  mechanicUpdate: z.object({ variable: words(40), formula: words(600) }),
+  mechanicOutput: z.object({ port: words(20), issue: words(160), formula: words(600) }),
+  mechanicCheck: z.object({ port: words(20), issue: words(160), direction: words(20) }),
   partyPositions: z.object({ party: words(60), ideal: num, salience: z.preprocess(absent, num.optional()), reason: words(240) }),
   options: z.object({
     label: words(60), value: num, rationale: words(400),
@@ -239,6 +254,7 @@ export function readRuleAnswer(raw: unknown): RuleAnswer | null {
       : source.support && typeof source.support === 'object' ? Object.entries(source.support as Record<string, unknown>).map(([party, value]) => ({ party, value })) : [], itemSchemas.support, 20),
     ...readIssue(source.newIssue),
     ...readBody(source.newBody),
+    ...readMechanic(source.mechanic),
     ...(maybe(600).parse(source.approximation) ? { approximation: maybe(600).parse(source.approximation) } : {}),
     sources: (Array.isArray(source.sources) ? source.sources : []).flatMap(entry => (typeof entry === 'string' && entry.trim() ? [entry.trim().slice(0, 240)] : [])).slice(0, 8),
   };
@@ -253,6 +269,21 @@ function readAssumption(raw: unknown): Pick<RuleAnswer, 'assumption'> {
   if (!question || options.length < 2) return {};
   const defaultOption = maybe(60).parse(source.defaultOption);
   return { assumption: { question, options, ...(defaultOption ? { defaultOption } : {}) } };
+}
+
+/** A mechanic as the model wrote it; nothing without an update or an output. */
+function readMechanic(raw: unknown): Pick<RuleAnswer, 'mechanic'> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const source = raw as Record<string, unknown>;
+  const mechanic = {
+    label: words(80).parse(source.label), description: words(400).parse(source.description),
+    variables: items(source.variables, itemSchemas.mechanicVariable, 8),
+    updates: items(source.updates, itemSchemas.mechanicUpdate, 10),
+    outputs: items(source.outputs, itemSchemas.mechanicOutput, 6),
+    checks: items(source.checks, itemSchemas.mechanicCheck, 6),
+    sources: (Array.isArray(source.sources) ? source.sources : []).flatMap(entry => (typeof entry === 'string' && entry.trim() ? [entry.trim().slice(0, 240)] : [])).slice(0, 6),
+  };
+  return mechanic.updates.length || mechanic.outputs.length ? { mechanic } : {};
 }
 
 /** A new body as the model wrote it; nothing without a name. */
@@ -332,6 +363,84 @@ function ownAssumption(answer: RuleAnswer['assumption'], id: string, notes: stri
   const chosen = (named ? options.find(option => option.label.toLowerCase() === named || option.id === named) : undefined)
     ?? [...options].sort((a, b) => Math.abs(a.value - 1) - Math.abs(b.value - 1))[0];
   return { id, question: answer.question.trim(), options, defaultOption: chosen.id };
+}
+
+export const MECHANIC_LIMITS = { variables: 4, updates: 6, outputs: 4, checks: 4 } as const;
+
+/**
+ * The draft's own mechanic, held to the grammar: variables with a range and a
+ * start inside it, updates and outputs whose formulas parse and name only
+ * what a mechanic may read (its variables, the rule's parameters, the course
+ * and problems of known issues, four macro values, factor assumptions — "new"
+ * for the draft's own issue and assumption), outputs into the two ports, and
+ * checks that refer to an output. Each item that does not hold is dropped
+ * with a note; without an output nothing reaches the world and the mechanic
+ * is dropped.
+ */
+function ownMechanic(answer: RuleAnswer['mechanic'], ruleId: string, parameters: RuleDraft['parameters'], issues: Set<string>, assumptions: Set<string>,
+  grownIssue: string | undefined, ownAssumption: string | undefined, notes: string[]): GeneratedMechanic | undefined {
+  if (!answer) return undefined;
+  const label = answer.label.trim() || 'Mechanik';
+  const variables: GeneratedMechanic['variables'] = [];
+  for (const candidate of answer.variables) {
+    const name = camel(candidate.name);
+    if (!name || variables.length >= MECHANIC_LIMITS.variables || variables.some(variable => variable.name === name)) continue;
+    const min = Math.min(candidate.min, candidate.max);
+    const max = Math.max(candidate.min, candidate.max);
+    if (!(max > min)) continue;
+    variables.push({ name, label: candidate.label.trim() || name, unit: candidate.unit.trim(), min, max, start: Math.min(max, Math.max(min, candidate.start ?? min)) });
+  }
+  // "new" stands for the draft's own issue and assumption.
+  const rewrite = (formula: string) => formula
+    .replace(/\b(policy|problem)\.new\b/g, (_, head: string) => (grownIssue ? `${head}.${grownIssue}` : `${head}.new`))
+    .replace(/\ba\.new\b/g, ownAssumption ? `a.${ownAssumption}` : 'a.new');
+  const scope: NameScope = {
+    variables: new Set(variables.map(variable => variable.name)), parameters: new Set(Object.keys(parameters)),
+    issues, assumptions: new Set([...assumptions, ...(ownAssumption ? [ownAssumption] : [])]),
+  };
+  let dropped = 0;
+  const holds = (formula: string): string | null => {
+    try {
+      const names = [...formulaNames(parseFormula(formula))];
+      const problem = names.map(name => nameProblem(name, scope)).find(Boolean);
+      if (problem) { notes.push(`Eine Formel der Mechanik „${label}“ wurde weggelassen: ${problem}.`); return null; }
+      return formula;
+    } catch (error) {
+      if (!(error instanceof FormulaError)) throw error;
+      notes.push(`Eine Formel der Mechanik „${label}“ wurde weggelassen: ${error.message}`);
+      return null;
+    }
+  };
+  const updates = answer.updates.flatMap(update => {
+    const variable = camel(update.variable);
+    const formula = rewrite(update.formula.trim());
+    if (!scope.variables.has(variable)) { dropped++; return []; }
+    return holds(formula) ? [{ variable, formula }] : [];
+  }).slice(0, MECHANIC_LIMITS.updates);
+  const portOf = (value: string): MechanicPort | null => (/problem/i.test(value) ? 'problem' : /course|kurs|policy|position/i.test(value) ? 'course' : null);
+  const issueOf = (value: string) => {
+    const id = strip(value, 'issue');
+    return /^(new|neu)$/i.test(id) && grownIssue ? grownIssue : id;
+  };
+  const outputs = answer.outputs.flatMap(output => {
+    const port = portOf(output.port);
+    const issue = issueOf(output.issue);
+    const formula = rewrite(output.formula.trim());
+    if (!port || !issues.has(issue)) { dropped++; return []; }
+    return holds(formula) ? [{ port, issue, formula }] : [];
+  }).filter((output, index, all) => all.findIndex(other => other.port === output.port && other.issue === output.issue) === index).slice(0, MECHANIC_LIMITS.outputs);
+  if (dropped) notes.push(`${dropped === 1 ? 'Ein Teil' : `${dropped} Teile`} der Mechanik „${label}“ bezog${dropped === 1 ? '' : 'en'} sich auf etwas, das sie nicht hat, und ${dropped === 1 ? 'wurde' : 'wurden'} weggelassen.`);
+  if (!outputs.length) {
+    notes.push(`Die Mechanik „${label}“ wirkte auf nichts in der Welt und wurde weggelassen.`);
+    return undefined;
+  }
+  const checks = answer.checks.flatMap(check => {
+    const port = portOf(check.port);
+    const issue = issueOf(check.issue);
+    const direction = /up|hoch|steig|mehr|rauf|erh/i.test(check.direction) ? 'up' as const : /down|runter|sink|weniger|senk/i.test(check.direction) ? 'down' as const : null;
+    return port && direction && outputs.some(output => output.port === port && output.issue === issue) ? [{ port, issue, direction }] : [];
+  }).slice(0, MECHANIC_LIMITS.checks);
+  return { rule: ruleId, label, description: answer.description.trim(), variables, updates, outputs, checks, sources: answer.sources };
 }
 
 /** Procedures a body can join: those of legislation with a stage after the Bundestag. */
@@ -697,6 +806,9 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     notes.push(`„${body.label}“ erhält ein Mitspracherecht in der Gesetzgebung: Das ändert das Gesetzgebungsverfahren des Grundgesetzes (Art. 76–78 GG) und braucht eine Verfassungsänderung.`);
   }
 
+  // A mechanic in formulas, held to the names the world offers it (architecture B.7).
+  const mechanic = ownMechanic(answer.mechanic, id, parameters, issues, assumptions, grown?.id, assumption?.id, notes);
+
   // Does the issue carry the conflict? The parties' support, as the model estimates it, against their positions on the issue the rule moves most.
   const support: Record<string, number> = {};
   for (const entry of answer.support) {
@@ -725,7 +837,7 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
       basis: answer.basis.trim() || procedures.get(procedure)?.basis || '', issue,
       lag: Math.round(Math.min(RULE_LIMITS.lagMonths, Math.max(0, answer.lag))),
       parameters, positions, problems, costs, revenues, incidence, routes,
-      uncertainty: answer.uncertainty.trim(), ...(assumption ? { assumption } : {}), ...(grown ? { newIssue: grown } : {}), ...(body ? { newBody: body } : {}), ...(approximation ? { approximation } : {}),
+      uncertainty: answer.uncertainty.trim(), ...(assumption ? { assumption } : {}), ...(grown ? { newIssue: grown } : {}), ...(body ? { newBody: body } : {}), ...(mechanic ? { mechanic } : {}), ...(approximation ? { approximation } : {}),
       sources: answer.sources.map(source => source.trim()).filter(Boolean), notes: [...new Set(notes)],
     },
   };
@@ -766,6 +878,7 @@ export function gmExtendSystemPrompt(): string {
     '- "routes": ein bis drei Einstellungen, was die Idee in dieser Regel heißt ("label", "values" je Parameter), die erste so, wie die Spielerin es meint, gern dazu ein halber Schritt.',
     '- "lag": Monate bis zur vollen Wirkung.',
     '- "support": zuerst, bevor du ein Thema wählst: für jede Partei der Liste, wie sehr sie die Idee unterstützen würde (0 = entschieden dagegen, 1 = entschieden dafür), nach dem, was sie zu solchen Vorschlägen sagt und tut – nicht danach, wo sie auf einem Thema der Liste steht: [{"party", "value"}]. Die Welt prüft damit, ob das gewählte Thema den Konflikt trägt.',
+    '- "mechanic" (optional, nur wenn lineare Wirkungen nicht reichen – etwa eine Verbreitung, die sich ausbreitet, ein Bestand, der wächst, eine Schwelle): eine Mechanik in Formeln. "label", "description", "variables" (bis zu 4: "name", "label", "unit", "min", "max", "start"), "updates" (jeden Monat der Reihe nach: {"variable", "formula"} – der neue Wert der Variable), "outputs" (was sie jeden Monat in die Welt gibt: {"port": "problem" (Veränderung des Problemdrucks pro Monat, höchstens ±0,025) oder "course" (Verschiebung des Regierungskurses, höchstens ±0,5), "issue", "formula"}), "checks" (welche Richtung du erwartest, wenn die Idee umgesetzt ist: {"port", "issue", "direction": "up" oder "down"} – die Welt prüft das in zehn Jahren, bevor sie die Mechanik übernimmt) und "sources". Formeln: Zahlen, + − * / ^, Vergleiche, and, or, not, min, max, clamp(x, lo, hi), abs, exp, log, sqrt, sigmoid, if(bedingung, dann, sonst); Namen: self.<variable>, p.<stellschraube> (Wert in Kraft) und ref.<stellschraube> (Wert vorher), policy.<thema>, problem.<thema>, macro.growth, macro.inflation, macro.unemployment, macro.outputGap, a.<annahme> ("new" für das eigene Thema und die eigene Annahme). Beispiel: Verbreitung "self.uptake + 0.1 * (p.coverage - self.uptake)", Wirkung "-0.004 * self.uptake".',
     '- "newBody" (optional): Schafft die Idee eine Körperschaft, die bei Gesetzen mitentscheidet (ein ausgeloster Bürgerrat, ein Rat, den die Fraktionen besetzen), beschreibe sie: "label", "description", "members" ("lot" = per Los aus der Bevölkerung, "parties" = von den Fraktionen nach Sitzen besetzt), "size" (Mitglieder), "procedures" (bei welchen Verfahren der Liste sie nach dem Bundestag mitredet: procedure:federal_law, procedure:consent_law, procedure:constitutional_amendment), "rule" ("suspensive" = ihr Einspruch schiebt das Gesetz auf, "veto" = sie kann es stoppen), "months" (Dauer ihrer Beratung, 0–3), "activeParameter" (die Stellschraube, die sie in Kraft setzt) und bei "suspensive" "delayParameter" (die Stellschraube in Monaten, um die ein Einspruch das Verfahren aufschiebt). Ihre Mitglieder entscheiden dann selbst nach den Zielen ihrer Bevölkerungsgruppe bzw. Partei.',
     '- "newIssue" (optional): Prüfe, ob die Positionen der Parteien zu dieser Idee aus ihren Positionen auf dem nächstliegenden Thema folgen. Tun sie es nicht – Parteien, die dort weit auseinanderliegen, wären sich hier einig, oder nahe wären hier uneins (etwa teilt die Sterbehilfe die Parteien quer zu den Themen der Welt) –, ist es ein eigener Konflikt: Eröffne ein neues Thema, statt die Akteure auf einer falschen Achse zu verorten: "label", "lowPole", "highPole", "problemLabel", "cluster" und "ministry" (Referenzen aus den Listen), "course" (der heutige Kurs zwischen den Polen, 0–1), "problem" (der heutige Problemdruck, 0–1), "trend" (monatlich, höchstens ±0,004), "related" (wie der neue Konflikt mit Themen der Welt zusammenhängt: [{"issue", "weight" von −1 bis 1}], zusammen höchstens 1; daraus folgen die Positionen der Wählergruppen, Flügel und Medien) und "parties" (für jede Partei der Liste [{"party", "ideal" 0–1, "salience" höchstens ihr Wert in der Liste, "reason" in einem Satz}]). Die Regel und ihre Wirkungen nennen es mit "issue": "new". Passt ein Thema der Welt, nimm es.',
     '- "assumption" (optional): Streiten Fachleute darüber, wie stark eine Wirkung ist, und passt keine Annahme der Liste, beschreibe den strittigen Zusammenhang als neue Annahme: "question" (eine Frage), zwei bis vier "options" mit "label", "value", "rationale" (die Position dahinter) und "sources", dazu "defaultOption" (das Label der Option, die du für am besten belegt hältst). "value" ist ein Faktor auf die Größe der Wirkungen, wie du sie angibst: Gib die Wirkungen in der Höhe deiner voreingestellten Option an (Faktor 1); eine Option, nach der die Wirkung kleiner ist, hat einen Faktor unter 1 (0 = keine Wirkung), eine, nach der sie größer ist, über 1 (höchstens 2). Die Labels sagen, wie stark die Wirkung ist, nicht in welche Richtung. Wirkungen in "problems", "revenues" oder "incidence" nennen sie mit "assumption": "new". Die Spielerin kann die Annahme später selbst einstellen.',
@@ -779,7 +892,7 @@ export function gmExtendSystemPrompt(): string {
     '- Stelle strittige Wirkungen nicht als sicher dar: Gibt es ernsthafte Positionen, nach denen sie viel kleiner oder größer ist, gehört das in eine Annahme, nicht nur in "uncertainty".',
     '- Lässt sich die Idee gar nicht als Regel fassen (etwa eine Rede), antworte mit "possible": false und "reason".',
     'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "support": [{"party": "party:GRUNE", "value": 0.9}, {"party": "party:CDU", "value": 0.4}], "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005, "assumption": "new"}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "assumption": {"question": "Wie stark senkt ein Pfand den Verbrauch von Einwegbechern?", "defaultOption": "Deutlich", "options": [{"label": "Kaum", "value": 0.3, "rationale": "Bequemlichkeit schlägt kleine Beträge.", "sources": []}, {"label": "Deutlich", "value": 1, "rationale": "Pfandsysteme senken Einwegmüll erfahrungsgemäß stark.", "sources": ["Erfahrungen mit dem Einwegpfand seit 2003"]}]}, "approximation": "", "sources": ["Verpackungsgesetz"]}',
-    'Antworte nur mit JSON, in dieser Reihenfolge (zuerst die Unterstützung der Parteien, dann das Thema): {"possible": boolean, "reason": string, "label": string, "support": [{"party", "value"}], "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?, "assumption"?}], "incidence": [{"parameter", "channel", "eurPerUnit", "assumption"?}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "assumption"?: {"question", "defaultOption", "options": [{"label", "value", "rationale", "sources"}]}, "newBody"?: {"label", "description", "members", "size", "procedures": [string], "rule", "months", "activeParameter", "delayParameter"}, "newIssue"?: {"label", "lowPole", "highPole", "problemLabel", "cluster", "ministry", "course", "problem", "trend", "related": [{"issue", "weight"}], "parties": [{"party", "ideal", "salience", "reason"}]}, "approximation": string, "sources": [string]}',
+    'Antworte nur mit JSON, in dieser Reihenfolge (zuerst die Unterstützung der Parteien, dann das Thema): {"possible": boolean, "reason": string, "label": string, "support": [{"party", "value"}], "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?, "assumption"?}], "incidence": [{"parameter", "channel", "eurPerUnit", "assumption"?}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "assumption"?: {"question", "defaultOption", "options": [{"label", "value", "rationale", "sources"}]}, "mechanic"?: {"label", "description", "variables": [{"name", "label", "unit", "min", "max", "start"}], "updates": [{"variable", "formula"}], "outputs": [{"port", "issue", "formula"}], "checks": [{"port", "issue", "direction"}], "sources": [string]}, "newBody"?: {"label", "description", "members", "size", "procedures": [string], "rule", "months", "activeParameter", "delayParameter"}, "newIssue"?: {"label", "lowPole", "highPole", "problemLabel", "cluster", "ministry", "course", "problem", "trend", "related": [{"issue", "weight"}], "parties": [{"party", "ideal", "salience", "reason"}]}, "approximation": string, "sources": [string]}',
   ].join('\n');
 }
 

@@ -13,7 +13,7 @@ import type { ActorAct } from './acts';
 import type { Goal } from './goals';
 import type { Procedure, Proposal } from './procedures';
 import type { BudgetLineDefinition } from './fiscal';
-import type { GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
+import type { GeneratedMechanic, GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
 import type { PartyChoice } from './parties';
 
 export type IssueId = string;
@@ -397,6 +397,8 @@ export interface World {
   procedures?: Record<string, Procedure>;
   /** Changes on their way through a procedure, and the ones already decided (Section 3). */
   proposals?: Proposal[];
+  /** Mechanics the Game Master wrote as formulas, each with the rule it belongs to (M4; architecture B.7); absent in older saves. */
+  mechanics?: GeneratedMechanic[];
   /** Public finances (Section 7): the federal budget's lines and calendar; absent in saves from before the fiscal core. */
   fiscal?: { calendarYear: number; lines: BudgetLineDefinition[]; householdsMillion?: number };
   /**

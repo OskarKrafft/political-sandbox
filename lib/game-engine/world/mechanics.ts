@@ -27,6 +27,7 @@ import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { courtMechanic, ruleChangeStory, touchesPower } from './power';
 import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
+import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 
 /**
@@ -298,7 +299,7 @@ const shocks: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -338,7 +339,8 @@ const problems: MechanicDefinition = {
     }
     for (const issue of issueIds(world)) {
       const current = ctx.get(`problem.${issue}`);
-      const raw = change[issue];
+      // What mechanics the Game Master wrote feed into the problem (architecture B.7).
+      const raw = change[issue] + portSum(world, ctx.get, 'problem', issue);
       const taper = model(ctx.world).problemTaper;
       const tapered = raw < 0
         ? raw * (current / (current + taper)) * (1 + taper)
@@ -351,7 +353,7 @@ const problems: MechanicDefinition = {
 };
 
 const policy: MechanicDefinition = {
-  id: 'policy', label: 'Regierungskurs', phase: 40, reads: ['reference.policy.*'], writes: ['policy.*'], assumptions: [],
+  id: 'policy', label: 'Regierungskurs', phase: 40, reads: ['reference.policy.*', 'port.course.*'], writes: ['policy.*'], assumptions: [],
   run(ctx) {
     const position: Record<string, number> = Object.fromEntries(issueIds(ctx.world).map(issue => [issue, ctx.get(`reference.policy.${issue}`)]));
     for (const institution of Object.values(ctx.world.institutions)) {
@@ -360,7 +362,7 @@ const policy: MechanicDefinition = {
         position[effect.issue] += effect.perUnit * units;
       }
     }
-    for (const [issue, value] of Object.entries(position)) ctx.set(`policy.${issue}`, clamp(value));
+    for (const [issue, value] of Object.entries(position)) ctx.set(`policy.${issue}`, clamp(value + portSum(ctx.world, ctx.get, 'course', issue)));
   },
 };
 
@@ -945,6 +947,14 @@ const legislation: MechanicDefinition = {
     ctx.setProposals(updated);
   },
 };
+
+/** The mechanics a month runs: the core in phase order, with the world's generated mechanics before the problems they feed. */
+export function mechanicsOf(world: World): MechanicDefinition[] {
+  const generated = generatedMechanics(world);
+  if (!generated.length) return CORE_MECHANICS;
+  const at = CORE_MECHANICS.findIndex(mechanic => mechanic.id === 'problems');
+  return [...CORE_MECHANICS.slice(0, at), ...generated, ...CORE_MECHANICS.slice(at)];
+}
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
   clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,

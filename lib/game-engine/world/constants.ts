@@ -458,6 +458,11 @@ export const MODEL = {
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
   },
+  /** Mechanics the Game Master wrote (architecture B.7): the self-test before attachment. */
+  generated: {
+    /** An expected direction holds only if the idea moves the output by more than this over the ten-year test. */
+    directionEpsilon: 1e-6,
+  },
   /** Bodies the world grew (M4): how their members decide at their stage. */
   bodies: {
     /** A member abstains when the bill moves their segment's (or party's) ideals by less than this (decision units). */

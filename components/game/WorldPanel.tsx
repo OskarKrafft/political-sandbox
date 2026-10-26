@@ -69,6 +69,9 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
           <li key={institution.id} className="rounded-lg bg-muted/40 px-3 py-2">
             <p className="font-medium">{institution.label}</p>
             <p className="text-xs text-muted-foreground">Seit {monthLabel(world, entry.round)} · für „{entry.intent}“ · Entwurf von {entry.model}{entry.draft.approximation ? ' · Annäherung' : ''}{institution.history.length ? ` · ${institution.history.length === 1 ? 'einmal' : `${institution.history.length}-mal`} geändert` : ' · noch nicht geändert'}</p>
+            {(world.mechanics ?? []).filter(mechanic => mechanic.rule === institution.id).map(mechanic => (
+              <p key={mechanic.rule} className="text-xs">Mechanik „{mechanic.label}“: {mechanic.variables.map(variable => `${variable.label} ${(v[`gen.${mechanic.rule}.${variable.name}`] ?? variable.start).toLocaleString('de-DE', { maximumFractionDigits: 2 })}${variable.unit && variable.unit !== 'Anteil' ? ` ${variable.unit}` : ''}`).join(' · ')}</p>
+            ))}
             {entry.draft.newIssue && world.issues[entry.draft.newIssue.id] && <p className="text-xs">Neues Thema: {entry.draft.newIssue.label} · Aufmerksamkeit der Wählerinnen und Wähler {Math.round(100 * (v[`attention.${entry.draft.newIssue.id}`] ?? 0))} %</p>}
           </li>
         ))}</ul>

@@ -39,3 +39,21 @@ export const COUNCIL_BODY = {
     activeParameter: 'established', delayParameter: 'vetoMonths',
   },
 };
+
+/** Public digital accounts for transfers (L4's "public digital currency for transfers"): uptake spreads, and only then do they ease the problem. */
+export const TRANSFER_ACCOUNTS = {
+  possible: true, label: 'Digitale Transferkonten', description: 'Jede Bürgerin erhält ein kostenloses digitales Konto bei der Bundesbank, über das Sozialleistungen sofort ankommen.',
+  legalLevel: 'statute', procedure: 'procedure:federal_law', basis: 'Art. 73 Abs. 1 Nr. 4 GG', issue: 'issue:pensions_social', lag: 0,
+  parameters: [{ key: 'coverage', label: 'Anteil der Leistungen über die Konten', unit: 'Anteil 0–1', min: 0, max: 1, reference: 0 }],
+  positions: [{ issue: 'issue:pensions_social', parameter: 'coverage', perUnit: 0.05 }],
+  routes: [{ label: 'Alle Leistungen', values: { coverage: 1 } }],
+  uncertainty: 'Wie schnell die Konten angenommen werden, ist offen.', sources: ['Bundesbank, Digitaler Euro (2024)'],
+  mechanic: {
+    label: 'Verbreitung der Transferkonten', description: 'Die Nutzung wächst Monat für Monat auf den Anteil zu, den das Gesetz vorsieht; erst genutzte Konten entlasten.',
+    variables: [{ name: 'uptake', label: 'Nutzung', unit: 'Anteil', min: 0, max: 1, start: 0 }],
+    updates: [{ variable: 'uptake', formula: 'self.uptake + 0.08 * (p.coverage - self.uptake)' }],
+    outputs: [{ port: 'problem', issue: 'issue:pensions_social', formula: '-0.003 * self.uptake' }],
+    checks: [{ port: 'problem', issue: 'issue:pensions_social', direction: 'down' }],
+    sources: ['Erfahrungen mit Pix (Brasilien)'],
+  },
+};

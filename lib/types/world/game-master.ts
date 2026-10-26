@@ -139,6 +139,37 @@ export interface GrownBody {
   delayParameter?: string;
 }
 
+/** A port of the core mechanics a generated mechanic may feed: a problem's monthly change, or a shift of the government course. */
+export type MechanicPort = 'problem' | 'course';
+
+/**
+ * A mechanic the Game Master wrote (vision 6.3; architecture B.7, decided
+ * October 26: formulas the engine interprets). It belongs to a rule and
+ * models what linear effects cannot: a stock that builds up, adoption that
+ * spreads, a threshold. Its state is its own variables (`gen.<rule>.<name>`);
+ * it reaches the world only through the core mechanics' ports, bounded and
+ * traced. Before it is attached the engine runs it for ten years and checks
+ * the directions the Game Master expects.
+ */
+export interface GeneratedMechanic {
+  rule: string;
+  label: string;
+  description: string;
+  variables: { name: string; label: string; unit: string; min: number; max: number; start: number }[];
+  /**
+   * Each month, in order: a variable's new value. Names in formulas:
+   * `self.<variable>`, `p.<parameter>` and `ref.<parameter>` (the rule's value
+   * in force and its value before), `policy.<issue>`, `problem.<issue>`,
+   * `macro.growth|inflation|unemployment|outputGap`, `a.<assumption>`.
+   */
+  updates: { variable: string; formula: string }[];
+  /** What it feeds each month into a port: a problem's change per month, or a shift of the course (a level, not a change). */
+  outputs: { port: MechanicPort; issue: string; formula: string }[];
+  /** Directions expected when the rule moves from today's value to its first route, checked over ten years before attachment. */
+  checks: { port: MechanicPort; issue: string; direction: 'up' | 'down' }[];
+  sources: string[];
+}
+
 export interface RuleDraft {
   /** The institution's id in the world (`gen_…`). */
   id: string;
@@ -174,6 +205,8 @@ export interface RuleDraft {
   newIssue?: GrownIssue;
   /** A body the rule creates, deciding at its own stage of the procedures it names while the rule is in force. */
   newBody?: GrownBody;
+  /** A mechanic the rule brings, as formulas (architecture B.7). */
+  mechanic?: GeneratedMechanic;
   /** Where the draft simplifies (a national law for an EU regulation …), shown to the player. */
   approximation?: string;
   sources: string[];

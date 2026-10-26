@@ -32,6 +32,7 @@ import { normalizeRuleDraft, RULE_LIMITS, type RuleAnswer, type RuleCatalog } fr
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import { householdSegments } from './distribution';
 import { addIssue } from './grown-issues';
+import { attachMechanic, testMechanic, type MechanicTest } from './generated';
 import { partyIds } from './model';
 
 type ExtensionEntry = Extract<LogEntry, { kind: 'extension' }>;
@@ -114,6 +115,13 @@ export function ruleCatalog(world: World): RuleCatalog {
 function asAnswer(draft: RuleDraft): RuleAnswer {
   const ref = (assumption: string | undefined) => (assumption && assumption === draft.assumption?.id ? { assumption: 'new' } : assumption ? { assumption } : {});
   const topic = (issue: string) => (issue === draft.newIssue?.id ? 'new' : issue);
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ownAsNew = (formula: string) => {
+    let text = formula;
+    if (draft.newIssue) text = text.replace(new RegExp(`\\b(policy|problem)\\.${escape(draft.newIssue.id)}\\b`, 'g'), '$1.new');
+    if (draft.assumption) text = text.replace(new RegExp(`\\ba\\.${escape(draft.assumption.id)}\\b`, 'g'), 'a.new');
+    return text;
+  };
   const grown = draft.newIssue;
   return {
     possible: true, reason: '', label: draft.label, description: draft.description, legalLevel: draft.legalLevel, procedure: draft.procedure, basis: draft.basis,
@@ -126,6 +134,14 @@ function asAnswer(draft: RuleDraft): RuleAnswer {
     incidence: draft.incidence.map(effect => ({ parameter: effect.parameter, channel: effect.channel, eurPerUnit: effect.eurPerUnit, ...ref(effect.assumption) })),
     routes: draft.routes, uncertainty: draft.uncertainty, support: [],
     ...(draft.assumption ? { assumption: { question: draft.assumption.question, defaultOption: draft.assumption.options.find(option => option.id === draft.assumption!.defaultOption)?.label, options: draft.assumption.options } } : {}),
+    ...(draft.mechanic ? { mechanic: {
+      label: draft.mechanic.label, description: draft.mechanic.description, variables: draft.mechanic.variables,
+      // The draft's own issue and assumption as "new", so that a renamed draft names them again.
+      updates: draft.mechanic.updates.map(update => ({ variable: update.variable, formula: ownAsNew(update.formula) })),
+      outputs: draft.mechanic.outputs.map(output => ({ port: output.port, issue: topic(output.issue), formula: ownAsNew(output.formula) })),
+      checks: draft.mechanic.checks.map(check => ({ port: check.port, issue: topic(check.issue), direction: check.direction })),
+      sources: draft.mechanic.sources,
+    } } : {}),
     ...(draft.newBody ? { newBody: {
       label: draft.newBody.label, description: draft.newBody.description, members: draft.newBody.members, size: draft.newBody.size,
       procedures: draft.newBody.procedures.map(procedure => `procedure:${procedure}`), rule: draft.newBody.rule === 'majority_cast' ? 'veto' : 'suspensive',
@@ -148,6 +164,13 @@ function asAnswer(draft: RuleDraft): RuleAnswer {
 export function checkRuleDraft(world: World, draft: RuleDraft): RuleDraft | null {
   const result = normalizeRuleDraft(asAnswer(draft), ruleCatalog(world));
   if (!result || !('draft' in result)) return null;
+  // The self-test before a mechanic is attached: one that fails stays out, the rule comes without it (architecture B.7).
+  const tested = result.draft.mechanic ? mechanicTest(world, result.draft) : null;
+  if (tested && !tested.passed) {
+    const { mechanic: _mechanic, ...rest } = result.draft;
+    void _mechanic;
+    result.draft = { ...rest, notes: [...rest.notes, `Die Mechanik „${result.draft.mechanic!.label}“ bestand den Selbsttest nicht und wird nicht übernommen: ${tested.failure}`] };
+  }
   let id = result.draft.id;
   for (let suffix = 2; world.institutions[id] || world.assumptions[id] || world.actors[id]; suffix++) id = `${result.draft.id}_${suffix}`;
   // The draft's own assumption takes the rule's id, and its effects follow it.
@@ -157,8 +180,26 @@ export function checkRuleDraft(world: World, draft: RuleDraft): RuleDraft | null
     problems: result.draft.problems.map(renamed), revenues: result.draft.revenues.map(renamed), incidence: result.draft.incidence.map(renamed),
     ...(result.draft.assumption ? { assumption: { ...result.draft.assumption, id } } : {}),
     ...(result.draft.newBody ? { newBody: { ...result.draft.newBody, id } } : {}),
+    ...(result.draft.mechanic ? { mechanic: { ...result.draft.mechanic, rule: id } } : {}),
     notes: [...new Set([...draft.notes, ...result.draft.notes])],
   };
+}
+
+/**
+ * The self-test of a draft's mechanic (architecture B.7): ten years alone, at
+ * today's value of the rule and at the idea's (the first route). Null for a
+ * draft without one.
+ */
+export function mechanicTest(world: World, draft: RuleDraft): MechanicTest | null {
+  if (!draft.mechanic) return null;
+  // The draft's own issue and assumption are not in the world yet: the test sees their starting values.
+  const sandbox: World = {
+    ...world,
+    variables: { ...world.variables, ...(draft.newIssue ? { [`policy.${draft.newIssue.id}`]: draft.newIssue.course, [`problem.${draft.newIssue.id}`]: draft.newIssue.problem } : {}) },
+    assumptions: draft.assumption ? { ...world.assumptions, [draft.assumption.id]: { ...draft.assumption, usedBy: [], current: draft.assumption.defaultOption } } : world.assumptions,
+    issues: draft.newIssue ? { ...world.issues, [draft.newIssue.id]: { ...draft.newIssue, problemTrend: draft.newIssue.trend, provenance: 'generated' } } : world.issues,
+  };
+  return testMechanic(sandbox, draft.mechanic, draft.parameters, draft.routes[0]?.values ?? {});
 }
 
 /** The draft's own assumption as it enters the world: used by the mechanics of the effects that name it, at its default. */
@@ -218,13 +259,18 @@ export function applyExtensionEntry(world: World, entry: ExtensionEntry): World 
     world = next;
   }
   const body = bodyFromDraft(entry.draft);
-  return {
+  const grown: World = {
     ...world,
     ...(body && !world.actors[body.id] ? { actors: { ...world.actors, [body.id]: body } } : {}),
     institutions: { ...world.institutions, [entry.draft.id]: institutionFromDraft(entry.draft) },
     ...(assumption && !world.assumptions[assumption.id] ? { assumptions: { ...world.assumptions, [assumption.id]: assumption } } : {}),
     log: [...world.log, entry],
   };
+  if (!entry.draft.mechanic) return grown;
+  // The mechanic last: its formulas read the rule, the issue and the assumption it came with.
+  const next = { ...grown, variables: { ...grown.variables }, variableDefinitions: { ...grown.variableDefinitions } };
+  attachMechanic(next, entry.draft.mechanic);
+  return next;
 }
 
 /** The rules the world grew, oldest first, with the idea each was drafted for. */

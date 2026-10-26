@@ -95,6 +95,21 @@ export const SYNTHETIC: Record<string, string[]> = {
       parties: [{ party: 'CDU', ideal: 0.7, reason: 'Jugendschutz.' }, { party: 'FDP', ideal: 0.15, reason: 'Freiheit im Netz.' }, { party: 'AFD', ideal: 0.2, reason: 'Gegen Zensur.' }, { party: 'GRUNE', ideal: 0.6, reason: 'Plattformen in die Pflicht.' }],
     },
   })],
+  transferkonten: [json({
+    possible: true, label: 'Digitale Transferkonten', description: 'Jede Bürgerin erhält ein kostenloses digitales Konto bei der Bundesbank, über das Sozialleistungen sofort ankommen.',
+    legalLevel: 'statute', procedure: 'procedure:federal_law', basis: 'Art. 73 Abs. 1 Nr. 4 GG', issue: 'issue:pensions_social', lag: 0,
+    parameters: [{ key: 'coverage', label: 'Anteil der Leistungen über die Konten', unit: 'Anteil 0–1', min: 0, max: 1, reference: 0 }],
+    positions: [{ issue: 'issue:pensions_social', parameter: 'coverage', perUnit: 0.05 }],
+    routes: [{ label: 'Alle Leistungen', values: { coverage: 1 } }], uncertainty: 'Die Annahme ist offen.', sources: [],
+    support: [{ party: 'SPD', value: 0.7 }, { party: 'CDU', value: 0.4 }, { party: 'GRUNE', value: 0.75 }, { party: 'FDP', value: 0.3 }, { party: 'AFD', value: 0.15 }, { party: 'LINKE', value: 0.7 }],
+    mechanic: {
+      label: 'Verbreitung', description: 'Die Nutzung wächst auf den Anteil zu, den das Gesetz vorsieht.',
+      variables: [{ name: 'uptake', label: 'Nutzung', unit: 'Anteil', min: 0, max: 1, start: 0 }],
+      updates: [{ variable: 'uptake', formula: 'self.uptake + 0.08 * (p.coverage - self.uptake)' }],
+      outputs: [{ port: 'problem', issue: 'issue:pensions_social', formula: '-0.003 * self.uptake' }],
+      checks: [{ port: 'problem', issue: 'issue:pensions_social', direction: 'senkt' }],
+    },
+  })],
   'vier-tage-woche': [json({
     possible: true, label: 'Vier-Tage-Woche bei vollem Lohnausgleich', description: 'Die gesetzliche Regelarbeitszeit sinkt auf vier Tage, der Lohn bleibt.', legalLevel: 'statute', procedure: 'procedure:federal_law',
     basis: 'Art. 74 Abs. 1 Nr. 12 GG (Arbeitsrecht)', issue: 'issue:labour', lag: 24,

@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Check, Coins, Hammer, Landmark, Loader2, Scale, TriangleAlert, Users } from 'lucide-react';
 import type { GmProvenance, RuleDraft, World } from '@/lib/types/world';
-import { describeRule } from '@/lib/game-engine/world/extensions';
+import { describeRule, mechanicTest } from '@/lib/game-engine/world/extensions';
 import { draftRule, gameMasterAvailable } from '@/lib/game-master-client';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -98,6 +98,8 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
 
+      {draft.mechanic && <DraftMechanic world={world} draft={draft} mechanic={draft.mechanic} />}
+
       {draft.newBody && <DraftBody world={world} draft={draft} body={draft.newBody} />}
 
       {draft.newIssue && <DraftIssue world={world} issue={draft.newIssue} />}
@@ -125,6 +127,30 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The mechanic the draft brings (architecture B.7): what it models, its
+ * formulas as written, what it feeds into the world, and the world's
+ * self-test over ten years — a mechanic that fails it is not taken in.
+ */
+function DraftMechanic({ world, draft, mechanic }: { world: World; draft: RuleDraft; mechanic: NonNullable<RuleDraft['mechanic']> }) {
+  const test = mechanicTest(world, draft);
+  const issue = (id: string) => world.issues[id]?.label ?? draft.newIssue?.label ?? id;
+  return (
+    <div className="rounded-lg border border-border p-3 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Eine Mechanik in Formeln</p>
+      <p className="mt-1 font-medium">{mechanic.label}</p>
+      {mechanic.description && <p className="mt-1 text-muted-foreground">{mechanic.description}</p>}
+      <ul className="mt-1.5 space-y-0.5 font-mono text-xs">
+        {mechanic.updates.map(update => <li key={`u-${update.variable}-${update.formula}`}>{mechanic.variables.find(variable => variable.name === update.variable)?.label ?? update.variable} ← {update.formula}</li>)}
+        {mechanic.outputs.map(output => <li key={`o-${output.port}-${output.issue}`}>{output.port === 'problem' ? 'Problemdruck' : 'Kurs'} {issue(output.issue)} {output.port === 'problem' ? '+=' : '±'} {output.formula}</li>)}
+      </ul>
+      {test && (test.passed
+        ? <p className="mt-1.5 text-xs text-success">Selbsttest der Welt bestanden: zehn Jahre durchgerechnet, alle Werte endlich{mechanic.checks.length ? ', die erwartete Richtung stimmt' : ''}{test.outputs.map(output => ` – ${output.port === 'problem' ? 'Problemdruck' : 'Kurs'} ${issue(output.issue)}: ${(output.idea - output.today).toLocaleString('de-DE', { maximumFractionDigits: 3, signDisplay: 'always' }).replace('-', '−')} mit der Idee`).join('')}.</p>
+        : <p className="mt-1.5 text-xs text-destructive">Selbsttest nicht bestanden: {test.failure} Die Mechanik wird nicht übernommen; die Regel gilt ohne sie.</p>)}
+    </div>
   );
 }
 

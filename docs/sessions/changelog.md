@@ -1,5 +1,18 @@
 # Changelog
 
+## Mechaniken, die die KI schreibt: Formeln mit Selbsttest (Architektur B.7; L4; 26. Okt. 2026)
+
+- **Entscheidung (Architektur B.7, offen seit Level 1; auf „be ambitious about the next steps“):** Generierte Mechaniken laufen zuerst als **Formeln in einer eingeschränkten Sprache**, die die Engine selbst auswertet – keine Schleifen, keine Rekursion, keine Uhr, kein Netz, kein Zufall, höchstens 120 Bestandteile; damit endet jede Auswertung und ergibt im Browser und auf dem Server dasselbe. Code in einer WASM-Sandbox (QuickJS) folgt erst, wenn eine Mechanik sich in Formeln nicht fassen lässt („data first, code second“, Vision 6.3).
+- **Gebaut:**
+  - Die KI kann einer Regel eine **Mechanik** mitgeben: eigene Variablen mit Grenzen, monatliche Fortschreibungen und Wirkungen in Formeln. Formeln lesen nur, was eine Mechanik lesen darf – ihre Variablen, die Stellschrauben ihrer Regel, Kurs und Problemdruck der Themen, Wachstum, Inflation, Arbeitslosigkeit, Produktionslücke und Annahmen.
+  - Sie wirkt nur über zwei **Anschlüsse** der Kernmechanik: die monatliche Veränderung eines Problemdrucks (höchstens ±0,025) und eine Verschiebung des Regierungskurses (höchstens ±0,5). Sie läuft als gewöhnliche Mechanik vor den Problemlagen; was sie liest und schreibt, prüft die Laufzeit.
+  - **Selbsttest vor der Aufnahme:** zehn Jahre allein, mit der Regel wie heute und wie gemeint; alle Werte müssen endlich bleiben und die erwarteten Richtungen stimmen. Fällt sie durch, bekommt die KI den Grund und überarbeitet sie einmal; fällt sie erneut durch, gilt die Regel ohne Mechanik.
+  - Die Karte zeigt die Formeln, was sie in die Welt geben, und den Selbsttest; „Lage & Akteure“ zeigt den Stand der Mechanik.
+- **Gemessen:** Digitale Transferkonten (die „öffentliche digitale Währung für Transfers“ aus L4): Die Nutzung wächst Monat für Monat (nach zwei Jahren über 80 %), erst sie entlastet die Angst vor sozialem Abstieg. Live (gpt-5-mini): Das Modell schrieb in einem von zwei Läufen eine Mechanik mit eigener Annahme, die den Selbsttest bestand.
+- **Tests:** Vitest 476 (die Formelsprache, die Grammatik der Mechanik, Selbsttest mit Richtung und Rechenfehler, Lauf über zwei Jahre, Grenzen der Anschlüsse, exakte Wiederholung, die Karte); Eval 11/11 mit einem neuen Fall.
+- **Noch zu bestätigen:** `World.mechanics`, `RuleDraft.mechanic`, die Variablenfamilien `gen.*` und `port.*`, der Wert `generated.directionEpsilon`.
+- **Noch offen (G11):** weitere Anschlüsse (Haushalt, Einkommen, Meinung, andere Akteure), Akteure, die die Dynamik einer Mechanik bei Gesetzentwürfen vorhersehen, Stufe 2 (Code in WASM).
+
 ## Körperschaften, die abstimmen: ein Bürgerrat mit aufschiebendem Veto (M4; L4; 26. Okt. 2026)
 
 - **Entscheidung des Eigentümers:** „Finish L4, which needs a grammar change you approve“ – neue Grammatik: die Akteursart `assembly`, die Verfahrensstufe `body` und die Entscheidungsregel `suspensive`. Außerdem: `main` auf den Stand des Branches gebracht (Freigabe „Merge“).

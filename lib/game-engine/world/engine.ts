@@ -14,7 +14,7 @@ import { MODEL } from './constants';
 import { model, setModelValue } from './settings';
 import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
-import { CORE_MECHANICS } from './mechanics';
+import { mechanicsOf } from './mechanics';
 import { applyChange, formatParameter } from './changes';
 import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
 import { calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
@@ -608,7 +608,7 @@ export function stepWorld(world: World, options: StepOptions = {}): World {
   const next: World = { ...structuredClone(rest), history, trace: previousTrace, log: [...log] };
   next.meta.round += 1;
   const trace: Record<string, MetricExplanation> = {};
-  for (const mechanic of CORE_MECHANICS) runMechanic(next, mechanic, trace);
+  for (const mechanic of mechanicsOf(next)) runMechanic(next, mechanic, trace);
   checkInvariants(next);
   if (options.recordHistory !== false) {
     for (const id of headlineVariables(next)) next.history[id] = [...(next.history[id] ?? []), next.variables[id]];

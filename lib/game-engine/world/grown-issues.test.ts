@@ -202,7 +202,8 @@ describe('the world grows a policy dimension: a conflict no issue captures (M4, 
 
   it('opens a dimension in a save from before new issues existed', () => {
     const world = governmentState(3).world!;
-    const { ['attention.*']: _attention, ...definitions } = world.variableDefinitions;
+    const definitions = { ...world.variableDefinitions };
+    delete definitions['attention.*'];
     const old = { ...world, variableDefinitions: definitions };
     const grown = extendWorld(old, councilDraft(old), 'Ein ausgeloster Bürgerrat', PROVENANCE);
     expect(grown.variables['attention.gen_buergerbeteiligung']).toBe(0);

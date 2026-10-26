@@ -12,7 +12,7 @@
 
 import type { GameState } from './types/game-state';
 import type { GmProvenance, GmReading, IssueId, PartyChoice, PersonChoice, PersonId, ProcedureStage, Proposal, RuleDraft, World } from './types/world';
-import { ruleCatalog } from './game-engine/world/extensions';
+import { mechanicTest, ruleCatalog } from './game-engine/world/extensions';
 import type { JudgedLine } from './game-engine/world/gm-records';
 import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPartyChoices, toPersonChoices, type AskedThisMonth, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
 import { requestHash, type GmNarrateRequest, type ParsedNarration, type ParsedPartyChoice, type ParsedPersonChoice } from './modules/game-master';
@@ -231,12 +231,22 @@ export type RuleAnswer =
  * draft into the world (a logged input). Needs a model: without one the
  * answer says so.
  */
-export async function draftRule(world: World, text: string, gap?: string, fetcher: typeof fetch = fetch): Promise<RuleAnswer> {
+export async function draftRule(world: World, text: string, gap?: string, fetcher: typeof fetch = fetch, revised = false): Promise<RuleAnswer> {
   if (!(await checkGameMaster(fetcher))) return { failure: noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.' };
   // A draft may take a second try on the server (told what was wrong): wait for both.
   const { status, data } = await post({ task: 'extend', text, ...(gap ? { gap: gap.slice(0, 600) } : {}), catalog: ruleCatalog(world) }, fetcher, 2 * TIMEOUT_MS);
   if (status === 200 && data?.ok && data.provenance) {
-    if (data.draft) return { draft: data.draft as RuleDraft, provenance: data.provenance as GmProvenance };
+    if (data.draft) {
+      const answer = { draft: data.draft as RuleDraft, provenance: data.provenance as GmProvenance };
+      // A mechanic that fails the world's self-test goes back to the Game Master once, with the reason (vision 6.3: "the GM revises").
+      const test = !revised ? mechanicTest(world, answer.draft) : null;
+      if (test && !test.passed) {
+        const reason = `Die Mechanik deines letzten Entwurfs bestand den Selbsttest der Welt nicht: ${test.failure} Überarbeite sie (Formeln, erwartete Richtung) oder lass sie weg.`;
+        const second = await draftRule(world, text, `${gap ? `${gap} ` : ''}${reason}`.slice(-600), fetcher, true);
+        return 'draft' in second ? second : answer;
+      }
+      return answer;
+    }
     if (typeof data.refused === 'string') return { refused: data.refused, provenance: data.provenance as GmProvenance };
     if (typeof data.invalid === 'string') return { failure: `Der Entwurf passte nicht zu dieser Welt: ${data.invalid}` };
   }

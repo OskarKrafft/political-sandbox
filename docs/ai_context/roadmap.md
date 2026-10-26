@@ -118,14 +118,16 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Done (fourth slice, October 26; owner: "Finish L4, which needs a grammar change you approve"):** bodies that vote — a rule can create an assembly (drawn by lot from the population, or appointed by the parties) that decides at its own stage of the procedures it names while the rule is in force, with a suspensive veto (an objection delays the next stage by the months the rule sets) or a full one. In a world with a citizens' council and six months' delay, abolishing rent control is delayed by six months and then decided by the Bundesrat; strict rent control passes the council at once. Measured live: the model created the council as a body with a suspensive veto in both runs, and its say in federal laws made the rule a constitutional amendment. Gap: G11.
 
+**Done (fifth slice, October 26; the sandbox decision, architecture B.7):** generated mechanics — the Game Master writes what a rule's linear effects cannot express as formulas the engine interprets (no loops, no clock, network or randomness; the same in browser and server): its own variables, monthly updates, and outputs into the ports of the problems and the course, bounded by the scale of the world's rules. Before attachment the engine runs it for ten years and checks the directions the Game Master expects; a failing mechanic goes back to the Game Master once, and one that still fails stays out. Example: public digital transfer accounts whose uptake spreads month by month and only then eases fears of social decline. Measured live: the model wrote a mechanic with its own assumption that passed the self-test. Tier 2 (code in a WASM sandbox) when formulas are not enough. Gap: G11.
+
 **Also October 15 (owner's requests):** a new rule needs a law (no ordinance without a statutory basis); the Game Master's eval (`npm run eval`, `npm run eval:live`) plays fixed ideas through the real path and reports; party statutes on office and mandate as institutions of every party in the Bundestag (researched start values; the SPD's chair may now also run a ministry or the group, at a price, unless the SPD's conference separates them) — rules of the game that the actors can change (pillar 3), so far only for the player's party (G33, G34).
 
 - Rule smith, data level: new variables, actors, institutions and declarative mechanics, with assumptions and sources.
-- Rule smith, code level: sandboxed generated mechanics with contracts, tests, persistence and versioning (sandbox decision in [architecture.md](architecture.md), B.7).
+- Rule smith, code level: sandboxed generated mechanics with contracts, tests, persistence and versioning (sandbox decision in [architecture.md](architecture.md), B.7). *(Tier 1 done October 26: formulas; tier 2, WASM, open.)*
 - Artefact cache and replay without model calls.
 - Long-run stability tests: many simulated rounds with generated mechanics attached.
 
-**Litmus progress:** L1 complete, L4 (begun: rules in the existing grammar, with their own contested assumptions and, where needed, a new policy dimension; and bodies that vote; still missing: new procedures, generated code), L8 for grown rules (their assumptions are adjustable and replayed), L9 (generated rules replay from the log).
+**Litmus progress:** L1 complete, L4 (begun: rules in the existing grammar, with their own contested assumptions and, where needed, a new policy dimension; bodies that vote and mechanics in formulas; still missing: new procedures, code beyond formulas), L8 for grown rules (their assumptions are adjustable and replayed), L9 (generated rules replay from the log).
 
 ## Milestone 5 — Mutable institutions everywhere → Level 5
 
