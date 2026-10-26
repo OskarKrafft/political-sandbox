@@ -160,6 +160,8 @@ export type LogEntry =
     description: string;
     /** How the decision reads for the player; absent = a crisis. */
     tone?: 'positive' | 'negative' | 'neutral';
+    /** For an election: the vote shares (percent), for the record and the comparison with the real world. */
+    shares?: Record<string, number>;
   }
   | {
     /** The player changed a contested assumption (an input, replayed like an act). */

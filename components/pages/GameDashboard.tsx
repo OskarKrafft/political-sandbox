@@ -5,6 +5,7 @@ import { useGameStore } from '@/lib/store/gameStore';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
+import { RealityComparison } from '@/components/game/RealityComparison';
 import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
 import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DilemmaPanel, GameRules, ImplementationQueue } from '@/components/game/CampaignPanel';
@@ -492,6 +493,7 @@ export const GameDashboard = () => {
               currentPolls={latestPolls}
             />
           </div>
+          {world && <div className="max-h-[50vh] overflow-y-auto pr-1"><RealityComparison world={world} /></div>}
         </DialogContent>
       </Dialog>
 

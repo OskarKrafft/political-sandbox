@@ -1,5 +1,18 @@
 # Changelog
 
+## Ihre Welt und die echte: ein erster Abgleich bis Oktober 2026 (G14, G38; Vision 9.2; 26. Okt. 2026)
+
+- **Warum:** Die Vision verlangt „einen Vergleich zwischen Ihrer Welt und der echten“ (9.2) und Kalibrierung an echten Daten; G14 hielt fest, dass nichts an Zeitreihen geprüft ist. Heute ist Oktober 2026 – die Welt lässt sich an 20 Monaten Wirklichkeit messen.
+- **Gebaut:**
+  - Echte Umfragen (Bundestagswahl 2025, März 2025, Juli 2026, Oktober 2026) und die fünf Landtagswahlen 2026 als Daten mit Status (amtlich, vorläufig, Umfragemittel, Sekundärquelle) und Quelle. Die Welt liest sie nie.
+  - „Zum Vergleich: die echte Welt“ im Umfrageverlauf: jeder echte Punkt, den Ihre Welt erreicht hat, neben der Zahl Ihrer Welt.
+  - Landtagswahlen protokollieren ihre Stimmanteile.
+- **Gemessen (sich selbst überlassen, fünf Saaten):** Jede große Bewegung hat die richtige Richtung, aber etwa ein Viertel der Größe: Union −2,5 statt −10, AfD +1,5 statt +8, Grüne +1,1 statt +3,6. Die stärksten Meinungsannahmen erklären höchstens ein Fünftel der Lücke. Rheinland-Pfalz, Sachsen-Anhalt und Berlin liegen wenige Punkte daneben; Baden-Württemberg und Mecklenburg-Vorpommern verfehlt die Welt, weil ihr die Landespolitik fehlt (ein grüner Spitzenkandidat, eine SPD-Ministerpräsidentin). [Bericht](../reviews/20261026_measurement_backtest_reality.md).
+- **Quellen:** [INSA](https://dawum.de/Bundestag/INSA/2026-10-24), [Verian](https://dawum.de/Bundestag/Emnid/2026-10-23/), [YouGov](https://dawum.de/Bundestag/YouGov/2026-10-20/), [pollytix](https://dawum.de/Bundestag/pollytix/2026-10-20/), [DAWUM-Trend Juli 2026](https://statistiken-aktuell.de/sonntagsfrage-20-07-2026/), [Landtag MV](https://www.landtag-mv.de/aktuelles/artikel/landtagswahl-2026-vorlaeufiges-amtliches-endergebnis), [Landtagswahl BW](https://www.landtagswahl-bw.de/ergebnisse-2026), [bundestagswahl-2029.com](https://bundestagswahl-2029.com/landtagswahlen/), [bundestagwahlumfrage.de](https://bundestagwahlumfrage.de/bundeslaender/).
+- **Bewusst nicht getan:** die Welt an die Wirklichkeit anpassen – das würde eine Geschichte in die Engine schreiben (Vision 11.2, Abkürzung 9).
+- **Tests:** Vitest 524 in 89 Dateien.
+- **Noch zu bestätigen:** `shares` an Wahl-Einträgen des Protokolls; die Sekundärquellen durch amtliche Ergebnisse ersetzen.
+
 ## Die neue Tiefe, wenn sie zählt – und Barrierefreiheit auf dem Weg ins Spiel (26. Okt. 2026)
 
 - **Warum:** Zwei Tage haben viel Welt hinzugefügt. Die Vision verlangt, dass ein Neuling sie nicht vorher lernen muss („Konzepte einführen, wenn sie relevant werden“, 9.1) und dass der Weg ins Spiel mit Tastatur, Bildschirmleser und Zoom benutzbar ist (11.5, Kriterium 5).

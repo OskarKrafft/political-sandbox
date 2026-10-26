@@ -193,6 +193,10 @@ A player's own aim, translated by the GM into checkable conditions over variable
 
 *Implemented, to be confirmed:* `ScenarioDefinition.segmentVotes` — segment → party → percent of the segment's vote at the start, from the 2025 exit polls and the official representative statistics (one cell for the rural middle is a labelled estimate). The start fits `calibration.segment.<segment>.<party>` for those cells together with the national intercepts; the opinion mechanic adds the offset to the segment's utility for the party. A party founded during play inherits its source's offsets. Segment weights follow the electorate (pensioners 0.30: 42.6 % of eligible voters are 60 or older; young adults 0.11: 13.0 % are under 30).
 
+### 2.9d Reality as a comparison, not an input (October 26)
+
+*Implemented, to be confirmed:* `lib/game-data/scenario-2025/reality.ts` holds real polls and Landtag results after the start (round, shares, status, source). `lib/game-engine/reality.ts` compares them with the world's history and logged elections; nothing in the engine reads them. A `decision` log entry may carry `shares` (an election's vote shares, percent); the Landtag mechanic logs them.
+
 ### 2.10 People, offices and assignments
 *Implemented (M2, eighth slice; owner's direction October 13, 2026: "Football Manager für die Politik", "deine Leute sind dein Budget", real 2025 roster with fictional talents; the kinds await the owner's confirmation).* Vision pillar 5: the party is a squad. Types in `lib/types/world/people.ts`, optional `World.people: PeopleState { persons, offices, assignments, talentPool?, figures?, contest? }`; worlds without it run as before.
 

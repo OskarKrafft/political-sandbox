@@ -176,7 +176,7 @@ export const laenderMechanic: MechanicDefinition = {
       ctx.appendLog({
         id: `landtag:${land.id}:${round}`, round, kind: 'decision', actor: 'electorate', title,
         description: `${order.map(party => `${world.actors[party]?.displayName ?? party} ${pct(result.shares[party])}`).join(' · ')}. ${government}. Bisher: ${names(world, before)}. Im Bundesrat stimmt ${land.displayName} (${land.weight} Stimmen) künftig nach dieser Regierung. Die nächste Landtagswahl: ${monthLabel(world, get(`landElection.${land.id}`))}.`,
-        tone: 'neutral',
+        tone: 'neutral', shares: { ...result.shares },
       });
     }
   },
