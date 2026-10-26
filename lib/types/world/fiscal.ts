@@ -49,6 +49,8 @@ export interface FiscalSetup {
   monetary?: MonetarySetup;
   /** Trade and the exchange rate at the start (L6; October 26). */
   trade?: { usTariffPct: number; eurUsd: number };
+  /** The Länder and the municipalities at the start, all together (€ bn a year; G8, October 26). */
+  subnational?: { laender: { revenueBn: number; spendingBn: number }; kommunen: { revenueBn: number; spendingBn: number; socialBn: number } };
 }
 
 export interface MonetarySetup {

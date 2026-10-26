@@ -493,6 +493,21 @@ export const MODEL = {
     /** Monthly rise of the energy problem per 100 % of energy prices above the start. */
     energyPressure: 0.004,
   },
+  /** The Länder and the municipalities as budgets (G8, October 26): estimates, adjustable. */
+  subnational: {
+    /** Revenue per point of output gap (percent; the cycle of the tax base, about proportional to output). */
+    cycle: 1,
+    /** The municipalities' share of what federal rules shift to the Länder (the tax system passes part on). */
+    municipalShare: 0.2,
+    /** Municipal social benefits per point of unemployment above the start (percent). */
+    socialSensitivity: 5,
+    /** Monthly rise of the infrastructure problem per point of the municipal deficit ratio above the start (they make most public investment). */
+    investmentPressure: 0.0004,
+    /** Monthly rise of the education problem per point of the Länder deficit ratio above the start (they run the schools). */
+    schoolPressure: 0.0003,
+    /** How much less revenue loss a Land tolerates in the Bundesrat per point of the Länder deficit ratio above the start (share). */
+    stressTolerance: 0.15,
+  },
   /** The EU's legislation (owner October 26): when the Commission takes up an initiative, and how indifferent a vote may be. */
   eu: {
     /** The Commission proposes an initiative that brings it closer to its goals by more than this (decision units). */

@@ -62,14 +62,14 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Started ahead of the remaining M2 work (owner, October 13):** the Game Master (M3, first slice, done — see Milestone 3) and persons as actors (G29, second slice, done) — the owner did not want the squad to stay a stepping stone. Observed playtests of the loop, the team and the GM (G27) run alongside.
 
-**Afterwards:** Länder budgets (so that a wealth tax's revenue and the Länder's debt brake matter to the Bundesrat beyond revenue), EU legislation beyond treaty change (Commission proposal, qualified majority in the Council, European Parliament), the remaining adjustable values (stage durations, institution effects), calibration of the remaining authored estimates.
+**Afterwards:** single Länder budgets and the Länder's debt brake (the aggregate of all Länder and municipalities exists since October 26), the EU trilogue and directives (the ordinary legislative procedure exists since October 26), the remaining adjustable values (stage durations, institution effects), calibration of the remaining authored estimates.
 
 - Stock-flow consistent macro and fiscal core: federal budget with line items, debt and interest costs, the debt brake as an institution with parameters *(done)*, household groups for distribution *(done: authored profiles, no microsimulation)*, the ECB as an actor with a reaction function *(done)*, a bond market *(yields from the expected policy rate, expectations, an inflation risk premium and a debt risk-premium assumption; no market actor yet)*.
 - Institutions and procedures, first version: party conference, coalition committee, cabinet, Bundestag, Bundesrat, two-thirds amendments, Constitutional Court review *(done)*.
 - Instruments the player can set through proposals: tax rates and bases, spending lines, transfers, regulation parameters *(done: the bill workshop)*.
 - Extend the assumptions panel (eleven assumptions now, including the fiscal multiplier, risk premia, pocketbook voting and central bank credibility *(done)*); explanations that name the assumption behind a driver.
 - The annual budget cycle as a recurring event. *(Done.)*
-- Calibration data for the 2025 start. *(Budget 2025, growth, inflation, unemployment and debt done; household net incomes by group authored from 2025 orders of magnitude; Länder open.)*
+- Calibration data for the 2025 start. *(Budget 2025, growth, inflation, unemployment and debt done; household net incomes by group authored from 2025 orders of magnitude; Länder and municipalities as aggregates from the 2024 accounts since October 26; single Länder open.)*
 
 **Litmus progress:** L1 (ECB independence: procedure, member states, markets on announcement; the GM is missing), L2 (wealth tax), L3 (debt brake), L6 (unplayed shock; since October 26 US tariffs and energy prices persist and propagate through exports, the euro, output, prices, jobs, industry, the budget and opinion), L8 (contested assumptions).
 

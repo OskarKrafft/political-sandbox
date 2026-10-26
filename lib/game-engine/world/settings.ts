@@ -166,6 +166,12 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'fiscal.shockOutput': ['fiscal', 'Wirtschaftsschock: Wirkung auf die Produktionslücke'],
   'fiscal.energyShockOutput': ['fiscal', 'Energiepreise: Verlust an Produktionslücke bei 100 % über dem Start'],
   'fiscal.energyShockInflation': ['fiscal', 'Energiepreise: Inflation bei einem Anstieg um 100 %'],
+  'subnational.cycle': ['fiscal', 'Länder und Kommunen: Einnahmen je Punkt Produktionslücke (%)'],
+  'subnational.municipalShare': ['fiscal', 'Kommunen: Anteil an Mehreinnahmen der Länder aus Bundesregeln'],
+  'subnational.socialSensitivity': ['fiscal', 'Kommunen: Sozialausgaben je Punkt Arbeitslosigkeit über dem Start (%)'],
+  'subnational.investmentPressure': ['fiscal', 'Kommunen: Problemdruck Infrastruktur je Punkt Defizitquote über dem Start'],
+  'subnational.schoolPressure': ['fiscal', 'Länder: Problemdruck Bildung je Punkt Defizitquote über dem Start'],
+  'subnational.stressTolerance': ['legislation', 'Länder: weniger Toleranz für Einnahmeausfälle je Punkt Defizitquote über dem Start (Anteil)'],
   'trade.usShare': ['fiscal', 'Handel: Anteil der USA an den deutschen Exporten'],
   'trade.tariffElasticity': ['fiscal', 'Handel: Exportverlust in die USA je Prozentpunkt Zoll (%)'],
   'trade.fxElasticity': ['fiscal', 'Handel: Exportverlust je Prozent Aufwertung des Euro'],
@@ -372,7 +378,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {

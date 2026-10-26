@@ -49,4 +49,8 @@ export const FISCAL_2025: FiscalSetup = {
   monetary: { policyRatePct: 2.25, euroInflationPct: 2.2, euroOutputGapPct: -0.5, expectationsPct: 2, germanyShare: 0.28, credibility: 0.9, neutralRealRatePct: 0 },
   // The average US tariff on EU goods before 2025 (est.) and the euro in January 2025 (ECB reference rate about 1.04 US$).
   trade: { usTariffPct: 1.5, eurUsd: 1.04 },
+  // 2024, all Länder (core and extra budgets) and all municipalities (core budgets), Destatis: the Länder spent 562.4 bn €
+  // with a deficit of about 18.2 bn € (revenue derived); the municipalities spent 362.7 bn € (social benefits 84.5 bn €)
+  // and took in 338.5 bn € — the largest deficit since 1990 (press release of April 2025, preliminary).
+  subnational: { laender: { revenueBn: 544.2, spendingBn: 562.4 }, kommunen: { revenueBn: 338.5, spendingBn: 362.7, socialBn: 84.5 } },
 };

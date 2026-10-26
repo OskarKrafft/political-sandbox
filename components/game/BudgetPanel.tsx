@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils';
 
 const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const bn = (value: number) => `${de(value)} Mrd. €`;
+const signedBn = (value: number) => `${value >= 0 ? '+' : '−'}${bn(Math.abs(value))}`;
+const stressText = (points: number) => points < 0.5 ? 'gering' : points < 2 ? 'spürbar' : 'hoch';
 const signed = (value: number, unit = '') => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${de(Math.abs(value))}${unit}`;
 
 const DEBT_BRAKE_COMPONENTS: { id: string; label: string }[] = [
@@ -114,6 +116,18 @@ export function BudgetPanel({ world }: { world: World }) {
             <Tile label="US-Zoll auf EU-Waren" value={`${de(v['trade.usTariff'])} %`} start={`${de(v['reference.trade.usTariff'])} %`} hint="Durchschnitt; steigt mit einem Handelsstreit und sinkt, wenn Verhandlungen ihn abbauen" />
             <Tile label="Euro in US-Dollar" value={de(v['fx.eurUsd'], 2)} start={de(v['reference.fx.eurUsd'], 2)} hint="Steigt mit dem Zins der EZB, fällt, wenn sie an Glaubwürdigkeit verliert; ein schwacher Euro hilft dem Export und verteuert Importe" />
             <Tile label="Energiepreise" value={de(v['energy.price'], 0)} start="100" hint="Index, Start = 100; ein Preisschock treibt die Inflation und kostet Wirtschaftsleistung, bis er abklingt" />
+          </div>
+        </div>
+      )}
+
+      {v['laender.balance'] !== undefined && (
+        <div role="region" aria-label="Länder und Kommunen">
+          <h3 className="text-sm font-semibold">Länder und Kommunen</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            <Tile label="Saldo der Länder" value={signedBn(v['laender.balance'])} start={signedBn(v['reference.laender.revenue'] - v['reference.laender.spending'])} hint="Alle Länder mit Extrahaushalten, pro Jahr; Steuern folgen der Konjunktur und den Bundesgesetzen, die ihre Einnahmen ändern" />
+            <Tile label="Saldo der Kommunen" value={signedBn(v['kommunen.balance'])} start={signedBn(v['reference.kommunen.revenue'] - v['reference.kommunen.spending'])} hint="Alle Gemeinden, pro Jahr; 2024 das größte Defizit seit 1990 (Destatis)" />
+            <Tile label="Sozialausgaben der Kommunen" value={bn(v['kommunen.social'])} start={bn(v['reference.kommunen.social'])} hint="Steigen mit der Arbeitslosigkeit; was sie verschlingen, fehlt für Straßen, Brücken und Schwimmbäder" />
+            <Tile label="Haushaltsdruck" value={stressText(Math.max(v['laender.stress'], v['kommunen.stress']))} hint="Defizitquote über dem Start: knappe Kommunen investieren weniger, knappe Länder sparen an Schulen – und im Bundesrat schwindet ihre Geduld mit Einnahmeausfällen" />
           </div>
         </div>
       )}

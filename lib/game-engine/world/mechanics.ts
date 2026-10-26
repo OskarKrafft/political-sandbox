@@ -353,9 +353,49 @@ const shocks: MechanicDefinition = {
   },
 };
 
+/**
+ * The Länder and the municipalities as budgets (G8; October 26), all together:
+ * revenue with potential output, the cycle and what federal rules shift to
+ * the Länder (part of it passed on to the municipalities); spending with
+ * potential output (budgets do not shrink in a recession), municipal social
+ * benefits also with unemployment. Measured against the start, their deficit
+ * ratios press on public investment and schools and on the Länder's patience
+ * in the Bundesrat.
+ */
+const subnational: MechanicDefinition = {
+  id: 'subnational', label: 'Länder und Kommunen', phase: 28,
+  reads: ['macro.*', 'budget.laenderRevenue', 'reference.*'],
+  writes: ['laender.*', 'kommunen.*'], assumptions: [],
+  run(ctx) {
+    const world = ctx.world;
+    if (world.variables['laender.revenue'] === undefined) return;
+    const c = model(world).subnational;
+    // Potential output at the start, as the economy was set up (GDP net of its gap).
+    const scale = ctx.get('macro.potential') / (ctx.get('reference.macro.gdp') / (1 + ctx.get('reference.macro.outputGap') / 100));
+    const cycle = 1 + c.cycle * (ctx.get('macro.outputGap') - ctx.get('reference.macro.outputGap')) / 100;
+    const shifted = ctx.get('budget.laenderRevenue');
+    const ref = (id: string) => ctx.get(`reference.${id}`);
+    const laenderRevenue = ref('laender.revenue') * scale * cycle + (1 - c.municipalShare) * shifted;
+    const laenderSpending = ref('laender.spending') * scale;
+    const social = ref('kommunen.social') * scale * (1 + c.socialSensitivity * (ctx.get('macro.unemployment') - ctx.get('reference.macro.unemployment')) / 100);
+    const kommunenRevenue = ref('kommunen.revenue') * scale * cycle + c.municipalShare * shifted;
+    const kommunenSpending = (ref('kommunen.spending') - ref('kommunen.social')) * scale + social;
+    const ratio = (revenue: number, spending: number) => 100 * (spending - revenue) / spending;
+    ctx.set('laender.revenue', laenderRevenue);
+    ctx.set('laender.spending', laenderSpending);
+    ctx.set('laender.balance', laenderRevenue - laenderSpending);
+    ctx.set('laender.stress', ratio(laenderRevenue, laenderSpending) - ratio(ref('laender.revenue'), ref('laender.spending')));
+    ctx.set('kommunen.social', social);
+    ctx.set('kommunen.revenue', kommunenRevenue);
+    ctx.set('kommunen.spending', kommunenSpending);
+    ctx.set('kommunen.balance', kommunenRevenue - kommunenSpending);
+    ctx.set('kommunen.stress', ratio(kommunenRevenue, kommunenSpending) - ratio(ref('kommunen.revenue'), ref('kommunen.spending')));
+  },
+};
+
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'kommunen.stress'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -386,6 +426,12 @@ const problems: MechanicDefinition = {
         const t = model(ctx.world).trade;
         if (world.issues.economy_industry) change.economy_industry += t.industryPressure * Math.max(0, -ctx.get('trade.exportGap'));
         if (world.issues.climate_energy) change.climate_energy += t.energyPressure * Math.max(0, ctx.get('energy.price') / 100 - 1);
+      }
+      // Municipalities short of money cut investment; Länder short of money, schools (G8).
+      if (world.variables['kommunen.stress'] !== undefined) {
+        const c = model(ctx.world).subnational;
+        if (world.issues.infrastructure) change.infrastructure += c.investmentPressure * Math.max(0, ctx.get('kommunen.stress'));
+        if (world.issues.education) change.education += c.schoolPressure * Math.max(0, ctx.get('laender.stress'));
       }
       // The cost of living: inflation above the start, and expectations that it will stay.
       if (world.issues.money) {
@@ -975,7 +1021,7 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
 
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
-  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*', 'poll.*', 'court.partisan.*'], writes: [], assumptions: [],
+  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*', 'poll.*', 'court.partisan.*', 'laender.stress'], writes: [], assumptions: [],
   capabilities: ['proposals', 'institutions', 'log', 'memory', 'narratives'],
   run(ctx) {
     const world = ctx.world;
@@ -1019,5 +1065,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, subnational, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

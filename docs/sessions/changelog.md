@@ -1,5 +1,18 @@
 # Changelog
 
+## Länder und Kommunen als Haushalte (L6; G8; 26. Okt. 2026)
+
+- **Warum:** Bisher erhielten die Länder nur Mehreinnahmen oder -ausfälle aus Bundesgesetzen; ob ihre Kassen leer sind, wusste die Welt nicht. Dabei entscheidet das im Bundesrat mit, und Kommunen ohne Geld investieren weniger – ein Weg, auf dem eine Rezession oder ein Preisschock bei Straßen und Schulen ankommt.
+- **Gebaut:**
+  - **Alle Länder und alle Kommunen als zwei Haushalte**, kalibriert auf 2024 (Destatis, vorläufig): Die Länder gaben 562,4 Mrd. € aus, mit einem Defizit von etwa 18,2 Mrd. €; die Kommunen nahmen 338,5 Mrd. € ein und gaben 362,7 Mrd. € aus (davon 84,5 Mrd. € Sozialleistungen) – das größte Defizit seit 1990 ([vergabeblog](https://vergabeblog.de/2025-04-09/kommunale-haushalte-2024-hoechstes-finanzierungsdefizit-seit-1990/), [Statista](https://de.statista.com/statistik/daten/studie/671559/umfrage/ausgaben-der-bundeslaender-kern-und-extrahaushalte), [BMF-Monatsbericht](https://www.bundesfinanzministerium.de/Monatsberichte/Ausgabe/2024/10/Inhalte/Kapitel-4-Wirtschafts-und-Finanzlage/4-4-entwicklung-laenderhaushalte-august-2024.html?nn=237786), [zm-online](https://www.zm-online.de/news/detail/finanzierungsluecke-fuer-2024-betrug-1044-milliarden-euro)). Die Einnahmen der Länder sind daraus abgeleitet.
+  - Einnahmen folgen dem Produktionspotenzial und der Konjunktur (Elastizität 1) und dem, was Bundesgesetze den Ländern verschaffen; ein Fünftel davon reichen die Länder an die Kommunen weiter. Ausgaben folgen dem Potenzial – sie schrumpfen in einer Rezession nicht –, die Sozialausgaben der Kommunen zusätzlich der Arbeitslosigkeit.
+  - Steigt die Defizitquote über den Start, **investieren Kommunen weniger** (Problemdruck Infrastruktur) und **sparen Länder an Schulen** (Problemdruck Bildung), und **im Bundesrat schwindet die Geduld der Landesregierungen** mit Einnahmeausfällen (bis auf ein Fünftel der üblichen Toleranz).
+  - „Haushalt“ zeigt die Salden von Ländern und Kommunen, die kommunalen Sozialausgaben und den Haushaltsdruck. Alle Koeffizienten sind Schätzungen und als Modellwerte einstellbar.
+- **Gemessen:** US-Zölle +15 Punkte: nach zwei Jahren Länder −2,4 Mrd. €, Kommunen −2,4 Mrd. € (Sozialausgaben +0,9 Mrd. €). Energiepreise +40 %: nach einem Jahr Länder −3,9 Mrd. €, Kommunen −4,1 Mrd. €. Eine tiefe Rezession (Produktionslücke −4 Punkte): nach einem Jahr Länder −12,5 Mrd. €, Kommunen −12,8 Mrd. € (Sozialausgaben +4,9 Mrd. €); die Landesregierungen tolerieren dann Ausfälle von 1,5 statt 2 Mrd. €. Eine Vermögensteuer von 1 % füllt die Länderkassen, ein Fünftel davon die der Kommunen.
+- **Tests:** Vitest 492 in 83 Dateien (Ausgangslage 2024, Rezession über zwei Jahre, Weitergabe einer Vermögensteuer, Geduld im Bundesrat, exakte Wiederholung, die Anzeige).
+- **Noch zu bestätigen:** `FiscalSetup.subnational`, die Variablen `laender.*` und `kommunen.*`, die Werte `subnational.*` (Schätzungen).
+- **Noch offen (G8):** einzelne Länder und Kommunen (heute ein Aggregat), die Schuldenbremse der Länder, der Finanzausgleich, Kassenkredite; die Sozialausgaben der Kommunen wachsen nur mit dem Potenzial und der Arbeitslosigkeit, nicht mit ihrem eigenen Trend (2025 wuchsen die Defizite weiter, im Modell schließen sie sich mit der Erholung); Sozialversicherungen fehlen weiter.
+
 ## Handel, Euro und Energiepreise: ein Schock, der sich ausbreitet (L6; G8; 26. Okt. 2026)
 
 - **Warum:** L6 verlangt, dass sich ein ungespielter Schock – Energiepreise, US-Zölle – durch Wirtschaft, Haushalt, Meinung und Parteien ausbreitet, ohne dass seine Wirkung festgeschrieben ist. Bisher war jeder Schock ein Ein-Monats-Impuls auf ein Problem; Handel und Wechselkurs gab es nicht.
@@ -11,7 +24,7 @@
 - **Gemessen:** US-Zölle +15 Punkte: Exporte −2 %, Produktionslücke −0,5 Punkte nach einem Jahr, Arbeitslosigkeit +0,2 Punkte, Bundeseinnahmen −2 Mrd. €, Zustimmung −0,2 nach zwei Jahren; nach zwei Jahren ist gut die Hälfte des Zolls verhandelt. Energiepreise +40 %: Inflation +1,4 Punkte nach einem halben Jahr, Produktionslücke −0,9, Zustimmung −0,6; danach klingt es ab.
 - **Tests:** Vitest 486 (Ausgangslage, Ausbreitung der Zölle über zwei Jahre, Energiepreise, Euro und EZB, ein gezogener Zollschock einer Saat mit exakter Wiederholung, die Anzeige).
 - **Noch zu bestätigen:** `ShockTemplate.persistent`, `FiscalSetup.trade`, die Variablen `trade.*`, `fx.*`, `energy.*` und die Werte `trade.*` (Schätzungen).
-- **Noch offen (G8):** Importe als Mengen, Handelspolitik der EU und Gegenzölle, Banken und Märkte als Akteure; die Haushalte von Ländern und Kommunen folgen als nächster Schritt.
+- **Noch offen (G8):** Importe als Mengen, Handelspolitik der EU und Gegenzölle, Banken und Märkte als Akteure; die Haushalte von Ländern und Kommunen folgten als nächster Schritt (siehe oben).
 
 ## EU-Gesetzgebung: Kommission, Parlament und Rat (L1, L4; 26. Okt. 2026)
 

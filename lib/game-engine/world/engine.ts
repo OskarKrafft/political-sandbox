@@ -363,6 +363,25 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
     exact('reference.euro.restOutputGap', 'Ausgangswert: Produktionslücke im übrigen Euroraum', '% des Potenzials', -30, 30, 'calibration');
     define(world, 'reference.euro.restOutputGap', rest(monetary.euroOutputGapPct, setup.outputGapPct));
   }
+  // The Länder and the municipalities as budgets (G8; October 26): their 2024 levels, measured against the start.
+  if (setup.subnational) {
+    const { laender, kommunen } = setup.subnational;
+    for (const [id, label] of [['laender.revenue', 'Einnahmen der Länder'], ['laender.spending', 'Ausgaben der Länder'], ['laender.balance', 'Finanzierungssaldo der Länder'],
+      ['kommunen.revenue', 'Einnahmen der Kommunen'], ['kommunen.spending', 'Ausgaben der Kommunen'], ['kommunen.social', 'Sozialausgaben der Kommunen'], ['kommunen.balance', 'Finanzierungssaldo der Kommunen']] as const) {
+      exact(id, label, 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'subnational');
+    }
+    exact('laender.stress', 'Defizitquote der Länder über dem Start', 'Punkte', -100, 100, 'derived', 'subnational');
+    exact('kommunen.stress', 'Defizitquote der Kommunen über dem Start', 'Punkte', -100, 100, 'derived', 'subnational');
+    for (const [id, value] of [['laender.revenue', laender.revenueBn], ['laender.spending', laender.spendingBn], ['kommunen.revenue', kommunen.revenueBn], ['kommunen.spending', kommunen.spendingBn], ['kommunen.social', kommunen.socialBn]] as const) {
+      exact(`reference.${id}`, `Ausgangswert: ${id}`, 'Mrd. €/Jahr', -1e5, 1e5, 'calibration');
+      define(world, id, value);
+      define(world, `reference.${id}`, value);
+    }
+    define(world, 'laender.balance', laender.revenueBn - laender.spendingBn);
+    define(world, 'kommunen.balance', kommunen.revenueBn - kommunen.spendingBn);
+    define(world, 'laender.stress', 0);
+    define(world, 'kommunen.stress', 0);
+  }
   // Trade, the exchange rate and energy prices (L6; October 26): neutral at the start, moved by shocks, the ECB and the rest of the euro area.
   if (setup.trade) {
     exact('trade.usTariff', 'Durchschnittlicher US-Zoll auf EU-Waren', '%', 0, 100, 'state', 'trade');

@@ -789,6 +789,17 @@ export function partyDative(world: World, party: string): string {
   return `der ${name}`;
 }
 
+/**
+ * The revenue loss a Land government tolerates (€ bn a year for all Länder):
+ * less, the further the Länder's deficit ratio has risen since the start
+ * (disposition × situation; G8, October 26).
+ */
+export function landTolerance(world: World, get: Getter = direct(world)): number {
+  const base = model(world).legislation.laenderRevenueTolerance;
+  if (world.variables['laender.stress'] === undefined) return base;
+  return base * Math.max(0.2, 1 - model(world).subnational.stressTolerance * Math.max(0, get('laender.stress')));
+}
+
 /** What a bill does to the Länder's revenue (€ bn a year) and what that weighs for a party in a Land government. */
 export function landsInterest(world: World, impact: ChangeImpact, get: Getter = direct(world)): { laenderRevenue: number; landInterest: number } {
   const laenderRevenue = fiscalOf(world, impact, get)?.laenderRevenue ?? 0;
@@ -1101,7 +1112,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
         // A party's line (set by its leadership) binds its members in Land governments; a Land whose coalition disagrees abstains.
         // Where the bill moves the Länder's revenue beyond what they tolerate, the Land's interest comes first (as minister-presidents do).
         const line = proposal.lines?.[party];
-        const tolerance = model(world).legislation.laenderRevenueTolerance;
+        const tolerance = landTolerance(world, get);
         const landFirst = (line === 'no' && laenderRevenue > tolerance) || (line === 'yes' && -laenderRevenue > tolerance);
         if ((line === 'yes' || line === 'no') && !landFirst) return { party, stance: { vote: line as Vote, weight: 0, reason: line === 'yes' ? 'Linie der Bundespartei: Zustimmung' : 'Linie der Bundespartei: Ablehnung' } };
         if (landFirst) {
@@ -1110,7 +1121,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
         }
         if (!world.meta.governingParties.includes(party)) return { party, stance: oppositionStance(world, party, impact, get, landInterest, pressure(world, proposal, party), proposal.judgements, proposal.author) };
         const stance = parliamentaryStance(world, party, impact, get);
-        return { party, stance: -laenderRevenue > model(world).legislation.laenderRevenueTolerance && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
+        return { party, stance: -laenderRevenue > landTolerance(world, get) && stance.vote === 'yes' ? { ...stance, vote: 'abstain' as Vote, reason: lossNote } : stance };
       });
       const all = (vote: Vote) => stances.length > 0 && stances.every(entry => entry.stance.vote === vote);
       const vote: Vote = all('yes') ? 'yes' : all('no') ? 'no' : 'abstain';

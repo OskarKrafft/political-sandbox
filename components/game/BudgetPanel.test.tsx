@@ -78,3 +78,14 @@ describe('trade and energy in the budget panel (L6)', () => {
     expect(trade).toHaveTextContent('Energiepreise');
   });
 });
+
+describe('the Länder and the municipalities in the budget panel (G8)', () => {
+  it('shows their balances against the 2024 accounts and the pressure on them', () => {
+    const start = governmentState(3).world!;
+    renderWithI18n(<BudgetPanel world={months({ ...start, shocks: [] }, 1)} />);
+    const calm = screen.getByRole('region', { name: 'Länder und Kommunen' });
+    expect(calm).toHaveTextContent(/Saldo der Länder−1\d,\d Mrd\. €Start: −18,2 Mrd\. €/);
+    expect(calm).toHaveTextContent(/Saldo der Kommunen−2\d,\d Mrd\. €Start: −24,2 Mrd\. €/);
+    expect(calm).toHaveTextContent('Haushaltsdruckgering');
+  });
+});
