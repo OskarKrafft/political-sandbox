@@ -30,7 +30,7 @@ describe('the Länder and the municipalities as budgets (G8)', () => {
     expect(Math.abs(start.variables['kommunen.stress'])).toBeLessThan(0.5);
   });
 
-  it('lets a downturn reach them: less revenue, more municipal social spending, fewer repairs and schools (multi-round)', () => {
+  it('lets a downturn reach them: less revenue, more municipal social spending, fewer repairs — but the Länder borrow through it (multi-round)', () => {
     const start = calm(governmentState(3).world!);
     const base = months(start, 24);
     const hit = months(nudged(start, 'trade.usTariff', 15), 24);
@@ -43,9 +43,43 @@ describe('the Länder and the municipalities as budgets (G8)', () => {
     expect(hit.variables['laender.stress']).toBeGreaterThan(base.variables['laender.stress']);
     expect(hit.variables['kommunen.stress']).toBeGreaterThan(base.variables['kommunen.stress']);
     expect(hit.variables['problem.infrastructure']).toBeGreaterThan(base.variables['problem.infrastructure']);
-    expect(hit.variables['problem.education']).toBeGreaterThan(base.variables['problem.education']);
+    // Their debt brake's cyclical component allows what the cycle takes: no cuts, so schools are spared.
+    expect(hit.variables['laender.allowed']).toBeGreaterThan(base.variables['laender.allowed']);
+    expect(hit.variables['laender.cuts']).toBe(0);
+    expect(hit.variables['problem.education']).toBeCloseTo(base.variables['problem.education'], 9);
     expect(Object.values(hit.variables).every(Number.isFinite)).toBe(true);
   });
+
+  it('starts within the Länder debt brake: 0.35 % of GDP and the cyclical component leave about 3 bn € of room', () => {
+    const month = months(calm(governmentState(3).world!), 1);
+    const room = month.variables['laender.allowed'] + month.variables['laender.balance'];
+    expect(month.variables['laender.allowed']).toBeCloseTo(0.35 / 100 * month.variables['macro.gdp'] - 544.2 * month.variables['macro.outputGap'] / 100, 0);
+    expect(room).toBeGreaterThan(1);
+    expect(room).toBeLessThan(5);
+    expect(month.variables['laender.cuts']).toBe(0);
+  });
+
+  it('makes the Länder cut within a year what a federal tax cut takes beyond their brake — schools pay, and the Bundesrat feels it (multi-round)', () => {
+    const start = calm(governmentState(3).world!);
+    const base = months(start, 24);
+    const cut = withRule(start, 'corporate_tax', 'ratePct', 25);
+    const after = (count: number) => months(cut, count);
+    const year = after(12);
+    const two = after(24);
+    // 12.4 bn € less for the Länder, about 3 bn € of room: most of the rest is cut within the first year, nearly all by the second.
+    expect(year.variables['laender.cuts']).toBeGreaterThan(5);
+    expect(two.variables['laender.cuts']).toBeGreaterThan(year.variables['laender.cuts']);
+    expect(two.variables['laender.cuts']).toBeLessThan(12.4);
+    expect(two.variables['laender.spending']).toBeLessThan(base.variables['laender.spending'] - 5);
+    expect(-two.variables['laender.balance']).toBeLessThan(two.variables['laender.allowed'] + 2);
+    expect(two.variables['problem.education']).toBeGreaterThan(base.variables['problem.education']);
+    expect(landTolerance(two)).toBeLessThan(landTolerance(base));
+    // A wider Länder component (1 % of GDP) lets them borrow instead; without the debt brake there is nothing to cut.
+    expect(months(withRule(cut, 'debt_brake', 'laenderLimitPct', 1), 24).variables['laender.cuts']).toBe(0);
+    const abolished = months(withRule(cut, 'debt_brake', 'inForce', 0), 24);
+    expect(abolished.variables['laender.cuts']).toBe(0);
+    expect(abolished.variables['problem.education']).toBeCloseTo(base.variables['problem.education'], 9);
+  }, 60_000);
 
   it('passes what a federal rule raises for the Länder on: a wealth tax fills their budgets, a fifth of it the municipalities\'', () => {
     const start = calm(governmentState(3).world!);
@@ -75,6 +109,6 @@ describe('the Länder and the municipalities as budgets (G8)', () => {
   it('replays the budgets exactly', () => {
     const world = months(governmentState(3, 11).world!, 18);
     const rebuilt = rebuildWorld(world, SCENARIO_2025)!;
-    for (const id of ['laender.revenue', 'laender.stress', 'kommunen.social', 'kommunen.balance']) expect(rebuilt.variables[id]).toBe(world.variables[id]);
+    for (const id of ['laender.revenue', 'laender.stress', 'laender.cuts', 'laender.allowed', 'kommunen.social', 'kommunen.balance']) expect(rebuilt.variables[id]).toBe(world.variables[id]);
   }, 60_000);
 });

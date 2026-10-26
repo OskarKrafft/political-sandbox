@@ -1,5 +1,18 @@
 # Changelog
 
+## Die Schuldenbremse der Länder (G8; 26. Okt. 2026)
+
+- **Warum:** Seit März 2025 dürfen die Länder zusammen 0,35 % des BIP strukturell leihen (Art. 109 Abs. 3 GG), im Abschwung mehr. In der Welt hatten ihre Haushalte keine Grenze: Ein Bundesgesetz, das ihnen Steuern nimmt, machte nur das Defizit größer. In Wirklichkeit müssen sie kürzen – und darum wehren sie sich im Bundesrat.
+- **Gebaut:**
+  - Die Regel „Schuldenbremse“ hat eine Stellschraube „Strukturelle Kreditgrenze der Länder (zusammen)“, 0,35 % des BIP; sie gilt mit der Schuldenbremse und ändert sich nur wie sie (Zweidrittelmehrheiten in Bundestag und Bundesrat).
+  - Jeden Monat rechnet die Welt den Kreditrahmen der Länder: 0,35 % des BIP plus die Konjunkturkomponente (was der Abschwung ihren Einnahmen nimmt, gegenüber einer geschlossenen Produktionslücke). Fehlt mehr, kürzen die Länder binnen eines Jahres; die Kürzungen treiben den Problemdruck Bildung. Ein Abschwung allein erzwingt keine Kürzung.
+  - Am Start bleiben ihnen etwa 3 Mrd. € Spielraum. Unternehmenssteuern von 25 % statt 30 % nehmen ihnen 12,4 Mrd. €: Binnen zwei Jahren kürzen sie gut 8 Mrd. €, an Schulen. Mit einer Länderkomponente von 1 % oder ohne Schuldenbremse leihen sie stattdessen.
+  - Zu sehen: im Haushalt „Spielraum der Länder“ oder „Kürzungen der Länder“, in der Gesetzeswerkstatt der Hinweis, was ein Entwurf die Länder kürzen ließe, in „Im Blick“ die Kürzungen mit der schwindenden Geduld im Bundesrat. Der Haushaltsdruck (und damit die Geduld im Bundesrat) misst das Loch vor den Kürzungen.
+- **Quellen:** [Art. 109 GG](https://www.gesetze-im-internet.de/gg/art_109.html) in der Fassung vom 22. März 2025; Länderhaushalte 2024 wie bisher (Destatis).
+- **Bewusst nicht getan:** einzelne Länder, Rücklagen und Extrahaushalte, der Stabilitätsrat, Kassenkredite der Kommunen; die Länderanteile am Sondervermögen Infrastruktur.
+- **Tests:** Vitest 538 in 90 Dateien.
+- **Noch zu bestätigen:** `debt_brake.laenderLimitPct`; die Variablen `laender.allowed` und `laender.cuts`; dass `laender.stress` jetzt das Loch vor Kürzungen misst.
+
 ## Die Rentenversicherung als Kasse (G8; Vision 7; 26. Okt. 2026)
 
 - **Warum:** Die Vision zählt „Sozialversicherungskassen“ zur Welt (7), und G8 hielt fest, dass die Welt keine kennt: Ein Rentenniveau von 50 % kostete bisher eine feste Summe aus Löhnen, ganz gleich, wie die Kasse steht. Die größte Umverteilungsmaschine des Landes war ein Parameter.

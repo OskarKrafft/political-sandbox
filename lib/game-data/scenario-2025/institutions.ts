@@ -387,16 +387,18 @@ const SPECS: Spec[] = [
   },
   {
     id: 'debt_brake', label: 'Schuldenbremse', legalLevel: 'constitution', issue: 'budget_taxes', lag: 1,
-    description: 'Begrenzt die strukturelle Kreditaufnahme des Bundes (Art. 109, 115 GG). Seit März 2025 sind Verteidigungsausgaben über 1 % des BIP und das Sondervermögen für Infrastruktur ausgenommen.',
+    description: 'Begrenzt die strukturelle Kreditaufnahme von Bund und Ländern (Art. 109, 115 GG). Seit März 2025 sind Verteidigungsausgaben über 1 % des BIP und das Sondervermögen für Infrastruktur ausgenommen, und die Länder dürfen zusammen 0,35 % des BIP strukturell leihen; in einem Abschwung mehr (Konjunkturkomponente).',
     parameters: {
       inForce: p('In Kraft', '0/1', 1, 0, 1),
       structuralLimitPct: p('Strukturelle Kreditgrenze', '% des BIP', 0.35, 0, 3),
+      laenderLimitPct: p('Strukturelle Kreditgrenze der Länder (zusammen)', '% des BIP', 0.35, 0, 3),
       defenceThresholdPct: p('Verteidigungsausgaben ausgenommen ab', '% des BIP', 1, 0, 5),
       investmentShare: p('Investitionsregel: ausgenommener Anteil der Investitionen', 'Anteil 0–1', 0, 0, 1),
     },
     positions: [
       { issue: 'budget_taxes', parameter: 'inForce', perUnit: -0.15 },
       { issue: 'budget_taxes', parameter: 'structuralLimitPct', perUnit: 0.04 },
+      { issue: 'budget_taxes', parameter: 'laenderLimitPct', perUnit: 0.03 },
       { issue: 'budget_taxes', parameter: 'investmentShare', perUnit: 0.12 },
       { issue: 'infrastructure', parameter: 'investmentShare', perUnit: 0.06 },
       { issue: 'security_defence', parameter: 'defenceThresholdPct', perUnit: -0.03 },

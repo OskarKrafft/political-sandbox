@@ -378,7 +378,18 @@ const subnational: MechanicDefinition = {
     const shifted = ctx.get('budget.laenderRevenue');
     const ref = (id: string) => ctx.get(`reference.${id}`);
     const laenderRevenue = ref('laender.revenue') * scale * cycle + (1 - c.municipalShare) * shifted;
-    const laenderSpending = ref('laender.spending') * scale;
+    const planned = ref('laender.spending') * scale;
+    // Their debt brake (Art. 109 Abs. 3 GG, as of March 2025): together 0.35 % of GDP structurally, plus what the cycle takes from
+    // their revenue (the cyclical component, against a closed output gap). A gap above it is closed by cuts within a year.
+    const brake = world.institutions.debt_brake;
+    const rule = (parameter: string, fallback: number) => brake?.effective[parameter] ?? brake?.parameterDefinitions[parameter]?.reference ?? fallback;
+    const binds = !!brake && rule('inForce', 1) >= 0.5;
+    const allowed = rule('laenderLimitPct', 0.35) / 100 * ctx.get('macro.gdp') - ref('laender.revenue') * scale * c.cycle * ctx.get('macro.outputGap') / 100;
+    const needed = binds ? Math.max(0, planned - laenderRevenue - allowed) : 0;
+    const cuts = ctx.get('laender.cuts') + (needed - ctx.get('laender.cuts')) / Math.max(1, c.consolidationMonths);
+    const laenderSpending = planned - cuts;
+    ctx.set('laender.allowed', binds ? allowed : planned - laenderRevenue);
+    ctx.set('laender.cuts', cuts);
     const social = ref('kommunen.social') * scale * (1 + c.socialSensitivity * (ctx.get('macro.unemployment') - ctx.get('reference.macro.unemployment')) / 100);
     const kommunenRevenue = ref('kommunen.revenue') * scale * cycle + c.municipalShare * shifted;
     const kommunenSpending = (ref('kommunen.spending') - ref('kommunen.social')) * scale + social;
@@ -386,7 +397,8 @@ const subnational: MechanicDefinition = {
     ctx.set('laender.revenue', laenderRevenue);
     ctx.set('laender.spending', laenderSpending);
     ctx.set('laender.balance', laenderRevenue - laenderSpending);
-    ctx.set('laender.stress', ratio(laenderRevenue, laenderSpending) - ratio(ref('laender.revenue'), ref('laender.spending')));
+    // The hole before cuts: what a Land government feels in the Bundesrat, whether it shows as a deficit or as cuts.
+    ctx.set('laender.stress', ratio(laenderRevenue, planned) - ratio(ref('laender.revenue'), ref('laender.spending')));
     ctx.set('kommunen.social', social);
     ctx.set('kommunen.revenue', kommunenRevenue);
     ctx.set('kommunen.spending', kommunenSpending);
@@ -397,7 +409,7 @@ const subnational: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'kommunen.stress', 'pension.rate'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -433,11 +445,11 @@ const problems: MechanicDefinition = {
       if (world.variables['pension.rate'] !== undefined && world.issues.economy_industry) {
         change.economy_industry += model(ctx.world).pensions.laborCostPressure * Math.max(0, ctx.get('pension.rate') - ctx.get('reference.pension.rate'));
       }
-      // Municipalities short of money cut investment; Länder short of money, schools (G8).
+      // Municipalities short of money cut investment; Länder that their debt brake makes cut, schools (G8).
       if (world.variables['kommunen.stress'] !== undefined) {
         const c = model(ctx.world).subnational;
         if (world.issues.infrastructure) change.infrastructure += c.investmentPressure * Math.max(0, ctx.get('kommunen.stress'));
-        if (world.issues.education) change.education += c.schoolPressure * Math.max(0, ctx.get('laender.stress'));
+        if (world.issues.education) change.education += c.schoolPressure * 100 * ctx.get('laender.cuts') / Math.max(1, ctx.get('laender.spending') + ctx.get('laender.cuts'));
       }
       // The cost of living: inflation above the start, and expectations that it will stay.
       if (world.issues.money) {

@@ -41,6 +41,18 @@ describe('the bill workshop', () => {
     expect(close).toHaveBeenCalledWith(false);
   });
 
+  it('warns when a tax cut takes more from the Länder than their debt brake lets them borrow', () => {
+    renderWithI18n(<BillWorkshop state={governmentState(4)} open onOpenChange={vi.fn()} onIntroduce={vi.fn()} />);
+    const preview = screen.getByRole('region', { name: 'Vorschau des Entwurfs' });
+    fireEvent.change(screen.getByLabelText('Regel hinzufügen'), { target: { value: 'corporate_tax' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    const rule = screen.getByRole('group', { name: 'Regel: Unternehmenssteuern' });
+    fireEvent.change(within(rule).getByLabelText('Unternehmenssteuern: Steuerbelastung'), { target: { value: '29' } });
+    expect(preview).not.toHaveTextContent('Schuldenbremse leihen dürfen');
+    fireEvent.change(within(rule).getByLabelText('Unternehmenssteuern: Steuerbelastung'), { target: { value: '25' } });
+    expect(preview).toHaveTextContent(/Mehr, als die Länder unter ihrer Schuldenbremse leihen dürfen: Sie müssten \d+,\d Mrd\. € im Jahr kürzen/);
+  });
+
   it('shows what the government can carry and explains why a draft is too much for it now', () => {
     const loop = new GameLoop();
     const busy = loop.introduceBill(loop.introduceBill(governmentState(4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] }),

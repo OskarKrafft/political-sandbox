@@ -380,6 +380,12 @@ export function worldWatch(world: World): ReportLine[] {
   if ((v['pension.extraSubsidy'] ?? 0) >= 0.5) {
     lines.push({ tone: 'warning', text: `Die Beitragsobergrenze kostet den Bund ${bnText(v['pension.extraSubsidy'])} im Jahr`, detail: `Die Formel verlangte ${(v['pension.neededRate'] ?? 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %; den Unterschied zahlt der Bundeshaushalt – unter der Schuldenbremse.` });
   }
+  if ((v['laender.cuts'] ?? 0) >= 0.5) {
+    lines.push({
+      tone: 'warning', text: `Schuldenbremse der Länder: ${bnText(v['laender.cuts'])} Kürzungen im Jahr`,
+      detail: `Bundesgesetze nehmen den Ländern mehr, als sie leihen dürfen (zusammen 0,35 % des BIP und was der Abschwung nimmt); sie kürzen – vor allem an Schulen – und tolerieren im Bundesrat nur noch ${bnText(landTolerance(world))} Einnahmeausfälle. Ein Ausgleich oder eine weitere Länderkomponente ändert das.`,
+    });
+  }
   for (const rule of mediaRules(world)) {
     const outlet = rule.media!.outlet;
     const name = world.actors[outlet]?.displayName ?? outlet;

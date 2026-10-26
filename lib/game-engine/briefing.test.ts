@@ -106,7 +106,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const strained = {
       ...world,
       variables: {
-        ...world.variables, 'trade.usTariff': 16.5, 'trade.exportGap': -2.1, 'energy.price': 140, 'kommunen.stress': 2.5, 'kommunen.balance': -35.6, 'laender.stress': 1.8, 'laender.balance': -28.7,
+        ...world.variables, 'trade.usTariff': 16.5, 'trade.exportGap': -2.1, 'energy.price': 140, 'kommunen.stress': 2.5, 'kommunen.balance': -35.6, 'laender.stress': 1.8, 'laender.balance': -28.7, 'laender.cuts': 6.2,
         'media.capture.oer': 0.55, 'media.reach.oer': 0.7, 'norms.SPD': 1.5, 'norms.AFD': 2.4,
       },
     };
@@ -115,6 +115,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
       'Handelsstreit: US-Zoll 16,5 %',
       'Energiepreise bei 140 (Start 100)',
       'Kassen von Ländern und Kommunen unter Druck',
+      'Schuldenbremse der Länder: 6,2 Mrd. € Kürzungen im Jahr',
       'ARD/ZDF abhängig von denen, die die Gremien besetzen (55 %)',
       'ARD/ZDF erreicht 70 % seines früheren Publikums',
       'Ihr Ruf in Machtfragen: Normbrüche 1,5',

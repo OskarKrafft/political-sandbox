@@ -7,6 +7,7 @@ import {
   billActs, billBlockReason, draftableInstitutions, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
 import { formatFactors } from '@/lib/game-engine/world/situation';
+import { laenderCutsFor } from '@/lib/game-engine/world/fiscal';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { asSentence, formatPreview } from '@/lib/game-engine/world/legislation';
 import { formatParameter } from '@/lib/game-engine/world/changes';
@@ -239,6 +240,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                     <p>Bund: {preview.fiscal.counted > 0.05 ? `${bn(-preview.fiscal.counted)} Saldo – braucht Gegenfinanzierung unter der Schuldenbremse` : preview.fiscal.counted < -0.05 ? `${bn(-preview.fiscal.counted)} Saldo – entlastet den Haushalt` : 'kaum Wirkung auf den Saldo unter der Schuldenbremse'}</p>
                     {preview.fiscal.borrowing - preview.fiscal.counted > 0.5 && <p>Dazu {bn(preview.fiscal.borrowing - preview.fiscal.counted).replace('+', '')} neue Kredite, die die Schuldenbremse ausnimmt (Verteidigung über der Schwelle, Sondervermögen)</p>}
                     {Math.abs(preview.fiscal.laenderRevenue) >= 0.05 && <p>Länder und Gemeinden: {bn(preview.fiscal.laenderRevenue)} Einnahmen</p>}
+                    {world && laenderCutsFor(world, preview.fiscal.laenderRevenue) >= 0.05 && <p className="text-warning">Mehr, als die Länder unter ihrer Schuldenbremse leihen dürfen: Sie müssten {de(laenderCutsFor(world, preview.fiscal.laenderRevenue))} Mrd. € im Jahr kürzen, vor allem an Schulen</p>}
                     {Math.abs(preview.fiscal.allowance) >= 0.05 && <p>{preview.fiscal.allowance > 0 ? 'Lockert die Schuldenbremse' : 'Verschärft die Schuldenbremse'}</p>}
                   </Section>
                 )}

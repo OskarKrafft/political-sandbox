@@ -87,6 +87,13 @@ describe('the Länder and the municipalities in the budget panel (G8)', () => {
     expect(calm).toHaveTextContent(/Saldo der Länder−1\d,\d Mrd\. €Start: −18,2 Mrd\. €/);
     expect(calm).toHaveTextContent(/Saldo der Kommunen−2\d,\d Mrd\. €Start: −24,2 Mrd\. €/);
     expect(calm).toHaveTextContent('Haushaltsdruckgering');
+    expect(calm).toHaveTextContent(/Spielraum der Länder\d,\d Mrd\. €/);
+  });
+
+  it('shows the cuts their debt brake forces once a federal rule takes more than they may borrow', () => {
+    const world = months({ ...governmentState(3).world!, shocks: [] }, 1);
+    renderWithI18n(<BudgetPanel world={{ ...world, variables: { ...world.variables, 'laender.cuts': 6.2 } }} />);
+    expect(screen.getByRole('region', { name: 'Länder und Kommunen' })).toHaveTextContent('Kürzungen der Länder6,2 Mrd. €');
   });
 });
 

@@ -426,7 +426,9 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
       ['kommunen.revenue', 'Einnahmen der Kommunen'], ['kommunen.spending', 'Ausgaben der Kommunen'], ['kommunen.social', 'Sozialausgaben der Kommunen'], ['kommunen.balance', 'Finanzierungssaldo der Kommunen']] as const) {
       exact(id, label, 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'subnational');
     }
-    exact('laender.stress', 'Defizitquote der Länder über dem Start', 'Punkte', -100, 100, 'derived', 'subnational');
+    exact('laender.stress', 'Defizitquote der Länder über dem Start (vor Kürzungen)', 'Punkte', -100, 100, 'derived', 'subnational');
+    exact('laender.allowed', 'Kreditrahmen der Länder unter der Schuldenbremse', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'subnational');
+    exact('laender.cuts', 'Kürzungen der Länder unter der Schuldenbremse', 'Mrd. €/Jahr', 0, 1e5, 'state', 'subnational');
     exact('kommunen.stress', 'Defizitquote der Kommunen über dem Start', 'Punkte', -100, 100, 'derived', 'subnational');
     for (const [id, value] of [['laender.revenue', laender.revenueBn], ['laender.spending', laender.spendingBn], ['kommunen.revenue', kommunen.revenueBn], ['kommunen.spending', kommunen.spendingBn], ['kommunen.social', kommunen.socialBn]] as const) {
       exact(`reference.${id}`, `Ausgangswert: ${id}`, 'Mrd. €/Jahr', -1e5, 1e5, 'calibration');
@@ -436,6 +438,11 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
     define(world, 'laender.balance', laender.revenueBn - laender.spendingBn);
     define(world, 'kommunen.balance', kommunen.revenueBn - kommunen.spendingBn);
     define(world, 'laender.stress', 0);
+    // What their debt brake allows at the start (as the subnational mechanic computes it each month).
+    const brake = world.institutions.debt_brake;
+    const limit = brake?.effective.laenderLimitPct ?? brake?.parameterDefinitions.laenderLimitPct?.reference ?? 0.35;
+    define(world, 'laender.allowed', brake ? limit / 100 * world.variables['macro.gdp'] - laender.revenueBn * model(world).subnational.cycle * setup.outputGapPct / 100 : 0);
+    define(world, 'laender.cuts', 0);
     define(world, 'kommunen.stress', 0);
   }
   // Trade, the exchange rate and energy prices (L6; October 26): neutral at the start, moved by shocks, the ECB and the rest of the euro area.

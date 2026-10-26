@@ -503,8 +503,10 @@ export const MODEL = {
     socialSensitivity: 5,
     /** Monthly rise of the infrastructure problem per point of the municipal deficit ratio above the start (they make most public investment). */
     investmentPressure: 0.0004,
-    /** Monthly rise of the education problem per point of the Länder deficit ratio above the start (they run the schools). */
+    /** Monthly rise of the education problem per point of Länder spending cut under their debt brake (they run the schools). */
     schoolPressure: 0.0003,
+    /** Months over which the Länder close a gap above what their debt brake allows (budgets are set once a year). */
+    consolidationMonths: 12,
     /** How much less revenue loss a Land tolerates in the Bundesrat per point of the Länder deficit ratio above the start (share). */
     stressTolerance: 0.15,
   },

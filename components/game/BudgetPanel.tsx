@@ -123,11 +123,14 @@ export function BudgetPanel({ world }: { world: World }) {
       {v['laender.balance'] !== undefined && (
         <div role="region" aria-label="Länder und Kommunen">
           <h3 className="text-sm font-semibold">Länder und Kommunen</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-2">
             <Tile label="Saldo der Länder" value={signedBn(v['laender.balance'])} start={signedBn(v['reference.laender.revenue'] - v['reference.laender.spending'])} hint="Alle Länder mit Extrahaushalten, pro Jahr; Steuern folgen der Konjunktur und den Bundesgesetzen, die ihre Einnahmen ändern" />
             <Tile label="Saldo der Kommunen" value={signedBn(v['kommunen.balance'])} start={signedBn(v['reference.kommunen.revenue'] - v['reference.kommunen.spending'])} hint="Alle Gemeinden, pro Jahr; 2024 das größte Defizit seit 1990 (Destatis)" />
             <Tile label="Sozialausgaben der Kommunen" value={bn(v['kommunen.social'])} start={bn(v['reference.kommunen.social'])} hint="Steigen mit der Arbeitslosigkeit; was sie verschlingen, fehlt für Straßen, Brücken und Schwimmbäder" />
-            <Tile label="Haushaltsdruck" value={stressText(Math.max(v['laender.stress'], v['kommunen.stress']))} hint="Defizitquote über dem Start: knappe Kommunen investieren weniger, knappe Länder sparen an Schulen – und im Bundesrat schwindet ihre Geduld mit Einnahmeausfällen" />
+            <Tile label="Haushaltsdruck" value={stressText(Math.max(v['laender.stress'], v['kommunen.stress']))} hint="Defizitquote über dem Start, vor Kürzungen: knappe Kommunen investieren weniger – und im Bundesrat schwindet die Geduld der Länder mit Einnahmeausfällen" />
+            {v['laender.cuts'] !== undefined && (v['laender.cuts'] > 0.05
+              ? <Tile label="Kürzungen der Länder" value={bn(v['laender.cuts'])} hint="Ihre Schuldenbremse (Art. 109 GG) erlaubt zusammen 0,35 % des BIP und was der Abschwung nimmt; was darüber fehlt, kürzen sie binnen eines Jahres – vor allem an Schulen" />
+              : <Tile label="Spielraum der Länder" value={bn(Math.max(0, v['laender.allowed'] + v['laender.balance']))} hint="Was sie unter ihrer Schuldenbremse (Art. 109 GG: zusammen 0,35 % des BIP und die Konjunkturkomponente) noch leihen dürften; nimmt ein Bundesgesetz ihnen mehr, kürzen sie" />)}
           </div>
         </div>
       )}

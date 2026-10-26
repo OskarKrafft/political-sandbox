@@ -411,3 +411,17 @@ export function fiscalImpact(world: World, parameters: { institution: string; pa
     : newRules - exempt;
   return { counted, allowance, specialFund, federalRevenue: b.federalRevenue - a.federalRevenue, laenderRevenue: b.laenderRevenue - a.laenderRevenue, borrowing };
 }
+
+/**
+ * What the Länder would have to cut each year under their debt brake if a
+ * bill changed their revenue by this much (€ bn a year, the municipalities'
+ * share passed on): what it takes beyond today's room. A projection at
+ * today's figures, for the preview.
+ */
+export function laenderCutsFor(world: World, laenderRevenue: number): number {
+  const v = world.variables;
+  const brake = world.institutions.debt_brake;
+  if (v['laender.cuts'] === undefined || !brake || (brake.parameters.inForce ?? 1) < 0.5) return 0;
+  const room = Math.max(0, v['laender.allowed'] + v['laender.balance']);
+  return Math.max(0, -laenderRevenue * (1 - model(world).subnational.municipalShare) - room);
+}
