@@ -43,8 +43,10 @@ describe('the world grows: the rule smith, first slice (M4, data level)', () => 
     expect(catalog.procedures.map(procedure => procedure.ref)).toEqual(expect.arrayContaining(['procedure:federal_law', 'procedure:consent_law', 'procedure:constitutional_amendment']));
     expect(catalog.examples.some(example => example.startsWith('rule:minimum_wage | Gesetzlicher Mindestlohn'))).toBe(true);
     const draft = draftFor(world);
-    expect(draft).toMatchObject({ id: 'gen_verbot_generativer_ki_chatbots', legalLevel: 'statute', procedure: 'federal_law', issue: 'economy_industry', lag: 6 });
-    expect(draft.approximation).toMatch(/^Eigentlich EU-Recht/);
+    // EU law goes through the EU's own procedure (owner, October 26): no longer played as a German law.
+    expect(draft).toMatchObject({ id: 'gen_verbot_generativer_ki_chatbots', legalLevel: 'eu_secondary_law', procedure: 'eu_legislation', issue: 'economy_industry', lag: 6 });
+    expect(draft.approximation).toBeUndefined();
+    expect(draft.notes).toContain('Eine EU-Verordnung beschließen Parlament und Rat der EU auf Vorschlag der Kommission (Art. 294 AEUV); die Bundesregierung kann sie anstoßen.');
     expect(draft.positions).toEqual([
       { issue: 'economy_industry', parameter: 'strictness', perUnit: 0.3 },
       { issue: 'democracy_society', parameter: 'strictness', perUnit: RULE_LIMITS.position },
@@ -91,7 +93,7 @@ describe('the world grows: the rule smith, first slice (M4, data level)', () => 
     const draft = draftFor(state.world!);
     state = loop.extendWorld(state, draft, 'Ich möchte Chatbots in der EU verbieten', PROVENANCE);
     const rule = state.world!.institutions[draft.id];
-    expect(rule).toMatchObject({ provenance: 'generated', amendment: 'federal_law', parameters: { strictness: 0 }, implementationLag: 6 });
+    expect(rule).toMatchObject({ provenance: 'generated', amendment: 'eu_legislation', parameters: { strictness: 0 }, implementationLag: 6 });
     expect(grownRules(state.world!)).toHaveLength(1);
     expect(grownRules(state.world!)[0].entry).toMatchObject({ kind: 'extension', intent: 'Ich möchte Chatbots in der EU verbieten', model: 'gpt-test' });
     expect(describeRule(state.world!, draft).policy[0]).toMatch(/^Wirtschaft & Industrie: Richtung „aktive staatliche Industriepolitik“ \(\+30 Punkte\)$/);
@@ -99,17 +101,19 @@ describe('the world grows: the rule smith, first slice (M4, data level)', () => 
 
     // The idea as a bill on the new rule: previewed and decided like any other.
     const [route] = ruleRoutes(draft);
-    expect(route).toMatchObject({ kind: 'bill', label: 'Vollständiges Verbot', approximate: true, changes: [{ institution: draft.id, parameter: 'strictness', value: 1 }] });
+    expect(route).toMatchObject({ kind: 'bill', label: 'Vollständiges Verbot', changes: [{ institution: draft.id, parameter: 'strictness', value: 1 }] });
+    expect(route.kind === 'bill' && route.approximate).toBeFalsy();
     const bill = { changes: route.kind === 'bill' ? route.changes : [] };
     const preview = previewBill(state.world!, bill);
-    expect(preview.procedure).toMatchObject({ procedure: 'Einspruchsgesetz', legalBasis: 'Art. 76–78 GG' });
+    expect(preview.procedure).toMatchObject({ procedure: 'EU-Verordnung (ordentliches Gesetzgebungsverfahren)', legalBasis: 'Art. 289, 294 AEUV; Initiative der Bundesregierung (Art. 241 AEUV)' });
     state = loop.introduceBill(state, bill);
     const proposal = state.world!.proposals!.find(entry => entry.changes.some(change => change.institution === draft.id))!;
     expect(proposal.status).toBe('pending');
 
-    // A year on: the bill has been decided by the world, every number finite, and the replay adds the rule from the log.
+    // Eighteen months on: the bill has been decided by the world, every number finite, and the replay adds the rule from the log.
     let world = state.world!;
-    for (let month = 0; month < 12; month++) world = stepWorld(world);
+    // The EU's procedure takes up to 17 months.
+    for (let month = 0; month < 18; month++) world = stepWorld(world);
     const decided = world.proposals!.find(entry => entry.id === proposal.id)!;
     expect(decided.status).not.toBe('pending');
     // The Union judged it in the coalition committee by its own preferences, with a reason.
@@ -135,7 +139,7 @@ describe('the world grows: the rule smith, first slice (M4, data level)', () => 
   it('never lets a new rule pass by ordinance: without a statutory authorisation it needs a law (owner\'s live run)', () => {
     const catalog = ruleCatalog(governmentState(3).world!);
     expect(catalog.procedures.map(procedure => procedure.ref)).not.toContain('procedure:executive');
-    for (const variant of [{ procedure: 'procedure:executive' }, { procedure: 'Regierungshandeln' }, { legalLevel: 'regulation', procedure: '' }, { legalLevel: 'eu_secondary_law', procedure: 'procedure:executive' }]) {
+    for (const variant of [{ legalLevel: 'statute', procedure: 'procedure:executive' }, { legalLevel: 'statute', procedure: 'Regierungshandeln' }, { legalLevel: 'regulation', procedure: '' }]) {
       const result = normalizeRuleDraft({ ...draftAnswer(), ...variant }, catalog);
       expect(result && 'draft' in result && result.draft).toMatchObject({ legalLevel: 'statute', procedure: 'federal_law' });
       expect(result && 'draft' in result && result.draft.notes.join(' ')).toMatch(/Art\. 80 Abs\. 1 GG/);

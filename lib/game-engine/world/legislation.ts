@@ -30,10 +30,10 @@ const direct = (world: World): Getter => id => {
 
 /** How hard a stage's rule is to clear; a package takes the harder rule of each stage. */
 const RULE_RANK: Record<DecisionRule, number> = {
-  formal: 0, majority_cast: 1, objection: 1, absolute_majority: 2, consent: 2, two_thirds_members: 3, two_thirds_votes: 3, unanimity: 4, ratification: 5, judicial_review: 6, suspensive: 0,
+  formal: 0, majority_cast: 1, objection: 1, absolute_majority: 2, consent: 2, two_thirds_members: 3, two_thirds_votes: 3, unanimity: 4, ratification: 5, judicial_review: 6, suspensive: 0, initiative: 1, qualified_majority: 3,
 };
 /** Where a stage kind sits in a combined procedure. */
-const STAGE_ORDER: StageKind[] = ['coalition', 'cabinet', 'member_states', 'bundestag', 'body', 'bundesrat', 'party_conference', 'court'];
+const STAGE_ORDER: StageKind[] = ['coalition', 'cabinet', 'commission', 'european_parliament', 'council', 'member_states', 'bundestag', 'body', 'bundesrat', 'party_conference', 'court'];
 
 export const BUNDESRAT_ABSOLUTE = (total: number) => Math.floor(total / 2) + 1;
 
@@ -309,6 +309,93 @@ export function withBodyStages(world: Pick<World, 'institutions' | 'actors'>, pr
     legalBasis: [procedure.legalBasis, ...added.map(institution => institution.amendmentBasis ?? institution.label)].filter(Boolean).join('; '),
     stages,
   };
+}
+
+/** Germany's population in the Council (millions, 1 January 2024, Eurostat; the other member states carry theirs as their weight). */
+const GERMANY_POPULATION = 83.4;
+
+/** The course change on the national issues only (an EU regulation's effect as the analogues judge it; the money issue has its own stances). */
+const nationalImpact = (world: World, impact: ChangeImpact): ChangeImpact =>
+  ({ ...impact, course: Object.fromEntries(Object.entries(impact.course).filter(([issue]) => world.issues[issue]?.level !== 'eu')) });
+
+/**
+ * How an EU actor judges a change on the national issues: as the German
+ * parties of its European families would, in their shares (owner October 26;
+ * an estimate, G23). In decision units.
+ */
+export function analogueGain(world: World, actor: Actor, impact: ChangeImpact, get: Getter = direct(world)): number {
+  const entries = Object.entries(actor.analogue ?? {}).filter(([party, share]) => (share ?? 0) > 0 && world.actors[party]);
+  const total = entries.reduce((sum, [, share]) => sum + (share ?? 0), 0);
+  if (!total) return 0;
+  const national = nationalImpact(world, impact);
+  return model(world).legislation.policyWeight * entries.reduce((sum, [party, share]) => sum + (share ?? 0) * policyGain(world, world.actors[party], national, get), 0) / total;
+}
+
+/** A vote by gain, abstaining within the band where it hardly matters. */
+const byGain = (gain: number, weight: number, band: number, names: { yes: string; no: string; abstain: string }): ActorVote =>
+  gain > band ? { vote: 'yes', weight, reason: names.yes } : gain < -band ? { vote: 'no', weight, reason: names.no } : { vote: 'abstain', weight, reason: names.abstain };
+
+/**
+ * The ordinary legislative procedure (Art. 294 AEUV; owner October 26): the
+ * Commission proposes what brings it closer to its goals; the Parliament's
+ * groups vote as blocs; the Council decides by qualified majority, Germany
+ * voting as its government decided. EU actors judge the national issues as
+ * their German analogues, and a member state its money stance as before.
+ */
+function decideEuStage(world: World, proposal: Proposal, stage: ProcedureStage, impact: ChangeImpact, get: Getter, base: Pick<StageRecord, 'stage' | 'kind' | 'round'>): StageRecord {
+  const eu = model(world).eu;
+  if (stage.kind === 'commission') {
+    const commission = actorsOfKind(world, 'eu_commission')[0];
+    const gain = commission ? analogueGain(world, commission, impact, get) : 0;
+    const passed = !!commission && gain > eu.commissionThreshold;
+    return {
+      ...base, passed,
+      note: !commission ? 'Keine Kommission in dieser Welt.' : passed ? 'Die Kommission greift die Initiative auf und legt einen Verordnungsvorschlag vor.' : 'Die Kommission greift die Initiative nicht auf: Sie bringt sie ihren Zielen nicht näher.',
+      ...(commission ? { votes: { byActor: { [commission.id]: { vote: passed ? 'yes' : 'no', weight: 1, reason: passed ? 'dient ihren Zielen' : 'dient ihren Zielen nicht' } as ActorVote }, yes: passed ? 1 : 0, no: passed ? 0 : 1, abstain: 0, required: 1, total: 1 } } : {}),
+    };
+  }
+  if (stage.kind === 'european_parliament') {
+    const byActor: Record<ActorId, ActorVote> = {};
+    for (const group of actorsOfKind(world, 'ep_group')) {
+      byActor[group.id] = group.analogue
+        ? byGain(analogueGain(world, group, impact, get), group.weight, eu.band, { yes: 'dafür: es rückt näher an ihre Ziele', no: 'dagegen: es entfernt sich von ihren Zielen', abstain: 'enthält sich: es berührt sie kaum' })
+        : { vote: 'abstain', weight: group.weight, reason: 'stimmen uneinheitlich' };
+    }
+    const counts = tally(byActor);
+    const total = counts.yes + counts.no + counts.abstain;
+    return { ...base, passed: counts.yes > counts.no, note: `${counts.yes} von ${total} Abgeordneten dafür, ${counts.no} dagegen.`, votes: { byActor, ...counts, required: Math.floor((counts.yes + counts.no) / 2) + 1, total } };
+  }
+  // The Council: the other member states by their governments, Germany as its government decided.
+  const byActor: Record<ActorId, ActorVote> = {};
+  const governing = (world.meta.governingParties as string[]).includes(proposal.author);
+  byActor.germany = { vote: governing ? 'yes' : 'abstain', weight: GERMANY_POPULATION, reason: governing ? 'Initiative der Bundesregierung' : 'keine Position der Bundesregierung' };
+  const national = nationalImpact(world, impact);
+  const money = Object.keys(impact.course).filter(issue => world.issues[issue]?.level === 'eu');
+  for (const state of actorsOfKind(world, 'member_state')) {
+    const own = money.length ? model(world).legislation.policyWeight * policyGain(world, state, { ...impact, course: Object.fromEntries(money.map(issue => [issue, impact.course[issue]])) }, get) : 0;
+    byActor[state.id] = byGain(analogueGain(world, state, national, get) + own, state.weight, eu.band, { yes: 'dafür: es dient den Zielen ihrer Regierung', no: 'dagegen: es widerspricht den Zielen ihrer Regierung', abstain: 'enthält sich' });
+  }
+  const qmv = qualifiedMajority(Object.values(byActor));
+  const counts = tally(byActor);
+  return {
+    ...base, passed: qmv.passed,
+    note: `${qmv.yesStates} von ${qmv.states} Staaten mit ${Math.round(100 * qmv.yesShare)} % der Bevölkerung dafür (nötig: ${qmv.required} Staaten und 65 %)${qmv.passed ? '.' : '; die Sperrminorität steht.'}`,
+    votes: { byActor, ...counts, required: 0.65 * qmv.population, total: qmv.population },
+  };
+}
+
+/**
+ * The Council's qualified majority (Art. 16 Abs. 4 EUV): 55 % of the member
+ * states representing 65 % of the population; fewer than four states
+ * against (or abstaining, which counts the same) cannot block.
+ */
+export function qualifiedMajority(votes: ActorVote[]): { passed: boolean; states: number; yesStates: number; required: number; population: number; yesShare: number } {
+  const yes = votes.filter(vote => vote.vote === 'yes');
+  const population = votes.reduce((sum, vote) => sum + vote.weight, 0);
+  const yesShare = population > 0 ? yes.reduce((sum, vote) => sum + vote.weight, 0) / population : 0;
+  const required = Math.ceil(votes.length * 0.55);
+  const passed = (yes.length >= required && yesShare >= 0.65) || votes.length - yes.length < 4;
+  return { passed, states: votes.length, yesStates: yes.length, required, population, yesShare };
 }
 
 /** An assembly's seats: drawn by lot (shared among the voter segments by their weight) or appointed by the parties by their seats (largest remainder). */
@@ -730,7 +817,7 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
 }
 
 /** Procedures only a government can start: its own regulations, the budget, emergency credit, an initiative for an EU treaty change. */
-export const GOVERNMENT_PROCEDURES = new Set(['executive', 'budget_law', 'emergency_budget', 'eu_treaty']);
+export const GOVERNMENT_PROCEDURES = new Set(['executive', 'budget_law', 'emergency_budget', 'eu_treaty', 'eu_legislation']);
 
 /** Why a party outside the government cannot start this procedure, or null. */
 export function governmentOnlyReason(world: Pick<World, 'meta' | 'procedures'>, author: string, procedureId: string | null | undefined): string | null {
@@ -924,6 +1011,8 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
   if (stage.kind === 'cabinet') {
     return { ...base, passed: true, note: 'Das Kabinett beschließt den Entwurf.' };
   }
+
+  if (stage.kind === 'commission' || stage.kind === 'european_parliament' || stage.kind === 'council') return decideEuStage(world, proposal, stage, impact, get, base);
 
   if (stage.kind === 'body') {
     // A body the world grew (M4): its members decide; a suspensive veto delays the next stage instead of stopping the bill.

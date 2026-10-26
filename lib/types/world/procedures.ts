@@ -18,7 +18,13 @@ export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'p
   /** The other EU member states (intergovernmental conference, ratification). */
   | 'member_states'
   /** A body the world grew (an `assembly` actor, named by the stage), e.g. a citizens' council (M4, owner October 26). */
-  | 'body';
+  | 'body'
+  /** The European Commission takes up an initiative and proposes it, or not (ordinary legislative procedure, Art. 294 AEUV). */
+  | 'commission'
+  /** The European Parliament, by its political groups. */
+  | 'european_parliament'
+  /** The Council of the EU: the 27 governments, Germany's decided by its coalition. */
+  | 'council';
 
 export type DecisionRule =
   /** Every governing party consents (coalition committee). */
@@ -46,7 +52,11 @@ export type DecisionRule =
    * the next stage by the months its rule sets and never stops the bill (a
    * suspensive veto, like the House of Lords' since 1949).
    */
-  | 'suspensive';
+  | 'suspensive'
+  /** The Commission proposes if the initiative brings it closer to its goals. */
+  | 'initiative'
+  /** The Council's qualified majority: 55 % of the member states with 65 % of the population; a blocking minority needs four states (Art. 16 Abs. 4 EUV). */
+  | 'qualified_majority';
 
 export interface ProcedureStage {
   kind: StageKind;

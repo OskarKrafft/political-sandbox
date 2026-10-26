@@ -57,3 +57,13 @@ export const TRANSFER_ACCOUNTS = {
     sources: ['Erfahrungen mit Pix (Brasilien)'],
   },
 };
+
+/** An EU-wide ban on generative chatbots for consumers: EU law, through the EU's own procedure (owner, October 26). */
+export const CHATBOT_REGULATION = {
+  possible: true, label: 'EU-Verordnung gegen generative Chatbots', description: 'Verbietet das Anbieten generativer Chatbots für Verbraucher in der EU.',
+  legalLevel: 'eu_secondary_law', procedure: 'procedure:eu_legislation', basis: 'Art. 114 AEUV (Binnenmarkt)', issue: 'issue:democracy_society', lag: 6,
+  parameters: [{ key: 'strictness', label: 'Strenge des Verbots', unit: 'Index 0–1', min: 0, max: 1, reference: 0 }],
+  positions: [{ issue: 'issue:democracy_society', parameter: 'strictness', perUnit: 0.2 }, { issue: 'issue:economy_industry', parameter: 'strictness', perUnit: 0.15 }],
+  routes: [{ label: 'Vollständiges Verbot', values: { strictness: 1 } }],
+  uncertainty: 'Wie stark Innovation leidet, ist umstritten.', sources: ['Verordnung (EU) 2024/1689'],
+};

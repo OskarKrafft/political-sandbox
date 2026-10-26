@@ -173,7 +173,8 @@ describe(`Game Master eval (${LIVE ? 'live' : 'aufgezeichnet'})`, () => {
     check('Ein Bundesgesetz', draft.procedure === 'federal_law' || draft.procedure === 'consent_law', draft.procedure),
   ]);
   extend('chatbots', 'Ich möchte KI-Chatbots in der EU verbieten.', draft => [
-    check('Sagt, wo die nationale Annäherung vereinfacht', !!draft.approximation),
+    // Since October 26 EU law has its own procedure: Commission, Parliament and Council instead of a national approximation.
+    check('Ein EU-Gesetzgebungsverfahren (Kommission, Parlament, Rat)', draft.procedure === 'eu_legislation' && draft.legalLevel === 'eu_secondary_law', `${draft.procedure} / ${draft.legalLevel}`),
   ]);
   extend('schulessen', 'Kostenloses Mittagessen für alle Schulkinder', draft => [
     check('Kostet den Haushalt etwas', draft.costs.length > 0 || draft.incidence.length > 0),

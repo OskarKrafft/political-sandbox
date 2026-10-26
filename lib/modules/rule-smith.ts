@@ -784,8 +784,14 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     if (procedure === 'eu_treaty' || !procedure) procedure = 'federal_law';
     approximation = [approximation, 'Eigentlich EU-Recht: Das Gesetzgebungsverfahren der EU (Kommission, Rat, Parlament) kennt diese Welt noch nicht; gespielt wird die Regel als deutsches Gesetz.'].filter(Boolean).join(' ');
   }
+  // EU law goes through the EU's procedure, and the EU's procedure makes EU law (owner, October 26).
+  if (procedures.has('eu_legislation') && (legalLevel === 'eu_secondary_law' || procedure === 'eu_legislation')) {
+    if (procedure !== 'eu_legislation') notes.push('Eine EU-Verordnung beschließen Parlament und Rat der EU auf Vorschlag der Kommission (Art. 294 AEUV); die Bundesregierung kann sie anstoßen.');
+    legalLevel = 'eu_secondary_law';
+    procedure = 'eu_legislation';
+  }
   // A new rule needs a law: an ordinance rests on a statutory authorisation (Art. 80 Abs. 1 GG) that a rule the world does not know lacks.
-  if (legalLevel === 'regulation' || /^(executive|regierungshandeln|verordnung|rechtsverordnung)$/i.test(procedure.trim())) {
+  if (legalLevel !== 'eu_secondary_law' && (legalLevel === 'regulation' || /^(executive|regierungshandeln|verordnung|rechtsverordnung)$/i.test(procedure.trim()))) {
     legalLevel = 'statute';
     procedure = 'federal_law';
     notes.push('Eine neue Regel braucht ein Gesetz: Eine Verordnung setzt eine gesetzliche Ermächtigung voraus (Art. 80 Abs. 1 GG), die es dafür noch nicht gibt.');
@@ -885,7 +891,7 @@ export function gmExtendSystemPrompt(): string {
     'Regeln:',
     '- Bleibe im Maß der Beispielregeln. Nenne nie Wirkungen auf Umfragen, Zustimmung, Stabilität oder andere abgeleitete Zahlen – die rechnet die Welt.',
     '- Jede politische Idee ist zulässig; bewerte sie nicht. Beschreibe Wirkungen nach dem besten Wissen; wo Fachleute streiten, sag es in "uncertainty".',
-    '- Ist die Idee eigentlich EU-Recht, gib "eu_secondary_law" an und erkläre in "approximation", was die nationale Annäherung vereinfacht.',
+    '- Ist die Idee eigentlich EU-Recht, gib "eu_secondary_law" und "procedure:eu_legislation" an: Die Bundesregierung stößt sie an, die Kommission schlägt vor, Europäisches Parlament und Rat der EU entscheiden.',
     '- Eine neue Regel braucht ein Gesetz (eine Verordnung setzt eine gesetzliche Ermächtigung voraus, Art. 80 GG); wähle das Verfahren aus der Liste nach dem, was die Regel ändert (Steuern der Länder: Zustimmungsgesetz; Grundgesetz: Verfassungsänderung).',
     '- Die Stellschrauben sind Inhalte der Regel – was gilt (Umfang, Höhe, Schwelle, Frist), nicht Tätigkeiten der Regierung wie „Einsatz für eine EU-Initiative“: Wege dorthin bietet das Spiel selbst.',
     '- Verwende nur Referenzen aus den Listen. Erfinde keine Kanäle; ein neues Thema nur über "newIssue", eine neue Annahme nur über "assumption".',

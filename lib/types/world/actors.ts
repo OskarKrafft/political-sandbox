@@ -7,7 +7,11 @@ import type { ActorId, IssueId } from './core';
 
 export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government' | 'court' | 'interest_group' | 'central_bank' | 'member_state'
   /** A body that decides at a stage of a procedure (M4, owner October 26): a citizens' council drawn by lot, a council the parties appoint. */
-  | 'assembly';
+  | 'assembly'
+  /** The European Commission: it alone proposes EU legislation (Art. 17 Abs. 2 EUV; owner October 26). */
+  | 'eu_commission'
+  /** A political group of the European Parliament, voting as a bloc with its seats. */
+  | 'ep_group';
 
 export type InteractionKind =
   | 'concession'
@@ -91,5 +95,13 @@ export interface Actor {
    * proportion to their seats in the Bundestag.
    */
   assembly?: { members: 'lot' | 'parties'; size: number };
+  /**
+   * EU actors: how they stand on the national issues — as these German
+   * parties do, in these shares (a member state by its governing parties'
+   * European families, a group of the European Parliament by its German
+   * members' family, the Commission by its majority). An estimate that maps
+   * the European party families onto the German ones.
+   */
+  analogue?: Partial<Record<Party, number>>;
   memory: MemoryEntry[];
 }

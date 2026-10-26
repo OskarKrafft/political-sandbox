@@ -308,6 +308,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.campaignStake': ['parties_agency', 'Kampagne: nötiger Abstand zum Regierungskurs × Bedeutung'],
   'parties.campaignCooldown': ['parties_agency', 'Monate zwischen zwei Kampagnen einer Partei'],
   'parties.campaignIntensity': ['parties_agency', 'Kampagne: Aufmerksamkeit der Geschichte'],
+  'eu.commissionThreshold': ['legislation', 'EU: Mindestgewinn, ab dem die Kommission eine Initiative aufgreift (Entscheidungseinheiten)'],
+  'eu.band': ['legislation', 'EU: Staaten und Fraktionen enthalten sich darunter (Entscheidungseinheiten)'],
   'generated.directionEpsilon': ['legislation', 'Generierte Mechanik: kleinste Wirkung, die im Selbsttest als Richtung zählt'],
   'bodies.deadband': ['legislation', 'Gremien: Mitglieder enthalten sich, wenn ein Entwurf ihre Ziele um weniger bewegt (Entscheidungseinheiten)'],
   'agenda.pending': ['media', 'Neues Thema: Aufmerksamkeit, solange ein Entwurf dazu ansteht (Anteil)'],

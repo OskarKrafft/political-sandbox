@@ -134,6 +134,9 @@ export function nextMoves(stage: string, note: string): string {
   if (stage === 'bundesrat') return 'Die Länder sagen nein. Möglich: Länderanteile ausgleichen, die Zustimmungspflicht vermeiden oder Landesregierungen mit eigenen Partnern gewinnen.';
   if (stage === 'party_conference') return 'Die eigene Partei folgt nicht. Möglich: die Flügel einbinden (Gespräche und Basisarbeit Ihres Teams, Partei-Aktionen) und es später erneut versuchen.';
   if (stage === 'member_states') return 'Andere Mitgliedstaaten blockieren. Vertragsänderungen brauchen alle; ein anderer Weg führt oft schneller zum Ziel.';
+  if (stage === 'commission') return 'Die Kommission greift die Initiative nicht auf. Möglich: den Vorschlag so zuschneiden, dass er ihrer Mehrheit aus EVP, S&D und Renew näher kommt, oder das Ziel national angehen.';
+  if (stage === 'european_parliament') return 'Im Europäischen Parlament fehlt die Mehrheit. Möglich: einen Zuschnitt wählen, den die großen Fraktionen mittragen.';
+  if (stage === 'council') return 'Im Rat steht eine Sperrminorität. Möglich: den Vorschlag so ändern, dass Regierungen mit genug Bevölkerung zustimmen, oder einen kleineren Schritt prüfen.';
   return 'Möglich: einen anderen Weg zum Ziel prüfen.';
 }
 

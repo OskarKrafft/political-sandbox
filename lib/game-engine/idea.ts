@@ -440,7 +440,7 @@ function aside(round: number, kind: keyof typeof ASIDES | string, salt = 0): Ide
 }
 
 const VOTE_BODY: Record<StageRecord['kind'], string> = {
-  coalition: 'Koalitionsausschuss', cabinet: 'Kabinett', bundestag: 'Bundestag', bundesrat: 'Bundesrat', party_conference: 'Parteitag', court: 'Bundesverfassungsgericht', member_states: 'Mitgliedstaaten', body: 'Gremium',
+  coalition: 'Koalitionsausschuss', cabinet: 'Kabinett', bundestag: 'Bundestag', bundesrat: 'Bundesrat', party_conference: 'Parteitag', court: 'Bundesverfassungsgericht', member_states: 'Mitgliedstaaten', body: 'Gremium', commission: 'Europäische Kommission', european_parliament: 'Europäisches Parlament', council: 'Rat der EU',
 };
 
 /** A decided stage as Stimmkarten: one card per voter (parties by seats, Länder by votes), with the main reasons. */

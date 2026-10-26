@@ -458,6 +458,13 @@ export const MODEL = {
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
   },
+  /** The EU's legislation (owner October 26): when the Commission takes up an initiative, and how indifferent a vote may be. */
+  eu: {
+    /** The Commission proposes an initiative that brings it closer to its goals by more than this (decision units). */
+    commissionThreshold: 0,
+    /** Member states and groups abstain when a regulation moves them by less than this (decision units). */
+    band: 0.05,
+  },
   /** Mechanics the Game Master wrote (architecture B.7): the self-test before attachment. */
   generated: {
     /** An expected direction holds only if the idea moves the output by more than this over the ten-year test. */

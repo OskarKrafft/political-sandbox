@@ -28,6 +28,8 @@ const actorLabel = (world: World, actor: string) => {
   // A free vote: "SPD (frei) – dafür".
   const free = actor.match(/^free:(.+):(yes|no)$/);
   if (free) return `${world.actors[free[1]]?.displayName ?? free[1]} (frei) – ${free[2] === 'yes' ? 'dafür' : 'dagegen'}`;
+  // Germany in the Council of the EU votes as its government decided; it is the world, not an actor in it.
+  if (actor === 'germany') return 'Deutschland';
   return world.actors[actor]?.displayName ?? actor;
 };
 
@@ -62,7 +64,7 @@ function Votes({ world, record }: { world: World; record: StageRecord }) {
     <ul className="mt-1 space-y-0.5">
       {rows.map(([actor, vote]) => (
         <li key={actor} className="grid grid-cols-[minmax(0,10rem)_3.5rem_minmax(0,1fr)] gap-2 text-xs">
-          <span className="truncate">{actorLabel(world, actor)}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({record.kind === 'member_states' ? `${vote.weight.toLocaleString('de-DE')} Mio.` : vote.weight})</span>}</span>
+          <span className="truncate">{actorLabel(world, actor)}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({record.kind === 'member_states' || record.kind === 'council' ? `${vote.weight.toLocaleString('de-DE')} Mio.` : vote.weight})</span>}</span>
           <span className={cn(vote.vote === 'yes' ? 'text-success' : vote.vote === 'no' ? 'text-destructive' : 'text-muted-foreground')}>{VOTE_LABELS[vote.vote]}</span>
           <span className="text-muted-foreground">{vote.reason}</span>
         </li>

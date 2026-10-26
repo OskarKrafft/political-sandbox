@@ -1,5 +1,18 @@
 # Changelog
 
+## EU-Gesetzgebung: Kommission, Parlament und Rat (L1, L4; 26. Okt. 2026)
+
+- **Entscheidung des Eigentümers:** „EU legislation … I like them“ – neue Grammatik: die Akteursarten `eu_commission` und `ep_group`, die Verfahrensstufen `commission`, `european_parliament` und `council` mit den Regeln `initiative` und `qualified_majority`.
+- **Warum:** Bisher wurde EU-Recht als deutsches Gesetz gespielt und sagte das. Eine Idee wie ein EU-weites Chatbot-Verbot oder eine Verteidigungsunion geht in Wirklichkeit durch Kommission, Parlament und Rat – mit anderen Mehrheiten als im Bundestag.
+- **Gebaut:**
+  - **Das ordentliche Gesetzgebungsverfahren** (Art. 294 AEUV): Die Bundesregierung stößt eine Verordnung an (Koalitionsausschuss, Kabinett), die Kommission greift sie auf, wenn sie den Zielen ihrer Mehrheit aus EVP, S&D und Renew dient, das Europäische Parlament stimmt mit seinen neun Fraktionen (Sitze von 2024), der Rat entscheidet mit qualifizierter Mehrheit (55 % der Staaten, 65 % der Bevölkerung; eine Sperrminorität braucht vier Staaten). Deutschland stimmt, wie seine Regierung entschieden hat. Nur eine Regierung kann das Verfahren anstoßen; es dauert 17 Monate.
+  - **Wie die EU-Akteure urteilen:** Jede Regierung eines Mitgliedstaats nach den europäischen Parteifamilien ihrer Koalition (Stand Januar 2025), jede Fraktion nach ihrer Familie, die Kommission nach ihrer Mehrheit – jeweils so, wie die deutschen Parteien dieser Familien urteilen würden (EVP wie CDU/CSU, S&D wie SPD, Renew wie FDP, EKR zwischen Union und AfD, Patrioten und ESN wie die AfD). Das ist eine Schätzung; die eigenen geldpolitischen Haltungen der Staaten bleiben (L1 unverändert).
+  - Der Regelschmied schickt EU-Recht durch dieses Verfahren statt durch den Bundestag. Abstimmungen im Rat zeigen die Bevölkerung, Deutschland erscheint als „Deutschland“; die Lehren aus einem Scheitern nennen Kommission, Parlament oder Rat.
+- **Gemessen:** Eine EU-Verteidigungsunion passiert alle fünf Stufen (Parlament 375 von 720, Rat 22 Staaten mit 87 %); ein EU-Infrastrukturfonds passiert das Parlament und scheitert im Rat (17 Staaten mit 58 % – Sperrminorität). Ein Chatbot-Verbot scheitert schon an der Union im Koalitionsausschuss. Live (gpt-5-mini): Das Modell schickte ein EU-weites Chatbot-Verbot durch das EU-Verfahren, mit eigenem Thema und eigener Annahme.
+- **Tests:** Vitest 480 (die Akteure der EU, die qualifizierte Mehrheit, der Weg einer Verordnung, Verteidigungsunion und Infrastrukturfonds über 17 Monate, exakte Wiederholung); Eval 11/11.
+- **Noch zu bestätigen:** die Zuordnung der Parteifamilien zu deutschen Parteien und die Regierungsanteile der Mitgliedstaaten (Schätzung), `Actor.analogue`, die Werte `eu.*`.
+- **Noch offen (G23):** Trilog und zweite Lesung, Richtlinien mit Umsetzung, Paketlösungen, Wahlen und Regierungswechsel in den Mitgliedstaaten, eigene Ausgangslagen der Staaten, der Europäische Gerichtshof.
+
 ## Mechaniken, die die KI schreibt: Formeln mit Selbsttest (Architektur B.7; L4; 26. Okt. 2026)
 
 - **Entscheidung (Architektur B.7, offen seit Level 1; auf „be ambitious about the next steps“):** Generierte Mechaniken laufen zuerst als **Formeln in einer eingeschränkten Sprache**, die die Engine selbst auswertet – keine Schleifen, keine Rekursion, keine Uhr, kein Netz, kein Zufall, höchstens 120 Bestandteile; damit endet jede Auswertung und ergibt im Browser und auf dem Server dasselbe. Code in einer WASM-Sandbox (QuickJS) folgt erst, wenn eine Mechanik sich in Formeln nicht fassen lässt („data first, code second“, Vision 6.3).

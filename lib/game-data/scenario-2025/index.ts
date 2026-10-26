@@ -10,7 +10,7 @@ import { interestGroupActors, outletActors, segmentActors, wingActors } from './
 import { LAENDER_ELECTIONS_2025 } from './laender-elections';
 import { BUNDESTAG_SEATS_2025, courtActors, landActors, PROCEDURES_2025 } from './parliament';
 import { FISCAL_2025 } from './finances';
-import { ecbActor, EU_PROCEDURES, memberStateActors } from './europe';
+import { commissionActor, ecbActor, EU_PROCEDURES, europeanParliamentActors, memberStateActors } from './europe';
 
 /** Germany after the February 2025 Bundestag election, played as the SPD. */
 import { FIGURES_2025, PEOPLE_2025, TALENT_NAMES_2025 } from './people';
@@ -22,7 +22,7 @@ export const SCENARIO_2025: ScenarioDefinition = {
   basePolicy: BASE_POLICY,
   initialProblems: INITIAL_PROBLEMS,
   competence: COMPETENCE,
-  actors: () => [...partyActors(), ...segmentActors(), ...wingActors(), ...outletActors(), ...landActors(), ...courtActors(), ...interestGroupActors(), ecbActor(), ...memberStateActors()],
+  actors: () => [...partyActors(), ...segmentActors(), ...wingActors(), ...outletActors(), ...landActors(), ...courtActors(), ...interestGroupActors(), ecbActor(), ...memberStateActors(), commissionActor(), ...europeanParliamentActors()],
   institutions: scenarioInstitutions,
   assumptions: scenarioAssumptions,
   shocks: SHOCKS,
