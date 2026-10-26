@@ -125,6 +125,22 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     expect(briefing({ ...state, world: strained })!.watch.map(line => line.text)).toEqual(expect.arrayContaining(lines.map(line => line.text)));
   });
 
+  it('watches the pension rate from September: the formula\'s estimate for January, and what a cap costs the federal budget', () => {
+    const world = governmentState(3, 4).world!;
+    const october = { ...world, meta: { ...world.meta, round: 9 } };
+    // A reserve that ends the year near the floor: the formula must raise the rate.
+    const short = { ...october, variables: { ...october.variables, 'pension.reserve': 2, 'pension.balance': -6 } };
+    const raise = worldWatch(short).find(line => line.text.startsWith('Rentenbeitrag'))!;
+    expect(raise.text).toMatch(/^Rentenbeitrag steigt im Januar 2026 voraussichtlich auf (19|2\d),\d %$/);
+    expect(raise.tone).toBe('warning');
+    expect(raise.detail).toContain('§ 158 SGB VI');
+    // Before September, no estimate; a full reserve, no change.
+    expect(worldWatch({ ...short, meta: { ...short.meta, round: 6 } }).some(line => line.text.startsWith('Rentenbeitrag'))).toBe(false);
+    expect(worldWatch(october).some(line => line.text.startsWith('Rentenbeitrag'))).toBe(false);
+    const capped = worldWatch({ ...world, variables: { ...world.variables, 'pension.extraSubsidy': 7.4, 'pension.neededRate': 20.4 } });
+    expect(capped.find(line => line.text.startsWith('Die Beitragsobergrenze'))).toMatchObject({ text: 'Die Beitragsobergrenze kostet den Bund 7,4 Mrd. € im Jahr' });
+  });
+
   it('marks goals that were just met or lost', () => {
     const state = withGoals(governmentState(4, 42));
     const raised = { ...state, world: { ...state.world!, institutions: { ...state.world!.institutions, minimum_wage: {

@@ -89,3 +89,23 @@ describe('the Länder and the municipalities in the budget panel (G8)', () => {
     expect(calm).toHaveTextContent('Haushaltsdruckgering');
   });
 });
+
+describe('the pension insurance in the budget panel (G8)', () => {
+  it('shows the rate against the start, the reserve, the federal grants and the retirement age in force', () => {
+    const start = governmentState(3).world!;
+    renderWithI18n(<BudgetPanel world={months({ ...start, shocks: [] }, 1)} />);
+    const fund = screen.getByRole('region', { name: 'Rentenversicherung' });
+    expect(fund).toHaveTextContent('Beitragssatz18,6 %Start: 18,6 %');
+    expect(fund).toHaveTextContent(/Rücklage1,\d Monate/);
+    expect(fund).toHaveTextContent(/Bundeszuschüsse\d+,\d Mrd\. €Start: 87,8 Mrd\. €/);
+    expect(fund).toHaveTextContent('Rentenalter, das gilt67,0 Jahre');
+  });
+
+  it('shows what a cap costs once the formula asks for more', () => {
+    const world = months({ ...governmentState(3).world!, shocks: [] }, 1);
+    renderWithI18n(<BudgetPanel world={{ ...world, variables: { ...world.variables, 'pension.extraSubsidy': 7.4, 'pension.neededRate': 20.4, 'pension.rate': 20 } }} />);
+    const fund = screen.getByRole('region', { name: 'Rentenversicherung' });
+    expect(fund).toHaveTextContent('Über der Obergrenze7,4 Mrd. €');
+    expect(fund).toHaveTextContent('Beitragssatz20,0 %');
+  });
+});

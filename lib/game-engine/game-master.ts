@@ -304,14 +304,18 @@ export function localReading(state: GameState, text: string): GmReading {
   const media = MEDIA.test(lower);
 
   // Rules: label counts most, then the description and the issue; among a rule's parameters the first is its main one.
+  // A number in the words points to the parameters whose range holds it ("Rente bei 50 Prozent" is the level, not a switch).
+  const stated = numbersIn(text);
   const rules = world.procedures ? draftableInstitutions(world).flatMap(institution => draftableParameters(institution).map((parameter, order) => {
     const definition = institution.parameterDefinitions[parameter];
     const label = score(query, `${institution.label} ${definition.label}`, 3);
     const description = score(query, institution.description, 1);
     const issue = score(query, world.issues[institution.issue]?.label ?? '', 1);
     const own = score(query, definition.label, 1);
-    return { institution, parameter, definition, order, own: own.score, score: label.score + description.score + issue.score, hits: [...new Set([...label.hits, ...description.hits, ...issue.hits])] };
-  })).filter(entry => entry.score >= 3).sort((a, b) => b.score - a.score || a.order - b.order) : [];
+    const fits = definition.unit !== '0/1' && stated.some(value => value >= definition.min && value <= definition.max) ? 3 : 0;
+    const relevance = label.score + description.score + issue.score;
+    return { institution, parameter, definition, order, own: own.score, relevance, score: relevance + (relevance >= 3 ? fits : 0), hits: [...new Set([...label.hits, ...description.hits, ...issue.hits])] };
+  })).filter(entry => entry.relevance >= 3).sort((a, b) => b.score - a.score || a.order - b.order) : [];
   const chosen: typeof rules = [];
   for (const rule of rules) {
     if (chosen.length >= 2 || rule.score < rules[0].score - 2) break;

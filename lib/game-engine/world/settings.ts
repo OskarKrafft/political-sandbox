@@ -110,6 +110,19 @@ export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
 /** German labels of the model's coefficients, by path, with their group. */
 const LABELS: Record<string, [SettingGroup, string]> = {
+  'pensions.pensionerGrowth': ['fiscal', 'Rente: Wachstum der Zahl der Renten im Jahr (%)'],
+  'pensions.contributorGrowth': ['fiscal', 'Rente: Wachstum der Zahl der Beitragszahler im Jahr (%)'],
+  'pensions.corridorLow': ['fiscal', 'Rente: Untergrenze der Rücklage (Monatsausgaben)'],
+  'pensions.corridorHigh': ['fiscal', 'Rente: Obergrenze der Rücklage (Monatsausgaben)'],
+  'pensions.grantRateElasticity': ['fiscal', 'Rente: Bundeszuschuss je relativer Änderung des Beitragssatzes'],
+  'pensions.rateStep': ['fiscal', 'Rente: Schrittweite des Beitragssatzes (Punkte)'],
+  'pensions.agePensioners': ['fiscal', 'Rente: weniger Renten je Jahr späteren Renteneintritts (Anteil)'],
+  'pensions.ageContributors': ['fiscal', 'Rente: mehr Beitragszahler je Jahr späteren Renteneintritts (Anteil)'],
+  'pensions.ageEurPerYear': ['fiscal', 'Rente: Rentenverlust je Jahr späteren Renteneintritts (€ je Haushalt und Jahr)'],
+  'pensions.agePhaseIn': ['fiscal', 'Rente: so viele Jahre rückt das geltende Rentenalter jeden Januar auf das gesetzliche zu'],
+  'pensions.laborCostPressure': ['fiscal', 'Rente: Problemdruck Wirtschaft je Beitragspunkt über dem Start'],
+  'pensions.employeeEurPerPoint': ['fiscal', 'Rente: Arbeitnehmeranteil je Beitragspunkt (€ je Haushalt und Jahr)'],
+  'pensions.employerEurPerPoint': ['fiscal', 'Rente: Arbeitgeberanteil je Beitragspunkt (€ je Haushalt und Jahr)'],
   'broadcasting.independenceLine': ['media', 'Rundfunk: bis zu diesem Anteil Staatsnaher bleiben die Gremien plural'],
   'broadcasting.captureTone': ['media', 'Rundfunk: wie weit ein abhängiger Sender zugunsten derer berichtet, die seine Gremien besetzen'],
   'broadcasting.reachElasticity': ['media', 'Rundfunk: Reichweite je Anteil des Beitrags (Elastizität)'],
@@ -388,7 +401,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare', 'broadcasting.independenceLine']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare', 'broadcasting.independenceLine', 'pensions.grantRateElasticity', 'pensions.agePensioners', 'pensions.ageContributors']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {

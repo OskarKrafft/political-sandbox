@@ -317,8 +317,26 @@ const SPECS: Spec[] = [
     positions: [{ issue: 'pensions_social', parameter: 'levelPct', perUnit: 0.04 }],
     problems: [{ issue: 'pensions_social', parameter: 'levelPct', perUnit: -0.002 }],
     costs: [{ parameter: 'levelPct', bnPerUnit: 4, line: 'social' }],
-    // About 12 bn € more pensions per point, two thirds financed by contributions (authored estimate).
-    incidence: [{ parameter: 'levelPct', channel: 'pensions', eurPerUnit: 290 }, { parameter: 'levelPct', channel: 'wages', eurPerUnit: -190 }],
+    // About 12 bn € more pensions per point; the federal budget pays its share (the cost above), contributions the rest through the
+    // fund's rate (`pensions.ts`, since October 26), so the rule itself no longer charges wages.
+    incidence: [{ parameter: 'levelPct', channel: 'pensions', eurPerUnit: 290 }],
+  },
+  {
+    // The fund's own rules (October 26): the rate itself follows the formula of § 158 SGB VI (`pensions.ts`), not a law.
+    id: 'pension_insurance', label: 'Gesetzliche Rentenversicherung', legalLevel: 'statute', issue: 'pensions_social', lag: 12,
+    description: 'Wie die Rentenkasse rechnet: Der Beitragssatz folgt jedes Jahr der gesetzlichen Formel – die Rücklage muss zwischen 0,2 und 1,5 Monatsausgaben liegen. Ein Gesetz kann eine Beitragsobergrenze setzen (darüber zahlt der Bund; die alte Garantie von 20 % lief Ende 2025 aus) und das Rentenalter ändern (67 Jahre ab dem Jahrgang 1964; ein anderes gilt erst nach und nach).',
+    parameters: {
+      rateCapActive: p('Beitragsobergrenze in Kraft (darüber zahlt der Bund)', '0/1', 0, 0, 1),
+      rateCapPct: p('Beitragsobergrenze', '%', 20, 17, 24),
+      retirementAge: p('Regelaltersgrenze', 'Jahre', 67, 63, 72),
+    },
+    positions: [
+      { issue: 'pensions_social', parameter: 'retirementAge', perUnit: -0.04 },
+      { issue: 'pensions_social', parameter: 'rateCapActive', perUnit: 0.03 },
+      { issue: 'budget_taxes', parameter: 'rateCapActive', perUnit: 0.03 },
+    ],
+    // A later retirement age reaches pensions as it phases in (`distribution.ts`, through `pension.retirementAge`), not with the rule.
+    incidence: [],
   },
   {
     id: 'basic_income_support', label: 'Bürgergeld / Grundsicherung', legalLevel: 'statute', issue: 'pensions_social', lag: 6,

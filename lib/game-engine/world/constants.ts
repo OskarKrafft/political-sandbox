@@ -568,6 +568,36 @@ export const MODEL = {
     /** Months a party remembers a rival's hardball. */
     hardballMemory: 24,
   },
+  /** The statutory pension insurance as a fund (October 26): demography fitted to the official rate projection, the rest from the law. */
+  pensions: {
+    /** Growth of the number of pensions a year (percent; the baby boomers retiring). */
+    pensionerGrowth: 1.15,
+    /** Growth of the number of contributors a year (percent; demography, before the cycle). */
+    contributorGrowth: -0.3,
+    /** The reserve the formula keeps at the end of a year, in monthly spending (§ 158 SGB VI). */
+    corridorLow: 0.2,
+    corridorHigh: 1.5,
+    /** The federal grants move by this share of the rate's relative change (§ 213 SGB VI). */
+    grantRateElasticity: 0.5,
+    /** The formula sets the rate in steps of this many points. */
+    rateStep: 0.1,
+    /**
+     * Each year of a later retirement age in force: fewer pensions (a cohort's entry is about 4.5 % of the stock, less those who
+     * leave early with deductions or on a disability pension) and more contributors (the share of a cohort still at work).
+     * Authored estimates: about 0.8 rate points a year of age.
+     */
+    agePensioners: 0.025,
+    ageContributors: 0.012,
+    /** Years the retirement age in force moves each January towards the rule's: two months, as the 2007 law raised it from 2024 on. */
+    agePhaseIn: 1 / 6,
+    /** Monthly rise of the economy's problem per point of the rate above the start (labour costs). */
+    laborCostPressure: 0.0004,
+    /** € a year per household and rate point: the employees' half and the employers' half of contributions. */
+    employeeEurPerPoint: 199,
+    employerEurPerPoint: 199,
+    /** € a year per household and year of a later retirement age in force: pension years lost near retirement (authored estimate). */
+    ageEurPerYear: 400,
+  },
   /** Public broadcasting as a rule that shapes an outlet (L7, October 26): estimates, adjustable. */
   broadcasting: {
     /** Up to this share of state and party members the boards stay pluralist (the court's line of 2014); above it the outlet depends on whoever sends them. */

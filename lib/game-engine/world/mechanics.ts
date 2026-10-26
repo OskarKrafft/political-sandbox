@@ -26,6 +26,7 @@ import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { courtMechanic, normsMechanic, ruleChangeStory, touchesPower } from './power';
 import { broadcastingMechanic } from './broadcasting';
+import { pensionsMechanic, withPensionSubsidy } from './pensions';
 import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
 import { generatedMechanics, portSum } from './generated';
@@ -92,14 +93,14 @@ const implementation: MechanicDefinition = {
  */
 const economy: MechanicDefinition = {
   id: 'economy', label: 'Konjunktur', phase: 25,
-  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*', 'trade.outputImpulse', 'trade.inflationImpulse'],
+  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*', 'trade.outputImpulse', 'trade.inflationImpulse', 'pension.extraSubsidy'],
   writes: ['macro.gdp', 'macro.potential', 'macro.outputGap', 'macro.growth', 'macro.inflation', 'macro.unemployment', 'macro.bondYield'],
   assumptions: ['fiscal_multiplier', 'debt_yield_sensitivity', 'wealth_tax_yield', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     if (!world.fiscal) return;
     const gdp = ctx.get('macro.gdp');
-    const programmes = programmeBudget(world, institution => institution.effective, gdp, id => ctx.assumption(id));
+    const programmes = withPensionSubsidy(programmeBudget(world, institution => institution.effective, gdp, id => ctx.assumption(id)), id => ctx.get(id), world);
     const impulse = (programmeDeficit(programmes) - ctx.get('budget.discretionary')) / gdp * 100;
     const next = stepMacro({
       potential: ctx.get('macro.potential'), outputGap: ctx.get('macro.outputGap'), growth: ctx.get('macro.growth'),
@@ -216,7 +217,7 @@ const monetaryPolicy: MechanicDefinition = {
  */
 const publicFinances: MechanicDefinition = {
   id: 'public_finances', label: 'Bundeshaushalt', phase: 27,
-  reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'ecb.*', 'reference.*', 'calibration.*'],
+  reads: ['macro.*', 'debt.*', 'budget.*', 'line.*', 'debtBrake.*', 'ecb.*', 'reference.*', 'calibration.*', 'pension.extraSubsidy'],
   writes: ['line.*', 'budget.*', 'debt.*', 'debtBrake.*'],
   assumptions: ['wealth_tax_yield', 'debt_yield_sensitivity', GROWN_ASSUMPTIONS],
   capabilities: ['log', 'narratives'],
@@ -227,7 +228,7 @@ const publicFinances: MechanicDefinition = {
     const gdp = ctx.get('macro.gdp');
     const debt = ctx.get('debt.federal');
     const rate = nextEffectiveRate(ctx.get('debt.effectiveRate'), ctx.get('macro.bondYield'), debt, ctx.get('budget.borrowing'), model(ctx.world));
-    const programmes = programmeBudget(world, institution => institution.effective, gdp, id => ctx.assumption(id));
+    const programmes = withPensionSubsidy(programmeBudget(world, institution => institution.effective, gdp, id => ctx.assumption(id)), id => ctx.get(id), world);
     const figures = evaluateBudget(world, id => ctx.get(id), { round, gdp, outputGap: ctx.get('macro.outputGap'), debt, effectiveRate: rate, programmes });
     for (const line of world.fiscal.lines) ctx.set(`line.${line.id}`, figures.lines[line.id] ?? 0);
     ctx.set('budget.spending', figures.spending);
@@ -396,7 +397,7 @@ const subnational: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'kommunen.stress'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'kommunen.stress', 'pension.rate'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -427,6 +428,10 @@ const problems: MechanicDefinition = {
         const t = model(ctx.world).trade;
         if (world.issues.economy_industry) change.economy_industry += t.industryPressure * Math.max(0, -ctx.get('trade.exportGap'));
         if (world.issues.climate_energy) change.climate_energy += t.energyPressure * Math.max(0, ctx.get('energy.price') / 100 - 1);
+      }
+      // Contributions above the start raise labour costs (the economy's problem).
+      if (world.variables['pension.rate'] !== undefined && world.issues.economy_industry) {
+        change.economy_industry += model(ctx.world).pensions.laborCostPressure * Math.max(0, ctx.get('pension.rate') - ctx.get('reference.pension.rate'));
       }
       // Municipalities short of money cut investment; Länder short of money, schools (G8).
       if (world.variables['kommunen.stress'] !== undefined) {
@@ -553,7 +558,7 @@ interface SegmentView { exposure: Exposure; salience: Record<string, number> }
  */
 const distribution: MechanicDefinition = {
   id: 'distribution', label: 'Verteilung', phase: 75,
-  reads: ['macro.gdp'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
+  reads: ['macro.gdp', 'pension.rate', 'pension.retirementAge'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     const segments = householdSegments(world);
@@ -1082,5 +1087,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, subnational, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

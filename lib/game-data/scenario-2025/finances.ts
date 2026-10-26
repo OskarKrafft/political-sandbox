@@ -53,4 +53,7 @@ export const FISCAL_2025: FiscalSetup = {
   // with a deficit of about 18.2 bn € (revenue derived); the municipalities spent 362.7 bn € (social benefits 84.5 bn €)
   // and took in 338.5 bn € — the largest deficit since 1990 (press release of April 2025, preliminary).
   subnational: { laender: { revenueBn: 544.2, spendingBn: 562.4 }, kommunen: { revenueBn: 338.5, spendingBn: 362.7, socialBn: 84.5 } },
+  // The general pension insurance in 2024 (Bundesrechnungshof 2025): contributions 305.34 bn €, the three federal grants
+  // 87.78 bn €, spending 397.38 bn €, the sustainability reserve at the end of the year 43.85 bn € (1.55 months); the rate 18.6 %.
+  pensions: { contributionsBn: 305.34, federalGrantsBn: 87.78, spendingBn: 397.38, reserveBn: 43.85, ratePct: 18.6 },
 };

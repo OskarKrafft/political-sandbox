@@ -132,6 +132,20 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
+      {v['pension.rate'] !== undefined && (
+        <div role="region" aria-label="Rentenversicherung">
+          <h3 className="text-sm font-semibold">Rentenversicherung</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            <Tile label="Beitragssatz" value={`${de(v['pension.rate'])} %`} start={`${de(v['reference.pension.rate'])} %`} hint="Setzt jeden Januar die Formel des § 158 SGB VI, je zur Hälfte von Arbeitnehmern und Arbeitgebern gezahlt; ein höherer Satz kostet Löhne und Gewinne" />
+            <Tile label="Rücklage" value={`${de(v['pension.reserveMonths'])} Monate`} hint={`${bn(v['pension.reserve'])}; muss Ende jedes Jahres zwischen 0,2 und 1,5 Monatsausgaben liegen, sonst ändert sich der Beitrag`} />
+            <Tile label="Bundeszuschüsse" value={bn(v['pension.grants'])} start={bn(v['reference.pension.grants'])} hint="Wachsen mit den Löhnen und dem Beitragssatz; zahlt der Bund aus dem Sozialetat" />
+            {v['pension.extraSubsidy'] > 0.05
+              ? <Tile label="Über der Obergrenze" value={bn(v['pension.extraSubsidy'])} hint={`Die Formel verlangte ${de(v['pension.neededRate'])} %; den Unterschied zahlt der Bund zusätzlich`} />
+              : <Tile label="Rentenalter, das gilt" value={`${de(v['pension.retirementAge'])} Jahre`} hint="Folgt dem Gesetz um zwei Monate je Jahr: Wer später in Rente geht, zahlt länger ein und bezieht kürzer" />}
+          </div>
+        </div>
+      )}
+
       <div role="region" aria-label="Schuldenbremse">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Schuldenbremse {year}</h3>

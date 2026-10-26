@@ -330,7 +330,10 @@ export function projectBudget(world: World, monthsAhead: number, get: Getter = d
     macro = next;
     gdp = next.gdp;
     rate = nextEffectiveRate(rate, macro.bondYield, debt, borrowing, model(world));
-    const programmes = programmeBudget(world, institution => institution.parameters, gdp, assumption);
+    const base = programmeBudget(world, institution => institution.parameters, gdp, assumption);
+    // What the federal budget pays above a cap on the pension rate today (pensions.ts), held for the projection.
+    const extra = world.variables['pension.extraSubsidy'] ?? 0;
+    const programmes = extra ? { ...base, spending: { ...base.spending, social: (base.spending.social ?? 0) + extra } } : base;
     figures = evaluateBudget(world, get, { round: world.meta.round + month, gdp, outputGap: macro.outputGap, debt, effectiveRate: rate, programmes });
     borrowing = figures.borrowing;
     debt += borrowing / 12;

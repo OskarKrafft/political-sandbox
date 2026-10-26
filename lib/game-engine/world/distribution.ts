@@ -40,6 +40,16 @@ export function channelShare(world: World, channel: string): Record<string, numb
 export function channelAmounts(world: World, values: (institution: Institution) => Record<string, number>, gdp: number, assumption: AssumptionReader): Record<string, number> {
   const amounts: Record<string, number> = {};
   const add = (channel: string, value: number) => { if (value) amounts[channel] = (amounts[channel] ?? 0) + value; };
+  // The pension rate above the start: the employees' half from wages, the employers' half from business incomes (October 26);
+  // the retirement age in force above 67: fewer years of pension for those near retirement.
+  const rate = world.variables['pension.rate'];
+  if (rate !== undefined) {
+    const points = rate - (world.variables['reference.pension.rate'] ?? rate);
+    const p = model(world).pensions;
+    add('wages', -points * p.employeeEurPerPoint / 12);
+    add('business', -points * p.employerEurPerPoint / 12);
+    add('pensions', -((world.variables['pension.retirementAge'] ?? 67) - 67) * p.ageEurPerYear / 12);
+  }
   for (const institution of Object.values(world.institutions)) {
     const current = values(institution);
     for (const cost of institution.costs) {

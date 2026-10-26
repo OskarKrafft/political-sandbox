@@ -51,6 +51,8 @@ export interface FiscalSetup {
   trade?: { usTariffPct: number; eurUsd: number };
   /** The Länder and the municipalities at the start, all together (€ bn a year; G8, October 26). */
   subnational?: { laender: { revenueBn: number; spendingBn: number }; kommunen: { revenueBn: number; spendingBn: number; socialBn: number } };
+  /** The general pension insurance at the start (€ bn a year; the reserve in € bn; the rate in percent; October 26). */
+  pensions?: { contributionsBn: number; federalGrantsBn: number; spendingBn: number; reserveBn: number; ratePct: number };
 }
 
 export interface MonetarySetup {

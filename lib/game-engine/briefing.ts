@@ -35,6 +35,7 @@ import { forecastAlternatives, formatForecast, type ForecastItem } from './world
 import { latestExplanation } from './world/explain';
 import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previewActs, previewProcedure, remainingMonths } from './world/legislation';
 import { mediaRules } from './world/broadcasting';
+import { pensionOutlook } from './world/pensions';
 import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
 
@@ -364,6 +365,20 @@ export function worldWatch(world: World): ReportLine[] {
       tone: 'warning', text: 'Kassen von Ländern und Kommunen unter Druck',
       detail: `Defizit der Kommunen ${bnText(v['kommunen.balance'] ?? 0)}, der Länder ${bnText(v['laender.balance'] ?? 0)} im Jahr: Kommunen investieren weniger, Länder sparen an Schulen, und im Bundesrat tolerieren die Landesregierungen nur noch ${bnText(landTolerance(world))} Einnahmeausfälle.`,
     });
+  }
+  // The pension rate: the autumn's estimate for January, and what a cap costs the federal budget.
+  const outlook = calendarMonth(world.meta.round) >= 9 ? pensionOutlook(world) : null;
+  const rate = v['pension.rate'];
+  if (outlook && rate !== undefined && Math.abs(outlook.rate - rate) >= 0.05) {
+    const year = calendarYear(world, world.meta.round) + 1;
+    lines.push({
+      tone: outlook.rate > rate ? 'warning' : 'neutral',
+      text: `Rentenbeitrag ${outlook.rate > rate ? 'steigt' : 'sinkt'} im Januar ${year} voraussichtlich auf ${outlook.rate.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`,
+      detail: `Die Rücklage reicht Ende des Jahres für ${outlook.reserveMonths.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Monatsausgaben; die Formel des § 158 SGB VI hält sie zwischen 0,2 und 1,5. Arbeitnehmer und Arbeitgeber zahlen je die Hälfte. Das Rentenniveau, das Rentenalter oder eine Obergrenze ändern die Rechnung – die Formel selbst nicht.`,
+    });
+  }
+  if ((v['pension.extraSubsidy'] ?? 0) >= 0.5) {
+    lines.push({ tone: 'warning', text: `Die Beitragsobergrenze kostet den Bund ${bnText(v['pension.extraSubsidy'])} im Jahr`, detail: `Die Formel verlangte ${(v['pension.neededRate'] ?? 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %; den Unterschied zahlt der Bundeshaushalt – unter der Schuldenbremse.` });
   }
   for (const rule of mediaRules(world)) {
     const outlet = rule.media!.outlet;

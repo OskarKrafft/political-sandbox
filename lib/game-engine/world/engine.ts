@@ -395,6 +395,31 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
     define(world, 'reference.euro.restOutputGap', rest(monetary.euroOutputGapPct, setup.outputGapPct));
   }
   // The Länder and the municipalities as budgets (G8; October 26): their 2024 levels, measured against the start.
+  // The statutory pension insurance as a fund (October 26): its 2024 accounts; the rate the formula keeps.
+  if (setup.pensions) {
+    const pensions = setup.pensions;
+    for (const [id, label, unit] of [['pension.rate', 'Beitragssatz der Rentenversicherung', '%'], ['pension.neededRate', 'Beitragssatz, den die Formel verlangt', '%'],
+      ['pension.contributions', 'Beitragseinnahmen der Rentenversicherung', 'Mrd. €/Jahr'], ['pension.grants', 'Bundeszuschüsse an die Rentenversicherung', 'Mrd. €/Jahr'],
+      ['pension.spending', 'Ausgaben der Rentenversicherung', 'Mrd. €/Jahr'], ['pension.balance', 'Saldo der Rentenversicherung', 'Mrd. €/Jahr'],
+      ['pension.reserve', 'Nachhaltigkeitsrücklage', 'Mrd. €'], ['pension.reserveMonths', 'Nachhaltigkeitsrücklage in Monatsausgaben', 'Monate'],
+      ['pension.extraSubsidy', 'Zusätzliche Bundesmittel über der Beitragsobergrenze', 'Mrd. €/Jahr'], ['pension.retirementAge', 'Regelaltersgrenze, die gerade gilt', 'Jahre']] as const) {
+      exact(id, label, unit, -1e5, 1e5, ['pension.rate', 'pension.neededRate', 'pension.reserve', 'pension.retirementAge'].includes(id) ? 'state' : 'derived', 'pensions');
+    }
+    for (const [id, value] of [['rate', pensions.ratePct], ['spending', pensions.spendingBn], ['grants', pensions.federalGrantsBn], ['base', pensions.contributionsBn / pensions.ratePct * 100]] as const) {
+      exact(`reference.pension.${id}`, `Ausgangswert: pension.${id}`, id === 'rate' ? '%' : 'Mrd. €/Jahr', -1e5, 1e5, 'calibration');
+      define(world, `reference.pension.${id}`, value);
+    }
+    define(world, 'pension.rate', pensions.ratePct);
+    define(world, 'pension.neededRate', pensions.ratePct);
+    define(world, 'pension.contributions', pensions.contributionsBn);
+    define(world, 'pension.grants', pensions.federalGrantsBn);
+    define(world, 'pension.spending', pensions.spendingBn);
+    define(world, 'pension.balance', pensions.contributionsBn + pensions.federalGrantsBn - pensions.spendingBn);
+    define(world, 'pension.reserve', pensions.reserveBn);
+    define(world, 'pension.reserveMonths', pensions.reserveBn / (pensions.spendingBn / 12));
+    define(world, 'pension.extraSubsidy', 0);
+    define(world, 'pension.retirementAge', 67);
+  }
   if (setup.subnational) {
     const { laender, kommunen } = setup.subnational;
     for (const [id, label] of [['laender.revenue', 'Einnahmen der Länder'], ['laender.spending', 'Ausgaben der Länder'], ['laender.balance', 'Finanzierungssaldo der Länder'],
