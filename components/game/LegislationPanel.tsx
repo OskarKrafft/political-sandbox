@@ -242,6 +242,20 @@ function Court({ world }: { world: World }) {
   );
 }
 
+/** The norm-breaking voters remember (vision L7): each party's record of changing the rules of competition in its own favour. */
+function NormRecords({ world }: { world: World }) {
+  const records = Object.values(world.actors)
+    .filter(actor => actor.kind === 'party' && (world.variables[`norms.${actor.id}`] ?? 0) >= 0.05)
+    .map(actor => ({ name: actor.displayName, value: world.variables[`norms.${actor.id}`] }))
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+  if (!records.length) return null;
+  return (
+    <p className="mt-2 text-xs text-muted-foreground" aria-label="Normbrüche" title="Was Gesetzentwürfe den eigenen Urhebern an Sitzen oder Macht über das Gericht verschaffen sollten – beschlossen voll, versucht zur Hälfte; nach drei Jahren zur Hälfte vergessen. Wer demokratische Normen hoch hält, wählt eine Partei mit dieser Bilanz seltener.">
+      <span className="font-medium text-foreground">Normbrüche, die Wählerinnen und Wähler sich merken</span> · {records.map(entry => `${entry.name} ${entry.value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`).join(' · ')}
+    </p>
+  );
+}
+
 export function LegislationPanel({ world }: { world: World }) {
   // The opposition's motions are listed apart: the counts are the government's record (M3, third slice).
   const all = world.proposals ?? [];
@@ -272,6 +286,7 @@ export function LegislationPanel({ world }: { world: World }) {
       )}
       {motions.length > 0 && <Motions world={world} motions={motions} />}
       <Court world={world} />
+      <NormRecords world={world} />
     </section>
   );
 }

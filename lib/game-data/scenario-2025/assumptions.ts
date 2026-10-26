@@ -107,6 +107,17 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      id: 'norm_punishment',
+      question: 'Wie stark bestrafen Wählerinnen und Wähler eine Partei, die die Regeln des Wettbewerbs zu ihren Gunsten ändert?',
+      usedBy: ['opinion'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Kaum', value: 0.3, rationale: 'Parteibindung schlägt Demokratie: Nur wenige wenden sich von der eigenen Partei ab, wenn sie Normen bricht.', sources: ['Graham & Svolik (2020), American Political Science Review'] },
+        { id: 'medium', label: 'Spürbar', value: 1, rationale: 'In Experimenten in fünf Ländern kosten undemokratische Vorhaben Kandidaten Zustimmung, auch kompetente; Ältere bestrafen deutlich stärker als Jüngere.', sources: ['Frederiksen (2022), American Political Science Review', 'Frederiksen (2024), British Journal of Political Science'] },
+        { id: 'strong', label: 'Stark', value: 2, rationale: 'Wird ein Angriff auf demokratische Regeln öffentlich, wenden sich viele ab – wie im Januar 2024, als nach den Correctiv-Recherchen die größte Protestwelle gegen Rechtsextremismus in der Geschichte der Bundesrepublik folgte.', sources: ['Rucht (2024), Forschungsjournal Soziale Bewegungen plus', 'Autorenschätzung'] },
+      ],
+    },
+    {
       id: 'central_bank_credibility',
       question: 'Wie stark hängt das Vertrauen in stabile Preise an der Unabhängigkeit der Zentralbank?',
       usedBy: ['monetary_policy'],

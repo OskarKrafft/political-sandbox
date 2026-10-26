@@ -1211,9 +1211,9 @@ export function draftProposal(world: World, author: ActorId, changes: WorldChang
   const procedure = procedureFor(world, changes);
   if (!procedure) return null;
   const round = world.meta.round;
-  const campaigns = campaignStances(world, changeImpact(world, changes).parameters)
+  const campaigns = campaignStances(world, changeImpact(world, changes).parameters, undefined, author)
     .filter(entry => world.actors[entry.group])
-    .map(entry => ({ actor: entry.group, stance: entry.stance, strength: world.actors[entry.group].weight, round }));
+    .map(entry => ({ actor: entry.group, stance: entry.stance, strength: entry.strength ?? world.actors[entry.group].weight, round }));
   return {
     id: `draft:${round}`, title, author, changes, procedure: procedure.id, stage: 0, stageStartedRound: round,
     status: 'pending', createdRound: round, sourceLogId: '', agreedBy: [...new Set([author, ...agreedBy])], record: [],

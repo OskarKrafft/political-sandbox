@@ -119,6 +119,15 @@ export function courtAlignment(world: World, get: Getter = direct(world)): { sha
 /** A senate decides with a majority: from half of the judges on, it cannot find the government's laws unconstitutional. */
 export const courtCaptured = (world: World, get: Getter = direct(world)): boolean => courtAlignment(world, get).share >= 0.5 - 1e-9;
 
+/** What an enacted proposal changed, from the rules' history (the values before and after it). */
+function enactedParameters(world: World, proposal: Proposal) {
+  return proposal.changes.flatMap(change => {
+    const institution = world.institutions[change.institution];
+    const entry = institution?.history.find(item => item.parameter === change.parameter && item.sourceLogId === proposal.sourceLogId);
+    return entry ? [{ institution: change.institution, parameter: change.parameter, from: entry.from, to: entry.to }] : [];
+  });
+}
+
 /** Changes of the rules of competition a party suffered from a rival recently (enacted bills that cost it seats or the court). */
 function hardballAgainst(world: World, party: string, get: Getter): Proposal[] {
   const p = model(world).power;
@@ -128,11 +137,7 @@ function hardballAgainst(world: World, party: string, get: Getter): Proposal[] {
     const decided = proposal.record.at(-1)?.round ?? proposal.createdRound;
     if (round - decided > p.hardballMemory) return false;
     // Judged from what the law changed when it was enacted, at today's polls.
-    const parameters = proposal.changes.flatMap(change => {
-      const institution = world.institutions[change.institution];
-      const entry = institution?.history.find(item => item.parameter === change.parameter && item.sourceLogId === proposal.sourceLogId);
-      return entry ? [{ institution: change.institution, parameter: change.parameter, from: entry.from, to: entry.to }] : [];
-    });
+    const parameters = enactedParameters(world, proposal);
     if (!touchesPower({ parameters })) return false;
     const seats = seatShift(world, { parameters }, get)[party] ?? 0;
     const governs = (world.meta.governingParties as string[]).includes(party);
@@ -166,7 +171,7 @@ const NONE: PowerJudgement = { value: 0, own: 0, reason: '' };
 const pp = (value: number) => `${value > 0 ? '+' : '−'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Prozentpunkte der Sitze`;
 
 /** What a party gains from a change of the rules of competition (decision units): seats and the court, anticipating Karlsruhe. */
-function gainOf(world: World, party: string, impact: ChangeImpact, get: Getter, voided: boolean): { gain: number; seats: number; court: number } {
+function gainOf(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter, voided: boolean): { gain: number; seats: number; court: number } {
   const p = model(world).power;
   const seats = seatShift(world, impact, get)[party] ?? 0;
   const shift = courtShift(world, impact, get);
@@ -175,6 +180,10 @@ function gainOf(world: World, party: string, impact: ChangeImpact, get: Getter, 
   if (gain > 0 && voided) gain *= p.voidedShare;
   return { gain, seats, court };
 }
+
+/** What a change of the rules of competition gives a party (decision units: seats at today's polls and the court), before any restraint. */
+export const ruleGain = (world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter = direct(world)): number =>
+  touchesPower(impact) ? gainOf(world, party, impact as ChangeImpact, get, false).gain : 0;
 
 /**
  * How a party judges a change of the rules of competition by another party
@@ -235,6 +244,58 @@ export const courtMechanic: MechanicDefinition = {
       const leaving = original ? 0 : share;
       ctx.set(`court.partisan.${party}`, Math.min(1, Math.max(0, share + (governing.includes(party) ? own - leaving : -leaving) / term)));
     }
+  },
+};
+
+/**
+ * A party's norm-breaking record (L7, October 26): the advantages its bills
+ * sought in the rules of competition — in full once enacted, a share for an
+ * attempt (pending or failed) — fading with voters' memory. Voters who value
+ * democratic norms judge a party by it themselves, not only through the press.
+ */
+export function normRecord(world: World, party: string): number {
+  const n = model(world).norms;
+  const round = world.meta.round;
+  let record = 0;
+  for (const proposal of world.proposals ?? []) {
+    if (proposal.author !== party || !(proposal.powerGain && proposal.powerGain > 0)) continue;
+    const enacted = proposal.status === 'enacted';
+    const since = round - (enacted ? proposal.record.at(-1)?.round ?? proposal.createdRound : proposal.createdRound);
+    record += (enacted ? 1 : n.attemptShare) * proposal.powerGain * Math.pow(0.5, Math.max(0, since) / n.halfLife);
+  }
+  return record;
+}
+
+/**
+ * The norm-breaking record (phase 9, after the votes): a bill that touches the
+ * rules of competition is stamped, once, with what it gives its author at the
+ * polls of its first month; each party's record follows from its bills.
+ */
+export const normsMechanic: MechanicDefinition = {
+  id: 'norms', label: 'Normbrüche', phase: 9,
+  reads: ['poll.*', 'seats.*', 'court.partisan.*'], writes: ['norms.*'], assumptions: [],
+  capabilities: ['proposals'],
+  run(ctx) {
+    const world = ctx.world;
+    const parties = partyIds(world).filter(party => world.variables[`norms.${party}`] !== undefined);
+    if (!parties.length) return;
+    const get: Getter = id => ctx.get(id);
+    let stamped = false;
+    const proposals = (world.proposals ?? []).map(proposal => {
+      if (proposal.powerGain !== undefined || world.actors[proposal.author]?.kind !== 'party') return proposal;
+      const parameters = proposal.status === 'enacted' ? enactedParameters(world, proposal) : proposal.changes.flatMap(change => {
+        const institution = world.institutions[change.institution];
+        const from = institution?.parameters[change.parameter];
+        if (from === undefined) return [];
+        return [{ institution: change.institution, parameter: change.parameter, from, to: change.kind === 'set_parameter' ? change.value : from + change.by }];
+      });
+      if (!touchesPower({ parameters })) return proposal;
+      stamped = true;
+      return { ...proposal, powerGain: ruleGain(world, proposal.author, { parameters }, get) };
+    });
+    if (stamped) ctx.setProposals(proposals);
+    const current = stamped ? { ...world, proposals } : world;
+    for (const party of parties) ctx.set(`norms.${party}`, normRecord(current, party));
   },
 };
 

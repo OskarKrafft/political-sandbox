@@ -13,6 +13,12 @@ interface SegmentSpec {
   ideal: number[]; salience: number[];
   affinity: Record<string, number>;
   diet: Record<string, number>;
+  /**
+   * How much the segment punishes norm-breaking itself (0–1; L7, October 26):
+   * rising with age (Frederiksen 2024) and with trust in institutions.
+   * Authored estimates, to be calibrated (G14).
+   */
+  commitment: number;
 }
 
 const SEGMENTS: SegmentSpec[] = [
@@ -23,6 +29,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [3, 2, 1.5, 1, 3, 1, 1, 2, 1, 0.8, 1, 0.5, 1.5],
     affinity: { SPD: 0.8, CDU: 0.2, GRUNE: -0.6, FDP: -0.6, LINKE: 0, AFD: 0.6, BSW: 0.2, SSW: -3 },
     diet: { bild: 0.35, oer: 0.35, social: 0.2, faz: 0.05, taz: 0.05 },
+    commitment: 0.6,
   },
   {
     id: 'precarious', name: 'Prekär Beschäftigte & Geringverdienende', weight: 0.12,
@@ -31,6 +38,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [3, 2.5, 3, 0.7, 1, 1, 0.7, 1.8, 1, 1, 1.5, 0.5, 2],
     affinity: { SPD: 0.3, CDU: -0.4, GRUNE: -0.5, FDP: -1, LINKE: 0.5, AFD: 0.7, BSW: 0.4, SSW: -3 },
     diet: { bild: 0.35, oer: 0.25, social: 0.35, taz: 0.03, faz: 0.02 },
+    commitment: 0.45,
   },
   {
     id: 'urban_academics', name: 'Akademische Großstadtmilieus', weight: 0.14,
@@ -39,6 +47,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [1, 0.8, 2.5, 3, 1, 1, 1.5, 1.5, 1, 2, 1, 2.5, 0.8],
     affinity: { SPD: 0.1, CDU: -0.2, GRUNE: 1, FDP: 0.2, LINKE: 0.5, AFD: -1.2, BSW: -0.6, SSW: -3 },
     diet: { oer: 0.3, taz: 0.2, faz: 0.2, social: 0.25, bild: 0.05 },
+    commitment: 0.9,
   },
   {
     id: 'rural_middle', name: 'Ländliche Mitte', weight: 0.15,
@@ -47,6 +56,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [1, 1.5, 0.8, 1.5, 2, 1.5, 1.5, 3, 2, 1, 1.2, 1, 1.5],
     affinity: { SPD: -0.1, CDU: 0.7, GRUNE: -0.8, FDP: -0.2, LINKE: -0.8, AFD: 0.6, BSW: 0, SSW: -2.5 },
     diet: { bild: 0.3, oer: 0.45, social: 0.15, faz: 0.08, taz: 0.02 },
+    commitment: 0.6,
   },
   {
     id: 'pensioners', name: 'Rentnerinnen & Rentner', weight: 0.2,
@@ -55,6 +65,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [0.5, 3, 1, 1, 1.5, 1, 1, 2.5, 2, 0.6, 3, 1, 2.5],
     affinity: { SPD: 0.6, CDU: 0.9, GRUNE: -0.4, FDP: -0.3, LINKE: -0.2, AFD: 0, BSW: 0.2, SSW: -3 },
     diet: { oer: 0.55, bild: 0.3, faz: 0.1, social: 0.03, taz: 0.02 },
+    commitment: 0.85,
   },
   {
     id: 'young_adults', name: 'Junge Erwachsene', weight: 0.09,
@@ -63,6 +74,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [1.5, 0.8, 3, 2.5, 1, 0.8, 1, 1.2, 1, 2.5, 0.8, 1.5, 1],
     affinity: { SPD: -0.2, CDU: -0.5, GRUNE: 0.5, FDP: 0.2, LINKE: 0.9, AFD: 0.3, BSW: -0.4, SSW: -3 },
     diet: { social: 0.6, oer: 0.15, taz: 0.1, bild: 0.1, faz: 0.05 },
+    commitment: 0.45,
   },
   {
     id: 'self_employed', name: 'Selbstständige & Mittelstand', weight: 0.1,
@@ -71,6 +83,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [1.5, 1, 0.8, 1, 3, 3, 1.5, 1.5, 1.2, 1, 0.8, 0.8, 1.5],
     affinity: { SPD: -0.4, CDU: 0.9, GRUNE: 0, FDP: 0.8, LINKE: -0.9, AFD: 0.3, BSW: -0.6, SSW: -3 },
     diet: { faz: 0.35, oer: 0.3, bild: 0.15, social: 0.15, taz: 0.05 },
+    commitment: 0.65,
   },
   {
     id: 'middle_families', name: 'Familien der gesellschaftlichen Mitte', weight: 0.08,
@@ -79,6 +92,7 @@ const SEGMENTS: SegmentSpec[] = [
     salience: [1.5, 1, 2.5, 1.2, 1.5, 1, 1.2, 1.5, 1.2, 3, 2, 1, 1.8],
     affinity: { SPD: 0.2, CDU: 0.5, GRUNE: 0.2, FDP: -0.2, LINKE: -0.2, AFD: 0.2, BSW: -0.2, SSW: -3 },
     diet: { oer: 0.4, bild: 0.2, social: 0.25, faz: 0.1, taz: 0.05 },
+    commitment: 0.7,
   },
 ];
 
@@ -108,7 +122,7 @@ export function segmentActors(): Actor[] {
   return SEGMENTS.map(spec => ({
     id: spec.id, kind: 'voter_segment', displayName: spec.name, identity: spec.identity, weight: spec.weight,
     preferences: { ideal: byIssue(spec.ideal), salience: byIssue(spec.salience) },
-    affinity: spec.affinity, mediaDiet: spec.diet, traits: {}, memory: [],
+    affinity: spec.affinity, mediaDiet: spec.diet, traits: { normCommitment: spec.commitment }, memory: [],
     household: HOUSEHOLDS[spec.id] ? structuredClone(HOUSEHOLDS[spec.id]) : undefined,
   }));
 }
@@ -180,6 +194,13 @@ export function outletActors(): Actor[] {
  * Their weight is their campaigning strength. Authored estimates.
  */
 const GROUPS: { id: string; name: string; identity: string; weight: number; interests: Record<string, number>; affinity: Record<string, number> }[] = [
+  {
+    // Not a distribution channel: the group judges a bill by the advantage it gives its author in the rules of competition (L7, October 26).
+    id: 'zivilgesellschaft', name: 'Bündnisse für Demokratie', weight: 0.6,
+    identity: 'Kirchen, Gewerkschaftsjugend, Campact, „Omas gegen Rechts“ und lokale Bündnisse: Sie gehen auf die Straße, wenn eine Partei die Regeln des Wettbewerbs zu ihren Gunsten ändern will – wie im Januar 2024 nach den Correctiv-Recherchen.',
+    interests: { rules_of_competition: 1 },
+    affinity: { SPD: 0.7, GRUNE: 0.8, LINKE: 0.7, CDU: 0.5, FDP: 0.5, BSW: 0.2 },
+  },
   {
     id: 'wirtschaftsverbaende', name: 'Wirtschaftsverbände', weight: 0.8,
     identity: 'BDI, BDA und Familienunternehmer: niedrige Steuern und Abgaben, Schutz von Betriebsvermögen, Flexibilität am Arbeitsmarkt.',

@@ -113,6 +113,16 @@ describe('the legislation panel', () => {
     expect(screen.getByLabelText('Bundesverfassungsgericht')).toHaveTextContent('Richterwahl mit einfacher Mehrheit · 8 von 16 Richtern hat eine Regierungsmehrheit mit CDU/CSU allein gewählt – Gesetze der Regierung kann es nicht mehr für nichtig erklären (§ 15 Abs. 4 BVerfGG).');
   });
 
+  it('names the norm-breaking voters remember, by party (vision L7)', () => {
+    const state = governmentState(3);
+    const { unmount } = renderWithI18n(<LegislationPanel world={state.world!} />);
+    expect(screen.queryByLabelText('Normbrüche')).toBeNull();
+    unmount();
+    const introduced = loop.introduceBill(state, { changes: [{ institution: 'constitutional_court', parameter: 'qualifiedMajority', value: 0 }] });
+    renderWithI18n(<LegislationPanel world={stepWorld(introduced.world!)} />);
+    expect(screen.getByLabelText('Normbrüche')).toHaveTextContent(/^Normbrüche, die Wählerinnen und Wähler sich merken · SPD \d,\d$/);
+  });
+
   it('lists rulings from Karlsruhe apart from laws', () => {
     let world: World = enactChanges(governmentState(2).world!, [
       { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2028 },

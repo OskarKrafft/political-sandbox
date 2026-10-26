@@ -11,6 +11,7 @@ import type { Actor, Institution, World } from '@/lib/types/world';
 import { actorsOfKind } from './model';
 import { model } from './settings';
 import { revenueAmount, type AssumptionReader, worldAssumptions } from './fiscal';
+import { ruleGain } from './power';
 
 const DEFAULT_HOUSEHOLDS_MILLION = 41.3;
 
@@ -134,15 +135,32 @@ export interface CampaignStance {
   group: string;
   label: string;
   stance: 'for' | 'against';
-  /** Weighted € per average household and month at stake for the group's clientele. */
+  /** Weighted € per average household and month at stake for the group's clientele (for civil society: the author's advantage in the rules of competition, decision units). */
   stake: number;
+  /** The campaign's strength, where it is not the group's weight (a protest grows with what is at stake). */
+  strength?: number;
 }
 
-/** The interest groups whose stake in a set of parameter changes is large enough to campaign, and on which side. */
-export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number }[], assumption: AssumptionReader = worldAssumptions(world)): CampaignStance[] {
+/** What civil society speaks for: not a distribution channel, but the rules of competition (L7). */
+export const RULES_OF_COMPETITION = 'rules_of_competition';
+
+/**
+ * The interest groups whose stake in a set of parameter changes is large
+ * enough to campaign, and on which side. Civil society protests a bill that
+ * gives its author (when known) an advantage in the rules of competition, as
+ * strongly as the advantage is large (L7, October 26).
+ */
+export function campaignStances(world: World, parameters: { institution: string; parameter: string; to: number; from?: number }[], assumption: AssumptionReader = worldAssumptions(world), author?: string): CampaignStance[] {
   if (!world.fiscal || !parameters.length) return [];
   const channels = channelImpact(world, parameters, assumption);
+  const n = model(world).norms;
   return actorsOfKind(world, 'interest_group').flatMap(group => {
+    const civic = group.interests?.[RULES_OF_COMPETITION] ?? 0;
+    if (civic > 0) {
+      const changes = parameters.flatMap(change => change.from === undefined ? [] : [{ ...change, from: change.from }]);
+      const gain = author && world.actors[author]?.kind === 'party' ? civic * ruleGain(world, author, { parameters: changes }) : 0;
+      return gain >= n.protestThreshold ? [{ group: group.id, label: group.displayName, stance: 'against' as const, stake: gain, strength: group.weight * (1 + n.protestScale * gain) }] : [];
+    }
     const stake = groupStake(group, channels);
     return Math.abs(stake) >= model(world).lobby.threshold ? [{ group: group.id, label: group.displayName, stance: stake > 0 ? 'for' as const : 'against' as const, stake }] : [];
   });

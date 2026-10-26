@@ -206,6 +206,8 @@ export interface OpinionParams {
   months: number;
   costOfRuling: number;
   retrospective: number;
+  /** How strongly voters punish norm-breaking (the `norm_punishment` assumption; 0 without it). */
+  normPunishment?: number;
 }
 
 /** Logit components of a segment's approval of the government (without the calibration constant). */
@@ -273,6 +275,9 @@ export function partyUtilityGroups(
   groups.ruling = view.governing ? -params.costOfRuling * params.months : 0;
   groups.media = model(world).partyMediaWeight * (exposure.tone[party] ?? 0);
   groups.mobil = model(world).mobilisationWeight * view.mobilisation * Math.max(0, segment.affinity?.[party] ?? 0);
+  // Voters committed to democratic norms judge a party's record of changing the rules in its own favour themselves (L7).
+  const record = world.variables[`norms.${party}`] === undefined ? 0 : get(`norms.${party}`);
+  groups.norms = -model(world).norms.voterWeight * (params.normPunishment ?? 0) * (segment.traits.normCommitment ?? 0) * record;
   return groups;
 }
 

@@ -181,6 +181,10 @@ A player's own aim, translated by the GM into checkable conditions over variable
 
 *Confirmed by the owner (October 10, 2026).* An exogenous event the world can draw each month with the seeded generator: `id`, `issue`, title, description, relative weight. A shock only raises a problem stock and starts a crisis story; everything else follows from the mechanics.
 
+### 2.9a Norm-breaking (L7, October 26)
+
+*Implemented, to be confirmed:* `Proposal.powerGain` — what a bill that touches the rules of competition gives its author (decision units at the polls of its first month), stamped once by the `norms` mechanic. `norms.<party>` (derived) — the party's record: enacted bills in full, attempts × `norms.attemptShare`, halved every `norms.halfLife` months. Voter segments carry the trait `normCommitment` (0–1, authored estimate); their utility for a party loses `norms.voterWeight` × the `norm_punishment` assumption × commitment × record. An interest group whose `interests` name `rules_of_competition` (civil society) campaigns against a bill whose author gains at least `norms.protestThreshold` in the rules of competition, with strength weight × (1 + `norms.protestScale` × gain); its story is about the author in the accountability frame.
+
 ### 2.10 People, offices and assignments
 *Implemented (M2, eighth slice; owner's direction October 13, 2026: "Football Manager für die Politik", "deine Leute sind dein Budget", real 2025 roster with fictional talents; the kinds await the owner's confirmation).* Vision pillar 5: the party is a squad. Types in `lib/types/world/people.ts`, optional `World.people: PeopleState { persons, offices, assignments, talentPool?, figures?, contest? }`; worlds without it run as before.
 

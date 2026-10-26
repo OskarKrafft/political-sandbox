@@ -94,6 +94,8 @@ export function addParty(world: World, founding: PartyFounding): void {
   set(`calibration.intercept.${id}`, (world.variables[`calibration.intercept.${founding.from}`] ?? 0) + Math.log(share / (1 - share)));
   set(`mobilisation.${id}`, world.variables[`mobilisation.${founding.from}`] ?? 0);
   if (world.variables[`court.partisan.${founding.from}`] !== undefined) set(`court.partisan.${id}`, 0);
+  // A new party starts without a record of its own (its founders' old party keeps its).
+  if (world.variables[`norms.${founding.from}`] !== undefined) set(`norms.${id}`, 0);
   const strength = Math.min(model(world).profileMaxStrength, model(world).profileShift.medium);
   for (const issue of issueIds(world)) {
     const ideal = actor.preferences.ideal[issue] ?? 0.5;

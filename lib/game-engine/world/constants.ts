@@ -568,6 +568,19 @@ export const MODEL = {
     /** Months a party remembers a rival's hardball. */
     hardballMemory: 24,
   },
+  /** Norm-breaking as voters and civil society see it (L7, October 26): estimates, adjustable. */
+  norms: {
+    /** An attempt (a bill pending or failed) counts this share of the advantage it sought; an enacted one in full. */
+    attemptShare: 0.5,
+    /** Months after which voters remember half of a party's norm-breaking. */
+    halfLife: 36,
+    /** Utility (logit) a voter with full commitment to democratic norms withdraws per decision unit of a party's record (× the norm-punishment assumption). */
+    voterWeight: 0.06,
+    /** Civil society protests a bill that gives its author at least this advantage in the rules of competition (decision units). */
+    protestThreshold: 0.25,
+    /** A protest's strength grows by this share of the group's weight per decision unit of the advantage. */
+    protestScale: 1,
+  },
   /**
    * The grand bargain search (October 14; owner: "yes" to making it adjustable): what it offers, not what the
    * world does — the procedure still decides what passes.

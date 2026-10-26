@@ -134,6 +134,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   family(world, 'attention.*', 'Aufmerksamkeit für ein neues Thema', 'Anteil', 0, 1, 'state', 'agenda');
   family(world, 'poll.*', 'Umfrage', '%', 0, 100, 'derived', 'opinion');
   family(world, 'mobilisation.*', 'Mobilisierung', 'Index 0–1', 0, 1, 'state', 'profiles');
+  family(world, 'norms.*', 'Normbrüche: Bilanz der Partei', 'Punkte', 0, 1000, 'derived', 'norms');
   family(world, 'competence.*', 'Kompetenzzuschreibung', 'Index 0–1', 0, 1, 'state', 'competence');
   family(world, 'profile.*', 'Jüngste Botschaft', 'Position 0–1', 0, 1, 'state');
   family(world, 'profileStrength.*', 'Nachhall der Botschaft', 'Index 0–1', 0, 1, 'state', 'profiles');
@@ -179,6 +180,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, `reference.poll.${party}`, Math.max(0.1, start.targets.polls[party] ?? 0));
     define(world, `calibration.intercept.${party}`, 0);
     define(world, `mobilisation.${party}`, 0);
+    define(world, `norms.${party}`, 0);
     for (const issue of issues) {
       const platform = world.actors[party].preferences.ideal[issue];
       define(world, `competence.${party}.${issue}`, scenario.competence[party][issue]);

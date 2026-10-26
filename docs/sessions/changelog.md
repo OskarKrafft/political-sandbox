@@ -1,5 +1,19 @@
 # Changelog
 
+## Normbrüche: Wählerinnen, Wähler und Zivilgesellschaft urteilen selbst (L7; G36; 26. Okt. 2026)
+
+- **Warum:** Bisher bestraften Wählerinnen und Wähler eine Partei, die die Regeln des Wettbewerbs zu ihren Gunsten änderte, nur über die Presse; die Zivilgesellschaft fehlte als Kontrolle. L7 verlangt, dass Kontrollen durch ihre Akteure halten oder versagen.
+- **Gebaut:**
+  - **Bilanz der Normbrüche:** Jeder Gesetzentwurf, der das Wahlrecht oder die Wahl der Verfassungsrichter ändert, wird einmal mit dem Vorteil gestempelt, den er seinem Urheber verschafft (Sitze nach den Umfragen des Monats, die Macht über das Gericht). Beschlossen zählt er voll, versucht zur Hälfte; nach drei Jahren ist die Hälfte vergessen. Es gilt dieselbe Regel für jede Partei, auch für die SPD.
+  - **Wählerinnen und Wähler urteilen selbst:** Jede Wählergruppe hat eine eigene Verpflichtung auf demokratische Normen (Ältere stärker als Jüngere, nach Frederiksen 2024; einstellbar unter „Modellwerte“) und wählt eine Partei mit dieser Bilanz seltener. Wie stark, ist eine **strittige Annahme** („Kaum“ nach Graham & Svolik 2020, „Spürbar“ nach Frederiksen 2022, „Stark“ wie nach den Correctiv-Recherchen im Januar 2024). Die Erklärung der Umfrage nennt „Normbrüche (Urteil der Wähler)“.
+  - **Zivilgesellschaft als Kontrolle:** „Bündnisse für Demokratie“ (Kirchen, Gewerkschaftsjugend, Campact, „Omas gegen Rechts“, lokale Bündnisse) urteilen nicht nach Einkommen, sondern nach dem Vorteil, den ein Entwurf seinem Urheber verschafft. Ab einer Schwelle gehen sie auf die Straße – desto stärker, je größer der Vorteil: eine Geschichte über den Urheber, Druck auf die Parteien, die auf sie hören.
+  - „Gesetzgebung“ zeigt unter dem Gericht die Bilanz der Normbrüche je Partei.
+- **Gemessen:** Bringt die SPD ein Gesetz ein, mit dem ihre Koalition die Verfassungsrichter allein wählen könnte, gehen die Bündnisse mit vierfacher Stärke auf die Straße, und die Union blockiert im Koalitionsausschuss („Machtfrage … Druck von Bündnisse für Demokratie“). Allein der Versuch kostet die SPD nach sechs Monaten 0,4 (Kaum → Spürbar) bis 1,0 Punkte (Kaum → Stark).
+- **Quellen:** [Frederiksen (2022), APSR](https://www.cambridge.org/core/journals/american-political-science-review/article/abs/does-competence-make-citizens-tolerate-undemocratic-behavior/761783FC6CF0564CB94124A653D78434); [Frederiksen (2024), BJPS](https://ideas.repec.org/a/cup/bjposi/v54y2024i3p1014-1022_28.html); [Rucht (2024), Forschungsjournal Soziale Bewegungen](https://forschungsjournal.de/fjsb/wp-content/uploads/fjsb-plus_2024-4_rucht.pdf).
+- **Tests:** Vitest 498 in 84 Dateien (Bilanz und Vergessen, Stempel, Protest und Stimmen über sechs Monate unter zwei Annahmen, kein Protest ohne Machtfrage, Urteil nach Urheber, einstellbare Verpflichtung, exakte Wiederholung, die Anzeige).
+- **Noch zu bestätigen:** `Proposal.powerGain`, die Variablen `norms.*`, das Merkmal `normCommitment` der Wählergruppen (Schätzung), die Annahme `norm_punishment`, das Interesse `rules_of_competition`, die Werte `norms.*`.
+- **Noch offen (G36):** Der öffentlich-rechtliche Rundfunk folgt als nächster Schritt; Proteste mobilisieren noch keine Wählerinnen und Wähler und keine Parteien über Druck hinaus; die Verpflichtung der Gruppen ist geschätzt, nicht aus Umfragen kalibriert.
+
 ## Länder und Kommunen als Haushalte (L6; G8; 26. Okt. 2026)
 
 - **Warum:** Bisher erhielten die Länder nur Mehreinnahmen oder -ausfälle aus Bundesgesetzen; ob ihre Kassen leer sind, wusste die Welt nicht. Dabei entscheidet das im Bundesrat mit, und Kommunen ohne Geld investieren weniger – ein Weg, auf dem eine Rezession oder ein Preisschock bei Straßen und Schulen ankommt.

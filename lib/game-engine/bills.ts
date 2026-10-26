@@ -233,6 +233,6 @@ export function previewBill(world: World, draft: BillDraft, judgements?: RedLine
     title, changes, cost: draftCost(world, changes), capacity: available, timing: billTiming(world, changes),
     procedure: previewActs(world, world.meta.player, [{ kind: 'propose', changes, title }], judgements)[0] ?? null,
     fiscal: fiscalImpact(world, impact.parameters),
-    campaigns: campaignStances(world, impact.parameters),
+    campaigns: campaignStances(world, impact.parameters, undefined, world.meta.player),
   };
 }

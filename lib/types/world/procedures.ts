@@ -148,4 +148,11 @@ export interface Proposal {
   mediated?: { round: number; scale: number };
   /** The player's idea in their own words, when the bill came from the Game Master. */
   intent?: { id: string; text: string };
+  /**
+   * What the bill gives its author in the rules of competition (seats, the
+   * court; decision units at the polls of the month it was introduced): a
+   * norm-breaking record voters remember (L7, October 26). Absent for bills
+   * that do not touch those rules.
+   */
+  powerGain?: number;
 }

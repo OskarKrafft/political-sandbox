@@ -14,7 +14,7 @@ import {
   outletTone, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
 import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases, powerStake } from './legislation';
-import { campaignStances, householdIncomes, householdSegments } from './distribution';
+import { campaignStances, householdIncomes, householdSegments, RULES_OF_COMPETITION } from './distribution';
 import {
   calendarYear, evaluateBudget, monetaryConditions, monthsToNextBudgetYear, nextEffectiveRate, programmeBudget, programmeDeficit, projectBudget, stepMacro,
 } from './fiscal';
@@ -24,7 +24,7 @@ import { personsMechanic } from './persons';
 import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
-import { courtMechanic, ruleChangeStory, touchesPower } from './power';
+import { courtMechanic, normsMechanic, ruleChangeStory, touchesPower } from './power';
 import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
 import { generatedMechanics, portSum } from './generated';
@@ -567,9 +567,9 @@ const distribution: MechanicDefinition = {
 
 const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
-  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*'],
+  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
-  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting'],
+  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment'],
   capabilities: ['trace', 'termCache'],
   run(ctx) {
     const world = ctx.world;
@@ -583,6 +583,7 @@ const opinion: MechanicDefinition = {
     const retrospective = ctx.assumption('retrospective_voting');
     const months = get('months.inOffice');
     const pocketbook = world.assumptions.pocketbook_voting ? ctx.assumption('pocketbook_voting') : 0;
+    const normPunishment = world.assumptions.norm_punishment ? ctx.assumption('norm_punishment') : 0;
     const previous = world.termCache.opinion;
     const cache: Record<string, number[]> = {};
     const views: SegmentView[] = [];
@@ -647,7 +648,7 @@ const opinion: MechanicDefinition = {
     segments.forEach((segment, k) => {
       const { exposure, salience } = views[k];
       const row = parties.map(party => {
-        const groups = partyUtilityGroups(world, get, segment, party, salience, exposure, segmentApproval[k], { months, costOfRuling, retrospective }, partyViews[party]);
+        const groups = partyUtilityGroups(world, get, segment, party, salience, exposure, segmentApproval[k], { months, costOfRuling, retrospective, normPunishment }, partyViews[party]);
         const base = (segment.affinity?.[party] ?? 0) + get(`calibration.intercept.${party}`);
         if (party === player) for (const [key, value] of Object.entries(groups)) (playerGroups[key] ??= [])[k] = value;
         return base + sumValues(groups);
@@ -677,6 +678,7 @@ const opinion: MechanicDefinition = {
       drivers.push({ id: 'ruling', label: 'Abnutzung im Amt', value: own('ruling') });
       drivers.push({ id: 'media', label: 'Medienecho', value: own('media') });
       drivers.push({ id: 'mobil', label: 'Mobilisierung', value: own('mobil') });
+      drivers.push({ id: 'norms', label: 'Normbrüche (Urteil der Wähler)', value: own('norms') });
       drivers.push({
         id: 'competitors', label: 'Bewegung anderer Parteien',
         value: 100 * inertia * segments.reduce((sum, segment, k) => {
@@ -906,11 +908,25 @@ const lobbying: MechanicDefinition = {
       const impact = changeImpact(world, proposal.changes);
       const campaigns = [...(proposal.campaigns ?? [])];
       const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-      for (const { group: groupId, stance } of campaignStances(world, impact.parameters, id => ctx.assumption(id))) {
+      for (const { group: groupId, stance, stake, strength } of campaignStances(world, impact.parameters, id => ctx.assumption(id), proposal.author)) {
         const group = world.actors[groupId];
         if (campaigns.some(campaign => campaign.actor === group.id)) continue;
-        campaigns.push({ actor: group.id, stance, strength: group.weight, round });
+        campaigns.push({ actor: group.id, stance, strength: strength ?? group.weight, round });
         const id = `campaign:${proposal.id}:${group.id}`;
+        // Civil society takes to the streets against the author (L7): a story about it in the accountability frame.
+        if (group.interests?.[RULES_OF_COMPETITION]) {
+          const author = world.actors[proposal.author]?.displayName ?? proposal.author;
+          ctx.appendLog({
+            id, round, kind: 'decision', actor: group.id,
+            title: `${group.displayName}: Proteste gegen „${proposal.title}“`,
+            description: `${group.identity} Sie werfen ${author} vor, die Regeln des Wettbewerbs zu den eigenen Gunsten zu ändern (Vorteil ${stake.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Punkte), und werben bei ${Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party).join(', ') || 'den Parteien'} um ein Nein.`,
+            tone: 'neutral',
+          });
+          const story = ruleChangeStory(world, proposal.author, proposal.title, round, id);
+          narratives.push({ ...story, title: `Proteste gegen „${proposal.title}“: ${group.displayName} gehen auf die Straße`, intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * (strength ?? group.weight) });
+          changed = true;
+          continue;
+        }
         ctx.appendLog({
           id, round, kind: 'decision', actor: group.id,
           title: `${group.displayName}: Kampagne ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`,
@@ -1065,5 +1081,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, subnational, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, subnational, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

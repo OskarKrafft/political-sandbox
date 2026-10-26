@@ -110,6 +110,11 @@ export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
 /** German labels of the model's coefficients, by path, with their group. */
 const LABELS: Record<string, [SettingGroup, string]> = {
+  'norms.attemptShare': ['power', 'Normbrüche: Gewicht eines Versuchs (Anteil eines beschlossenen Gesetzes)'],
+  'norms.halfLife': ['power', 'Normbrüche: Monate, bis Wählerinnen und Wähler die Hälfte vergessen haben'],
+  'norms.voterWeight': ['voters', 'Normbrüche: Nutzenabzug je Punkt der Bilanz einer Partei (bei voller Verpflichtung auf demokratische Normen)'],
+  'norms.protestThreshold': ['lobby', 'Zivilgesellschaft: protestiert ab diesem Vorteil des Urhebers in Machtfragen'],
+  'norms.protestScale': ['lobby', 'Zivilgesellschaft: Stärke des Protests je Punkt des Vorteils'],
   proximityWeight: ['voters', 'Gewicht der inhaltlichen Nähe zu einer Partei'],
   competenceWeight: ['voters', 'Gewicht der zugeschriebenen Kompetenz'],
   partyMediaWeight: ['voters', 'Gewicht der Berichterstattung über Parteien'],
@@ -378,7 +383,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {
@@ -400,9 +405,10 @@ const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> 
   cooperation_AFD: { label: 'Stimmt Anträgen der AfD zu (0 = nie, Brandmauer)', max: 1 },
   cooperation_LINKE: { label: 'Stimmt Anträgen der Linken zu (0 = nie)', max: 1 },
   forbearance: { label: 'Zurückhaltung in Machtfragen (Grundhaltung, 0–1)', max: 1 },
+  normCommitment: { label: 'Verpflichtung auf demokratische Normen (bestraft Normbrüche selbst, 0–1)', max: 1 },
   coalition_AFD: { label: 'Regiert mit der AfD (0 = nie; sonst gilt die Brandmauer bei Abstimmungen)', max: 1 },
 };
-const TRAIT_GROUP: Partial<Record<Actor['kind'], SettingGroup>> = { party: 'parties', wing: 'wings', media_outlet: 'outlets', member_state: 'member_states' };
+const TRAIT_GROUP: Partial<Record<Actor['kind'], SettingGroup>> = { party: 'parties', wing: 'wings', media_outlet: 'outlets', member_state: 'member_states', voter_segment: 'voters' };
 
 /**
  * What kind of value a setting is (review, October 2026: distinguish them):
