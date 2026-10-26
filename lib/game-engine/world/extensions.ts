@@ -27,7 +27,7 @@
  * national law, and say so).
  */
 
-import type { Assumption, GmBillChange, GmMove, GmProvenance, Institution, LogEntry, RuleDraft, World } from '@/lib/types/world';
+import type { Actor, Assumption, GmBillChange, GmMove, GmProvenance, Institution, LogEntry, RuleDraft, World } from '@/lib/types/world';
 import { normalizeRuleDraft, RULE_LIMITS, type RuleAnswer, type RuleCatalog } from '@/lib/modules/rule-smith';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import { householdSegments } from './distribution';
@@ -126,6 +126,11 @@ function asAnswer(draft: RuleDraft): RuleAnswer {
     incidence: draft.incidence.map(effect => ({ parameter: effect.parameter, channel: effect.channel, eurPerUnit: effect.eurPerUnit, ...ref(effect.assumption) })),
     routes: draft.routes, uncertainty: draft.uncertainty, support: [],
     ...(draft.assumption ? { assumption: { question: draft.assumption.question, defaultOption: draft.assumption.options.find(option => option.id === draft.assumption!.defaultOption)?.label, options: draft.assumption.options } } : {}),
+    ...(draft.newBody ? { newBody: {
+      label: draft.newBody.label, description: draft.newBody.description, members: draft.newBody.members, size: draft.newBody.size,
+      procedures: draft.newBody.procedures.map(procedure => `procedure:${procedure}`), rule: draft.newBody.rule === 'majority_cast' ? 'veto' : 'suspensive',
+      months: draft.newBody.months, activeParameter: draft.newBody.activeParameter, delayParameter: draft.newBody.delayParameter ?? '',
+    } } : {}),
     ...(grown ? { newIssue: {
       label: grown.label, lowPole: grown.lowPole, highPole: grown.highPole, problemLabel: grown.problemLabel, cluster: `cluster:${grown.cluster}`, ministry: `ministry:${grown.ministry}`,
       course: grown.course, problem: grown.problem, trend: grown.trend, related: grown.related,
@@ -144,13 +149,14 @@ export function checkRuleDraft(world: World, draft: RuleDraft): RuleDraft | null
   const result = normalizeRuleDraft(asAnswer(draft), ruleCatalog(world));
   if (!result || !('draft' in result)) return null;
   let id = result.draft.id;
-  for (let suffix = 2; world.institutions[id] || world.assumptions[id]; suffix++) id = `${result.draft.id}_${suffix}`;
+  for (let suffix = 2; world.institutions[id] || world.assumptions[id] || world.actors[id]; suffix++) id = `${result.draft.id}_${suffix}`;
   // The draft's own assumption takes the rule's id, and its effects follow it.
   const renamed = <T extends { assumption?: string }>(effect: T): T => (effect.assumption && effect.assumption === result.draft.assumption?.id ? { ...effect, assumption: id } : effect);
   return {
     ...result.draft, id,
     problems: result.draft.problems.map(renamed), revenues: result.draft.revenues.map(renamed), incidence: result.draft.incidence.map(renamed),
     ...(result.draft.assumption ? { assumption: { ...result.draft.assumption, id } } : {}),
+    ...(result.draft.newBody ? { newBody: { ...result.draft.newBody, id } } : {}),
     notes: [...new Set([...draft.notes, ...result.draft.notes])],
   };
 }
@@ -172,6 +178,21 @@ export function institutionFromDraft(draft: RuleDraft): Institution {
     parameterDefinitions: draft.parameters, implementationLag: draft.lag,
     positionEffects: draft.positions, problemEffects: draft.problems, costs: draft.costs, revenues: draft.revenues, incidence: draft.incidence, review: [],
     history: [], provenance: 'generated', amendment: draft.procedure, ...(draft.basis ? { amendmentBasis: draft.basis } : {}),
+    ...(draft.newBody ? { stage: {
+      body: draft.newBody.id, label: draft.newBody.label, procedures: draft.newBody.procedures, rule: draft.newBody.rule, months: draft.newBody.months,
+      activeParameter: draft.newBody.activeParameter, ...(draft.newBody.delayParameter ? { delayParameter: draft.newBody.delayParameter } : {}),
+    } } : {}),
+  };
+}
+
+/** The body a draft creates, as an actor: an assembly whose members decide by their segment's or party's ideals. */
+export function bodyFromDraft(draft: RuleDraft): Actor | null {
+  const body = draft.newBody;
+  if (!body) return null;
+  return {
+    id: body.id, kind: 'assembly', displayName: body.label, identity: body.description, weight: body.size,
+    preferences: { ideal: {}, salience: {} }, traits: {}, redLines: [], memory: [],
+    assembly: { members: body.members, size: body.size },
   };
 }
 
@@ -196,8 +217,10 @@ export function applyExtensionEntry(world: World, entry: ExtensionEntry): World 
     addIssue(next, entry.draft.newIssue);
     world = next;
   }
+  const body = bodyFromDraft(entry.draft);
   return {
     ...world,
+    ...(body && !world.actors[body.id] ? { actors: { ...world.actors, [body.id]: body } } : {}),
     institutions: { ...world.institutions, [entry.draft.id]: institutionFromDraft(entry.draft) },
     ...(assumption && !world.assumptions[assumption.id] ? { assumptions: { ...world.assumptions, [assumption.id]: assumption } } : {}),
     log: [...world.log, entry],

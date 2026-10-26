@@ -1,5 +1,19 @@
 # Changelog
 
+## Körperschaften, die abstimmen: ein Bürgerrat mit aufschiebendem Veto (M4; L4; 26. Okt. 2026)
+
+- **Entscheidung des Eigentümers:** „Finish L4, which needs a grammar change you approve“ – neue Grammatik: die Akteursart `assembly`, die Verfahrensstufe `body` und die Entscheidungsregel `suspensive`. Außerdem: `main` auf den Stand des Branches gebracht (Freigabe „Merge“).
+- **Warum:** Die Vision nennt als unvorhergesehene Idee ausdrücklich „eine ausgeloste Bürgerkammer mit aufschiebendem Veto“ (L4). Bis heute gab es sie nur als Regel auf einem Thema – ihr Veto hielt nichts auf.
+- **Gebaut:**
+  - Eine Regel kann eine **Körperschaft** schaffen: per Los aus der Bevölkerung (die Sitze nach dem Gewicht der Bevölkerungsgruppen verteilt, jedes Mitglied urteilt nach den Zielen seiner Gruppe) oder von den Fraktionen nach Sitzen besetzt.
+  - Solange die Regel gilt, berät die Körperschaft nach dem Bundestag jedes Gesetz der Verfahren, die sie nennt („Einspruchsgesetz mit Bürgerrat“). Ein **aufschiebendes Veto** stoppt kein Gesetz: Ihr Einspruch lässt die nächste Stufe so viele Monate warten, wie die Regel festlegt (höchstens 24); ein volles Veto stoppt, was sie ablehnt. Ein Entwurf behält das Verfahren, mit dem er eingebracht wurde.
+  - Der Regelschmied schafft solche Körperschaften mit der Regel; ein Mitspracherecht in der Bundesgesetzgebung ändert Art. 76–78 GG und braucht daher eine Verfassungsänderung.
+  - Karte des Entwurfs („Eine neue Körperschaft“), Gesetzgebung („Einspruch: 6 Monate Aufschub“ statt „abgelehnt“).
+- **Gemessen:** Mit einem Bürgerrat (160 Mitglieder, sechs Monate Aufschub) wird die Abschaffung der Mietpreisbremse um sechs Monate aufgeschoben und danach vom Bundesrat entschieden; eine strenge Mietpreisbremse passiert den Rat sofort. Der Rat widerspricht einer Senkung des Mindestlohns auf 8 € wie einer Erhöhung auf 20 € – ein Gremium der Mitte. Live (gpt-5-mini): In beiden Läufen schuf das Modell den Rat als Körperschaft mit aufschiebendem Veto; ein Fund behoben (ein Objekt, wo Text erwartet war, ließ das Lesen scheitern – jetzt nachsichtig gelesen).
+- **Tests:** Vitest 469 (Grammatik, Einfügen in die Verfahren, Sitzverteilung, Aufschub über Monate, volles Veto, Bestand des Verfahrens eines laufenden Entwurfs, Karte und Gesetzgebung); Eval 10/10.
+- **Noch zu bestätigen:** `Actor.assembly`, `Institution.stage`, `ProcedureStage.body`/`delay`, `StageRecord.delay`, `RuleDraft.newBody`, der Wert `bodies.deadband`.
+- **Noch offen (G11):** echte Losziehung mit Zufall und einzelnen Mitgliedern, Beratung und Medien im Rat, Körperschaften an anderer Stelle als nach dem Bundestag, Verfahren, die selbst durch ein Gesetz geändert werden.
+
 ## Ein neues Thema für einen Konflikt, den die Welt nicht kennt (M4, dritter Schritt; L4; 25. Okt. 2026)
 
 - **Warum:** L4 verlangt, dass der Game Master für eine unvorhergesehene Idee „die Institutionen, Akteure und Mechaniken schafft, die es nicht gab“. Bisher musste jede neue Regel auf einem der 13 Themen der Welt liegen. Eine ausgeloste Bürgerkammer oder ein Social-Media-Verbot liegt aber quer dazu: Auf „Demokratie & Zusammenhalt“ stünden AfD und Grüne an entgegengesetzten Polen, obwohl beide Volksabstimmungen wollen – die Akteure würden auf einer falschen Achse urteilen.

@@ -7,7 +7,10 @@ import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import type { GameState } from '@/lib/types/game-state';
 import { LegislationPanel } from './LegislationPanel';
 import { ActionCard } from './ActionCard';
-import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { draftProposal, formatPreview, previewActs, procedureFor, withProcedure } from '@/lib/game-engine/world/legislation';
+import { extendWorld, ruleCatalog } from '@/lib/game-engine/world/extensions';
+import { parseRuleDraft } from '@/lib/modules/rule-smith';
+import { COUNCIL_BODY } from '@/lib/game-engine/world/grown-issues.fixture';
 import { applyActs, enactChanges, stepWorld } from '@/lib/game-engine/world/engine';
 import type { World } from '@/lib/types/world';
 import { partyOptions } from '@/lib/game-engine/world/parties';
@@ -146,5 +149,25 @@ describe('the legislation panel', () => {
     const voices = screen.getByLabelText('Stimmen zum Entwurf');
     expect(voices).toHaveTextContent('Öffentlich: Markus Söder (CDU/CSU) dagegen · Heidi Reichinnek (Die Linke) dafür');
     expect(voices).toHaveTextContent('Rolf Mützenich und 11 weitere Abgeordnete der SPD stimmen mit Nein');
+  });
+});
+
+describe('a bill before a body the world grew (M4)', () => {
+  it('shows the council\'s stage and its objection as a delay, not as a defeat', () => {
+    const start = governmentState(3).world!;
+    const result = parseRuleDraft(COUNCIL_BODY, { catalog: ruleCatalog(start) });
+    const draft = result && 'draft' in result ? result.draft : null;
+    const grown = extendWorld(start, draft!, 'Ein ausgeloster Bürgerrat', { model: 'gpt-test', hash: 'x' });
+    let world = enactChanges(grown, [{ kind: 'set_parameter', institution: draft!.id, parameter: 'established', value: 1 }, { kind: 'set_parameter', institution: draft!.id, parameter: 'vetoMonths', value: 6 }], { id: 'council', title: 'Bürgerrat' }).world;
+    const changes = [{ kind: 'set_parameter' as const, institution: 'rent_regulation', parameter: 'strictness', value: 0 }];
+    world = withProcedure(world, procedureFor(world, changes)!);
+    const bill = draftProposal(world, 'SPD', changes, 'Mietrecht')!;
+    const stage = world.procedures![bill.procedure].stages.findIndex(entry => entry.kind === 'body');
+    world = stepWorld({ ...world, proposals: [{ ...bill, id: 'bill', sourceLogId: 'bill', stage, stageStartedRound: world.meta.round }] });
+    renderWithI18n(<LegislationPanel world={world} />);
+    const article = screen.getByRole('article', { name: 'Gesetzentwurf: Mietrecht' });
+    expect(article).toHaveTextContent('Einspruchsgesetz mit Bürgerrat');
+    expect(article).toHaveTextContent(/Bürgerrat · .* · Einspruch: 6 Monate Aufschub/);
+    expect(article).toHaveTextContent('Das Verfahren ruht 6 Monate, dann geht es weiter.');
   });
 });

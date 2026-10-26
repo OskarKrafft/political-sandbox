@@ -116,6 +116,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Done (third slice, October 25; from L4, "the GM must create the institutions, actors and mechanics that did not exist"):** a new policy dimension — where no issue of the world captures an idea's conflict (the parties' support for it does not follow from their positions on the nearest issue), the rule smith opens one with the parties' positions and reasons; every other actor stands where its positions on the related issues put it. The dimension enters neutrally (twelve months without a change in any poll, mood or approval while nothing puts it on the agenda), voters' attention follows the agenda, and the other parties table bills on it by their own positions (the AfD and the Greens tabled the citizens' council in the first month). It carries across elections and formations and replays exactly. Measured live: the model opened "Beteiligung & Vetorechte" for a citizens' council once asked again; for a speed limit, school lunches and a four-day week it kept to the world's issues. Gap: G11.
 
+**Done (fourth slice, October 26; owner: "Finish L4, which needs a grammar change you approve"):** bodies that vote — a rule can create an assembly (drawn by lot from the population, or appointed by the parties) that decides at its own stage of the procedures it names while the rule is in force, with a suspensive veto (an objection delays the next stage by the months the rule sets) or a full one. In a world with a citizens' council and six months' delay, abolishing rent control is delayed by six months and then decided by the Bundesrat; strict rent control passes the council at once. Measured live: the model created the council as a body with a suspensive veto in both runs, and its say in federal laws made the rule a constitutional amendment. Gap: G11.
+
 **Also October 15 (owner's requests):** a new rule needs a law (no ordinance without a statutory basis); the Game Master's eval (`npm run eval`, `npm run eval:live`) plays fixed ideas through the real path and reports; party statutes on office and mandate as institutions of every party in the Bundestag (researched start values; the SPD's chair may now also run a ministry or the group, at a price, unless the SPD's conference separates them) — rules of the game that the actors can change (pillar 3), so far only for the player's party (G33, G34).
 
 - Rule smith, data level: new variables, actors, institutions and declarative mechanics, with assumptions and sources.
@@ -123,7 +125,7 @@ An observed playtest is now useful for **both** the interface and the model's pl
 - Artefact cache and replay without model calls.
 - Long-run stability tests: many simulated rounds with generated mechanics attached.
 
-**Litmus progress:** L1 complete, L4 (begun: rules in the existing grammar, with their own contested assumptions and, where needed, a new policy dimension; still missing: new bodies that vote, new procedures, generated code), L8 for grown rules (their assumptions are adjustable and replayed), L9 (generated rules replay from the log).
+**Litmus progress:** L1 complete, L4 (begun: rules in the existing grammar, with their own contested assumptions and, where needed, a new policy dimension; and bodies that vote; still missing: new procedures, generated code), L8 for grown rules (their assumptions are adjustable and replayed), L9 (generated rules replay from the log).
 
 ## Milestone 5 — Mutable institutions everywhere → Level 5
 

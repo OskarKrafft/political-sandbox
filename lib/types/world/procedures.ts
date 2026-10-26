@@ -16,7 +16,9 @@ import type { PartyLine } from './acts';
 
 export type StageKind = 'coalition' | 'cabinet' | 'bundestag' | 'bundesrat' | 'party_conference' | 'court'
   /** The other EU member states (intergovernmental conference, ratification). */
-  | 'member_states';
+  | 'member_states'
+  /** A body the world grew (an `assembly` actor, named by the stage), e.g. a citizens' council (M4, owner October 26). */
+  | 'body';
 
 export type DecisionRule =
   /** Every governing party consents (coalition committee). */
@@ -38,7 +40,13 @@ export type DecisionRule =
   /** A court applies the constitution's review rules (data model 2.4: judicial review). */
   | 'judicial_review'
   /** Every member state ratifies in its own procedure (parliament, in some a referendum). */
-  | 'ratification';
+  | 'ratification'
+  /**
+   * The body may object with a majority of the votes cast; an objection delays
+   * the next stage by the months its rule sets and never stops the bill (a
+   * suspensive veto, like the House of Lords' since 1949).
+   */
+  | 'suspensive';
 
 export interface ProcedureStage {
   kind: StageKind;
@@ -49,6 +57,10 @@ export interface ProcedureStage {
    * month as the stage before it (an expedited procedure).
    */
   months: number;
+  /** A `body` stage: the assembly that decides it. */
+  body?: ActorId;
+  /** A suspensive veto's delay: the months a rule in force sets (read when the body objects). */
+  delay?: { institution: string; parameter: string };
 }
 
 /** A procedure is an institution too: it can itself be changed (later milestones). */
@@ -78,6 +90,8 @@ export interface StageRecord {
   passed: boolean;
   /** One line on the result. */
   note: string;
+  /** Months the next stage waits after a suspensive veto. */
+  delay?: number;
   votes?: {
     byActor: Record<ActorId, ActorVote>;
     yes: number;

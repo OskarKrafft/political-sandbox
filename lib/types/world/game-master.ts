@@ -118,6 +118,27 @@ export interface GrownIssue {
   parties: Record<string, { ideal: number; salience?: number; reason: string }>;
 }
 
+/**
+ * A body the rule creates, with a say in the procedures it names while the
+ * rule is in force (M4, owner October 26): a citizens' council drawn by lot
+ * with a suspensive veto, a council the parties appoint with a full one.
+ */
+export interface GrownBody {
+  /** The assembly's actor id. */
+  id: ActorId;
+  label: string;
+  description: string;
+  members: 'lot' | 'parties';
+  size: number;
+  /** The procedures it joins (after the Bundestag): federal laws, consent laws, constitutional amendments. */
+  procedures: string[];
+  rule: 'suspensive' | 'majority_cast';
+  months: number;
+  /** The rule's parameter that puts the body in force, and the one that sets a suspensive veto's delay in months. */
+  activeParameter: string;
+  delayParameter?: string;
+}
+
 export interface RuleDraft {
   /** The institution's id in the world (`gen_…`). */
   id: string;
@@ -151,6 +172,8 @@ export interface RuleDraft {
   assumption?: { id: string; question: string; options: AssumptionOption[]; defaultOption: string };
   /** A policy dimension the rule opens because no issue of the world captures its conflict; `issue` and effects may name it. */
   newIssue?: GrownIssue;
+  /** A body the rule creates, deciding at its own stage of the procedures it names while the rule is in force. */
+  newBody?: GrownBody;
   /** Where the draft simplifies (a national law for an EU regulation …), shown to the player. */
   approximation?: string;
   sources: string[];

@@ -458,6 +458,11 @@ export const MODEL = {
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
   },
+  /** Bodies the world grew (M4): how their members decide at their stage. */
+  bodies: {
+    /** A member abstains when the bill moves their segment's (or party's) ideals by less than this (decision units). */
+    deadband: 0.05,
+  },
   /**
    * New issues on the agenda (M4, third slice): how voters' attention for a policy dimension the rule smith opened
    * follows the agenda. A rule on it in force draws all of it; these are the rest.

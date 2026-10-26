@@ -5,7 +5,9 @@
 import type { Party } from '../enums';
 import type { ActorId, IssueId } from './core';
 
-export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government' | 'court' | 'interest_group' | 'central_bank' | 'member_state';
+export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'land_government' | 'court' | 'interest_group' | 'central_bank' | 'member_state'
+  /** A body that decides at a stage of a procedure (M4, owner October 26): a citizens' council drawn by lot, a council the parties appoint. */
+  | 'assembly';
 
 export type InteractionKind =
   | 'concession'
@@ -82,5 +84,12 @@ export interface Actor {
    * party ties are their `affinity`.
    */
   interests?: Record<string, number>;
+  /**
+   * Assemblies: who sits in them. `lot`: drawn from the population, the seats
+   * shared among the voter segments by their weight, each member judging by
+   * their segment's interests; `parties`: appointed by the parties in
+   * proportion to their seats in the Bundestag.
+   */
+  assembly?: { members: 'lot' | 'parties'; size: number };
   memory: MemoryEntry[];
 }

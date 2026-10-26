@@ -21,3 +21,21 @@ export const COUNCIL = {
     ],
   },
 };
+
+/** A citizens' council drawn by lot with a suspensive veto over federal laws (L4: a body the world did not have). */
+export const COUNCIL_BODY = {
+  possible: true, label: 'Ausgeloster Bürgerrat mit aufschiebendem Veto', description: 'Ein per Los besetzter Bürgerrat berät jedes Bundesgesetz nach dem Bundestag und kann es aufschieben.',
+  legalLevel: 'statute', procedure: 'procedure:federal_law', basis: 'Art. 76–78 GG', issue: 'issue:democracy_society', lag: 0,
+  parameters: [
+    { key: 'established', label: 'Bürgerrat eingerichtet', unit: '0/1', min: 0, max: 1, reference: 0 },
+    { key: 'vetoMonths', label: 'Aufschub bei Einspruch', unit: 'Monate', min: 0, max: 36, reference: 0 },
+  ],
+  positions: [{ issue: 'issue:democracy_society', parameter: 'established', perUnit: 0.05 }],
+  routes: [{ label: 'Bürgerrat mit sechs Monaten Aufschub', values: { established: 1, vetoMonths: 6 } }],
+  uncertainty: 'Wie oft ein solcher Rat Einspruch erhebt, ist offen.', sources: ['Bürgerrat „Ernährung im Wandel“ (2023/24)'],
+  newBody: {
+    label: 'Bürgerrat', description: '160 ausgeloste Bürgerinnen und Bürger, ein Querschnitt der Bevölkerung.', members: 'lot', size: 160,
+    procedures: ['procedure:federal_law', 'procedure:consent_law', 'procedure:space_law'], rule: 'suspensive', months: 1,
+    activeParameter: 'established', delayParameter: 'vetoMonths',
+  },
+};

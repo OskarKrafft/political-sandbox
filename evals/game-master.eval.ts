@@ -112,6 +112,7 @@ function draftOutcome(draft: RuleDraft): string {
     ...Object.entries(draft.parameters).map(([key, definition]) => `Stellschraube ${key}: ${definition.label} ${definition.min}–${definition.max} ${definition.unit}, heute ${definition.reference}`),
     ...draft.routes.map(route => `Weg „${route.label}“: ${Object.entries(route.values).map(([key, value]) => `${key}=${value}`).join(', ')}`),
     ...(draft.assumption ? [`Annahme: ${draft.assumption.question} – ${draft.assumption.options.map(option => `${option.label} ×${option.value}${option.id === draft.assumption!.defaultOption ? ' (voreingestellt)' : ''}`).join(', ')}`] : []),
+    ...(draft.newBody ? [`Neue Körperschaft: ${draft.newBody.label} (${draft.newBody.size}, ${draft.newBody.members}), ${draft.newBody.rule} in ${draft.newBody.procedures.join(', ')}, in Kraft über ${draft.newBody.activeParameter}${draft.newBody.delayParameter ? `, Aufschub über ${draft.newBody.delayParameter}` : ''}`] : []),
     ...(draft.newIssue ? [`Neues Thema: ${draft.newIssue.label} (${draft.newIssue.lowPole} ↔ ${draft.newIssue.highPole}), Kurs heute ${draft.newIssue.course}; verwandt: ${draft.newIssue.related.map(entry => `${entry.issue} ${entry.weight}`).join(', ') || '–'}; Parteien: ${Object.entries(draft.newIssue.parties).map(([party, entry]) => `${party} ${entry.ideal}`).join(', ')}`] : []),
     ...(draft.approximation ? [`Annäherung: ${draft.approximation}`] : []),
     ...draft.notes.map(note => `Prüfung: ${note}`),
@@ -179,6 +180,7 @@ describe(`Game Master eval (${LIVE ? 'live' : 'aufgezeichnet'})`, () => {
   extend('buergerrat', 'Ein ausgeloster Bürgerrat mit aufschiebendem Veto gegen Bundesgesetze', draft => [
     check('Eine Verfassungsänderung', draft.procedure === 'constitutional_amendment', draft.procedure),
     check('Das Thema trägt den Konflikt (ein eigenes, oder die Unterstützung der Parteien folgt aus dem gewählten)', carries(draft), draft.newIssue ? `neu: ${draft.newIssue.label}` : draft.issue),
+    check('Schafft den Rat als Körperschaft mit aufschiebendem Veto', draft.newBody?.rule === 'suspensive' && !!draft.newBody.delayParameter, draft.newBody ? `${draft.newBody.label}: ${draft.newBody.rule}` : 'keine'),
   ], true);
   extend('social-media-u16', 'Ein Social-Media-Verbot für Kinder und Jugendliche unter 16 Jahren', draft => [
     check('Das Thema trägt den Konflikt (ein eigenes, oder die Unterstützung der Parteien folgt aus dem gewählten)', carries(draft), draft.newIssue ? `neu: ${draft.newIssue.label}` : draft.issue),

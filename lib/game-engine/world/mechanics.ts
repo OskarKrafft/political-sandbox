@@ -896,7 +896,15 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
       });
     } else {
       proposal.stage += 1;
-      proposal.stageStartedRound = round;
+      // A suspensive veto: the next stage waits the months the body's rule sets.
+      proposal.stageStartedRound = round + (record.delay ?? 0);
+      if (record.delay) {
+        ctx.appendLog({
+          id: `delay:${round}:${world.log.length}`, round, kind: 'decision', actor: stage.body ?? proposal.author,
+          title: `${stage.label}: Einspruch gegen „${proposal.title}“`, description: record.note,
+          tone: proposal.author === world.meta.player ? 'negative' : 'neutral',
+        });
+      }
     }
     return proposal;
 }

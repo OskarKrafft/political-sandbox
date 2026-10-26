@@ -70,6 +70,7 @@ export const SYNTHETIC: Record<string, string[]> = {
     procedure: 'procedure:constitutional_amendment', basis: 'Art. 79 GG', issue: 'new', lag: 18,
     parameters: [{ key: 'vetoMonths', label: 'Aufschiebendes Veto in Monaten', unit: 'Monate', min: 0, max: 12, reference: 0 }],
     positions: [{ issue: 'new', parameter: 'vetoMonths', perUnit: 0.04 }, { issue: 'issue:democracy_society', parameter: 'vetoMonths', perUnit: 0.005 }],
+    newBody: { label: 'Bürgerrat', description: 'Ausgeloste Bürgerinnen und Bürger.', members: 'per Los', size: '160', procedures: ['procedure:federal_law'], rule: 'aufschiebendes Veto', months: 1, activeParameter: 'vetoMonths', delayParameter: 'Aufschiebendes Veto in Monaten' },
     newIssue: {
       label: 'Bürgerbeteiligung', lowPole: 'rein repräsentative Demokratie', highPole: 'starke direkte Beteiligung', problemLabel: 'Distanz zwischen Bürgern und Politik',
       cluster: 'cluster:staat_gesellschaft_recht', ministry: 'Inneres', course: '0,15', problem: 0.45, trend: 0.001,

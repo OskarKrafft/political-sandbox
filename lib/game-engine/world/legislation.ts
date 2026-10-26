@@ -30,10 +30,10 @@ const direct = (world: World): Getter => id => {
 
 /** How hard a stage's rule is to clear; a package takes the harder rule of each stage. */
 const RULE_RANK: Record<DecisionRule, number> = {
-  formal: 0, majority_cast: 1, objection: 1, absolute_majority: 2, consent: 2, two_thirds_members: 3, two_thirds_votes: 3, unanimity: 4, ratification: 5, judicial_review: 6,
+  formal: 0, majority_cast: 1, objection: 1, absolute_majority: 2, consent: 2, two_thirds_members: 3, two_thirds_votes: 3, unanimity: 4, ratification: 5, judicial_review: 6, suspensive: 0,
 };
 /** Where a stage kind sits in a combined procedure. */
-const STAGE_ORDER: StageKind[] = ['coalition', 'cabinet', 'member_states', 'bundestag', 'bundesrat', 'party_conference', 'court'];
+const STAGE_ORDER: StageKind[] = ['coalition', 'cabinet', 'member_states', 'bundestag', 'body', 'bundesrat', 'party_conference', 'court'];
 
 export const BUNDESRAT_ABSOLUTE = (total: number) => Math.floor(total / 2) + 1;
 
@@ -252,16 +252,97 @@ export function composeProcedures(procedures: Procedure[]): Procedure | null {
   };
 }
 
-/** The procedure a set of changes needs: the one its institutions require, or their combination. */
+/** The procedure a set of changes needs: the one its institutions require, or their combination, with the stages rules in force add. */
 export function procedureFor(world: World, changes: WorldChange[]): Procedure | null {
   const procedures = world.procedures ?? {};
   const required = changes.flatMap(change => {
     const id = world.institutions[change.institution]?.amendment;
     return id && procedures[id] ? [procedures[id]] : [];
   });
-  const procedure = composeProcedures(required);
+  const composed = composeProcedures(required);
+  const procedure = composed ? withBodyStages(world, composed) : null;
   // A combination introduced before is known to the world by its id.
   return procedure && procedures[procedure.id] ? procedures[procedure.id] : procedure;
+}
+
+/** The procedures a (combined) procedure is made of, without the stages bodies add ("federal_law+party_statute@gen_council" → federal_law, party_statute). */
+export const procedureParts = (id: string): string[] => id.split('@')[0].split('+');
+
+/** Whether a rule that adds a stage is in force: its activating parameter stands away from its reference (the state when the rule was grown). */
+export function stageInForce(institution: Institution): boolean {
+  const stage = institution.stage;
+  if (!stage) return false;
+  const definition = institution.parameterDefinitions[stage.activeParameter];
+  return !!definition && Math.abs((institution.parameters[stage.activeParameter] ?? definition.reference) - definition.reference) > 1e-9;
+}
+
+/**
+ * The stages rules in force add to a procedure (M4, owner October 26): a body
+ * the world grew joins the procedures its rule names, after the Bundestag and
+ * before the stage that follows it (a suspensive veto delays that stage). A
+ * bill keeps the procedure it was introduced with; the id names the bodies,
+ * so that a procedure with them is registered apart from the one without.
+ */
+export function withBodyStages(world: Pick<World, 'institutions' | 'actors'>, procedure: Procedure): Procedure {
+  const parts = procedureParts(procedure.id);
+  const rules = Object.values(world.institutions)
+    .filter(institution => stageInForce(institution) && world.actors[institution.stage!.body] && institution.stage!.procedures.some(id => parts.includes(id)))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const stages = procedure.stages.map(stage => ({ ...stage }));
+  const added: Institution[] = [];
+  for (const institution of rules) {
+    const rule = institution.stage!;
+    const at = stages.map(stage => stage.kind).lastIndexOf('bundestag');
+    // A body needs a stage after the Bundestag to delay (and does not decide twice).
+    if (at < 0 || at >= stages.length - 1 || stages.some(stage => stage.body === rule.body)) continue;
+    stages.splice(at + 1 + stages.slice(at + 1).filter(stage => stage.kind === 'body').length, 0, {
+      kind: 'body', label: rule.label, rule: rule.rule, months: rule.months, body: rule.body,
+      ...(rule.delayParameter ? { delay: { institution: institution.id, parameter: rule.delayParameter } } : {}),
+    });
+    added.push(institution);
+  }
+  if (!added.length) return procedure;
+  return {
+    ...procedure,
+    id: `${procedure.id}@${added.map(institution => institution.id).join('@')}`,
+    label: `${procedure.label} mit ${added.map(institution => institution.stage!.label).join(' und ')}`,
+    legalBasis: [procedure.legalBasis, ...added.map(institution => institution.amendmentBasis ?? institution.label)].filter(Boolean).join('; '),
+    stages,
+  };
+}
+
+/** An assembly's seats: drawn by lot (shared among the voter segments by their weight) or appointed by the parties by their seats (largest remainder). */
+export function assemblySeats(world: World, body: Actor, get: Getter = direct(world)): Record<ActorId, number> {
+  const size = Math.max(1, Math.round(body.assembly?.size ?? body.weight));
+  const pool = body.assembly?.members === 'parties'
+    ? partyIds(world).map(party => [party, get(`seats.${party}`)] as const).filter(([, weight]) => weight > 0)
+    : actorsOfKind(world, 'voter_segment').map(segment => [segment.id, segment.weight] as const);
+  const total = pool.reduce((sum, [, weight]) => sum + weight, 0) || 1;
+  const exact = pool.map(([id, weight]) => ({ id, quota: size * weight / total }));
+  const seats = Object.fromEntries(exact.map(entry => [entry.id, Math.floor(entry.quota)]));
+  let left = size - Object.values(seats).reduce((sum, value) => sum + value, 0);
+  for (const entry of [...exact].sort((a, b) => (b.quota - Math.floor(b.quota)) - (a.quota - Math.floor(a.quota)) || a.id.localeCompare(b.id))) {
+    if (left-- <= 0) break;
+    seats[entry.id] += 1;
+  }
+  return seats;
+}
+
+/** How an assembly's members decide: by what the bill does to their segment's (or party's) ideals, abstaining where it hardly matters to them. */
+function assemblyVotes(world: World, body: Actor, impact: ChangeImpact, get: Getter, author: ActorId): Record<ActorId, ActorVote> {
+  const seats = assemblySeats(world, body, get);
+  const band = model(world).bodies.deadband;
+  const byActor: Record<ActorId, ActorVote> = {};
+  for (const [id, weight] of Object.entries(seats)) {
+    const member = world.actors[id];
+    if (!member || weight <= 0) continue;
+    const gain = model(world).legislation.policyWeight * policyGain(world, member, impact, get)
+      + (member.kind === 'party' ? powerStake(world, id, impact, author, get).value : 0);
+    byActor[id] = gain > band ? { vote: 'yes', weight, reason: 'dafür: es rückt näher an ihre Ziele' }
+      : gain < -band ? { vote: 'no', weight, reason: 'dagegen: es entfernt sich von ihren Zielen' }
+      : { vote: 'abstain', weight, reason: 'es berührt sie kaum' };
+  }
+  return byActor;
 }
 
 /** The world with a (combined) procedure registered, so that its stages can be looked up by id. */
@@ -654,7 +735,7 @@ export const GOVERNMENT_PROCEDURES = new Set(['executive', 'budget_law', 'emerge
 /** Why a party outside the government cannot start this procedure, or null. */
 export function governmentOnlyReason(world: Pick<World, 'meta' | 'procedures'>, author: string, procedureId: string | null | undefined): string | null {
   if (!procedureId || (world.meta.governingParties as string[]).includes(author)) return null;
-  const part = procedureId.split('+').find(id => GOVERNMENT_PROCEDURES.has(id));
+  const part = procedureParts(procedureId).find(id => GOVERNMENT_PROCEDURES.has(id));
   if (!part) return null;
   const label = world.procedures?.[part]?.label ?? part;
   return `${label}: Das bringt nur eine Regierung ein. In der Opposition stellt die SPD Anträge im Bundestag.`;
@@ -842,6 +923,28 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
 
   if (stage.kind === 'cabinet') {
     return { ...base, passed: true, note: 'Das Kabinett beschließt den Entwurf.' };
+  }
+
+  if (stage.kind === 'body') {
+    // A body the world grew (M4): its members decide; a suspensive veto delays the next stage instead of stopping the bill.
+    const body = stage.body ? world.actors[stage.body] : undefined;
+    if (!body) return { ...base, passed: true, note: `${stage.label} besteht nicht mehr.` };
+    const byActor = assemblyVotes(world, body, impact, get, proposal.author);
+    const counts = tally(byActor);
+    const total = counts.yes + counts.no + counts.abstain;
+    const objects = counts.no > counts.yes;
+    const votes = { byActor, ...counts, required: Math.floor((counts.yes + counts.no) / 2) + 1, total };
+    if (stage.rule === 'suspensive') {
+      const rule = stage.delay ? world.institutions[stage.delay.institution] : undefined;
+      const delay = objects && rule ? Math.max(0, Math.round(rule.parameters[stage.delay!.parameter] ?? 0)) : 0;
+      return {
+        ...base, passed: true, ...(delay ? { delay } : {}), votes,
+        note: objects
+          ? `${body.displayName} erhebt Einspruch (${counts.no} zu ${counts.yes} Stimmen)${delay ? `: Das Verfahren ruht ${delay} ${delay === 1 ? 'Monat' : 'Monate'}, dann geht es weiter.` : '.'}`
+          : `${body.displayName} erhebt keinen Einspruch (${counts.yes} zu ${counts.no} Stimmen).`,
+      };
+    }
+    return { ...base, passed: !objects && counts.yes > 0, votes, note: `${body.displayName}: ${counts.yes} dafür, ${counts.no} dagegen, ${counts.abstain} Enthaltungen.` };
   }
 
   if (stage.kind === 'member_states') {

@@ -77,7 +77,10 @@ function Records({ world, proposal, records }: { world: World; proposal: Proposa
     <ol className="mt-2 space-y-2">
       {records.map(record => (
         <li key={`${record.stage}:${record.round}`} className="text-xs">
-          <p><span className="font-medium">{stages[record.stage]?.label ?? record.kind}</span> · {monthLabel(record.round)} · <span className={record.passed ? 'text-success' : 'text-destructive'}>{record.passed ? 'angenommen' : 'abgelehnt'}</span></p>
+          <p><span className="font-medium">{stages[record.stage]?.label ?? record.kind}</span> · {monthLabel(record.round)} · {stages[record.stage]?.rule === 'suspensive'
+            // A suspensive veto never stops a bill: what counts is whether it objected, and for how long.
+            ? <span className={record.delay ? 'text-warning' : 'text-success'}>{record.delay ? `Einspruch: ${record.delay} ${record.delay === 1 ? 'Monat' : 'Monate'} Aufschub` : 'kein Einspruch'}</span>
+            : <span className={record.passed ? 'text-success' : 'text-destructive'}>{record.passed ? 'angenommen' : 'abgelehnt'}</span>}</p>
           <p className="text-muted-foreground">{record.note}</p>
           {record.kind === 'bundesrat' && record.votes ? (
             <div className="mt-1 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">

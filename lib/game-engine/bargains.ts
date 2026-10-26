@@ -22,7 +22,7 @@ import type { Actor, ActorId, Institution, Proposal, RedLineJudgement, StageReco
 import { billTitle, capacity, draftCost, parameterStep, type BillDraft } from './bills';
 import {
   changeImpact, conferenceScore, draftProposal, fiscalJudgement, judgeMargin, landsInterest, lineCrossings, oppositionAssessment, policyGain,
-  previewActs, previewEveryStage, procedureFor, pressure, refusesCooperation, scaleChanges, withProcedure, type ChangeImpact, type LineCrossing, type ProcedurePreview,
+  previewActs, previewEveryStage, procedureFor, procedureParts, pressure, refusesCooperation, scaleChanges, withProcedure, type ChangeImpact, type LineCrossing, type ProcedurePreview,
 } from './world/legislation';
 import { describeBill, partyGenitive } from './world/parties';
 import { actorsOfKind, wingsOf, type Getter } from './world/model';
@@ -224,7 +224,7 @@ function asksOf(world: World, node: Node, blocker: Blocker, idea: WorldChange[],
   if (!actor) return [];
   const weight = model(world).legislation.policyWeight;
   const taken = new Set(node.changes.map(change => `${change.institution}.${change.parameter}`));
-  const constitutional = node.proposal.procedure.split('+').includes('constitutional_amendment');
+  const constitutional = procedureParts(node.proposal.procedure).includes('constitutional_amendment');
   const before = weight * policyGain(world, actor, changeImpact(world, node.changes));
   const ideaGain = partyGain(world, changeImpact(world, idea));
   const ownBefore = policyPrice(world, ideaGain, changeImpact(world, node.changes)).rank;

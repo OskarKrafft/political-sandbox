@@ -98,6 +98,8 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
 
+      {draft.newBody && <DraftBody world={world} draft={draft} body={draft.newBody} />}
+
       {draft.newIssue && <DraftIssue world={world} issue={draft.newIssue} />}
 
       {draft.assumption && <DraftAssumption assumption={draft.assumption} />}
@@ -123,6 +125,27 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The body the draft creates (M4, owner October 26): who sits in it, where in
+ * the procedures it has a say once the rule is in force, and what its say is.
+ * Its members decide by their group's goals; nothing is decided for them.
+ */
+function DraftBody({ world, draft, body }: { world: World; draft: RuleDraft; body: NonNullable<RuleDraft['newBody']> }) {
+  const procedures = body.procedures.map(id => world.procedures?.[id]?.label ?? id).join(', ');
+  const delay = body.delayParameter ? draft.parameters[body.delayParameter] : undefined;
+  return (
+    <div className="rounded-lg border border-border p-3 text-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Eine neue Körperschaft</p>
+      <p className="mt-1 font-medium">{body.label}: {body.size} Mitglieder, {body.members === 'lot' ? 'per Los aus der Bevölkerung – ein Querschnitt nach Bevölkerungsgruppen' : 'von den Fraktionen nach ihren Sitzen besetzt'}</p>
+      {body.description && <p className="mt-1 text-muted-foreground">{body.description}</p>}
+      <p className="mt-1">Sobald die Regel gilt, berät sie nach dem Bundestag jedes Gesetz dieser Verfahren: {procedures}. {body.rule === 'suspensive'
+        ? `Ihr Einspruch stoppt kein Gesetz, schiebt es aber auf – um so viele Monate, wie „${delay?.label ?? 'Aufschub'}“ festlegt.`
+        : 'Ihr Nein stoppt das Gesetz.'}</p>
+      <p className="mt-1.5 text-xs text-muted-foreground">Ihre Mitglieder entscheiden selbst, nach den Zielen ihrer {body.members === 'lot' ? 'Bevölkerungsgruppe' : 'Partei'}.</p>
+    </div>
   );
 }
 

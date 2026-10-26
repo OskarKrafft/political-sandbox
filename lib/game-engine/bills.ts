@@ -21,7 +21,7 @@
 import type { ActorAct, Institution, ParameterDefinition, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { forming } from './Campaign';
-import { changeImpact, governmentOnlyReason, previewActs, procedureFor, type ProcedurePreview } from './world/legislation';
+import { changeImpact, governmentOnlyReason, previewActs, procedureFor, procedureParts, type ProcedurePreview } from './world/legislation';
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
 import { campaignStances, type CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
@@ -96,7 +96,7 @@ const join = (labels: string[]): string => labels.length <= 1 ? labels.join('') 
 export function billTitle(world: World, changes: WorldChange[]): string {
   const labels = [...new Set(changes.map(change => world.institutions[change.institution]?.label ?? change.institution))];
   if (!labels.length) return 'Gesetzentwurf';
-  const parts = (procedureFor(world, changes)?.id ?? '').split('+');
+  const parts = procedureParts(procedureFor(world, changes)?.id ?? '');
   // A package with a party statute names the statute change as its addition.
   const statute = parts.length > 1 && parts.includes('party_statute');
   const procedure = parts.filter(id => !statute || id !== 'party_statute').sort((a, b) => TITLE_ORDER.indexOf(b) - TITLE_ORDER.indexOf(a))[0];

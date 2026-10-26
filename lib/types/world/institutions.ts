@@ -168,6 +168,25 @@ export interface Institution {
    * change it (the statutes on office and mandate, owner, October 15).
    */
   party?: string;
+  /**
+   * A stage this rule adds to procedures while it is in force (M4, owner
+   * October 26): the body that decides it, which procedures it joins (after
+   * the Bundestag), its rule, its months, and the parameters that put it in
+   * force and set a suspensive veto's delay.
+   */
+  stage?: InstitutionStage;
+}
+
+export interface InstitutionStage {
+  body: string;
+  label: string;
+  procedures: string[];
+  rule: 'suspensive' | 'majority_cast';
+  months: number;
+  /** In force while this parameter stands away from its reference value (today's state when the rule was grown). */
+  activeParameter: string;
+  /** A suspensive veto's delay in months. */
+  delayParameter?: string;
 }
 
 /** Structural change to the world. Never a metric delta. */
