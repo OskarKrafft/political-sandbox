@@ -93,6 +93,11 @@ export function addParty(world: World, founding: PartyFounding): void {
   set(`reference.poll.${id}`, Math.max(0.1, share * (world.variables[`poll.${founding.from}`] ?? 0)));
   set(`calibration.intercept.${id}`, (world.variables[`calibration.intercept.${founding.from}`] ?? 0) + Math.log(share / (1 - share)));
   set(`mobilisation.${id}`, world.variables[`mobilisation.${founding.from}`] ?? 0);
+  // The voters it takes with it are those the survey fit found for the source party.
+  for (const segment of actorsOfKind(world, 'voter_segment')) {
+    const offset = world.variables[`calibration.segment.${segment.id}.${founding.from}`];
+    if (offset !== undefined) set(`calibration.segment.${segment.id}.${id}`, offset);
+  }
   if (world.variables[`court.partisan.${founding.from}`] !== undefined) set(`court.partisan.${id}`, 0);
   // A new party starts without a record of its own (its founders' old party keeps its).
   if (world.variables[`norms.${founding.from}`] !== undefined) set(`norms.${id}`, 0);

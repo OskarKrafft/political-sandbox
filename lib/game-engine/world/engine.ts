@@ -54,6 +54,12 @@ export interface ScenarioDefinition {
   talentPool?: TalentPool;
   /** The Länder at the polls (G32): each Land's party strength at the start and its next Landtag election. */
   laender?: { land: string; shares: Partial<Record<Party, number>>; nextRound: number; termMonths: number }[];
+  /**
+   * How segments voted at the start where surveys say so (G14): segment →
+   * party → percent of the segment's vote. The start fits each anchored cell
+   * together with the national polls; cells without data follow the model.
+   */
+  segmentVotes?: Record<string, Partial<Record<Party, number>>>;
 }
 
 export type { WorldStart };
@@ -229,11 +235,26 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
       + sumValues(partyUtilityGroups(world, get, segment, party, salience, exposure, approvalTarget, params)));
   });
   const intercepts = parties.map(() => 0);
+  // Survey anchors (G14): a segment's offset for a party fits its share in that segment, the intercepts the national polls.
+  const anchors = segments.map(segment => parties.map(party => {
+    const value = scenario.segmentVotes?.[segment.id]?.[party];
+    return value === undefined ? null : Math.min(0.95, Math.max(0.005, value / 100));
+  }));
+  const offsets = segments.map(() => parties.map(() => 0));
+  const utility = (k: number, j: number) => baseUtilities[k][j] + intercepts[j] + offsets[k][j];
   for (let iteration = 0; iteration < 400; iteration++) {
+    segments.forEach((_, k) => {
+      if (!anchors[k].some(value => value !== null)) return;
+      const shares = softmax(parties.map((__, j) => utility(k, j)));
+      anchors[k].forEach((target, j) => { if (target !== null) offsets[k][j] += Math.log(target / shares[j]); });
+    });
     const modelShare = parties.map((_, index) => segments.reduce((sum, segment, k) =>
-      sum + segment.weight * softmax(baseUtilities[k].map((value, j) => value + intercepts[j]))[index], 0));
+      sum + segment.weight * softmax(parties.map((__, j) => utility(k, j)))[index], 0));
     parties.forEach((party, index) => { intercepts[index] += Math.log(targetShare[party] / modelShare[index]); });
   }
+  segments.forEach((segment, k) => anchors[k].forEach((target, j) => {
+    if (target !== null) define(world, `calibration.segment.${segment.id}.${parties[j]}`, offsets[k][j]);
+  }));
   parties.forEach((party, index) => {
     world.variables[`calibration.intercept.${party}`] = intercepts[index];
     world.variables[`poll.${party}`] = 100 * targetShare[party];

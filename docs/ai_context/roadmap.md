@@ -69,7 +69,7 @@ An observed playtest is now useful for **both** the interface and the model's pl
 - Instruments the player can set through proposals: tax rates and bases, spending lines, transfers, regulation parameters *(done: the bill workshop)*.
 - Extend the assumptions panel (eleven assumptions now, including the fiscal multiplier, risk premia, pocketbook voting and central bank credibility *(done)*); explanations that name the assumption behind a driver.
 - The annual budget cycle as a recurring event. *(Done.)*
-- Calibration data for the 2025 start. *(Budget 2025, growth, inflation, unemployment and debt done; household net incomes by group authored from 2025 orders of magnitude; Länder and municipalities as aggregates from the 2024 accounts since October 26; single Länder open.)*
+- Calibration data for the 2025 start. *(Budget 2025, growth, inflation, unemployment and debt done; household net incomes by group authored from 2025 orders of magnitude; Länder and municipalities as aggregates from the 2024 accounts since October 26; single Länder open. Voter segments weighted by the electorate and fitted to the 2025 vote by group since October 26; media diets and the residual cells open.)*
 
 **Litmus progress:** L1 (ECB independence: procedure, member states, markets on announcement; the GM is missing), L2 (wealth tax), L3 (debt brake), L6 (unplayed shock; since October 26 US tariffs and energy prices persist and propagate through exports, the euro, output, prices, jobs, industry, the budget and opinion), L8 (contested assumptions).
 

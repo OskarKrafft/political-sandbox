@@ -1,4 +1,5 @@
 import type { Actor } from '@/lib/types/world';
+import type { Party } from '@/lib/types/enums';
 import { byIssue } from './issues';
 
 /*
@@ -23,7 +24,7 @@ interface SegmentSpec {
 
 const SEGMENTS: SegmentSpec[] = [
   {
-    id: 'industrial_workers', name: 'Industriebeschäftigte & Gewerkschaftsmilieu', weight: 0.12,
+    id: 'industrial_workers', name: 'Industriebeschäftigte & Gewerkschaftsmilieu', weight: 0.1,
     identity: 'Facharbeit, Tarifbindung und sichere Industriearbeitsplätze; skeptisch gegenüber schnellen Umbrüchen.',
     ideal: [0.85, 0.75, 0.6, 0.4, 0.8, 0.55, 0.65, 0.35, 0.6, 0.55, 0.65, 0.4, 0.3],
     salience: [3, 2, 1.5, 1, 3, 1, 1, 2, 1, 0.8, 1, 0.5, 1.5],
@@ -32,7 +33,7 @@ const SEGMENTS: SegmentSpec[] = [
     commitment: 0.6,
   },
   {
-    id: 'precarious', name: 'Prekär Beschäftigte & Geringverdienende', weight: 0.12,
+    id: 'precarious', name: 'Prekär Beschäftigte & Geringverdienende', weight: 0.1,
     identity: 'Knappe Budgets, unsichere Jobs, hohe Mietbelastung; wenig Vertrauen in „die da oben“.',
     ideal: [0.9, 0.85, 0.85, 0.45, 0.65, 0.75, 0.55, 0.4, 0.55, 0.6, 0.8, 0.4, 0.4],
     salience: [3, 2.5, 3, 0.7, 1, 1, 0.7, 1.8, 1, 1, 1.5, 0.5, 2],
@@ -41,7 +42,7 @@ const SEGMENTS: SegmentSpec[] = [
     commitment: 0.45,
   },
   {
-    id: 'urban_academics', name: 'Akademische Großstadtmilieus', weight: 0.14,
+    id: 'urban_academics', name: 'Akademische Großstadtmilieus', weight: 0.12,
     identity: 'Hochschulbildung, Großstadt, Klimaschutz und gesellschaftliche Offenheit als Werte.',
     ideal: [0.6, 0.55, 0.75, 0.85, 0.55, 0.6, 0.75, 0.75, 0.5, 0.8, 0.65, 0.85, 0.3],
     salience: [1, 0.8, 2.5, 3, 1, 1, 1.5, 1.5, 1, 2, 1, 2.5, 0.8],
@@ -50,7 +51,7 @@ const SEGMENTS: SegmentSpec[] = [
     commitment: 0.9,
   },
   {
-    id: 'rural_middle', name: 'Ländliche Mitte', weight: 0.15,
+    id: 'rural_middle', name: 'Ländliche Mitte', weight: 0.12,
     identity: 'Eigenheim, Auto, Verein und Mittelstand vor Ort; Misstrauen gegenüber Vorgaben aus Berlin.',
     ideal: [0.45, 0.6, 0.35, 0.3, 0.45, 0.35, 0.6, 0.25, 0.75, 0.5, 0.6, 0.3, 0.2],
     salience: [1, 1.5, 0.8, 1.5, 2, 1.5, 1.5, 3, 2, 1, 1.2, 1, 1.5],
@@ -59,7 +60,7 @@ const SEGMENTS: SegmentSpec[] = [
     commitment: 0.6,
   },
   {
-    id: 'pensioners', name: 'Rentnerinnen & Rentner', weight: 0.2,
+    id: 'pensioners', name: 'Rentnerinnen & Rentner', weight: 0.3,
     identity: 'Sicherheit im Alter, verlässliche Rente und Pflege; hohe Wahlbeteiligung.',
     ideal: [0.55, 0.85, 0.5, 0.45, 0.5, 0.45, 0.55, 0.35, 0.7, 0.45, 0.8, 0.45, 0.15],
     salience: [0.5, 3, 1, 1, 1.5, 1, 1, 2.5, 2, 0.6, 3, 1, 2.5],
@@ -68,7 +69,7 @@ const SEGMENTS: SegmentSpec[] = [
     commitment: 0.85,
   },
   {
-    id: 'young_adults', name: 'Junge Erwachsene', weight: 0.09,
+    id: 'young_adults', name: 'Junge Erwachsene', weight: 0.11,
     identity: 'Ausbildung, Studium, Berufseinstieg; Wohnungssuche und Klimakrise prägen den Blick auf Politik.',
     ideal: [0.7, 0.45, 0.85, 0.8, 0.55, 0.6, 0.7, 0.65, 0.45, 0.85, 0.55, 0.75, 0.4],
     salience: [1.5, 0.8, 3, 2.5, 1, 0.8, 1, 1.2, 1, 2.5, 0.8, 1.5, 1],
@@ -77,7 +78,7 @@ const SEGMENTS: SegmentSpec[] = [
     commitment: 0.45,
   },
   {
-    id: 'self_employed', name: 'Selbstständige & Mittelstand', weight: 0.1,
+    id: 'self_employed', name: 'Selbstständige & Mittelstand', weight: 0.07,
     identity: 'Unternehmerische Freiheit, niedrige Abgaben und wenig Bürokratie.',
     ideal: [0.25, 0.4, 0.3, 0.45, 0.3, 0.2, 0.6, 0.45, 0.65, 0.6, 0.45, 0.5, 0.15],
     salience: [1.5, 1, 0.8, 1, 3, 3, 1.5, 1.5, 1.2, 1, 0.8, 0.8, 1.5],
@@ -116,6 +117,31 @@ const HOUSEHOLDS: Record<string, { netIncomeEur: number; exposure: Record<string
   young_adults: { netIncomeEur: 2000, exposure: { consumption: 0.6, top_income: 0.1, wealth: 0.05, business: 0.05, low_wages: 2.5, wages: 0.9, pensions: 0, transfers: 1.2, per_capita: 0.7, rent: 1.6, families: 0.4, public_services: 0.9 } },
   self_employed: { netIncomeEur: 6000, exposure: { consumption: 1.5, top_income: 3.5, wealth: 5, business: 4.5, low_wages: 0.1, wages: 0.6, pensions: 0.3, transfers: 0.1, per_capita: 1, rent: 0.6, families: 0.9, public_services: 0.8 } },
   middle_families: { netIncomeEur: 4300, exposure: { consumption: 1.3, top_income: 0.6, wealth: 0.4, business: 0.3, low_wages: 0.6, wages: 1.4, pensions: 0.05, transfers: 0.6, per_capita: 1.8, rent: 1.1, families: 3, public_services: 1.1 } },
+};
+
+/**
+ * How the groups the segments stand for voted on 23 February 2025 (G14):
+ * Infratest dimap's exit poll for the ARD as reported by the FES analysis,
+ * Statista and fowid (Arbeiter, Arbeitslose, Angestellte, Selbstständige,
+ * Rentner; 18–24-year-olds). Only cells the sources give consistently; the
+ * mapping of segments to occupational and age groups is approximate
+ * (industrial workers ≈ Arbeiter, the precarious ≈ Arbeitslose, middle
+ * families ≈ Angestellte, young adults ≈ 18–24). Percent of the segment's vote.
+ */
+export const SEGMENT_VOTES_2025: Record<string, Partial<Record<Party, number>>> = {
+  industrial_workers: { AFD: 38 },
+  precarious: { AFD: 34 },
+  middle_families: { CDU: 26 },
+  // Graduates: secondary sources give the Greens 23–26 % (bundestagwahlumfrage.de after FGW and Infratest; the FGW table is to be checked).
+  urban_academics: { GRUNE: 25 },
+  // Rentner (Infratest); the official statistics agree: the Union 31.6 % at 60–69 and 41.4 % at 70+, the SPD 24.9 % at 70+.
+  self_employed: { CDU: 35 },
+  pensioners: { CDU: 39, SPD: 24 },
+  // 18–24: the Linke 25 % and the AfD 21 % (Infratest); Union, SPD, Greens and FDP each between 6 and 13 % (FGW).
+  young_adults: { LINKE: 25, AFD: 21, GRUNE: 12 },
+  // No survey splits the vote by town size; an estimate from the urban–rural gradient (the AfD stronger in the countryside, KAS),
+  // so that the fit does not push the Union to half of the rural vote. To replace with data.
+  rural_middle: { CDU: 33, AFD: 28 },
 };
 
 export function segmentActors(): Actor[] {

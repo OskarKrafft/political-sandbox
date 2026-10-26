@@ -650,7 +650,7 @@ const opinion: MechanicDefinition = {
       const { exposure, salience } = views[k];
       const row = parties.map(party => {
         const groups = partyUtilityGroups(world, get, segment, party, salience, exposure, segmentApproval[k], { months, costOfRuling, retrospective, normPunishment }, partyViews[party]);
-        const base = (segment.affinity?.[party] ?? 0) + get(`calibration.intercept.${party}`);
+        const base = (segment.affinity?.[party] ?? 0) + get(`calibration.intercept.${party}`) + (world.variables[`calibration.segment.${segment.id}.${party}`] ?? 0);
         if (party === player) for (const [key, value] of Object.entries(groups)) (playerGroups[key] ??= [])[k] = value;
         return base + sumValues(groups);
       });

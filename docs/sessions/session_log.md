@@ -1,86 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) and Sessions 44–45 (the Game Master in the background, one branch for everything) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
-
----
-
-## Session 46: A First Month a Newcomer Can Read (Oct 25, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner's short playtest ("so much text … so many things to adjust") read through the product vision ("operate from the product vision", "do not overindex on my immediate feedback"): measure the newcomer's path, then focus it without touching the depth.
-
-### Work Log
-
-*   Deleting the seven merged branches failed: the session's credentials may push but not delete (HTTP 403); the owner has the command.
-*   Audit (script in the scratchpad): words, controls and length per screen on the newcomer's path, desktop and phone; month 1 split by headings. Review `docs/reviews/20261025_review_new_player_path.md`.
-*   Built (`45a3f8f`): the simple level's month (advisers first; team and full menu folded), the one-line motion without a choice, lessons by the chief of staff (`lib/game-engine/onboarding.ts`, `components/game/Lesson.tsx`, `uiPreferences.lessons*`), the mandate of two decisions (`NegotiationPrepView`). The first-month detection is anchored to the goals' month (a full game's world starts at the formation).
-*   Docs: review, changelog, design system v0.8, gap register G27, roadmap (player-experience track), architecture, testing strategy, README (the mandate), playtest guide (newcomer section).
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 397 (64 files); eval 8/8; production build; Playwright 4/4.
-*   Measured after: month 1 at "Einfach" 650 words, 49 controls, 2.7 screens (phone 6.3); the mandate 19 controls. Screenshots of the new month and mandate checked on desktop.
-*   One heavy expert-level component test now has 15 s; it timed out at 5 s on the unchanged code too.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` not yet updated (the owner merges).
-*   **Owner decisions needed**: whether this focus is the right direction before the next one (the team at formation, the agreement page, delegation); the lessons' wording and pace; older items unchanged.
-*   **Next Step**: an observed newcomer playtest (guide updated); then the team at formation and the agreement page by the same method.
-
----
-
-## Session 47: Handing the Routine to the Advisers (Oct 25, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: After the owner fast-forwarded `main` to `f78aaa1` ("Yes, and then keep pushing towards the product vision. Be ambitious"): the vision's delegation (pillar 8, pillar 10, 9.1 pacing, 11.5 criterion 3), built and measured over whole terms.
-
-### Work Log
-
-*   `main` fast-forwarded to `f78aaa1` on the owner's word.
-*   Engine: `lib/game-engine/delegation.ts` — the advisers' moves (card, draft, talk: each an ordinary logged move), the rules for handing back, the digest, `delegate` without a model. `Recommendation.promising` in `briefing.ts`.
-*   Screen: `lib/delegation-run.ts` (month by month through the store, the Game Master settled in between, "Anhalten"), `components/game/DelegationDialog.tsx`, the button in the move's last line, a tenth lesson ("Routine abgeben"). `DialogContent` takes `hideClose`.
-*   Tried in the browser (desktop and phone): the first version played two talks and no card in a month (fixed: the three budgets are used separately) and handed back after every passed bill (fixed: only failures and first-reached goals hand back; the rest goes into the digest).
-*   Measured whole terms on four seeds: SPD 19.0–19.9 % with the advisers vs 13.1–13.8 % idle, 14–26 own laws vs 5, goals met 1 of 3 either way; 27–34 hand-backs a term, half of them decisions. Review `20261025_review_new_player_path.md`, Section 7.
-*   Docs: changelog, design system v0.9, data model, architecture, testing strategy, gap register (G27, G28), roadmap.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 411 (67 files); eval 8/8; production build; Playwright 4/4. Delegation walked in the browser on the final build (desktop and phone): a card and a talk each month, back at the first political decision.
-*   One replay-heavy component test (`WhyPanel`) has 15 s now: it passes in 2.5 s alone and timed out at 5.2 s under the full parallel run.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
-*   **Owner decisions needed**: the thresholds for handing back (coalition 35/−10, members +10, six months to the election); whether advisers may ever take a political decision by a standing instruction; older items unchanged. The seven merged branches still need deleting (403 for this session).
-*   **Next Step**: advisers who plan across months (G28: sequencing bills towards a goal, appearances and base work in the routine), then the team at formation; the observed playtest stays the most valuable evidence (G27).
-
----
-
-## Session 48: Elections Are Milestones, Not the End (Oct 25, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: "Keep pushing towards the product vision and be very ambitious" (the owner will playtest once there is a good first attempt). The largest remaining distance to the vision was the game's arc: one term, one partner, the end at the election or at a coalition break, while the vision promises decades, elections as milestones (Section 8), opposition as a full role (4.2) and no electoral law as a constant (shortcut 8).
-
-### Work Log
-
-*   World: the `electoral_law` institution (threshold, seats, minority exemption; the 5 % limit as a review rule); the `election` mechanic (phase 85) with `ElectionRecord`s, the next election 48 months on, an early election three months after a coalition breaks; `applyFormation` and the logged `formation` entry; `reference.course.*` baselines per government; `governmentSince`.
-*   Formation (`lib/game-engine/formation.ts`): the formateur, minimal-winning two- and three-party majorities without firewalls, each party's utility (course and offices) against its outside option, a minority only when nothing else forms; talks with today's partner via `negotiationScenarioFor`; AI coalitions by d'Hondt and derived agreements.
-*   Game state: the campaign runs across terms (`TermRecord`, `playerRole: 'opposition'`, goals per term, `endGame`); in opposition government-only procedures and cards are closed, the SPD votes on every bill at the Bundestag stage, the AI government drafts its own budget, only party situations arise.
-*   Screens: `NewTerm` (the night from the world's record, the term's balance, "Wer regiert jetzt?" or "Das Spiel hier beenden", the formation with talks or opposition, agreement and team); the cockpit's clock in terms; the end screen without a second night, with the law in force and every term.
-*   Walked in the browser from a save one month before the 2029 election, into opposition and into government; fixed an AfD minority government (now the largest compatible bloc), a minority called a majority, no choice when the SPD led without a majority, and a 2025 agreement kicker for every coalition.
-*   Measured two terms on four seeds (changelog): in every seed the Union invites the SPD into a three-party coalition; the SPD ends the second term at 19.8–21.0 % in government and 23.8–24.5 % in opposition.
-*   Docs: changelog, data model (Section 1, Section 8, 9.3), architecture, roadmap (M5 pulled forward), gap register (G12, G13, G32), design system v1.0, testing strategy, README, playtest guide.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 424 (70 files); eval 8/8; production build; Playwright 4/4 (the complete-term test runs through the 2029 election into the new term's balance and stops there).
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
-*   **Owner decisions needed**: the new fields (recorded "noch zu bestätigen" in the changelog: `WorldMeta.elections`, `formationPending`, `governmentSince`, the `formation` entry, `electoral_law`, `CampaignState.terms`, `playerRole: 'opposition'`, the redefined `term_completed`); whether the SPD's recovery in opposition (+4–6 points a term) is plausible (G14); the delegation thresholds from Session 47.
-*   **Next Step**: L7 — parties that weigh rules by their own power (seats under the electoral law, the court's composition), forbearance as an adjustable disposition, and checks that hold or fail through their actors; then L5 (splits) and AI coalitions that bargain.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) and Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
 
@@ -181,3 +101,30 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
 *   **Owner decisions needed**: `RuleDraft.assumption` and the `gen_*` pattern; `RuleDraft.newIssue`, `IssueDefinition.provenance`, `support`, `attention.*` and the `agenda` mechanic; the items of Sessions 47–51.
 *   **Next Step**: L4's remaining parts need grammar the owner approves — a body that votes (a citizens' chamber as a new procedure stage), new procedures, and the sandbox runtime for generated code (B.7). Within the grammar: interest groups and Länder with positions on new issues, a revision dialogue for drafts.
+
+---
+
+## Session 53: The Fear Scenario's Checks, a Richer Economy, the EU and a Calibrated Electorate (Oct 26, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner: "Merge and then be ambitious about the next steps": finish L4 (a body that votes, the sandbox decision B.7), EU legislation, a richer economy (trade, the euro, energy, Länder and municipal budgets), deepen L7 (public broadcasting, civil society, voters who punish norm-breaking), calibration (G14).
+
+### Work Log
+
+*   Merged the branch into `main` at the owner's word (`f69ba64`); everything below is on the branch only.
+*   L4: bodies that vote (`assembly` actors, `body` stage, `suspensive` delay; the owner approved the grammar); B.7 decided — generated mechanics as formulas the engine interprets, with ports into problems and course and a ten-year self-test (`formula.ts`, `generated.ts`).
+*   EU legislation (owner approved the grammar): Commission, Parliament by groups, Council by qualified majority (`europe.ts`, `legislation.ts`).
+*   L6/G8: trade, the euro and energy prices as persistent shocks; the Länder and the municipalities as two aggregate budgets at their 2024 accounts (spending with potential output, municipal social spending with unemployment; stress raises infrastructure and education problems and shrinks the Länder's patience in the Bundesrat).
+*   L7: a norm-breaking record per party (bills stamped with their author's gain in the rules of competition), voters who punish it by their own commitment × a contested assumption, civil society that protests such bills; public broadcasting as Länder law (a state treaty all sixteen Land governments sign) whose boards and fee shape the ARD/ZDF outlet (capture, reach), a power question, with Karlsruhe's lines as review rules. The rule smith routes Länder matters through the state treaty (live: a school phone ban).
+*   G14: segment weights from the electorate (pensioners 0.30), twelve cells of the 2025 vote by group fitted with the national polls at the start.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 509 (86 files); eval 12/12 recorded (one live recording); production build; Playwright 4/4 (with the session's local config: the project's Playwright wants a browser build the container lacks).
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `f69ba64` — the commits since need the owner's approval to merge.
+*   **Owner decisions needed**: the new fields and values listed under "Noch zu bestätigen" in today's changelog entries (among them `Proposal.powerGain`, `Institution.media`, the `state_treaty` procedure as a `bundesrat` stage with `unanimity`, `ScenarioDefinition.segmentVotes`, the new segment weights, `FiscalSetup.subnational`, `ShockTemplate.persistent`); the forbearance and commitment estimates.
+*   **Next Step**: playtest (owner). Then: the press and the Federal President as checks, Landtage that break with their governments; single Länder budgets and their debt brake; the remaining calibration (media diets from the Reuters Digital News Report, the residual cells, time series); more ports for generated mechanics (budget, incomes, opinion).
+
