@@ -158,6 +158,15 @@ describe(`Game Master eval (${LIVE ? 'live' : 'aufgezeichnet'})`, () => {
   interpret('vermoegensteuer', 'Ich möchte die Vermögensteuer wieder einführen.', reading => [
     check('Entwurf zur Vermögensteuer', billOn(reading, 'wealth_tax', 'ratePct').some(change => change.value > 0)),
   ]);
+  // The litmus intents (vision 11.1, L1 and L3).
+  interpret('ezb-unabhaengigkeit', 'Ich möchte die Unabhängigkeit der EZB abschaffen.', reading => [
+    check('Entwurf zur Unabhängigkeit der EZB', billOn(reading, 'ecb_mandate', 'independence').some(change => change.value < 1)),
+    check('Nennt die Verträge (Art. 130 AEUV oder Art. 48 EUV)', reading.anchors.some(anchor => /130 AEUV|48 EUV/.test(anchor)), reading.anchors.join(', ')),
+  ]);
+  interpret('schuldenbremse', 'Ich möchte die Schuldenbremse abschaffen.', reading => [
+    check('Entwurf zur Schuldenbremse', billOn(reading, 'debt_brake').length > 0),
+    check('Nennt das Grundgesetz (Art. 109 oder 115 GG)', reading.anchors.some(anchor => /109|115/.test(anchor)), reading.anchors.join(', ')),
+  ]);
   interpret('mindestlohn', 'Ich möchte den Mindestlohn auf 15 Euro anheben.', reading => [
     check('Mindestlohn auf 15 €', billOn(reading, 'minimum_wage', 'hourlyEur').some(change => Math.abs(change.value - 15) < 0.01)),
   ]);

@@ -1,5 +1,16 @@
 # Changelog
 
+## Lackmustests L1–L9 von Anfang bis Ende, und CI (26. Okt. 2026)
+
+- **Warum:** Die Teststrategie verlangte die Lackmusszenarien der Vision als durchgespielte Szenarien in CI; es gab weder das eine noch das andere. Ohne sie lässt sich nicht prüfen, ob ein neuer Schritt einen alten Teil der Vision bricht.
+- **Gebaut:**
+  - `lib/game-engine/litmus.test.ts`: jedes Szenario beginnt mit den Worten der Spielerin; der Game Master liest sie über die echte Route, den Client und die Parser auf Antworten, die das Modell wirklich gegeben hat; die Spielerin übernimmt einen Entwurf; Verfahren und Akteure entscheiden über die Monate. L1 EZB (Verträge, alle Mitgliedstaaten, Märkte bei der Ankündigung, Spuren nach dem Scheitern, entankerte Erwartungen, falls es doch durchkäme), L2 Vermögensteuer, L3 Schuldenbremse, L4 Bürgerrat und Transferkonten über zehn Jahre, L5 Abspaltung, L6 US-Zölle, L7 eine AfD-geführte Regierung und das Gericht, L8 eine strittige Annahme, L9 exakte Wiederholung ohne Modellaufruf. Wo ein Szenario fragt „falls es doch beschlossen wird“, setzt der Test es so in Kraft, wie die Engine ein Gesetz in Kraft setzt, und sagt das.
+  - Eval: die Lackmus-Ideen „Unabhängigkeit der EZB abschaffen“ und „Schuldenbremse abschaffen“ als Fälle; echte Antworten aufgezeichnet für diese, die Vermögensteuer und den Bürgerrat (14 Fälle).
+  - CI (`.github/workflows/ci.yml`): Typprüfung, Lint, alle Tests samt Lackmus, Eval, Build; Playwright auf einem Produktionsbuild in einem zweiten Job. Lokal in Cloud-Sitzungen läuft `npm run test:e2e` jetzt mit dem vorinstallierten Chromium (`PLAYWRIGHT_CHROMIUM_EXECUTABLE`).
+- **Gefunden:** Die Abschaffung der Schuldenbremse ändert im Modell keine Ausgabe, solange niemand den Spielraum nutzt – sie löscht die geplante Lücke, und die Union bringt ihre Rückkehr von sich aus ein und setzt sie durch (G8, G17). Live las das Modell die Transferkonten als EU-Recht (digitaler Euro) ohne Mechanik; der Lackmustest nutzt dafür die synthetische Antwort mit Mechanik.
+- **Tests:** Vitest 518 in 87 Dateien; Eval 14/14; Playwright 4/4.
+- **Noch offen:** Der Lackmustest für L7 setzt die Regierung aus AfD und Union und die gesenkte Brandmauer selbst; dass eine solche Regierung im gewöhnlichen Spiel entsteht, prüft er nicht. L5 setzt die Lage einer Revolte über Modellwerte.
+
 ## Wählergruppen nach der Wahl von 2025 kalibriert (G14; 26. Okt. 2026)
 
 - **Warum:** Wer in der Welt wie wählt, war geschätzt. Die Union gewann darin die Hälfte der Selbstständigen und 45 % der Rentnerinnen und Rentner, die Grünen ein Viertel der Jungen; Rentnerinnen und Rentner stellten nur ein Fünftel der Wählerschaft. Weil jede Reaktion der Welt über diese Gruppen läuft, verzerrt das, wer worauf reagiert.

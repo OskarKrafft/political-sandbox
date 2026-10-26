@@ -16,6 +16,22 @@ export const SYNTHETIC: Record<string, string[]> = {
       { type: 'bill', label: 'Erster Schritt', rationale: 'Ein halbes Prozent.', changes: [{ ref: 'rule:wealth_tax.ratePct', value: '0,5' }] },
     ],
   })],
+  'ezb-unabhaengigkeit': [json({
+    understood: true, summary: 'Sie wollen, dass die EZB Weisungen der Regierungen folgt.', level: 'EU-Vertrag und Grundgesetz', anchors: ['Art. 130 AEUV', 'Art. 127 AEUV', 'Art. 48 EUV', 'Art. 88 GG'],
+    question: null, gaps: [], note: 'Das braucht alle Mitgliedstaaten und Zweidrittelmehrheiten in Bundestag und Bundesrat.',
+    moves: [
+      { type: 'bill', label: 'Weisungsrecht', rationale: 'Die Regierungen können der EZB Weisungen erteilen.', changes: [{ ref: 'rule:ecb_mandate.independence', value: 0 }] },
+      { type: 'bill', label: 'Doppeltes Mandat', rationale: 'Beschäftigung gleichrangig neben Preisstabilität.', changes: [{ ref: 'rule:ecb_mandate.outputWeight', value: 1 }] },
+    ],
+  })],
+  schuldenbremse: [json({
+    understood: true, summary: 'Sie wollen die Schuldenbremse abschaffen.', level: 'Grundgesetzänderung', anchors: ['Art. 109 Abs. 3 GG', 'Art. 115 GG'], question: null, gaps: [],
+    note: 'Zweidrittelmehrheiten in Bundestag und Bundesrat.',
+    moves: [
+      { type: 'bill', label: 'Abschaffen', rationale: 'Die Grenze entfällt.', changes: [{ ref: 'rule:debt_brake.inForce', value: 0 }] },
+      { type: 'bill', label: 'Reform', rationale: 'Investitionen ausnehmen.', changes: [{ ref: 'rule:debt_brake.investmentShare', value: 1 }] },
+    ],
+  })],
   mindestlohn: [json({
     understood: true, summary: 'Sie wollen den Mindestlohn auf 15 Euro heben.', level: 'Bundesgesetz', anchors: ['MiLoG'], question: null, gaps: [], note: '',
     moves: [{ type: 'bill', label: 'Wie gesagt', rationale: '15 Euro.', changes: [{ ref: 'rule:minimum_wage.hourlyEur', value: 15 }] }],
