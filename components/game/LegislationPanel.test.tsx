@@ -113,6 +113,17 @@ describe('the legislation panel', () => {
     expect(screen.getByLabelText('Bundesverfassungsgericht')).toHaveTextContent('Richterwahl mit einfacher Mehrheit · 8 von 16 Richtern hat eine Regierungsmehrheit mit CDU/CSU allein gewählt – Gesetze der Regierung kann es nicht mehr für nichtig erklären (§ 15 Abs. 4 BVerfGG).');
   });
 
+  it('shows public broadcasting as a check: its boards, its fee, its independence and reach (vision L7)', () => {
+    const world = governmentState(3).world!;
+    const { unmount } = renderWithI18n(<LegislationPanel world={world} />);
+    expect(screen.getByLabelText('Öffentlich-rechtlicher Rundfunk')).toHaveTextContent('Öffentlich-rechtlicher Rundfunk (ARD/ZDF) · Beitrag 18,36 € im Monat · 30 % staatsnahe Mitglieder in den Gremien · unabhängig · Reichweite 100 % des Starts · ändern nur alle 16 Länder gemeinsam');
+    unmount();
+    let captured = enactChanges(world, [{ kind: 'set_parameter', institution: 'public_broadcasting', parameter: 'stateShare', value: 0.7 }, { kind: 'set_parameter', institution: 'public_broadcasting', parameter: 'feeEur', value: 9 }], { id: 'x', title: 'x' }).world;
+    for (let month = 0; month < 4; month++) captured = stepWorld(captured);
+    renderWithI18n(<LegislationPanel world={captured} />);
+    expect(screen.getByLabelText('Öffentlich-rechtlicher Rundfunk')).toHaveTextContent(/Beitrag 9,00 € im Monat · 70 % staatsnahe Mitglieder in den Gremien · abhängig zu 55 % von denen, die sie entsenden · Reichweite 70 % des Starts/);
+  });
+
   it('names the norm-breaking voters remember, by party (vision L7)', () => {
     const state = governmentState(3);
     const { unmount } = renderWithI18n(<LegislationPanel world={state.world!} />);

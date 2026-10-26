@@ -28,7 +28,8 @@ import type { Actor, Narrative, Proposal, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import type { ChangeImpact } from './legislation';
 import type { Getter } from './model';
-import { actorsOfKind, partyIds } from './model';
+import { actorsOfKind, boardShares, partyIds } from './model';
+import { audienceOf, captureAt } from './broadcasting';
 import { model } from './settings';
 import { allocateSeats, electoralLaw, normaliseShares } from './elections';
 import { combine, type Factor, type Situational } from './situation';
@@ -39,9 +40,28 @@ export const COURT_ELECTION = 'constitutional_court';
 
 const direct = (world: World): Getter => id => world.variables[id] ?? 0;
 
-/** Whether a change touches the rules of competition at all. */
-export const touchesPower = (impact: Pick<ChangeImpact, 'parameters'>): boolean =>
-  impact.parameters.some(change => change.institution === ELECTORAL_LAW || change.institution === COURT_ELECTION);
+/** Whether a change moves who sits in the boards of an outlet a rule governs (L7, public broadcasting). */
+const boardChange = (world: Pick<World, 'institutions'>, change: { institution: string; parameter: string }): boolean =>
+  !!world.institutions[change.institution]?.media?.stateShare && world.institutions[change.institution].media!.stateShare === change.parameter;
+
+/** Whether a change touches the rules of competition at all: the electoral law, the judges' election, the boards of a governed outlet. */
+export const touchesPower = (world: Pick<World, 'institutions'>, impact: Pick<ChangeImpact, 'parameters'>): boolean =>
+  impact.parameters.some(change => change.institution === ELECTORAL_LAW || change.institution === COURT_ELECTION || boardChange(world, change));
+
+/**
+ * What a change of an outlet's boards gives a party (decision units): its share of the boards (through its Land
+ * governments) × the change in the outlet's dependence × the outlet's audience.
+ */
+export function mediaShift(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>): number {
+  const changes = impact.parameters.filter(change => boardChange(world, change));
+  if (!changes.length) return 0;
+  const owners = boardShares(world)[party] ?? 0;
+  if (!owners) return 0;
+  return changes.reduce((sum, change) => {
+    const outlet = world.institutions[change.institution].media!.outlet;
+    return sum + model(world).broadcasting.powerWeight * owners * (captureAt(world, change.to) - captureAt(world, change.from)) * audienceOf(world, outlet);
+  }, 0);
+}
 
 /** The electoral law before and after a change: the law in force, with the changed values from their `from` and their `to`. */
 function lawAfter(world: World, impact: Pick<ChangeImpact, 'parameters'>) {
@@ -138,7 +158,7 @@ function hardballAgainst(world: World, party: string, get: Getter): Proposal[] {
     if (round - decided > p.hardballMemory) return false;
     // Judged from what the law changed when it was enacted, at today's polls.
     const parameters = enactedParameters(world, proposal);
-    if (!touchesPower({ parameters })) return false;
+    if (!touchesPower(world, { parameters })) return false;
     const seats = seatShift(world, { parameters }, get)[party] ?? 0;
     const governs = (world.meta.governingParties as string[]).includes(party);
     const court = parameters.some(change => change.institution === COURT_ELECTION && change.parameter === 'qualifiedMajority' && change.to < change.from) && !governs;
@@ -171,19 +191,20 @@ const NONE: PowerJudgement = { value: 0, own: 0, reason: '' };
 const pp = (value: number) => `${value > 0 ? '+' : '−'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Prozentpunkte der Sitze`;
 
 /** What a party gains from a change of the rules of competition (decision units): seats and the court, anticipating Karlsruhe. */
-function gainOf(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter, voided: boolean): { gain: number; seats: number; court: number } {
+function gainOf(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter, voided: boolean): { gain: number; seats: number; court: number; media: number } {
   const p = model(world).power;
   const seats = seatShift(world, impact, get)[party] ?? 0;
   const shift = courtShift(world, impact, get);
   const court = (world.meta.governingParties as string[]).includes(party) ? shift : -shift;
-  let gain = p.seatWeight * seats + p.courtWeight * court;
+  const media = mediaShift(world, party, impact);
+  let gain = p.seatWeight * seats + p.courtWeight * court + media;
   if (gain > 0 && voided) gain *= p.voidedShare;
-  return { gain, seats, court };
+  return { gain, seats, court, media };
 }
 
 /** What a change of the rules of competition gives a party (decision units: seats at today's polls and the court), before any restraint. */
 export const ruleGain = (world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter = direct(world)): number =>
-  touchesPower(impact) ? gainOf(world, party, impact as ChangeImpact, get, false).gain : 0;
+  touchesPower(world, impact) ? gainOf(world, party, impact, get, false).gain : 0;
 
 /**
  * How a party judges a change of the rules of competition by another party
@@ -192,7 +213,7 @@ export const ruleGain = (world: World, party: string, impact: Pick<ChangeImpact,
  * author. Zero for any other change.
  */
 export function powerJudgement(world: World, party: string, impact: ChangeImpact, author: string | null, get: Getter = direct(world), voided = false): PowerJudgement {
-  if (!touchesPower(impact)) return NONE;
+  if (!touchesPower(world, impact)) return NONE;
   const actor = world.actors[party];
   if (!actor) return NONE;
   const p = model(world).power;
@@ -204,6 +225,8 @@ export function powerJudgement(world: World, party: string, impact: ChangeImpact
   if (Math.abs(own.seats) >= 0.05) parts.push(pp(own.seats));
   if (own.court > 0) parts.push('könnte die Verfassungsrichter ohne die Opposition wählen');
   if (own.court < 0) parts.push(`verlöre den Schutz durch ein unabhängiges Gericht`);
+  if (own.media >= 0.05) parts.push('gewönne über die Gremien Einfluss auf den öffentlich-rechtlichen Rundfunk');
+  if (own.media <= -0.05) parts.push('verlöre Einfluss auf den öffentlich-rechtlichen Rundfunk');
   if (voided && own.gain > 0) parts.push('Karlsruhe würde es wohl kassieren');
   if (advantage > 0 && f * p.normWeight * advantage >= 0.05) parts.push(author === party ? 'zögert, die Regeln zum eigenen Vorteil zu ändern' : `ändert die Regeln des Wettbewerbs zugunsten ${author === world.meta.player ? 'der SPD' : `von ${world.actors[author!]?.displayName ?? author}`}`);
   return { value, own: own.gain, reason: parts.length ? `Machtfrage: ${parts.join(', ')}` : '' };
@@ -289,7 +312,7 @@ export const normsMechanic: MechanicDefinition = {
         if (from === undefined) return [];
         return [{ institution: change.institution, parameter: change.parameter, from, to: change.kind === 'set_parameter' ? change.value : from + change.by }];
       });
-      if (!touchesPower({ parameters })) return proposal;
+      if (!touchesPower(world, { parameters })) return proposal;
       stamped = true;
       return { ...proposal, powerGain: ruleGain(world, proposal.author, { parameters }, get) };
     });

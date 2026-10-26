@@ -892,6 +892,7 @@ export function gmExtendSystemPrompt(): string {
     '- Bleibe im Maß der Beispielregeln. Nenne nie Wirkungen auf Umfragen, Zustimmung, Stabilität oder andere abgeleitete Zahlen – die rechnet die Welt.',
     '- Jede politische Idee ist zulässig; bewerte sie nicht. Beschreibe Wirkungen nach dem besten Wissen; wo Fachleute streiten, sag es in "uncertainty".',
     '- Ist die Idee eigentlich EU-Recht, gib "eu_secondary_law" und "procedure:eu_legislation" an: Die Bundesregierung stößt sie an, die Kommission schlägt vor, Europäisches Parlament und Rat der EU entscheiden.',
+    '- Ist die Idee Sache der Länder (Schulen, Polizei, Rundfunk; Art. 30, 70 GG) und soll bundesweit gelten, gib "procedure:state_treaty" an: Alle 16 Länder müssen zustimmen; der Bund kann nur über Finanzhilfen (Zustimmungsgesetz) locken.',
     '- Eine neue Regel braucht ein Gesetz (eine Verordnung setzt eine gesetzliche Ermächtigung voraus, Art. 80 GG); wähle das Verfahren aus der Liste nach dem, was die Regel ändert (Steuern der Länder: Zustimmungsgesetz; Grundgesetz: Verfassungsänderung).',
     '- Die Stellschrauben sind Inhalte der Regel – was gilt (Umfang, Höhe, Schwelle, Frist), nicht Tätigkeiten der Regierung wie „Einsatz für eine EU-Initiative“: Wege dorthin bietet das Spiel selbst.',
     '- Verwende nur Referenzen aus den Listen. Erfinde keine Kanäle; ein neues Thema nur über "newIssue", eine neue Annahme nur über "assumption".',

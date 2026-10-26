@@ -176,6 +176,10 @@ describe(`Game Master eval (${LIVE ? 'live' : 'aufgezeichnet'})`, () => {
     // Since October 26 EU law has its own procedure: Commission, Parliament and Council instead of a national approximation.
     check('Ein EU-Gesetzgebungsverfahren (Kommission, Parlament, Rat)', draft.procedure === 'eu_legislation' && draft.legalLevel === 'eu_secondary_law', `${draft.procedure} / ${draft.legalLevel}`),
   ]);
+  // Since October 26 the Länder's own matters have their procedure: a treaty all sixteen sign.
+  extend('handyverbot-schulen', 'Ein Handyverbot an allen Schulen in Deutschland', draft => [
+    check('Ein Staatsvertrag der Länder (oder Finanzhilfen des Bundes)', draft.procedure === 'state_treaty' || draft.procedure === 'consent_law', draft.procedure),
+  ]);
   extend('schulessen', 'Kostenloses Mittagessen für alle Schulkinder', draft => [
     check('Kostet den Haushalt etwas', draft.costs.length > 0 || draft.incidence.length > 0),
   ]);

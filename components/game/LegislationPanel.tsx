@@ -9,6 +9,7 @@ import { roundDate } from '@/lib/game-engine/Campaign';
 import { findPerson, personName } from '@/lib/game-engine/world/persons';
 import { isOppositionMotion } from '@/lib/game-engine/world/parties';
 import { courtView } from '@/lib/game-engine/world/power';
+import { mediaRules } from '@/lib/game-engine/world/broadcasting';
 import { Check, Circle, CircleDot, Landmark, Megaphone, Scale, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GermanyMap } from '@/components/map/GermanyMap';
@@ -242,6 +243,34 @@ function Court({ world }: { world: World }) {
   );
 }
 
+/** Public broadcasting as a check (vision L7): its boards, its fee, how independent it is and whom it still reaches. */
+function Broadcasting({ world }: { world: World }) {
+  const rules = mediaRules(world);
+  if (!rules.length) return null;
+  const pct = (value: number) => `${Math.round(value * 100)} %`;
+  return (
+    <>
+      {rules.map(rule => {
+        const media = rule.media!;
+        const outlet = world.actors[media.outlet]?.displayName ?? media.outlet;
+        const capture = world.variables[`media.capture.${media.outlet}`] ?? 0;
+        const reach = world.variables[`media.reach.${media.outlet}`] ?? 1;
+        const share = media.stateShare ? rule.parameters[media.stateShare] : undefined;
+        const fee = media.funding ? rule.parameters[media.funding] : undefined;
+        return (
+          <p key={rule.id} className={cn('mt-2 text-xs', capture > 0 ? 'text-destructive' : 'text-muted-foreground')} aria-label={rule.label}>
+            <span className="font-medium text-foreground">{rule.label}</span> ({outlet})
+            {fee !== undefined && ` · Beitrag ${fee.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € im Monat`}
+            {share !== undefined && ` · ${pct(share)} staatsnahe Mitglieder in den Gremien`}
+            {` · ${capture > 0 ? `abhängig zu ${pct(capture)} von denen, die sie entsenden` : 'unabhängig'} · Reichweite ${pct(reach)} des Starts`}
+            {' · ändern nur alle 16 Länder gemeinsam'}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
 /** The norm-breaking voters remember (vision L7): each party's record of changing the rules of competition in its own favour. */
 function NormRecords({ world }: { world: World }) {
   const records = Object.values(world.actors)
@@ -286,6 +315,7 @@ export function LegislationPanel({ world }: { world: World }) {
       )}
       {motions.length > 0 && <Motions world={world} motions={motions} />}
       <Court world={world} />
+      <Broadcasting world={world} />
       <NormRecords world={world} />
     </section>
   );

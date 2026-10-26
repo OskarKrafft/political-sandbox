@@ -568,6 +568,19 @@ export const MODEL = {
     /** Months a party remembers a rival's hardball. */
     hardballMemory: 24,
   },
+  /** Public broadcasting as a rule that shapes an outlet (L7, October 26): estimates, adjustable. */
+  broadcasting: {
+    /** Up to this share of state and party members the boards stay pluralist (the court's line of 2014); above it the outlet depends on whoever sends them. */
+    independenceLine: 1 / 3,
+    /** How far a fully captured outlet tilts its stories towards the parties that hold its boards (tone, × their share of the boards). */
+    captureTone: 0.6,
+    /** Reach per share of the starting fee (elasticity; a cut first trims, abolition closes the outlet). */
+    reachElasticity: 0.5,
+    /** Reach at most this multiple of the start (a much higher fee buys only so much audience). */
+    maxReach: 1.3,
+    /** Decision units a party gains from full control of an outlet that reaches the whole public (× its share of the boards × the outlet's audience). */
+    powerWeight: 6,
+  },
   /** Norm-breaking as voters and civil society see it (L7, October 26): estimates, adjustable. */
   norms: {
     /** An attempt (a bill pending or failed) counts this share of the advantage it sought; an enacted one in full. */

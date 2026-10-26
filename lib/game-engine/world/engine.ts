@@ -14,6 +14,7 @@ import { MODEL } from './constants';
 import { model, setModelValue } from './settings';
 import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
+import { captureAt, mediaRules } from './broadcasting';
 import { mechanicsOf } from './mechanics';
 import { applyChange, formatParameter } from './changes';
 import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
@@ -135,6 +136,8 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   family(world, 'poll.*', 'Umfrage', '%', 0, 100, 'derived', 'opinion');
   family(world, 'mobilisation.*', 'Mobilisierung', 'Index 0–1', 0, 1, 'state', 'profiles');
   family(world, 'norms.*', 'Normbrüche: Bilanz der Partei', 'Punkte', 0, 1000, 'derived', 'norms');
+  family(world, 'media.reach.*', 'Reichweite des Senders gegenüber dem Start', 'Faktor', 0, 2, 'derived', 'broadcasting');
+  family(world, 'media.capture.*', 'Abhängigkeit des Senders von denen, die seine Gremien besetzen', 'Anteil', 0, 1, 'derived', 'broadcasting');
   family(world, 'competence.*', 'Kompetenzzuschreibung', 'Index 0–1', 0, 1, 'state', 'competence');
   family(world, 'profile.*', 'Jüngste Botschaft', 'Position 0–1', 0, 1, 'state');
   family(world, 'profileStrength.*', 'Nachhall der Botschaft', 'Index 0–1', 0, 1, 'state', 'profiles');
@@ -164,6 +167,11 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   }
   // In 2025 every judge was elected across the camps (two thirds in Bundestag and Bundesrat).
   if (world.institutions.constitutional_court) for (const party of partyIds(world)) define(world, `court.partisan.${party}`, 0);
+  // Outlets a rule governs start as independent as the boards of 2025 and with their audience (L7).
+  for (const institution of mediaRules(world)) {
+    define(world, `media.reach.${institution.media!.outlet}`, 1);
+    define(world, `media.capture.${institution.media!.outlet}`, captureAt(world, institution.media!.stateShare ? institution.parameters[institution.media!.stateShare] : 0));
+  }
   define(world, 'fiscal.programmeCosts', 0);
   for (const issue of issues) {
     define(world, `policy.${issue}`, scenario.basePolicy[issue]);

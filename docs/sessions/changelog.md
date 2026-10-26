@@ -1,5 +1,21 @@
 # Changelog
 
+## Öffentlich-rechtlicher Rundfunk: eine Regel der Länder, die einen Sender prägt (L7; G36; 26. Okt. 2026)
+
+- **Warum:** L7 nennt den Rundfunk neben Gericht und Wahlrecht als das, was eine autoritäre Partei zuerst angreift. Bisher war ARD/ZDF nur ein Medium mit festen Eigenschaften; keine Regel bestimmte, wer es kontrolliert und wovon es lebt.
+- **Gebaut:**
+  - **Die Regel „Öffentlich-rechtlicher Rundfunk“** (Medienstaatsvertrag): der Anteil staatsnaher Mitglieder in den Aufsichtsgremien (2025: 30 %) und der Rundfunkbeitrag (18,36 € im Monat). Jeder Haushalt zahlt den Beitrag; eine Senkung zeigt sich in „Wer gewinnt, wer verliert“.
+  - **Ein neues Verfahren, der Staatsvertrag der Länder:** Rundfunk ist Ländersache (Art. 30, 70 GG). Nur eine Partei, die in einem Land regiert, kann ihn anstoßen; alle 16 Landesregierungen müssen zustimmen (Ministerpräsidentenkonferenz und Landtage, neun Monate). Der Bund kann ihn nicht ändern – der Föderalismus ist hier selbst eine Kontrolle. Auch der Regelschmied schickt Ländersachen, die bundesweit gelten sollen (Schulen, Polizei, Rundfunk), durch diesen Weg; live (gpt-5-mini) tat er das für ein Handyverbot an allen Schulen.
+  - **Die Regel prägt den Sender, der Sender bleibt Akteur:** Über einem Drittel Staatsnaher (die Linie des Bundesverfassungsgerichts von 2014) hängt ARD/ZDF von denen ab, die die Mitglieder entsenden – den Parteien der Landesregierungen nach ihrem Gewicht im Bundesrat –, und berichtet zu ihren Gunsten. Ein niedrigerer Beitrag kostet Reichweite; das Publikum wandert zu den anderen Medien, die es nutzt.
+  - **Eine Machtfrage:** Wer über seine Landesregierungen Gremiensitze gewinnt, rechnet das wie Sitze oder das Gericht (gedämpft durch seine Zurückhaltung); Normbrüche, Proteste und das Urteil der Wähler gelten auch hier.
+  - **Karlsruhe als Grenze, als Daten:** mehr als ein Drittel Staatsnahe (BVerfG, 1 BvF 1/11, 2014) und ein Beitrag unter 15 € (Lesart des Spiels von BVerfG, 1 BvR 2756/20, 2021) verstoßen gegen die Rundfunkfreiheit.
+  - „Gesetzgebung“ zeigt unter dem Gericht Beitrag, Gremien, Unabhängigkeit und Reichweite des Senders.
+- **Gemessen:** Ein Beitrag von 9 € kostet ARD/ZDF 30 % der Reichweite; bei Rentnerinnen und Rentnern sinkt sein Anteil an der Mediennutzung von 55 auf 46 %, BILD und die anderen gewinnen. 70 % Staatsnahe machen den Sender zu 55 % abhängig; dieselbe kritische Geschichte über die Union erreicht ihr Publikum freundlicher, eine über die AfD (ohne Landesregierung) nicht. Regiert die AfD allein in Sachsen-Anhalt, kann sie die Abschaffung des Beitrags einbringen; die anderen Länder lehnen ab. In drei Jahren ohne Eingriff bringt keine Partei von sich aus einen Rundfunk-Staatsvertrag ein.
+- **Quellen:** [BVerfG, ZDF-Urteil 2014 (LTO)](https://www.lto.de/recht/nachrichten/n/bverfg-urteil-1-bvf-1-11-zdf-staatsvertrag-normenkontrolle-gremien-politik); [BVerfG, Rundfunkbeitrag 2021 (beck-aktuell)](https://www.beck-aktuell.de/heute-im-recht/rechtsprechung/bverfg-hebt-rundfunkbeitrag-vorlaeufig-an-2021-08-05).
+- **Tests:** Vitest 505 in 85 Dateien (Ausgangslage, Verfahren und Urheber, Beitrag und Reichweite, Gremien und Abhängigkeit als Machtfrage, ein AfD-Antrag über neun Monate, exakte Wiederholung, die Anzeige); Eval 12/12 mit einem neuen, live aufgezeichneten Fall.
+- **Noch zu bestätigen:** das Verfahren `state_treaty` (eine Bundesrat-Stufe mit Einstimmigkeit, keine neue Art), `Institution.media`, die Variablen `media.reach.*` und `media.capture.*`, die Werte `broadcasting.*` (Schätzungen), die Zuordnung der Gremien zu den Landesregierungen.
+- **Noch offen (G36):** Landtage, die anders entscheiden als ihre Regierung (Sachsen-Anhalt 2020), der Austritt eines einzelnen Landes, private Medien und Pressefreiheit als Regeln, die Unterschrift des Bundespräsidenten; die Parteien sehen im Beitrag wenig Gewinn und bringen ihn von sich aus kaum ein.
+
 ## Normbrüche: Wählerinnen, Wähler und Zivilgesellschaft urteilen selbst (L7; G36; 26. Okt. 2026)
 
 - **Warum:** Bisher bestraften Wählerinnen und Wähler eine Partei, die die Regeln des Wettbewerbs zu ihren Gunsten änderte, nur über die Presse; die Zivilgesellschaft fehlte als Kontrolle. L7 verlangt, dass Kontrollen durch ihre Akteure halten oder versagen.

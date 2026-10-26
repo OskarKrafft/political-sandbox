@@ -1,5 +1,5 @@
 import type {
-  CostEffect, IncidenceEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect, ReviewRule,
+  CostEffect, IncidenceEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect, ReviewRule, InstitutionMedia,
 } from '@/lib/types/world';
 import { AMENDMENT_OVERRIDES, DEFAULT_AMENDMENT } from './parliament';
 
@@ -25,6 +25,8 @@ interface Spec {
   review?: ReviewRule[];
   /** A party statute: the party whose conference alone can change it. */
   party?: string;
+  /** A rule that governs a media outlet (L7). */
+  media?: InstitutionMedia;
 }
 
 const p = (label: string, unit: string, reference: number, min: number, max: number): ParameterDefinition => ({ label, unit, reference, min, max });
@@ -263,6 +265,35 @@ const SPECS: Spec[] = [
     costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'education' }],
   },
   {
+    // Broadcasting is Länder law (Art. 30, 70 GG): the federation cannot change it, every Land must sign (L7, October 26).
+    id: 'public_broadcasting', label: 'Öffentlich-rechtlicher Rundfunk', legalLevel: 'statute', issue: 'democracy_society', lag: 3,
+    description: 'ARD, ZDF und Deutschlandradio nach dem Medienstaatsvertrag der Länder: wie viele staatsnahe Mitglieder (Regierungen, Parlamente, Parteien) in ihren Aufsichtsgremien sitzen und wie hoch der Rundfunkbeitrag ist (18,36 € im Monat je Wohnung seit 2021). Mehr als ein Drittel Staatsnahe macht den Sender abhängig von denen, die sie entsenden; ein niedrigerer Beitrag kostet ihn Reichweite – das Publikum wandert zu den anderen Medien, die es nutzt.',
+    parameters: {
+      stateShare: p('Staatsnahe Mitglieder in den Aufsichtsgremien', 'Anteil', 0.3, 0, 1),
+      feeEur: p('Rundfunkbeitrag', '€/Monat', 18.36, 0, 30),
+    },
+    // The fee's level is contested along the axis of active democracy promotion (authored estimate).
+    positions: [{ issue: 'democracy_society', parameter: 'feeEur', perUnit: 0.003 }],
+    // Every household pays it: 12 € a year per euro of the monthly fee.
+    incidence: [{ parameter: 'feeEur', channel: 'per_capita', eurPerUnit: -12 }],
+    media: { outlet: 'oer', stateShare: 'stateShare', funding: 'feeEur' },
+    review: [
+      {
+        id: 'broadcasting_state_distance', when: [{ parameter: 'stateShare', op: '>', value: 1 / 3 }],
+        basis: 'Art. 5 Abs. 1 Satz 2 GG (Rundfunkfreiheit: Staatsferne)',
+        precedent: 'BVerfG, Urteil vom 25. März 2014, 1 BvF 1/11 (ZDF-Staatsvertrag): Der Anteil staatlicher und staatsnaher Mitglieder in den Aufsichtsgremien darf ein Drittel nicht übersteigen.',
+        voids: ['stateShare'], concrete: false,
+      },
+      {
+        // The game's reading: a cut of more than about a fifth below the fee the court upheld in 2021 is not justified by the burden on payers.
+        id: 'broadcasting_funding', when: [{ parameter: 'feeEur', op: '<', value: 15 }],
+        basis: 'Art. 5 Abs. 1 Satz 2 GG (funktionsgerechte Finanzierung)',
+        precedent: 'BVerfG, Beschluss vom 20. Juli 2021, 1 BvR 2756/20 u. a.: Die Länder müssen den Rundfunk bedarfsgerecht finanzieren; ARD, ZDF und Deutschlandradio können selbst klagen.',
+        voids: ['feeEur'], concrete: true,
+      },
+    ],
+  },
+  {
     id: 'democracy_promotion', label: 'Demokratieförderung', legalLevel: 'statute', issue: 'democracy_society', lag: 6,
     description: 'Förderung von Beratungsstellen und Projekten; optional gesetzlich verstetigt.',
     parameters: {
@@ -458,6 +489,7 @@ export function scenarioInstitutions(): Institution[] {
       amendment: AMENDMENT_OVERRIDES[spec.id]?.procedure ?? DEFAULT_AMENDMENT[spec.legalLevel] ?? 'federal_law',
       amendmentBasis: AMENDMENT_OVERRIDES[spec.id]?.basis,
       ...(spec.party ? { party: spec.party } : {}),
+      ...(spec.media ? { media: { ...spec.media } } : {}),
     };
   });
 }

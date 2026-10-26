@@ -47,6 +47,14 @@ export const SYNTHETIC: Record<string, string[]> = {
     incidence: [{ parameter: 'scope', channel: 'channel:business', eurPerUnit: -120 }],
     routes: [{ label: 'Vollverbot', values: { scope: 1 } }, { label: 'Halber Schritt', values: { scope: 0.5 } }], uncertainty: 'Folgen für Innovation umstritten.', sources: ['KI-Verordnung (EU) 2024/1689'],
   })],
+  'handyverbot-schulen': [json({
+    possible: true, label: 'Handyverbot an Schulen', description: 'Private Smartphones bleiben während des Unterrichts an allen Schulen ausgeschaltet.', legalLevel: 'statute', procedure: 'procedure:state_treaty',
+    basis: 'Schulrecht ist Ländersache (Art. 30, 70 GG)', issue: 'issue:education', lag: 6,
+    parameters: [{ key: 'ban', label: 'Handyverbot an Schulen', unit: '0/1', min: 0, max: 1, reference: 0 }],
+    positions: [{ issue: 'issue:education', parameter: 'ban', perUnit: -0.02 }],
+    problems: [{ issue: 'issue:education', parameter: 'ban', perUnit: -0.0003 }],
+    routes: [{ label: 'Bundesweit', values: { ban: 1 } }], uncertainty: 'Wie stark Leistungen steigen, ist umstritten.', sources: [],
+  })],
   schulessen: [json({
     possible: true, label: 'Kostenloses Schulessen', description: 'Der Bund finanziert ein kostenloses Mittagessen für alle Schulkinder.', legalLevel: 'statute', procedure: 'procedure:consent_law',
     basis: 'Art. 104c GG (Finanzhilfen an die Länder)', issue: 'issue:education', lag: 12,

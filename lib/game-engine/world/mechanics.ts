@@ -25,6 +25,7 @@ import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { courtMechanic, normsMechanic, ruleChangeStory, touchesPower } from './power';
+import { broadcastingMechanic } from './broadcasting';
 import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
 import { generatedMechanics, portSum } from './generated';
@@ -1012,7 +1013,7 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
       proposal.status = 'enacted';
       // A change of the rules of competition in the author's own favour is news (L7).
       const impact = changeImpact(world, proposal.changes);
-      const favoured = touchesPower(impact) && powerStake(world, proposal.author, impact, proposal.author, ctx.get).own > 0;
+      const favoured = touchesPower(world, impact) && powerStake(world, proposal.author, impact, proposal.author, ctx.get).own > 0;
       const facts = ctx.enact(proposal.changes, proposal.sourceLogId);
       if (favoured) ctx.setNarratives([...ctx.world.narratives, ruleChangeStory(world, proposal.author, proposal.title, round, `rules:${proposal.id}`)]);
       ctx.appendLog({
@@ -1081,5 +1082,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, subnational, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, subnational, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

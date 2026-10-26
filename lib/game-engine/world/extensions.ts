@@ -60,7 +60,7 @@ export const CHANNEL_LABELS: Record<string, string> = {
  * law first (owner's live run, October 15: an EU-wide chatbot ban passed as
  * "Regierungshandeln" in two months).
  */
-const RULE_PROCEDURES = ['federal_law', 'consent_law', 'constitutional_amendment', 'party_statute', 'eu_legislation', 'eu_treaty'];
+const RULE_PROCEDURES = ['federal_law', 'consent_law', 'constitutional_amendment', 'party_statute', 'state_treaty', 'eu_legislation', 'eu_treaty'];
 /** Rules of the scenario that show the scale a drafted rule stays within. */
 const EXAMPLES = ['minimum_wage', 'rent_regulation', 'public_housing', 'wealth_tax', 'climate_social_fund'];
 

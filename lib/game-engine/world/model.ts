@@ -111,18 +111,60 @@ export interface Exposure {
   issueTone: Record<string, number>;
 }
 
+/**
+ * Who holds the boards of outlets that rules govern (L7): the state and party
+ * members are sent by the Land governments, so each party holds the share of
+ * the Bundesrat's weight its Land governments have (a coalition's Land split
+ * evenly). A stand-in for the boards' actual composition.
+ */
+export function boardShares(world: World): Record<string, number> {
+  const shares: Record<string, number> = {};
+  const lands = actorsOfKind(world, 'land_government').filter(land => (land.government ?? []).length > 0);
+  const total = lands.reduce((sum, land) => sum + land.weight, 0) || 1;
+  for (const land of lands) for (const party of land.government ?? []) shares[party] = (shares[party] ?? 0) + land.weight / total / land.government!.length;
+  return shares;
+}
+
+/** Outlets whose reach and independence a rule sets (written by the `broadcasting` mechanic; absent otherwise). */
+export function outletConditions(world: World): Record<string, { reach: number; capture: number }> {
+  const conditions: Record<string, { reach: number; capture: number }> = {};
+  for (const outlet of actorsOfKind(world, 'media_outlet')) {
+    const reach = world.variables[`media.reach.${outlet.id}`];
+    const capture = world.variables[`media.capture.${outlet.id}`];
+    if (reach !== undefined || capture !== undefined) conditions[outlet.id] = { reach: reach ?? 1, capture: capture ?? 0 };
+  }
+  return conditions;
+}
+
+/** A segment's media diet with the reach rules give outlets: what an outlet loses goes to the others the segment uses, in proportion. */
+export function effectiveDiet(diet: Record<string, number>, conditions: Record<string, { reach: number }>): Record<string, number> {
+  if (!Object.keys(conditions).length) return diet;
+  const total = Object.values(diet).reduce((sum, share) => sum + share, 0);
+  const scaled = Object.fromEntries(Object.entries(diet).map(([outlet, share]) => [outlet, share * (conditions[outlet]?.reach ?? 1)]));
+  const after = Object.values(scaled).reduce((sum, share) => sum + share, 0);
+  return after > 1e-12 ? Object.fromEntries(Object.entries(scaled).map(([outlet, share]) => [outlet, share * total / after])) : diet;
+}
+
 export function segmentExposure(world: World, segment: Actor): Exposure {
   const exposure: Exposure = { issues: {}, tone: {}, issueTone: {} };
-  const diet = segment.mediaDiet ?? {};
+  const conditions = outletConditions(world);
+  const diet = effectiveDiet(segment.mediaDiet ?? {}, conditions);
+  // A captured outlet tilts its stories towards the parties that hold its boards (L7).
+  const captured = Object.values(conditions).some(entry => entry.capture > 0);
+  const owners = captured ? boardShares(world) : {};
+  const favour = (subject: string) => subject === 'government' ? world.meta.governingParties.reduce((sum, party) => sum + (owners[party] ?? 0), 0) : owners[subject] ?? 0;
+  const lean = model(world).broadcasting.captureTone;
   for (const narrative of world.narratives) {
     let reach = 0;
     let tone = 0;
+    const tilt = captured ? favour(narrative.subject) : 0;
     for (const [outletId, share] of Object.entries(diet)) {
       const outlet = world.actors[outletId];
       if (!outlet) continue;
       const weight = share * channelWeight(narrative.channel, outletId) * coverage(outlet, narrative.frame);
       reach += weight;
-      tone += weight * (narrative.tones[outletId] ?? 0);
+      const capture = conditions[outletId]?.capture ?? 0;
+      tone += weight * (capture > 0 ? clamp((narrative.tones[outletId] ?? 0) + capture * lean * tilt, -1, 1) : narrative.tones[outletId] ?? 0);
     }
     if (narrative.issue) exposure.issues[narrative.issue] = (exposure.issues[narrative.issue] ?? 0) + narrative.intensity * reach;
     exposure.tone[narrative.subject] = (exposure.tone[narrative.subject] ?? 0) + narrative.intensity * tone;

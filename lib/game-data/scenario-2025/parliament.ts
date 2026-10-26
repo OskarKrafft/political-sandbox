@@ -101,6 +101,12 @@ export const PROCEDURES_2025: Procedure[] = [
     ],
   },
   {
+    // A treaty of all sixteen Länder (Medienstaatsvertrag): signed by the minister-presidents, ratified by every Landtag.
+    // The Land governments decide; a Landtag that breaks with its government is not modelled (Sachsen-Anhalt 2020).
+    id: 'state_treaty', label: 'Staatsvertrag der Länder', legalBasis: 'Art. 30, 70 GG (Sache der Länder, z. B. Rundfunk, Schulen, Polizei): alle 16 Länder unterzeichnen, die Landtage ratifizieren; etwa der Medienstaatsvertrag',
+    stages: [{ kind: 'bundesrat', label: 'Ministerpräsidentenkonferenz und Landtage', rule: 'unanimity', months: 9 }],
+  },
+  {
     id: 'executive', label: 'Regierungshandeln', legalBasis: 'Art. 80 GG (Verordnung) bzw. Haushaltsvollzug',
     stages: [
       { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
@@ -147,6 +153,7 @@ export const AMENDMENT_OVERRIDES: Record<string, { procedure: string; basis: str
   emergency_borrowing: { procedure: 'emergency_budget', basis: 'Der Bundestag stellt die Notsituation mit der Mehrheit seiner Mitglieder fest und beschließt einen Tilgungsplan (Art. 115 Abs. 2 Satz 6–8 GG).' },
   budget_law: { procedure: 'budget_law', basis: 'Der Haushaltsplan wird durch das Haushaltsgesetz festgestellt (Art. 110 Abs. 2 GG).' },
   constitutional_court: { procedure: 'federal_law', basis: 'Die Zweidrittelmehrheit steht in §§ 6, 7 BVerfGG, nicht im Grundgesetz (Art. 94 GG i. d. F. vom 20. Dezember 2024): ein Einspruchsgesetz, das der Bundestag mit seiner Mehrheit beschließt.' },
+  public_broadcasting: { procedure: 'state_treaty', basis: 'Rundfunk ist Ländersache (Art. 30, 70 GG): ARD, ZDF und Deutschlandradio beruhen auf dem Medienstaatsvertrag und dem Rundfunkfinanzierungsstaatsvertrag; alle 16 Länder müssen zustimmen, ihre Landtage ratifizieren. Die Bundespartei kann nur über ihre Landesregierungen handeln.' },
   ecb_mandate: { procedure: 'eu_treaty', basis: 'Unabhängigkeit und Mandat stehen in den Verträgen (Art. 127, 130 AEUV): Änderung nach Art. 48 EUV mit Einstimmigkeit und Ratifikation in allen Mitgliedstaaten; in Deutschland zudem Änderung von Art. 88 GG mit Zweidrittelmehrheiten.' },
 };
 

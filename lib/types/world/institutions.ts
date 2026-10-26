@@ -175,6 +175,18 @@ export interface Institution {
    * force and set a suspensive veto's delay.
    */
   stage?: InstitutionStage;
+  /**
+   * A rule that governs a media outlet (L7, October 26): the parameter for the
+   * share of state and party members in its supervisory boards, and the one
+   * that funds it. The outlet's independence and reach follow from them.
+   */
+  media?: InstitutionMedia;
+}
+
+export interface InstitutionMedia {
+  outlet: string;
+  stateShare?: string;
+  funding?: string;
 }
 
 export interface InstitutionStage {

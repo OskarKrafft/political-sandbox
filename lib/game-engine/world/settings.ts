@@ -110,6 +110,11 @@ export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
 /** German labels of the model's coefficients, by path, with their group. */
 const LABELS: Record<string, [SettingGroup, string]> = {
+  'broadcasting.independenceLine': ['media', 'Rundfunk: bis zu diesem Anteil Staatsnaher bleiben die Gremien plural'],
+  'broadcasting.captureTone': ['media', 'Rundfunk: wie weit ein abhängiger Sender zugunsten derer berichtet, die seine Gremien besetzen'],
+  'broadcasting.reachElasticity': ['media', 'Rundfunk: Reichweite je Anteil des Beitrags (Elastizität)'],
+  'broadcasting.maxReach': ['media', 'Rundfunk: höchste Reichweite gegenüber dem Start'],
+  'broadcasting.powerWeight': ['power', 'Machtfrage Rundfunk: Wert der vollen Kontrolle über einen Sender mit dem ganzen Publikum'],
   'norms.attemptShare': ['power', 'Normbrüche: Gewicht eines Versuchs (Anteil eines beschlossenen Gesetzes)'],
   'norms.halfLife': ['power', 'Normbrüche: Monate, bis Wählerinnen und Wähler die Hälfte vergessen haben'],
   'norms.voterWeight': ['voters', 'Normbrüche: Nutzenabzug je Punkt der Bilanz einer Partei (bei voller Verpflichtung auf demokratische Normen)'],
@@ -383,7 +388,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare', 'broadcasting.independenceLine']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {

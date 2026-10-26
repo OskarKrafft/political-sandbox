@@ -558,7 +558,7 @@ function voidedByCourt(world: World, impact: ChangeImpact, get: Getter): boolean
 
 /** How a party judges a change of the rules of competition (vision L7): seats, the court, its forbearance; zero for any other change. */
 export function powerStake(world: World, party: string, impact: ChangeImpact, author: string | null, get: Getter = direct(world)): PowerJudgement {
-  if (!touchesPower(impact)) return { value: 0, own: 0, reason: '' };
+  if (!touchesPower(world, impact)) return { value: 0, own: 0, reason: '' };
   return powerJudgement(world, party, impact, author, get, voidedByCourt(world, impact, get));
 }
 
@@ -830,9 +830,22 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
 /** Procedures only a government can start: its own regulations, the budget, emergency credit, an initiative for an EU treaty change. */
 export const GOVERNMENT_PROCEDURES = new Set(['executive', 'budget_law', 'emergency_budget', 'eu_treaty', 'eu_legislation']);
 
-/** Why a party outside the government cannot start this procedure, or null. */
-export function governmentOnlyReason(world: Pick<World, 'meta' | 'procedures'>, author: string, procedureId: string | null | undefined): string | null {
-  if (!procedureId || (world.meta.governingParties as string[]).includes(author)) return null;
+/** Procedures only the Länder start: a party needs a Land government to bring them in (L7). */
+export const LAND_PROCEDURES = new Set(['state_treaty']);
+
+/** Whether a party sits in at least one Land government. */
+export const governsLand = (world: Pick<World, 'actors'>, party: string): boolean =>
+  Object.values(world.actors).some(actor => actor.kind === 'land_government' && (actor.government ?? []).includes(party as Party));
+
+/** Why a party cannot start this procedure — outside the government, or without a Land government for a treaty of the Länder — or null. */
+export function governmentOnlyReason(world: Pick<World, 'meta' | 'procedures' | 'actors'>, author: string, procedureId: string | null | undefined): string | null {
+  if (!procedureId) return null;
+  const land = procedureParts(procedureId).find(id => LAND_PROCEDURES.has(id));
+  if (land && world.actors && !governsLand(world, author)) {
+    const name = author === world.meta.player ? 'die SPD' : world.actors[author]?.displayName ?? author;
+    return `${world.procedures?.[land]?.label ?? land}: Das bringen nur Landesregierungen ein; ${name} regiert in keinem Land.`;
+  }
+  if ((world.meta.governingParties as string[]).includes(author)) return null;
   const part = procedureParts(procedureId).find(id => GOVERNMENT_PROCEDURES.has(id));
   if (!part) return null;
   const label = world.procedures?.[part]?.label ?? part;
@@ -1130,7 +1143,17 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       byActor[land.id] = { vote, weight: land.weight, reason: split ? `Koalition uneinig (${dissent.join(', ')} nicht dafür)` : stances.map(entry => `${world.actors[entry.party]?.displayName ?? entry.party}: ${entry.stance.reason}`).join('; ') };
     }
     const counts = tally(byActor);
-    const required = ruleRequired(stage.rule, total);
+    // A treaty of the Länder needs every one of them (L7: the Medienstaatsvertrag).
+    const required = stage.rule === 'unanimity' ? total : ruleRequired(stage.rule, total);
+    if (stage.rule === 'unanimity') {
+      const lands = actorsOfKind(world, 'land_government');
+      const against = lands.filter(land => byActor[land.id]?.vote !== 'yes').map(land => land.displayName);
+      return {
+        ...base, passed: against.length === 0,
+        note: `${lands.length - against.length} von ${lands.length} Ländern dafür; ein Staatsvertrag braucht alle${against.length ? ` (nicht dafür: ${against.join(', ')})` : ''}.`,
+        votes: { byActor, ...counts, required, total },
+      };
+    }
     if (stage.rule === 'objection') {
       const objected = counts.no >= required;
       const bundestag = [...proposal.record].reverse().find(entry => entry.kind === 'bundestag');

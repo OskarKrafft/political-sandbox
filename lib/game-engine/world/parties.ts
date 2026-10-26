@@ -25,7 +25,7 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
-import { changeImpact, firstStageFor, isCourtCase, policyGain, powerStake, procedureFor } from './legislation';
+import { changeImpact, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, policyGain, powerStake, procedureFor } from './legislation';
 import { parameterChangeText } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
@@ -156,7 +156,9 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
       const bills: PartyOption[] = [];
       const recent = tried(party.id);
       for (const institution of Object.values(world.institutions)) {
-        if (!institution.amendment || !allowed.has(institution.amendment) || !world.procedures?.[institution.amendment]) continue;
+        // A treaty of the Länder is open to a party with a Land government, in the federal government or not (L7).
+        const open = allowed.has(institution.amendment ?? '') || (LAND_PROCEDURES.has(institution.amendment ?? '') && governsLand(world, party.id));
+        if (!institution.amendment || !open || !world.procedures?.[institution.amendment]) continue;
         for (const parameter of Object.keys(institution.parameterDefinitions)) {
           const key = `${institution.id}.${parameter}`;
           if (EXCLUDED_PARAMETERS.has(key) || pending.has(key) || recent.has(key)) continue;
