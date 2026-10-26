@@ -360,6 +360,29 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
     define(world, 'reference.ecb.policyRate', monetary.policyRatePct);
     define(world, 'reference.ecb.credibility', monetary.credibility);
     define(world, 'reference.macro.inflationExpectations', monetary.expectationsPct);
+    exact('reference.euro.restOutputGap', 'Ausgangswert: Produktionslücke im übrigen Euroraum', '% des Potenzials', -30, 30, 'calibration');
+    define(world, 'reference.euro.restOutputGap', rest(monetary.euroOutputGapPct, setup.outputGapPct));
+  }
+  // Trade, the exchange rate and energy prices (L6; October 26): neutral at the start, moved by shocks, the ECB and the rest of the euro area.
+  if (setup.trade) {
+    exact('trade.usTariff', 'Durchschnittlicher US-Zoll auf EU-Waren', '%', 0, 100, 'state', 'trade');
+    exact('trade.exportGap', 'Exporte gegenüber dem Trend', '%', -50, 50, 'state', 'trade');
+    exact('trade.outputImpulse', 'Impuls von Handel und Energie auf die Produktionslücke', 'Punkte', -10, 10, 'derived', 'trade');
+    exact('trade.inflationImpulse', 'Impuls von Wechselkurs und Energie auf die Inflation', 'Punkte', -20, 20, 'derived', 'trade');
+    exact('fx.eurUsd', 'Wechselkurs Euro in US-Dollar', 'US$', 0.3, 3, 'state', 'trade');
+    exact('energy.price', 'Energiepreise', 'Index (Start = 100)', 20, 500, 'state', 'trade');
+    exact('energy.last', 'Energiepreise im Vormonat', 'Index (Start = 100)', 20, 500, 'state', 'trade');
+    exact('reference.trade.usTariff', 'Ausgangswert: US-Zoll auf EU-Waren', '%', 0, 100, 'calibration');
+    exact('reference.fx.eurUsd', 'Ausgangswert: Wechselkurs', 'US$', 0.3, 3, 'calibration');
+    define(world, 'trade.usTariff', setup.trade.usTariffPct);
+    define(world, 'reference.trade.usTariff', setup.trade.usTariffPct);
+    define(world, 'trade.exportGap', 0);
+    define(world, 'trade.outputImpulse', 0);
+    define(world, 'trade.inflationImpulse', 0);
+    define(world, 'fx.eurUsd', setup.trade.eurUsd);
+    define(world, 'reference.fx.eurUsd', setup.trade.eurUsd);
+    define(world, 'energy.price', 100);
+    define(world, 'energy.last', 100);
   }
 
   const programmes = programmeBudget(world, institution => institution.effective, gdp, worldAssumptions(world));

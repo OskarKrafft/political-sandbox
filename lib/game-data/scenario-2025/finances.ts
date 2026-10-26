@@ -47,4 +47,6 @@ export const FISCAL_2025: FiscalSetup = {
   // calls for the cut to 2 % that the ECB made in June 2025. The euro-area output gap and the starting credibility are
   // authored estimates.
   monetary: { policyRatePct: 2.25, euroInflationPct: 2.2, euroOutputGapPct: -0.5, expectationsPct: 2, germanyShare: 0.28, credibility: 0.9, neutralRealRatePct: 0 },
+  // The average US tariff on EU goods before 2025 (est.) and the euro in January 2025 (ECB reference rate about 1.04 US$).
+  trade: { usTariffPct: 1.5, eurUsd: 1.04 },
 };

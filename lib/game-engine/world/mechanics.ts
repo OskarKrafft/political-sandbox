@@ -91,7 +91,7 @@ const implementation: MechanicDefinition = {
  */
 const economy: MechanicDefinition = {
   id: 'economy', label: 'Konjunktur', phase: 25,
-  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*'],
+  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*', 'trade.outputImpulse', 'trade.inflationImpulse'],
   writes: ['macro.gdp', 'macro.potential', 'macro.outputGap', 'macro.growth', 'macro.inflation', 'macro.unemployment', 'macro.bondYield'],
   assumptions: ['fiscal_multiplier', 'debt_yield_sensitivity', 'wealth_tax_yield', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -106,7 +106,9 @@ const economy: MechanicDefinition = {
     }, {
       impulse,
       shockEconomy: world.issues.economy_industry ? ctx.get('shock.economy_industry') : 0,
-      shockEnergy: world.issues.climate_energy ? ctx.get('shock.climate_energy') : 0,
+      // Energy prices work through the trade mechanic's impulses where it runs (L6); older worlds keep the one-month shock.
+      shockEnergy: world.variables['trade.outputImpulse'] === undefined && world.issues.climate_energy ? ctx.get('shock.climate_energy') : 0,
+      ...(world.variables['trade.outputImpulse'] !== undefined ? { trade: { output: ctx.get('trade.outputImpulse'), inflation: ctx.get('trade.inflationImpulse') } } : {}),
       multiplier: ctx.assumption('fiscal_multiplier'),
       yieldSensitivity: ctx.assumption('debt_yield_sensitivity'),
       debtRatio: ctx.get('debt.ratio'),
@@ -268,8 +270,57 @@ const publicFinances: MechanicDefinition = {
   },
 };
 
+/** The state variables a persistent shock may raise. */
+const PERSISTENT_SHOCKS = ['trade.usTariff', 'energy.price'];
+
+/**
+ * Trade, the exchange rate and energy prices (L6, G8; October 26). US tariffs
+ * and energy prices fade towards the start; the euro moves with the ECB's
+ * rate and credibility; exports move towards what tariffs, the euro and the
+ * rest of the euro area allow. The impulses this month — on the output gap
+ * (the value added in exports, the energy price) and on inflation (import
+ * prices, energy) — go to the economy.
+ */
+const trade: MechanicDefinition = {
+  id: 'trade', label: 'Handel, Wechselkurs und Energiepreise', phase: 24,
+  reads: ['trade.*', 'energy.*', 'fx.*', 'ecb.*', 'euro.*', 'reference.*'],
+  writes: ['trade.usTariff', 'trade.exportGap', 'trade.outputImpulse', 'trade.inflationImpulse', 'fx.eurUsd', 'energy.price', 'energy.last'],
+  assumptions: [],
+  run(ctx) {
+    const world = ctx.world;
+    if (world.variables['trade.exportGap'] === undefined) return;
+    const t = model(world).trade;
+    const f = model(world).fiscal;
+    const tariffStart = ctx.get('reference.trade.usTariff');
+    const tariff = ctx.get('trade.usTariff') + t.tariffDecay * (tariffStart - ctx.get('trade.usTariff'));
+    const energy = ctx.get('energy.price') + t.energyDecay * (100 - ctx.get('energy.price'));
+    const energyLast = ctx.get('energy.last');
+    // The euro against the dollar: up with the ECB's rate, down with lost credibility.
+    const fxStart = ctx.get('reference.fx.eurUsd');
+    const before = (ctx.get('fx.eurUsd') / fxStart - 1) * 100;
+    const ecb = world.variables['ecb.policyRate'] !== undefined;
+    const target = ecb ? t.fxRate * (ctx.get('ecb.policyRate') - ctx.get('reference.ecb.policyRate')) - t.fxCredibility * (ctx.get('reference.ecb.credibility') - ctx.get('ecb.credibility')) : 0;
+    const deviation = before + t.fxAdjustment * (target - before);
+    // Exports: towards what tariffs, the euro and foreign demand allow.
+    const foreign = world.variables['reference.euro.restOutputGap'] !== undefined ? ctx.get('euro.restOutputGap') - ctx.get('reference.euro.restOutputGap') : 0;
+    const exportsAllowed = -t.tariffElasticity * (tariff - tariffStart) * t.usShare - t.fxElasticity * deviation + t.foreignElasticity * foreign;
+    const exportsBefore = ctx.get('trade.exportGap');
+    const exports = exportsBefore + t.adjustment * (exportsAllowed - exportsBefore);
+    const energyGap = energy / 100 - 1;
+    const energyGapLast = energyLast / 100 - 1;
+    // Level effects on output (the gap's persistence makes them last while the cause does), changes on inflation.
+    ctx.set('trade.outputImpulse', t.valueAddedShare * (exports - f.gapPersistence * exportsBefore) - f.energyShockOutput * (energyGap - f.gapPersistence * energyGapLast));
+    ctx.set('trade.inflationImpulse', t.importPassThrough * (before - deviation) + f.energyShockInflation * (energyGap - energyGapLast));
+    ctx.set('trade.usTariff', tariff);
+    ctx.set('trade.exportGap', exports);
+    ctx.set('fx.eurUsd', fxStart * (1 + deviation / 100));
+    ctx.set('energy.price', energy);
+    ctx.set('energy.last', energy);
+  },
+};
+
 const shocks: MechanicDefinition = {
-  id: 'shocks', label: 'Exogene Schocks', phase: 20, reads: [], writes: ['shock.*'], assumptions: [],
+  id: 'shocks', label: 'Exogene Schocks', phase: 20, reads: [...PERSISTENT_SHOCKS], writes: ['shock.*', ...PERSISTENT_SHOCKS], assumptions: [],
   usesRandom: true, capabilities: ['narratives', 'log'],
   run(ctx) {
     // Always draw three numbers so every branch of a forecast consumes the same randomness.
@@ -285,6 +336,11 @@ const shocks: MechanicDefinition = {
     const template = library.find(candidate => (cursor -= candidate.weight) < 0) ?? library[library.length - 1];
     const magnitude = model(ctx.world).shockMin + (model(ctx.world).shockMax - model(ctx.world).shockMin) * size;
     ctx.set(`shock.${template.issue}`, magnitude);
+    // A persistent shock raises a state variable, which its mechanic lets fade (L6).
+    const persistent = template.persistent;
+    if (persistent && PERSISTENT_SHOCKS.includes(persistent.variable) && ctx.world.variables[persistent.variable] !== undefined) {
+      ctx.set(persistent.variable, ctx.get(persistent.variable) + persistent.by * magnitude / model(ctx.world).shockMax);
+    }
     const round = ctx.world.meta.round;
     const id = `shock:${template.id}:${round}`;
     ctx.appendLog({ id, round, kind: 'shock', issue: template.issue, title: template.title, description: template.description, magnitude });
@@ -299,7 +355,7 @@ const shocks: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -325,6 +381,12 @@ const problems: MechanicDefinition = {
       if (world.issues.budget_taxes) change.budget_taxes += fiscal.gapPressure * pressure + fiscal.interestPressure * (interestShare - ctx.get('reference.budget.interestShare'));
       if (world.issues.economy_industry) change.economy_industry -= fiscal.outputGapRelief * (ctx.get('macro.outputGap') - ctx.get('reference.macro.outputGap'));
       if (world.issues.labour) change.labour += fiscal.unemploymentPressure * (ctx.get('macro.unemployment') - ctx.get('reference.macro.unemployment'));
+      // Exporters losing markets and energy prices above the start press on industry and energy (L6).
+      if (world.variables['trade.exportGap'] !== undefined) {
+        const t = model(ctx.world).trade;
+        if (world.issues.economy_industry) change.economy_industry += t.industryPressure * Math.max(0, -ctx.get('trade.exportGap'));
+        if (world.issues.climate_energy) change.climate_energy += t.energyPressure * Math.max(0, ctx.get('energy.price') / 100 - 1);
+      }
       // The cost of living: inflation above the start, and expectations that it will stay.
       if (world.issues.money) {
         change.money += fiscal.inflationPressure * (ctx.get('macro.inflation') - ctx.get('reference.macro.inflation'));
@@ -957,5 +1019,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, economy, monetaryPolicy, publicFinances, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, implementation, shocks, trade, economy, monetaryPolicy, publicFinances, problems, policy, agendaMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

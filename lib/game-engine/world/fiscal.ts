@@ -255,6 +255,8 @@ export interface MacroInput {
   debtRatio: number;
   /** Absent in worlds without the ECB: inflation then returns to a fixed target and yields follow inflation. */
   monetary?: MonetaryConditions;
+  /** This month's impulses from trade, the exchange rate and energy prices (points of output gap and of inflation; L6). */
+  trade?: { output: number; inflation: number };
 }
 
 /** The monetary conditions in a world that models the ECB, read through a getter. */
@@ -276,10 +278,11 @@ export function stepMacro(previous: MacroState, input: MacroInput, get: Getter, 
   // A real rate above neutral holds demand back.
   const realRateGap = monetary ? monetary.policyRate - monetary.expectations - get('calibration.neutralRate') : 0;
   const outputGap = c.gapPersistence * previous.outputGap + input.multiplier * input.impulse
-    - c.shockOutput * input.shockEconomy - c.energyShockOutput * input.shockEnergy - coefficients.monetary.rateChannel * realRateGap;
+    - c.shockOutput * input.shockEconomy - c.energyShockOutput * input.shockEnergy - coefficients.monetary.rateChannel * realRateGap
+    + (input.trade?.output ?? 0);
   const anchor = monetary ? monetary.expectations : c.inflationTarget;
   const inflation = previous.inflation + c.inflationAdjustment * (anchor + c.phillips * outputGap - previous.inflation)
-    + c.energyShockInflation * input.shockEnergy;
+    + c.energyShockInflation * input.shockEnergy + (input.trade?.inflation ?? 0);
   const potential = previous.potential * Math.pow(1 + (potentialGrowth + inflation) / 100, 1 / 12);
   // Annualised real growth this month, smoothed towards a year-on-year rate.
   const instant = potentialGrowth + 12 * (outputGap - previous.outputGap);

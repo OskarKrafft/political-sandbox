@@ -47,6 +47,8 @@ export interface FiscalSetup {
   lines: BudgetLineDefinition[];
   /** The euro area and its central bank at the start (optional: worlds without it keep a fixed inflation anchor). */
   monetary?: MonetarySetup;
+  /** Trade and the exchange rate at the start (L6; October 26). */
+  trade?: { usTariffPct: number; eurUsd: number };
 }
 
 export interface MonetarySetup {

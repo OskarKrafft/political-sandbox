@@ -145,9 +145,9 @@ export const MODEL = {
     gapPersistence: 0.96,
     /** Points of output gap lost per unit of an economic shock (shocks are 0.06–0.14). */
     shockOutput: 8,
-    /** Points of output gap lost per unit of an energy shock. */
+    /** Points of output gap lost while energy prices stand 100 % above the start (L6: through the energy price index). */
     energyShockOutput: 3,
-    /** Points of inflation per unit of an energy shock. */
+    /** Points of inflation a 100 % rise of energy prices adds when it happens (it then fades with inflation's adjustment). */
     energyShockInflation: 10,
     inflationTarget: 2,
     /** Phillips curve: inflation per point of output gap. */
@@ -457,6 +457,41 @@ export const MODEL = {
     partnerTension: 1.5,
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
+  },
+  /**
+   * Trade, the exchange rate and energy prices (L6, G8; October 26): estimates in the spirit of small open-economy
+   * models, adjustable. Exports deviate from their trend towards what US tariffs, the euro and foreign demand
+   * allow; the deviation feeds the output gap with the value added in exports.
+   */
+  trade: {
+    /** The share of German exports going to the United States (2024: about 10 %). */
+    usShare: 0.1,
+    /** Exports to the US lost per point of tariff (percent). */
+    tariffElasticity: 2,
+    /** Exports lost per percent of the euro's appreciation against the dollar. */
+    fxElasticity: 0.4,
+    /** Exports gained per point of output gap in the rest of the euro area. */
+    foreignElasticity: 0.6,
+    /** Monthly adjustment of exports towards what the conditions allow. */
+    adjustment: 0.15,
+    /** The value added in exports as a share of GDP: how much an export deviation moves output. */
+    valueAddedShare: 0.25,
+    /** The euro's appreciation (percent) per point of the ECB's rate above the start … */
+    fxRate: 2.5,
+    /** … and its depreciation per point of lost credibility (0–1 scale). */
+    fxCredibility: 30,
+    /** Monthly adjustment of the exchange rate. */
+    fxAdjustment: 0.2,
+    /** Points of inflation per percent of depreciation (import prices), when it happens. */
+    importPassThrough: 0.1,
+    /** Monthly fading of US tariffs towards the start (talks, deals; half-life about two years). */
+    tariffDecay: 0.03,
+    /** Monthly fading of energy prices towards the start (half-life about eight months). */
+    energyDecay: 0.08,
+    /** Monthly rise of the industry problem per percent of exports below trend. */
+    industryPressure: 0.0005,
+    /** Monthly rise of the energy problem per 100 % of energy prices above the start. */
+    energyPressure: 0.004,
   },
   /** The EU's legislation (owner October 26): when the Commission takes up an initiative, and how indifferent a vote may be. */
   eu: {

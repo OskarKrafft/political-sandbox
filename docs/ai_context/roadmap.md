@@ -71,7 +71,7 @@ An observed playtest is now useful for **both** the interface and the model's pl
 - The annual budget cycle as a recurring event. *(Done.)*
 - Calibration data for the 2025 start. *(Budget 2025, growth, inflation, unemployment and debt done; household net incomes by group authored from 2025 orders of magnitude; Länder open.)*
 
-**Litmus progress:** L1 (ECB independence: procedure, member states, markets on announcement; the GM is missing), L2 (wealth tax), L3 (debt brake), L6 (unplayed shock), L8 (contested assumptions).
+**Litmus progress:** L1 (ECB independence: procedure, member states, markets on announcement; the GM is missing), L2 (wealth tax), L3 (debt brake), L6 (unplayed shock; since October 26 US tariffs and energy prices persist and propagate through exports, the euro, output, prices, jobs, industry, the budget and opinion), L8 (contested assumptions).
 
 ## Milestone 3 — The Game Master → Level 3 *(in progress)*
 

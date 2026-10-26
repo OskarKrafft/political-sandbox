@@ -65,3 +65,16 @@ describe('the budget panel', () => {
     expect(after).toHaveTextContent(/Zweifel an der Unabhängigkeit der EZB: Anleger verlangen höhere Inflationsaufschläge/);
   });
 });
+
+describe('trade and energy in the budget panel (L6)', () => {
+  it('shows exports, US tariffs, the euro and energy prices, and how a tariff shock moves them', () => {
+    const start = governmentState(3).world!;
+    const hit = months({ ...start, shocks: [], variables: { ...start.variables, 'trade.usTariff': start.variables['trade.usTariff'] + 15 } }, 6);
+    renderWithI18n(<BudgetPanel world={hit} />);
+    const trade = screen.getByRole('region', { name: 'Handel und Energie' });
+    expect(trade).toHaveTextContent(/Exporte gegenüber dem Trend−\d+,\d %/);
+    expect(trade).toHaveTextContent(/US-Zoll auf EU-Waren1[0-9],\d %/);
+    expect(trade).toHaveTextContent('Euro in US-Dollar');
+    expect(trade).toHaveTextContent('Energiepreise');
+  });
+});

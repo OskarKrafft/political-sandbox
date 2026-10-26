@@ -318,6 +318,13 @@ export interface ShockTemplate {
   description: string;
   /** Relative likelihood among shocks. */
   weight: number;
+  /**
+   * A shock that changes the world's state rather than one month's problem:
+   * it raises a state variable by `by` (at the strongest magnitude; a weaker
+   * draw raises it less), which then fades as its mechanic says (L6: a
+   * tariff, an energy price).
+   */
+  persistent?: { variable: string; by: number };
 }
 
 export interface WorldMeta {

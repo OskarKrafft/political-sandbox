@@ -1,5 +1,18 @@
 # Changelog
 
+## Handel, Euro und Energiepreise: ein Schock, der sich ausbreitet (L6; G8; 26. Okt. 2026)
+
+- **Warum:** L6 verlangt, dass sich ein ungespielter Schock – Energiepreise, US-Zölle – durch Wirtschaft, Haushalt, Meinung und Parteien ausbreitet, ohne dass seine Wirkung festgeschrieben ist. Bisher war jeder Schock ein Ein-Monats-Impuls auf ein Problem; Handel und Wechselkurs gab es nicht.
+- **Gebaut:**
+  - **Dauerhafte Schocks:** Ein Schock kann einen Zustand der Welt verändern, der dann abklingt. Neu im Szenario: **US-Zölle auf EU-Waren** (bis +15 Punkte; Verhandlungen bauen sie mit einer Halbwertszeit von etwa zwei Jahren ab); die Energiepreisspitze hebt jetzt einen **Energiepreisindex** (bis +40), der in etwa acht Monaten zur Hälfte abklingt.
+  - **Exporte** bewegen sich auf das zu, was Zölle, Euro und die Nachfrage im übrigen Euroraum erlauben; mit ihrer Wertschöpfung (ein Viertel des BIP) wirken sie auf die Produktionslücke. Der **Euro** steigt mit dem Zins der EZB und fällt mit ihrer Glaubwürdigkeit; ein schwacher Euro hilft dem Export und verteuert Importe. Energiepreise treiben die Inflation und kosten Wirtschaftsleistung.
+  - Exporteinbußen erhöhen den Problemdruck der Industrie, hohe Energiepreise den der Energie. Von dort wirkt alles weiter über die bestehenden Wege: Arbeitslosigkeit, Haushalt, Zustimmung, Parteien.
+  - „Haushalt und Konjunktur“ zeigt Exporte, US-Zoll, Euro und Energiepreise. Alle Werte sind Schätzungen und als Modellwerte einstellbar.
+- **Gemessen:** US-Zölle +15 Punkte: Exporte −2 %, Produktionslücke −0,5 Punkte nach einem Jahr, Arbeitslosigkeit +0,2 Punkte, Bundeseinnahmen −2 Mrd. €, Zustimmung −0,2 nach zwei Jahren; nach zwei Jahren ist gut die Hälfte des Zolls verhandelt. Energiepreise +40 %: Inflation +1,4 Punkte nach einem halben Jahr, Produktionslücke −0,9, Zustimmung −0,6; danach klingt es ab.
+- **Tests:** Vitest 486 (Ausgangslage, Ausbreitung der Zölle über zwei Jahre, Energiepreise, Euro und EZB, ein gezogener Zollschock einer Saat mit exakter Wiederholung, die Anzeige).
+- **Noch zu bestätigen:** `ShockTemplate.persistent`, `FiscalSetup.trade`, die Variablen `trade.*`, `fx.*`, `energy.*` und die Werte `trade.*` (Schätzungen).
+- **Noch offen (G8):** Importe als Mengen, Handelspolitik der EU und Gegenzölle, Banken und Märkte als Akteure; die Haushalte von Ländern und Kommunen folgen als nächster Schritt.
+
 ## EU-Gesetzgebung: Kommission, Parlament und Rat (L1, L4; 26. Okt. 2026)
 
 - **Entscheidung des Eigentümers:** „EU legislation … I like them“ – neue Grammatik: die Akteursarten `eu_commission` und `ep_group`, die Verfahrensstufen `commission`, `european_parliament` und `council` mit den Regeln `initiative` und `qualified_majority`.

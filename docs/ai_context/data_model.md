@@ -174,6 +174,9 @@ A player's own aim, translated by the GM into checkable conditions over variable
 - The engine validates every condition against the world (known measure, target within its range). At the deadline the game draws a balance per goal; there is no fixed win condition.
 
 ### 2.9 Shock template
+
+*Implemented (October 26; L6):* `ShockTemplate.persistent: { variable, by }` — a shock that raises a state variable (`trade.usTariff`, `energy.price`) by `by` at the strongest magnitude, which the `trade` mechanic lets fade (`trade.tariffDecay`, `trade.energyDecay`). The scenario's library adds US tariffs on EU goods (+15 points at most) and makes the energy spike persistent (+40 index points). Trade variables (`FiscalSetup.trade`): `trade.usTariff` (start 1.5 %, est.), `trade.exportGap` (exports against their trend, %), `fx.eurUsd` (start 1.04), `energy.price` (index 100), `trade.outputImpulse` and `trade.inflationImpulse` (the month's points for the economy); coefficients `trade.*` and `fiscal.energyShock*` as model values.
+
 *Confirmed by the owner (October 10, 2026).* An exogenous event the world can draw each month with the seeded generator: `id`, `issue`, title, description, relative weight. A shock only raises a problem stock and starts a crisis story; everything else follows from the mechanics.
 
 ### 2.10 People, offices and assignments

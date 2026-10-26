@@ -106,6 +106,18 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
+      {v['trade.exportGap'] !== undefined && (
+        <div role="region" aria-label="Handel und Energie">
+          <h3 className="text-sm font-semibold">Handel und Energie</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            <Tile label="Exporte gegenüber dem Trend" value={`${v['trade.exportGap'] >= 0 ? '+' : '−'}${de(Math.abs(v['trade.exportGap']))} %`} hint="Folgen US-Zöllen, dem Euro und der Nachfrage im übrigen Euroraum; ein Viertel der Wirtschaftsleistung hängt am Export" />
+            <Tile label="US-Zoll auf EU-Waren" value={`${de(v['trade.usTariff'])} %`} start={`${de(v['reference.trade.usTariff'])} %`} hint="Durchschnitt; steigt mit einem Handelsstreit und sinkt, wenn Verhandlungen ihn abbauen" />
+            <Tile label="Euro in US-Dollar" value={de(v['fx.eurUsd'], 2)} start={de(v['reference.fx.eurUsd'], 2)} hint="Steigt mit dem Zins der EZB, fällt, wenn sie an Glaubwürdigkeit verliert; ein schwacher Euro hilft dem Export und verteuert Importe" />
+            <Tile label="Energiepreise" value={de(v['energy.price'], 0)} start="100" hint="Index, Start = 100; ein Preisschock treibt die Inflation und kostet Wirtschaftsleistung, bis er abklingt" />
+          </div>
+        </div>
+      )}
+
       <div role="region" aria-label="Schuldenbremse">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Schuldenbremse {year}</h3>

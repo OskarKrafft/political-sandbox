@@ -164,8 +164,22 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'lobby.intensityPerStrength': ['lobby', 'Zusätzliche Aufmerksamkeit je Stärke'],
   'fiscal.gapPersistence': ['fiscal', 'Beharrung der Produktionslücke pro Monat'],
   'fiscal.shockOutput': ['fiscal', 'Wirtschaftsschock: Wirkung auf die Produktionslücke'],
-  'fiscal.energyShockOutput': ['fiscal', 'Energieschock: Wirkung auf die Produktionslücke'],
-  'fiscal.energyShockInflation': ['fiscal', 'Energieschock: Wirkung auf die Inflation'],
+  'fiscal.energyShockOutput': ['fiscal', 'Energiepreise: Verlust an Produktionslücke bei 100 % über dem Start'],
+  'fiscal.energyShockInflation': ['fiscal', 'Energiepreise: Inflation bei einem Anstieg um 100 %'],
+  'trade.usShare': ['fiscal', 'Handel: Anteil der USA an den deutschen Exporten'],
+  'trade.tariffElasticity': ['fiscal', 'Handel: Exportverlust in die USA je Prozentpunkt Zoll (%)'],
+  'trade.fxElasticity': ['fiscal', 'Handel: Exportverlust je Prozent Aufwertung des Euro'],
+  'trade.foreignElasticity': ['fiscal', 'Handel: Exportgewinn je Punkt Produktionslücke im übrigen Euroraum'],
+  'trade.adjustment': ['fiscal', 'Handel: monatliche Anpassung der Exporte'],
+  'trade.valueAddedShare': ['fiscal', 'Handel: Wertschöpfung in Exporten (Anteil am BIP)'],
+  'trade.fxRate': ['fiscal', 'Wechselkurs: Aufwertung je Punkt EZB-Zins über dem Start (%)'],
+  'trade.fxCredibility': ['fiscal', 'Wechselkurs: Abwertung je verlorenem Punkt Glaubwürdigkeit der EZB (%)'],
+  'trade.fxAdjustment': ['fiscal', 'Wechselkurs: monatliche Anpassung'],
+  'trade.importPassThrough': ['fiscal', 'Wechselkurs: Inflation je Prozent Abwertung (Importpreise)'],
+  'trade.tariffDecay': ['fiscal', 'US-Zölle: monatliches Abklingen (Verhandlungen)'],
+  'trade.energyDecay': ['fiscal', 'Energiepreise: monatliches Abklingen'],
+  'trade.industryPressure': ['fiscal', 'Handel: Problemdruck Industrie je Prozent Exporte unter Trend'],
+  'trade.energyPressure': ['fiscal', 'Energiepreise: Problemdruck Energie je 100 % über dem Start'],
   'fiscal.inflationTarget': ['fiscal', 'Inflationsanker ohne EZB (%)'],
   'fiscal.phillips': ['fiscal', 'Phillips-Kurve: Inflation je Punkt Produktionslücke'],
   'fiscal.inflationAdjustment': ['fiscal', 'Anpassung der Inflation pro Monat'],
@@ -358,7 +372,7 @@ const INTEGER = new Set(['bargains.cushionBundesrat', 'bargains.maxPrices', 'bar
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
-  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay']);
+  'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.incumbency', 'agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */
 const TRAITS: Record<string, { label: string; max: number; integer?: boolean }> = {
