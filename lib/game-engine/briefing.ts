@@ -33,7 +33,8 @@ import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, me
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { forecastAlternatives, formatForecast, type ForecastItem } from './world/forecast';
 import { latestExplanation } from './world/explain';
-import { asSentence, atStage, changeImpact, formatPreview, previewActs, previewProcedure, remainingMonths } from './world/legislation';
+import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previewActs, previewProcedure, remainingMonths } from './world/legislation';
+import { mediaRules } from './world/broadcasting';
 import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
 
@@ -333,6 +334,58 @@ function billLine(world: World, proposal: Proposal): ReportLine {
   };
 }
 
+const bnText = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Mrd. €`;
+const pctText = (value: number) => `${Math.round(value * 100)} %`;
+
+/**
+ * Slow developments of the world that deserve watching once they are
+ * unusual (L6, L7, G8): a trade dispute or an energy price shock that has not
+ * faded, budgets of the Länder and municipalities under stress, a
+ * broadcaster that lost its independence or its audience, and norm-breaking
+ * that voters remember. Nothing at a calm start.
+ */
+export function worldWatch(world: World): ReportLine[] {
+  const v = world.variables;
+  const lines: ReportLine[] = [];
+  const tariff = v['trade.usTariff'];
+  if (tariff !== undefined && tariff - (v['reference.trade.usTariff'] ?? tariff) >= 3) {
+    lines.push({
+      tone: 'warning', text: `Handelsstreit: US-Zoll ${tariff.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %`,
+      detail: `Die Exporte liegen ${Math.abs(v['trade.exportGap'] ?? 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} % ${(v['trade.exportGap'] ?? 0) < 0 ? 'unter' : 'über'} dem Trend; das kostet Wachstum, Arbeitsplätze und Steuern, bis Verhandlungen den Zoll abbauen.`,
+    });
+  }
+  const energy = v['energy.price'];
+  if (energy !== undefined && energy >= 110) {
+    lines.push({ tone: 'warning', text: `Energiepreise bei ${Math.round(energy)} (Start 100)`, detail: 'Sie treiben die Inflation und kosten Wirtschaftsleistung; ohne neuen Schock klingen sie in etwa acht Monaten zur Hälfte ab.' });
+  }
+  const stress = Math.max(v['laender.stress'] ?? 0, v['kommunen.stress'] ?? 0);
+  if (stress >= 1) {
+    lines.push({
+      tone: 'warning', text: 'Kassen von Ländern und Kommunen unter Druck',
+      detail: `Defizit der Kommunen ${bnText(v['kommunen.balance'] ?? 0)}, der Länder ${bnText(v['laender.balance'] ?? 0)} im Jahr: Kommunen investieren weniger, Länder sparen an Schulen, und im Bundesrat tolerieren die Landesregierungen nur noch ${bnText(landTolerance(world))} Einnahmeausfälle.`,
+    });
+  }
+  for (const rule of mediaRules(world)) {
+    const outlet = rule.media!.outlet;
+    const name = world.actors[outlet]?.displayName ?? outlet;
+    const capture = v[`media.capture.${outlet}`] ?? 0;
+    const reach = v[`media.reach.${outlet}`] ?? 1;
+    if (capture > 0) lines.push({ tone: 'warning', text: `${name} abhängig von denen, die die Gremien besetzen (${pctText(capture)})`, detail: 'Mehr als ein Drittel staatsnahe Mitglieder: Der Sender berichtet zugunsten der Parteien der Landesregierungen. Karlsruhe zieht die Grenze bei einem Drittel.' });
+    if (reach < 0.9) lines.push({ tone: 'neutral', text: `${name} erreicht ${pctText(reach)} seines früheren Publikums`, detail: 'Ein niedrigerer Beitrag kostet Reichweite; das Publikum wandert zu den anderen Medien, die es nutzt.' });
+  }
+  const player = world.meta.player;
+  const own = v[`norms.${player}`] ?? 0;
+  if (own >= 0.3) {
+    lines.push({ tone: 'warning', text: `Ihr Ruf in Machtfragen: Normbrüche ${own.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`, detail: 'Wer demokratische Normen hoch hält, wählt die SPD seltener; nach drei Jahren ist die Hälfte vergessen.' });
+  }
+  const rival = Object.values(world.actors).filter(actor => actor.kind === 'party' && actor.id !== player && (v[`norms.${actor.id}`] ?? 0) >= 1)
+    .sort((a, b) => (v[`norms.${b.id}`] ?? 0) - (v[`norms.${a.id}`] ?? 0))[0];
+  if (rival) {
+    lines.push({ tone: 'neutral', text: `${rival.displayName} greift nach den Regeln des Wettbewerbs`, detail: `Bilanz der Normbrüche ${(v[`norms.${rival.id}`] ?? 0).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}: Wählerinnen und Wähler, Zivilgesellschaft und Karlsruhe sind die Kontrollen.` });
+  }
+  return lines;
+}
+
 export function briefing(state: GameState): Briefing | null {
   const world = state.world;
   if (!world) return null;
@@ -391,6 +444,7 @@ export function briefing(state: GameState): Briefing | null {
     const trend = history && history.length >= 2 ? history.at(-1)! - history.at(-2)! : 0;
     watch.push({ tone: top.problem > 0.6 ? 'warning' : 'neutral', text: `Drängendstes Thema: ${top.issue.label}`, detail: `${top.issue.problemLabel} – Problemdruck ${Math.round(top.problem * 100)}${Math.abs(trend) >= 0.002 ? `, ${trend > 0 ? 'steigend' : 'sinkend'}` : ''}.` });
   }
+  watch.push(...worldWatch(world));
   const partner = world.meta.partner;
   if (partner && world.variables['coalition.stability'] !== undefined) {
     const stability = world.variables['coalition.stability'];

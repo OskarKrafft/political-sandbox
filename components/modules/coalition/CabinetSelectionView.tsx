@@ -133,7 +133,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                         return (
                             <DropZone key={office.id} id={office.id} hint={hint?.text} tone={hint?.tone} className="rounded-2xl">
                               <div role="group" aria-label={office.kind === 'minister' ? office.ministry : title} className="rounded-2xl border border-border bg-card p-4 space-y-3 h-full">
-                                <h3 className="font-display font-semibold">{title}</h3>
+                                <h2 className="font-display font-semibold">{title}</h2>
                                 {selected ? (
                                     <div className="space-y-2">
                                         <DraggablePerson person={boardPeople.get(selected.id)!} note={fitVerdict(selected, office).text} />
@@ -160,7 +160,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                 <div className="space-y-6">
                     <DropZone id={BENCH} hint={dragging && chosen.has(dragging.id) ? 'zurück auf die Bank' : null} className="rounded-2xl">
                       <section aria-labelledby="bench-title" className="rounded-2xl border border-border bg-card p-4">
-                        <h3 id="bench-title" className="font-display font-semibold">Ihre Leute ohne Amt</h3>
+                        <h2 id="bench-title" className="font-display font-semibold">Ihre Leute ohne Amt</h2>
                         <p className="text-xs text-muted-foreground mb-3">In ein Amt ziehen; hierher zurückziehen gibt das Amt frei.</p>
                         {benchPeople.length ? (
                             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 max-h-[420px] overflow-y-auto pr-1">
@@ -172,7 +172,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                       </section>
                     </DropZone>
                     <div className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-8 space-y-5">
-                        <h3 className="font-display font-semibold text-xl">Teamcheck</h3>
+                        <h2 className="font-display font-semibold text-xl">Teamcheck</h2>
                         <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => ({
                             ...recommendedTeam(roster.filter(person => !Object.values(current).includes(person.id)), offices.filter(office => !current[office.id])),
                             ...current,

@@ -23,6 +23,8 @@ export interface Lesson {
   title: string;
   /** At most about 40 words, in the chief of staff's voice. */
   text: string;
+  /** Explains a situation few games reach (a shock, a power question), not a step of the course. */
+  situational?: boolean;
 }
 
 interface Entry { lesson: Lesson; when: (state: GameState, played: number) => boolean }
@@ -53,6 +55,23 @@ const LESSONS: Entry[] = [
     lesson: { id: 'gm', anchor: 'gm', title: 'Sagen Sie mir, was Sie wollen', text: 'Sie müssen nicht aus der Liste wählen. Schreiben Sie „Ich möchte …“, und ich mache daraus Züge, die diese Welt kennt. Ob es durchkommt, entscheiden die anderen.' },
     when: (_state, played) => played >= 2,
   },
+  // Situational: only when the world makes them matter (October 26).
+  {
+    lesson: { id: 'shock', anchor: 'briefing', situational: true, title: 'Ein Schock, den niemand gespielt hat', text: 'Ein Handelsstreit oder ein Preisschock wirkt über Monate: auf Exporte, Preise, Arbeitsplätze, den Haushalt und die Umfragen. Unter „Haushalt“ sehen Sie, wie weit er schon abgeklungen ist.' },
+    when: state => !!state.world && (state.world.variables['trade.usTariff'] - (state.world.variables['reference.trade.usTariff'] ?? 0) >= 3 || state.world.variables['energy.price'] >= 110),
+  },
+  {
+    lesson: { id: 'laender-budgets', anchor: 'briefing', situational: true, title: 'Wenn Ländern und Kommunen Geld fehlt', text: 'Knappe Kommunen investieren weniger, knappe Länder sparen an Schulen – und im Bundesrat werden die Landesregierungen empfindlich: Ein Entwurf, der ihnen Einnahmen nimmt, scheitert dann schneller.' },
+    when: state => !!state.world && Math.max(state.world.variables['laender.stress'] ?? 0, state.world.variables['kommunen.stress'] ?? 0) >= 1,
+  },
+  {
+    lesson: { id: 'power', anchor: 'briefing', situational: true, title: 'Machtfragen', text: 'Wer die Regeln des Wettbewerbs zu den eigenen Gunsten ändern will – Wahlrecht, Richterwahl, Rundfunk –, bekommt Proteste und verliert Wählerinnen, die Normen hoch halten. Das gilt auch für die SPD.' },
+    when: state => !!state.world && Object.keys(state.world.variables).some(id => id.startsWith('norms.') && state.world!.variables[id] >= 0.3),
+  },
+  {
+    lesson: { id: 'eu', anchor: 'briefing', situational: true, title: 'Der Weg der EU', text: 'EU-Recht beschließen Kommission, Europäisches Parlament und Rat. Die Bundesregierung stößt an; im Rat zählt neben den Staaten ihre Bevölkerung. Das dauert länger als ein Bundesgesetz.' },
+    when: state => (state.world?.proposals ?? []).some(proposal => proposal.status === 'pending' && (state.world!.procedures?.[proposal.procedure]?.stages ?? []).some(stage => stage.kind === 'commission')),
+  },
   {
     lesson: { id: 'workshop', anchor: 'workshop', title: 'Eigene Gesetze', text: 'In der Werkstatt schreiben Sie selbst: jeden Satz, jeden Betrag einer geltenden Regel. Bevor Sie einbringen, sehen Sie, wer zustimmt, was es kostet und wer gewinnt. Es kostet keinen Monat, aber Gestaltungskraft.' },
     when: (state, played) => played >= 3 && !!state.world?.procedures,
@@ -71,7 +90,9 @@ const LESSONS: Entry[] = [
   },
 ];
 
-export const LESSON_COUNT = LESSONS.length;
+/** The course: the lessons every player meets; the situational ones come only when the world calls for them. */
+const COURSE = LESSONS.filter(entry => !entry.lesson.situational);
+export const LESSON_COUNT = COURSE.length;
 
 /**
  * Months the player has played (0 in the first month they can act). The world
@@ -102,4 +123,4 @@ export function nextLesson(state: GameState, seen: readonly string[], lastMonth:
 }
 
 /** The position of a lesson in the course, for "Hinweis 2 von 9". */
-export const lessonNumber = (id: string): number => LESSONS.findIndex(entry => entry.lesson.id === id) + 1;
+export const lessonNumber = (id: string): number => COURSE.findIndex(entry => entry.lesson.id === id) + 1;

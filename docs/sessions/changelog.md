@@ -1,5 +1,16 @@
 # Changelog
 
+## Die neue Tiefe, wenn sie zählt – und Barrierefreiheit auf dem Weg ins Spiel (26. Okt. 2026)
+
+- **Warum:** Zwei Tage haben viel Welt hinzugefügt. Die Vision verlangt, dass ein Neuling sie nicht vorher lernen muss („Konzepte einführen, wenn sie relevant werden“, 9.1) und dass der Weg ins Spiel mit Tastatur, Bildschirmleser und Zoom benutzbar ist (11.5, Kriterium 5).
+- **Gebaut:**
+  - „Im Blick“ im Lagevortrag nennt, sobald es ungewöhnlich wird: einen Handelsstreit oder Energiepreisschock, der nicht abgeklungen ist, Länder und Kommunen unter Haushaltsdruck (mit der schwindenden Geduld im Bundesrat), ARD/ZDF abhängig oder mit weniger Publikum, Normbrüche der SPD oder einer anderen Partei. Am ruhigen Start nichts davon.
+  - Vier Hinweise der Büroleiterin „Zur Lage“ (neben dem Kurs von zehn): ein Schock, knappe Länder und Kommunen, Machtfragen, der Weg der EU – jeweils beim ersten Mal, dass die Lage es verlangt.
+  - Barrierefreiheit: axe-core fand auf dem Weg bis zum ersten Monat Kontrastfehler (kleine Schrift in Blau und Grün auf ihren hellen Tönen), keine Hauptregion im Cockpit, verschachtelte Seitenleisten und eine übersprungene Überschriftenebene. Behoben: Blau, Grün, Bernstein und Rot des hellen Themas sind etwas dunkler, das Cockpit hat eine Hauptregion, Überschriften sind geordnet. Jetzt ohne Befund, hell und dunkel, mit reduzierter Bewegung; ein Playwright-Test hält das fest.
+- **Gemessen:** Der erste Monat auf „Einfach“ hat wie am 25. Oktober 650 Wörter, 50 Bedienelemente (49) und 2,7 Bildschirme – die neue Tiefe erreicht ihn nicht.
+- **Tests:** Vitest 520; Playwright 6/6 (zwei neue zur Barrierefreiheit).
+- **Noch offen (G27):** beobachtete Tests mit Spielerinnen und Spielern, auch mit Assistenztechnik; Tastaturfluss über eine ganze Legislatur.
+
 ## Lackmustests L1–L9 von Anfang bis Ende, und CI (26. Okt. 2026)
 
 - **Warum:** Die Teststrategie verlangte die Lackmusszenarien der Vision als durchgespielte Szenarien in CI; es gab weder das eine noch das andere. Ohne sie lässt sich nicht prüfen, ob ein neuer Schritt einen alten Teil der Vision bricht.

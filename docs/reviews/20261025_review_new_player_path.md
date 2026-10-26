@@ -76,6 +76,21 @@ Kept, by the owner's earlier decisions: the depth of the engine, election night 
 - **The month's remaining load:** the header's ticker and the side column (about 300 words together) are the same at every level.
 - **Delegation (9.1, pacing):** "Delegation and useful summaries should reduce repetitive administration while preserving strategic control" — advisers who can carry out a month's routine on request would be the next step beyond showing less.
 
+## 7a. October 26: the new depth, measured again, and access
+
+Two days added EU legislation, trade and energy, Länder and municipal budgets, norm-breaking, civil society, public broadcasting and a calibrated electorate. Re-measured with the same script on the same path (seed 42, desktop 1440 × 1000 and phone 390 × 844):
+
+| | October 25 | October 26 |
+|---|---:|---:|
+| Month 1 at "Einfach": words | 650 | 650 |
+| Month 1 at "Einfach": controls | 49 | 50 |
+| Month 1 at "Einfach": screens (desktop / phone) | 2.7 / 6.3 | 2.7 / 6.4 |
+| Month 1 at "Fortgeschritten": words | 1,125 | 1,123 |
+
+The depth does not reach a newcomer's first month: it appears when the world makes it matter. The briefing's "Im Blick" names a trade dispute or an energy shock that has not faded, Länder and municipal budgets under stress, a broadcaster that lost its independence or its audience, and norm-breaking — the player's own or a rival's — only once they are unusual; four situational lessons ("Zur Lage", apart from the course of ten) explain a shock, stressed budgets, a power question and the EU's procedure the first time one arises.
+
+**Access (11.5, criterion 5):** axe-core on the whole path found no violations up to the first month; there, one contrast failure at "Einfach" and 24 at "Fortgeschritten" (small text in primary and success on their own light tints, 4.1–4.2 against 4.5), no `main` landmark, a nested `aside` and content outside landmarks; on the team screen, a heading level skipped. Fixed: the light theme's primary, success, warning and destructive are darker (Ja-Blau #1D58BF, success #1A6B3C, warning #855400, Nein-Rot #B52C37), the cockpit has one `main`, the situation at a glance is a region and a lesson a note, the team screen's cards are second-level headings. Now clean in the light and the dark theme, with reduced motion, on every screen of the path and in every area of the cockpit; `e2e/accessibility.spec.ts` keeps it so. What axe cannot judge — keyboard flow through a term, a screen reader through the talks — stays for observed tests.
+
 ## 7. Later the same day: delegation, built and measured
 
 The last open item above was built first, because the vision names it twice: pillar 8 ("stay high-level (delegate to advisers, play cards, read the briefing)") and 9.1 ("Delegation and useful summaries should reduce repetitive administration while preserving strategic control"); pillar 10 asks that "a newcomer following advisers" has "a coherent way to play".

@@ -295,6 +295,8 @@ export const GameDashboard = () => {
         </Button>
       </div>
 
+      {/* One main landmark for the cockpit's content (accessibility, vision 9.1): headlines, the areas and the month. */}
+      <main className="flex-1 w-full flex flex-col">
       <NewsTicker headlines={state.events.length ? state.events.slice(-5).reverse().map(event => event.title) : ['Neue Regierung vereidigt · Ihr Koalitionsvertrag bestimmt die verfügbaren Reformen.']} />
 
       <Tabs value={view} onValueChange={setView} orientation="vertical" className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
@@ -441,11 +443,11 @@ export const GameDashboard = () => {
               </div>
 
               {/* 3. The situation at a glance: polls, the Bundesrat, the team on duty. */}
-              <aside aria-label="Lage auf einen Blick" className="space-y-4 xl:sticky xl:top-[92px] xl:self-start">
+              <section aria-label="Lage auf einen Blick" className="space-y-4 xl:sticky xl:top-[92px] xl:self-start">
                 <PollsCard state={state} onHistory={() => setShowPolls(true)} />
                 {world && <BundesratCard state={state} onOpen={() => setView('laender')} />}
                 {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
-              </aside>
+              </section>
             </div>
           </TabsContent>
 
@@ -473,6 +475,7 @@ export const GameDashboard = () => {
           <TabsContent value="rules" className="mt-0"><GameRules state={state} /></TabsContent>
         </div>
       </Tabs>
+      </main>
 
       {/* Polls Modal */}
       <Dialog open={showPolls} onOpenChange={setShowPolls}>

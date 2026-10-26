@@ -66,7 +66,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(within(kpis).getByRole('listitem', { name: 'Koalition: 65' })).toBeDefined();
         // No history yet: no trend lines.
         expect(kpis.querySelector('polyline')).toBeNull();
-        const glance = screen.getByRole('complementary', { name: 'Lage auf einen Blick' });
+        const glance = screen.getByRole('region', { name: 'Lage auf einen Blick' });
         expect(within(glance).getByRole('region', { name: 'Umfragen' })).toHaveTextContent('CDU28,5 %');
         fireEvent.click(within(kpis).getByRole('button'));
         expect(screen.getByText(/Polling Trends/i)).toBeDefined();
@@ -123,17 +123,17 @@ describe('the game screen (Lagezentrum)', () => {
         const state = governmentState(4);
         store(state);
         renderWithI18n(<GameDashboard />);
-        const lesson = screen.getByRole('complementary', { name: 'Hinweis: Ein Monat, ein Zug' });
+        const lesson = screen.getByRole('note', { name: 'Hinweis: Ein Monat, ein Zug' });
         expect(lesson).toHaveTextContent(/Hinweis 1 von \d+/);
         // In the move it explains.
         expect(screen.getByRole('region', { name: /^Ihr Zug im / })).toContainElement(lesson);
         fireEvent.click(within(lesson).getByRole('button', { name: 'Verstanden' }));
         expect(useUiPreferences.getState().lessonsSeen).toContain('move');
         // One new lesson a month: nothing more now.
-        expect(screen.queryByRole('complementary', { name: /^Hinweis: / })).toBeNull();
+        expect(screen.queryByRole('note', { name: /^Hinweis: / })).toBeNull();
         // Switched off, none comes back.
         useUiPreferences.setState({ lessonsSeen: [], lessonMonth: null, lessonsOff: true });
-        expect(screen.queryByRole('complementary', { name: /^Hinweis: / })).toBeNull();
+        expect(screen.queryByRole('note', { name: /^Hinweis: / })).toBeNull();
     });
 
     it('hands the routine to the advisers through the store, and takes it back with a digest (vision pillar 8)', async () => {

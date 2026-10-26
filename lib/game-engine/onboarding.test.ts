@@ -62,4 +62,17 @@ describe('learning by playing: one lesson at a time, when it matters (vision 9.1
     expect(JSON.stringify(start.world)).toBe(before);
     expect(nextLesson({ ...start, campaign: { ...start.campaign, result: { type: 'victory', reason: 'Test' } as never } }, [], null)).toBeNull();
   });
+
+  it('explains a situation when the world first makes it matter, apart from the course (October 26)', () => {
+    const state = governmentState(8, 4);
+    const course = ['move', 'decision', 'motions', 'report', 'team', 'gm', 'workshop', 'delegate', 'goals', 'detail'];
+    expect(nextLesson(state, course, null)).toBeNull();
+    const shocked = { ...state, world: { ...state.world!, variables: { ...state.world!.variables, 'trade.usTariff': 16.5 } } };
+    expect(nextLesson(shocked, course, null)).toMatchObject({ id: 'shock', situational: true, anchor: 'briefing' });
+    const stressed = { ...state, world: { ...state.world!, variables: { ...state.world!.variables, 'kommunen.stress': 1.5 } } };
+    expect(nextLesson(stressed, course, null)?.id).toBe('laender-budgets');
+    const power = { ...state, world: { ...state.world!, variables: { ...state.world!.variables, 'norms.AFD': 0.8 } } };
+    expect(nextLesson(power, course, null)?.id).toBe('power');
+    expect(LESSON_COUNT).toBe(10);
+  });
 });

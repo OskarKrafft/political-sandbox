@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { GameLoop } from './GameLoop';
-import { briefing, goalLines, monthReport, phaseTitle, recommendations } from './briefing';
+import { briefing, goalLines, monthReport, phaseTitle, recommendations, worldWatch } from './briefing';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
 import { partyOptions } from './world/parties';
@@ -97,6 +97,32 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const lines = briefing(state)!.watch.map(line => line.text);
     expect(lines).toContain('Landtagswahlen im März 2026: Baden-Württemberg und Rheinland-Pfalz');
     expect(briefing(governmentState(4, 4))!.watch.some(line => line.text.startsWith('Landtagswahl'))).toBe(false);
+  });
+
+  it('watches slow developments only once they are unusual: a trade dispute, energy prices, stressed budgets, a captured broadcaster, norm-breaking', () => {
+    const state = governmentState(3, 4);
+    expect(worldWatch(state.world!)).toEqual([]);
+    const world = state.world!;
+    const strained = {
+      ...world,
+      variables: {
+        ...world.variables, 'trade.usTariff': 16.5, 'trade.exportGap': -2.1, 'energy.price': 140, 'kommunen.stress': 2.5, 'kommunen.balance': -35.6, 'laender.stress': 1.8, 'laender.balance': -28.7,
+        'media.capture.oer': 0.55, 'media.reach.oer': 0.7, 'norms.SPD': 1.5, 'norms.AFD': 2.4,
+      },
+    };
+    const lines = worldWatch(strained);
+    expect(lines.map(line => line.text)).toEqual([
+      'Handelsstreit: US-Zoll 16,5 %',
+      'Energiepreise bei 140 (Start 100)',
+      'Kassen von Ländern und Kommunen unter Druck',
+      'ARD/ZDF abhängig von denen, die die Gremien besetzen (55 %)',
+      'ARD/ZDF erreicht 70 % seines früheren Publikums',
+      'Ihr Ruf in Machtfragen: Normbrüche 1,5',
+      'AfD greift nach den Regeln des Wettbewerbs',
+    ]);
+    expect(lines[0].detail).toMatch(/^Die Exporte liegen 2,1 % unter dem Trend/);
+    expect(lines[2].detail).toMatch(/Defizit der Kommunen 35,6 Mrd\. €, der Länder 28,7 Mrd\. € im Jahr.*nur noch \d,\d Mrd\. € Einnahmeausfälle\.$/);
+    expect(briefing({ ...state, world: strained })!.watch.map(line => line.text)).toEqual(expect.arrayContaining(lines.map(line => line.text)));
   });
 
   it('marks goals that were just met or lost', () => {
