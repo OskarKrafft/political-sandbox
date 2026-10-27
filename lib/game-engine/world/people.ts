@@ -55,7 +55,7 @@ export function talkTargets(world: World, proposal: Proposal): TalkTarget[] {
       const seats = (party: Party) => world.variables[`seats.${party}`] ?? 0;
       const total = partyIds(world).reduce((sum, party) => sum + seats(party), 0);
       const own = governing.reduce((sum, party) => sum + seats(party), 0);
-      const required = stage.rule === 'majority_cast' ? Math.floor(total / 2) + 1 : ruleRequired(stage.rule, total);
+      const required = stage.rule === 'majority_cast' ? Math.floor(total / 2) + 1 : ruleRequired(stage.rule, total, stage.share);
       if (own < required) {
         for (const party of partyIds(world)) {
           if (!governing.includes(party) && seats(party) > 0 && !excluded.has(party)) add(party, `Stimmen im Bundestag nötig (${required} von ${total})`);

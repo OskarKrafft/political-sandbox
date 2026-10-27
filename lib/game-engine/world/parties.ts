@@ -134,6 +134,21 @@ export function partyBillTitle(world: World, party: string, action: Extract<Part
 const billChange = (action: Extract<PartyAction, { kind: 'bill' }>): WorldChange => ({ kind: 'set_parameter', institution: action.institution, parameter: action.parameter, value: action.value });
 
 /**
+ * Whether a party's camp — its coalition when it governs, itself otherwise —
+ * holds the qualified majority a bill's procedure asks of the Bundestag
+ * (two thirds, or the share a rule in force sets); bills without one are
+ * reachable by the ordinary majorities the vote decides.
+ */
+function reachable(world: World, party: string, changes: WorldChange[]): boolean {
+  const stage = procedureFor(world, changes)?.stages.find(entry => entry.kind === 'bundestag' && entry.rule === 'two_thirds_members');
+  if (!stage) return true;
+  const camp = isGoverning(world, party) ? world.meta.governingParties as string[] : [party];
+  const seats = (id: string) => world.variables[`seats.${id}`] ?? 0;
+  const total = Object.keys(world.variables).filter(id => id.startsWith('seats.')).reduce((sum, id) => sum + world.variables[id], 0) || 1;
+  return camp.reduce((sum, id) => sum + seats(id), 0) / total >= (stage.share ?? 2 / 3) - 1e-9;
+}
+
+/**
  * What each party could do in the step that begins at `round` (for the
  * client: the world's round + 1), with the rules' estimate of its motive.
  * Parties without any are left out.
@@ -175,8 +190,10 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
           for (const value of candidateValues(institution, parameter)) {
             const action: Extract<PartyAction, { kind: 'bill' }> = { kind: 'bill', institution: institution.id, parameter, value };
             const impact = changeImpact(world, [billChange(action)]);
-            // The rules of competition count by what they do to the party's power, restrained by its forbearance (vision L7).
-            const gain = weight * policyGain(world, party, impact) + powerStake(world, party.id, impact, party.id).value;
+            // The rules of competition count by what they do to the party's power, restrained by its forbearance (vision L7);
+            // a gain behind a qualified majority its camp cannot reach counts only in part (Level 5: it anticipates the vote).
+            const stake = powerStake(world, party.id, impact, party.id).value;
+            const gain = weight * policyGain(world, party, impact) + (stake > 0 && !reachable(world, party.id, [billChange(action)]) ? model(world).power.voidedShare * stake : stake);
             if (gain <= 0) continue;
             let motive = gain - p.billStake;
             if (!governing && partner) {

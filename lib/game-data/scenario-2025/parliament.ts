@@ -168,6 +168,22 @@ export const AMENDMENT_OVERRIDES: Record<string, { procedure: string; basis: str
   ecb_mandate: { procedure: 'eu_treaty', basis: 'Unabhängigkeit und Mandat stehen in den Verträgen (Art. 127, 130 AEUV): Änderung nach Art. 48 EUV mit Einstimmigkeit und Ratifikation in allen Mitgliedstaaten; in Deutschland zudem Änderung von Art. 88 GG mit Zweidrittelmehrheiten.' },
 };
 
+/**
+ * The electorate as the body that decides a referendum (Level 5): it takes
+ * part only where a rule in force adds a Volksentscheid. Its hundred seats
+ * stand for the voter segments by their weight; each segment decides by what
+ * the change does to its ideals (an estimate: no campaign, no turnout, no
+ * quorum yet; gap register G40).
+ */
+export function electorateActor(): Actor {
+  return {
+    id: 'electorate', kind: 'assembly', displayName: 'Die Wählerinnen und Wähler',
+    identity: 'Alle Wahlberechtigten, abgebildet durch die Bevölkerungsgruppen nach ihrem Anteil. Sie stimmen nur ab, wenn eine Regel einen Volksentscheid vorsieht.',
+    weight: 100, preferences: { ideal: {}, salience: {} }, traits: {}, redLines: [], memory: [],
+    assembly: { members: 'lot', size: 100 },
+  };
+}
+
 /** The Federal Constitutional Court: it decides cases by the review rules institutions carry. */
 export function courtActors(): Actor[] {
   return [{

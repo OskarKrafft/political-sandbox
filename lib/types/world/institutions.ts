@@ -3,6 +3,7 @@
  * the structural world changes that alter them (Section 3).
  */
 
+import type { DecisionRule } from './procedures';
 import type { AssumptionId, InstitutionId, IssueId } from './core';
 
 export type LegalLevel =
@@ -114,11 +115,25 @@ export interface ReviewRule {
   when: ReviewCondition[];
   /** An exception the court recognises. */
   unless?: 'recent_crisis';
+  /**
+   * A reading of the constitution that is contested (Level 5, October 27):
+   * the rule applies only while the named assumption is set to one of these
+   * options (e.g. whether the eternity clause also protects the rule for
+   * amending the constitution). A player setting, not an engine constant.
+   */
+  assumption?: { id: string; options: string[] };
   basis: string;
   precedent: string;
   voids: string[];
   /** Individuals are affected, so any court can refer the law (Art. 100 GG) even without an applicant. */
   concrete?: boolean;
+  /**
+   * Who can bring the case beyond the parties (Level 5): 'laender' — the
+   * rule protects the Länder's rights, so a Land government applies whatever
+   * its parties think (Bund-Länder-Streit, Art. 93 Abs. 1 Nr. 3 GG; abstract
+   * review, Nr. 2).
+   */
+  standing?: 'laender';
 }
 
 export interface ParameterRamp {
@@ -176,6 +191,12 @@ export interface Institution {
    */
   stage?: InstitutionStage;
   /**
+   * How this rule shapes the stages of procedures while it is in force
+   * (Level 5, owner October 27: procedures are institutions too). Applied in
+   * order when a bill is introduced; a bill keeps the procedure it began with.
+   */
+  procedureRules?: ProcedureRule[];
+  /**
    * A rule that governs a media outlet (L7, October 26): the parameter for the
    * share of state and party members in its supervisory boards, and the one
    * that funds it. The outlet's independence and reach follow from them.
@@ -199,6 +220,22 @@ export interface InstitutionStage {
   activeParameter: string;
   /** A suspensive veto's delay in months. */
   delayParameter?: string;
+}
+
+/**
+ * A rule's hold on the stages of procedures (Level 5): which stages it
+ * governs (by their decision rule, e.g. the Bundesrat's objection, two
+ * thirds of the members) and how its parameter shapes them — a gate that
+ * keeps the stage while the parameter is at least 0.5 and otherwise drops it
+ * or turns it into the `fallback` rule, or the share of members or votes a
+ * qualified majority requires.
+ */
+export interface ProcedureRule {
+  parameter: string;
+  stages: DecisionRule[];
+  effect: 'gate' | 'share';
+  /** A gated stage's rule when the gate is closed; absent: the stage falls away. */
+  fallback?: DecisionRule;
 }
 
 /** Structural change to the world. Never a metric delta. */

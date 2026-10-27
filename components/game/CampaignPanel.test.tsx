@@ -7,7 +7,7 @@ import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { budgetSituation, concludeCampaign, normalizeVoteShares, roundDate, withResult } from '@/lib/game-engine/Campaign';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
-import { DilemmaPanel, ImplementationQueue } from './CampaignPanel';
+import { DilemmaPanel, GameRules, ImplementationQueue } from './CampaignPanel';
 import { ActionMenu } from './ActionMenu';
 import { CampaignEnd, CampaignSummary } from '../pages/CampaignSummary';
 import { setGoals } from '@/lib/game-engine/goals';
@@ -20,6 +20,20 @@ const loop = new GameLoop();
 const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
 
 describe('campaign decisions and review', () => {
+  it('shows how laws are made today, as the rules in force shape the procedures (Level 5)', () => {
+    const state = governmentState(4);
+    renderWithI18n(<GameRules state={state} />);
+    const today = screen.getByLabelText('Wie Gesetze heute entstehen');
+    expect(today).toHaveTextContent('Einspruchsgesetz: Koalitionsausschuss → Kabinett → Bundestag → Bundesrat (Einspruch)');
+    expect(today).toHaveTextContent('„Mitwirkung des Bundesrates an der Gesetzgebung“');
+    const reformed = { ...state, world: enactChanges(state.world!, [{ kind: 'set_parameter', institution: 'bundesrat_role', parameter: 'objection', value: 0 }], { id: 'test', title: 'Reform' }).world };
+    renderWithI18n(<GameRules state={reformed} />);
+    const after = screen.getAllByLabelText('Wie Gesetze heute entstehen')[1];
+    expect(after).toHaveTextContent('Einspruchsgesetz: Koalitionsausschuss → Kabinett → Bundestag');
+    expect(after).not.toHaveTextContent('Bundesrat (Einspruch)');
+    expect(after).toHaveTextContent('Gesetze, die vorher eingebracht wurden, behalten ihr altes Verfahren');
+  });
+
   it('shows what each choice does and the adviser forecast, and submits the exact pending choice', () => {
     const state = governmentState(4);
     state.campaign.pendingDilemma = { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 };

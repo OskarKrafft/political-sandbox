@@ -129,6 +129,17 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // Level 5 (October 27): a contested reading of the constitution decides whether the court guards the rule for changing it.
+      id: 'eternity_scope',
+      question: 'Schützt die Ewigkeitsklausel (Art. 79 Abs. 3 GG) auch die Zweidrittelmehrheit für Grundgesetzänderungen?',
+      usedBy: ['court'],
+      defaultOption: 'wording',
+      options: [
+        { id: 'wording', label: 'Nur, was sie nennt', value: 0, rationale: 'Die Klausel schützt die Gliederung in Länder, ihre grundsätzliche Mitwirkung an der Gesetzgebung und die Grundsätze der Art. 1 und 20 GG – nicht die Mehrheit des Art. 79 Abs. 2; das Gericht legt sie eng aus.', sources: ['BVerfGE 30, 1 (Abhörurteil): Art. 79 Abs. 3 GG verbietet keine systemimmanente Modifikation elementarer Grundsätze'] },
+        { id: 'identity', label: 'Auch die erschwerte Änderung', value: 1, rationale: 'Die erschwerte Änderbarkeit gehört zur Identität der Verfassung; wer die Hürde senkt, öffnet jede andere Garantie der einfachen Mehrheit.', sources: ['BVerfGE 123, 267 (Lissabon): Verfassungsidentität als Grenze', 'Lehre vom Selbstschutz des Art. 79 GG (umstritten)'] },
+      ],
+    },
+    {
       id: 'central_bank_credibility',
       question: 'Wie stark hängt das Vertrauen in stabile Preise an der Unabhängigkeit der Zentralbank?',
       usedBy: ['monetary_policy'],

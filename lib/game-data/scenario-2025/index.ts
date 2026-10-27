@@ -8,7 +8,7 @@ import { COMPETENCE, partyActors } from './parties';
 import { SHOCKS } from './shocks';
 import { interestGroupActors, outletActors, PLAYABLE_PARTIES, SEGMENT_VOTES_2025, segmentActors, wingActors } from './society';
 import { LAENDER_ELECTIONS_2025 } from './laender-elections';
-import { BUNDESTAG_SEATS_2025, courtActors, landActors, PROCEDURES_2025 } from './parliament';
+import { BUNDESTAG_SEATS_2025, courtActors, electorateActor, landActors, PROCEDURES_2025 } from './parliament';
 import { FISCAL_2025 } from './finances';
 import { commissionActor, ecbActor, EU_PROCEDURES, europeanParliamentActors, memberStateActors } from './europe';
 import { figuresFor, peopleFor, talentPoolFor } from './people';
@@ -35,7 +35,7 @@ export function scenario2025(player: Party = 'SPD'): ScenarioDefinition {
     basePolicy: BASE_POLICY,
     initialProblems: INITIAL_PROBLEMS,
     competence: COMPETENCE,
-    actors: () => [...partyActors(), ...segmentActors(), ...wingActors(player), ...outletActors(), ...landActors(), ...courtActors(), ...interestGroupActors(), ecbActor(), ...memberStateActors(), commissionActor(), ...europeanParliamentActors()],
+    actors: () => [...partyActors(), ...segmentActors(), ...wingActors(player), ...outletActors(), ...landActors(), ...courtActors(), electorateActor(), ...interestGroupActors(), ecbActor(), ...memberStateActors(), commissionActor(), ...europeanParliamentActors()],
     institutions: scenarioInstitutions,
     assumptions: scenarioAssumptions,
     shocks: SHOCKS,

@@ -1,5 +1,6 @@
 import type {
   CostEffect, IncidenceEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect, ReviewRule, InstitutionMedia,
+  InstitutionStage, ProcedureRule,
 } from '@/lib/types/world';
 import { AMENDMENT_OVERRIDES, DEFAULT_AMENDMENT } from './parliament';
 
@@ -27,6 +28,10 @@ interface Spec {
   party?: string;
   /** A rule that governs a media outlet (L7). */
   media?: InstitutionMedia;
+  /** How the rule shapes the stages of procedures (Level 5). */
+  procedureRules?: ProcedureRule[];
+  /** A stage the rule adds to procedures while in force. */
+  stage?: InstitutionStage;
 }
 
 const p = (label: string, unit: string, reference: number, min: number, max: number): ParameterDefinition => ({ label, unit, reference, min, max });
@@ -472,6 +477,52 @@ const SPECS: Spec[] = [
       qualifiedMajority: p('Wahl mit Zweidrittelmehrheit (1) statt einfacher Mehrheit (0)', '0/1', 1, 0, 1),
     },
   },
+  // The procedures themselves (Level 5, owner October 27): what the Basic Law says about who must agree to a law. Changed
+  // only by a constitutional amendment; the court checks the eternity clause (Art. 79 Abs. 3 GG) like any review rule.
+  {
+    id: 'bundesrat_role', label: 'Mitwirkung des Bundesrates an der Gesetzgebung', legalLevel: 'constitution', issue: 'democracy_society', lag: 0,
+    description: 'Durch den Bundesrat wirken die Länder bei der Gesetzgebung des Bundes mit (Art. 50 GG): Gegen jedes Gesetz kann er Einspruch einlegen, den der Bundestag mit der Mehrheit seiner Mitglieder zurückweist (Art. 77 Abs. 3, 4 GG); Gesetze, die das Grundgesetz an seine Zustimmung bindet – etwa Steuern, deren Aufkommen den Ländern zusteht (Art. 105 Abs. 3 GG) –, scheitern ohne sie. Ohne Einspruch fällt die Stufe des Bundesrates bei einfachen Gesetzen weg; ohne Zustimmungsvorbehalt wird aus einem Zustimmungsgesetz ein Einspruchsgesetz. Ein Gesetz behält das Verfahren, mit dem es eingebracht wurde. Die grundsätzliche Mitwirkung der Länder an der Gesetzgebung ist jeder Änderung entzogen (Art. 79 Abs. 3 GG).',
+    parameters: {
+      consent: p('Zustimmungsvorbehalt des Bundesrates (1 = wie im Grundgesetz, 0 = nur Einspruch)', '0/1', 1, 0, 1),
+      objection: p('Einspruch des Bundesrates gegen einfache Gesetze (1 = wie im Grundgesetz, 0 = abgeschafft)', '0/1', 1, 0, 1),
+    },
+    // Consent falls back to objection first; without objection either, the Bundesrat's stage falls away.
+    procedureRules: [
+      { parameter: 'consent', stages: ['consent'], effect: 'gate', fallback: 'objection' },
+      { parameter: 'objection', stages: ['objection'], effect: 'gate' },
+    ],
+    review: [{
+      id: 'laender_participation', when: [{ parameter: 'consent', op: '<', value: 0.5 }, { parameter: 'objection', op: '<', value: 0.5 }],
+      basis: 'Art. 79 Abs. 3 GG: Eine Änderung, die die grundsätzliche Mitwirkung der Länder bei der Gesetzgebung berührt, ist unzulässig.',
+      precedent: 'Die Mitwirkung muss nicht in jeder heutigen Form bestehen, aber im Grundsatz (herrschende Lehre); die Länder müssen einen Kern eigener Staatlichkeit behalten (BVerfGE 34, 9).',
+      voids: ['consent', 'objection'],
+      standing: 'laender',
+    }],
+  },
+  {
+    id: 'amendment_majority', label: 'Mehrheit für Grundgesetzänderungen', legalLevel: 'constitution', issue: 'democracy_society', lag: 0,
+    description: 'Ein Gesetz, das das Grundgesetz ändert, braucht zwei Drittel der Mitglieder des Bundestages und zwei Drittel der Stimmen des Bundesrates (Art. 79 Abs. 2 GG). Die Hürde selbst lässt sich nur mit dieser Mehrheit ändern; eine niedrigere gilt für die Grundgesetzänderungen, die danach eingebracht werden. Ob die Ewigkeitsklausel auch diese Hürde schützt, ist umstritten – eine Annahme unter „Lage & Akteure“.',
+    parameters: {
+      share: p('Nötiger Anteil der Mitglieder des Bundestages und der Stimmen des Bundesrates', 'Anteil', 2 / 3, 0.5, 0.9),
+    },
+    procedureRules: [{ parameter: 'share', stages: ['two_thirds_members', 'two_thirds_votes'], effect: 'share' }],
+    review: [{
+      id: 'amendment_identity', when: [{ parameter: 'share', op: '<', value: 0.66 }],
+      assumption: { id: 'eternity_scope', options: ['identity'] },
+      basis: 'Art. 79 Abs. 3 GG in Verbindung mit Art. 20 GG, wenn die erschwerte Änderbarkeit zur Identität der Verfassung gehört.',
+      precedent: 'Verfassungsidentität als Grenze jeder Änderung (BVerfGE 123, 267 – Lissabon); dass Art. 79 Abs. 3 GG auch Art. 79 selbst schützt, ist verbreitete, aber umstrittene Lehre.',
+      voids: ['share'],
+      standing: 'laender',
+    }],
+  },
+  {
+    id: 'federal_referendum', label: 'Volksentscheid über Grundgesetzänderungen', legalLevel: 'constitution', issue: 'democracy_society', lag: 0,
+    description: 'Das Grundgesetz kennt Abstimmungen des Volkes auf Bundesebene nur für die Neugliederung der Länder (Art. 29 GG). Wird ein Volksentscheid über Grundgesetzänderungen eingeführt, entscheiden nach dem Bundestag die Wählerinnen und Wähler mit einfacher Mehrheit, bevor der Bundesrat abstimmt – jede Bevölkerungsgruppe danach, was die Änderung ihren Zielen bringt. Die Einführung selbst ist eine Grundgesetzänderung.',
+    parameters: {
+      required: p('Volksentscheid über Grundgesetzänderungen (1 = eingeführt)', '0/1', 0, 0, 1),
+    },
+    stage: { body: 'electorate', label: 'Volksentscheid', procedures: ['constitutional_amendment'], rule: 'majority_cast', months: 3, activeParameter: 'required' },
+  },
   {
     id: 'spd_member_vote', label: 'SPD-Mitgliederentscheid über den Regierungskurs', legalLevel: 'party_statute', issue: 'democracy_society', lag: 1,
     description: 'Parteistatut: Die Mitglieder stimmen über zentrale Richtungsentscheidungen der Regierungsbeteiligung ab.',
@@ -510,6 +561,8 @@ export function scenarioInstitutions(): Institution[] {
       amendmentBasis: AMENDMENT_OVERRIDES[spec.id]?.basis,
       ...(spec.party ? { party: spec.party } : {}),
       ...(spec.media ? { media: { ...spec.media } } : {}),
+      ...(spec.procedureRules ? { procedureRules: structuredClone(spec.procedureRules) } : {}),
+      ...(spec.stage ? { stage: { ...spec.stage, procedures: [...spec.stage.procedures] } } : {}),
     };
   });
 }

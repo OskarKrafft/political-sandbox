@@ -264,13 +264,73 @@ export function procedureFor(world: World, changes: WorldChange[]): Procedure | 
     return id && procedures[id] ? [procedures[id]] : [];
   });
   const composed = composeProcedures(required);
-  const procedure = composed ? withBodyStages(world, composed) : null;
+  const procedure = composed ? withBodyStages(world, withProcedureRules(world, composed)) : null;
   // A combination introduced before is known to the world by its id.
   return procedure && procedures[procedure.id] ? procedures[procedure.id] : procedure;
 }
 
-/** The procedures a (combined) procedure is made of, without the stages bodies add ("federal_law+party_statute@gen_council" → federal_law, party_statute). */
-export const procedureParts = (id: string): string[] => id.split('@')[0].split('+');
+/** The procedures that make most laws, as the rules in force shape them today (Level 5): for the player's view of the rules. */
+export function proceduresToday(world: World, ids: string[] = ['federal_law', 'consent_law', 'constitutional_amendment']): { base: Procedure; today: Procedure }[] {
+  return ids.flatMap(id => {
+    const base = world.procedures?.[id];
+    return base ? [{ base, today: withBodyStages(world, withProcedureRules(world, base)) }] : [];
+  });
+}
+
+/**
+ * The procedures a (combined) procedure is made of, without the variants rules
+ * in force shape and the stages bodies add ("federal_law+party_statute~bundesrat_role.objection=0@gen_council"
+ * → federal_law, party_statute).
+ */
+export const procedureParts = (id: string): string[] => id.split('@')[0].split('~')[0].split('+');
+
+/** Whether a rule shaping procedures stands away from its reference value (the state of 2025, or when it was grown). */
+const shapes = (institution: Institution, parameter: string): boolean => {
+  const definition = institution.parameterDefinitions[parameter];
+  return !!definition && Math.abs((institution.parameters[parameter] ?? definition.reference) - definition.reference) > 1e-9;
+};
+
+/**
+ * The procedure as the rules in force shape it (Level 5, owner October 27:
+ * procedures are institutions too): a rule's gate drops a stage or turns it
+ * into its fallback rule (the Bundesrat's objection abolished, consent laws
+ * turned into objection laws), a share sets a qualified majority (Art. 79
+ * Abs. 2 GG). Only rules away from their reference shape a procedure, and the
+ * shaped variant carries them in its id, so that a bill introduced under the
+ * old rules keeps them to the end.
+ */
+export function withProcedureRules(world: Pick<World, 'institutions'>, procedure: Procedure): Procedure {
+  let stages = procedure.stages.map(stage => ({ ...stage }));
+  const tags: string[] = [];
+  const institutions = Object.values(world.institutions).filter(institution => institution.procedureRules?.length).sort((a, b) => a.id.localeCompare(b.id));
+  for (const institution of institutions) {
+    for (const rule of institution.procedureRules!) {
+      if (!shapes(institution, rule.parameter)) continue;
+      const value = institution.parameters[rule.parameter];
+      const governed = stages.some(stage => rule.stages.includes(stage.rule));
+      if (!governed) continue;
+      if (rule.effect === 'share') {
+        const words = shareWords(value);
+        stages = stages.map(stage => rule.stages.includes(stage.rule)
+          ? { ...stage, share: value, label: stage.kind === 'bundestag' ? `Bundestag (${words} der Mitglieder)` : stage.kind === 'bundesrat' ? `Bundesrat (${words} der Stimmen)` : stage.label }
+          : stage);
+      } else if (value < 0.5) {
+        stages = rule.fallback
+          ? stages.map(stage => rule.stages.includes(stage.rule) ? { ...stage, rule: rule.fallback!, label: stage.kind === 'bundesrat' && rule.fallback === 'objection' ? 'Bundesrat (Einspruch)' : stage.label } : stage)
+          : stages.filter(stage => !rule.stages.includes(stage.rule));
+      }
+      tags.push(`${institution.id}.${rule.parameter}=${Math.round(value * 1000) / 1000}`);
+    }
+  }
+  if (!tags.length) return procedure;
+  const labels = [...new Set(tags.map(tag => world.institutions[tag.split('.')[0]]?.label ?? tag))];
+  return {
+    ...procedure,
+    id: `${procedure.id}~${tags.join('~')}`,
+    legalBasis: [procedure.legalBasis, ...labels.map(label => `geändert durch: ${label}`)].join('; '),
+    stages,
+  };
+}
 
 /** Whether a rule that adds a stage is in force: its activating parameter stands away from its reference (the state when the rule was grown). */
 export function stageInForce(institution: Institution): boolean {
@@ -461,14 +521,18 @@ const fmtBn = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { ma
 const holds = (value: number, op: '>' | '>=' | '<' | '<=', target: number) =>
   op === '>' ? value > target + 1e-9 : op === '>=' ? value >= target - 1e-9 : op === '<' ? value < target - 1e-9 : value <= target + 1e-9;
 
-/** The review rules an institution violates at the given values (before any exception). */
-export function reviewViolations(institution: Institution, values: Record<string, number> = institution.parameters): ReviewRule[] {
-  return (institution.review ?? []).filter(rule => rule.when.every(condition => holds(values[condition.parameter], condition.op, condition.value)));
+/** Whether a review rule's contested reading is the one set (rules without one always apply). */
+const readingHolds = (world: Pick<World, 'assumptions'> | undefined, rule: ReviewRule): boolean =>
+  !rule.assumption || (!!world && rule.assumption.options.includes(world.assumptions[rule.assumption.id]?.current ?? ''));
+
+/** The review rules an institution violates at the given values (before any exception), under the readings of the constitution set in the world. */
+export function reviewViolations(institution: Institution, values: Record<string, number> = institution.parameters, world?: Pick<World, 'assumptions'>): ReviewRule[] {
+  return (institution.review ?? []).filter(rule => readingHolds(world, rule) && rule.when.every(condition => holds(values[condition.parameter], condition.op, condition.value)));
 }
 
 /** Whether the court would void the rule now: violated and no recognised exception (judged as of the law's round). */
 export function courtVoids(world: World, institution: Institution, rule: ReviewRule, lawRound: number, get: Getter = direct(world)): boolean {
-  if (!reviewViolations(institution).some(entry => entry.id === rule.id)) return false;
+  if (!reviewViolations(institution, institution.parameters, world).some(entry => entry.id === rule.id)) return false;
   // A senate finds a violation only with a majority (§ 15 Abs. 4 BVerfGG): not once half of the judges owe their seat to the government's parties alone.
   if (courtCaptured(world, get)) return false;
   return !(rule.unless === 'recent_crisis' && recentCrisis(world, get, lawRound));
@@ -512,7 +576,7 @@ export function newCourtCases(world: World, get: Getter = direct(world)): Propos
   const known = new Set((world.proposals ?? []).map(proposal => proposal.sourceLogId));
   const cases: Proposal[] = [];
   for (const institution of Object.values(world.institutions)) {
-    for (const rule of reviewViolations(institution)) {
+    for (const rule of reviewViolations(institution, institution.parameters, world)) {
       const enacted = lawRound(institution, rule);
       const key = `review:${institution.id}:${rule.id}:${enacted}`;
       if (enacted < 0 || known.has(key)) continue;
@@ -520,7 +584,10 @@ export function newCourtCases(world: World, get: Getter = direct(world)): Propos
         const last = [...institution.history].reverse().find(entry => entry.parameter === parameter);
         return { kind: 'set_parameter', institution: institution.id, parameter, value: last ? last.from : institution.parameterDefinitions[parameter].reference };
       });
-      const applicant = reviewApplicant(world, changeImpact(world, changes), get);
+      // A rule that protects the Länder: the largest Land government applies, whatever its parties think (Art. 93 Abs. 1 Nr. 2, 3 GG).
+      const guardian = rule.standing === 'laender'
+        ? actorsOfKind(world, 'land_government').sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))[0]?.id ?? null : null;
+      const applicant = guardian ?? reviewApplicant(world, changeImpact(world, changes), get);
       const procedure = applicant && world.procedures?.abstract_review ? 'abstract_review' : rule.concrete && world.procedures?.concrete_review ? 'concrete_review' : null;
       if (!procedure) continue;
       cases.push({
@@ -542,7 +609,7 @@ export function constitutionalRisk(world: World, changes: WorldChange[]): Review
     const institution = world.institutions[id];
     const values = { ...institution.parameters };
     for (const change of impact.parameters) if (change.institution === id) values[change.parameter] = change.to;
-    risks.push(...reviewViolations(institution, values).filter(rule => !reviewViolations(institution).some(existing => existing.id === rule.id)));
+    risks.push(...reviewViolations(institution, values, world).filter(rule => !reviewViolations(institution, institution.parameters, world).some(existing => existing.id === rule.id)));
   }
   return risks;
 }
@@ -555,7 +622,7 @@ function voidedByCourt(world: World, impact: ChangeImpact, get: Getter): boolean
     if (!institution?.review?.length) continue;
     const values = { ...institution.parameters };
     for (const change of impact.parameters) if (change.institution === id) values[change.parameter] = change.to;
-    if (reviewViolations(institution, values).some(rule => !reviewViolations(institution).some(existing => existing.id === rule.id))) return true;
+    if (reviewViolations(institution, values, world).some(rule => !reviewViolations(institution, institution.parameters, world).some(existing => existing.id === rule.id))) return true;
   }
   return false;
 }
@@ -878,10 +945,20 @@ export function freeVote(world: World, party: Party, impact: ChangeImpact, get: 
   return { yes, no: seats - yes, yesWings: yesWings.map(wing => wing.displayName), noWings: wings.filter(wing => !yesWings.includes(wing)).map(wing => wing.displayName) };
 }
 
-export const ruleRequired = (rule: ProcedureStage['rule'], total: number): number =>
-  rule === 'two_thirds_members' || rule === 'two_thirds_votes' ? Math.ceil(total * 2 / 3)
+/** The votes a stage's rule requires; a qualified majority takes the share a rule in force sets (two thirds by default), never less than more than half. */
+export const ruleRequired = (rule: ProcedureStage['rule'], total: number, share = 2 / 3): number =>
+  rule === 'two_thirds_members' || rule === 'two_thirds_votes' ? Math.max(Math.floor(total / 2) + 1, Math.ceil(total * share - 1e-9))
     : rule === 'absolute_majority' || rule === 'consent' || rule === 'objection' ? BUNDESRAT_ABSOLUTE(total)
     : 0;
+
+/** "zwei Drittel", "drei Fünftel", or the share in percent, for the notes of a vote. */
+export function shareWords(share = 2 / 3): string {
+  if (Math.abs(share - 2 / 3) < 0.005) return 'zwei Drittel';
+  if (Math.abs(share - 0.6) < 0.005) return 'drei Fünftel';
+  if (Math.abs(share - 0.75) < 0.005) return 'drei Viertel';
+  if (share <= 0.5 + 1e-9) return 'mehr als die Hälfte';
+  return `${Math.round(share * 100)} %`;
+}
 
 function tally(byActor: Record<ActorId, ActorVote>) {
   let yes = 0; let no = 0; let abstain = 0;
@@ -1020,7 +1097,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     });
     const voided = rules.find(({ institution, rule }) => courtVoids(world, institution, rule, proposal.createdRound, get));
     const first = rules[0];
-    const blocked = !voided && courtCaptured(world, get) && rules.some(({ institution, rule }) => reviewViolations(institution).some(entry => entry.id === rule.id));
+    const blocked = !voided && courtCaptured(world, get) && rules.some(({ institution, rule }) => reviewViolations(institution, institution.parameters, world).some(entry => entry.id === rule.id));
     const alignment = courtAlignment(world, get);
     const reason = voided ? `${voided.rule.basis}. ${voided.rule.precedent}`
       : blocked ? `Keine Mehrheit für einen Verstoß gegen ${first.rule.basis}: ${Math.round(alignment.share * 16)} von 16 Richtern hat eine Regierungsmehrheit mit ${world.actors[alignment.party!]?.displayName ?? alignment.party} allein gewählt (§ 15 Abs. 4 BVerfGG).`
@@ -1103,11 +1180,11 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       }
     }
     const counts = tally(byActor);
-    const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total);
+    const required = stage.rule === 'majority_cast' ? counts.no + 1 : ruleRequired(stage.rule, total, stage.share);
     const passed = counts.yes >= required;
     return {
       ...base, passed,
-      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ' (zwei Drittel der Mitglieder)' : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.`,
+      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ` (${shareWords(stage.share)} der Mitglieder)` : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.`,
       votes: { byActor, ...counts, required, total },
     };
   }
@@ -1144,7 +1221,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     }
     const counts = tally(byActor);
     // A treaty of the Länder needs every one of them (L7: the Medienstaatsvertrag).
-    const required = stage.rule === 'unanimity' ? total : ruleRequired(stage.rule, total);
+    const required = stage.rule === 'unanimity' ? total : ruleRequired(stage.rule, total, stage.share);
     if (stage.rule === 'unanimity') {
       const lands = actorsOfKind(world, 'land_government');
       const against = lands.filter(land => byActor[land.id]?.vote !== 'yes').map(land => land.displayName);
@@ -1170,7 +1247,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const passed = counts.yes >= required;
     return {
       ...base, passed,
-      note: `${counts.yes} von ${total} Stimmen dafür; nötig: ${required}${stage.rule === 'two_thirds_votes' ? ' (zwei Drittel)' : ''}.`,
+      note: `${counts.yes} von ${total} Stimmen dafür; nötig: ${required}${stage.rule === 'two_thirds_votes' ? ` (${shareWords(stage.share)})` : ''}.`,
       votes: { byActor, ...counts, required, total },
     };
   }

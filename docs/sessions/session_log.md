@@ -56,7 +56,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 55: The Month as Decisions, a World That Reacts, Every Party Playable (Oct 27, 2026)
+## Session 55: The Month as Decisions, a World That Reacts, Every Party Playable, Changeable Procedures (Oct 27, 2026)
 **Status**: COMPLETED
 **Agent**: Claude Code
 **Goal**: The owner's ambitious version before the playtest (decisions of October 27, changelog): (1) the month as decisions, (2) a world that reacts visibly, (3) every Bundestag party playable; then changeable procedures, world depth for goals, people with history.
@@ -66,13 +66,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   The month as decisions (G27): "Ihre Entscheidungen im <Monat>" at the top (`decisions.ts`, `MonthAgenda`), decisions first, the advisers' price on every level, the month report opens with the player's decisions.
 *   Broken promises (G14): red lines are promises; a law that crosses one with the party's votes is a broken promise its voters hold against it (`promises.ts`, assumption `promise_punishment`); the Union starts with the debt brake of March 2025. Landtag results as national news (G38). Backtest: Union 23.8 (default) or 19.1 (strong reading) against 19.8 in reality; the AfD's rise stays half.
 *   Every Bundestag party playable (G39, Level 5): `scenario2025(player)` for SPD, CDU/CSU, Greens, Linke, AfD; wings and real rosters of February 2025 for the four new parties (`society.ts`, `rosters.ts`), the SPD's leaders as figures; a party other than the SPD opens on election day with the caretaker government and plays the formation (`openingWorld`, `NewTerm` opening mode): the Union leads the talks with the SPD (Merz chancellor as chair), the others go into opposition. Texts name the player's party with the right article and verb (`party-names.ts`); model prompts get the player's role (`playerRole`). Authored situations stay the SPD's.
+*   Procedures as changeable institutions (G40, Level 5, L7): rules over procedures (`Institution.procedureRules`: a gate drops a stage or turns it into a fallback rule, a share sets a qualified majority) — the Bundesrat's objection and consent, the majority of Art. 79 Abs. 2 GG, a referendum on constitutional amendments; a shaped procedure is registered under its own id, so a bill keeps the rules it began with; the Länder bring a case on their participation (Art. 79 Abs. 3 GG), the amendment rule is guarded under a contested reading (`eternity_scope`); parties weigh such changes by power (`vetoShift`), discounted when their camp lacks the qualified majority; "Wie Gesetze heute entstehen" under Spielregeln.
 
 ### Verification
 
-*   `npx tsc --noEmit`, lint clean; Vitest 565 (95 files); production build; walkthroughs in the browser as the Greens (opposition, four months) and as the Union (talks, team, three months).
+*   `npx tsc --noEmit`, lint clean; Vitest 573 (96 files); production build; walkthroughs in the browser as the Greens (opposition, four months) and as the Union (talks, team, three months).
 
 ### Context Handoff
 
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `3adc001` (merged October 27) — the commits since need the owner's approval to merge.
-*   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 (promises, any party: `GameState.party`, `WorldStart.pendingFormation`, `CampaignDilemma.players`, the rosters and wings as data).
-*   **Next Step**: changeable procedures (Level 5, L7: due process, Art. 79(3) as the court's check, running procedures keep their rules); then EU fiscal rules, emissions, health and care funds; then people with history. Situations written for each party (G39).
+*   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 (promises; any party: `GameState.party`, `WorldStart.pendingFormation`, `CampaignDilemma.players`, the rosters and wings as data; procedures: `Institution.procedureRules`, `ProcedureStage.share`, `ReviewRule.assumption`/`standing`, the three rules, `electorate`, `eternity_scope`).
+*   **Next Step**: EU fiscal rules, emissions, health and care funds (world depth for goals); then people with history. Situations written for each party (G39); rules over procedures the rule smith can grow (G40).

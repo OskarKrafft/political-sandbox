@@ -373,6 +373,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'power.seatWeight': ['power', 'Wert eines Prozentpunkts der Sitze für eine Partei (Entscheidungseinheiten)'],
   'power.courtWeight': ['power', 'Wert, die Verfassungsrichter ohne die Opposition wählen zu können (Entscheidungseinheiten)'],
   'power.normWeight': ['power', 'Gewicht der Zurückhaltung gegen einen Vorteil für den Urheber'],
+  'power.vetoWeight': ['power', 'Wert des Vetos des Bundesrates (× Anteil der Stimmen, den die Mehrheit im Bund nicht hält, bzw. den die Partei über ihre Länder hält)'],
+  'power.amendWeight': ['power', 'Wert, das Grundgesetz ohne die Opposition ändern zu können (Entscheidungseinheiten)'],
   'power.voidedShare': ['power', 'Anteil eines Gewinns, den Karlsruhe kassieren würde, der trotzdem zählt'],
   'power.judgeTerm': ['power', 'Amtszeit der Verfassungsrichter (Monate)'],
   'power.hardballFactor': ['power', 'Zurückhaltung, nachdem ein Rivale die Regeln gegen die Partei geändert hat (×)'],

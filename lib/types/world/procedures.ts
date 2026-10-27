@@ -71,9 +71,16 @@ export interface ProcedureStage {
   body?: ActorId;
   /** A suspensive veto's delay: the months a rule in force sets (read when the body objects). */
   delay?: { institution: string; parameter: string };
+  /** A qualified majority's share of the members or votes, as a rule in force sets it (default two thirds, Art. 79 Abs. 2 GG). */
+  share?: number;
 }
 
-/** A procedure is an institution too: it can itself be changed (later milestones). */
+/**
+ * A procedure is an institution too (Level 5, October 27): rules in force
+ * shape its stages (`Institution.procedureRules`, `Institution.stage`), and
+ * a variant shaped by them is registered under its own id, so that a bill
+ * keeps the procedure it began with.
+ */
 export interface Procedure {
   id: string;
   label: string;

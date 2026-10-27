@@ -45,9 +45,50 @@ const direct = (world: World): Getter => id => world.variables[id] ?? 0;
 const boardChange = (world: Pick<World, 'institutions'>, change: { institution: string; parameter: string }): boolean =>
   !!world.institutions[change.institution]?.media?.stateShare && world.institutions[change.institution].media!.stateShare === change.parameter;
 
-/** Whether a change touches the rules of competition at all: the electoral law, the judges' election, the boards of a governed outlet. */
+/** Whether a change reshapes who can block the federal majority: a rule over the stages of procedures (the Bundesrat's veto, the majority for amending the constitution; Level 5). */
+const vetoChange = (world: Pick<World, 'institutions'>, change: { institution: string; parameter: string }): boolean =>
+  !!world.institutions[change.institution]?.procedureRules?.some(rule => rule.parameter === change.parameter);
+
+/** Whether a change touches the rules of competition at all: the electoral law, the judges' election, the boards of a governed outlet, the vetoes in procedures. */
 export const touchesPower = (world: Pick<World, 'institutions'>, impact: Pick<ChangeImpact, 'parameters'>): boolean =>
-  impact.parameters.some(change => change.institution === ELECTORAL_LAW || change.institution === COURT_ELECTION || boardChange(world, change));
+  impact.parameters.some(change => change.institution === ELECTORAL_LAW || change.institution === COURT_ELECTION || boardChange(world, change) || vetoChange(world, change));
+
+/** The Bundesrat's share of votes held by Länder whose governments include the party. */
+function landShare(world: World, party: string): number {
+  const lands = actorsOfKind(world, 'land_government');
+  const total = lands.reduce((sum, land) => sum + land.weight, 0) || 1;
+  return lands.filter(land => (land.government ?? []).includes(party as never)).reduce((sum, land) => sum + land.weight, 0) / total;
+}
+
+/**
+ * What a change of the vetoes in procedures gives a party (decision units;
+ * Level 5): a weaker Bundesrat frees the federal majority from the Länder it
+ * does not govern alone and costs the parties that block through their Land
+ * governments; a lower majority for amending the constitution lets a
+ * government that clears it amend alone and takes the opposition's blocking
+ * minority. Today's seats and Land governments.
+ */
+export function vetoShift(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter = direct(world)): number {
+  const changes = impact.parameters.filter(change => vetoChange(world, change));
+  if (!changes.length) return 0;
+  const p = model(world).power;
+  const governs = (world.meta.governingParties as string[]).includes(party);
+  let gain = 0;
+  for (const change of changes) {
+    const rule = world.institutions[change.institution].procedureRules!.find(entry => entry.parameter === change.parameter)!;
+    if (rule.effect === 'gate' && rule.stages.some(stage => stage === 'objection' || stage === 'consent')) {
+      // Opening or closing the Bundesrat's gate: what the federal majority gains, the Länder that can block lose.
+      const weakened = Math.min(1, Math.max(0, change.from)) - Math.min(1, Math.max(0, change.to));
+      gain += p.vetoWeight * weakened * (governs ? 1 - governingBundesratShare(world) : -landShare(world, party));
+    } else if (rule.effect === 'share') {
+      const share = governingSeatShare(world, get);
+      const clears = (required: number) => Number(share >= Math.max(0.5 + 1e-9, required) - 1e-9);
+      const shift = clears(change.to) - clears(change.from);
+      gain += p.amendWeight * shift * (governs ? 1 : -1);
+    }
+  }
+  return gain;
+}
 
 /**
  * What a change of an outlet's boards gives a party (decision units): its share of the boards (through its Land
@@ -192,15 +233,16 @@ const NONE: PowerJudgement = { value: 0, own: 0, reason: '' };
 const pp = (value: number) => `${value > 0 ? '+' : '−'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Prozentpunkte der Sitze`;
 
 /** What a party gains from a change of the rules of competition (decision units): seats and the court, anticipating Karlsruhe. */
-function gainOf(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter, voided: boolean): { gain: number; seats: number; court: number; media: number } {
+function gainOf(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter, voided: boolean): { gain: number; seats: number; court: number; media: number; veto: number } {
   const p = model(world).power;
   const seats = seatShift(world, impact, get)[party] ?? 0;
   const shift = courtShift(world, impact, get);
   const court = (world.meta.governingParties as string[]).includes(party) ? shift : -shift;
   const media = mediaShift(world, party, impact);
-  let gain = p.seatWeight * seats + p.courtWeight * court + media;
+  const veto = vetoShift(world, party, impact, get);
+  let gain = p.seatWeight * seats + p.courtWeight * court + media + veto;
   if (gain > 0 && voided) gain *= p.voidedShare;
-  return { gain, seats, court, media };
+  return { gain, seats, court, media, veto };
 }
 
 /** What a change of the rules of competition gives a party (decision units: seats at today's polls and the court), before any restraint. */
@@ -228,6 +270,8 @@ export function powerJudgement(world: World, party: string, impact: ChangeImpact
   if (own.court < 0) parts.push(`verlöre den Schutz durch ein unabhängiges Gericht`);
   if (own.media >= 0.05) parts.push('gewönne über die Gremien Einfluss auf den öffentlich-rechtlichen Rundfunk');
   if (own.media <= -0.05) parts.push('verlöre Einfluss auf den öffentlich-rechtlichen Rundfunk');
+  if (own.veto >= 0.05) parts.push('könnte freier regieren, weil eine Vetomacht wegfällt');
+  if (own.veto <= -0.05) parts.push('verlöre eine Vetomacht über die Mehrheit im Bund');
   if (voided && own.gain > 0) parts.push('Karlsruhe würde es wohl kassieren');
   if (advantage > 0 && f * p.normWeight * advantage >= 0.05) parts.push(author === party ? 'zögert, die Regeln zum eigenen Vorteil zu ändern' : `ändert die Regeln des Wettbewerbs zugunsten ${author === world.meta.player ? withArticle(world.actors[author]?.displayName ?? author, 'genitive') : `von ${world.actors[author!]?.displayName ?? author}`}`);
   return { value, own: own.gain, reason: parts.length ? `Machtfrage: ${parts.join(', ')}` : '' };

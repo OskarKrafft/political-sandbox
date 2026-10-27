@@ -231,7 +231,8 @@ export function billCost(world: World, procedure: string | null, course: Record<
   const s = model(world).situation;
   const size = Math.max(0, ...Object.values(course).map(Math.abs));
   const weight = (id: string) => s.procedureCost[id as keyof typeof s.procedureCost] ?? s.procedureCost.federal_law;
-  const procedures = procedure ? procedure.split('+') : ['federal_law'];
+  // The parts of a package, without the variants rules in force shape and the stages bodies add.
+  const procedures = procedure ? procedure.split('@')[0].split('~')[0].split('+') : ['federal_law'];
   return procedures.reduce((sum, id) => sum + weight(id), 0) + Math.min(s.sizeCostCap, s.sizeCost * size);
 }
 

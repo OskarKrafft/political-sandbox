@@ -4,7 +4,7 @@ import type { World } from '@/lib/types/world';
 import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
-import { formatPreview, previewActs } from '@/lib/game-engine/world/legislation';
+import { formatPreview, previewActs, proceduresToday } from '@/lib/game-engine/world/legislation';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
@@ -106,14 +106,35 @@ export function ImplementationQueue({ world }: { world: World }) {
   </section>;
 }
 
+/**
+ * How laws are made today (Level 5): the procedures as the rules in force
+ * shape them, and the rules that shape them — themselves changeable, by a
+ * constitutional amendment, under the eye of Karlsruhe.
+ */
+function ProceduresToday({ world }: { world: World }) {
+  const procedures = proceduresToday(world);
+  const rules = ['bundesrat_role', 'amendment_majority', 'federal_referendum'].map(id => world.institutions[id]).filter(Boolean);
+  return <div className="space-y-2" aria-label="Wie Gesetze heute entstehen">
+    <h3 className="font-semibold text-foreground pt-2">Wie Gesetze heute entstehen</h3>
+    <ul className="space-y-1.5">
+      {procedures.map(({ base, today }) => <li key={base.id}>
+        <span className="font-medium text-foreground">{base.label}</span>: {today.stages.map(stage => stage.label).join(' → ')}
+        {today.id !== base.id && <span className="block text-xs">Geändert durch Regeln in Kraft; Gesetze, die vorher eingebracht wurden, behalten ihr altes Verfahren.</span>}
+      </li>)}
+    </ul>
+    {rules.length > 0 && <p>Auch die Verfahren sind Regeln: {rules.map(rule => `„${rule.label}“`).join(', ')}. Sie stehen in der Gesetzeswerkstatt unter Demokratie & Zusammenhalt und ändern sich nur mit einer Grundgesetzänderung. Was die Ewigkeitsklausel schützt – die Mitwirkung der Länder an der Gesetzgebung –, prüft Karlsruhe, wenn die Länder klagen.</p>}
+  </div>;
+}
+
 /** How the game works, in plain language, and the cabinet the player formed. */
 export function GameRules({ state }: { state: GameState }) {
   return <section className="glass-card rounded-xl p-5 space-y-3 text-sm text-muted-foreground max-w-4xl" aria-label="So funktioniert das Spiel">
     <h2 className="font-display text-lg font-semibold text-foreground">So funktioniert das Spiel</h2>
     <p>Jeder Monat beginnt mit dem Lagevortrag: was auf dem Tisch liegt, was Sie im Blick behalten sollten, wie es um Ihre Ziele steht. Dann machen Sie Ihren Zug: Pro Monat spielen Sie eine Karte aus dem Aktionsmenü. Eigene Gesetzentwürfe aus der Gesetzeswerkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind. Mit „Monat beenden“ rechnet die Welt einen Monat weiter; die Monatsbilanz zeigt, was Ihre Züge bewirkt haben.</p>
-    <p>Karten und Entscheidungen setzen keine Werte: Sie bringen Gesetzentwürfe ein, senden Botschaften und prägen den Umgang mit anderen Akteuren. Wie Wählergruppen, Parteiflügel und die Union darauf reagieren, berechnet das Weltmodell. Die Beraterprognose ist eine Schätzung unter den aktuellen Annahmen, kein Versprechen.</p>
-    <p>Ein Gesetz gilt erst, wenn es sein Verfahren übersteht: Die Union stimmt im Koalitionsausschuss nach ihren Interessen, roten Linien, dem Koalitionsvertrag und ihren Erfahrungen mit Ihnen; im Bundestag zählen die Sitze, im Bundesrat die Stimmen der Landesregierungen. Wie streng Parteien auf Haushaltsdisziplin pochen, wie viel Steuer sie mittragen, wie fest ihre roten Linien sind und wie weit der Koalitionsvertrag reicht, hängt von der Lage ab.</p>
-    <p>Probleme wachsen, wenn niemand handelt, und Programme wirken erst nach ihrer Umsetzungszeit. Die Union verfolgt eine eigene Agenda. Fällt die Koalitionsstabilität unter ihre Schmerzgrenze, verlässt sie die Regierung; fällt die Mitgliederzustimmung auf 20 oder weniger, entziehen Ihnen die Mitglieder das Vertrauen. Sie managen die Partei; Ihre Leute haben ein Eigenleben – auch der Parteivorsitz kann in einer Kampfkandidatur wechseln, das Spiel geht dann weiter.</p>
+    <p>Karten und Entscheidungen setzen keine Werte: Sie bringen Gesetzentwürfe ein, senden Botschaften und prägen den Umgang mit anderen Akteuren. Wie Wählergruppen, Parteiflügel und die anderen Parteien darauf reagieren, berechnet das Weltmodell. Die Beraterprognose ist eine Schätzung unter den aktuellen Annahmen, kein Versprechen.</p>
+    <p>Ein Gesetz gilt erst, wenn es sein Verfahren übersteht: Der Koalitionspartner stimmt im Koalitionsausschuss nach seinen Interessen, roten Linien, dem Koalitionsvertrag und seinen Erfahrungen mit Ihnen; im Bundestag zählen die Sitze, im Bundesrat die Stimmen der Landesregierungen. Wie streng Parteien auf Haushaltsdisziplin pochen, wie viel Steuer sie mittragen, wie fest ihre roten Linien sind und wie weit der Koalitionsvertrag reicht, hängt von der Lage ab.</p>
+    {state.world && <ProceduresToday world={state.world} />}
+    <p>Probleme wachsen, wenn niemand handelt, und Programme wirken erst nach ihrer Umsetzungszeit. Der Koalitionspartner verfolgt eine eigene Agenda. Fällt die Koalitionsstabilität unter seine Schmerzgrenze, verlässt er die Regierung; fällt die Mitgliederzustimmung auf 20 oder weniger, entziehen Ihnen die Mitglieder das Vertrauen. Sie managen die Partei; Ihre Leute haben ein Eigenleben – auch der Parteivorsitz kann in einer Kampfkandidatur wechseln, das Spiel geht dann weiter.</p>
     <p>Es gibt keinen festen Sieg. Bei der Wahl im September 2029 zieht das Spiel Bilanz über Ihre eigenen Ziele. Wahlergebnisse sind Werte eines Modells mit ausgewiesenen Annahmen, keine Prognose.</p>
     <p>Ihr Team ist Ihr Zugbudget zwischen den Karten: Jede Person in einem Amt hat einige Aufträge pro Monat – Gespräche mit denen, die über Ihre Entwürfe entscheiden (sie zählen bei dieser Entscheidung, und Sie erfahren den Preis eines Kompromisses), ein prominenter Fernsehauftritt pro Monat (wen schicken Sie?), Basisarbeit mit den Flügeln oder einmal im Monat ein Aufruf an die Mitglieder, Ressortarbeit. Wie gut ein Auftrag gelingt, hängt vom Profil ab; Menschen wachsen im Amt. Die Fachkenntnis der Ministerinnen und Minister bestimmt die Gestaltungskraft mit. Wer ehrgeizig ist und übergangen wird, wird unruhig; Umbesetzungen haben Folgen in den Flügeln.</p>
     {!state.world?.people && state.cabinet.length > 0 && <>
