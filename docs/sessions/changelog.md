@@ -1,5 +1,17 @@
 # Changelog
 
+## Entscheidungen des Eigentümers: die ehrgeizige Fassung vor dem Spieltest (27. Okt. 2026)
+
+- **Zusammengeführt:** Die 14 Commits seit `f69ba64` (stimmende Gremien bis Landespolitik) sind auf `main` (`3adc001`, ohne Merge-Commit).
+- **Freigegebene Grammatik (Stufe 5):**
+  - **Jede Bundestagspartei spielbar** – Flügel und Kader für jede Partei, Koalitionsverhandlungen und Opposition von jeder Seite.
+  - **Verfahren als änderbare Institutionen** – was Zustimmung des Bundesrates braucht, welche Mehrheit eine Stufe verlangt, welche Stufen ein Verfahren hat, geändert nur über das Verfahren, das dafür gilt.
+- **Vor dem Spieltest, in dieser Reihenfolge:** (1) der Monat als Entscheidungen (zuerst ein Neulingsdurchgang mit Bildschirmfotos), (2) eine Welt, die sichtbar reagiert (gebrochene Versprechen, Landtagswahlen wirken auf Bund und Flügel, eine benannte Option „schnelle Umbrüche“), (3) jede Partei spielbar, (4) änderbare Verfahren, (5) Tiefe für Ziele (EU-Fiskalregeln, Emissionen, Kranken- und Pflegeversicherung), (6) Menschen mit Geschichte (Beziehungen, Rivalitäten, Laufbahnen; Skandale nur für fiktive Talente).
+- **Risiken, vorab bedacht:**
+  - *Jede Partei:* rund 150 Stellen in Engine und Oberfläche nennen die SPD; Spielstände mit `meta.player = 'SPD'` müssen gültig bleiben. Flügel und Kader der anderen Parteien sind neue Daten über reale Menschen – Rollen nach öffentlichem Stand vom Februar 2025, Fähigkeiten als einstellbare Schätzungen, nichts Privates. Mehr Personen heißen größere Anfragen an das Modell: die Grenzen je Monat gelten weiter.
+  - *Änderbare Verfahren:* Eine Änderung ist eine geloggte Inkraftsetzung und wird exakt nachgespielt. Was das Grundgesetz der Änderung entzieht (Art. 79 Abs. 3 GG: Gliederung in Länder, ihre grundsätzliche Mitwirkung an der Gesetzgebung, Demokratie und Rechtsstaat), prüft Karlsruhe als Akteur – keine Engine-Konstante. Ein laufendes Verfahren behält die Regeln, unter denen es begann.
+  - *Der Monat als Entscheidungen:* Die Entscheidungen werden aus der Lage der Welt abgeleitet, nicht verfasst; keine festen Wirkungen (Vision 11.2).
+
 ## Landespolitik mit eigenem Kopf (G38; 27. Okt. 2026)
 
 - **Warum:** Der Abgleich mit der Wirklichkeit verfehlte Baden-Württemberg und Mecklenburg-Vorpommern, weil die Welt keine Landespolitik kannte: Eine Landtagswahl war das Bundestagsergebnis, bundesweit verschoben, plus ein pauschaler Amtsbonus. Gewonnen haben dort ein grüner Spitzenkandidat und eine Ministerpräsidentin.
