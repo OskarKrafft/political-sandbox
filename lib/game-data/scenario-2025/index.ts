@@ -34,6 +34,9 @@ export const SCENARIO_2025: ScenarioDefinition = {
   // Round 0 is January 2025.
   laender: LAENDER_ELECTIONS_2025.map(land => ({ land: land.land, shares: land.shares, nextRound: (land.next.year - 2025) * 12 + land.next.month - 1, termMonths: land.termMonths })),
   segmentVotes: SEGMENT_VOTES_2025,
+  // The starting rules contain the amendment of the debt brake of March 2025, passed with the Union's votes against its
+  // campaign: "Wir halten an der Schuldenbremse fest" (Wahlprogramm 2025). A historical fact that seeds the start (vision 11.2).
+  brokenPromises: [{ party: 'CDU', label: 'Keine Steuererhöhungen, Schuldenbremse einhalten', source: 'Grundgesetzänderung vom 18./21. März 2025 (Art. 109, 115, 143h GG); Wahlprogramm von CDU und CSU 2025' }],
   people: PEOPLE_2025,
   figures: FIGURES_2025,
   talentPool: TALENT_NAMES_2025,

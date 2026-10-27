@@ -39,6 +39,7 @@ import { pensionOutlook } from './world/pensions';
 import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
 import { decisionsIn } from './decisions';
+import { model } from './world/settings';
 
 export type Tone = 'positive' | 'negative' | 'neutral' | 'warning';
 
@@ -399,6 +400,10 @@ export function worldWatch(world: World): ReportLine[] {
     if (reach < 0.9) lines.push({ tone: 'neutral', text: `${name} erreicht ${pctText(reach)} seines früheren Publikums`, detail: 'Ein niedrigerer Beitrag kostet Reichweite; das Publikum wandert zu den anderen Medien, die es nutzt.' });
   }
   const player = world.meta.player;
+  const broken = v[`promises.${player}`] ?? 0;
+  if (broken >= 0.5) {
+    lines.push({ tone: 'warning', text: `Gebrochene Versprechen wirken nach (${broken.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })})`, detail: `Ihre eigenen Wählerinnen und Wähler rechnen es ${world.actors[player]?.displayName === 'SPD' ? 'der SPD' : 'Ihrer Partei'} an; nach ${model(world).promises.halfLife} Monaten ist es zur Hälfte vergessen.` });
+  }
   const own = v[`norms.${player}`] ?? 0;
   if (own >= 0.3) {
     lines.push({ tone: 'warning', text: `Ihr Ruf in Machtfragen: Normbrüche ${own.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`, detail: 'Wer demokratische Normen hoch hält, wählt die SPD seltener; nach drei Jahren ist die Hälfte vergessen.' });

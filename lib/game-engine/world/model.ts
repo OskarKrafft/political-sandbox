@@ -250,6 +250,8 @@ export interface OpinionParams {
   retrospective: number;
   /** How strongly voters punish norm-breaking (the `norm_punishment` assumption; 0 without it). */
   normPunishment?: number;
+  /** How strongly voters hold broken promises against a party (the `promise_punishment` assumption; 0 without it). */
+  promisePunishment?: number;
 }
 
 /** Logit components of a segment's approval of the government (without the calibration constant). */
@@ -320,6 +322,10 @@ export function partyUtilityGroups(
   // Voters committed to democratic norms judge a party's record of changing the rules in its own favour themselves (L7).
   const record = world.variables[`norms.${party}`] === undefined ? 0 : get(`norms.${party}`);
   groups.norms = -model(world).norms.voterWeight * (params.normPunishment ?? 0) * (segment.traits.normCommitment ?? 0) * record;
+  // Broken promises: held against the party by its own voters most (October 27).
+  const broken = world.variables[`promises.${party}`] === undefined ? 0 : get(`promises.${party}`);
+  const p = model(world).promises;
+  groups.promises = -p.voterWeight * (params.promisePunishment ?? 0) * (p.othersShare + Math.max(0, segment.affinity?.[party] ?? 0)) * broken;
   return groups;
 }
 

@@ -27,6 +27,7 @@ import { campaignStances, type CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
 import { calendarYear, monthLabel } from './world/fiscal';
 import { agendaCapacity, billCost, type Capacity } from './world/situation';
+import { promisesAt } from './world/promises';
 
 /** The annual budget law belongs to the summer budget situation; it is not drafted by hand. */
 const BUDGET_CYCLE = new Set(['budget_law']);
@@ -220,6 +221,8 @@ export interface BillPreview {
   procedure: ProcedurePreview | null;
   fiscal: FiscalImpact | null;
   campaigns: CampaignStance[];
+  /** The player's own promises (red lines) the draft would break if enacted (October 27). */
+  promises: string[];
 }
 
 /** Everything the world can say about a draft before it is introduced (with the Game Master's judgements of red lines, if it judged the draft). */
@@ -227,12 +230,13 @@ export function previewBill(world: World, draft: BillDraft, judgements?: RedLine
   const changes = draftChanges(world, draft);
   const title = draft.title?.trim() || billTitle(world, changes);
   const available = capacity(world);
-  if (!changes.length) return { title, changes, cost: 0, capacity: available, timing: null, procedure: null, fiscal: null, campaigns: [] };
+  if (!changes.length) return { title, changes, cost: 0, capacity: available, timing: null, procedure: null, fiscal: null, campaigns: [], promises: [] };
   const impact = changeImpact(world, changes);
   return {
     title, changes, cost: draftCost(world, changes), capacity: available, timing: billTiming(world, changes),
     procedure: previewActs(world, world.meta.player, [{ kind: 'propose', changes, title }], judgements)[0] ?? null,
     fiscal: fiscalImpact(world, impact.parameters),
     campaigns: campaignStances(world, impact.parameters, undefined, world.meta.player),
+    promises: promisesAt(world, world.meta.player, changes),
   };
 }

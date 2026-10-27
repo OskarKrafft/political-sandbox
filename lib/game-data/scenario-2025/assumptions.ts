@@ -118,6 +118,17 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      id: 'promise_punishment',
+      question: 'Wie stark rechnen Wählerinnen und Wähler einer Partei gebrochene Wahlversprechen an?',
+      usedBy: ['opinion'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Kaum', value: 0.5, rationale: 'Wähler kennen die Versprechen kaum und verzeihen Kompromisse in Koalitionen.', sources: ['Thomson et al. (2017), American Journal of Political Science'] },
+        { id: 'medium', label: 'Spürbar', value: 1, rationale: 'Regierungsparteien, die ihre Versprechen halten, werden belohnt; wer sie bricht, verliert vor allem bei den eigenen Anhängern.', sources: ['Matthieß (2020), European Journal of Political Research', 'Naurin, Royed & Thomson (Hrsg., 2019): Party Mandates and Democracy'] },
+        { id: 'strong', label: 'Stark', value: 2, rationale: 'Ein gebrochenes Versprechen wird zum Glaubwürdigkeitsproblem der ganzen Partei.', sources: ['Autorenschätzung'] },
+      ],
+    },
+    {
       id: 'central_bank_credibility',
       question: 'Wie stark hängt das Vertrauen in stabile Preise an der Unabhängigkeit der Zentralbank?',
       usedBy: ['monetary_policy'],

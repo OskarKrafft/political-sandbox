@@ -1,5 +1,18 @@
 # Changelog
 
+## Eine Welt, die sichtbar reagiert: gebrochene Versprechen und Landtagswahlen als Nachricht (G14, G38; 27. Okt. 2026)
+
+- **Warum:** Der Abgleich mit der Wirklichkeit zeigte eine zu träge öffentliche Meinung: Die Union verlor in der Welt 2,5 Punkte, in Wirklichkeit 10. Was der Welt fehlte, war kein Regler, sondern ein Mechanismus: Wählerinnen und Wähler, die einer Partei ihr gebrochenes Wort anrechnen. Und Landtagswahlen blieben ohne Echo im Bund.
+- **Gebaut:**
+  - **Gebrochene Versprechen:** Die roten Linien einer Partei sind ihre öffentlichen Versprechen (aus den Wahlprogrammen 2025). Ein Gesetz, das eine davon überschreitet und mit den Stimmen der Partei oder von ihr selbst beschlossen wird, ist ein gebrochenes Versprechen: einmal am Gesetz vermerkt, in der Chronik, von der Presse berichtet und in der Bilanz der Partei, die mit der Zeit verblasst (Halbwertszeit 30 Monate). Die eigenen Wählerinnen und Wähler rechnen es am stärksten an, andere ein Viertel davon; wie stark insgesamt, ist eine neue Annahme („Wie stark rechnen Wähler gebrochene Versprechen an?“: kaum, spürbar, stark).
+  - Die Union beginnt mit einem solchen Bruch: Die Startregeln enthalten die Lockerung der Schuldenbremse vom März 2025, beschlossen gegen das Wahlprogramm („Wir halten an der Schuldenbremse fest“). Die Kalibrierung des Starts rechnet ohne ihn – er wirkt ab dem ersten Monat, wie in Wirklichkeit drei Wochen nach der Wahl.
+  - Die Gesetzeswerkstatt warnt vorher, wenn ein Entwurf gegen Ihr eigenes Wort geht („Gegen Ihr eigenes Wort“); „Im Blick“ nennt Ihre Bilanz, solange sie nachwirkt; „Warum?“ zeigt sie als Ursache.
+  - **Landtagswahlen als Nachricht:** Wer stärkste Kraft wird, bekommt eine Erfolgsmeldung – jedes Medium so wohlwollend, wie es der Partei nahesteht –, wer die Regierung eines Landes verliert, eine Niederlage. Beides wirkt über die Medien auf die bundesweiten Umfragen, die Flügel und die Mitglieder, nach dem Gewicht des Landes im Bundesrat.
+- **Gemessen** (Welt sich selbst überlassen, Oktober 2026, fünf Saaten, normiert): Union 23,8 statt 25,9 (Wirklichkeit 19,8), AfD 22,7 statt 21,9 (30,4), Summe der Abweichungen 18,7 statt 21,6 (gleiches Verfahren am vorigen Commit). Mit der starken Lesart (Versprechen, Abnutzung im Amt und Regierungsbilanz jeweils „stark“): Union 19,1, Summe 12,8. Der Anstieg der AfD bleibt halb so groß wie in Wirklichkeit (22,7–24,7 statt 30,4). Eine eigene Option „Umbruch wie 2025–26“ habe ich nicht angelegt: Die starke Lesart ist diese Lesart, ohne an einer einzigen Geschichte geeicht zu sein.
+- **Quellen:** Matthieß (2020), European Journal of Political Research; Thomson et al. (2017), American Journal of Political Science; Naurin, Royed & Thomson (2019), Party Mandates and Democracy; zur Schuldenbremse: Grundgesetzänderung vom 18./21. März 2025, Wahlprogramm von CDU und CSU 2025.
+- **Tests:** Vitest 555 in 94 Dateien.
+- **Noch zu bestätigen:** `Proposal.brokenPromises`, die Variablen `promises.*`, `ScenarioDefinition.brokenPromises` und der Bruch der Union zum Start, die Annahme `promise_punishment` und die Modellwerte `promises.*`; Landtagswahlen als Nachricht (Gewicht 0,25 × Stimmen im Bundesrat / 6).
+
 ## Der Monat als Entscheidungen (Säule 10, G27; 27. Okt. 2026)
 
 - **Warum:** Ein Durchgang wie ein Neuling (Saat 42, vier Monate, Bildschirmfotos) zeigte: Entscheidungen lagen an fünf Stellen (politische Entscheidung, Anträge, Berater, Büroleiterin, Team), die Empfehlungen der Berater zeigten auf „Einfach“ keinen Preis („hilft laut Prognose“), und die Monatsbilanz begann mit der Gesetzgebung statt mit dem, was Sie entschieden hatten.

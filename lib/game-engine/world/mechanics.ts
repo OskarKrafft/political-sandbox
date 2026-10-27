@@ -27,6 +27,7 @@ import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { courtMechanic, normsMechanic, ruleChangeStory, touchesPower } from './power';
 import { broadcastingMechanic } from './broadcasting';
 import { pensionsMechanic, withPensionSubsidy } from './pensions';
+import { promisesMechanic } from './promises';
 import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
 import { generatedMechanics, portSum } from './generated';
@@ -585,9 +586,9 @@ const distribution: MechanicDefinition = {
 
 const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
-  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*'],
+  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
-  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment'],
+  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment'],
   capabilities: ['trace', 'termCache'],
   run(ctx) {
     const world = ctx.world;
@@ -602,6 +603,7 @@ const opinion: MechanicDefinition = {
     const months = get('months.inOffice');
     const pocketbook = world.assumptions.pocketbook_voting ? ctx.assumption('pocketbook_voting') : 0;
     const normPunishment = world.assumptions.norm_punishment ? ctx.assumption('norm_punishment') : 0;
+    const promisePunishment = world.assumptions.promise_punishment ? ctx.assumption('promise_punishment') : 0;
     const previous = world.termCache.opinion;
     const cache: Record<string, number[]> = {};
     const views: SegmentView[] = [];
@@ -666,7 +668,7 @@ const opinion: MechanicDefinition = {
     segments.forEach((segment, k) => {
       const { exposure, salience } = views[k];
       const row = parties.map(party => {
-        const groups = partyUtilityGroups(world, get, segment, party, salience, exposure, segmentApproval[k], { months, costOfRuling, retrospective, normPunishment }, partyViews[party]);
+        const groups = partyUtilityGroups(world, get, segment, party, salience, exposure, segmentApproval[k], { months, costOfRuling, retrospective, normPunishment, promisePunishment }, partyViews[party]);
         const base = (segment.affinity?.[party] ?? 0) + get(`calibration.intercept.${party}`) + (world.variables[`calibration.segment.${segment.id}.${party}`] ?? 0);
         if (party === player) for (const [key, value] of Object.entries(groups)) (playerGroups[key] ??= [])[k] = value;
         return base + sumValues(groups);
@@ -697,6 +699,7 @@ const opinion: MechanicDefinition = {
       drivers.push({ id: 'media', label: 'Medienecho', value: own('media') });
       drivers.push({ id: 'mobil', label: 'Mobilisierung', value: own('mobil') });
       drivers.push({ id: 'norms', label: 'Normbrüche (Urteil der Wähler)', value: own('norms') });
+      drivers.push({ id: 'promises', label: 'Gebrochene Wahlversprechen', value: own('promises') });
       drivers.push({
         id: 'competitors', label: 'Bewegung anderer Parteien',
         value: 100 * inertia * segments.reduce((sum, segment, k) => {
@@ -1099,5 +1102,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

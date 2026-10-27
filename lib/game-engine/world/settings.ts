@@ -110,6 +110,9 @@ export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
 /** German labels of the model's coefficients, by path, with their group. */
 const LABELS: Record<string, [SettingGroup, string]> = {
+  'promises.halfLife': ['voters', 'Wahlversprechen: Monate, bis Wähler einen Bruch zur Hälfte vergessen'],
+  'promises.voterWeight': ['voters', 'Wahlversprechen: Abzug je Bruch bei eng verbundenen Wählern (Logit)'],
+  'promises.othersShare': ['voters', 'Wahlversprechen: Anteil, den auch ungebundene Wähler anrechnen'],
   'pensions.pensionerGrowth': ['fiscal', 'Rente: Wachstum der Zahl der Renten im Jahr (%)'],
   'pensions.contributorGrowth': ['fiscal', 'Rente: Wachstum der Zahl der Beitragszahler im Jahr (%)'],
   'pensions.corridorLow': ['fiscal', 'Rente: Untergrenze der Rücklage (Monatsausgaben)'],
@@ -402,9 +405,9 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
+const INTEGER = new Set(['promises.halfLife', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
-const SHARE = new Set(['bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
+const SHARE = new Set(['promises.othersShare', 'bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
   'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.rally','agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare', 'broadcasting.independenceLine', 'pensions.grantRateElasticity', 'pensions.agePensioners', 'pensions.ageContributors']);
 

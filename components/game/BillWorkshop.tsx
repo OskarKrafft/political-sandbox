@@ -235,6 +235,11 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                     ))}
                   </Section>
                 )}
+                {preview && preview.promises.length > 0 && (
+                  <Section title="Gegen Ihr eigenes Wort">
+                    {preview.promises.map(label => <p key={label} className="text-warning">Bricht Ihr Versprechen „{label}“ – Ihre Wählerinnen und Wähler merken es sich, mit der Zeit verblasst es.</p>)}
+                  </Section>
+                )}
                 {preview?.fiscal && (
                   <Section title="Haushalt (pro Jahr, voll wirksam)">
                     <p>Bund: {preview.fiscal.counted > 0.05 ? `${bn(-preview.fiscal.counted)} Saldo – braucht Gegenfinanzierung unter der Schuldenbremse` : preview.fiscal.counted < -0.05 ? `${bn(-preview.fiscal.counted)} Saldo – entlastet den Haushalt` : 'kaum Wirkung auf den Saldo unter der Schuldenbremse'}</p>

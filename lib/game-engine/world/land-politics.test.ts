@@ -122,6 +122,25 @@ describe('Land politics of their own (G38)', () => {
     expect(successor.rally).toBeNull();
   });
 
+  it('makes a Landtag election national news: the strongest party\'s success as each outlet sees it, and the defeat of a party that loses the Land', () => {
+    const march = stepTo(governmentState(2, 42).world!, 14);
+    for (const land of ['land.bw', 'land.rp']) {
+      const stories = march.narratives.filter(narrative => narrative.id.startsWith(`landtag-story:${land}:14:`));
+      const success = stories.find(story => story.frame === 'achievement')!;
+      expect(success, land).toBeDefined();
+      expect(success.title).toMatch(new RegExp(`(gewinnt|verteidigt) ${march.actors[land].displayName}$`));
+      // Outlets disagree about whom they celebrate: the tone follows each outlet's agreement with the party.
+      expect(new Set(Object.values(success.tones).map(tone => tone.toFixed(3))).size).toBeGreaterThan(1);
+      const entry = march.log.find(item => item.id === `landtag:${land}:14`)!;
+      const before = governmentState(2, 42).world!.actors[land].government![0];
+      const defeat = stories.find(story => story.frame === 'accountability');
+      if (march.actors[land].government![0] !== before) {
+        expect(defeat).toMatchObject({ subject: before });
+        expect(Object.values(defeat!.tones).every(tone => tone < 0)).toBe(true);
+      } else expect(defeat, `${land}: ${entry.kind === 'decision' ? entry.title : ''}`).toBeUndefined();
+    }
+  }, 120_000);
+
   it('carries the heads through the 2026 elections: the log names who brought what, the new heads govern on, replayed exactly (multi-round)', () => {
     const world = stepTo(governmentState(2, 42).world!, 21);
     const mv = world.log.find(entry => entry.id.startsWith('landtag:land.mv:'))!;

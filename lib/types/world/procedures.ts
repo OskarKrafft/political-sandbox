@@ -155,4 +155,10 @@ export interface Proposal {
    * that do not touch those rules.
    */
   powerGain?: number;
+  /**
+   * The promises the law broke when it was enacted (October 27): each party's
+   * red line it crossed where the party authored it or voted for it. Stamped
+   * once; empty when it broke none.
+   */
+  brokenPromises?: { party: string; label: string }[];
 }

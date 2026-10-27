@@ -53,6 +53,16 @@ describe('the bill workshop', () => {
     expect(preview).toHaveTextContent(/Mehr, als die Länder unter ihrer Schuldenbremse leihen dürfen: Sie müssten \d+,\d Mrd\. € im Jahr kürzen/);
   });
 
+  it('warns before a draft breaks the party\'s own promise', () => {
+    renderWithI18n(<BillWorkshop state={governmentState(4)} open onOpenChange={vi.fn()} onIntroduce={vi.fn()} />);
+    const preview = screen.getByRole('region', { name: 'Vorschau des Entwurfs' });
+    fireEvent.change(screen.getByLabelText('Regel hinzufügen'), { target: { value: 'pension_level' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    const rule = screen.getByRole('group', { name: /^Regel: / });
+    fireEvent.change(within(rule).getAllByRole('slider')[0] ?? within(rule).getAllByRole('spinbutton')[0], { target: { value: '43' } });
+    expect(preview).toHaveTextContent('Bricht Ihr Versprechen „Kein Abbau der sozialen Sicherung“');
+  });
+
   it('shows what the government can carry and explains why a draft is too much for it now', () => {
     const loop = new GameLoop();
     const busy = loop.introduceBill(loop.introduceBill(governmentState(4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] }),

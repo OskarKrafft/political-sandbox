@@ -140,7 +140,7 @@ export function courtAlignment(world: World, get: Getter = direct(world)): { sha
 export const courtCaptured = (world: World, get: Getter = direct(world)): boolean => courtAlignment(world, get).share >= 0.5 - 1e-9;
 
 /** What an enacted proposal changed, from the rules' history (the values before and after it). */
-function enactedParameters(world: World, proposal: Proposal) {
+export function enactedParameters(world: World, proposal: Proposal) {
   return proposal.changes.flatMap(change => {
     const institution = world.institutions[change.institution];
     const entry = institution?.history.find(item => item.parameter === change.parameter && item.sourceLogId === proposal.sourceLogId);

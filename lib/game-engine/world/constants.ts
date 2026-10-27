@@ -627,6 +627,15 @@ export const MODEL = {
     powerWeight: 6,
   },
   /** Norm-breaking as voters and civil society see it (L7, October 26): estimates, adjustable. */
+  /** Broken promises (October 27): what voters hold against a party that crosses its own red lines. Authored estimates. */
+  promises: {
+    /** Months after which voters remember half of a broken promise. */
+    halfLife: 30,
+    /** Utility (logit) a voter fully attached to the party withdraws per broken promise (× the promise-punishment assumption). */
+    voterWeight: 0.25,
+    /** Voters with no attachment to the party hold this share of it against the party too. */
+    othersShare: 0.25,
+  },
   norms: {
     /** An attempt (a bill pending or failed) counts this share of the advantage it sought; an enacted one in full. */
     attemptShare: 0.5,

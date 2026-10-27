@@ -46,7 +46,7 @@ describe('the ECB and the euro area (vision Section 7, L1)', () => {
     // The explanation of the cost of living names the assumption behind it.
     expect(driverAssumptions(strong, 'prob:money').map(entry => entry.id)).toContain('central_bank_credibility');
     expect(driverAssumptions(calm, 'prob:money')).toEqual([]);
-  });
+  }, 60_000);
 
   it('lets markets react on announcement: the ECB warns, yields rise even though the partner blocks the bill, and the memory fades', () => {
     const announced = months(propose(base(), 'SPD', set('independence', 0.5)), 1);

@@ -60,6 +60,11 @@ export interface ScenarioDefinition {
    * together with the national polls; cells without data follow the model.
    */
   segmentVotes?: Record<string, Partial<Record<Party, number>>>;
+  /**
+   * Promises a party broke in the rules the scenario starts with (October 27):
+   * a historical fact that seeds the start, counted once in the party's record.
+   */
+  brokenPromises?: { party: Party; label: string; source: string }[];
 }
 
 export type { WorldStart };
@@ -142,6 +147,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   family(world, 'poll.*', 'Umfrage', '%', 0, 100, 'derived', 'opinion');
   family(world, 'mobilisation.*', 'Mobilisierung', 'Index 0–1', 0, 1, 'state', 'profiles');
   family(world, 'norms.*', 'Normbrüche: Bilanz der Partei', 'Punkte', 0, 1000, 'derived', 'norms');
+  family(world, 'promises.*', 'Gebrochene Wahlversprechen: Bilanz der Partei', 'Brüche', 0, 1000, 'state', 'promises');
   family(world, 'media.reach.*', 'Reichweite des Senders gegenüber dem Start', 'Faktor', 0, 2, 'derived', 'broadcasting');
   family(world, 'media.capture.*', 'Abhängigkeit des Senders von denen, die seine Gremien besetzen', 'Anteil', 0, 1, 'derived', 'broadcasting');
   family(world, 'competence.*', 'Kompetenzzuschreibung', 'Index 0–1', 0, 1, 'state', 'competence');
@@ -195,6 +201,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, `calibration.intercept.${party}`, 0);
     define(world, `mobilisation.${party}`, 0);
     define(world, `norms.${party}`, 0);
+    define(world, `promises.${party}`, (scenario.brokenPromises ?? []).filter(entry => entry.party === party).length);
     for (const issue of issues) {
       const platform = world.actors[party].preferences.ideal[issue];
       define(world, `competence.${party}.${issue}`, scenario.competence[party][issue]);

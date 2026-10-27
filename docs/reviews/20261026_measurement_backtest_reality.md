@@ -73,6 +73,24 @@ Rheinland-Pfalz, Sachsen-Anhalt and Berlin come out in the right order with erro
 
 The polls dialog now shows "Zum Vergleich: die echte Welt": every real point the player's world has reached, its status and source, beside the world's own number (`lib/game-engine/reality.ts`, `components/game/RealityComparison.tsx`). The world never reads it.
 
+## 8. Follow-up, October 27: broken promises
+
+**Change.** A party's red lines (from the 2025 manifestos) are its promises; a law that crosses one, enacted by the party or with its votes, is a broken promise its own voters hold against it most, fading with a half-life of 30 months, weighted by a new contested assumption (`promise_punishment`). The Union starts with the break its starting rules contain — the debt brake amendment of March 2025 — which the start's calibration does not absorb.
+
+**National polls, October 2026** (idle, mean of seeds 42, 7, 4, 11, 3; normalised):
+
+| | Before (previous commit) | Defaults | Strong reading | Real |
+|---|---:|---:|---:|---:|
+| CDU/CSU | 25.9 | 23.8 | 19.1 | 19.8 |
+| AfD | 21.9 | 22.7 | 24.7 | 30.4 |
+| SPD | 14.7 | 15.2 | 15.2 | 14.8 |
+| Grüne | 12.5 | 12.8 | 13.9 | 15.9 |
+| Sum of absolute errors (seven parties) | 21.6 | 18.7 | 12.8 | — |
+
+"Before" is the same procedure at the commit before this change (it includes the Land politics of Section 7, which already moved the national numbers a little from Section 4).
+
+The strong reading sets promise punishment, cost of ruling and retrospective voting to "strong". It reproduces the Union's fall without an option fitted to this period; the AfD's rise remains half of reality's — where the Union's lost voters go is the next question for the model (second preferences, the AfD's issue ownership of migration and the economy).
+
 ## 7. Follow-up, October 27: Land politics of their own (G38)
 
 **Change.** Each Land's head of government campaigns with a personal vote that rises with their approval in the Land; a retiring head passes to a declared successor; when a party every other refuses leads, voters of the other parties rally behind an incumbent head's party, more the closer the race (`campaignEffects` in `laender.ts`). Heads and approval are as of February 2025 (Infratest dimap LänderTREND where a figure was found: Kretschmann 56 %, Schwesig 51 %, Haseloff 59 %, Wegner under 30 %; the rest estimates). Özdemir is in the world because he declared on 25 October 2024; Haseloff's withdrawal (7 August 2025) and Weil's resignation (May 2025) came after the start and are not.

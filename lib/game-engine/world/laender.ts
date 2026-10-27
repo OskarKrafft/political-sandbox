@@ -23,11 +23,11 @@
  * leader's preference without talks; early dissolutions do not happen.
  */
 
-import type { Actor, LandHead, World } from '@/lib/types/world';
+import type { Actor, LandHead, Narrative, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
 import type { Getter } from './model';
-import { actorsOfKind, issueIds, partyIds } from './model';
+import { actorsOfKind, issueIds, outletTone, partyIds } from './model';
 import { model } from './settings';
 import { allocateSeats, normaliseShares } from './elections';
 import { monthLabel } from './fiscal';
@@ -238,6 +238,40 @@ const pct = (value: number) => `${value.toLocaleString('de-DE', { minimumFractio
 const points = (value: number) => `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Punkte`;
 const names = (world: World, parties: string[]) => parties.map(party => world.actors[party]?.displayName ?? party).join(', ').replace(/, ([^,]+)$/, ' und $1');
 
+/**
+ * A Landtag election as national news (owner, October 27: "Landtag results feed
+ * back into federal moods"): the strongest party's success — as each outlet
+ * sees the party (its agreement on the party's most salient issue) — and, where
+ * the head of government's party loses the Land, its defeat; both weigh with
+ * the Land's votes in the Bundesrat. Through the media they reach the national
+ * polls, the wings and the members like any other story.
+ */
+export function electionStories(world: World, land: Actor, before: string[], shares: Record<string, number>, leader: string, round: number): Narrative[] {
+  const outlets = actorsOfKind(world, 'media_outlet');
+  const top = Object.keys(shares).sort((a, b) => shares[b] - shares[a] || a.localeCompare(b))[0];
+  const weight = 0.25 * land.weight / 6;
+  const stories: Narrative[] = [];
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const winner = world.actors[top];
+  if (winner) {
+    const salience = winner.preferences.salience;
+    const issue = Object.keys(salience).sort((a, b) => (salience[b] ?? 0) - (salience[a] ?? 0))[0] ?? null;
+    const base = { issue, stance: issue ? winner.preferences.ideal[issue] ?? null : null, frame: 'achievement' as const };
+    stories.push({
+      id: `landtag-story:${land.id}:${round}:${top}`, round, title: `${name(top)} ${before[0] === top ? 'verteidigt' : 'gewinnt'} ${land.displayName}`, issue, subject: top, frame: 'achievement',
+      stance: base.stance, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
+    });
+  }
+  const lost = before[0];
+  if (lost && lost !== leader && world.actors[lost]) {
+    stories.push({
+      id: `landtag-story:${land.id}:${round}:${lost}:lost`, round, title: `${name(lost)} verliert die Regierung in ${land.displayName}`, issue: null, subject: lost, frame: 'accountability',
+      stance: null, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -Math.min(1, 0.2 + 0.2 * (outlet.traits.candour ?? 0))])),
+    });
+  }
+  return stories;
+}
+
 /** What the Land's own politics did, in a sentence or two ending with a space (empty when nothing). */
 export function campaignSentence(world: World, campaign: CampaignEffects): string {
   const head = campaign.campaigner;
@@ -284,6 +318,8 @@ export const laenderMechanic: MechanicDefinition = {
         description: `${order.map(party => `${world.actors[party]?.displayName ?? party} ${pct(result.shares[party])}`).join(' · ')}. ${campaignSentence(world, result.campaign)}${government}. Bisher: ${names(world, before)}. Im Bundesrat stimmt ${land.displayName} (${land.weight} Stimmen) künftig nach dieser Regierung. Die nächste Landtagswahl: ${monthLabel(world, get(`landElection.${land.id}`))}.`,
         tone: 'neutral', shares: { ...result.shares },
       });
+      const stories = electionStories(world, land, before, result.shares, result.government.leader, round);
+      if (stories.length) ctx.setNarratives([...ctx.world.narratives, ...stories]);
     }
   },
 };

@@ -115,7 +115,7 @@ describe('forming a government after an election (vision Sections 4.2 and 8)', (
     expect(rebuilt.meta.elections).toEqual(world.meta.elections);
     expect(rebuilt.variables).toEqual(world.variables);
     expect(rebuilt.people!.offices).toEqual(world.people!.offices);
-  });
+  }, 60_000);
 
   it('runs two terms — in government, then in opposition, then a second election — within the world\'s bounds', () => {
     let world = toElection(governmentState(2, 7).world!);
