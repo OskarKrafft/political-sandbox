@@ -1,0 +1,104 @@
+/**
+ * The month as decisions (vision 9.1 and pillar 10; owner, October 27: "the
+ * month as decisions"). What the player decides this month, in the order the
+ * screen puts it — a course on a political dilemma, the party's line on
+ * motions, backing in a challenge for the chair, the month's move — each with
+ * its state and what happens without a decision; and, for the month report,
+ * what the player decided last month. A projection of the game state: it
+ * decides nothing and holds no rule.
+ */
+
+import type { GameState } from '../types/game-state';
+import type { PartyLine } from '../types/world';
+import type { ReportLine } from './briefing';
+import { dilemmaFor } from '../game-data/campaign-events';
+import { motionView, pendingMotions } from './motions';
+import { monthLabel } from './bills';
+import { playerGoverns } from './Campaign';
+
+export type DecisionKind = 'dilemma' | 'motions' | 'contest' | 'move';
+
+export interface MonthDecision {
+  kind: DecisionKind;
+  /** Where the decision sits on the month's screen (an element id); empty when it has left the screen. */
+  anchor: string;
+  title: string;
+  /** `open`: waiting; `decided`: the player chose; `default`: undecided, but the month knows what happens without a choice. */
+  status: 'open' | 'decided' | 'default';
+  /** What was decided, or what happens without a decision. */
+  note: string;
+  /** The month cannot end before it is decided. */
+  blocking: boolean;
+}
+
+const LINE_TEXT: Record<PartyLine, string> = { no: 'ablehnen', yes: 'zustimmen', free: 'freigeben' };
+
+/** This month's decisions, in the screen's order. */
+export function monthDecisions(state: GameState): MonthDecision[] {
+  const world = state.world;
+  const decisions: MonthDecision[] = [];
+  const pending = state.campaign.pendingDilemma;
+  if (pending && world) {
+    const dilemma = dilemmaFor(pending, world);
+    decisions.push({ kind: 'dilemma', anchor: 'decision-dilemma', title: dilemma?.title ?? 'Politische Entscheidung', status: 'open', note: 'Der Monat geht erst weiter, wenn Sie einen Kurs gewählt haben.', blocking: true });
+  } else {
+    const taken = state.campaign.decisions.filter(decision => decision.round === state.round.number).at(-1);
+    // Decided: the dilemma's panel has gone, so the line links nowhere.
+    if (taken) decisions.push({ kind: 'dilemma', anchor: '', title: taken.title, status: 'decided', note: `Ihr Kurs: ${taken.choiceTitle}`, blocking: false });
+  }
+
+  if (world?.procedures) {
+    // Only motions that offer a choice (a firewall leaves none).
+    const views = pendingMotions(world).map(proposal => motionView(world, proposal)).filter(view => !view.firewall);
+    if (views.length) {
+      const set = views.filter(view => view.line !== undefined);
+      const governs = playerGoverns(world);
+      const title = views.length === 1 ? views[0].proposal.title : `${views.length} Abstimmungen`;
+      decisions.push(set.length === views.length
+        ? { kind: 'motions', anchor: 'decision-motions', title, status: 'decided', note: set.map(view => `${view.proposal.title}: ${LINE_TEXT[view.line!]}`).join(' · '), blocking: false }
+        : { kind: 'motions', anchor: 'decision-motions', title, status: 'default', note: governs ? 'Ohne Entscheidung lehnt Ihre Partei mit der Koalition ab.' : 'Ohne Entscheidung stimmt Ihre Partei nach eigener Linie.', blocking: false });
+    }
+  }
+
+  const contest = world?.people?.contest;
+  if (contest && world?.people) {
+    const name = (id: string) => world.people!.persons[id]?.name ?? id;
+    const decides = monthLabel(world, contest.decides);
+    decisions.push(contest.backing !== undefined
+      ? { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'decided', note: contest.backing ? `Sie stehen hinter ${name(contest.backing)}; der Parteitag entscheidet im ${decides}.` : `Sie bleiben neutral; der Parteitag entscheidet im ${decides}.`, blocking: false }
+      : { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'default', note: `Ohne Entscheidung bleiben Sie neutral; der Parteitag entscheidet im ${decides}.`, blocking: false });
+  }
+
+  const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
+  decisions.push(state.actionPlayed
+    ? { kind: 'move', anchor: 'decision-move', title: 'Ihr Zug', status: 'decided', note: played ? `Gespielt: ${played.title}` : 'Ihre Karte für diesen Monat ist gespielt.', blocking: false }
+    : { kind: 'move', anchor: 'decision-move', title: 'Ihr Zug', status: 'open', note: pending ? 'Nach der politischen Entscheidung: eine Karte, ein Gesetzentwurf oder Ihr eigener Vorschlag.' : 'Eine Karte, ein Gesetzentwurf oder Ihr eigener Vorschlag; ohne Karte vergeht der Monat trotzdem.', blocking: false });
+  return decisions;
+}
+
+/** Event ids of the player's own decisions (the game loop records each as an event). */
+const DECISION_EVENT = /^(decision|line|backing|appointment|amendment):/;
+
+/**
+ * What the player decided in a month, for its report: the course on a
+ * dilemma, the card played, the party's lines, backing, appointments and
+ * amendments, and the bills introduced — each with what the world recorded.
+ * The team's assignments have their own section.
+ */
+export function decisionsIn(state: GameState, round: number): ReportLine[] {
+  const lines: ReportLine[] = state.events
+    .filter(event => event.round === round && (event.sourceActionId || DECISION_EVENT.test(event.id)))
+    .map(event => ({ tone: 'neutral' as const, text: event.title, detail: event.facts?.length ? event.facts.slice(0, 3).join(' · ') : event.description }));
+  const world = state.world;
+  if (world) {
+    // The game's months and the world's rounds are counted apart: the world's round of that month.
+    const worldRound = world.meta.round - (state.round.number - round);
+    for (const proposal of world.proposals ?? []) {
+      if (proposal.author !== world.meta.player || proposal.createdRound !== worldRound) continue;
+      // A card that introduced it already says so.
+      if (lines.some(line => line.text.includes(proposal.title))) continue;
+      lines.push({ tone: 'neutral', text: `Eingebracht: ${proposal.title}`, detail: proposal.status === 'pending' ? 'Das Verfahren läuft; die Gesetzgebung oben zeigt, wo es steht.' : undefined });
+    }
+  }
+  return lines;
+}

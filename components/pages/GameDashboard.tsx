@@ -47,6 +47,7 @@ import { TeamMoves } from '@/components/game/team/TeamMoves';
 import { TeamPanel } from '@/components/game/team/TeamPanel';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
+import { MonthAgenda } from '@/components/game/MonthAgenda';
 import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
 import { teamBlockReason } from '@/lib/game-engine/GameLoop';
 import type { AssignmentTask } from '@/lib/types/world';
@@ -326,17 +327,24 @@ export const GameDashboard = () => {
           <TabsContent value="month" className="mt-0">
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0 space-y-6">
-                {/* 0. What must be decided now comes first (owner, October 15: the design canvas's "Jetzt entscheiden"). */}
+                {/* 0. The month as decisions (owner, October 27): what waits for the player, in order, then each decision;
+                    the briefing and the statistics follow behind them. */}
                 <Lesson state={state} anchor="lead" />
-                {pendingDecision ? <DilemmaPanel state={state} onChoose={resolveDilemma} />
-                  : world?.procedures && <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : null} />}
+                <MonthAgenda state={state} month={formattedDate} />
+                {pendingDecision && <div id="decision-dilemma" className="scroll-mt-28"><DilemmaPanel state={state} onChoose={resolveDilemma} /></div>}
+                {world?.procedures && desk.motions > 0 && (
+                  <div id="decision-motions" className="scroll-mt-28">
+                    <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : null} />
+                  </div>
+                )}
+                {world?.people?.contest && <div id="decision-contest" className="scroll-mt-28"><ContestCard world={world} onBack={backContest} blocked={teamBlocked} /></div>}
                 {world && <MonthVoice state={state} />}
                 {/* 1. Orientation: the month's briefing */}
                 <Lesson state={state} anchor="briefing" />
                 <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} />
 
                 {/* 2. The player's move */}
-                <section aria-labelledby="move-title" className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
+                <section id="decision-move" aria-labelledby="move-title" className="scroll-mt-28 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <h2 id="move-title" className="font-display text-2xl font-semibold">Ihr Zug im {formattedDate}</h2>
@@ -401,7 +409,6 @@ export const GameDashboard = () => {
 
                   {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
-                  {!pendingDecision && world?.people && <ContestCard world={world} onBack={backContest} blocked={teamBlocked} />}
                   {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
                   {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact={level === 'simple'} />}
 

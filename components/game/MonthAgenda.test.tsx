@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import { GameLoop } from '@/lib/game-engine/GameLoop';
+import { MonthAgenda } from './MonthAgenda';
+import { ForecastChips } from './ForecastChips';
+
+describe('the month as decisions on screen', () => {
+  it('lists the month\'s decisions with their state, what holds the month, and a link to each', () => {
+    const pending = new GameLoop().advanceRound(governmentState(3));
+    renderWithI18n(<MonthAgenda state={pending} month="Mai 2025" />);
+    const agenda = screen.getByRole('navigation', { name: 'Ihre Entscheidungen' });
+    expect(within(agenda).getByRole('heading', { name: 'Ihre Entscheidungen im Mai 2025' })).toBeInTheDocument();
+    expect(agenda).toHaveTextContent(/0 von \d entschieden/);
+    const links = within(agenda).getAllByRole('link');
+    expect(links[0]).toHaveAttribute('href', '#decision-dilemma');
+    expect(links[0]).toHaveTextContent('Die ersten 100 Tage: Profil oder Kompromiss?');
+    expect(links[0]).toHaveTextContent('offen – hält den Monat an');
+    expect(links.at(-1)).toHaveAttribute('href', '#decision-move');
+  });
+
+  it('shows the trade-off of an option: its largest gain and its largest cost, not every forecast', () => {
+    const items = ['Zustimmung +0,3', 'SPD-Umfrage +0,6', 'Mitglieder +1,3', 'Stabilität −5,4', 'Neuverschuldung +2,0 Mrd. €'];
+    render(<ForecastChips items={items} tradeoff />);
+    expect(screen.getByText('Mitglieder +1,3')).toBeInTheDocument();
+    expect(screen.getByText('Stabilität −5,4')).toBeInTheDocument();
+    expect(screen.queryByText('Zustimmung +0,3')).toBeNull();
+    expect(screen.queryByText('Neuverschuldung +2,0 Mrd. €')).toBeNull();
+    expect(screen.getByText(/^Gewinn und Preis für \d Monate \(Schätzung\)$/)).toBeInTheDocument();
+  });
+});

@@ -1,5 +1,17 @@
 # Changelog
 
+## Der Monat als Entscheidungen (Säule 10, G27; 27. Okt. 2026)
+
+- **Warum:** Ein Durchgang wie ein Neuling (Saat 42, vier Monate, Bildschirmfotos) zeigte: Entscheidungen lagen an fünf Stellen (politische Entscheidung, Anträge, Berater, Büroleiterin, Team), die Empfehlungen der Berater zeigten auf „Einfach“ keinen Preis („hilft laut Prognose“), und die Monatsbilanz begann mit der Gesetzgebung statt mit dem, was Sie entschieden hatten.
+- **Gebaut:**
+  - Oben im Monat „Ihre Entscheidungen im <Monat>“: was wartet, nummeriert, mit Stand (offen, entschieden, „Standard gilt“), was ohne Entscheidung geschieht und was den Monat anhält; jede Zeile springt zur Entscheidung. Darunter die Entscheidungen in dieser Reihenfolge, danach Lage und Zahlen.
+  - Jede Empfehlung der Berater zeigt auf jeder Stufe ihren Preis: auf „Einfach“ den größten erwarteten Gewinn und die größten erwarteten Kosten („Gewinn und Preis“), sonst alle Prognosen.
+  - Die Monatsbilanz beginnt mit „Ihre Entscheidungen“ – Kurs, Karte, Linien, Rückendeckung, eingebrachte Entwürfe –, damit die Zahlen darunter als ihre Folgen lesbar sind; die Erzählerin hört sie zuerst.
+- **Bewusst nicht getan:** keine verfassten Entscheidungen und keine festen Wirkungen – die Liste liest nur, was die Welt ohnehin zur Entscheidung stellt (Vision 11.2).
+- **Gemessen** (Durchgangsskript, ganze Seite): Monat 1 auf „Einfach“ 720 Wörter, 52 Bedienelemente, 3 Bildschirme; die Liste selbst sind rund 70 Wörter.
+- **Tests:** Vitest 549 in 93 Dateien; Playwright 6/6.
+- **Noch offen (G27):** beobachtete Spieltests; die Hinweise der Büroleiterin stehen noch über der Liste.
+
 ## Entscheidungen des Eigentümers: die ehrgeizige Fassung vor dem Spieltest (27. Okt. 2026)
 
 - **Zusammengeführt:** Die 14 Commits seit `f69ba64` (stimmende Gremien bis Landespolitik) sind auf `main` (`3adc001`, ohne Merge-Commit).

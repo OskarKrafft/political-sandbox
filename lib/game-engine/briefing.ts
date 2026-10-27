@@ -38,6 +38,7 @@ import { mediaRules } from './world/broadcasting';
 import { pensionOutlook } from './world/pensions';
 import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
+import { decisionsIn } from './decisions';
 
 export type Tone = 'positive' | 'negative' | 'neutral' | 'warning';
 
@@ -61,6 +62,8 @@ export interface MonthReport {
   round: number;
   /** "April 2025" — the month the report covers. */
   month: string;
+  /** What the player decided that month (the month as decisions, October 27): course, card, lines, backing, bills. */
+  decisions: ReportLine[];
   laws: ReportLine[];
   numbers: ReportLine[];
   events: ReportLine[];
@@ -267,6 +270,7 @@ export function monthReport(state: GameState): MonthReport | null {
   return {
     round,
     month: monthLabel(world, round - 1),
+    decisions: decisionsIn(state, state.round.number - 1),
     laws: lawLines(world, round),
     numbers: numberLines(world, round),
     events: eventLines(world, round),
@@ -659,5 +663,5 @@ export function chiefOfStaffLine(report: MonthReport | null): string {
 /** The month's facts for the narrator, as the report states them. */
 export function monthFacts(report: MonthReport): string[] {
   const line = (entry: ReportLine) => (entry.detail ? `${entry.text} (${entry.detail})` : entry.text);
-  return [...report.laws, ...report.numbers, ...report.events, ...report.persons, ...report.parties, ...report.team].map(line).slice(0, 30);
+  return [...(report.decisions ?? []).map(entry => ({ ...entry, text: `Entscheidung der Parteiführung: ${entry.text}` })), ...report.laws, ...report.numbers, ...report.events, ...report.persons, ...report.parties, ...report.team].map(line).slice(0, 30);
 }

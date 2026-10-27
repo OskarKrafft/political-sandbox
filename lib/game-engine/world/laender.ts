@@ -33,6 +33,7 @@ import { allocateSeats, normaliseShares } from './elections';
 import { monthLabel } from './fiscal';
 import { officesOf } from './people-core';
 import { partyDative } from './legislation';
+import { partyAccusative } from './parties';
 
 const direct = (world: World): Getter => id => world.variables[id] ?? 0;
 const LAND_SEATS = 100;
@@ -236,15 +237,6 @@ function nextHead(world: World, land: string, result: { government: LandCoalitio
 const pct = (value: number) => `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 const points = (value: number) => `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Punkte`;
 const names = (world: World, parties: string[]) => parties.map(party => world.actors[party]?.displayName ?? party).join(', ').replace(/, ([^,]+)$/, ' und $1');
-
-/** A party in the accusative with its article ("die AfD", "die Grünen", "das BSW"). */
-export function partyAccusative(world: World, party: string): string {
-  const name = world.actors[party]?.displayName ?? party;
-  if (name === 'Die Linke') return 'die Linke';
-  if (name === 'Grüne') return 'die Grünen';
-  if (name === 'BSW' || name === 'SSW' || name.startsWith('Bündnis ')) return `das ${name}`;
-  return `die ${name}`;
-}
 
 /** What the Land's own politics did, in a sentence or two ending with a space (empty when nothing). */
 export function campaignSentence(world: World, campaign: CampaignEffects): string {

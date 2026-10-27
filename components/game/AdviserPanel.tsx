@@ -44,10 +44,12 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
               <p className="text-xs text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf (kostet keinen Monat)' : entry.kind === 'talk' ? 'Gespräch (Auftrag an Ihr Team)' : 'Karte (Ihr Zug für diesen Monat)'}</p>
               <h4 className="font-semibold leading-snug mt-1">{entry.title}</h4>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                {entry.reasons.slice(0, level === 'simple' ? 2 : 4).map(reason => <li key={reason} className="flex gap-1.5"><ToneIcon tone="positive" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={reason} /></span></li>)}
+                {/* The chips below say what the forecast expects; a bare "hilft laut Prognose" would only repeat it vaguely. */}
+                {entry.reasons.filter(reason => !(entry.forecast.length && /laut Prognose$/.test(reason))).slice(0, level === 'simple' ? 2 : 4).map(reason => <li key={reason} className="flex gap-1.5"><ToneIcon tone="positive" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={reason} /></span></li>)}
                 {entry.risk && <li className="flex gap-1.5 text-warning"><ToneIcon tone="warning" className="h-3.5 w-3.5 mt-px" /><span><GlossaryText text={entry.risk} /></span></li>}
               </ul>
-              {entry.kind === 'card' && level !== 'simple' && <ForecastChips items={entry.forecast} className="mt-3" />}
+              {/* Stakes before commitment at every level (vision 9.1): the simple level shows the trade-off, the others every forecast. */}
+              {entry.kind === 'card' && <ForecastChips items={entry.forecast} tradeoff={level === 'simple'} className="mt-3" />}
               <div className="mt-auto pt-3">
                 {entry.kind === 'card' && entry.card
                   ? <Button size="sm" className="gap-1.5 w-full" onClick={() => onPlay(entry.card!)}><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</Button>

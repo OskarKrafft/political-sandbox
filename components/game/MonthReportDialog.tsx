@@ -22,6 +22,8 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
   if (!report || !state.world) return null;
   const next = monthLabel(state.world, state.world.meta.round);
   const sections: { title: string; lines: MonthReport['laws']; empty: string | null; note?: string }[] = [
+    // What the player decided comes first, so the numbers below read as their consequences (vision 9.1: feedback).
+    { title: 'Ihre Entscheidungen', lines: report.decisions ?? [], empty: 'Diesen Monat haben Sie nichts entschieden; die Welt hat ohne Sie weitergemacht.' },
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
     { title: 'Zahlen und warum sie sich bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Mitgliedern und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null },
@@ -46,7 +48,7 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
             <section key={section.title} aria-label={section.title}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
               {section.note && <p className="text-xs text-muted-foreground -mt-1 mb-2">{section.note}</p>}
-              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Gesetzgebung', 'Ihr Team', 'Personen', 'Parteien'].includes(section.title)} />
+              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Ihre Entscheidungen', 'Gesetzgebung', 'Ihr Team', 'Personen', 'Parteien'].includes(section.title)} />
             </section>
           ))}
         </div>

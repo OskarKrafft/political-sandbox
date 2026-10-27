@@ -559,6 +559,15 @@ Using Tailwind defaults:
 - **Added**: "Den Beratern übergeben" next to ending the month; the delegation dialog (how long, own bills, when they hand back), progress with "Anhalten", the digest "Während Sie delegiert haben" (why they hand back, the numbers, the months)
 - **Added**: a tenth lesson, "Routine abgeben", next to the month's last line
 
+### v1.5: The month as decisions (Oct 27, 2026)
+- **Added**: "Ihre Entscheidungen im <Monat>" at the top of the month — a numbered list (a `nav` of links) of what waits: a political decision, the motions, a challenge for the chair, the move; each with its state (offen, entschieden, "Standard gilt"), what happens without a choice, and "offen – hält den Monat an" for what blocks the month
+- **Changed**: the decisions follow the list in that order; the motions and a challenge for the chair no longer hide while a dilemma waits (they show, blocked until it is decided); the briefing and the statistics come after them
+- **Changed**: every adviser option shows its trade-off at every level — at "Einfach" the largest expected gain and the largest expected cost ("Gewinn und Preis"), at the others every forecast; the vague "hilft laut Prognose" gives way to the numbers
+- **Added**: the month report opens with "Ihre Entscheidungen" (course, card, lines, backing, bills introduced), so the numbers below read as their consequences
+
+### v1.4: Land politics (Oct 27, 2026)
+- **Changed**: "Nächste Landtagswahlen" shows the election as it would end today, with each Land's head of government, their approval and what they bring (personal votes, a rally against a front-runner all others refuse); the team screen marks minister-presidents and warns when one is taken out of their Land
+
 ### v1.3: The opposition in the Bundesrat (Oct 25, 2026)
 - **Changed**: in opposition the votes card is "Abstimmungen in Bundestag und Bundesrat" when a government bill waits at the Bundesrat; its question is "Wie stimmen die Länder, in denen die SPD regiert?", with the Länder and their votes, and the options "Im Bundesrat blockieren", "Die SPD-Länder zustimmen lassen", "Den Ländern überlassen" (the default)
 
