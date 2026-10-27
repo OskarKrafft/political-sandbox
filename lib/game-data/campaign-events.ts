@@ -1,6 +1,7 @@
 import type { CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
 import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
 import { describeBill } from '../game-engine/world/parties';
+import { subjectName, verbFor } from '../game-engine/world/party-names';
 import { budgetDilemma, isBudgetDilemma, type BudgetParams } from './budget-events';
 
 /*
@@ -17,10 +18,18 @@ const adjust = (institution: string, parameter: string, by: number): WorldChange
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 const propose = (...changes: WorldChange[]): ActorAct => ({ kind: 'propose', changes });
 const CORE = ['labour', 'pensions_social', 'housing'];
+/**
+ * The situations below are authored for the SPD as the Union's junior
+ * partner (their texts and acts name the Union and the SPD's core issues).
+ * A player who leads another party meets the situations the world computes
+ * for any party (budgets, the partner's initiatives) — situations authored
+ * for each party are a gap (G39).
+ */
+const SPD_JUNIOR: CampaignDilemma['players'] = ['SPD'];
 
 export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
   {
-    id: 'first-hundred-days', title: 'Die ersten 100 Tage: Profil oder Kompromiss?', trigger: { kind: 'calendar', round: 4 },
+    id: 'first-hundred-days', title: 'Die ersten 100 Tage: Profil oder Kompromiss?', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 4 },
     description: 'Die Koalition steht, doch die Parteibasis wartet auf sichtbare Erfolge. Die Union verlangt einen gemeinsamen Auftritt.',
     choices: [
       { id: 'profile', title: 'Ein eigenes Sozialprogramm vorlegen', description: 'Die SPD wirbt im Alleingang für Rente und Löhne.', acts: [
@@ -38,7 +47,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'housing', title: 'Mieten steigen, Geduld sinkt', trigger: { kind: 'issue', issue: 'housing' },
+    id: 'housing', title: 'Mieten steigen, Geduld sinkt', players: SPD_JUNIOR, trigger: { kind: 'issue', issue: 'housing' },
     description: 'Mieterinitiativen verlangen Entlastung. Kommunen warnen vor fehlenden Wohnungen und langen Genehmigungsverfahren.',
     choices: [
       { id: 'cap', title: 'Für strengere Mietregeln streiten', description: 'Den Mieterschutz deutlich verschärfen.', acts: [
@@ -55,7 +64,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'industry', title: 'Ein Industriestandort steht vor dem Aus', trigger: { kind: 'issue', issue: 'economy_industry' },
+    id: 'industry', title: 'Ein Industriestandort steht vor dem Aus', players: SPD_JUNIOR, trigger: { kind: 'issue', issue: 'economy_industry' },
     description: 'Beschäftigte fürchten um ihre Arbeit. Das Unternehmen verlangt staatliche Unterstützung ohne zusätzliche Auflagen.',
     choices: [
       { id: 'conditions', title: 'Hilfe an Beschäftigungsgarantien binden', description: 'Mittel nur gegen Standort- und Jobzusagen.', acts: [
@@ -71,7 +80,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'transport', title: 'Das Nahverkehrsversprechen wackelt', trigger: { kind: 'issue', issue: 'infrastructure' },
+    id: 'transport', title: 'Das Nahverkehrsversprechen wackelt', players: SPD_JUNIOR, trigger: { kind: 'issue', issue: 'infrastructure' },
     description: 'Länder und Bund streiten über die Finanzierung. Pendlerinnen und Pendler erwarten verlässliche Verbindungen.',
     choices: [
       { id: 'ticket', title: 'Den Ticketpreis stabil halten', description: 'Der Bund erhöht seinen Zuschuss zum Deutschlandticket.', acts: [
@@ -88,7 +97,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'energy', title: 'Heizkosten werden zum Streitfall', trigger: { kind: 'issue', issue: 'climate_energy' },
+    id: 'energy', title: 'Heizkosten werden zum Streitfall', players: SPD_JUNIOR, trigger: { kind: 'issue', issue: 'climate_energy' },
     description: 'Haushalte verlangen bezahlbare Energie. Klimaverbände drängen darauf, die langfristige Umstellung nicht zu verschieben.',
     choices: [
       { id: 'targeted', title: 'Haushalte gezielt entlasten', description: 'Stromsteuer und Netzentgelte senken.', acts: [
@@ -105,7 +114,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'schools', title: 'Kommunen schlagen Bildungsalarm', trigger: { kind: 'issue', issue: 'education' },
+    id: 'schools', title: 'Kommunen schlagen Bildungsalarm', players: SPD_JUNIOR, trigger: { kind: 'issue', issue: 'education' },
     description: 'Marode Schulen und fehlendes Personal prägen die Debatte. Die Zuständigkeiten sind verteilt, die Erwartungen an den Bund hoch.',
     choices: [
       { id: 'pact', title: 'Einen Bund-Länder-Pakt verhandeln', description: 'Gemeinsam mit der Union mehr Bundesmittel für Schulen.', acts: [
@@ -121,7 +130,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'care', title: 'Pflegekräfte setzen ein Ultimatum', trigger: { kind: 'issue', issue: 'care_health' },
+    id: 'care', title: 'Pflegekräfte setzen ein Ultimatum', players: SPD_JUNIOR, trigger: { kind: 'issue', issue: 'care_health' },
     description: 'Überlastete Beschäftigte fordern bessere Bedingungen. Einrichtungen warnen vor höheren Beiträgen und Versorgungslücken.',
     choices: [
       { id: 'staff', title: 'Verbindliche Personalstandards durchsetzen', description: 'Mehr Personal pro Patient, höhere Kosten.', acts: [
@@ -137,7 +146,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'tax', title: 'Verteilungskonflikt im Haushalt', trigger: { kind: 'issue', issue: 'budget_taxes' },
+    id: 'tax', title: 'Verteilungskonflikt im Haushalt', players: SPD_JUNIOR, trigger: { kind: 'issue', issue: 'budget_taxes' },
     description: 'Haushaltslöcher verschärfen den Streit: Entlastung, Investitionen und Haushaltsdisziplin lassen sich nicht gleichzeitig maximieren.',
     choices: [
       { id: 'wealth', title: 'Höhere Beiträge großer Vermögen fordern', description: 'Öffentlicher Druck auf die Union für eine Vermögensabgabe.', acts: [
@@ -155,7 +164,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'midterm', title: 'Halbzeit: Was bleibt von den Versprechen?', trigger: { kind: 'calendar', round: 24 },
+    id: 'midterm', title: 'Halbzeit: Was bleibt von den Versprechen?', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 24 },
     description: 'Nach zwei Jahren fordert die Öffentlichkeit eine Bilanz. Die Basis erwartet mehr als den Verweis auf schwierige Kompromisse.',
     choices: [
       { id: 'honesty', title: 'Fortschritte und Versäumnisse offenlegen', description: 'Eine ehrliche Bilanz der Regierung.', acts: [
@@ -172,7 +181,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'campaign-launch', title: 'Der Wahlkampf beginnt', trigger: { kind: 'calendar', round: 48 },
+    id: 'campaign-launch', title: 'Der Wahlkampf beginnt', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 48 },
     description: 'Für die letzten Monate braucht die SPD eine glaubwürdige Botschaft. Die Entscheidung prägt das Verhältnis zum Partner.',
     choices: [
       { id: 'record', title: 'Mit der Regierungsbilanz antreten', description: 'Die eigenen Erfolge in der Koalition herausstellen.', acts: [
@@ -190,7 +199,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'debate', title: 'Die letzte große Fernsehdebatte', trigger: { kind: 'calendar', round: 53 },
+    id: 'debate', title: 'Die letzte große Fernsehdebatte', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 53 },
     description: 'Kurz vor der Wahl steht die Glaubwürdigkeit Ihrer Bilanz auf dem Prüfstand. Welches Signal setzen Sie?',
     choices: [
       { id: 'social', title: 'Mit einem sozialen Aufbruch antreten', description: 'Ein klares soziales Profil.', acts: [
@@ -205,7 +214,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'coalition-crisis', title: 'Der Koalitionspartner droht mit dem Bruch', trigger: { kind: 'metric_below', metric: 'stability', threshold: 35, cooldown: 6 },
+    id: 'coalition-crisis', title: 'Der Koalitionspartner droht mit dem Bruch', players: SPD_JUNIOR, trigger: { kind: 'metric_below', metric: 'stability', threshold: 35, cooldown: 6 },
     description: 'Das Vertrauen ist erschöpft. Ohne eine politische Verständigung könnte die Regierung vorzeitig enden.',
     choices: [
       { id: 'concede', title: 'Ein sichtbares Zugeständnis anbieten', description: 'Der Union weit entgegenkommen.', acts: [
@@ -222,7 +231,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'party-crisis', title: 'Die Basis stellt die Führung infrage', trigger: { kind: 'metric_below', metric: 'members', threshold: 35, cooldown: 6 },
+    id: 'party-crisis', title: 'Die Basis stellt die Führung infrage', players: SPD_JUNIOR, trigger: { kind: 'metric_below', metric: 'members', threshold: 35, cooldown: 6 },
     description: 'Ortsvereine verlangen eine Kurskorrektur. Die Unterstützung für die Parteiführung ist gefährlich niedrig.',
     choices: [
       { id: 'participate', title: 'Die Mitglieder über den Kurs mitentscheiden lassen', description: 'Das Parteistatut ändern: Mitgliederentscheide über die Regierungsbeteiligung.', acts: [
@@ -285,10 +294,10 @@ export function initiativeDilemma(item: AgendaItem): CampaignDilemma {
 }
 
 /**
- * The partner's initiative waiting for the SPD's answer in the coalition
+ * The partner's initiative waiting for the player's answer in the coalition
  * committee (M3, third slice): the partner chose it (a model or the rules,
  * from the whole rule vocabulary); the player agrees, softens it to half its
- * reach or blocks it. The committee then decides with the SPD's line.
+ * reach or blocks it. The committee then decides with the player's line.
  */
 export function partnerInitiativeDilemma(world: World, proposal: Proposal): CampaignDilemma {
   const partner = proposal.author;
@@ -313,7 +322,7 @@ export function partnerInitiativeDilemma(world: World, proposal: Proposal): Camp
     ] },
   ];
   return {
-    id: `initiative:${proposal.id}`, title: `Die ${name} bringt eine Initiative ein: ${institution?.label ?? proposal.title}`,
+    id: `initiative:${proposal.id}`, title: `${subjectName(name)} ${verbFor(name, 'bringt', 'bringen')} eine Initiative ein: ${institution?.label ?? proposal.title}`,
     description: `${what}.${reason ? ` ${reason}` : ''}`, trigger: { kind: 'initiative', actor: partner as 'CDU', item: proposal.id }, choices,
   };
 }

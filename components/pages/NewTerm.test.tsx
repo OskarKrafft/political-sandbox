@@ -7,6 +7,8 @@ import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { formationPlan } from '@/lib/game-engine/formation';
 import { NewTerm } from './NewTerm';
+import { openingState } from '@/lib/game-engine/government';
+import { createInitialState } from '@/lib/game-engine/GameState';
 
 vi.mock('recharts', async (importOriginal) => {
   const Actual = await importOriginal<typeof import('recharts')>();
@@ -57,5 +59,35 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
       // The mandate for talks with today's partner.
       expect(screen.getByRole('heading', { level: 1, name: 'Ihr Mandat für die Delegation' })).toBeInTheDocument();
     }
+  });
+
+  it('opens on election day 2025 for a party other than the SPD (Level 5): the official night, then a formation without the Greens', () => {
+    const state = openingState(createInitialState(), 'GRUNE', 42);
+    const onOpposition = vi.fn();
+    renderWithI18n(<NewTerm state={state} onOpposition={onOpposition} onGovern={vi.fn()} onEnd={vi.fn()} onReset={vi.fn()} />);
+    expect(screen.getAllByText(/Bundestagswahl 2025/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Zu den Zahlen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+    // No term lies behind: straight to the formation.
+    fireEvent.click(screen.getByRole('button', { name: 'Wer regiert jetzt?' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Es geht ohne Sie');
+    expect(screen.getByText(/Die Grünen werden nicht gebraucht\./)).toBeInTheDocument();
+    const opposition = screen.getByRole('region', { name: 'In die Opposition' });
+    expect(opposition).toHaveTextContent('Die Grünen stellen Anträge');
+    fireEvent.click(within(opposition).getByRole('button', { name: 'In die Opposition gehen' }));
+    expect(onOpposition).toHaveBeenCalledOnce();
+  });
+
+  it('lets the Union lead: it chooses its partner and negotiates with its own people', () => {
+    const state = openingState(createInitialState(), 'CDU', 42);
+    renderWithI18n(<NewTerm state={state} onOpposition={vi.fn()} onGovern={vi.fn()} onEnd={vi.fn()} onReset={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Zu den Zahlen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wer regiert jetzt?' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sie haben den Auftrag');
+    expect(screen.getByText(/Die CDU\/CSU ist stärkste Kraft/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mit SPD sondieren' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Ihr Mandat für die Delegation' })).toBeInTheDocument();
+    expect(screen.getByText(/Sitze der CDU\/CSU/)).toBeInTheDocument();
   });
 });

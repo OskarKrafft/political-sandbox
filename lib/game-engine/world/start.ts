@@ -1,7 +1,23 @@
 import type { CoalitionAgreement, CoalitionState, GameState } from '@/lib/types/game-state';
-import type { World } from '@/lib/types/world';
-import { SCENARIO_2025 } from '@/lib/game-data/scenario-2025';
+import type { Party } from '@/lib/types/enums';
+import type { World, WorldStart } from '@/lib/types/world';
+import { scenario2025 } from '@/lib/game-data/scenario-2025';
 import { createWorld } from './engine';
+
+/** The party the player leads in a game state (the SPD in saves from before the choice). */
+export const playerParty = (state: Pick<GameState, 'party'>): Party => state.party ?? 'SPD';
+
+/** The calibration targets of a game state: its polls, approval, members, wings and stability. */
+function targetsOf(state: GameState, stability: number, partnerSatisfaction?: number): WorldStart['targets'] {
+  return {
+    polls: state.polls,
+    approval: state.publicApproval,
+    members: state.memberApproval,
+    wings: state.factionApproval,
+    stability,
+    partnerSatisfaction,
+  };
+}
 
 /**
  * Builds the world when a government is formed. The calibration reproduces
@@ -16,19 +32,45 @@ export function startWorld(
   seed: number,
   team?: Record<string, string>,
 ): World {
-  return createWorld(SCENARIO_2025, {
+  return createWorld(scenario2025(playerParty(state)), {
     seed,
     round: state.round.number,
     coalition: { partners: coalition.partners, leadingParty: coalition.leadingParty, ministryAllocation: coalition.ministryAllocation },
     agreement: agreement ? { policyPriorities: agreement.policyPriorities } : null,
-    targets: {
-      polls: state.polls,
-      approval: state.publicApproval,
-      members: state.memberApproval,
-      wings: state.factionApproval,
-      stability: coalition.stability,
-      partnerSatisfaction: agreement?.assessment?.partnerSatisfaction,
-    },
+    targets: targetsOf(state, coalition.stability, agreement?.assessment?.partnerSatisfaction),
     ...(team && Object.keys(team).length ? { team } : {}),
+  });
+}
+
+/**
+ * The caretaker government on election day 2025: Olaf Scholz's SPD and the
+ * Greens after the FDP left the coalition in November 2024. Justice and
+ * transport were run by Volker Wissing, who had left the FDP; they belong to
+ * no party here.
+ */
+export const CARETAKER_2025: WorldStart['coalition'] = {
+  partners: ['SPD', 'GRUNE'],
+  leadingParty: 'SPD',
+  ministryAllocation: {
+    Kanzleramt: 'SPD', Finanzen: 'SPD', Inneres: 'SPD', 'Arbeit & Soziales': 'SPD', Verteidigung: 'SPD', Gesundheit: 'SPD', Entwicklung: 'SPD', Wohnen: 'SPD',
+    Wirtschaft: 'GRUNE', Auswärtiges: 'GRUNE', Umwelt: 'GRUNE', Landwirtschaft: 'GRUNE', Bildung: 'GRUNE',
+  },
+};
+
+/**
+ * The world on election day for a player who leads a party other than the
+ * SPD (Level 5): the caretaker government in office, the new Bundestag
+ * seated, the formation still to come (the same formation that follows every
+ * later election: the strongest party that can lead a majority explores, the
+ * player negotiates if invited or leading, or goes into opposition).
+ */
+export function openingWorld(state: GameState, seed: number): World {
+  return createWorld(scenario2025(playerParty(state)), {
+    seed,
+    round: state.round.number,
+    coalition: structuredClone(CARETAKER_2025),
+    agreement: null,
+    targets: targetsOf(state, 50),
+    pendingFormation: true,
   });
 }

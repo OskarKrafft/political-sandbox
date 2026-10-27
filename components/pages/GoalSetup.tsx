@@ -1,5 +1,6 @@
 "use client";
 
+import { playerRole } from '@/lib/game-engine/world/parties';
 import { useMemo, useState } from 'react';
 import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,12 +16,12 @@ export type TranslationResponse =
   | { ok: false; note: string; interpretation?: { model: string; raw: string } }
   | { error: string; message?: string };
 
-export type Translate = (text: string, vocabulary: GoalMeasureOption[]) => Promise<TranslationResponse>;
+export type Translate = (text: string, vocabulary: GoalMeasureOption[], role?: string) => Promise<TranslationResponse>;
 
-const translateWithApi: Translate = async (text, vocabulary) => {
+const translateWithApi: Translate = async (text, vocabulary, role) => {
   const response = await fetch('/api/goals', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, vocabulary }),
+    body: JSON.stringify({ text, vocabulary, ...(role ? { role } : {}) }),
   });
   return response.json();
 };
@@ -67,7 +68,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
     if (text.trim().length < 3) return;
     setStatus({ kind: 'loading' });
     try {
-      const answer = await translate(text.trim(), vocabulary);
+      const answer = await translate(text.trim(), vocabulary, playerRole(world));
       if ('error' in answer) setStatus(answer.error === 'no_model' ? { kind: 'unavailable' } : { kind: 'failed', message: answer.message });
       else if (answer.ok) setStatus({ kind: 'proposal', draft: { text: text.trim(), summary: answer.summary, conditions: answer.conditions, interpretation: answer.interpretation }, note: answer.note });
       else setStatus({ kind: 'rejected', note: answer.note });
@@ -94,7 +95,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : 'Vor dem ersten Regierungsmonat'}</p>
           <h1 className="font-display text-4xl font-semibold">Ihre Ziele bis zur Wahl {year}</h1>
           <p className="mx-auto max-w-2xl text-muted-foreground">
-            Schreiben Sie in eigenen Worten, was {governs ? 'Ihre Regierung' : 'die SPD in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
+            Schreiben Sie in eigenen Worten, was {governs ? 'Ihre Regierung' : 'Ihre Partei in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
             Sie sehen die Übersetzung und können sie anpassen, bevor Sie sie übernehmen. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was Sie zuletzt nicht erreicht haben, steht oben bei den Vorschlägen.' : ''}
           </p>
         </header>

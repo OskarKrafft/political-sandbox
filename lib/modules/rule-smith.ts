@@ -871,7 +871,7 @@ export function ruleRepairPrompt(problem: string): string {
 
 export function gmExtendSystemPrompt(): string {
   return [
-    'Du bist der Regelschmied von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025 (die Spielerin führt die SPD in einer Koalition mit der CDU/CSU).',
+    'Du bist der Regelschmied von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025 (die Spielerin führt eine der Parteien im Bundestag).',
     'Die Spielerin hat eine Idee, die die Welt noch nicht abbilden kann. Entwirf die fehlende Regel in der Grammatik dieser Welt, damit die Simulation sie wie jede andere Regel behandeln kann: Gesetzentwürfe, Verfahren, Abstimmungen nach den Zielen aller Akteure, Kampagnen der Verbände, Wirkung über Monate.',
     'Die Grammatik:',
     '- "parameters": ein bis drei Stellschrauben mit Bereich ("min", "max") und dem heutigen Wert ("reference", meist der Status quo: 0 oder "nicht eingeführt"). Schlüssel in camelCase.',

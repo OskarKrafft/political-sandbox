@@ -17,6 +17,7 @@
  * up to three prices, a few branches per step; ties break by stable keys.
  */
 
+import { withArticle } from './world/party-names';
 import type { Party } from '../types/enums';
 import type { Actor, ActorId, Institution, Proposal, RedLineJudgement, StageRecord, World, WorldChange } from '../types/world';
 import { billTitle, capacity, draftCost, parameterStep, type BillDraft } from './bills';
@@ -504,11 +505,12 @@ export function gainWord(gain: number): string {
 }
 
 /** What the prices cost the player's party, in one phrase. */
-export function priceWord(cost: BargainCost): string {
-  return cost.rank <= -0.05 ? 'Für die SPD unterm Strich ein Gewinn'
-    : cost.rank <= 0.15 ? 'Kaum ein Preis für die SPD'
-    : cost.rank <= 0.5 ? 'Ein spürbarer Preis für die SPD'
-    : 'Ein hoher Preis für die SPD';
+export function priceWord(cost: BargainCost, party = 'SPD'): string {
+  const whom = withArticle(party, 'accusative');
+  return cost.rank <= -0.05 ? `Für ${whom} unterm Strich ein Gewinn`
+    : cost.rank <= 0.15 ? `Kaum ein Preis für ${whom}`
+    : cost.rank <= 0.5 ? `Ein spürbarer Preis für ${whom}`
+    : `Ein hoher Preis für ${whom}`;
 }
 
 export interface BargainText {
@@ -541,14 +543,15 @@ export function describeBargain(world: World, bargain: Bargain): BargainText {
     if (group) group.items.push(ask.label); else groups.push({ who, items: [ask.label] });
   }
   const { cost } = bargain;
+  const own = world.actors[world.meta.player]?.displayName ?? world.meta.player;
   const budget = cost.budget;
   const conference = Math.round(cost.conference * 100);
   return {
     idea: bargain.scale < 1 ? `${idea} (halber Schritt)` : idea,
     groups,
-    price: priceWord(cost),
+    price: priceWord(cost, own),
     wings: cost.wings.map(wing => `${wing.name} ${gainWord(wing.gain)}`).join(', '),
-    lines: cost.lines.length ? `Überschreitet ${cost.lines.length === 1 ? 'die rote Linie' : 'die roten Linien'} der SPD: ${cost.lines.map(line => `„${line.label}“`).join(', ')}` : null,
+    lines: cost.lines.length ? `Überschreitet ${cost.lines.length === 1 ? 'die rote Linie' : 'die roten Linien'} ${withArticle(own, 'genitive')}: ${cost.lines.map(line => `„${line.label}“`).join(', ')}` : null,
     conference: conference >= 100 ? 'Ein Parteitag würde heute geschlossen folgen' : conference <= 0 ? 'Ein Parteitag würde heute nicht folgen' : `Ein Parteitag würde heute mit rund ${conference} % der Delegierten folgen`,
     budget: budget
       ? [

@@ -8,6 +8,7 @@
  * (vision pillar 4: transparent consequences).
  */
 
+import { subjectName, verbFor, withArticle } from './world/party-names';
 import type { Party } from '../types/enums';
 import type { PartyLine, Proposal, StageRecord, World } from '../types/world';
 import { monthLabel } from './bills';
@@ -47,7 +48,7 @@ export interface MotionView {
   lands: { name: string; votes: number; alone: boolean }[];
   /** A bill of the government (the SPD in opposition), not a motion. */
   government: boolean;
-  /** The SPD's wings that want it, and those against. */
+  /** The player's party's wings that want it, and those against. */
   wingsFor: string[];
   wingsAgainst: string[];
   options: LineOption[];
@@ -55,8 +56,8 @@ export interface MotionView {
 
 const LABELS: Record<PartyLine, string> = { no: 'Mit der Koalition ablehnen', yes: 'Zustimmen (wechselnde Mehrheit)', free: 'Abstimmung freigeben' };
 const OPPOSITION_LABELS: Record<PartyLine, string> = { no: 'Ablehnen', yes: 'Zustimmen', free: 'Abstimmung freigeben' };
-const BUNDESRAT_LABELS: Record<PartyLine, string> = { no: 'Im Bundesrat blockieren', yes: 'Die SPD-Länder zustimmen lassen', free: 'Den Ländern überlassen' };
-const OBJECTION_LABELS: Record<PartyLine, string> = { no: 'Einspruch einlegen', yes: 'Die SPD-Länder zustimmen lassen', free: 'Den Ländern überlassen' };
+const BUNDESRAT_LABELS: Record<PartyLine, string> = { no: 'Im Bundesrat blockieren', yes: 'Ihre Landesregierungen zustimmen lassen', free: 'Den Ländern überlassen' };
+const OBJECTION_LABELS: Record<PartyLine, string> = { no: 'Einspruch einlegen', yes: 'Ihre Landesregierungen zustimmen lassen', free: 'Den Ländern überlassen' };
 
 /** The Länder in whose governments a party sits. */
 const landsOf = (world: World, party: string) => Object.values(world.actors)
@@ -111,6 +112,10 @@ export function motionView(world: World, proposal: Proposal): MotionView {
   const stake = model(world).parties.wingStake;
   const remembering = wings.filter(entry => entry.gain >= stake).map(entry => entry.wing.displayName);
   const partnerName = partner ? world.actors[partner]?.displayName ?? partner : '';
+  // The player's party in a sentence (Level 5: any party): "die SPD", "Die Grünen helfen".
+  const ownName = world.actors[player]?.displayName ?? player;
+  const ownSubject = subjectName(ownName);
+  const ownGenitive = withArticle(ownName, 'genitive');
   const lines: PartyLine[] = firewallReason(world, proposal.author) ? ['no'] : ['no', 'yes', 'free'];
   const inGovernment = governs(world);
   const government = !inGovernment && (world.meta.governingParties as string[]).includes(proposal.author);
@@ -130,25 +135,25 @@ export function motionView(world: World, proposal: Proposal): MotionView {
       const subject = capitalised(partyAccusative(world, proposal.author));
       const remembers = `${subject} ${name === 'Grüne' ? 'merken' : 'merkt'} sich ${objection ? 'den Einspruch' : 'die Blockade'}.`;
       const consequence = vote === 'no'
-        ? `${government ? remembers : 'Gegen den Entwurf.'} Wo die SPD mit anderen regiert und die nicht mitziehen, enthält sich das Land${objection ? '; einen Einspruch kann der Bundestag mit absoluter Mehrheit zurückweisen' : ''}.`
+        ? `${government ? remembers : 'Gegen den Entwurf.'} Wo ${withArticle(ownName, 'nominative')} mit anderen ${verbFor(ownName, 'regiert', 'regieren')} und die nicht mitziehen, enthält sich das Land${objection ? '; einen Einspruch kann der Bundestag mit absoluter Mehrheit zurückweisen' : ''}.`
         : vote === 'yes'
-          ? `Die SPD-Länder tragen den Entwurf mit${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.`
-          : 'Die SPD in den Ländern entscheidet nach eigenem Urteil und dem Interesse ihres Landes.';
+          ? `Ihre Landesregierungen tragen den Entwurf mit${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.`
+          : `${ownSubject} in den Ländern ${verbFor(ownName, 'entscheidet', 'entscheiden')} nach eigenem Urteil und dem Interesse ihres Landes.`;
       return { vote, label: (objection ? OBJECTION_LABELS : BUNDESRAT_LABELS)[vote], outcome: bundesratText(record, objection), passes: record.passed, consequence };
     }
     if (!inGovernment) {
       const consequence = vote === 'no'
-        ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'hätten' : 'hätte'} gern zugestimmt.` : 'Kein Flügel der SPD hängt daran.')
+        ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'hätten' : 'hätte'} gern zugestimmt.` : `Kein Flügel ${ownGenitive} hängt daran.`)
         : vote === 'yes'
-          ? government ? `Die SPD hilft der Regierung${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.` : `Gemeinsam mit ${partyDative(world, proposal.author)} gegen die Regierung.`
+          ? government ? `${ownSubject} ${verbFor(ownName, 'hilft', 'helfen')} der Regierung${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.` : `Gemeinsam mit ${partyDative(world, proposal.author)} gegen die Regierung.`
           : 'Die Flügel stimmen nach ihrer Überzeugung.';
       return { vote, label: OPPOSITION_LABELS[vote], outcome: tallyText(record), passes: record.passed, consequence };
     }
     const consequence = vote === 'no'
-      ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'merken' : 'merkt'} sich das Nein.` : 'Kein Flügel der SPD hängt an dem Antrag.')
+      ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'merken' : 'merkt'} sich das Nein.` : `Kein Flügel ${ownGenitive} hängt an dem Antrag.`)
       : vote === 'yes'
-        ? (partnerNo ? `Die ${partnerName} nimmt die wechselnde Mehrheit übel – schwerer als eine freigegebene Abstimmung.` : 'Die Koalition stimmt ohnehin gemeinsam ab.')
-        : freeYes > 0 && partnerNo ? `${freeYes} SPD-Abgeordnete stimmen dafür; die ${partnerName} nimmt es übel, aber weniger als eine Zustimmung.` : 'Die Flügel stimmen nach ihrer Überzeugung; niemand nimmt es übel.';
+        ? (partnerNo ? `${subjectName(partnerName)} ${verbFor(partnerName, 'nimmt', 'nehmen')} die wechselnde Mehrheit übel – schwerer als eine freigegebene Abstimmung.` : 'Die Koalition stimmt ohnehin gemeinsam ab.')
+        : freeYes > 0 && partnerNo ? `${freeYes} Abgeordnete ${ownGenitive} stimmen dafür; ${withArticle(partnerName, 'nominative')} ${verbFor(partnerName, 'nimmt', 'nehmen')} es übel, aber weniger als eine Zustimmung.` : 'Die Flügel stimmen nach ihrer Überzeugung; niemand nimmt es übel.';
     return { vote, label: LABELS[vote], outcome: tallyText(record), passes: record.passed, consequence };
   });
   const firewall = firewallReason(world, proposal.author);

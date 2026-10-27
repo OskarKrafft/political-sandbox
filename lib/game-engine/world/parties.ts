@@ -18,6 +18,7 @@
  * the SPD's line (owner: "Sie, als Entscheidung").
  */
 
+import { subjectName, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorId, Institution, MemoryEntry, Narrative, ParameterDefinition, PartyAction, PartyChoice, Proposal, StageRecord, World, WorldChange,
@@ -61,24 +62,32 @@ export function actingParties(world: World): Actor[] {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** "der Linken", "der Grünen", "des BSW": a party's name after "Antrag" or "Initiative". */
-export function partyGenitive(world: World, party: string): string {
-  const name = world.actors[party]?.displayName ?? party;
-  if (name === 'Die Linke') return 'der Linken';
-  if (name === 'Grüne') return 'der Grünen';
-  if (name === 'BSW' || name === 'SSW') return `des ${name}`;
-  // A party founded during play is a "Bündnis" (vision L5): "des Bündnisses Philipp Türmer".
-  if (name.startsWith('Bündnis ')) return `des Bündnisses ${name.slice('Bündnis '.length)}`;
-  return `der ${name}`;
+/** The player's party's display name ("SPD", "Grüne"; Level 5: any party). */
+export const playerName = (world: Pick<World, 'meta' | 'actors'>): string => world.actors[world.meta.player]?.displayName ?? world.meta.player;
+
+/**
+ * The player's role in one sentence, for the model's prompts (Level 5): which
+ * party, with whom it governs and who leads, or that it is in opposition.
+ */
+export function playerRole(world: Pick<World, 'meta' | 'actors'>): string {
+  const own = playerName(world);
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const government = world.meta.governingParties.map(name).join(', ').replace(/, ([^,]+)$/, ' und $1');
+  if (world.meta.formationPending) return `Die Spielerin führt ${withArticle(own, 'accusative')}; nach der Wahl wird eine Regierung gebildet.`;
+  if (!world.meta.governingParties.includes(world.meta.player)) return `Die Spielerin führt ${withArticle(own, 'accusative')} in der Opposition; es regieren ${government || 'andere Parteien'}.`;
+  const partners = world.meta.governingParties.filter(party => party !== world.meta.player).map(name).join(', ').replace(/, ([^,]+)$/, ' und $1');
+  const lead = world.meta.chancellorParty === world.meta.player ? 'stellt die Kanzlerschaft' : `ist Juniorpartner unter Führung ${withArticle(name(world.meta.chancellorParty), 'genitive')}`;
+  return `Die Spielerin führt ${withArticle(own, 'accusative')}; sie regiert${partners ? ` mit ${partners}` : ' allein'} und ${lead}.`;
 }
 
-/** "die Linke", "die Grünen", "das BSW", "das Bündnis …": a party's name as the object of a verb ("verlässt …"). */
+/** "der Linken", "der Grünen", "des BSW": a party's name after "Antrag" or "Initiative". */
+export function partyGenitive(world: World, party: string): string {
+  return withArticle(world.actors[party]?.displayName ?? party, 'genitive');
+}
+
+/** "die SPD", "die Linke", "die Grünen", "das BSW": the party as an object. */
 export function partyAccusative(world: World, party: string): string {
-  const name = world.actors[party]?.displayName ?? party;
-  if (name === 'Die Linke') return 'die Linke';
-  if (name === 'Grüne') return 'die Grünen';
-  if (name === 'BSW' || name === 'SSW' || name.startsWith('Bündnis ')) return `das ${name}`;
-  return `die ${name}`;
+  return withArticle(world.actors[party]?.displayName ?? party, 'accusative');
 }
 
 /** The round of the party's last act of a kind (from the log), or −∞. */
@@ -194,7 +203,7 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
         if (ideal === undefined || course === undefined) return [];
         const score = ((party.preferences.salience[issue] ?? 0) / total) * Math.abs(ideal - course) * (1 + (world.variables[`problem.${issue}`] ?? 0)) * (1 + 0.5 * closeness);
         if (score < p.campaignStake / 2) return [];
-        const label = `${governing ? (isGoverning(world, player) ? 'Profil gegen die SPD' : 'Profil in der Koalition') : 'Kampagne gegen den Regierungskurs'}: ${world.issues[issue]?.label ?? issue}`;
+        const label = `${governing ? (isGoverning(world, player) ? `Profil gegen ${withArticle(playerName(world), 'accusative')}` : 'Profil in der Koalition') : 'Kampagne gegen den Regierungskurs'}: ${world.issues[issue]?.label ?? issue}`;
         return [{ ref: `campaign:${issue}`, action: { kind: 'campaign' as const, issue }, label, motive: (score - p.campaignStake) * 10 }];
       });
       options.push(...campaigns.sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, 2));
@@ -291,8 +300,8 @@ export const partiesMechanic: MechanicDefinition = {
           status: 'pending', createdRound: round, sourceLogId: id, agreedBy: [party.id as Party], record: [],
         });
         const where = isGoverning(world, party.id)
-          ? isGoverning(world, world.meta.player) ? 'Sie geht in den Koalitionsausschuss; die SPD muss antworten.' : 'Sie geht in den Koalitionsausschuss der Regierung.'
-          : `Der Antrag geht direkt in den ${procedure.stages[stage]?.label ?? 'Bundestag'}; Sie bestimmen, wie die SPD abstimmt.`;
+          ? isGoverning(world, world.meta.player) ? `Sie geht in den Koalitionsausschuss; ${withArticle(playerName(world), 'nominative')} ${verbFor(playerName(world), 'muss', 'müssen')} antworten.` : 'Sie geht in den Koalitionsausschuss der Regierung.'
+          : `Der Antrag geht direkt in den ${procedure.stages[stage]?.label ?? 'Bundestag'}; Sie bestimmen, wie ${withArticle(playerName(world), 'nominative')} ${verbFor(playerName(world), 'abstimmt', 'abstimmen')}.`;
         ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${party.displayName} bringt ein: ${title}`, description: `${describeBill(world, action)}. ${where}${why}`, tone: 'neutral' });
         const institution = world.institutions[action.institution];
         narratives.push(story(world, {
@@ -303,7 +312,7 @@ export const partiesMechanic: MechanicDefinition = {
         const ideal = party.preferences.ideal[action.issue] ?? null;
         const label = world.issues[action.issue]?.label ?? action.issue;
         const title = isGoverning(world, party.id)
-          ? isGoverning(world, world.meta.player) ? `${party.displayName} profiliert sich gegen die SPD: ${label}` : `${party.displayName} profiliert sich in der Koalition: ${label}`
+          ? isGoverning(world, world.meta.player) ? `${party.displayName} profiliert sich gegen ${withArticle(playerName(world), 'accusative')}: ${label}` : `${party.displayName} profiliert sich in der Koalition: ${label}`
           : `${party.displayName} greift die Regierung an: ${label}`;
         narratives.push(story(world, {
           id, round, title, issue: action.issue, subject: party.id as Party, frame: isGoverning(world, party.id) ? 'conflict' : 'profile',
@@ -348,7 +357,7 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
   // The SPD's line stopped a government bill in the Bundesrat: the government remembers the blockade.
   if (record.kind === 'bundesrat') {
     if (!record.passed && proposal.lines?.[player] === 'no' && isGoverning(world, proposal.author) && proposal.author !== player) {
-      remember(proposal.author, { from: player, kind: 'unilateral', size: 2, note: `Die SPD blockiert „${proposal.title}“ im Bundesrat` });
+      remember(proposal.author, { from: player, kind: 'unilateral', size: 2, note: `${subjectName(playerName(world))} ${verbFor(playerName(world), 'blockiert', 'blockieren')} „${proposal.title}“ im Bundesrat` });
       // A blockade is news: outlets that want the bill blame the blocker, those against it less or not at all.
       const impact = changeImpact(world, proposal.changes);
       const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
@@ -356,7 +365,7 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
       const outlets = actorsOfKind(world, 'media_outlet');
       const id = `blockade:${proposal.id}:${round}`;
       ctx.setNarratives([...ctx.world.narratives, {
-        id, round, title: `SPD blockiert im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict', stance, channel: 'press', intensity: 0.25, sourceLogId: id,
+        id, round, title: `${playerName(world)} ${verbFor(playerName(world), 'blockiert', 'blockieren')} im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict', stance, channel: 'press', intensity: 0.25, sourceLogId: id,
         tones: Object.fromEntries(outlets.map(outlet => {
           const agreement = issue && stance !== null ? 1 - 2 * Math.abs((outlet.preferences.ideal[issue] ?? 0.5) - stance) : 0;
           return [outlet.id, Math.max(-1, Math.min(1, -0.2 - 0.3 * agreement))];
@@ -374,9 +383,9 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
     const impact = changeImpact(world, proposal.changes);
     for (const wing of wingsOf(world, player as Party)) {
       const gain = model(world).legislation.policyWeight * policyGain(world, wing, impact);
-      if (gain >= model(world).parties.wingStake) remember(wing.id, { from: player, kind: 'unilateral', size: 1, note: `Die SPD stimmt gegen „${proposal.title}“ (${author})` });
+      if (gain >= model(world).parties.wingStake) remember(wing.id, { from: player, kind: 'unilateral', size: 1, note: `${subjectName(playerName(world))} ${verbFor(playerName(world), 'stimmt', 'stimmen')} gegen „${proposal.title}“ (${author})` });
     }
   } else if (spdYes && partner && partnerNo) {
-    remember(partner, { from: player, kind: 'unilateral', size: free.length ? 1 : 2, note: free.length ? `Die SPD gibt die Abstimmung über „${proposal.title}“ frei` : `Wechselnde Mehrheit: Die SPD stimmt mit der Opposition für „${proposal.title}“` });
+    remember(partner, { from: player, kind: 'unilateral', size: free.length ? 1 : 2, note: free.length ? `${subjectName(playerName(world))} ${verbFor(playerName(world), 'gibt', 'geben')} die Abstimmung über „${proposal.title}“ frei` : `Wechselnde Mehrheit: ${subjectName(playerName(world))} ${verbFor(playerName(world), 'stimmt', 'stimmen')} mit der Opposition für „${proposal.title}“` });
   }
 }

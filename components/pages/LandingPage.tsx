@@ -1,6 +1,10 @@
 "use client";
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import type { Party } from '@/lib/types/enums';
+import { PARTY_COLORS } from '@/lib/types/enums';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/MajorityHemicycle';
@@ -9,7 +13,8 @@ import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Mark } from '@/components/common/Mark';
 
 interface LandingPageProps {
-  onStartGame: () => void;
+  /** Starts a game as the chosen party (Level 5). */
+  onStartGame: (party: Party) => void;
   /** The second way in: one idea, played through the full world (vision Section 10). */
   onStartIdea?: () => void;
 }
@@ -27,6 +32,11 @@ const PARTIES: HemicycleParty[] = SEATING
   .map(party => ({ ...party, seats: ELECTION_2025.results[party.id]?.seats ?? 0 }))
   .filter(party => party.seats > 0);
 
+/** The parties a player can lead, in the order of the invitation: the guided way in first. */
+const CHOICES: Party[] = ['SPD', 'CDU', 'GRUNE', 'LINKE', 'AFD'];
+/** Who forms a government on election day 2025: the Union leads, the SPD is invited. */
+const FORMS_GOVERNMENT = new Set<Party>(['SPD', 'CDU']);
+
 const STEPS = ['read', 'move', 'majority', 'consequences'] as const;
 const FACTS = ['parliament', 'process', 'money', 'households', 'actors', 'assumptions'] as const;
 
@@ -37,6 +47,9 @@ const FACTS = ['parliament', 'process', 'money', 'households', 'actors', 'assump
  */
 export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartIdea }) => {
   const t = useTranslations('LandingPage');
+  const [party, setParty] = useState<Party>('SPD');
+  const start = () => onStartGame(party);
+  const startLabel = FORMS_GOVERNMENT.has(party) ? t('start') : t('startOpposition');
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -58,8 +71,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
             <h1 className="font-display text-[clamp(3.25rem,13vw,6rem)] font-semibold leading-[0.92] tracking-[-0.04em] lg:text-[min(7.4vw,5.75rem)]">{t('name')}</h1>
             <p className="mt-6 max-w-xl text-xl leading-snug sm:text-2xl">{t('lead')}</p>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">{t('sub')}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" className="h-12 px-7 text-base" onClick={onStartGame}>{t('start')}</Button>
+            <fieldset className="mt-8 max-w-xl">
+              <legend className="mb-2 text-sm font-semibold">{t('partyLabel')}</legend>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('partyLabel')}>
+                {CHOICES.map(choice => (
+                  <button key={choice} type="button" role="radio" aria-checked={party === choice} onClick={() => setParty(choice)}
+                    className={cn('flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                      party === choice ? 'border-foreground bg-foreground text-background' : 'border-border bg-card hover:border-foreground/40')}>
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: PARTY_COLORS[choice] }} aria-hidden="true" />
+                    {t(`parties.${choice}.name`)}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">{t(`parties.${party}.situation`)}</p>
+            </fieldset>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button size="lg" className="h-12 px-7 text-base" onClick={start}>{startLabel}</Button>
               {onStartIdea && <Button size="lg" variant="outline" className="h-12 px-6 text-base" onClick={onStartIdea}>{t('idea')}</Button>}
             </div>
             <p className="mt-4 text-sm text-muted-foreground">{onStartIdea ? `${t('ideaHint')} ` : ''}{t('reassure')}</p>
@@ -110,7 +137,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
         <section className="border-t border-border">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between">
             <p className="max-w-2xl font-display text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">{t('closing')}</p>
-            <Button size="lg" className="h-12 shrink-0 px-7 text-base" onClick={onStartGame}>{t('closingCta')}</Button>
+            <Button size="lg" className="h-12 shrink-0 px-7 text-base" onClick={start}>{t('closingCta')}</Button>
           </div>
         </section>
       </main>

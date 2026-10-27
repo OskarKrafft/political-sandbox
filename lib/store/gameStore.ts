@@ -1,3 +1,4 @@
+import type { Party } from '../types/enums';
 import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, PartyLine, PersonChoice, PersonId, RuleDraft } from '../types/world';
 import { nextIntentId, type JudgedLine } from '../game-engine/world/gm-records';
 import { create } from 'zustand';
@@ -17,13 +18,14 @@ import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availabilit
 import { concludeCampaign, forming, roundDate } from '../game-engine/Campaign';
 import { setAssumption } from '../game-engine/world/engine';
 import { setModelValue } from '../game-engine/world/settings';
-import { formGovernment, withWorld } from '../game-engine/government';
+import { formGovernment, openingState, withWorld } from '../game-engine/government';
 import { goalSuggestions, legacyGoals, setGoals, validateGoal, type GoalDraft } from '../game-engine/goals';
 import type { BillDraft } from '../game-engine/bills';
 
 export interface GameStore {
   state: GameState;
-  startGame: () => void;
+  /** Starts a game as a party (Level 5; the SPD when none is given). */
+  startGame: (party?: Party) => void;
   advanceRound: () => void;
   resetGame: () => void;
   formGovernment: (
@@ -48,7 +50,7 @@ export interface GameStore {
   growWorld: (draft: RuleDraft, intent: string, provenance: GmProvenance) => RuleDraft | null;
   /** What persons chose to do on their own this month (G29; a logged input). */
   recordPersons: (choices: PersonChoice[], convictions: Record<PersonId, Partial<Record<IssueId, number>>> | undefined, provenance: GmProvenance, parties?: PartyChoice[]) => void;
-  /** The SPD's line on an opposition motion (M3, third slice). */
+  /** The player's party's line on an opposition motion (M3, third slice). */
   setLine: (proposalId: string, vote: PartyLine) => void;
   setAssumption: (id: string, option: string) => void;
   /** Sets one of the model's values (a coefficient or an actor's disposition); logged like an assumption. */
@@ -64,9 +66,9 @@ export interface GameStore {
   devSkipToDashboard: () => void;
   /** Continues in a world the idea mode played (the same seed, log and history): the full game takes over. */
   adoptState: (state: GameState) => void;
-  /** After an election (several terms): the SPD goes into opposition; the others form their government. */
+  /** After an election (several terms), or on election day 2025 for a party other than the SPD: the player's party goes into opposition; the others form their government. */
   formOpposition: () => void;
-  /** After an election: the SPD governs with the coalition its talks agreed and the team the player chose. */
+  /** After an election (or on election day 2025): the player's party governs with the coalition its talks agreed and the team the player chose. */
   formGovernmentAfterElection: (coalition: CoalitionState, agreement: CoalitionAgreement, cabinet: CabinetAssignment[], partyOffices?: Record<string, string>) => void;
   /** After an election: the player ends the game; the balance of the term follows. */
   endGame: () => void;
@@ -138,11 +140,10 @@ export const useGameStore = create<GameStore>()(
     (set, get) => ({
       state: createInitialState(),
 
-      startGame: () => set((store) => ({
-        state: {
-          ...store.state,
-          gameStarted: true,
-        },
+      startGame: (party) => set((store) => ({
+        state: party && party !== 'SPD'
+          ? openingState(store.state, party, chooseSeed())
+          : { ...store.state, gameStarted: true },
       })),
 
       advanceRound: () => set((store) => ({

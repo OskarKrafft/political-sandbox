@@ -6,7 +6,8 @@ import type { CabinetAssignment, CoalitionAgreement, CoalitionState, GameState }
 import type { Ministry, Party } from '@/lib/types/enums';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import type { NegotiationPrepData, NegotiationSession } from '@/lib/types/negotiation';
-import { termNight } from '@/lib/game-engine/election';
+import { openingNight, termNight } from '@/lib/game-engine/election';
+import { subjectName, verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { formationPlan, governmentFromTalks, talksFor, type CoalitionOption, type TalksSetup } from '@/lib/game-engine/formation';
 import { negotiationContext, runDelegation, toAgreement } from '@/lib/game-engine/negotiation';
 import { monthLabel } from '@/lib/game-engine/bills';
@@ -37,16 +38,22 @@ const seating = (state: GameState, seats: Record<string, number>): HemicyclePart
     .map(({ left: _left, ...party }) => { void _left; return party; });
 };
 
+/** The seats in the Bundestag as the world holds them (election day 2025, before the world has held an election). */
+const seatsToday = (world: NonNullable<GameState['world']>): Record<string, number> => Object.fromEntries(Object.entries(world.variables)
+  .filter(([id]) => id.startsWith('seats.')).map(([id, value]) => [id.slice('seats.'.length), value]));
+
 const pct = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
  * A new legislative term (vision Section 8: "Elections are milestones, not
  * the end"; Section 4.2: opposition is a full role). Election night as the
  * world computed it, the balance of the term behind the player, then the
- * formation: who explores which coalition, whether the SPD is invited, leads
- * or is not needed — and the player's choice to negotiate (the talks of 2025
- * with today's partner, seats and course) or to go into opposition. The
- * player may also stop the game here.
+ * formation: who explores which coalition, whether the player's party is
+ * invited, leads or is not needed — and the player's choice to negotiate (the
+ * talks of 2025 with today's partner, seats and course) or to go into
+ * opposition. The player may also stop the game here. For a party other than
+ * the SPD the game opens here too (Level 5): the official night of 2025, no
+ * balance behind, the same formation.
  */
 export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   state: GameState;
@@ -56,9 +63,11 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   onReset: () => void;
 }) {
   const world = state.world!;
-  const record = world.meta.elections!.at(-1)!;
+  const record = world.meta.elections?.at(-1);
+  // Election day 2025 for a party other than the SPD: the world has held no election of its own yet.
+  const opening = !record;
   const term = state.campaign.terms?.at(-1);
-  const night = useMemo(() => termNight(world), [world]);
+  const night = useMemo(() => (opening ? openingNight(undefined, world.meta.player) : termNight(world)), [world, opening]);
   const plan = useMemo(() => formationPlan(world), [world]);
   const [step, setStep] = useState<Step>('night');
   const [option, setOption] = useState<CoalitionOption | null>(null);
@@ -74,6 +83,9 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   const name = (party: string) => world.actors[party]?.displayName ?? party;
   const names = (parties: string[]) => parties.map(name).join(', ').replace(/, ([^,]+)$/, ' und $1');
   const player = world.meta.player;
+  const own = name(player);
+  const ownSubject = subjectName(own);
+  const ownObject = withArticle(own, 'accusative');
 
   // The delegation's talks replayed: the animation only reveals what was computed.
   useEffect(() => {
@@ -90,6 +102,12 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   }, [step, mode, agreement]);
 
   if (step === 'night' && night) {
+    if (!record) {
+      return (
+        <ElectionNight night={night} kicker="Wahlabend · 23. Februar 2025" continueLabel="Wer regiert jetzt?" onContinue={() => setStep('formation')}
+          note="Das amtliche Endergebnis der Bundestagswahl 2025: 630 Sitze, Sperrklausel 5 %. Veränderung gegenüber 2021 in Prozentpunkten." />
+      );
+    }
     return (
       <ElectionNight night={night} kicker={record.early ? 'Wahlabend · vorgezogene Neuwahl' : `Wahlabend · Ende der ${term?.number ?? 1}. Legislatur`}
         continueLabel="Zur Bilanz der Legislatur" onContinue={() => setStep('balance')}
@@ -112,16 +130,16 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
     setStep('negotiating');
   };
 
-  if (step === 'balance') {
+  if (step === 'balance' && record) {
     const goals = term?.goals ?? [];
     const reached = goals.filter(goal => goal.met).length;
-    const own = record.shares[player] ?? 0;
+    const share = record.shares[player] ?? 0;
     return (
       <main className="min-h-screen bg-background px-4 py-10 sm:px-6">
         <div className="mx-auto max-w-4xl space-y-8">
           <SceneHead kicker={`${term?.number ?? 1}. Legislatur · bis ${monthLabel(world, record.round)}`}
             title={term?.governing ? 'Ihre Regierungsbilanz' : 'Ihre Bilanz in der Opposition'}
-            lead={`${goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht. ` : ''}Die SPD erhält ${pct(own)} % und ${record.seats[player] ?? 0} von ${record.totalSeats} Sitzen.`} />
+            lead={`${goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht. ` : ''}${ownSubject} ${verbFor(own, 'erhält', 'erhalten')} ${pct(share)} % und ${record.seats[player] ?? 0} von ${record.totalSeats} Sitzen.`} />
           {goals.length > 0 && (
             <Panel title="Ihre Ziele" label="Bilanz Ihrer Ziele">
               <GoalsProgress state={state} evaluations={goals} final />
@@ -137,7 +155,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   }
 
   const frame = (content: React.ReactNode) => (
-    <CoalitionFrame step={FRAME_STEP[step as Exclude<Step, 'night' | 'balance'>] ?? 'Einladung'} onReset={onReset} title={`Regierungsbildung ${monthLabel(world, record.round).split(' ')[1]}`}>
+    <CoalitionFrame step={FRAME_STEP[step as Exclude<Step, 'night' | 'balance'>] ?? 'Einladung'} onReset={onReset} title={`Regierungsbildung ${record ? monthLabel(world, record.round).split(' ')[1] : '2025'}`}>
       {content}
     </CoalitionFrame>
   );
@@ -150,21 +168,21 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
     const invited = plan.player.invited;
     const title = leads ? 'Sie haben den Auftrag' : invited ? `${name(formateur)} lädt ein` : 'Es geht ohne Sie';
     const lead = leads
-      ? `Die SPD ist stärkste Kraft. Sie entscheiden, mit wem Sie sondieren – oder ob Sie in die Opposition gehen.`
+      ? `${ownSubject} ${verbFor(own, 'ist', 'sind')} stärkste Kraft. Sie entscheiden, mit wem Sie sondieren – oder ob Sie in die Opposition gehen.`
       : invited
         ? chosen.minority
           ? `Eine Mehrheit gibt es nicht. ${name(formateur)} lädt zu einer Minderheitsregierung ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen${short(chosen)}.`
           : `Als stärkste Fraktion, die eine Mehrheit bilden kann, lädt ${name(formateur)} zu Sondierungen ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen.`
         : chosen.minority
-          ? `Eine Mehrheit ohne die SPD gibt es nicht, mit ihr will niemand: ${names(chosen.parties)} regieren ohne eigene Mehrheit (${chosen.seats} von ${plan.totalSeats} Sitzen).`
-          : `${names(chosen.parties)} haben ${chosen.seats} von ${plan.totalSeats} Sitzen und bilden die Regierung. Die SPD wird nicht gebraucht.`;
+          ? `Eine Mehrheit ohne ${ownObject} gibt es nicht, mit ${verbFor(own, 'ihr', 'ihnen')} will niemand: ${names(chosen.parties)} regieren ohne eigene Mehrheit (${chosen.seats} von ${plan.totalSeats} Sitzen).`
+          : `${names(chosen.parties)} haben ${chosen.seats} von ${plan.totalSeats} Sitzen und bilden die Regierung. ${ownSubject} ${verbFor(own, 'wird', 'werden')} nicht gebraucht.`;
     return frame(
       <div className="space-y-8">
         <SceneHead kicker="Berlin, nach der Wahl" title={title} lead={lead} />
         {failed && <p role="status" className="rounded-xl border border-warning/50 bg-warning/5 p-4 text-sm">Die Gespräche sind gescheitert. Sie können es mit anderem Mandat oder anderen Partnern versuchen – oder in die Opposition gehen.</p>}
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <Panel title="Der neue Bundestag" label="Mehrheiten im Bundestag" className="p-4 sm:p-6">
-            <MajorityHemicycle parties={seating(state, record.seats)} majority={plan.majority} initialCoalition={chosen.parties} />
+            <MajorityHemicycle parties={seating(state, record?.seats ?? seatsToday(world))} majority={plan.majority} initialCoalition={chosen.parties} />
             {plan.ruledOut.length > 0 && (
               <p className="mt-3 text-sm text-muted-foreground">Rechnerisch auch: {plan.ruledOut.slice(0, 3).map(entry => `${names(entry.parties)} (${entry.seats})`).join(', ')} – aber dort will eine Partei nicht mit der anderen regieren.</p>
             )}
@@ -176,7 +194,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
                 <h2 className="mt-1 font-display text-xl font-semibold">{names(entry.parties)}</h2>
                 <ul className="mt-2 space-y-1 text-sm">
                   {entry.members.filter(member => member.party !== player).map(member => (
-                    <li key={member.party} className="text-muted-foreground">{name(member.party)}: {member.joins ? 'würde mitregieren' : 'zögert – ihr Kurs läge ohne die SPD näher'}</li>
+                    <li key={member.party} className="text-muted-foreground">{name(member.party)}: {member.joins ? 'würde mitregieren' : `zögert – ihr Kurs läge ohne ${ownObject} näher`}</li>
                   ))}
                 </ul>
                 <Button className="mt-3 w-full gap-2" onClick={() => startTalks(entry)}><Handshake className="h-4 w-4" aria-hidden="true" />{leads ? `Mit ${names(entry.parties.filter(party => party !== player))} sondieren` : 'Sondierungen aufnehmen'}</Button>
@@ -185,7 +203,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
             <Panel label="In die Opposition">
               <h2 className="font-display text-lg font-semibold">In die Opposition</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Dann regieren {names(without.parties)}{without.minority ? ' – ohne eigene Mehrheit' : ''} ({without.seats} Sitze). Die SPD stellt Anträge, stimmt über die Vorlagen der Regierung ab und kann im Bundesrat und in Karlsruhe bremsen.
+                Dann regieren {names(without.parties)}{without.minority ? ' – ohne eigene Mehrheit' : ''} ({without.seats} Sitze). {ownSubject} {verbFor(own, 'stellt', 'stellen')} Anträge, {verbFor(own, 'stimmt', 'stimmen')} über die Vorlagen der Regierung ab und {verbFor(own, 'kann', 'können')} im Bundesrat und in Karlsruhe bremsen.
               </p>
               <Button variant={leads || invited ? 'outline' : 'default'} className="mt-3 w-full gap-2" onClick={onOpposition}><DoorOpen className="h-4 w-4" aria-hidden="true" />In die Opposition gehen</Button>
             </Panel>
@@ -205,7 +223,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
           <DialogContent className="max-w-xl">
             <DialogHeader>
               <DialogTitle className="font-display text-2xl">Wer verhandelt?</DialogTitle>
-              <DialogDescription>Ihr Mandat steht. {partnerName} antwortet nach eigenen Präferenzen und roten Linien; am Ende stimmen die SPD-Mitglieder ab.{talks.third ? ` ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` : ''}</DialogDescription>
+              <DialogDescription>Ihr Mandat steht. {partnerName} antwortet nach eigenen Präferenzen und roten Linien; am Ende {player === 'SPD' ? 'stimmen die SPD-Mitglieder' : 'stimmt Ihre Partei'} ab.{talks.third ? ` ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` : ''}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
               <button type="button" onClick={() => negotiate('interactive')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary">
@@ -220,7 +238,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
             <Button variant="ghost" className="w-full" onClick={() => setAskMode(false)}>Abbrechen</Button>
           </DialogContent>
         </Dialog>
-        <NegotiationPrepView scenario={talks.scenario} onStartNegotiation={data => { setPrepData(data); setAskMode(true); }} onBack={() => setStep('formation')} />
+        <NegotiationPrepView scenario={talks.scenario} people={Object.values(world.people?.persons ?? {})} onStartNegotiation={data => { setPrepData(data); setAskMode(true); }} onBack={() => setStep('formation')} />
       </>,
     );
   }

@@ -41,7 +41,7 @@
         "name": "Mehrheiten",
         "navMonth": "So spielt sich ein Monat",
         "lead": "Regieren heißt, Mehrheiten zu finden: in der eigenen Partei, in der Koalition, im Bundestag und im Bundesrat.",
-        "sub": "Deutschland nach der Bundestagswahl 2025. Sie führen die SPD durch die Koalitionsverhandlungen und regieren bis zur nächsten Wahl – in einer Welt, die jede Folge durchrechnet und ihre Annahmen offenlegt.",
+        "sub": "Deutschland nach der Bundestagswahl 2025. Sie führen eine Partei im Bundestag – durch die Regierungsbildung und bis zur nächsten Wahl, in der Regierung oder in der Opposition – in einer Welt, die jede Folge durchrechnet und ihre Annahmen offenlegt.",
         "start": "Regierung bilden",
         "idea": "Eine Idee durchspielen",
         "how": "So spielt sich ein Monat",
@@ -98,7 +98,7 @@
             },
             "actors": {
                 "term": "Akteure",
-                "text": "Union, SPD-Flügel, Medien, Verbände, Länder und die 26 anderen EU-Staaten verfolgen eigene Ziele."
+                "text": "Parteien und ihre Flügel, Medien, Verbände, Länder und die 26 anderen EU-Staaten verfolgen eigene Ziele."
             },
             "assumptions": {
                 "term": "Annahmen",
@@ -109,7 +109,31 @@
         "closing": "Die Stimmen sind ausgezählt. Die Union lädt zu Gesprächen ein.",
         "closingCta": "Mit dem Wahlergebnis beginnen",
         "footer": "Mehrheiten – Kampagnen-Alpha. Reale Parteien und Personen erscheinen wie zu Beginn 2025; was sie im Spiel tun, ist Fiktion.",
-        "ideaHint": "Oder mit einer einzigen Idee kommen: Das Spiel spielt sie in der ganzen Welt durch."
+        "ideaHint": "Oder mit einer einzigen Idee kommen: Das Spiel spielt sie in der ganzen Welt durch.",
+        "startOpposition": "Mit dem Wahlabend beginnen",
+        "partyLabel": "Ihre Partei",
+        "parties": {
+            "SPD": {
+                "name": "SPD",
+                "situation": "Drittstärkste Kraft: Die Union lädt Sie zu Koalitionsgesprächen ein. Der Einstieg mit Anleitung."
+            },
+            "CDU": {
+                "name": "CDU/CSU",
+                "situation": "Stärkste Kraft: Sie führen die Gespräche – gelingen sie, stellen Sie den Kanzler."
+            },
+            "GRUNE": {
+                "name": "Grüne",
+                "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Opposition, Bundesrat und Länder."
+            },
+            "LINKE": {
+                "name": "Die Linke",
+                "situation": "Mit Rückenwind in die Opposition: Anträge, Bündnisse, Druck von links."
+            },
+            "AFD": {
+                "name": "AfD",
+                "situation": "Zweitstärkste Kraft, mit der keine andere Partei regieren will: Opposition."
+            }
+        }
     },
     "NewsTicker": {
         "items": {

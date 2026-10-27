@@ -31,6 +31,8 @@ export type VocabularyItem = z.infer<typeof vocabularyItemSchema>;
 export const goalRequestSchema = z.object({
   text: z.string().trim().min(3).max(1_000),
   vocabulary: z.array(vocabularyItemSchema).min(1).max(400),
+  /** The player's role in one sentence (which party, governing or in opposition; Level 5). */
+  role: z.string().trim().max(400).optional(),
   model: z.string().optional(),
 });
 
@@ -71,10 +73,10 @@ export function parseGoalTranslation(raw: unknown, vocabulary: VocabularyItem[])
 }
 
 /** System prompt for the translation; the vocabulary follows in the user message. */
-export function goalSystemPrompt(): string {
+export function goalSystemPrompt(role = 'Der Spieler führt die SPD als Juniorpartner einer Koalition mit der CDU/CSU.'): string {
   return [
     'Du übersetzt die politischen Ziele eines Spielers in einem Politiksimulationsspiel in prüfbare Bedingungen.',
-    'Der Spieler führt die SPD als Juniorpartner einer Koalition mit der CDU/CSU; die Legislatur endet mit der Bundestagswahl im September 2029. Alle Bedingungen werden zu diesem Zeitpunkt geprüft und müssen gemeinsam erfüllt sein.',
+    `${role} Die Legislatur endet mit der nächsten Bundestagswahl. Alle Bedingungen werden zu diesem Zeitpunkt geprüft und müssen gemeinsam erfüllt sein. „Die eigene Partei“ ist die Partei des Spielers.`,
     'Regeln:',
     '- Verwende ausschließlich die Messgrößen aus der Liste (Feld "ref"). Erfinde keine.',
     '- Zielwerte in der angegebenen Einheit und innerhalb des angegebenen Bereichs. Vergleich nur ">=" oder "<=".',

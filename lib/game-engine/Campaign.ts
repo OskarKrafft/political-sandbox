@@ -209,7 +209,9 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
   const decisions = state.campaign.decisions;
   const make = (dilemmaId: string): PendingDilemma => ({ instanceId: `${dilemmaId}:${round}`, dilemmaId, round });
   const governs = playerGoverns(world);
-  const fits = (id: string) => governs || OPPOSITION_SITUATIONS.has(id);
+  // A situation written for another party's position does not arise (Level 5).
+  const authored = new Map(CAMPAIGN_DILEMMAS.map(dilemma => [dilemma.id, dilemma.players]));
+  const fits = (id: string) => (governs || OPPOSITION_SITUATIONS.has(id)) && (authored.get(id)?.includes(world.meta.player) ?? true);
 
   const calendar = CAMPAIGN_DILEMMAS.find(dilemma => dilemma.trigger.kind === 'calendar' && calendarRound(world, dilemma.trigger.round) === round && fits(dilemma.id));
   if (calendar) return make(calendar.id);
@@ -233,7 +235,7 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
 
   if (!governs) return null;
   const pressured = CAMPAIGN_DILEMMAS
-    .filter(dilemma => dilemma.trigger.kind === 'issue')
+    .filter(dilemma => dilemma.trigger.kind === 'issue' && fits(dilemma.id))
     .map(dilemma => ({ dilemma, issue: (dilemma.trigger as { issue: string }).issue }))
     .filter(({ dilemma }) => round - lastDecisionRound(decisions, decision => decision.dilemmaId === dilemma.id) >= ISSUE_COOLDOWN)
     .map(entry => ({ ...entry, pressure: issuePressure(world, entry.issue) }))

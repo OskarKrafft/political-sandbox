@@ -5,6 +5,7 @@
  * proposes translations.
  */
 
+import { subjectName, verbFor } from './world/party-names';
 import type { GameState } from '../types/game-state';
 import type { Goal, GoalCondition, GoalEvaluation, GoalMeasure, World } from '../types/world';
 import { definitionFor, issueIds, partyIds, wingsOf } from './world/model';
@@ -168,9 +169,11 @@ export function goalSuggestions(world: World): GoalDraft[] {
   // The next election (several terms): its year, and a share worth reaching from where the party stands.
   const year = calendarYear(world, world.meta.electionRound ?? 56);
   const poll = vocabulary.get(`poll.${player}`)?.current ?? 0;
-  const target = Math.max(20, Math.ceil(poll + 3));
+  // "Clearly stronger": three points or a fifth more, whichever is larger (the SPD's 16 % in 2025: 20 %).
+  const target = Math.ceil(poll + Math.max(3, 0.2 * poll));
+  const own = world.actors[player]?.displayName ?? player;
   if (has(`poll.${player}`)) drafts.push({
-    text: `Die SPD wird bei der Wahl ${year} deutlich stärker.`, summary: `SPD bei der Wahl mindestens ${target} %`,
+    text: `${subjectName(own)} ${verbFor(own, 'wird', 'werden')} bei der Wahl ${year} deutlich stärker.`, summary: `${own} bei der Wahl mindestens ${target} %`,
     conditions: [{ measure: { kind: 'variable', variable: `poll.${player}` }, op: '>=', target }],
   });
   if (world.meta.governingParties.includes(player)) drafts.push({

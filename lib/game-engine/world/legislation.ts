@@ -8,6 +8,7 @@
  * functions over a world; the `legislation` mechanic applies the results.
  */
 
+import { verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type {
   Actor, RedLineJudgement, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
@@ -20,6 +21,9 @@ import { talkPressure } from './people-core';
 import { dissentAt, personName, voicePressure } from './persons';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 import { courtAlignment, courtCaptured, powerJudgement, touchesPower, type PowerJudgement } from './power';
+
+/** The player's party's display name (Level 5: any party). */
+const ownName = (world: Pick<World, 'meta' | 'actors'>): string => world.actors[world.meta.player]?.displayName ?? world.meta.player;
 
 /** Reads go through a getter so that the legislation mechanic's declared reads are enforced. */
 const direct = (world: World): Getter => id => {
@@ -782,11 +786,7 @@ export function refusesCooperation(world: World, party: string, author: string):
 
 /** "der Linken", "den Grünen", "dem BSW", "der AfD": a party after "mit". */
 export function partyDative(world: World, party: string): string {
-  const name = world.actors[party]?.displayName ?? party;
-  if (name === 'Die Linke') return 'der Linken';
-  if (name === 'Grüne') return 'den Grünen';
-  if (name === 'BSW' || name === 'SSW' || name.startsWith('Bündnis ')) return `dem ${name}`;
-  return `der ${name}`;
+  return withArticle(world.actors[party]?.displayName ?? party, 'dative');
 }
 
 /**
@@ -820,7 +820,7 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
   const coalitionBill = !proposal || (world.meta.governingParties as string[]).includes(proposal.author);
   if (coalitionBill) return { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' };
   // The player's party leaves the coalition line only by the player's decision (owner: "Sie, als Entscheidung").
-  if (party === world.meta.player) return { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: ohne andere Entscheidung der Parteiführung lehnt die SPD Anträge der Opposition mit der Koalition ab' };
+  if (party === world.meta.player) return { vote: 'no', weight: 0, reason: `Koalitionsdisziplin: ohne andere Entscheidung der Parteiführung ${verbFor(ownName(world), 'lehnt', 'lehnen')} ${withArticle(ownName(world), 'nominative')} Anträge der Opposition mit der Koalition ab` };
   const gain = cooperation * (model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact, get) + powerStake(world, party, impact, proposal?.author ?? null, get).value + lobby.value);
   return gain > model(world).parties.breakRanks
     ? { vote: 'yes', weight: 0, reason: `stimmt mit der Opposition – der Antrag ist ihr wichtiger als die Koalitionsdisziplin${lobby.reason ? ` (${lobby.reason})` : ''}` }
@@ -842,14 +842,14 @@ export function governmentOnlyReason(world: Pick<World, 'meta' | 'procedures' | 
   if (!procedureId) return null;
   const land = procedureParts(procedureId).find(id => LAND_PROCEDURES.has(id));
   if (land && world.actors && !governsLand(world, author)) {
-    const name = author === world.meta.player ? 'die SPD' : world.actors[author]?.displayName ?? author;
+    const name = author === world.meta.player ? withArticle(ownName(world), 'nominative') : world.actors[author]?.displayName ?? author;
     return `${world.procedures?.[land]?.label ?? land}: Das bringen nur Landesregierungen ein; ${name} regiert in keinem Land.`;
   }
   if ((world.meta.governingParties as string[]).includes(author)) return null;
   const part = procedureParts(procedureId).find(id => GOVERNMENT_PROCEDURES.has(id));
   if (!part) return null;
   const label = world.procedures?.[part]?.label ?? part;
-  return `${label}: Das bringt nur eine Regierung ein. In der Opposition stellt die SPD Anträge im Bundestag.`;
+  return `${label}: Das bringt nur eine Regierung ein. In der Opposition ${verbFor(ownName(world), 'stellt', 'stellen')} ${withArticle(ownName(world), 'nominative')} Anträge im Bundestag.`;
 }
 
 /**

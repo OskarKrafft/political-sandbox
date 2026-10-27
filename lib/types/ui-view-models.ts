@@ -3,7 +3,7 @@
  * See docs/ai_context/data_model.md Section 6.
  */
 
-import type { Party, SPDFaction } from './enums';
+import type { Party } from './enums';
 import type { ActionCard, GameEvent } from './game-state';
 
 export interface DashboardViewModel {
@@ -17,7 +17,7 @@ export interface DashboardViewModel {
   latestPolls: { party: Party; percentage: number; change: number }[];
 
   // Internal Standing
-  factionApproval: Record<SPDFaction, number>;
+  factionApproval: Record<string, number>;
   memberApproval: number;
 
   // Coalition

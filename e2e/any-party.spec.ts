@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+
+/*
+ * Level 5 (owner, October 27: "Yes, all Bundestag parties"): a player who
+ * leads the Greens starts on election day 2025, sees the formation the world
+ * computes (the Union and the SPD, without the Greens), goes into opposition
+ * and plays the first month as the Greens.
+ */
+
+test('plays the Greens from election night into opposition', async ({ page }) => {
+  await page.route('**/api/game-master**', route => route.request().method() === 'GET'
+    ? route.fulfill({ json: { available: false } })
+    : route.fulfill({ status: 503, json: { error: 'no_model' } }));
+  await page.route('**/api/goals', route => route.fulfill({ status: 503, json: { error: 'no_model' } }));
+  await page.goto('/de?seed=42');
+  await page.getByRole('radiogroup', { name: 'Ihre Partei' }).getByRole('radio', { name: /Grüne/ }).click();
+  await expect(page.getByText(/jetzt nicht gebraucht/)).toBeVisible();
+  await page.getByRole('button', { name: 'Mit dem Wahlabend beginnen' }).first().click();
+  // With reduced motion the night opens on its result; otherwise skip to it.
+  const toNumbers = page.getByRole('button', { name: 'Zu den Zahlen', exact: true });
+  if (await toNumbers.isVisible().catch(() => false)) await toNumbers.click();
+  const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
+  if (await skip.isVisible().catch(() => false)) await skip.click();
+  await page.getByRole('button', { name: 'Wer regiert jetzt?' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne Sie');
+  await expect(page.getByText(/Die Grünen werden nicht gebraucht/)).toBeVisible();
+  await page.getByRole('button', { name: 'In die Opposition gehen' }).click();
+  await page.getByRole('button', { name: /^Vorschlag übernehmen: Die Grünen werden bei der Wahl 2029 deutlich stärker\./ }).click();
+  await page.getByRole('button', { name: /beginnen$/ }).first().click();
+  const welcome = page.getByRole('dialog');
+  if (await welcome.isVisible().catch(() => false)) await welcome.getByRole('button').first().click();
+  await expect(page.getByRole('banner')).toContainText('Grüne in Umfragen');
+  await expect(page.getByRole('banner')).toContainText('in der Opposition');
+});

@@ -111,7 +111,7 @@ export function DelegationDialog({ state, open, onOpenChange, onRun, onReport }:
                 <ul className="list-disc pl-5 text-sm space-y-0.5">
                   {handBack(!!state.world && (state.world.meta.governingParties as string[]).includes(state.world.meta.player)).map(line => <li key={line}>{line}</li>)}
                 </ul>
-                {level !== 'simple' && <p className="text-xs text-muted-foreground pt-1">Für die anderen Akteure entscheidet wie sonst der Game Master, Monat für Monat; ohne KI die Regeln des Spiels. Anträge der Opposition stimmt die SPD mit der Koalition ab.</p>}
+                {level !== 'simple' && <p className="text-xs text-muted-foreground pt-1">Für die anderen Akteure entscheidet wie sonst der Game Master, Monat für Monat; ohne KI die Regeln des Spiels. Anträge der Opposition stimmt Ihre Partei mit der Koalition ab.</p>}
               </section>
             </div>
             <div className="flex justify-end gap-2 border-t border-border pt-3">

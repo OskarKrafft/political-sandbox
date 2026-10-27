@@ -103,8 +103,9 @@ const getter = (world: World): Getter => (id: string) => {
 
 export function createWorld(scenario: ScenarioDefinition, start: WorldStart): World {
   const player = scenario.player;
-  const partner = start.coalition.partners.find(party => party !== player) ?? null;
-  const governing = start.coalition.partners.includes(player) ? [...start.coalition.partners] : [];
+  // The player's partner, if the player's party governs; a government without it is still the government.
+  const partner = start.coalition.partners.includes(player) ? start.coalition.partners.find(party => party !== player) ?? null : null;
+  const governing = [...start.coalition.partners];
   const ministries = Object.fromEntries(Object.entries(start.coalition.ministryAllocation).filter(([, party]) => !!party)) as Record<string, Party>;
   const world: World = {
     meta: {
@@ -112,6 +113,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
       player, partner, chancellorParty: start.coalition.leadingParty, governingParties: governing, ministries,
       agreement: start.agreement?.policyPriorities ?? {}, coalitionEndedBy: null,
       ...(scenario.electionRound !== undefined ? { electionRound: scenario.electionRound } : {}),
+      ...(start.pendingFormation ? { formationPending: true } : {}),
       start: structuredClone(start),
     },
     issues: Object.fromEntries(scenario.issues.map(issue => [issue.id, issue])),

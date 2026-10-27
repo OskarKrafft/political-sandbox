@@ -7,12 +7,12 @@ import type { NegotiationPrepData } from '@/lib/types/negotiation';
 import type { Ministry, PolicyCluster } from '@/lib/types/enums';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '@/lib/types/enums';
 import { INITIAL_SPD_PROMISES, INITIAL_CDU_PROMISES } from '@/lib/game-data/campaign-promises';
-import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
-
-const NEGOTIATORS = PEOPLE_2025.filter(person => person.real);
+import { peopleFor } from '@/lib/game-data/scenario-2025/people';
+import type { PersonDefinition } from '@/lib/types/world';
 import { cn } from '@/lib/utils';
-import { DEFAULT_MANDATE, OFFICES } from '@/lib/game-data/scenario-2025/negotiation';
-import { negotiationContext, partyName, type NegotiationScenario } from '@/lib/game-engine/negotiation';
+import { defaultMandateFor, OFFICES } from '@/lib/game-data/scenario-2025/negotiation';
+import { negotiationContext, partyColour, partyName, type NegotiationScenario } from '@/lib/game-engine/negotiation';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 import { Portrait } from '@/components/people/Portrait';
 import { SceneHead } from './CoalitionFrame';
 
@@ -34,30 +34,36 @@ const FIRST_CHOICES = (priority: Ministry[]) => OFFICES.filter(office => office.
 interface NegotiationPrepViewProps {
     onStartNegotiation: (data: NegotiationPrepData) => void;
     onBack: () => void;
-    /** A later term's talks (several terms); absent: the 2025 talks with the Union. */
+    /** A later term's talks (several terms), or a party other than the SPD in 2025; absent: the SPD's 2025 talks with the Union. */
     scenario?: NegotiationScenario;
+    /** Who can lead the delegation: the player's party's people (absent: its roster at the start). */
+    people?: Pick<PersonDefinition, 'id' | 'name' | 'real' | 'fields' | 'skills' | 'party'>[];
 }
 
-export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario }: NegotiationPrepViewProps) => {
+export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, people }: NegotiationPrepViewProps) => {
+    const situation = negotiationContext(null, scenario);
+    const NEGOTIATORS = (people ?? peopleFor(situation.player)).filter(person => person.real);
+    const [defaults] = useState(() => defaultMandateFor(situation.player, NEGOTIATORS));
+
     // State 1: Ministry Priorities (Simple Array for Ordering)
-    const [ministryPriority, setMinistryPriority] = useState<Ministry[]>(DEFAULT_MANDATE.ministryPriority);
+    const [ministryPriority, setMinistryPriority] = useState<Ministry[]>(defaults.ministryPriority);
 
     // State 2: Policy Sliders & Guidelines [UPDATED]
     const [policies, setPolicies] = useState<Record<PolicyCluster, { value: number; guideline: string }>>(() => Object.fromEntries(
-        POLICY_CLUSTERS.map(cluster => [cluster, { value: DEFAULT_MANDATE.clusterPositions[cluster].ambition, guideline: '' }]),
+        POLICY_CLUSTERS.map(cluster => [cluster, { value: defaults.clusterPositions[cluster].ambition, guideline: '' }]),
     ) as Record<PolicyCluster, { value: number; guideline: string }>);
 
     // State 4: General Strategy [NEW]
     const [generalStrategy, setGeneralStrategy] = useState('');
 
     // Negotiating line: mandate against the members' judgement
-    const [stance, setStance] = useState(DEFAULT_MANDATE.stance);
+    const [stance, setStance] = useState(defaults.stance);
 
     // The full mandate is one click away; first come the two decisions that shape the talks (vision 11.5, criterion 1).
     const [detail, setDetail] = useState(false);
 
     // State 3: Negotiators 
-    const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>(DEFAULT_MANDATE.leadNegotiators);
+    const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>(defaults.leadNegotiators);
 
     // Derived State: Policy Budget
     const currentBudgetUsage = Object.values(policies).reduce((a, b) => a + b.value, 0);
@@ -119,12 +125,12 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario }: Ne
 
     const isValid = ministryPriority.length >= 3 && isBudgetValid;
 
-    // Use Centralized Data
-    const SPD_PROMISES = INITIAL_SPD_PROMISES;
-    const CDU_PROMISES = INITIAL_CDU_PROMISES;
-
-    const situation = negotiationContext(null, scenario);
     const partnerLabel = partyName(situation, situation.partner);
+    // The promises on the table: the 2025 campaign promises of the SPD and the Union, otherwise the parties' red lines (their promises in the world).
+    const actorOf = (party: string) => situation.scenario.actors.find(actor => actor.id === party);
+    const promises: [string, string[], string][] = situation.player === 'SPD' && situation.partner === 'CDU'
+        ? [['SPD', INITIAL_SPD_PROMISES.map(promise => promise.text), partyColour('SPD')], ['CDU/CSU', INITIAL_CDU_PROMISES.map(promise => promise.text), partyColour('CDU')]]
+        : [situation.player, situation.partner].map(party => [partyName(situation, party), (actorOf(party)?.redLines ?? []).map(line => line.label), partyColour(party)]);
 
     const used = Math.min(100, (currentBudgetUsage / POLICY_BUDGET) * 100);
     return (
@@ -254,14 +260,14 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario }: Ne
                         </ul>
                     </section>}
 
-                    {!scenario && <details className="rounded-2xl border border-border bg-card p-5">
-                        <summary className="cursor-pointer text-sm font-semibold">Wahlversprechen von SPD und Union</summary>
+                    {promises.some(([, items]) => items.length > 0) && <details className="rounded-2xl border border-border bg-card p-5">
+                        <summary className="cursor-pointer text-sm font-semibold">Wahlversprechen von {promises.map(([name]) => name).join(' und ')}</summary>
                         <div className="mt-3 space-y-4 text-sm">
-                            {([['SPD', SPD_PROMISES, 'bg-party-spd'], ['CDU/CSU', CDU_PROMISES, 'bg-party-cdu']] as const).map(([name, promises, dot]) => (
+                            {promises.filter(([, items]) => items.length > 0).map(([name, items, colour]) => (
                                 <div key={name}>
-                                    <p className="mb-1.5 flex items-center gap-2 font-medium"><span className={cn('h-2 w-2 rounded-full', dot)} aria-hidden="true" />{name}</p>
+                                    <p className="mb-1.5 flex items-center gap-2 font-medium"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: colour }} aria-hidden="true" />{name}</p>
                                     <ul className="space-y-1">
-                                        {promises.map(p => <li key={p.id} className="flex gap-2 text-muted-foreground">{p.priority === 'high' && <span className="font-bold text-foreground" aria-label="wichtig">!</span>}<span>{p.text}</span></li>)}
+                                        {items.map(text => <li key={text} className="text-muted-foreground">{text}</li>)}
                                     </ul>
                                 </div>
                             ))}
@@ -344,31 +350,35 @@ function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContex
     const salience = partner.preferences.salience;
     const priorities = [...ctx.scenario.issues].sort((a, b) => salience[b.id] - salience[a.id]).slice(0, 3);
     const { seats, memberVote } = ctx.scenario.params;
+    const own = partyName(ctx, ctx.player);
+    const other = partyName(ctx, ctx.partner);
     return (
         <section className="space-y-4 rounded-2xl border border-border bg-card p-5" aria-label="Verhandlungslage">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Verhandlungslage</h2>
             <div className="text-sm">
                 <div className="mb-2 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
-                    <span className="bg-party-spd" style={{ width: `${ctx.weights.player * 100}%` }} />
-                    <span className="flex-1 bg-party-cdu" />
+                    <span style={{ width: `${ctx.weights.player * 100}%`, backgroundColor: partyColour(ctx.player) }} />
+                    <span className="flex-1" style={{ backgroundColor: partyColour(ctx.partner) }} />
                 </div>
-                <p><strong className="font-numeric">{seats[ctx.player]}</strong> Sitze der SPD, <strong className="font-numeric">{seats[ctx.partner]}</strong> Sitze: {partyName(ctx, ctx.partner)}.</p>
-                <p className="text-muted-foreground">Verhandlungsgewicht der SPD: {Math.round(ctx.weights.player * 100)} %. Ein fairer Kompromiss teilt Ämter und Kurs ungefähr in diesem Verhältnis.</p>
+                <p><strong className="font-numeric">{seats[ctx.player]}</strong> Sitze {withArticle(own, 'genitive')}, <strong className="font-numeric">{seats[ctx.partner]}</strong> Sitze: {other}.</p>
+                <p className="text-muted-foreground">Verhandlungsgewicht {withArticle(own, 'genitive')}: {Math.round(ctx.weights.player * 100)} %. Ein fairer Kompromiss teilt Ämter und Kurs ungefähr in diesem Verhältnis.</p>
             </div>
             <div className="text-sm">
-                <p className="font-medium">Wichtig für die {partyName(ctx, ctx.partner)}</p>
+                <p className="font-medium">Wichtig für {withArticle(other, 'accusative')}</p>
                 <ul className="mt-1 flex flex-wrap gap-1.5">
                     {priorities.map(issue => <li key={issue.id} className="rounded-full border border-border bg-background px-2.5 py-0.5">{issue.label}</li>)}
                 </ul>
             </div>
             <div className="text-sm">
-                <p className="font-medium">Rote Linien: {partyName(ctx, ctx.partner)}</p>
+                <p className="font-medium">Rote Linien: {other}</p>
                 <ul className="mt-1 space-y-1">
                     {(partner.redLines ?? []).map(line => <li key={line.label} className="flex gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm bg-nein" aria-hidden="true" />{line.label}</li>)}
                 </ul>
             </div>
             <p className="text-xs text-muted-foreground">
-                Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum ({memberVote.source}). Ihr Gegenüber kennt diese Hürde.
+                {ctx.player === 'SPD'
+                    ? `Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum (${memberVote.source}). Ihr Gegenüber kennt diese Hürde.`
+                    : `Der Vertrag braucht die Zustimmung Ihrer Partei (${memberVote.source}). Ihr Gegenüber kennt diese Hürde.`}
             </p>
         </section>
     );

@@ -18,7 +18,7 @@ type Kind = AssignmentTask['kind'];
 
 const KINDS: { kind: Kind; label: string; hint: string }[] = [
   { kind: 'talk', label: 'Gespräch über einen Entwurf', hint: 'Mit jemandem, der über einen Ihrer Entwürfe entscheidet: Es zählt bei dieser Entscheidung, und Sie erfahren den Preis.' },
-  { kind: 'appearance', label: 'Auftritt in den Medien', hint: 'Die SPD-Position zu einem Thema im Fernsehen vertreten.' },
+  { kind: 'appearance', label: 'Auftritt in den Medien', hint: 'Die Position Ihrer Partei zu einem Thema im Fernsehen vertreten.' },
   { kind: 'base', label: 'Basisarbeit', hint: 'Mit einem Parteiflügel sprechen oder die Mitglieder mobilisieren.' },
   { kind: 'ministry', label: 'Ressortarbeit', hint: 'Die Umsetzung beschlossener Regeln im eigenen Ministerium beschleunigen.' },
 ];

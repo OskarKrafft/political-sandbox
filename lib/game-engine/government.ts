@@ -7,7 +7,8 @@
 import type { CabinetAssignment, CoalitionAgreement, CoalitionState, GameState } from '../types/game-state';
 import { syncProjections } from './GameLoop';
 import { settleAgreement } from './negotiation';
-import { startWorld } from './world/start';
+import type { Party } from '../types/enums';
+import { openingWorld, startWorld } from './world/start';
 
 /**
  * A negotiated agreement sets the moods the government starts with: the
@@ -43,4 +44,18 @@ export function formGovernment(state: GameState, coalition: CoalitionState, agre
   const settled = settleGovernment(state, coalition, agreement);
   const team = { ...Object.fromEntries(cabinet.map(member => [`minister:${member.ministry}`, member.politicianId])), ...partyOffices };
   return { ...withWorld(settled.state, settled.coalition, settled.agreement, seed, team), cabinet };
+}
+
+/**
+ * A game led by another party than the SPD (Level 5) begins on election day
+ * with the world in place: the caretaker government in office, the formation
+ * to play. The player's wings replace the SPD's in the game state's moods.
+ */
+export function openingState(state: GameState, party: Party, seed: number): GameState {
+  const base: GameState = { ...state, gameStarted: true, party, factionApproval: {} };
+  const synced = syncProjections({ ...base, world: openingWorld(base, seed) });
+  return {
+    ...synced,
+    pollHistory: synced.pollHistory.map(snapshot => snapshot.round === synced.round.number ? { ...snapshot, results: { ...synced.polls } } : snapshot),
+  };
 }

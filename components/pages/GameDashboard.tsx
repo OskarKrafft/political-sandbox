@@ -1,5 +1,6 @@
 "use client";
 
+import { playerRole } from '@/lib/game-engine/world/parties';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { EventFeed } from '@/components/game/EventFeed';
@@ -159,7 +160,7 @@ export const GameDashboard = () => {
       const store = useNarrationStore.getState();
       store.setPending(key);
       const previous = Object.values(store.entries).map(entry => entry.aside).filter((line): line is string => !!line).slice(-3);
-      const standing = cockpitKpis(next).map(kpi => `${kpi.label}: ${kpi.value.toLocaleString('de-DE', { maximumFractionDigits: kpi.digits })}${kpi.unit}`).join('\n');
+      const standing = [playerRole(nextWorld), ...cockpitKpis(next).map(kpi => `${kpi.label}: ${kpi.value.toLocaleString('de-DE', { maximumFractionDigits: kpi.digits })}${kpi.unit}`)].join('\n');
       const answer = await narrate({ occasion: 'month', month: report.month, facts, standing, previous }).catch(() => null);
       useNarrationStore.getState().setPending(null);
       if (answer && (answer.aside || answer.headlines.length)) useNarrationStore.getState().put(key, { aside: answer.aside, headlines: answer.headlines, by: answer.provenance.model });

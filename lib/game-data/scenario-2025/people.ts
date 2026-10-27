@@ -12,7 +12,9 @@
  * The talents at the end are fictional and marked as such.
  */
 
+import type { Party } from '@/lib/types/enums';
 import type { PersonDefinition, TalentPool } from '@/lib/types/world';
+import { AFD_PEOPLE_2025, CDU_PEOPLE_2025, GRUNE_PEOPLE_2025, LINKE_PEOPLE_2025, TALENT_POOLS_2025 } from './rosters';
 
 /**
  * Persons as actors (G29; owner, October 2026: "Flügel + Schätzung"): who
@@ -191,3 +193,45 @@ export const FIGURES_2025: PersonDefinition[] = [
   figure('AFD', { id: 'afd-chrupalla', name: 'Tino Chrupalla', background: 'Bundessprecher der AfD seit 2019', role: 'Bundessprecher der AfD', seat: true, ambition: 12, loyalty: 13, popularity: 15 }),
   figure('BSW', { id: 'bsw-wagenknecht', name: 'Sahra Wagenknecht', background: 'Gründerin und Vorsitzende des BSW seit 2024', role: 'Vorsitzende des BSW', leads: true, ambition: 15, loyalty: 13, popularity: 30 }),
 ];
+
+/**
+ * The SPD's leading people as figures when the player leads another party
+ * (Level 5): their roles at the start, the same estimates as in the SPD's
+ * roster, without a wing (the SPD's wings are actors only when it is the
+ * player's party).
+ */
+const SPD_ROLES: Record<string, Pick<PersonDefinition, 'role' | 'leads'>> = {
+  'spd-klingbeil': { role: 'Vorsitzender der SPD und der SPD-Bundestagsfraktion', leads: true },
+  'spd-esken': { role: 'Vorsitzende der SPD' },
+  'spd-scholz': { role: 'Bundeskanzler (geschäftsführend)' },
+  'spd-pistorius': { role: 'Bundesminister der Verteidigung' },
+  'spd-miersch': { role: 'Generalsekretär der SPD' },
+  'spd-schwesig': {},
+  'spd-rehlinger': {},
+};
+
+export const SPD_FIGURES_2025: PersonDefinition[] = PEOPLE_2025
+  .filter(person => SPD_ROLES[person.id])
+  .map(({ wing: _wing, startOffice: _office, ...person }) => {
+    void _wing; void _office;
+    return { ...person, ...SPD_ROLES[person.id] };
+  });
+
+const ROSTERS: Partial<Record<Party, PersonDefinition[]>> = {
+  SPD: PEOPLE_2025, CDU: CDU_PEOPLE_2025, GRUNE: GRUNE_PEOPLE_2025, LINKE: LINKE_PEOPLE_2025, AFD: AFD_PEOPLE_2025,
+};
+
+/** The player's party's people at the start. */
+export function peopleFor(player: Party): PersonDefinition[] {
+  return ROSTERS[player] ?? [];
+}
+
+/** The other parties' leading figures, for a player of this party (the SPD's own when someone else plays). */
+export function figuresFor(player: Party): PersonDefinition[] {
+  return player === 'SPD' ? FIGURES_2025 : [...FIGURES_2025.filter(person => person.party !== player), ...SPD_FIGURES_2025];
+}
+
+/** Names for the fictional talents of the player's party. */
+export function talentPoolFor(player: Party): TalentPool {
+  return player === 'SPD' ? TALENT_NAMES_2025 : TALENT_POOLS_2025[player] ?? TALENT_NAMES_2025;
+}

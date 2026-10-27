@@ -1,4 +1,5 @@
 import type { ActionCard, ActionOutcome, CabinetAssignment, CoalitionAgreement, CoalitionState, GameEvent, GameState } from '../types/game-state';
+import { subjectName, verbFor, withArticle } from './world/party-names';
 import type { TermRecord } from '../types/campaign';
 import type { Party, SPDFaction } from '../types/enums';
 import { CAMPAIGN_END_ROUND, concludeCampaign, forming, governmentBudget, nextDilemma, playerGoverns, withResult } from './Campaign';
@@ -179,7 +180,7 @@ export class GameLoop {
       world,
       events: [...state.events, {
         id: `${sourceId}:${applied.world.log.length}`, round: state.round.number, title: `Gesetzentwurf eingebracht: ${preview.title}`,
-        description: preview.procedure ? asSentence(formatPreview(preview.procedure)) : 'Ein eigener Gesetzentwurf der SPD.',
+        description: preview.procedure ? asSentence(formatPreview(preview.procedure)) : `Ein eigener Gesetzentwurf ${withArticle(world.actors[world.meta.player]?.displayName ?? world.meta.player, 'genitive')}.`,
         type: 'neutral', facts: applied.facts,
       }],
     });
@@ -246,7 +247,7 @@ export class GameLoop {
   }
 
   /**
-   * The SPD's line on an opposition motion in the Bundestag (M3, third slice;
+   * The player's party's line on an opposition motion in the Bundestag (M3, third slice;
    * owner: "Sie, als Entscheidung"): a logged act, it does not end the month;
    * it can be changed until the vote.
    */
@@ -254,15 +255,18 @@ export class GameLoop {
     if (!state.world || state.campaign.result || state.campaign.pendingDilemma || lineBlockReason(state.world, proposalId, vote)) return state;
     const proposal = state.world.proposals!.find(entry => entry.id === proposalId)!;
     const { world } = applyActs(state.world, state.world.meta.player as Party, [{ kind: 'line', proposal: proposalId, vote }], { id: `line:${proposalId}`, title: `Abstimmung: ${proposal.title}` });
+    const own = state.world.actors[state.world.meta.player]?.displayName ?? state.world.meta.player;
+    const subject = subjectName(own);
+    const verb = (singular: string, plural: string) => verbFor(own, singular, plural);
     const titles: Record<PartyLine, string> = playerGoverns(state.world)
-      ? { no: 'Die SPD lehnt mit der Koalition ab', yes: 'Die SPD stimmt mit der Opposition', free: 'Die SPD gibt die Abstimmung frei' }
-      : { no: 'Die SPD lehnt ab', yes: 'Die SPD stimmt zu', free: 'Die SPD gibt die Abstimmung frei' };
+      ? { no: `${subject} ${verb('lehnt', 'lehnen')} mit der Koalition ab`, yes: `${subject} ${verb('stimmt', 'stimmen')} mit der Opposition`, free: `${subject} ${verb('gibt', 'geben')} die Abstimmung frei` }
+      : { no: `${subject} ${verb('lehnt', 'lehnen')} ab`, yes: `${subject} ${verb('stimmt', 'stimmen')} zu`, free: `${subject} ${verb('gibt', 'geben')} die Abstimmung frei` };
     return {
       ...state, world,
       events: [...state.events, {
         id: `line:${proposalId}:${state.round.number}:${world.log.length}`, round: state.round.number,
         title: `${titles[vote]}: ${proposal.title}`, description: state.world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundesrat'
-          ? 'Entscheidung der Parteiführung: Sie bindet die SPD in den Landesregierungen; der Bundesrat stimmt ab, wenn der Entwurf an der Reihe ist.'
+          ? `Entscheidung der Parteiführung: Sie bindet ${withArticle(own, 'accusative')} in den Landesregierungen; der Bundesrat stimmt ab, wenn der Entwurf an der Reihe ist.`
           : 'Entscheidung der Parteiführung; der Bundestag stimmt ab, wenn der Antrag an der Reihe ist.', type: 'neutral',
       }],
     };

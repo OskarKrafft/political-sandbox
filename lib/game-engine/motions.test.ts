@@ -56,7 +56,7 @@ describe('the SPD in opposition through the Länder it governs (vision 4.2: oppo
     const view = motionView(world, proposal);
     expect(view).toMatchObject({ chamber: 'bundesrat', standing: 'free', government: true });
     expect(view.lands.length).toBeGreaterThan(0);
-    expect(view.options.map(option => option.label)).toEqual(['Im Bundesrat blockieren', 'Die SPD-Länder zustimmen lassen', 'Den Ländern überlassen']);
+    expect(view.options.map(option => option.label)).toEqual(['Im Bundesrat blockieren', 'Ihre Landesregierungen zustimmen lassen', 'Den Ländern überlassen']);
     expect(view.options[0].outcome).toMatch(/^(angenommen|gescheitert) \(\d+ von 69 Stimmen dafür, nötig 35\)$/);
     expect(view.options[0].consequence).toMatch(/merkt sich die Blockade/);
   });

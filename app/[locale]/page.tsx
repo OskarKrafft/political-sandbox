@@ -32,10 +32,21 @@ export default function Home() {
 
   // STATE 1: New Game - Show Landing Page
   if (!state.gameStarted) {
-    return <LandingPage onStartGame={startGame} onStartIdea={openIdea} />;
+    return <LandingPage onStartGame={party => startGame(party)} onStartIdea={openIdea} />;
   }
 
-  // STATE 2: Round 1 - Coalition Formation
+  // An election was held (several terms), or a party other than the SPD opens on election day 2025 (Level 5):
+  // the night, the term's balance if there is one, and who governs now. The opening's first month follows the formation.
+  if (state.world?.meta.formationPending && !state.campaign.result) {
+    const opening = !state.world.meta.elections?.length;
+    return (
+      <NewTerm state={state} onReset={resetGame} onEnd={endGame}
+        onOpposition={() => { formOpposition(); if (opening) advanceRound(); }}
+        onGovern={(coalition, agreement, cabinet, partyOffices) => { formGovernmentAfterElection(coalition, agreement, cabinet, partyOffices); if (opening) advanceRound(); }} />
+    );
+  }
+
+  // STATE 2: Round 1 - Coalition Formation (the SPD, invited by the Union)
   if (state.round.number === 1 && !state.coalition && state.election) {
     return (
       <CoalitionFormationLoveable
@@ -47,11 +58,6 @@ export default function Home() {
         }}
       />
     );
-  }
-
-  // An election was held (several terms): the night, the term's balance, and who governs now.
-  if (state.world?.meta.formationPending && !state.campaign.result) {
-    return <NewTerm state={state} onOpposition={formOpposition} onGovern={formGovernmentAfterElection} onEnd={endGame} onReset={resetGame} />;
   }
 
   // STATE 3: Government formed - the player sets their own goals for the legislative period (again in every new term)

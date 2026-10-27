@@ -4,6 +4,7 @@
  * member approval, coalition stability) are written only here.
  */
 
+import { subjectName, verbFor } from './party-names';
 import type { Driver, Narrative, ProcedureStage, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
@@ -878,7 +879,7 @@ const coalition: MechanicDefinition = {
       for (const issue of issues) {
         drivers.push({ id: `pol:${issue}`, label: `${world.issues[issue].label}: Kurs aus Sicht des Partners`, value: perSatisfaction * satisfactionScale * (groups[`pol:${issue}`] - (previous[`pol:${issue}`]?.[0] ?? 0)) });
       }
-      for (const [key, label] of [['redlines', 'Rote Linien des Partners'], ['memory', 'Umgang miteinander'], ['poll', 'Umfragelage des Partners'], ['rivalry', 'SPD-Profilierung gegen den Partner']] as const) {
+      for (const [key, label] of [['redlines', 'Rote Linien des Partners'], ['memory', 'Umgang miteinander'], ['poll', 'Umfragelage des Partners'], ['rivalry', 'Eigene Profilierung gegen den Partner']] as const) {
         drivers.push({ id: key, label, value: perSatisfaction * satisfactionScale * (groups[key] - (previous[key]?.[0] ?? 0)) });
       }
       drivers.push({ id: 'partner_catch_up', label: 'Nachwirkung beim Partner', value: perSatisfaction * inertia * (100 * sigmoid(previous.z[0]) - satisfactionBefore) });
@@ -894,7 +895,7 @@ const coalition: MechanicDefinition = {
       ctx.appendLog({
         id: `decision:exit:${world.meta.round}`, round: world.meta.round, kind: 'decision', actor: partner,
         title: `${actor.displayName} beendet die Koalition`,
-        description: `Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt. Die SPD regiert bis zur vorgezogenen Neuwahl allein ohne Mehrheit; gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`,
+        description: `Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt. ${subjectName(world.actors[player]?.displayName ?? player)} ${verbFor(world.actors[player]?.displayName ?? player, 'regiert', 'regieren')} bis zur vorgezogenen Neuwahl allein ohne Mehrheit; gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`,
       });
     }
   },

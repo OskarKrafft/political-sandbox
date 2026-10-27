@@ -1,5 +1,6 @@
 import type { Ministry, Party } from '@/lib/types/enums';
 import type { NegotiationPrepData, PriorityLevel } from '@/lib/types/negotiation';
+import type { PersonDefinition } from '@/lib/types/world';
 import { MINISTRIES } from '../ministries';
 
 /*
@@ -111,3 +112,43 @@ export const DEFAULT_MANDATE: NegotiationPrepData = {
   generalStrategy: '',
   stance: 50,
 };
+
+/**
+ * How the player's party approves a coalition agreement (Level 5): the share
+ * of a fair deal's approval and the threshold. The SPD's member vote is the
+ * calibrated case; the Union's small party conference is an estimate from
+ * its approval on 28 April 2025 with few votes against; other parties get a
+ * party conference's approval of a fair deal (estimate).
+ */
+const MEMBER_VOTES: Partial<Record<Party, NegotiationParameters['memberVote']>> = {
+  SPD: NEGOTIATION_2025.memberVote,
+  CDU: { party: 'CDU', threshold: 0.5, baseline: 0.95, source: 'Kleiner Parteitag der CDU am 28. April 2025: Zustimmung bei wenigen Gegenstimmen (Schätzung des Spiels)' },
+};
+
+/** How the player's party approves an agreement (an estimate for parties without a record). */
+export function memberVoteFor(party: Party): NegotiationParameters['memberVote'] {
+  return MEMBER_VOTES[party] ?? { party, threshold: 0.5, baseline: 0.85, source: 'Zustimmung eines Parteitags zu einem fairen Vertrag (Schätzung des Spiels)' };
+}
+
+/**
+ * A starting mandate for the player's party: the ministries it wants most
+ * (its 2025 interests, then the heavy portfolios), even ambitions, and for
+ * each policy field the best negotiator among its people who knows it.
+ * The SPD's is the one calibrated on the 2025 talks.
+ */
+export function defaultMandateFor(party: Party, people: Pick<PersonDefinition, 'id' | 'fields' | 'skills' | 'real'>[]): NegotiationPrepData {
+  if (party === 'SPD') return DEFAULT_MANDATE;
+  const interest = NEGOTIATION_2025.officeInterest[party] ?? {};
+  const ministryPriority = [...OFFICES]
+    .sort((a, b) => b.weight * (interest[b.ministry] ?? 1) - a.weight * (interest[a.ministry] ?? 1) || a.ministry.localeCompare(b.ministry))
+    .slice(0, 5).map(office => office.ministry);
+  const used = new Set<string>();
+  const clusters = Object.keys(DEFAULT_MANDATE.clusterPositions) as (keyof NegotiationPrepData['clusterPositions'])[];
+  const candidates = people.filter(person => person.real).sort((a, b) => b.skills.negotiation - a.skills.negotiation || a.id.localeCompare(b.id));
+  const leadNegotiators = Object.fromEntries(clusters.map(cluster => {
+    const pick = candidates.find(person => !used.has(person.id) && person.fields.includes(cluster)) ?? candidates.find(person => !used.has(person.id)) ?? candidates[0];
+    if (pick) used.add(pick.id);
+    return [cluster, pick?.id ?? ''];
+  })) as NegotiationPrepData['leadNegotiators'];
+  return { ...structuredClone(DEFAULT_MANDATE), ministryPriority, leadNegotiators };
+}

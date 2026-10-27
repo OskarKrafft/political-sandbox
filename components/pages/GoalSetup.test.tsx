@@ -34,7 +34,7 @@ describe('goal setup', () => {
     fireEvent.click(screen.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }));
     const proposal = await screen.findByRole('region', { name: 'Übersetzung der KI' });
     expect(within(proposal).getByText('Mietdruck höchstens 0,5')).toBeInTheDocument();
-    expect(translate).toHaveBeenCalledWith('Mieten müssen bezahlbar werden', expect.arrayContaining([expect.objectContaining({ ref: 'problem.housing' })]));
+    expect(translate).toHaveBeenCalledWith('Mieten müssen bezahlbar werden', expect.arrayContaining([expect.objectContaining({ ref: 'problem.housing' })]), expect.stringMatching(/^Die Spielerin führt die SPD/));
     fireEvent.click(within(proposal).getByRole('button', { name: 'Ziel übernehmen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Regierungsarbeit beginnen' }));
     expect(confirm).toHaveBeenCalledWith([expect.objectContaining({ text: 'Mieten müssen bezahlbar werden', interpretation: { model: 'test-model', raw: '{"understood":true}' } })]);

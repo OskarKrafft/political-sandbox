@@ -1,57 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) and Sessions 49–50 (the rules of competition, a new party out of a wing in revolt) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
-
----
-
-## Session 51: Landtag Elections (Oct 25, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner: "Continue working!! Keep pushing". With several terms, the frozen Länder (G32) kept the Bundesrat, the court's Bundesrat half and Karlsruhe's applicants fixed. The Länder should elect and govern on their own calendar.
-
-### Work Log
-
-*   Researched the 2025 Bundestag second-vote results by Land (official sources where the search reached them; the rest marked as estimates in `lib/game-data/scenario-2025/laender-elections.ts`); the Landtag calendar; the BSW's 2024 refusal to govern with the AfD.
-*   `lib/game-engine/world/laender.ts`: the swing, the Land coalition (majorities without refusals; the decisive ballot), the `laender` mechanic (phase 86), `ctx.setLandGovernment`; the trait `coalition_<party>` read by every formation and election night.
-*   Screens: "Nächste Landtagswahlen" in the Länder area, a briefing line three months ahead.
-*   Tried two seeds over the first term: Union-led coalitions in the west, anti-AfD minority governments in the east, the Linke leading Berlin.
-*   Opposition through the Länder (vision 4.2): the SPD's line binds its Land branches in the Bundesrat (a split Land abstains; the Länder's revenue comes first), the votes card offers it for the government's bills in opposition, a blockade is remembered; a refused government consent law goes once to the mediation committee; blockades and rule changes in one's own favour become news (the outlets' lines and watchdog dispositions set the tone).
-*   Delegation in opposition: failed motions no longer hand back (they are the rule), the digest drops the others' coalition, the dialog's list fits the role. Observed: after the first term the SPD co-governs up to 15 of 16 Länder.
-*   Walked an opposition save in the browser: the Bundesrat card now words objection laws as objections (with the Bundestag's override), and party names and years read correctly.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 450 (75 files); eval 8/8; production build; Playwright 4/4.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
-*   **Owner decisions needed**: the estimated Land values (verify against the Bundeswahlleiterin), the `coalition_<party>` trait and the BSW's value, the new variables; the items of Sessions 47–50.
-*   **Next Step**: voters and media that react to norm-breaking (L7), Landtag elections that feed back into federal moods (G38), or the Game Master creating actors on the founding machinery (Level 4).
-
-## Session 52: The World Grows with Its Assumptions and Issues (Oct 25, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner: "Continue working!! Keep pushing". Vision Section 5 (rule smith): "every extension states its assumptions, its evidence and its uncertainty". A grown rule's contested effect was a fixed number of the model; it should be a setting of the player (pillar 4, L8).
-
-### Work Log
-
-*   `lib/modules/rule-smith.ts`: `RuleDraft.assumption` — 2–4 options as factors (0–2) on problem, revenue and incidence effects, effects bounded under the strongest option, an invented name read as the draft's own, the default named or closest to 1; the prompt says what a factor means.
-*   `lib/game-engine/world/extensions.ts`: the catalog offers only factor assumptions; the assumption enters `World.assumptions` with the extension; `describeRule` shows effects under the preset option. `counterfactual.ts`: a replay can hold a grown assumption fixed from its extension on. Mechanics declare `gen_*`; the runtime matches declared assumptions as patterns.
-*   Screens: "Strittig – eine neue Annahme" on the draft card; the World panel says which rule an assumption came with.
-*   Eval: a new case (four-day week). Live runs against the model: two findings fixed (invented names, factors contradicting labels).
-*   L4, third slice: a new policy dimension (`lib/game-engine/world/grown-issues.ts`): `RuleDraft.newIssue` with the parties' estimated positions, every other actor projected from the related issues, the issue's variables, neutral entry (contrast references shifted, voters' attention starting at 0), the `agenda` mechanic (phase 45). The rule smith estimates each party's support first; `issueFit` checks the chosen issue against it, and the route asks once more when it does not carry the conflict. Screens: the draft card's "Ein neues Thema", the World panel's attention.
-*   Live: the model opened "Beteiligung & Vetorechte" for the citizens' council after the second ask; without the check it never used the field, and asked after the issue it bent its estimates to the axis (now asked first).
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 463 (77 files); eval 10/10 recorded, live runs as above; production build; Playwright 4/4.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
-*   **Owner decisions needed**: `RuleDraft.assumption` and the `gen_*` pattern; `RuleDraft.newIssue`, `IssueDefinition.provenance`, `support`, `attention.*` and the `agenda` mechanic; the items of Sessions 47–51.
-*   **Next Step**: L4's remaining parts need grammar the owner approves — a body that votes (a citizens' chamber as a new procedure stage), new procedures, and the sandbox runtime for generated code (B.7). Within the grammar: interest groups and Länder with positions on new issues, a revision dialogue for drafts.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) Sessions 49–50 (the rules of competition, a new party out of a wing in revolt) and Sessions 51–52 (Landtag elections, a world that grows with its assumptions and issues) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
 
@@ -105,3 +54,25 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Owner decisions needed**: the "Noch zu bestätigen" items of the October 26–27 changelog entries (among them `pension_insurance`, `FiscalSetup.pensions`, `debt_brake.laenderLimitPct`, `laender.cuts`, `Actor.head`/`LandHead`, the `laender.*` values replacing `incumbency`); Level-5 grammar (amendable procedures, playing any party).
 *   **Next Step**: the owner's playtest. Then: approval that moves with a head's record and challengers' own vote (G38), the opinion inertia the backtest found (a named "fast realignment" option), health and long-term care insurance as funds, EU fiscal rules.
 
+---
+
+## Session 55: The Month as Decisions, a World That Reacts, Every Party Playable (Oct 27, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner's ambitious version before the playtest (decisions of October 27, changelog): (1) the month as decisions, (2) a world that reacts visibly, (3) every Bundestag party playable; then changeable procedures, world depth for goals, people with history.
+
+### Work Log
+
+*   The month as decisions (G27): "Ihre Entscheidungen im <Monat>" at the top (`decisions.ts`, `MonthAgenda`), decisions first, the advisers' price on every level, the month report opens with the player's decisions.
+*   Broken promises (G14): red lines are promises; a law that crosses one with the party's votes is a broken promise its voters hold against it (`promises.ts`, assumption `promise_punishment`); the Union starts with the debt brake of March 2025. Landtag results as national news (G38). Backtest: Union 23.8 (default) or 19.1 (strong reading) against 19.8 in reality; the AfD's rise stays half.
+*   Every Bundestag party playable (G39, Level 5): `scenario2025(player)` for SPD, CDU/CSU, Greens, Linke, AfD; wings and real rosters of February 2025 for the four new parties (`society.ts`, `rosters.ts`), the SPD's leaders as figures; a party other than the SPD opens on election day with the caretaker government and plays the formation (`openingWorld`, `NewTerm` opening mode): the Union leads the talks with the SPD (Merz chancellor as chair), the others go into opposition. Texts name the player's party with the right article and verb (`party-names.ts`); model prompts get the player's role (`playerRole`). Authored situations stay the SPD's.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest 565 (95 files); production build; walkthroughs in the browser as the Greens (opposition, four months) and as the Union (talks, team, three months).
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `3adc001` (merged October 27) — the commits since need the owner's approval to merge.
+*   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 (promises, any party: `GameState.party`, `WorldStart.pendingFormation`, `CampaignDilemma.players`, the rosters and wings as data).
+*   **Next Step**: changeable procedures (Level 5, L7: due process, Art. 79(3) as the court's check, running procedures keep their rules); then EU fiscal rules, emissions, health and care funds; then people with history. Situations written for each party (G39).

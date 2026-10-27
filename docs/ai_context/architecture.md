@@ -124,7 +124,7 @@ lib/
     counterfactual.ts          rebuild a world from meta.start + logged inputs; replay under another assumption
     gm-records.ts              the GM's readings, judgements and the persons' choices as logged inputs (record, apply on
                                replay, gaps)
-    start.ts                   builds the 2025 world from the coalition agreement
+    start.ts                   builds the 2025 world from the coalition agreement, or on election day for any party (openingWorld)
   game-engine/negotiation/
     model.ts                   package → expected course → utilities; Nash reference; member vote; reasons
     session.ts                 alternating offers: partner and delegation agents, ratification, assessment

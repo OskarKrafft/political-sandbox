@@ -24,6 +24,7 @@
  * longer voids their laws.
  */
 
+import { withArticle } from './party-names';
 import type { Actor, Narrative, Proposal, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import type { ChangeImpact } from './legislation';
@@ -228,7 +229,7 @@ export function powerJudgement(world: World, party: string, impact: ChangeImpact
   if (own.media >= 0.05) parts.push('gewönne über die Gremien Einfluss auf den öffentlich-rechtlichen Rundfunk');
   if (own.media <= -0.05) parts.push('verlöre Einfluss auf den öffentlich-rechtlichen Rundfunk');
   if (voided && own.gain > 0) parts.push('Karlsruhe würde es wohl kassieren');
-  if (advantage > 0 && f * p.normWeight * advantage >= 0.05) parts.push(author === party ? 'zögert, die Regeln zum eigenen Vorteil zu ändern' : `ändert die Regeln des Wettbewerbs zugunsten ${author === world.meta.player ? 'der SPD' : `von ${world.actors[author!]?.displayName ?? author}`}`);
+  if (advantage > 0 && f * p.normWeight * advantage >= 0.05) parts.push(author === party ? 'zögert, die Regeln zum eigenen Vorteil zu ändern' : `ändert die Regeln des Wettbewerbs zugunsten ${author === world.meta.player ? withArticle(world.actors[author]?.displayName ?? author, 'genitive') : `von ${world.actors[author!]?.displayName ?? author}`}`);
   return { value, own: own.gain, reason: parts.length ? `Machtfrage: ${parts.join(', ')}` : '' };
 }
 

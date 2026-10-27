@@ -122,6 +122,19 @@ export function validTeam(world: Pick<World, 'meta'> & Partial<Pick<World, 'inst
   });
 }
 
+/**
+ * The Chancellery goes to the party's chair when the party leads the
+ * government: the chair is its candidate (as in every Federal Government so
+ * far), as far as the statute lets the chair hold a government office. Adds
+ * the chair in both offices to the team, or leaves it unchanged.
+ */
+export function withChancellor(world: Pick<World, 'meta'> & Partial<Pick<World, 'institutions'>>, team: Record<string, PersonId>, offices: Pick<Office, 'id' | 'kind'>[], chair: PersonId | undefined): Record<string, PersonId> {
+  const chancellery = 'minister:Kanzleramt';
+  if (!chair || team[chancellery] || !offices.some(office => office.id === chancellery)) return team;
+  const proposed = { ...team, party_chair: chair, [chancellery]: chair };
+  return validTeam(world, proposed, offices) ? proposed : team;
+}
+
 /** Whether a person knows the field an office works on. */
 export function fieldMatch(person: Pick<Person, 'fields'>, office: Pick<Office, 'kind' | 'ministry'>): boolean {
   if (office.kind !== 'minister') return true;
@@ -181,8 +194,8 @@ export function createPeople(world: Pick<World, 'meta'> & Partial<Pick<World, 'i
   const offices = officesFor(world);
   const known = new Set(definitions.map(definition => definition.id));
   // The chair may also hold a ministry or the group, as far as the party's statute allows (owner, October 15).
-  const chosen = team && Object.values(team).every(id => known.has(id)) && validTeam(world, team, offices)
-    ? team : {};
+  const valid = team && Object.values(team).every(id => known.has(id)) && validTeam(world, team, offices) ? team : {};
+  const chosen = withChancellor(world, valid, offices, valid.party_chair ?? definitions.find(definition => definition.startOffice === 'party_chair')?.id);
   const fallback = recommendedTeam(definitions.filter(definition => !Object.values(chosen).includes(definition.id)), offices.filter(office => !chosen[office.id]));
   const holders = { ...fallback, ...chosen };
   const round = world.meta.round;

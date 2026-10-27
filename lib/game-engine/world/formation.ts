@@ -15,12 +15,13 @@
  * best fit.
  */
 
+import { subjectName, verbFor, withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type { LogEntry, PersonId, World } from '@/lib/types/world';
 import { clamp, logit } from './math';
 import { model } from './settings';
 import { issueIds, partyIds, wingsOf } from './model';
-import { officeTitle, officesFor, recommendedTeam, validTeam } from './people-core';
+import { officeTitle, officesFor, recommendedTeam, validTeam, withChancellor } from './people-core';
 
 export type FormationEntry = Extract<LogEntry, { kind: 'formation' }>;
 
@@ -94,14 +95,15 @@ export function applyFormation(world: World, entry: FormationEntry): World {
 
   reseat(next, entry.team);
   const names = partners.map(party => next.actors[party]?.displayName ?? party).join(', ').replace(/, ([^,]+)$/, ' und $1');
+  const own = next.actors[player]?.displayName ?? player;
   next.log.push({
     id: `${entry.id}:news`, round: entry.round, kind: 'decision', actor: entry.government.leadingParty,
     title: partners.includes(player)
-      ? `Neue Regierung: ${names}${entry.government.leadingParty === player ? ' – die SPD stellt die Kanzlerschaft' : ''}`
-      : `Neue Regierung ohne die SPD: ${names}`,
+      ? `Neue Regierung: ${names}${entry.government.leadingParty === player ? ` – ${withArticle(own, 'nominative')} ${verbFor(own, 'stellt', 'stellen')} die Kanzlerschaft` : ''}`
+      : `Neue Regierung ohne ${withArticle(own, 'accusative')}: ${names}`,
     description: partners.includes(player)
       ? 'Der Koalitionsvertrag ist unterschrieben, die Ministerien sind verteilt.'
-      : 'Die SPD geht in die Opposition. Ihre Ministerinnen und Minister räumen die Ämter.',
+      : `${subjectName(own)} ${verbFor(own, 'geht', 'gehen')} in die Opposition.${world.meta.governingParties.includes(player) ? ' Ihre Ministerinnen und Minister räumen die Ämter.' : ''}`,
     tone: partners.includes(player) ? 'positive' : 'neutral',
   });
   return next;
@@ -125,7 +127,8 @@ function reseat(world: World, team?: Record<string, PersonId>) {
     const held = before[office.id]?.holder;
     if (held && known.has(held)) holders[office.id] = held;
   }
-  const chosen = team && Object.values(team).every(id => known.has(id)) && validTeam(world, { ...holders, ...team }, target) ? team : {};
+  const valid = team && Object.values(team).every(id => known.has(id)) && validTeam(world, { ...holders, ...team }, target) ? team : {};
+  const chosen = withChancellor(world, { ...holders, ...valid }, target, valid.party_chair ?? holders.party_chair);
   Object.assign(holders, chosen);
   const used = new Set(Object.values(holders));
   const open = target.filter(office => !holders[office.id]);

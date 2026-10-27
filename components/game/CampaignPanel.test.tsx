@@ -57,7 +57,7 @@ describe('campaign decisions and review', () => {
     fireEvent.click(finance);
     expect(play).toHaveBeenCalledWith(expect.objectContaining({ id: 'reform-fair-tax' }));
     expect(screen.getByRole('button', { name: 'Gemeinnütziger Wohnungsbau spielen' })).toBeDisabled();
-    expect(screen.getByRole('listitem', { name: 'Aktion: Gemeinnütziger Wohnungsbau' })).toHaveTextContent(/Benötigt Wohnen in SPD-Hand/);
+    expect(screen.getByRole('listitem', { name: 'Aktion: Gemeinnütziger Wohnungsbau' })).toHaveTextContent(/Benötigt das Ministerium Wohnen in Ihrer Hand/);
     // The adviser forecast is computed on request.
     fireEvent.click(screen.getByRole('button', { name: 'Prognose für Steuergerechtigkeitsreform' }));
     expect(screen.getByRole('listitem', { name: 'Aktion: Steuergerechtigkeitsreform' })).toHaveTextContent(/Beraterprognose/);

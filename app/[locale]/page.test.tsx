@@ -68,6 +68,17 @@ describe('Landing Page UI', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Form a government' }));
         fireEvent.click(screen.getByRole('button', { name: 'Start with the election result' }));
         expect(mockStartGame).toHaveBeenCalledTimes(2);
+        expect(mockStartGame).toHaveBeenLastCalledWith('SPD');
+    });
+
+    it('lets the player choose the party they lead (Level 5): the situation and the start follow the choice', () => {
+        renderWithI18n(<Home />);
+        const choice = screen.getByRole('radiogroup', { name: 'Your party' });
+        expect(within(choice).getByRole('radio', { name: /SPD/ })).toHaveAttribute('aria-checked', 'true');
+        fireEvent.click(within(choice).getByRole('radio', { name: /Greens/ }));
+        expect(screen.getByText(/no longer needed: opposition/)).toBeDefined();
+        fireEvent.click(screen.getByRole('button', { name: 'Start with election night' }));
+        expect(mockStartGame).toHaveBeenLastCalledWith('GRUNE');
     });
 
     it('lets a visitor put a coalition together and counts the seats against the majority of 316', () => {

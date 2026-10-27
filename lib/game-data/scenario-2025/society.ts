@@ -3,7 +3,7 @@ import type { Party } from '@/lib/types/enums';
 import { byIssue } from './issues';
 
 /*
- * Voter segments, SPD wings and media outlets of the 2025 scenario.
+ * Voter segments, party wings and media outlets of the 2025 scenario.
  * Authored estimates, not survey data. Issue order: labour, pensions_social,
  * housing, climate_energy, economy_industry, budget_taxes, infrastructure,
  * migration, security_defence, education, care_health, democracy_society, money.
@@ -153,45 +153,165 @@ export function segmentActors(): Actor[] {
   }));
 }
 
-export function wingActors(): Actor[] {
-  return [
+interface WingSpec {
+  id: string; name: string; identity: string; weight: number;
+  ideal: number[]; salience: number[];
+  traits: { profileAppetite: number; pollSensitivity: number };
+  reactions: { consultation: number; discipline: number };
+  observed: { concession: number; cooperation: number; public_conflict: number; unilateral: number };
+}
+
+/*
+ * The wings of the parties a player can lead (Level 5, October 27). Who they
+ * are is public record at the start; their ideals, weights (their share of
+ * the party's mood) and reactions are game estimates around the party's
+ * platform, adjustable under "Modellwerte". Only the player's party has its
+ * wings in the world: the others act as parties.
+ */
+const WINGS: Partial<Record<Party, WingSpec[]>> = {
+  SPD: [
     {
-      id: 'jusos', kind: 'wing', party: 'SPD', displayName: 'Jusos', weight: 0.3,
+      id: 'jusos', name: 'Jusos', weight: 0.3,
       identity: 'Jung, links, bewegungsnah. Erwartet ein klares sozialdemokratisches Profil und misstraut Kompromissen mit der Union.',
-      preferences: {
-        ideal: byIssue([0.95, 0.8, 0.95, 0.9, 0.75, 0.9, 0.85, 0.85, 0.3, 0.95, 0.85, 0.95, 0.55]),
-        salience: byIssue([2, 1, 3, 2.5, 1, 2.5, 1, 2, 1, 2, 1, 2, 0.8]),
-      },
-      traits: { profileAppetite: 1.5, pollSensitivity: 0.6 },
-      reactions: { consultation: 0.5, discipline: -1 },
-      observedReactions: { concession: -1.2, cooperation: -0.2, public_conflict: 0.6, unilateral: 0.3 },
-      memory: [],
+      ideal: [0.95, 0.8, 0.95, 0.9, 0.75, 0.9, 0.85, 0.85, 0.3, 0.95, 0.85, 0.95, 0.55],
+      salience: [2, 1, 3, 2.5, 1, 2.5, 1, 2, 1, 2, 1, 2, 0.8],
+      traits: { profileAppetite: 1.5, pollSensitivity: 0.6 }, reactions: { consultation: 0.5, discipline: -1 },
+      observed: { concession: -1.2, cooperation: -0.2, public_conflict: 0.6, unilateral: 0.3 },
     },
     {
-      id: 'seeheimer', kind: 'wing', party: 'SPD', displayName: 'Seeheimer Kreis', weight: 0.3,
+      id: 'seeheimer', name: 'Seeheimer Kreis', weight: 0.3,
       identity: 'Pragmatisch, wirtschafts- und sicherheitspolitisch in der Mitte. Will regieren und Wahlen gewinnen.',
-      preferences: {
-        ideal: byIssue([0.65, 0.7, 0.55, 0.5, 0.6, 0.45, 0.75, 0.4, 0.8, 0.6, 0.65, 0.55, 0.25]),
-        salience: byIssue([1.5, 1, 1, 1, 3, 2, 2, 1.5, 2.5, 1, 1, 1, 1]),
-      },
-      traits: { profileAppetite: 0.3, pollSensitivity: 1.2 },
-      reactions: { consultation: 0.4, discipline: 0.2 },
-      observedReactions: { concession: 0.2, cooperation: 0.5, public_conflict: -0.6, unilateral: -0.4 },
-      memory: [],
+      ideal: [0.65, 0.7, 0.55, 0.5, 0.6, 0.45, 0.75, 0.4, 0.8, 0.6, 0.65, 0.55, 0.25],
+      salience: [1.5, 1, 1, 1, 3, 2, 2, 1.5, 2.5, 1, 1, 1, 1],
+      traits: { profileAppetite: 0.3, pollSensitivity: 1.2 }, reactions: { consultation: 0.4, discipline: 0.2 },
+      observed: { concession: 0.2, cooperation: 0.5, public_conflict: -0.6, unilateral: -0.4 },
     },
     {
-      id: 'parlamentarische_linke', kind: 'wing', party: 'SPD', displayName: 'Parlamentarische Linke', weight: 0.4,
+      id: 'parlamentarische_linke', name: 'Parlamentarische Linke', weight: 0.4,
       identity: 'Traditionell links, gewerkschaftsnah. Misst die Regierung an Rente, Löhnen und Pflege.',
-      preferences: {
-        ideal: byIssue([0.9, 0.9, 0.85, 0.65, 0.75, 0.8, 0.75, 0.6, 0.5, 0.8, 0.85, 0.75, 0.45]),
-        salience: byIssue([3, 3, 2, 1, 1, 2, 1, 1, 1, 1, 2, 1, 0.8]),
-      },
-      traits: { profileAppetite: 0.9, pollSensitivity: 0.9 },
-      reactions: { consultation: 0.5, discipline: -0.6 },
-      observedReactions: { concession: -0.8, cooperation: 0, public_conflict: 0.3, unilateral: 0.2 },
-      memory: [],
+      ideal: [0.9, 0.9, 0.85, 0.65, 0.75, 0.8, 0.75, 0.6, 0.5, 0.8, 0.85, 0.75, 0.45],
+      salience: [3, 3, 2, 1, 1, 2, 1, 1, 1, 1, 2, 1, 0.8],
+      traits: { profileAppetite: 0.9, pollSensitivity: 0.9 }, reactions: { consultation: 0.5, discipline: -0.6 },
+      observed: { concession: -0.8, cooperation: 0, public_conflict: 0.3, unilateral: 0.2 },
     },
-  ];
+  ],
+  CDU: [
+    {
+      id: 'wirtschaftsfluegel', name: 'Wirtschaftsflügel (MIT)', weight: 0.35,
+      identity: 'Mittelstands- und Wirtschaftsunion und Parlamentskreis Mittelstand, die größte Gruppe der Fraktion: Steuern und Abgaben senken, Bürokratie abbauen, die Schuldenbremse halten; misstraut neuen Sozialleistungen.',
+      ideal: [0.2, 0.35, 0.25, 0.35, 0.25, 0.15, 0.55, 0.3, 0.75, 0.5, 0.4, 0.4, 0.1],
+      salience: [2, 1.2, 1, 1.2, 3, 3, 1.5, 1.5, 1.5, 1, 1, 0.8, 1.5],
+      traits: { profileAppetite: 0.6, pollSensitivity: 1 }, reactions: { consultation: 0.4, discipline: 0 },
+      observed: { concession: -0.4, cooperation: 0.3, public_conflict: -0.2, unilateral: 0 },
+    },
+    {
+      id: 'csu', name: 'CSU-Landesgruppe', weight: 0.2,
+      identity: 'Die bayerische Schwesterpartei mit eigener Landesgruppe im Bundestag: harte Linie in der Migration, Mütterrente, Pendlerpauschale und Agrardiesel; vertritt bayerische Interessen und tritt im Bund selbstbewusst auf.',
+      ideal: [0.4, 0.6, 0.35, 0.3, 0.4, 0.3, 0.6, 0.15, 0.8, 0.45, 0.55, 0.3, 0.15],
+      salience: [1, 2, 1, 1.2, 2, 1.5, 1.5, 3, 2, 1, 1, 1.2, 1],
+      traits: { profileAppetite: 1.2, pollSensitivity: 1.2 }, reactions: { consultation: 0.4, discipline: -0.4 },
+      observed: { concession: -0.6, cooperation: 0.2, public_conflict: 0.4, unilateral: 0.2 },
+    },
+    {
+      id: 'cda', name: 'Christlich-Demokratische Arbeitnehmerschaft (CDA)', weight: 0.2,
+      identity: 'Der Sozialflügel in der Tradition der katholischen Soziallehre: Tarifbindung, Rente und Pflege; die Brücke der Union zu Gewerkschaften und SPD.',
+      ideal: [0.55, 0.65, 0.5, 0.45, 0.45, 0.4, 0.6, 0.35, 0.75, 0.55, 0.65, 0.45, 0.2],
+      salience: [3, 3, 1.5, 1, 1.2, 1, 1, 1, 1, 1, 2, 1, 1],
+      traits: { profileAppetite: 0.4, pollSensitivity: 1 }, reactions: { consultation: 0.5, discipline: 0.2 },
+      observed: { concession: 0.2, cooperation: 0.5, public_conflict: -0.5, unilateral: -0.3 },
+    },
+    {
+      id: 'junge_union', name: 'Junge Union', weight: 0.25,
+      identity: 'Die gemeinsame Jugendorganisation von CDU und CSU: Generationengerechtigkeit, keine Rentenversprechen auf Kosten der Jüngeren, Digitalisierung und eine klare Linie in der Migration.',
+      ideal: [0.3, 0.3, 0.4, 0.45, 0.35, 0.2, 0.6, 0.2, 0.8, 0.65, 0.45, 0.4, 0.15],
+      salience: [1, 3, 1.2, 1, 1.5, 2, 1, 1.5, 1.2, 2, 0.8, 1, 1],
+      traits: { profileAppetite: 1.3, pollSensitivity: 0.7 }, reactions: { consultation: 0.5, discipline: -0.8 },
+      observed: { concession: -1, cooperation: -0.2, public_conflict: 0.5, unilateral: 0.3 },
+    },
+  ],
+  GRUNE: [
+    {
+      id: 'realos', name: 'Realos', weight: 0.5,
+      identity: 'Der pragmatische Flügel um die Regierungsmitglieder der Ampel: regierungswillig, wirtschafts- und sicherheitspolitisch in der Mitte, Klimaschutz auch mit Marktinstrumenten.',
+      ideal: [0.6, 0.55, 0.65, 0.9, 0.55, 0.55, 0.8, 0.7, 0.75, 0.8, 0.65, 0.85, 0.3],
+      salience: [1, 1, 1.2, 3, 2, 1.5, 1.5, 1.5, 2, 1.2, 1, 1.5, 0.8],
+      traits: { profileAppetite: 0.4, pollSensitivity: 1.3 }, reactions: { consultation: 0.4, discipline: 0.2 },
+      observed: { concession: 0.2, cooperation: 0.5, public_conflict: -0.6, unilateral: -0.4 },
+    },
+    {
+      id: 'gruene_parteilinke', name: 'Parteilinke', weight: 0.35,
+      identity: 'Der linke Flügel: Klimaschutz mit sozialem Ausgleich, höhere Beiträge großer Vermögen, eine humanitäre Asylpolitik; misstraut Kompromissen bei Migration und Schuldenbremse.',
+      ideal: [0.8, 0.75, 0.85, 0.95, 0.7, 0.85, 0.8, 0.95, 0.45, 0.9, 0.85, 0.95, 0.45],
+      salience: [1.5, 1.2, 2, 3, 1, 2, 1, 2.5, 1, 1.2, 1, 2, 0.8],
+      traits: { profileAppetite: 1, pollSensitivity: 0.8 }, reactions: { consultation: 0.5, discipline: -0.6 },
+      observed: { concession: -0.8, cooperation: 0, public_conflict: 0.3, unilateral: 0.2 },
+    },
+    {
+      id: 'gruene_jugend', name: 'Grüne Jugend', weight: 0.15,
+      identity: 'Die Jugendorganisation, im Herbst 2024 nach dem Austritt ihres Bundesvorstands neu aufgestellt: konsequenter Klimaschutz, Umverteilung, offene Migrationspolitik, Skepsis gegenüber Aufrüstung.',
+      ideal: [0.9, 0.8, 0.95, 1, 0.75, 0.95, 0.85, 1, 0.25, 0.95, 0.9, 1, 0.55],
+      salience: [1.5, 1, 2.5, 3, 1, 2, 1, 2.5, 1.2, 1.2, 1, 2, 0.8],
+      traits: { profileAppetite: 1.5, pollSensitivity: 0.6 }, reactions: { consultation: 0.5, discipline: -1 },
+      observed: { concession: -1.2, cooperation: -0.2, public_conflict: 0.6, unilateral: 0.3 },
+    },
+  ],
+  LINKE: [
+    {
+      id: 'bewegungslinke', name: 'Bewegungslinke', weight: 0.45,
+      identity: 'Organisieren an der Haustür, im Betrieb und in Mieterinitiativen; Umverteilung und Mietendeckel. Prägt die Partei seit dem Neuanfang 2024.',
+      ideal: [0.95, 0.95, 1, 0.85, 0.85, 0.95, 0.85, 0.9, 0.1, 0.9, 0.95, 0.9, 0.7],
+      salience: [2.5, 2, 3, 1, 1, 2.5, 1, 1.2, 1, 1, 1.5, 1, 1.2],
+      traits: { profileAppetite: 1.2, pollSensitivity: 0.8 }, reactions: { consultation: 0.6, discipline: -0.6 },
+      observed: { concession: -0.8, cooperation: 0, public_conflict: 0.4, unilateral: 0.2 },
+    },
+    {
+      id: 'reformer', name: 'Reformer (Forum Demokratischer Sozialismus)', weight: 0.35,
+      identity: 'Pragmatisch und regierungserfahren, verankert in den ostdeutschen Landesverbänden und in Landesregierungen (Thüringen, Berlin, Bremen, Mecklenburg-Vorpommern): Rente, Löhne und die Interessen des Ostens.',
+      ideal: [0.85, 0.9, 0.85, 0.7, 0.8, 0.8, 0.85, 0.75, 0.3, 0.85, 0.9, 0.8, 0.6],
+      salience: [2, 3, 1.5, 1, 1.5, 1.5, 1.5, 1, 1, 1, 2, 1, 1],
+      traits: { profileAppetite: 0.4, pollSensitivity: 1.2 }, reactions: { consultation: 0.4, discipline: 0.2 },
+      observed: { concession: 0.2, cooperation: 0.5, public_conflict: -0.5, unilateral: -0.3 },
+    },
+    {
+      id: 'linksjugend', name: 'Linksjugend [\'solid] und SDS', weight: 0.2,
+      identity: 'Jung, aktivistisch, antimilitaristisch; im Wahlkampf 2025 stark gewachsen. Misstraut jeder Annäherung an die Mitte.',
+      ideal: [1, 0.95, 1, 0.95, 0.9, 1, 0.9, 1, 0.05, 0.95, 0.95, 0.95, 0.8],
+      salience: [2, 1.5, 3, 2, 1, 2, 1, 2, 2, 1.2, 1, 1.5, 1],
+      traits: { profileAppetite: 1.5, pollSensitivity: 0.6 }, reactions: { consultation: 0.5, discipline: -1 },
+      observed: { concession: -1.2, cooperation: -0.2, public_conflict: 0.6, unilateral: 0.3 },
+    },
+  ],
+  AFD: [
+    {
+      id: 'afd_hoecke_lager', name: 'Lager um Björn Höcke', weight: 0.45,
+      identity: 'Hervorgegangen aus dem 2020 formal aufgelösten „Flügel“, den das Bundesamt für Verfassungsschutz als gesichert rechtsextremistisch einstufte; stark in den ostdeutschen Landesverbänden, sozialpolitisch etatistisch, gegen eine Annäherung an die Union.',
+      ideal: [0.5, 0.7, 0.4, 0.02, 0.5, 0.35, 0.45, 0, 0.6, 0.25, 0.55, 0, 0.15],
+      salience: [1, 2, 1, 1.5, 1.2, 1, 1, 3, 1.5, 1, 1, 2.5, 1.5],
+      traits: { profileAppetite: 1.4, pollSensitivity: 0.6 }, reactions: { consultation: 0.4, discipline: -0.8 },
+      observed: { concession: -1.2, cooperation: -0.3, public_conflict: 0.6, unilateral: 0.4 },
+    },
+    {
+      id: 'afd_nationalkonservative', name: 'Nationalkonservative', weight: 0.55,
+      identity: 'Die westdeutsch geprägten, wirtschaftsliberalen und nationalkonservativen Teile der Partei: Steuersenkungen, Schuldenbremse, ein strikter Migrationskurs; suchen eine Machtoption mit der Union.',
+      ideal: [0.3, 0.5, 0.3, 0.08, 0.3, 0.1, 0.45, 0.03, 0.8, 0.35, 0.45, 0.1, 0.05],
+      salience: [1, 1.2, 1, 2, 2, 2.5, 1, 3, 1.5, 1, 1, 1.5, 1.5],
+      traits: { profileAppetite: 0.6, pollSensitivity: 1.1 }, reactions: { consultation: 0.4, discipline: 0 },
+      observed: { concession: -0.2, cooperation: 0.3, public_conflict: -0.2, unilateral: 0 },
+    },
+  ],
+};
+
+/** The parties a player can lead: those with wings and people of their own. */
+export const PLAYABLE_PARTIES = Object.keys(WINGS) as Party[];
+
+/** The wings of the player's party (only they are actors in the world). */
+export function wingActors(player: Party = 'SPD'): Actor[] {
+  return (WINGS[player] ?? []).map(spec => ({
+    id: spec.id, kind: 'wing', party: player, displayName: spec.name, weight: spec.weight, identity: spec.identity,
+    preferences: { ideal: byIssue(spec.ideal), salience: byIssue(spec.salience) },
+    traits: { ...spec.traits }, reactions: { ...spec.reactions }, observedReactions: { ...spec.observed },
+    memory: [],
+  }));
 }
 
 interface OutletSpec { id: string; name: string; identity: string; ideal: number[]; engagement: number; skepticism: number; candour: number }

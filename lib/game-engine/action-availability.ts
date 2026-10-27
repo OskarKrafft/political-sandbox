@@ -36,8 +36,9 @@ export function getCardBlockReason(state: GameState, card: ActionCard): string |
   if (card.requirement) {
     const { ministry, policyCluster } = card.requirement;
     const priority = state.agreement?.policyPriorities[policyCluster];
-    if (state.coalition?.ministryAllocation[ministry] !== 'SPD' && !(priority?.owningParty === 'SPD' && priority.level === 'high')) {
-      return `Benötigt ${ministry} in SPD-Hand oder einen hohen SPD-Schwerpunkt im Vertrag: ${POLICY_CLUSTER_DISPLAY_NAMES[policyCluster]}.`;
+    const player = state.world?.meta.player ?? state.party ?? 'SPD';
+    if (state.coalition?.ministryAllocation[ministry] !== player && !(priority?.owningParty === player && priority.level === 'high')) {
+      return `Benötigt das Ministerium ${ministry} in Ihrer Hand oder einen hohen eigenen Schwerpunkt im Vertrag: ${POLICY_CLUSTER_DISPLAY_NAMES[policyCluster]}.`;
     }
   }
   if (played && !card.once) {

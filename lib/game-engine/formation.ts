@@ -25,7 +25,7 @@ import type { Ministry, Party, PolicyCluster } from '../types/enums';
 import type { Actor, GovernmentSetup, PersonId, World } from '../types/world';
 import type { NegotiationScenario } from './negotiation/model';
 import { CLUSTERS } from './negotiation/model';
-import { NEGOTIATION_2025, OFFICES } from '../game-data/scenario-2025/negotiation';
+import { memberVoteFor, NEGOTIATION_2025, OFFICES } from '../game-data/scenario-2025/negotiation';
 import { issueIds, partyIds, wingsOf } from './world/model';
 import { applyFormation, type FormationEntry } from './world/formation';
 import { governsWith } from './world/laender';
@@ -269,7 +269,7 @@ export function negotiationScenarioFor(world: World, partner: Party): Negotiatio
     issues,
     basePolicy: Object.fromEntries(issues.map(issue => [issue.id, world.variables[`policy.${issue.id}`] ?? 0.5])),
     offices: OFFICES,
-    params: { ...NEGOTIATION_2025, seats: { [player]: seatsOf(world, player), [partner]: seatsOf(world, partner) } },
+    params: { ...NEGOTIATION_2025, seats: { [player]: seatsOf(world, player), [partner]: seatsOf(world, partner) }, memberVote: memberVoteFor(player) },
     actors: [...partyIds(world).map(party => world.actors[party]), ...wingsOf(world, player)].filter(Boolean),
     player,
     partner,

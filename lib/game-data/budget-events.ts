@@ -1,4 +1,5 @@
 import type { CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
+import { verbFor, withArticle } from '../game-engine/world/party-names';
 import type { ActorAct, World, WorldChange } from '../types/world';
 
 /*
@@ -160,6 +161,7 @@ function partnerChoices(world: World, params: BudgetParams): DilemmaChoice[] {
 /** The budget situation as a dilemma; its amounts were fixed when it arose (stored with the pending situation). */
 export function budgetDilemma(world: World, params: BudgetParams): CampaignDilemma {
   const partner = params.partner >= 0.5;
+  const partnerName = world.meta.partner ? world.actors[world.meta.partner]?.displayName ?? world.meta.partner : 'CDU/CSU';
   const gap = roundUp(params.gap);
   const id = partner ? BUDGET_PARTNER : BUDGET_DRAFT;
   const situation = gap > 0
@@ -167,8 +169,8 @@ export function budgetDilemma(world: World, params: BudgetParams): CampaignDilem
     : `Die Projektion lässt einen Spielraum von ${bn(Math.max(0, params.room))} unter der Schuldenbremse.`;
   return {
     id,
-    title: partner ? `${title(params)}: der Entwurf der Union` : `${title(params)}: Ihr Entwurf`,
-    description: `${situation} ${partner ? 'Das Finanzministerium führt die Union; sie legt ihren Entwurf vor.' : 'Als Finanzministerium legen Sie den Entwurf vor.'} Das Haushaltsgesetz durchläuft Koalitionsausschuss, Kabinett, Bundestag und Bundesrat. Fehlt zu Jahresbeginn ein Haushalt, ruhen neue Vorhaben (vorläufige Haushaltsführung).`,
+    title: partner ? `${title(params)}: der Entwurf ${withArticle(partnerName, 'genitive')}` : `${title(params)}: Ihr Entwurf`,
+    description: `${situation} ${partner ? `Das Finanzministerium ${verbFor(partnerName, 'führt', 'führen')} ${withArticle(partnerName, 'nominative')}; ${verbFor(partnerName, 'sie legt ihren', 'sie legen ihren')} Entwurf vor.` : 'Als Finanzministerium legen Sie den Entwurf vor.'} Das Haushaltsgesetz durchläuft Koalitionsausschuss, Kabinett, Bundestag und Bundesrat. Fehlt zu Jahresbeginn ein Haushalt, ruhen neue Vorhaben (vorläufige Haushaltsführung).`,
     trigger: { kind: 'budget', year: params.year },
     choices: partner ? partnerChoices(world, params) : playerChoices(world, params),
   };

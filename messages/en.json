@@ -41,7 +41,7 @@
         "name": "Mehrheiten",
         "navMonth": "How a month plays",
         "lead": "Governing means finding majorities: in your own party, in the coalition, in the Bundestag and in the Bundesrat.",
-        "sub": "Germany after the 2025 federal election. You lead the SPD through coalition talks and govern until the next election – in a world that computes every consequence and shows its assumptions.",
+        "sub": "Germany after the 2025 federal election. You lead a party in the Bundestag – through the formation of a government and up to the next election, in government or in opposition – in a world that works out every consequence and discloses its assumptions.",
         "start": "Form a government",
         "idea": "Play one idea through",
         "how": "How a month plays",
@@ -98,7 +98,7 @@
             },
             "actors": {
                 "term": "Actors",
-                "text": "The Union, the SPD's wings, media, interest groups, the Länder and the 26 other EU states pursue their own aims."
+                "text": "Parties and their wings, media, interest groups, the Länder and the 26 other EU states pursue their own aims."
             },
             "assumptions": {
                 "term": "Assumptions",
@@ -109,7 +109,31 @@
         "closing": "The votes are counted. The Union invites you to talks.",
         "closingCta": "Start with the election result",
         "footer": "Mehrheiten – campaign alpha. Real parties and people appear as at the start of 2025; what they do in the game is fiction.",
-        "ideaHint": "Or bring a single idea: the game plays it through the whole world."
+        "ideaHint": "Or bring a single idea: the game plays it through the whole world.",
+        "startOpposition": "Start with election night",
+        "partyLabel": "Your party",
+        "parties": {
+            "SPD": {
+                "name": "SPD",
+                "situation": "Third-largest force: the Union invites you to coalition talks. The guided way in."
+            },
+            "CDU": {
+                "name": "CDU/CSU",
+                "situation": "Largest force: you lead the talks – if they succeed, you provide the chancellor."
+            },
+            "GRUNE": {
+                "name": "Greens",
+                "situation": "In government until now, no longer needed: opposition, Bundesrat and the Länder."
+            },
+            "LINKE": {
+                "name": "Die Linke",
+                "situation": "Into opposition with a tailwind: motions, alliances, pressure from the left."
+            },
+            "AFD": {
+                "name": "AfD",
+                "situation": "Second-largest force, with which no other party will govern: opposition."
+            }
+        }
     },
     "NewsTicker": {
         "items": {

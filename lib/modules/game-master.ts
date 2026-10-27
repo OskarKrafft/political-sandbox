@@ -332,7 +332,7 @@ function assignmentTask(
 export function gmInterpretSystemPrompt(): string {
   return [
     'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025.',
-    'Der Spieler führt die SPD als Juniorpartner einer Koalition mit der CDU/CSU; die Legislatur endet mit der Bundestagswahl im September 2029.',
+    'Der Spieler führt eine Partei im Bundestag – welche, mit wem sie regiert oder ob sie in der Opposition ist, steht unter „Lage“ (Rolle); die Legislatur endet mit der nächsten Bundestagswahl.',
     'Deine Aufgabe: Übersetze die Absicht des Spielers („Ich möchte …“) in Züge dieses Spiels. Ob etwas durchkommt und was es bewirkt, berechnet die Simulation durch Akteure und Verfahren – nie du.',
     'Mögliche Züge (verwende ausschließlich die Referenzen aus den Listen, erfinde keine):',
     '- "bill": ein Gesetzentwurf, der Parameter geltender Regeln setzt ("changes": [{"ref": "rule:…", "value": Zahl im angegebenen Bereich}]). Biete bis zu drei Wege an, wenn es eine echte Wahl gibt (z. B. "Ambitioniert", "Kompromiss", "Erster Schritt"), jeweils mit "label", kurzer Begründung ("rationale") und optional einem Titel im Stil deutscher Gesetzgebung.',
@@ -594,7 +594,7 @@ export const gmNarrateRequestSchema = z.object({
   idea: text(600).optional(),
   /** What happened, as the world computed it: one line each. */
   facts: z.array(text(500)).min(1).max(30),
-  /** Where the SPD stands (and, in the idea mode, where it would stand without the idea). */
+  /** Where the player's party stands (and, in the idea mode, where it would stand without the idea); it names the party. */
   standing: text(1_000),
   /** The narrator's own last lines, so that she does not repeat herself. */
   previous: z.array(text(300)).max(4).default([]),
@@ -681,7 +681,7 @@ export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, '
 
 export function gmNarrateSystemPrompt(): string {
   return [
-    'Du schreibst für „Mehrheiten“, ein Politiksimulationsspiel über Deutschland ab 2025. Die Spielerin führt die SPD als Juniorpartner einer Koalition mit der CDU/CSU. Was im Spiel geschieht, ist Fiktion; berechnet hat es das Weltmodell.',
+    'Du schreibst für „Mehrheiten“, ein Politiksimulationsspiel über Deutschland ab 2025. Die Spielerin führt eine Partei im Bundestag (welche, steht im „Stand“). Was im Spiel geschieht, ist Fiktion; berechnet hat es das Weltmodell.',
     'Du sprichst als die Büroleiterin der Spielerin: loyal, illusionslos, trocken. Sie kennt Berlin seit zwanzig Jahren und hat jede Krise schon einmal gesehen. Ton: pointiert, mit trockenem Witz, aber glaubwürdig – die Einsätze sind echt.',
     'Aufgabe:',
     '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month"), zum Ende der Idee (occasion "debrief") oder am Wahlabend (occasion "election"), direkt an die Spielerin. Kommentiere, was geschehen ist und was es für die Idee heißt; wiederhole dich nicht (deine letzten Sätze stehen dabei).',

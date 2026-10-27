@@ -9,6 +9,7 @@
  * the ramp of a rule's implementation, and the persons' own state.
  */
 
+import { withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
@@ -18,8 +19,16 @@ import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
 
-/** Parties the player's party does not negotiate with (2025: the SPD rules out deals with the AfD). */
-const EXCLUDED: Partial<Record<Party, Party[]>> = { SPD: ['AFD'] };
+/**
+ * Parties the player's party does not negotiate with: those it refuses to
+ * cooperate with, and those that refuse it (the firewalls of 2025, traits
+ * `cooperation_<party>`: the SPD rules out deals with the AfD, the Union with
+ * the AfD and the Linke, and every other party with the AfD).
+ */
+function excludedFrom(world: World, player: Party): Set<string> {
+  const refuses = (party: string, other: string) => (world.actors[party]?.traits[`cooperation_${other}`] ?? 1) === 0;
+  return new Set(partyIds(world).filter(party => party !== player && (refuses(player, party) || refuses(party, player))));
+}
 
 export interface TalkTarget {
   actor: ActorId;
@@ -34,7 +43,7 @@ export function talkTargets(world: World, proposal: Proposal): TalkTarget[] {
   const stages = world.procedures[proposal.procedure]?.stages.slice(proposal.stage) ?? [];
   const player = world.meta.player;
   const governing = world.meta.governingParties;
-  const excluded = new Set(EXCLUDED[player] ?? []);
+  const excluded = excludedFrom(world, player);
   const targets: TalkTarget[] = [];
   const add = (actor: ActorId, why: string) => {
     if (!targets.some(target => target.actor === actor) && world.actors[actor]) targets.push({ actor, label: world.actors[actor].displayName, why });
@@ -261,7 +270,7 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
   } else if (task.kind === 'appearance') {
     const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
     person.popularity = Math.min(100, person.popularity + p.popularityGain * (person.skills.media / 20) * (1 - person.popularity / 100));
-    outcome = `${person.name} vertritt die SPD-Position zu ${next.issues[task.issue].label} im Fernsehen (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung).`;
+    outcome = `${person.name} vertritt die Position ${withArticle(next.actors[next.meta.player]?.displayName ?? next.meta.player, 'genitive')} zu ${next.issues[task.issue].label} im Fernsehen (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung).`;
     tone = level === 'low' ? 'neutral' : 'positive';
     growSkill(next, person, 'media');
     person.satisfaction = clampMood(person.satisfaction + 2);

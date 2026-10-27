@@ -12,7 +12,7 @@
  * second-vote coverage.
  */
 
-import { PARTY_COLORS } from '../types/enums';
+import { PARTY_COLORS, type Party } from '../types/enums';
 import type { Actor, World } from '../types/world';
 import { calendarYear, monthLabel } from './world/fiscal';
 import type { GameState } from '../types/game-state';
@@ -190,13 +190,13 @@ export function electionNight(input: NightInput): ElectionNight {
 
 const NIGHT_NAMES: Record<string, string> = { CDU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUNE: 'Grüne', LINKE: 'Die Linke', BSW: 'BSW', FDP: 'FDP', SSW: 'SSW' };
 
-/** The 2025 opening: the official result, its seats, and the changes against 2021. */
-export function openingNight(election: ElectionResult = ELECTION_2025): ElectionNight {
+/** The 2025 opening: the official result, its seats, and the changes against 2021, seen by the player's party. */
+export function openingNight(election: ElectionResult = ELECTION_2025, player: Party = 'SPD'): ElectionNight {
   const shares = Object.fromEntries(Object.entries(election.results).map(([party, result]) => [party, result.percentage]));
   const seats = Object.fromEntries(Object.entries(election.results).map(([party, result]) => [party, result.seats]));
   const actors = Object.fromEntries(partyActors().map(actor => [actor.id, actor]));
   return electionNight({
-    title: 'Bundestagswahl 2025', date: '23. Februar 2025', shares, seats, previous: PREVIOUS_ELECTION_2021, previousYear: 2021, lowest: SPD_LOWEST_BEFORE_2025, names: NIGHT_NAMES, player: 'SPD',
+    title: 'Bundestagswahl 2025', date: '23. Februar 2025', shares, seats, previous: PREVIOUS_ELECTION_2021, previousYear: 2021, ...(player === 'SPD' ? { lowest: SPD_LOWEST_BEFORE_2025 } : {}), names: NIGHT_NAMES, player,
     totalSeats: election.totalSeats, compatible: compatibleBy(actors),
   });
 }

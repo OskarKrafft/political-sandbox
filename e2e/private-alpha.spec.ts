@@ -536,7 +536,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await test.step('The contract unlocks a reform; an introduced reform stays in its procedure', async () => {
     // The default mandate leaves the Environment Ministry to the Union: the climate fund stays locked.
     await expect(page.getByRole('button', { name: 'Sozialer Klimafonds spielen' })).toBeDisabled();
-    await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt Umwelt in SPD-Hand');
+    await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt das Ministerium Umwelt in Ihrer Hand');
     await page.getByRole('button', { name: 'Bildungschancen-Gesetz spielen' }).click();
     expect((await savedGame(page)).discardedActionIds).toContain('reform-education');
     await expect(page.getByRole('status', { name: 'Eingebracht' })).toContainText('Bildungschancen-Gesetz');

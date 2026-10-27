@@ -25,6 +25,8 @@ export interface CampaignDilemma {
   description: string;
   trigger: DilemmaTrigger;
   choices: DilemmaChoice[];
+  /** The player parties the situation is written for (its texts and acts presume their position); absent: any. */
+  players?: Party[];
 }
 
 export interface PendingDilemma {

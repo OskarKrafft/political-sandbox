@@ -310,6 +310,12 @@ export interface WorldStart {
   };
   /** Who holds which office at the start (office id → person); absent: the recommended team. */
   team?: Record<string, PersonId>;
+  /**
+   * The world starts before the new government is formed (Level 5: a player
+   * who leads a party other than the SPD plays the 2025 formation from the
+   * election on); the coalition above is the caretaker government.
+   */
+  pendingFormation?: boolean;
 }
 
 /** An exogenous event the world can draw; consequences flow through the mechanics. */

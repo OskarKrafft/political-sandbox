@@ -13,10 +13,10 @@ export async function POST(request: Request) {
 
   const parsed = goalRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
-  const { text, vocabulary, model } = parsed.data;
+  const { text, vocabulary, role, model } = parsed.data;
 
   try {
-    const answer = await callModel({ system: goalSystemPrompt(), user: goalUserPrompt(text, vocabulary), model: modelName(model) });
+    const answer = await callModel({ system: goalSystemPrompt(role), user: goalUserPrompt(text, vocabulary), model: modelName(model) });
     let json: unknown = null;
     try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
     const translation = parseGoalTranslation(json, vocabulary);

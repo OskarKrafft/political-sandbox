@@ -7,7 +7,8 @@ import type { Ministry } from '@/lib/types/enums';
 import type { Office, PersonDefinition, World } from '@/lib/types/world';
 import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
 import { scenarioInstitutions } from '@/lib/game-data/scenario-2025/institutions';
-import { fieldMatch, officeFit, officesFor, officeTitle, recommendedTeam, validTeam } from '@/lib/game-engine/world/people-core';
+import { fieldMatch, officeFit, officesFor, officeTitle, recommendedTeam, validTeam, withChancellor } from '@/lib/game-engine/world/people-core';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 import { MODEL } from '@/lib/game-engine/world/constants';
 import { fitVerdict, placeInTeam, strengths } from '@/lib/game-engine/team';
 import { SkillMeter, wingLabel } from '@/components/game/team/PersonCard';
@@ -60,14 +61,19 @@ function placed(team: Record<string, string>, office: string, person: string, of
     return { ...without(null), [office]: person };
 }
 
+/** Where a party's headquarters sit (the general secretary's office), for the screen's lead. */
+const HEADQUARTERS: Record<string, string> = { SPD: 'das Willy-Brandt-Haus', CDU: 'das Konrad-Adenauer-Haus', GRUNE: 'die Bundesgeschäftsstelle', LINKE: 'das Karl-Liebknecht-Haus', AFD: 'die Bundesgeschäftsstelle' };
+
 /**
- * Forming the team (vision pillar 5): who runs the SPD's ministries, leads
+ * Forming the team (vision pillar 5): who runs the party's ministries, leads
  * the parliamentary group and the party's headquarters. The choice counts:
  * ministers' expertise shapes how much the government can carry, the team's
  * skills decide how talks and appearances go, and people grow in office.
  */
 export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack, world }: CabinetSelectionViewProps) => {
-    const offices = useMemo(() => officesFor({ meta: { player: 'SPD', round: world?.meta.round ?? 1, ministries: Object.fromEntries(obtainedMinistries.map(ministry => [ministry, 'SPD'])) } }), [obtainedMinistries, world]);
+    const player = world?.meta.player ?? 'SPD';
+    const partyLabel = world?.actors[player]?.displayName ?? 'SPD';
+    const offices = useMemo(() => officesFor({ meta: { player, round: world?.meta.round ?? 1, ministries: Object.fromEntries(obtainedMinistries.map(ministry => [ministry, player])) } }), [obtainedMinistries, world, player]);
     // The 2025 roster, or in a later term the party's people as the world holds them (grown, aged in office, new talents).
     const roster = useMemo<PersonDefinition[]>(() => (world?.people ? Object.values(world.people.persons) : PEOPLE_2025), [world]);
     const statutes = world ?? STATUTES;
@@ -120,7 +126,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
           {dragging => (
             <div className="space-y-8 animate-fade-in">
             <SceneHead kicker="Vor der Vereidigung" title="Ihr Team"
-                lead="Wer führt die SPD-Ministerien, die Fraktion und das Willy-Brandt-Haus? Ziehen Sie Ihre Leute in die Ämter – oder wählen Sie im Feld darunter. Die Fachkenntnis Ihrer Ministerinnen und Minister bestimmt, wie viel Ihre Regierung tragen kann; Verhandlungsgeschick, Auftritt und Organisation entscheiden, wie Ihre Aufträge laufen. Menschen wachsen im Amt.">
+                lead={`Wer führt die Ministerien ${withArticle(partyLabel, 'genitive')}, die Fraktion und ${HEADQUARTERS[player] ?? 'die Parteizentrale'}? Ziehen Sie Ihre Leute in die Ämter – oder wählen Sie im Feld darunter. Die Fachkenntnis Ihrer Ministerinnen und Minister bestimmt, wie viel Ihre Regierung tragen kann; Verhandlungsgeschick, Auftritt und Organisation entscheiden, wie Ihre Aufträge laufen. Menschen wachsen im Amt.`}>
                 <p className="max-w-3xl text-xs text-muted-foreground">Reale Personen erscheinen mit dem Amt, das sie zu Beginn 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und unter „Modellwerte“ einstellbar. Ohne lizenziertes Foto zeigt das Spiel reale Personen als Silhouette; Talente aus der zweiten Reihe sind fiktiv und gezeichnet.</p>
             </SceneHead>
 
@@ -176,10 +182,11 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                     </DropZone>
                     <div className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-8 space-y-5">
                         <h2 className="font-display font-semibold text-xl">Teamcheck</h2>
-                        <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => ({
-                            ...recommendedTeam(roster.filter(person => !Object.values(current).includes(person.id)), offices.filter(office => !current[office.id])),
-                            ...current,
-                        }))}>
+                        <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => {
+                            // Leading the government, the chair is the candidate for the Chancellery (as far as the statute allows).
+                            const kept = withChancellor(statutes, current, offices, current.party_chair ?? roster.find(person => person.startOffice === 'party_chair')?.id);
+                            return { ...recommendedTeam(roster.filter(person => !Object.values(kept).includes(person.id)), offices.filter(office => !kept[office.id])), ...kept };
+                        })}>
                             <Sparkles className="w-4 h-4" aria-hidden="true" />Team vorschlagen
                         </Button>
                         <p className="text-xs text-muted-foreground -mt-3">Füllt die noch freien Ämter mit den Passendsten; Ihre Wahl bleibt.</p>
@@ -196,7 +203,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                 <div>
                                     <dt className="text-muted-foreground">Doppelrolle</dt>
                                     <dd className="font-medium">{chair.name}: Parteivorsitz und {officeTitle(chairSecond)}</dd>
-                                    <dd className="text-xs text-muted-foreground">Die SPD-Satzung erlaubt das. Zwei Ämter, ein Kalender: je Amt ein Auftrag weniger{chairSecond.kind === 'minister' ? `, ${Math.round(MODEL.people.doubleOfficeFocus * 100)} % der Fachkenntnis fürs Ressort, dafür mehr Gewicht im Koalitionsausschuss – und die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.</dd>
+                                    <dd className="text-xs text-muted-foreground">Die Satzung {withArticle(partyLabel, 'genitive')} erlaubt das. Zwei Ämter, ein Kalender: je Amt ein Auftrag weniger{chairSecond.kind === 'minister' ? `, ${Math.round(MODEL.people.doubleOfficeFocus * 100)} % der Fachkenntnis fürs Ressort, dafür mehr Gewicht im Koalitionsausschuss – und die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.</dd>
                                 </div>
                             )}
                             {fromLaender.length > 0 && (

@@ -38,7 +38,7 @@ import { wingsOf } from './world/model';
 import { directGetter } from './world/fiscal';
 import { judgementKey, loggedPersons } from './world/gm-records';
 import { baseActor, limitOf, personIdeal, personOptions, personsLimits, salientIssues, talentsWithoutConvictions, type PersonOption } from './world/persons';
-import { isGoverning, partiesLimit, partyOptions, type PartyOption } from './world/parties';
+import { isGoverning, partiesLimit, partyOptions, playerRole, type PartyOption } from './world/parties';
 
 // ------------------------------------------------------------------
 // The vocabulary
@@ -54,9 +54,8 @@ export function gmSituation(state: GameState): string {
   if (!world) return '';
   const lines: string[] = [];
   const brief = briefing(state);
-  const partner = world.meta.partner ? world.actors[world.meta.partner]?.displayName ?? world.meta.partner : null;
   lines.push(`${brief?.month ?? ''} · ${brief?.clock ?? ''}`.trim());
-  lines.push(`Rolle: ${world.actors[world.meta.player]?.displayName ?? world.meta.player}${partner ? ` regiert mit ${partner}` : ''}; Kanzlerpartei ${world.actors[world.meta.chancellorParty]?.displayName ?? world.meta.chancellorParty}.`);
+  lines.push(`Rolle: ${playerRole(world)}`);
   const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).map(id => `${world.actors[id.slice(5)]?.displayName ?? id.slice(5)} ${pct(world.variables[id])} %`);
   if (polls.length) lines.push(`Umfragen: ${polls.join(', ')}.`);
   if (world.variables['coalition.stability'] !== undefined) lines.push(`Koalitionsstabilität ${Math.round(world.variables['coalition.stability'])} von 100.`);

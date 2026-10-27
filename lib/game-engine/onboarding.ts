@@ -40,7 +40,7 @@ const LESSONS: Entry[] = [
     when: state => !!state.campaign.pendingDilemma,
   },
   {
-    lesson: { id: 'motions', anchor: 'lead', title: 'Anträge der Opposition', text: 'Die Opposition stellt Anträge. Tun Sie nichts, stimmt die SPD mit der Koalition. Stimmen Sie anders, freut das einen Flügel – und die Union merkt es sich.' },
+    lesson: { id: 'motions', anchor: 'lead', title: 'Anträge der Opposition', text: 'Die Opposition stellt Anträge. Tun Sie nichts, stimmt Ihre Partei mit der Koalition. Stimmen Sie anders, freut das einen Flügel – und der Partner merkt es sich.' },
     when: state => !!state.world && pendingMotions(state.world).some(proposal => !motionView(state.world!, proposal).firewall),
   },
   {
@@ -65,7 +65,7 @@ const LESSONS: Entry[] = [
     when: state => !!state.world && Math.max(state.world.variables['laender.stress'] ?? 0, state.world.variables['kommunen.stress'] ?? 0) >= 1,
   },
   {
-    lesson: { id: 'power', anchor: 'briefing', situational: true, title: 'Machtfragen', text: 'Wer die Regeln des Wettbewerbs zu den eigenen Gunsten ändern will – Wahlrecht, Richterwahl, Rundfunk –, bekommt Proteste und verliert Wählerinnen, die Normen hoch halten. Das gilt auch für die SPD.' },
+    lesson: { id: 'power', anchor: 'briefing', situational: true, title: 'Machtfragen', text: 'Wer die Regeln des Wettbewerbs zu den eigenen Gunsten ändern will – Wahlrecht, Richterwahl, Rundfunk –, bekommt Proteste und verliert Wählerinnen, die Normen hoch halten. Das gilt auch für Ihre Partei.' },
     when: state => !!state.world && Object.keys(state.world.variables).some(id => id.startsWith('norms.') && state.world!.variables[id] >= 0.3),
   },
   {

@@ -1,5 +1,6 @@
 "use client";
 
+import { subjectName, verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { ChevronRight } from 'lucide-react';
 import type { CoalitionAgreement } from '@/lib/types/game-state';
 import type { NegotiationSession } from '@/lib/types/negotiation';
@@ -61,13 +62,14 @@ export function DelegationReplay({ ctx, session, progress }: { ctx: NegotiationC
 /** "Die Große Koalition steht. Die CDU/CSU stellt den Kanzler, die SPD den Vizekanzler" — or, in a later term, any coalition. */
 function coalitionLead(ctx: NegotiationContext, parties?: string[]): string {
   const members = parties?.length ? parties : [ctx.leading, ctx.leading === ctx.player ? ctx.partner : ctx.player];
-  if (members.length === 2 && members.includes('CDU') && members.includes(ctx.player) && ctx.leading === 'CDU') {
-    return `Die Große Koalition steht. Die ${partyName(ctx, ctx.leading)} stellt den Kanzler, die ${partyName(ctx, ctx.player)} den Vizekanzler`;
+  if (members.length === 2 && members.includes('CDU') && members.includes('SPD') && ctx.leading === 'CDU') {
+    return `Die Große Koalition steht. Die ${partyName(ctx, 'CDU')} stellt den Kanzler, die ${partyName(ctx, 'SPD')} den Vizekanzler`;
   }
   const names = members.map(party => partyName(ctx, party)).join(', ').replace(/, ([^,]+)$/, ' und $1');
+  const own = partyName(ctx, ctx.player);
   return ctx.leading === ctx.player
-    ? `Die Koalition steht: ${names}. Die ${partyName(ctx, ctx.player)} stellt die Kanzlerschaft`
-    : `Die Koalition steht: ${names}. Das Kanzleramt geht an ${partyName(ctx, ctx.leading)}, die ${partyName(ctx, ctx.player)} stellt die Vizekanzlerschaft`;
+    ? `Die Koalition steht: ${names}. ${subjectName(own)} ${verbFor(own, 'stellt', 'stellen')} die Kanzlerschaft`
+    : `Die Koalition steht: ${names}. Das Kanzleramt geht an ${withArticle(partyName(ctx, ctx.leading), 'accusative')}, ${withArticle(own, 'nominative')} ${verbFor(own, 'stellt', 'stellen')} die Vizekanzlerschaft`;
 }
 
 /**
@@ -98,12 +100,12 @@ export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, M
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">Zufriedenheit: {partyName(ctx, ctx.partner)}</p>
             <p className="font-numeric text-3xl font-semibold">{Math.round(assessment.partnerSatisfaction)}</p>
-            <p className="text-xs text-muted-foreground">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {partyName(ctx, ctx.partner)}.</p>
+            <p className="text-xs text-muted-foreground">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.partner), 'accusative')}.</p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">Stimmung der SPD-Mitglieder</p>
+            <p className="text-xs text-muted-foreground">Stimmung der Mitglieder: {partyName(ctx, ctx.player)}</p>
             <p className="font-numeric text-3xl font-semibold">{Math.round(assessment.memberApproval)}</p>
-            <p className="text-xs text-muted-foreground">{better ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für die SPD.</p>
+            <p className="text-xs text-muted-foreground">{better ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.player), 'accusative')}.</p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">Stabilität der Koalition</p>
@@ -124,15 +126,15 @@ export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, M
               const party = allocation[ministry];
               const own = party === ctx.player;
               return (
-                <li key={ministry} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm', own ? 'border-party-spd/40 bg-party-spd/10 font-semibold' : 'border-border bg-background')} style={{ boxShadow: `inset 3px 0 0 ${partyColour(party)}` }}>
+                <li key={ministry} className={cn('flex items-center gap-2 rounded-lg border px-3 py-2 text-sm', own ? 'border-primary/40 bg-primary/10 font-semibold' : 'border-border bg-background')} style={{ boxShadow: `inset 3px 0 0 ${partyColour(party)}` }}>
                   <span className="min-w-0 truncate">{ministry}</span>
                 </li>
               );
             })}
           </ul>
           <p className="mt-3 flex gap-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm bg-party-spd" aria-hidden="true" />{partyName(ctx, ctx.player)}: {ours.length}</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm bg-party-cdu" aria-hidden="true" />{partyName(ctx, ctx.partner)}: {ministries.length - ours.length} und das Kanzleramt</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm" style={{ backgroundColor: partyColour(ctx.player) }} aria-hidden="true" />{partyName(ctx, ctx.player)}: {ours.length}{ctx.leading === ctx.player ? ' und das Kanzleramt' : ''}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-sm" style={{ backgroundColor: partyColour(ctx.partner) }} aria-hidden="true" />{partyName(ctx, ctx.partner)}: {ministries.length - ours.length}{ctx.leading === ctx.player ? '' : ' und das Kanzleramt'}</span>
           </p>
         </Panel>
         <div className="space-y-4">
@@ -144,7 +146,7 @@ export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, M
                   <li key={cluster} className="text-sm">
                     <div className="flex items-baseline justify-between gap-2">
                       <span>{clusterLabel(ctx, cluster)}</span>
-                      <span className={cn('shrink-0 text-xs font-semibold', priority.owningParty === ctx.player ? 'text-party-spd' : 'text-foreground')}>{partyName(ctx, priority.owningParty)} · {LEVEL_LABEL[priority.level]}</span>
+                      <span className={cn('shrink-0 text-xs font-semibold', priority.owningParty === ctx.player ? 'text-primary' : 'text-foreground')}>{partyName(ctx, priority.owningParty)} · {LEVEL_LABEL[priority.level]}</span>
                     </div>
                     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                       <span className="block h-full rounded-full" style={{ width: LEVEL_WIDTH[priority.level], background: partyColour(priority.owningParty) }} />

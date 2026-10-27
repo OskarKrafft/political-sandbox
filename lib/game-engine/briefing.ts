@@ -18,6 +18,7 @@
  * "reward reflects the world").
  */
 
+import { withArticle } from './world/party-names';
 import { assignmentTitle, contestView, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
 import type { ActorAct, PartyLine, Proposal, World, WorldChange } from '../types/world';
@@ -332,7 +333,8 @@ function billLine(world: World, proposal: Proposal): ReportLine {
   const motion = isOppositionMotion(world, proposal);
   const author = own || proposal.title.startsWith('Antrag ') || proposal.title.startsWith('Initiative ') ? '' : ` (${world.actors[proposal.author]?.displayName ?? proposal.author})`;
   const line = proposal.lines?.[player];
-  const hint = motion ? (line ? ` Linie der SPD: ${LINE_TEXT[line]}.` : ' Unter „Ihr Zug“ legen Sie die Linie der SPD fest.') : '';
+  const party = withArticle(world.actors[player]?.displayName ?? player, 'genitive');
+  const hint = motion ? (line ? ` Linie ${party}: ${LINE_TEXT[line]}.` : ` Unter „Ihr Zug“ legen Sie die Linie ${party} fest.`) : '';
   return {
     tone: own ? (failing ? 'warning' : 'positive') : 'neutral',
     text: `${proposal.title}${author}: ${stage ? atStage(stage) : 'im Verfahren'}`,
@@ -402,11 +404,11 @@ export function worldWatch(world: World): ReportLine[] {
   const player = world.meta.player;
   const broken = v[`promises.${player}`] ?? 0;
   if (broken >= 0.5) {
-    lines.push({ tone: 'warning', text: `Gebrochene Versprechen wirken nach (${broken.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })})`, detail: `Ihre eigenen Wählerinnen und Wähler rechnen es ${world.actors[player]?.displayName === 'SPD' ? 'der SPD' : 'Ihrer Partei'} an; nach ${model(world).promises.halfLife} Monaten ist es zur Hälfte vergessen.` });
+    lines.push({ tone: 'warning', text: `Gebrochene Versprechen wirken nach (${broken.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })})`, detail: `Ihre eigenen Wählerinnen und Wähler rechnen es ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} an; nach ${model(world).promises.halfLife} Monaten ist es zur Hälfte vergessen.` });
   }
   const own = v[`norms.${player}`] ?? 0;
   if (own >= 0.3) {
-    lines.push({ tone: 'warning', text: `Ihr Ruf in Machtfragen: Normbrüche ${own.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`, detail: 'Wer demokratische Normen hoch hält, wählt die SPD seltener; nach drei Jahren ist die Hälfte vergessen.' });
+    lines.push({ tone: 'warning', text: `Ihr Ruf in Machtfragen: Normbrüche ${own.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`, detail: `Wer demokratische Normen hoch hält, wählt ${withArticle(world.actors[player]?.displayName ?? player, 'accusative')} seltener; nach drei Jahren ist die Hälfte vergessen.` });
   }
   const rival = Object.values(world.actors).filter(actor => actor.kind === 'party' && actor.id !== player && (v[`norms.${actor.id}`] ?? 0) >= 1)
     .sort((a, b) => (v[`norms.${b.id}`] ?? 0) - (v[`norms.${a.id}`] ?? 0))[0];

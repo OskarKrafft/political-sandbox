@@ -4,7 +4,7 @@
  * See docs/ai_context/data_model.md for full specification.
  */
 
-import type { Party, Ministry, PolicyCluster, PolicyField, SPDFaction } from './enums';
+import type { Party, Ministry, PolicyCluster, PolicyField } from './enums';
 import type { ElectionResult, PoliticianProfile } from './static-data';
 import type { AgreementAssessment, MemberVote, NegotiationTurn } from './negotiation';
 import type { CampaignState } from './campaign';
@@ -18,6 +18,8 @@ export interface GameState {
   // --- Lifecycle ---
   gameStarted: boolean;
   campaign: CampaignState;
+  /** The party the player leads, chosen at the start (Level 5); absent: the SPD (saves from before the choice). */
+  party?: Party;
 
   // --- The world (Level 1 causal core). Null until a government is formed. ---
   world: World | null;
@@ -34,8 +36,8 @@ export interface GameState {
   pollHistory: PollSnapshot[];
   mediaNarratives: MediaNarrative[];
 
-  // --- Internal Standing (SPD) ---
-  factionApproval: Record<SPDFaction, number>;
+  // --- Internal Standing (the player's party: its wings and members) ---
+  factionApproval: Record<string, number>;
   memberApproval: number;
 
   // --- Coalition Standing ---
