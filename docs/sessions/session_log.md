@@ -1,55 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) and Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
-
----
-
-## Session 49: The Rules of Competition (L7, First Step) (Oct 25, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: With several terms in place, the next distance to the vision was L7 ("the fear scenario"): a party in government changes the rules, and checks hold or fail through their actors. No party had a motive for the rules of competition, and the court ruled the same whoever had elected it.
-
-### Work Log
-
-*   Researched the court's law after the December 2024 amendment (the two-thirds rule remains in §§ 6, 7 BVerfGG; the BVerfGG change was an objection law; § 15 Abs. 4 BVerfGG).
-*   `lib/game-engine/world/power.ts`: seats under a changed electoral law at today's polls, the judges' election, forbearance × situation (hardball), every party's power stake; the `court` mechanic (phase 96) and `courtView`. The institution `constitutional_court`, the variables `court.partisan.*`, the trait `forbearance` (0.85; the AfD 0.35), the model values `power.*`.
-*   The stake enters party bills, the coalition committee, Bundestag and Bundesrat; `courtVoids` respects § 15 Abs. 4 BVerfGG; the legislation panel shows the court; "Verhalten nach Lage" shows forbearance.
-*   Measured a right-wing coalition over three terms (changelog): partners with forbearance stop the AfD five times; without it the judges' majority falls, yet after twelve years only 4 of 16 judges are partisan and the threshold stays at 5 %.
-*   Docs: changelog, data model, architecture, gap register (G36), roadmap, design system v1.1, testing strategy, README, playtest guide.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 432 (71 files); eval 8/8; production build; Playwright 4/4.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
-*   **Owner decisions needed**: the forbearance estimates (every party 0.85, the AfD 0.35, with their grounds) and the new instances (recorded "noch zu bestätigen"); the open items of Sessions 47 and 48.
-*   **Next Step**: L5 (a wing that splits into a new party, from the existing defection machinery), then voters and media that react to norm-breaking and Landtag elections (G32, G36); the observed playtest remains the most valuable evidence.
-
----
-
-## Session 50: A New Party out of a Wing in Revolt (L5, First Step) (Oct 25, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: L5 — a split, a new party or a coup out of actor motives alone. Coups and defections with followers existed; the world could not take in a new party. The same capability (an actor that enters during play, with all its variables, replayable) is what Level 4 needs.
-
-### Work Log
-
-*   `lib/game-engine/world/founding.ts` (`foundingFor`, `addParty`), the persons' `found` action, `ctx.foundParty` with the capability `actors`, model values `persons.found*` and `splitVoters`, the team's warning, German articles for party names in person events.
-*   Tried with a save in the browser: the new party polls 4.5 % after six months, tables its own motion, SPD MPs break ranks for it; no console errors.
-*   Measured: no wing falls below 47 in idle terms or 54 under a hard course against the left; splits need sustained conflict (calibration question, G37).
-*   Docs: changelog, data model, architecture, gap register (G37), roadmap, testing strategy, README.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 436 (72 files); eval 8/8; production build; Playwright 4/4.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` is at `f78aaa1` (the owner merges).
-*   **Owner decisions needed**: the `found` action and `actors` capability; whether wings should react more strongly (splits are rare); the items of Sessions 47–49.
-*   **Next Step**: the observed playtest across the new arc (delegation, several terms, opposition); then voters and media that react to norm-breaking, Landtag elections, or the Game Master creating actors (Level 4) on the founding machinery.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) and Sessions 49–50 (the rules of competition, a new party out of a wing in revolt) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
 
@@ -127,4 +78,30 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `f69ba64` — the commits since need the owner's approval to merge.
 *   **Owner decisions needed**: the new fields and values listed under "Noch zu bestätigen" in today's changelog entries (among them `Proposal.powerGain`, `Institution.media`, the `state_treaty` procedure as a `bundesrat` stage with `unanimity`, `ScenarioDefinition.segmentVotes`, the new segment weights, `FiscalSetup.subnational`, `ShockTemplate.persistent`); the forbearance and commitment estimates.
 *   **Next Step**: playtest (owner). Then: the press and the Federal President as checks, Landtage that break with their governments; single Länder budgets and their debt brake; the remaining calibration (media diets from the Reuters Digital News Report, the residual cells, time series); more ports for generated mechanics (budget, incomes, opinion).
+
+---
+
+## Session 54: Litmus and CI, an Accessible Way In, Reality as a Benchmark, Social Insurance and Land Politics (Oct 26–27, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner asked how far the build is from the vision and what comes next besides the playtest ("Keep making ambitious progress. I will playtest later but thoroughly"). Order agreed: litmus scenarios and CI, playable new depth with accessibility, a backtest against reality, world-model depth (Level-5 grammar waits for the owner).
+
+### Work Log
+
+*   Litmus L1–L9 end to end (`lib/game-engine/litmus.test.ts`) and CI (`.github/workflows/ci.yml`: lint, types, Vitest, eval, build, Playwright).
+*   The new depth when it matters: "Im Blick" and four situational lessons; axe-core on the newcomer's path in both themes (`e2e/accessibility.spec.ts`), contrast and landmark fixes.
+*   Reality as a comparison, never an input (`reality.ts`, `RealityComparison`): the idle world moves the right way but a quarter as far; report `docs/reviews/20261026_measurement_backtest_reality.md`.
+*   The pension insurance as a fund (`pensions.ts`, phase 26.5): the § 158 SGB VI formula each January, a rate cap the federal budget pays, a retirement age phasing in; rate path within 0.2 points of the official projection to 2030.
+*   The Länder debt brake (`subnational`): 0.35 % of GDP plus the cyclical component; a federal tax cut beyond it is cut within a year, at schools; the workshop warns.
+*   Land politics (G38, `laender.ts`): heads of government with their approval (LänderTREND where found), successors, a rally behind an incumbent against a front-runner all others refuse; calibrated on Saxony, Thuringia and Brandenburg 2024, tested on 2026 (Baden-Württemberg, Rheinland-Pfalz, Mecklenburg-Vorpommern closer; Sachsen-Anhalt further off because the world's Haseloff runs again). The team suggestion leaves minister-presidents in their Länder.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 544 (91 files); eval 14/14 recorded; production build and Playwright 6/6 (two of them accessibility sweeps) at the last commit; CI green on the debt brake push.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `f69ba64` — about twenty commits since need the owner's approval to merge.
+*   **Owner decisions needed**: the "Noch zu bestätigen" items of the October 26–27 changelog entries (among them `pension_insurance`, `FiscalSetup.pensions`, `debt_brake.laenderLimitPct`, `laender.cuts`, `Actor.head`/`LandHead`, the `laender.*` values replacing `incumbency`); Level-5 grammar (amendable procedures, playing any party).
+*   **Next Step**: the owner's playtest. Then: approval that moves with a head's record and challengers' own vote (G38), the opinion inertia the backtest found (a named "fast realignment" option), health and long-term care insurance as funds, EU fiscal rules.
 

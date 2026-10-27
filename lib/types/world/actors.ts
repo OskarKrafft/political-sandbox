@@ -40,6 +40,25 @@ export interface IssuePreferences {
 }
 
 /**
+ * The head of a Land government (G38): the minister-president's approval in
+ * the Land decides the personal vote they bring their party at a Landtag
+ * election. Standing of real people is a game estimate from the Länder polls
+ * at the scenario's start, adjustable.
+ */
+export interface LandHead {
+  /** Named where the world knows who it is; a head after a change of government is unnamed. */
+  name?: string;
+  party: Party;
+  /** Approval of their work in the Land (percent). */
+  standing: number;
+  /** A person of the world (the player's squad or another party's figures): one who takes a federal office or leaves the party leaves the Land. */
+  person?: string;
+  /** Has announced not to run again; the successor, if declared, runs instead. */
+  retiring?: boolean;
+  successor?: { name: string; standing: number };
+}
+
+/**
  * A line a party will not cross: drawn on an issue's government course (most
  * lines) or on a rule's parameter (e.g. "no wealth tax at all").
  */
@@ -76,6 +95,8 @@ export interface Actor {
   redLines?: RedLine[];
   /** Länder governments: the parties in government (they decide the Land's Bundesrat votes). */
   government?: Party[];
+  /** Länder governments: who heads them, and their standing at a Landtag election (G38, October 27). */
+  head?: LandHead;
   /**
    * Voter segments as households (vision Section 7: distribution): net
    * household income per month at the start, and how strongly the segment is

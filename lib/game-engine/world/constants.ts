@@ -541,10 +541,23 @@ export const MODEL = {
     /** … and when it falls (issues stay in memory longer than they take to arrive). */
     decay: 0.05,
   },
-  /** Landtag elections (G32): what a Land's own politics adds to the national swing, and how Land coalitions form. */
+  /**
+   * Landtag elections (G32, G38): what a Land's own politics adds to the national swing, and how Land coalitions form.
+   * The personal vote and the rally are calibrated on the Landtag elections of 2024 in Saxony, Thuringia and Brandenburg
+   * (before the scenario's start), each against the Land's 2025 Bundestag result moved back to the national polls of
+   * August 2024; the 2026 elections are the test, not the fit.
+   */
   laender: {
-    /** The minister-president's party at a Landtag election: × (1 + this) on its share (the incumbent's bonus). */
-    incumbency: 0.2,
+    /** Points a head of government's personal vote brings their party at full approval, counted above `standingFloor` (Thuringia 2024: Ramelow at 50 % added about 8). */
+    personalVote: 34,
+    /** Approval (percent) at or below which a head of government brings no personal vote. */
+    standingFloor: 35,
+    /** Approval of a head of government nobody knows yet: after a change of government, or a successor not declared. */
+    newHeadStanding: 45,
+    /** Share of other parties' voters who rally behind the head's party when a party all others refuse leads level with it (Brandenburg 2024). */
+    rally: 0.29,
+    /** Points behind that front-runner beyond which no rally forms (Thuringia 2024: the Linke 20 behind, none). */
+    rallyReach: 20,
     /** A Land coalition's value to its leader for the share of offices (as in the federal formation). */
     officeValue: 0.036,
     /** Bonus for continuing the incumbent coalition when it still has a majority. */

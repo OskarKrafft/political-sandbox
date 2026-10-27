@@ -151,9 +151,12 @@ export const OFFICE_SKILLS: Record<Office['kind'], Skill[]> = {
  * A team that fits. Incumbents keep the office they held at the start (the
  * real roster, owner decision October 2026); every other office goes to the
  * best remaining fit, strongest pairs first, so one office's pick does not
- * take someone who fits a later office much better.
+ * take someone who fits a later office much better. Someone with a public
+ * role outside the party's offices — a minister-president — is left there
+ * (G38): the player may still appoint them, and their Land then campaigns
+ * without them.
  */
-export function recommendedTeam(persons: Pick<Person, 'id' | 'skills' | 'fields' | 'startOffice' | 'popularity'>[], offices: Pick<Office, 'id' | 'kind' | 'ministry'>[]): Record<string, PersonId> {
+export function recommendedTeam(persons: Pick<Person, 'id' | 'skills' | 'fields' | 'startOffice' | 'popularity' | 'role'>[], offices: Pick<Office, 'id' | 'kind' | 'ministry'>[]): Record<string, PersonId> {
   const team: Record<string, PersonId> = {};
   const used = new Set<PersonId>();
   for (const office of offices) {
@@ -161,7 +164,7 @@ export function recommendedTeam(persons: Pick<Person, 'id' | 'skills' | 'fields'
     if (incumbent) { team[office.id] = incumbent.id; used.add(incumbent.id); }
   }
   const pairs = offices.filter(office => !team[office.id]).flatMap(office => persons
-    .filter(person => !used.has(person.id))
+    .filter(person => !used.has(person.id) && !person.role)
     .map(person => ({ office: office.id, id: person.id, fit: officeFit(person, office), popularity: person.popularity })))
     .sort((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.office.localeCompare(b.office) || a.id.localeCompare(b.id));
   for (const pair of pairs) {

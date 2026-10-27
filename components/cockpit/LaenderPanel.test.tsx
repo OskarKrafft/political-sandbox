@@ -13,4 +13,13 @@ describe('the Länder area', () => {
     expect(items[0]).toHaveTextContent(/^(Baden-Württemberg|Rheinland-Pfalz) · März 2026 · \d Stimmen/);
     expect(list).toHaveTextContent(/CDU\/CSU \d+ %/);
   });
+
+  it('names who leads each Land into its election and what that brings (G38)', () => {
+    renderWithI18n(<LaenderPanel world={governmentState(2, 42).world!} />);
+    const list = screen.getByRole('region', { name: 'Nächste Landtagswahlen' });
+    expect(list).toHaveTextContent(/Nachfolge: Cem Özdemir \(Grüne\), Zustimmung 55 % · \+\d+ Punkte persönlich/);
+    expect(list).toHaveTextContent(/Alexander Schweitzer \(SPD\), Zustimmung 45 %/);
+    expect(list).toHaveTextContent(/Manuela Schwesig \(SPD\), Zustimmung 51 % · \+\d+ Punkte persönlich/);
+    expect(list).toHaveTextContent(/Kai Wegner \(CDU\/CSU\), Zustimmung 33 %/);
+  });
 });

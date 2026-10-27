@@ -109,8 +109,11 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
     const benchNote = (person: PersonDefinition) => {
         const held = heldNow(person.id);
         if (held) return `bisher: ${officeTitle(held)}`;
+        if (person.role) return person.role;
         return !world && person.startOffice ? `bisher: ${startLabel(person.startOffice)}` : strengths(person)[0];
     };
+    /** Minister-presidents taken into the team: their Land campaigns without them (G38). */
+    const fromLaender = roster.filter(person => person.role && chosen.has(person.id));
 
     return (
         <OfficeBoard people={boardPeople} placeName={placeName} onDrop={drop}>
@@ -148,7 +151,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                         const elsewhere = chosen.has(person.id) && team[office.id] !== person.id;
                                         const both = elsewhere && validTeam(statutes, { ...team, [office.id]: person.id }, offices);
                                         const note = office.kind === 'minister' ? (fieldMatch(person, office) ? 'kennt das Fachgebiet' : 'fachfremd') : strengths(person)[0];
-                                        return <option key={person.id} value={person.id}>{person.name}{person.startOffice === office.id ? ' – im Amt' : ''} – {note}{both ? ` (zusätzlich zum ${office.kind === 'party_chair' ? 'bisherigen Amt' : 'Parteivorsitz'})` : elsewhere ? ' (anderswo eingeplant)' : ''}</option>;
+                                        return <option key={person.id} value={person.id}>{person.name}{person.startOffice === office.id ? ' – im Amt' : ''} – {note}{person.role ? ` (${person.role})` : ''}{both ? ` (zusätzlich zum ${office.kind === 'party_chair' ? 'bisherigen Amt' : 'Parteivorsitz'})` : elsewhere ? ' (anderswo eingeplant)' : ''}</option>;
                                     })}
                                 </select>
                               </div>
@@ -194,6 +197,14 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                                     <dt className="text-muted-foreground">Doppelrolle</dt>
                                     <dd className="font-medium">{chair.name}: Parteivorsitz und {officeTitle(chairSecond)}</dd>
                                     <dd className="text-xs text-muted-foreground">Die SPD-Satzung erlaubt das. Zwei Ämter, ein Kalender: je Amt ein Auftrag weniger{chairSecond.kind === 'minister' ? `, ${Math.round(MODEL.people.doubleOfficeFocus * 100)} % der Fachkenntnis fürs Ressort, dafür mehr Gewicht im Koalitionsausschuss – und die Kompromisse der Regierung fallen auf den Vorsitz zurück` : ''}.</dd>
+                                </div>
+                            )}
+                            {fromLaender.length > 0 && (
+                                <div>
+                                    <dt className="text-muted-foreground">Aus den Ländern geholt</dt>
+                                    {fromLaender.map(person => (
+                                        <dd key={person.id} className="text-xs text-warning">{person.name} gibt das Amt auf ({person.role}): Bei der nächsten Landtagswahl tritt dort ein neues Gesicht ohne den Amtsbonus an.</dd>
+                                    ))}
                                 </div>
                             )}
                             <div>

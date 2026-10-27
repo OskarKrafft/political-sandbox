@@ -72,3 +72,21 @@ Rheinland-Pfalz, Sachsen-Anhalt and Berlin come out in the right order with erro
 ## 6. In the game
 
 The polls dialog now shows "Zum Vergleich: die echte Welt": every real point the player's world has reached, its status and source, beside the world's own number (`lib/game-engine/reality.ts`, `components/game/RealityComparison.tsx`). The world never reads it.
+
+## 7. Follow-up, October 27: Land politics of their own (G38)
+
+**Change.** Each Land's head of government campaigns with a personal vote that rises with their approval in the Land; a retiring head passes to a declared successor; when a party every other refuses leads, voters of the other parties rally behind an incumbent head's party, more the closer the race (`campaignEffects` in `laender.ts`). Heads and approval are as of February 2025 (Infratest dimap LänderTREND where a figure was found: Kretschmann 56 %, Schwesig 51 %, Haseloff 59 %, Wegner under 30 %; the rest estimates). Özdemir is in the world because he declared on 25 October 2024; Haseloff's withdrawal (7 August 2025) and Weil's resignation (May 2025) came after the start and are not.
+
+**Calibration, not on the test.** Three coefficients were set on the Landtag elections of 2024, before the scenario's start, each Land's 2025 Bundestag result moved back to the national polls of August 2024: Thuringia (Ramelow at 50 %: +8 for the Linke, no rally 20 points behind), Saxony (Kretschmer ahead without a rally), Brandenburg (Woidke overtaking the AfD only with a rally of a fifth of other voters). With them the model reproduces all three winners, each top-three party within 4 points (`lib/game-engine/world/land-politics.test.ts`); the flat bonus it replaces missed by at least two thirds more.
+
+**Test, 2026** (idle world, round 21; after: mean of seeds 42, 7, 4, 11, 3, ranges within 1.2 points; before: seed 42 from Section 4; error = sum of absolute errors over the parties shown):
+
+| | Real | World before | World after | Error before → after |
+|---|---|---|---|---|
+| Baden-Württemberg | Grüne 30.2, CDU 29.7, AfD 18.8, SPD 5.5 | Grüne 17.0, CDU 31.3, AfD 21.1, SPD 13.2 | Grüne 25.2, CDU 28.0, AfD 19.1, SPD 11.8 | 24.8 → 13.4 |
+| Rheinland-Pfalz | CDU 31.0, SPD 25.9, AfD 19.5, Grüne 7.9 | CDU 30.5, SPD 21.0, AfD 21.5, Grüne 10.8 | CDU 29.4, SPD 23.1, AfD 21.1, Grüne 10.6 | 10.3 → 8.6 |
+| Mecklenburg-Vorpommern | AfD 38.2, SPD 35.5, CDU 4.9 | AfD 36.9, SPD 13.9, CDU 16.7 | AfD 34.5, SPD 23.6, CDU 13.9 | 34.7 → 24.6 |
+| Berlin | Linke 25.7, CDU 18.8, AfD 16.3, Grüne 14.3, SPD 12.1 | Linke 21.7, CDU 20.2, AfD 15.7, Grüne 18.0, SPD 13.8 | Linke 22.6, CDU 17.0, AfD 16.5, Grüne 18.7, SPD 14.1 | 11.4 → 11.5 |
+| Sachsen-Anhalt | AfD 43.8, CDU 17.2, SPD 9.3 | AfD 38.0, CDU 21.0, SPD 9.9 | AfD 33.7, CDU 38.9, SPD 6.5 | 10.2 → 34.6 |
+
+**Reading.** Where the world knows the Land's own politics, it moves towards reality: Özdemir keeps the Greens in the race in Baden-Württemberg, Schweitzer lifts the SPD in Rheinland-Pfalz, Schwesig and a rally against the AfD bring the SPD within eleven points in Mecklenburg-Vorpommern. Two misses remain and are named in G38: the squeeze of a two-candidate race (the SPD's 5.5 % in Baden-Württemberg), and a rally in Mecklenburg-Vorpommern twice as strong as Brandenburg's. Sachsen-Anhalt gets worse for an honest reason: the world's Haseloff, popular and in office, runs again and rallies the vote against the AfD, as he did in 2021; the real one stepped aside in August 2025, and his successor, unknown and without a rally, lost. The world cannot know a decision taken after its start, and it should not.

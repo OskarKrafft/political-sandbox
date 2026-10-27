@@ -5,8 +5,10 @@
  * Each Land carries its party strength as variables (`landPoll.<land>.<party>`):
  * its second-vote result of February 2025, swung each month with the national
  * polls (a party at twice its national start polls twice its Land start).
- * When a Land's election comes (`landElection.<land>`), the minister-
- * president's party adds the incumbent's bonus, seats follow by Sainte-Laguë
+ * When a Land's election comes (`landElection.<land>`), the Land's own
+ * politics add to it (G38): the head of government's personal vote and, when
+ * a party all others refuse leads, a rally behind the head's party
+ * (`campaignEffects`); seats follow by Sainte-Laguë
  * above five percent (the SSW exempt), and the strongest party that can lead
  * a majority forms the coalition it prefers — two or three parties, none
  * superfluous, none a member refuses to govern with (`coalition_<party>`, else
@@ -14,13 +16,14 @@
  * that works together governs as a minority. The new government decides the
  * Land's votes in the Bundesrat from then on.
  *
- * A stepping stone (G38): a Landtag election is the Bundestag result swung,
- * not a Land's own politics (candidates, Land issues, the federal government's
- * standing at midterm); coalitions form by the leader's preference without
- * talks; early dissolutions do not happen.
+ * A stepping stone (G38): between elections a Land's strength is the
+ * Bundestag result swung; a head's approval does not move with their record,
+ * challengers bring no personal vote, and Land issues and the federal
+ * government's standing at midterm are not in it; coalitions form by the
+ * leader's preference without talks; early dissolutions do not happen.
  */
 
-import type { Actor, World } from '@/lib/types/world';
+import type { Actor, LandHead, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
 import type { Getter } from './model';
@@ -28,6 +31,8 @@ import { actorsOfKind, issueIds, partyIds } from './model';
 import { model } from './settings';
 import { allocateSeats, normaliseShares } from './elections';
 import { monthLabel } from './fiscal';
+import { officesOf } from './people-core';
+import { partyDative } from './legislation';
 
 const direct = (world: World): Getter => id => world.variables[id] ?? 0;
 const LAND_SEATS = 100;
@@ -129,20 +134,129 @@ export function landCoalition(world: World, seats: Record<string, number>, incum
   return { parties: [leader, ...bloc.filter(party => party !== leader)] as Party[], leader, seats: sum(bloc), minority: true };
 }
 
-/** The Landtag election as it would end today: shares with the minister-president's bonus, the seats, the government. */
-export function landElectionToday(world: World, land: string, get: Getter = direct(world)): { shares: Record<string, number>; seats: Record<string, number>; government: LandCoalition } {
+/** Who leads the head's party into a Landtag election: the head, their declared successor, or someone nobody knows yet. */
+export interface Campaigner { name?: string; party: Party; standing: number; role: 'incumbent' | 'successor' | 'new' }
+
+/**
+ * The head of government who campaigns (G38): the incumbent; their declared
+ * successor if they retire; a new face (`laender.newHeadStanding`) if they
+ * retire without one, or if the person has left the Land — for a federal
+ * office in the player's team, or another party. Worlds from before heads
+ * campaign with a new face of the leading party.
+ */
+export function campaigner(world: World, land: string): Campaigner | null {
   const actor = world.actors[land];
-  const incumbent = actor?.government ?? [];
-  const bonus = 1 + model(world).laender.incumbency;
-  const raw = landShares(world, land, get);
-  if (incumbent[0] && raw[incumbent[0]] !== undefined) raw[incumbent[0]] *= bonus;
-  const shares = normaliseShares(raw);
+  const head = actor?.head;
+  const fresh = model(world).laender.newHeadStanding;
+  const party = head?.party ?? actor?.government?.[0];
+  if (!party) return null;
+  if (!head) return { party, standing: fresh, role: 'new' };
+  const person = head.person ? world.people?.persons[head.person] ?? world.people?.figures?.[head.person] : undefined;
+  const gone = !!person && (!!person.left || person.party !== head.party || (!!world.people && officesOf(world.people, person.id).length > 0));
+  if (head.retiring || gone) return head.successor ? { name: head.successor.name, party, standing: head.successor.standing, role: 'successor' } : { party, standing: fresh, role: 'new' };
+  return { name: head.name, party, standing: head.standing, role: 'incumbent' };
+}
+
+/** A party every other party in the Land refuses to govern with (a cordon; at or above the threshold). */
+function isolated(world: World, party: string, shares: Record<string, number>): boolean {
+  const others = Object.keys(shares).filter(other => other !== party && shares[other] >= THRESHOLD);
+  return others.length > 0 && others.every(other => !governsWith(world, other, party));
+}
+
+export interface CampaignEffects {
+  shares: Record<string, number>;
+  campaigner: Campaigner | null;
+  /** Points the head's personal vote brought their party, drawn from all others in proportion. */
+  personal: number;
+  /** Points voters of other parties brought the head's party to stop a front-runner all others refuse. */
+  rally: { points: number; against: string } | null;
+}
+
+/**
+ * What a Land's own politics adds on election day (G38) to its party strength:
+ * the head of government's personal vote, rising with their approval above
+ * `standingFloor`; and, when a party every other refuses leads the Land, a
+ * rally of other parties' voters behind an incumbent head's party — the
+ * stronger the closer the race, none beyond `rallyReach` points behind
+ * (Brandenburg 2024, where the SPD overtook the AfD; not Thuringia 2024,
+ * where the Linke was too far behind). The front-runner's voters do not move.
+ */
+export function campaignEffects(world: World, land: string, base: Record<string, number>): CampaignEffects {
+  const c = model(world).laender;
+  const head = campaigner(world, land);
+  const shares = { ...base };
+  if (!head || shares[head.party] === undefined) return { shares, campaigner: head, personal: 0, rally: null };
+  const party = head.party;
+  const personal = c.personalVote * Math.max(0, head.standing - c.standingFloor) / Math.max(1, 100 - c.standingFloor);
+  const others = Object.keys(shares).filter(other => other !== party);
+  const rest = others.reduce((sum, other) => sum + shares[other], 0);
+  const drawn = Math.min(personal, rest);
+  if (rest > 0) for (const other of others) shares[other] -= drawn * shares[other] / rest;
+  shares[party] += drawn;
+  const front = Object.keys(shares).sort((a, b) => shares[b] - shares[a] || a.localeCompare(b))[0];
+  let rally: CampaignEffects['rally'] = null;
+  // Voters rally behind a head they know: an incumbent, not a successor or a new face.
+  if (head.role === 'incumbent' && front !== party && isolated(world, front, shares) && !governsWith(world, party, front)) {
+    const strength = c.rally * Math.max(0, 1 - (shares[front] - shares[party]) / Math.max(1e-9, c.rallyReach));
+    if (strength > 0) {
+      let points = 0;
+      for (const other of others) {
+        if (other === front) continue;
+        const moved = strength * shares[other];
+        shares[other] -= moved;
+        points += moved;
+      }
+      shares[party] += points;
+      rally = { points, against: front };
+    }
+  }
+  return { shares, campaigner: head, personal: drawn, rally };
+}
+
+/** The Landtag election as it would end today: the Land's party strength with what its own politics adds, the seats, the government. */
+export function landElectionToday(world: World, land: string, get: Getter = direct(world)): { shares: Record<string, number>; seats: Record<string, number>; government: LandCoalition; campaign: CampaignEffects } {
+  const incumbent = world.actors[land]?.government ?? [];
+  const campaign = campaignEffects(world, land, landShares(world, land, get));
+  const shares = normaliseShares(campaign.shares);
   const seats = allocateSeats(shares, LAND_SEATS, THRESHOLD, EXEMPT);
-  return { shares, seats, government: landCoalition(world, seats, incumbent) };
+  return { shares, seats, government: landCoalition(world, seats, incumbent), campaign };
+}
+
+/** Who heads the Land after its election: the campaigner if their party leads the new government (a re-elected incumbent stays who they were), else a new face of the party that does. */
+function nextHead(world: World, land: string, result: { government: LandCoalition; campaign: CampaignEffects }): LandHead {
+  const head = result.campaign.campaigner;
+  if (head && head.party === result.government.leader) {
+    const previous = world.actors[land]?.head;
+    if (head.role === 'incumbent' && previous) return { ...previous, retiring: false };
+    return { ...(head.name ? { name: head.name } : {}), party: head.party, standing: head.standing };
+  }
+  return { party: result.government.leader, standing: model(world).laender.newHeadStanding };
 }
 
 const pct = (value: number) => `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+const points = (value: number) => `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Punkte`;
 const names = (world: World, parties: string[]) => parties.map(party => world.actors[party]?.displayName ?? party).join(', ').replace(/, ([^,]+)$/, ' und $1');
+
+/** A party in the accusative with its article ("die AfD", "die Grünen", "das BSW"). */
+export function partyAccusative(world: World, party: string): string {
+  const name = world.actors[party]?.displayName ?? party;
+  if (name === 'Die Linke') return 'die Linke';
+  if (name === 'Grüne') return 'die Grünen';
+  if (name === 'BSW' || name === 'SSW' || name.startsWith('Bündnis ')) return `das ${name}`;
+  return `die ${name}`;
+}
+
+/** What the Land's own politics did, in a sentence or two ending with a space (empty when nothing). */
+export function campaignSentence(world: World, campaign: CampaignEffects): string {
+  const head = campaign.campaigner;
+  if (!head) return '';
+  const party = world.actors[head.party]?.displayName ?? head.party;
+  const who = head.name ?? `Ein neues Gesicht (${party})`;
+  const parts: string[] = [];
+  if (campaign.personal >= 0.05) parts.push(`${who} (Zustimmung ${Math.round(head.standing)} %${head.role === 'successor' ? ', Nachfolge' : ''}) brachte ${partyDative(world, head.party)} ${points(campaign.personal)}.`);
+  if (campaign.rally && campaign.rally.points >= 0.05) parts.push(`Wähler anderer Parteien sammelten sich hinter ${partyDative(world, head.party)}, um ${partyAccusative(world, campaign.rally.against)} zu verhindern: ${points(campaign.rally.points)}.`);
+  return parts.length ? `${parts.join(' ')} ` : '';
+}
 
 /**
  * The Länder (phase 86, after the month's opinion and the federal election):
@@ -167,7 +281,7 @@ export const laenderMechanic: MechanicDefinition = {
       if (get(`landElection.${land.id}`) !== round) continue;
       const before = [...(land.government ?? [])];
       const result = landElectionToday(world, land.id, get);
-      ctx.setLandGovernment(land.id, result.government.parties);
+      ctx.setLandGovernment(land.id, result.government.parties, nextHead(world, land.id, result));
       ctx.set(`landElection.${land.id}`, round + Math.max(12, get(`landTerm.${land.id}`)));
       const order = Object.keys(result.shares).filter(party => result.shares[party] >= 0.5).sort((a, b) => result.shares[b] - result.shares[a]);
       const changed = before.length !== result.government.parties.length || before.some(party => !result.government.parties.includes(party));
@@ -175,7 +289,7 @@ export const laenderMechanic: MechanicDefinition = {
       const government = `${changed ? 'Regierungswechsel' : 'Die Regierung bleibt'}: ${names(world, result.government.parties)}${result.government.minority ? ' (ohne eigene Mehrheit)' : ''}, ${result.government.seats} von 100 Sitzen; Regierungschef${result.government.leader === before[0] ? ' bleibt bei' : ' kommt von'} ${world.actors[result.government.leader]?.displayName ?? result.government.leader}`;
       ctx.appendLog({
         id: `landtag:${land.id}:${round}`, round, kind: 'decision', actor: 'electorate', title,
-        description: `${order.map(party => `${world.actors[party]?.displayName ?? party} ${pct(result.shares[party])}`).join(' · ')}. ${government}. Bisher: ${names(world, before)}. Im Bundesrat stimmt ${land.displayName} (${land.weight} Stimmen) künftig nach dieser Regierung. Die nächste Landtagswahl: ${monthLabel(world, get(`landElection.${land.id}`))}.`,
+        description: `${order.map(party => `${world.actors[party]?.displayName ?? party} ${pct(result.shares[party])}`).join(' · ')}. ${campaignSentence(world, result.campaign)}${government}. Bisher: ${names(world, before)}. Im Bundesrat stimmt ${land.displayName} (${land.weight} Stimmen) künftig nach dieser Regierung. Die nächste Landtagswahl: ${monthLabel(world, get(`landElection.${land.id}`))}.`,
         tone: 'neutral', shares: { ...result.shares },
       });
     }

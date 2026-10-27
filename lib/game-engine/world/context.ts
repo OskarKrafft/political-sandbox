@@ -4,7 +4,7 @@
  * (data model, Section 2.6).
  */
 
-import type { ElectionRecord, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { ElectionRecord, LandHead, LogEntry, MemoryEntry, MetricExplanation, Narrative, PeopleState, Proposal, World, WorldChange } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import { nextRandom } from './rng';
 import { definitionFor } from './model';
@@ -35,8 +35,8 @@ export interface MechanicContext {
   /** Records a general election, sets the next regular one and makes the world wait for a new government. */
   /** A new party enters the world (vision L5): its actor and its variables, from a founding the persons mechanic decided. */
   foundParty(founding: PartyFounding): void;
-  /** A Land's new government after its Landtag election (G32): it decides the Land's Bundesrat votes. */
-  setLandGovernment(land: string, parties: Party[]): void;
+  /** A Land's new government after its Landtag election (G32): it decides the Land's Bundesrat votes; with its head (G38). */
+  setLandGovernment(land: string, parties: Party[], head?: LandHead): void;
   holdElection(record: ElectionRecord, nextElection: number): void;
   /** Replaces the proposals (legislation). */
   setProposals(proposals: Proposal[]): void;
@@ -140,11 +140,12 @@ export function runMechanic(world: World, mechanic: MechanicDefinition, trace: R
       if (earlyElection !== undefined && (world.meta.electionRound === undefined || earlyElection < world.meta.electionRound)) world.meta.electionRound = earlyElection;
     },
     foundParty(founding) { allowed('actors'); addParty(world, founding); },
-    setLandGovernment(land, parties) {
+    setLandGovernment(land, parties, head) {
       allowed('actors');
       const target = world.actors[land];
       if (!target || target.kind !== 'land_government') throw new MechanicViolation(`unknown Land ${land}`);
       target.government = [...parties];
+      if (head) target.head = { ...head };
     },
     holdElection(record, nextElection) {
       allowed('meta');

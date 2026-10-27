@@ -92,11 +92,11 @@ export const PEOPLE_2025: PersonDefinition[] = [
     fields: ['wirtschaft_arbeit_finanzen', 'staat_gesellschaft_recht'], skills: { negotiation: 13, media: 12, expertise: 13, organisation: 14 }, potential: 15, ambition: 12, loyalty: 15, popularity: 40,
   }),
   spd({
-    id: 'spd-schwesig', name: 'Manuela Schwesig', background: 'Ministerpräsidentin von Mecklenburg-Vorpommern seit 2017',
+    id: 'spd-schwesig', name: 'Manuela Schwesig', background: 'Ministerpräsidentin von Mecklenburg-Vorpommern seit 2017', role: 'Ministerpräsidentin von Mecklenburg-Vorpommern',
     fields: ['staat_gesellschaft_recht', 'bildung_zukunft_innovation'], skills: { negotiation: 14, media: 13, expertise: 13, organisation: 14 }, potential: 15, ambition: 12, loyalty: 13, popularity: 45,
   }),
   spd({
-    id: 'spd-rehlinger', name: 'Anke Rehlinger', background: 'Ministerpräsidentin des Saarlandes seit 2022',
+    id: 'spd-rehlinger', name: 'Anke Rehlinger', background: 'Ministerpräsidentin des Saarlandes seit 2022', role: 'Ministerpräsidentin des Saarlandes',
     fields: ['wirtschaft_arbeit_finanzen'], skills: { negotiation: 13, media: 12, expertise: 12, organisation: 13 }, potential: 15, ambition: 11, loyalty: 14, popularity: 35,
   }),
   spd({
