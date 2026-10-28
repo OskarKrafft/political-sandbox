@@ -96,6 +96,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // Emissions (October 28): how strongly heating and driving answer a carbon price.
+      id: 'carbon_price_response',
+      question: 'Wie stark senkt ein höherer CO₂-Preis die Emissionen in Gebäuden und Verkehr?',
+      usedBy: ['emissions'],
+      defaultOption: 'medium',
+      options: [
+        { id: 'weak', label: 'Kaum', value: 0.5, rationale: 'Wer pendelt oder mit Öl heizt, kann kurzfristig wenig ausweichen; die Nachfrage nach Kraftstoff reagiert schwach auf Preise.', sources: ['Dahl (2012), Energy Policy'] },
+        { id: 'medium', label: 'Spürbar', value: 1, rationale: 'Langfristig, mit neuen Heizungen und Autos, sinkt der Verbrauch um rund ein Drittel bis zwei Drittel des Preisanstiegs.', sources: ['Labandeira, Labeaga & López-Otero (2017), Energy Policy'] },
+        { id: 'strong', label: 'Stark', value: 1.6, rationale: 'Eine CO₂-Abgabe wirkt stärker als ein gleich hoher Marktpreis, weil sie als dauerhaft gilt: Schwedens Steuer senkte die Emissionen des Verkehrs um rund 11 %.', sources: ['Andersson (2019), American Economic Journal: Economic Policy'] },
+      ],
+    },
+    {
       id: 'pocketbook_voting',
       question: 'Wie stark urteilen Wählerinnen und Wähler über die Regierung nach dem eigenen Geldbeutel?',
       usedBy: ['opinion'],

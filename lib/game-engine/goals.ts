@@ -67,6 +67,10 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
     variableOption(world, 'gg.debtRatio', 'Schuldenquote des Staates nach Maastricht (% des BIP)'),
     variableOption(world, 'eu.excessiveDeficit', 'EU-Defizitverfahren gegen Deutschland (1 = läuft)'),
     variableOption(world, 'pension.rate', 'Beitragssatz der Rentenversicherung (%)'),
+    variableOption(world, 'emissions.total', 'Treibhausgasemissionen (Mio. t CO₂-Äquivalente im Jahr)'),
+    variableOption(world, 'emissions.reductionPct', 'Minderung der Treibhausgase gegenüber 1990 (%)'),
+    variableOption(world, 'emissions.gap', 'Lücke zum nächsten Klimaziel (Mio. t; 0 oder weniger = erreichbar)'),
+    ...(world.emissions?.sectors ?? []).map(sector => variableOption(world, `emissions.${sector.id}`, `Treibhausgase: ${sector.label} (Mio. t im Jahr)`)),
     ...householdSegments(world).map(segment => variableOption(world, `income.${segment.id}`, `Nettoeinkommen ${segment.displayName}: Veränderung seit Regierungsbeginn (€ pro Haushalt und Monat)`)),
     ...issueIds(world).map(issue => variableOption(world, `problem.${issue}`, `Problemdruck: ${world.issues[issue].problemLabel}`)),
     ...issueIds(world).map(issue => {

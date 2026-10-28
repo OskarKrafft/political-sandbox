@@ -596,6 +596,15 @@ export const MODEL = {
     /** Points on the yield of federal bonds while an excessive deficit procedure runs (an estimate: Germany is a safe haven). */
     edpPremium: 0.1,
   },
+  /** Greenhouse gas emissions (October 28): how fast rules work through, when the year's data come out. */
+  emissions: {
+    /** Months over which people and capital stocks follow a rule's effect on emissions (a partial adjustment; an estimate). */
+    adjustMonths: 36,
+    /** Calendar month of the Umweltbundesamt's emissions and projection data for the year before. */
+    releaseMonth: 3,
+    /** Emissions left at greenhouse gas neutrality that sinks absorb, percent of 1990 (an estimate). */
+    residualPct: 5,
+  },
   /** The statutory pension insurance as a fund (October 26): demography fitted to the official rate projection, the rest from the law. */
   pensions: {
     /** Growth of the number of pensions a year (percent; the baby boomers retiring). */

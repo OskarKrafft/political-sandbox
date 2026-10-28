@@ -26,6 +26,7 @@ import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { euFiscalMechanic } from './eu-fiscal';
+import { emissionsMechanic } from './emissions';
 import { courtMechanic, normsMechanic, ruleChangeStory, touchesPower } from './power';
 import { broadcastingMechanic } from './broadcasting';
 import { pensionsMechanic, withPensionSubsidy } from './pensions';
@@ -1106,5 +1107,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, euFiscalMechanic, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

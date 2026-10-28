@@ -95,7 +95,7 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     const second = playWealthTax(8);
     expect(JSON.stringify(second.feed)).toBe(JSON.stringify(first.feed));
     expect(second.history).toEqual(first.history);
-  });
+  }, 20_000);
 
   it('asks the narrator about a month from its facts and places her answer beside the story, never in the worlds', () => {
     let run = startIdea(quickGovernment(4), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);

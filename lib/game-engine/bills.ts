@@ -18,6 +18,7 @@
  * for the current year.
  */
 
+import { climateImpact, type ClimateImpact } from './world/emissions';
 import type { ActorAct, Institution, ParameterDefinition, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { forming } from './Campaign';
@@ -224,6 +225,8 @@ export interface BillPreview {
   campaigns: CampaignStance[];
   /** The player's own promises (red lines) the draft would break if enacted (October 27). */
   promises: string[];
+  /** What the draft does to the emissions projected for the next target year (October 28). */
+  climate: ClimateImpact | null;
 }
 
 /** Everything the world can say about a draft before it is introduced (with the Game Master's judgements of red lines, if it judged the draft). */
@@ -231,7 +234,7 @@ export function previewBill(world: World, draft: BillDraft, judgements?: RedLine
   const changes = draftChanges(world, draft);
   const title = draft.title?.trim() || billTitle(world, changes);
   const available = capacity(world);
-  if (!changes.length) return { title, changes, cost: 0, capacity: available, timing: null, procedure: null, fiscal: null, campaigns: [], promises: [] };
+  if (!changes.length) return { title, changes, cost: 0, capacity: available, timing: null, procedure: null, fiscal: null, campaigns: [], promises: [], climate: null };
   const impact = changeImpact(world, changes);
   return {
     title, changes, cost: draftCost(world, changes), capacity: available, timing: billTiming(world, changes),
@@ -239,5 +242,6 @@ export function previewBill(world: World, draft: BillDraft, judgements?: RedLine
     fiscal: fiscalImpact(world, impact.parameters),
     campaigns: campaignStances(world, impact.parameters, undefined, world.meta.player),
     promises: promisesAt(world, world.meta.player, changes),
+    climate: climateImpact(world, impact.parameters),
   };
 }

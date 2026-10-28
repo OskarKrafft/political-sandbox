@@ -13,6 +13,7 @@ import type { ActorAct } from './acts';
 import type { Goal } from './goals';
 import type { Procedure, Proposal } from './procedures';
 import type { BudgetLineDefinition } from './fiscal';
+import type { EmissionsSetup } from './emissions';
 import type { GeneratedMechanic, GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
 import type { PartyChoice } from './parties';
 
@@ -416,6 +417,8 @@ export interface World {
   mechanics?: GeneratedMechanic[];
   /** Public finances (Section 7): the federal budget's lines and calendar; absent in saves from before the fiscal core. */
   fiscal?: { calendarYear: number; lines: BudgetLineDefinition[]; householdsMillion?: number };
+  /** Greenhouse gas emissions by sector (October 28): the sectors, their trends and the base year; absent in older saves. */
+  emissions?: EmissionsSetup;
   /**
    * The player's own model values (owner, October 2026: "everything adjustable
    * and clear"): overrides of the model's coefficients by path, e.g.

@@ -43,6 +43,8 @@ export const ruleCatalogSchema = z.object({
   parties: z.array(z.object({ ref: text(60), label: text(120), salience: z.number().min(0).max(100), ideals: z.record(z.string(), z.number().min(0).max(1)).optional() })).max(20).default([]),
   clusters: z.array(z.object({ ref: text(80), label: text(120) })).max(12).default([]),
   ministries: z.array(z.object({ ref: text(80), label: text(120) })).max(30).default([]),
+  /** The sectors of the emissions inventory (October 28). */
+  sectors: z.array(z.object({ ref: text(80), label: text(120) })).max(12).default([]),
 });
 export type RuleCatalog = z.infer<typeof ruleCatalogSchema>;
 
@@ -81,6 +83,8 @@ export const RULE_LIMITS = {
   revenueBn: 40,
   /** Annual income per average household, €. */
   incidenceEur: 3_000,
+  /** A sector's emissions at full effect, as a share (the CO₂ price over its range: about 0.27; the coal exit about 0.38). */
+  emissionsShare: 0.4,
   lagMonths: 48,
   /** A new body: its size, the months of its stage and the longest suspensive veto. */
   bodySize: [20, 1_000] as const,
@@ -139,6 +143,7 @@ export interface RuleAnswer {
   costs: { parameter: string; bnPerUnit: number; line?: string; channel?: string }[];
   revenues: { parameter: string; bnPerUnit: number; level: 'federal' | 'laender'; channel?: string; assumption?: string }[];
   incidence: { parameter: string; channel: string; eurPerUnit: number; assumption?: string }[];
+  emissions: { sector: string; parameter: string; perUnit: number; assumption?: string }[];
   routes: { label: string; values: Record<string, number> }[];
   uncertainty: string;
   /** A contested relationship the world does not have yet; effects name it with "new". */
@@ -196,6 +201,7 @@ const itemSchemas = {
     level: z.preprocess(value => (typeof value === 'string' && /l(ä|ae|a)nder|land/i.test(value) ? 'laender' : 'federal'), z.enum(['federal', 'laender'])),
   }),
   incidence: z.object({ parameter: words(120), channel: words(120), eurPerUnit: num, assumption: maybe(160) }),
+  emissions: z.object({ sector: words(80), parameter: words(120), perUnit: num, assumption: maybe(160) }),
   related: z.object({ issue: words(160), weight: num }),
   support: z.object({ party: words(60), value: num }),
   mechanicVariable: z.object({ name: words(40), label: words(80), unit: words(40), min: num, max: num, start: z.preprocess(absent, num.optional()) }),
@@ -244,6 +250,7 @@ export function readRuleAnswer(raw: unknown): RuleAnswer | null {
     costs: items(source.costs, itemSchemas.costs, 10),
     revenues: items(source.revenues, itemSchemas.revenues, 10),
     incidence: items(source.incidence, itemSchemas.incidence, 10),
+    emissions: items(source.emissions, itemSchemas.emissions, 10),
     routes: items(source.routes, itemSchemas.routes, 6).map(route => ({
       label: route.label,
       values: Object.fromEntries(Object.entries(route.values).flatMap(([key, value]) => { const parsed = num.safeParse(value); return parsed.success ? [[key, parsed.data]] : []; })),
@@ -619,6 +626,7 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   const lines = new Set(catalog.lines.map(line => strip(line.ref, 'line')));
   const assumptions = new Set(catalog.assumptions.map(assumption => strip(assumption.ref, 'assumption')));
   const procedures = new Map(catalog.procedures.map(procedure => [strip(procedure.ref, 'procedure'), procedure]));
+  const sectors = new Set(catalog.sectors.map(sector => strip(sector.ref, 'sector')));
 
   // References by id ("issue:housing", "housing") or by name ("Wohnen & Mieten").
   const byName = (entries: { ref: string; label: string }[], prefix: string, known: Set<string>) => (value: string | undefined): string => {
@@ -631,6 +639,7 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
   const knownIssue = byName(catalog.issues, 'issue', issues);
   const channelOf = byName(catalog.channels, 'channel', channels);
   const lineOf = byName(catalog.lines, 'line', lines);
+  const sectorOf = byName(catalog.sectors, 'sector', sectors);
 
   // A policy dimension of its own, when no issue of the world captures the rule's conflict (or the one of that name, if the world has it).
   const opened = ownIssue(answer.newIssue, answer.support, catalog, knownIssue, issues, notes);
@@ -737,9 +746,16 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
     const assumption = assumptionOf(effect.assumption);
     return [{ parameter, channel, eurPerUnit: bound(parameter, effect.eurPerUnit, RULE_LIMITS.incidenceEur, 'Die Wirkung auf die Einkommen', factorOf(assumption)), ...(assumption ? { assumption } : {}) }];
   }));
+  const emissions = take(answer.emissions.flatMap(effect => {
+    const parameter = parameterOf(effect.parameter);
+    const sector = sectorOf(effect.sector);
+    if (!parameter || !sectors.has(sector) || effect.perUnit === 0) { dropped++; return []; }
+    const assumption = assumptionOf(effect.assumption);
+    return [{ sector, parameter, perUnit: bound(parameter, effect.perUnit, RULE_LIMITS.emissionsShare, 'Die Wirkung auf die Emissionen', factorOf(assumption)), ...(assumption ? { assumption } : {}) }];
+  }));
   // A new assumption no effect names is the uncertainty of the rule's effect on the problems; without one it is dropped.
   let assumption = own;
-  if (own && ![...problems, ...revenues, ...incidence].some(effect => effect.assumption === own.id)) {
+  if (own && ![...problems, ...revenues, ...incidence, ...emissions].some(effect => effect.assumption === own.id)) {
     const open = problems.filter(effect => !effect.assumption);
     if (open.length) {
       for (const effect of open) {
@@ -842,7 +858,7 @@ export function normalizeRuleDraft(answer: RuleAnswer, catalog: RuleCatalog): Ru
       id, label, description: answer.description.trim(), legalLevel, procedure,
       basis: answer.basis.trim() || procedures.get(procedure)?.basis || '', issue,
       lag: Math.round(Math.min(RULE_LIMITS.lagMonths, Math.max(0, answer.lag))),
-      parameters, positions, problems, costs, revenues, incidence, routes,
+      parameters, positions, problems, costs, revenues, incidence, ...(emissions.length ? { emissions } : {}), routes,
       uncertainty: answer.uncertainty.trim(), ...(assumption ? { assumption } : {}), ...(grown ? { newIssue: grown } : {}), ...(body ? { newBody: body } : {}), ...(mechanic ? { mechanic } : {}), ...(approximation ? { approximation } : {}),
       sources: answer.sources.map(source => source.trim()).filter(Boolean), notes: [...new Set(notes)],
     },
@@ -880,6 +896,7 @@ export function gmExtendSystemPrompt(): string {
     '- "costs": Bundesausgaben in Mrd. € pro Jahr je Einheit, mit Haushaltslinie ("line") und optional dem Kanal der Haushalte, die sie erhalten ("channel").',
     '- "revenues": Steueraufkommen in Mrd. € pro Jahr je Einheit ("level": "federal" oder "laender"), mit dem Kanal, der es trägt.',
     '- "incidence": Wirkung auf Haushaltseinkommen ohne Haushaltsweg in € pro Durchschnittshaushalt und Jahr je Einheit, über einen Kanal (negativ = verlieren). Verbände machen danach Kampagnen.',
+    '- "emissions" (optional): wie weit die Regel die Treibhausgase eines Sektors senkt oder erhöht, wenn sie voll wirkt, als Anteil des Sektors je Einheit (−0,05 = 5 % weniger; ein Tempolimit von 130 km/h etwa −0,045 im Verkehr). Mit einer Annahme, wenn die Forschung streitet.',
     '- "legalLevel" ("statute", "constitution", "regulation", "eu_secondary_law", "eu_treaty", "party_statute", …), "procedure" (eine Referenz aus der Liste) und "basis" (Rechtsgrundlage in Worten).',
     '- "routes": ein bis drei Einstellungen, was die Idee in dieser Regel heißt ("label", "values" je Parameter), die erste so, wie die Spielerin es meint, gern dazu ein halber Schritt.',
     '- "lag": Monate bis zur vollen Wirkung.',
@@ -899,7 +916,7 @@ export function gmExtendSystemPrompt(): string {
     '- Stelle strittige Wirkungen nicht als sicher dar: Gibt es ernsthafte Positionen, nach denen sie viel kleiner oder größer ist, gehört das in eine Annahme, nicht nur in "uncertainty".',
     '- Lässt sich die Idee gar nicht als Regel fassen (etwa eine Rede), antworte mit "possible": false und "reason".',
     'Beispiel (nur das Format; die Zahlen im Maß der Beispielregeln): {"possible": true, "label": "Pfand auf Einwegbecher", "support": [{"party": "party:GRUNE", "value": 0.9}, {"party": "party:CDU", "value": 0.4}], "description": "Pfandpflicht für Einwegbecher im To-go-Handel.", "legalLevel": "statute", "procedure": "procedure:federal_law", "basis": "Art. 74 Abs. 1 Nr. 24 GG (Abfallwirtschaft)", "issue": "issue:climate_energy", "lag": 12, "parameters": [{"key": "depositEur", "label": "Pfand je Becher", "unit": "€", "min": 0, "max": 1, "reference": 0}], "positions": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": 0.1}], "problems": [{"issue": "issue:climate_energy", "parameter": "depositEur", "perUnit": -0.0005, "assumption": "new"}], "costs": [], "revenues": [], "incidence": [{"parameter": "depositEur", "channel": "channel:consumption", "eurPerUnit": -15}], "routes": [{"label": "Wie gedacht", "values": {"depositEur": 0.5}}, {"label": "Halber Schritt", "values": {"depositEur": 0.25}}], "uncertainty": "Wie stark der Verbrauch sinkt, ist offen.", "assumption": {"question": "Wie stark senkt ein Pfand den Verbrauch von Einwegbechern?", "defaultOption": "Deutlich", "options": [{"label": "Kaum", "value": 0.3, "rationale": "Bequemlichkeit schlägt kleine Beträge.", "sources": []}, {"label": "Deutlich", "value": 1, "rationale": "Pfandsysteme senken Einwegmüll erfahrungsgemäß stark.", "sources": ["Erfahrungen mit dem Einwegpfand seit 2003"]}]}, "approximation": "", "sources": ["Verpackungsgesetz"]}',
-    'Antworte nur mit JSON, in dieser Reihenfolge (zuerst die Unterstützung der Parteien, dann das Thema): {"possible": boolean, "reason": string, "label": string, "support": [{"party", "value"}], "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?, "assumption"?}], "incidence": [{"parameter", "channel", "eurPerUnit", "assumption"?}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "assumption"?: {"question", "defaultOption", "options": [{"label", "value", "rationale", "sources"}]}, "mechanic"?: {"label", "description", "variables": [{"name", "label", "unit", "min", "max", "start"}], "updates": [{"variable", "formula"}], "outputs": [{"port", "issue", "formula"}], "checks": [{"port", "issue", "direction"}], "sources": [string]}, "newBody"?: {"label", "description", "members", "size", "procedures": [string], "rule", "months", "activeParameter", "delayParameter"}, "newIssue"?: {"label", "lowPole", "highPole", "problemLabel", "cluster", "ministry", "course", "problem", "trend", "related": [{"issue", "weight"}], "parties": [{"party", "ideal", "salience", "reason"}]}, "approximation": string, "sources": [string]}',
+    'Antworte nur mit JSON, in dieser Reihenfolge (zuerst die Unterstützung der Parteien, dann das Thema): {"possible": boolean, "reason": string, "label": string, "support": [{"party", "value"}], "description": string, "legalLevel": string, "procedure": string, "basis": string, "issue": string, "lag": number, "parameters": [{"key", "label", "unit", "min", "max", "reference"}], "positions": [{"issue", "parameter", "perUnit"}], "problems": [{"issue", "parameter", "perUnit", "assumption"?}], "costs": [{"parameter", "bnPerUnit", "line"?, "channel"?}], "revenues": [{"parameter", "bnPerUnit", "level", "channel"?, "assumption"?}], "incidence": [{"parameter", "channel", "eurPerUnit", "assumption"?}], "emissions"?: [{"sector", "parameter", "perUnit", "assumption"?}], "routes": [{"label", "values": {"key": number}}], "uncertainty": string, "assumption"?: {"question", "defaultOption", "options": [{"label", "value", "rationale", "sources"}]}, "mechanic"?: {"label", "description", "variables": [{"name", "label", "unit", "min", "max", "start"}], "updates": [{"variable", "formula"}], "outputs": [{"port", "issue", "formula"}], "checks": [{"port", "issue", "direction"}], "sources": [string]}, "newBody"?: {"label", "description", "members", "size", "procedures": [string], "rule", "months", "activeParameter", "delayParameter"}, "newIssue"?: {"label", "lowPole", "highPole", "problemLabel", "cluster", "ministry", "course", "problem", "trend", "related": [{"issue", "weight"}], "parties": [{"party", "ideal", "salience", "reason"}]}, "approximation": string, "sources": [string]}',
   ].join('\n');
 }
 
@@ -911,6 +928,7 @@ export function gmExtendUserPrompt(request: GmExtendRequest): string {
     `Themen (issue | Pol 0 → Pol 1 | Problem):\n${catalog.issues.map(issue => `${issue.ref} | ${issue.label}: ${issue.low} → ${issue.high} | ${issue.problem}`).join('\n')}`,
     `Kanäle der Haushaltseinkommen:\n${catalog.channels.map(channel => `${channel.ref} | ${channel.label}`).join('\n')}`,
     `Haushaltslinien des Bundes:\n${catalog.lines.map(line => `${line.ref} | ${line.label}`).join('\n')}`,
+    ...(catalog.sectors.length ? [`Sektoren der Emissionen:\n${catalog.sectors.map(sector => `${sector.ref} | ${sector.label}`).join('\n')}`] : []),
     `Annahmen (strittige Zusammenhänge):\n${catalog.assumptions.map(assumption => `${assumption.ref} | ${assumption.question}`).join('\n') || '(keine)'}`,
     `Verfahren:\n${catalog.procedures.map(procedure => `${procedure.ref} | ${procedure.label} | ${procedure.basis}`).join('\n')}`,
     ...(catalog.parties.length ? [`Parteien (für ein neues Thema; Wert = höchste Wichtigkeit eines Themas für sie):\n${catalog.parties.map(party => `${party.ref} | ${party.label} | ${party.salience.toLocaleString('de-DE', { maximumFractionDigits: 3 })}`).join('\n')}`] : []),

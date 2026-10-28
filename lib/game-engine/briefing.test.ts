@@ -125,6 +125,9 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     expect(lines[0].detail).toMatch(/^Die Exporte liegen 2,1 % unter dem Trend/);
     // Before the procedure: a count close to the limit is worth watching, whatever the debt brake allows.
     expect(worldWatch({ ...world, variables: { ...world.variables, 'gg.deficitPct': 2.9 } }).map(line => line.text)).toEqual(['Defizit nahe der EU-Grenze: 2,9 % von höchstens 3,0 %']);
+    // The climate target (October 28): today's gap only before the March data, a large one at any time.
+    expect(worldWatch({ ...world, meta: { ...world.meta, round: 13 } }).map(line => line.text)).toEqual(['Klimaziel 2030: 30 Mio. t Lücke']);
+    expect(worldWatch({ ...world, variables: { ...world.variables, 'emissions.gap': 64.6 } }).map(line => line.text)).toEqual(['Klimaziel 2030: 65 Mio. t Lücke']);
     expect(lines[2].detail).toMatch(/Defizit der Kommunen 35,6 Mrd\. €, der Länder 28,7 Mrd\. € im Jahr.*nur noch \d,\d Mrd\. € Einnahmeausfälle\.$/);
     expect(briefing({ ...state, world: strained })!.watch.map(line => line.text)).toEqual(expect.arrayContaining(lines.map(line => line.text)));
   });

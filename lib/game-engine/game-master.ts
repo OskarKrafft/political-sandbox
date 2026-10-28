@@ -34,6 +34,7 @@ import { freeSlots, officeOf, officesOf, officesTitle, officeTitle } from './wor
 import { appointmentBlockReason, assignmentBlockReason, describeChanges, talkTargets } from './world/people';
 import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCrisis } from './world/situation';
 import { euDeficit, hasEuRules } from './world/eu-fiscal';
+import { CLIMATE_LAW, hasEmissions } from './world/emissions';
 import { model } from './world/settings';
 import { wingsOf } from './world/model';
 import { directGetter } from './world/fiscal';
@@ -529,6 +530,11 @@ export function worldSituation(world: World): string {
       const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
       lines.push(`Defizit des Staates nach EU-Regeln: ${de(eu.counted)} % des BIP (Grenze ${de(eu.limit)} %)${get('eu.excessiveDeficit') >= 0.5 ? '; ein EU-Defizitverfahren läuft' : ''}.`);
     }
+  }
+  if (hasEmissions(world)) {
+    const mt = (value: number) => Math.round(value).toLocaleString('de-DE');
+    const gap = get('emissions.gap');
+    lines.push(`Treibhausgase: ${mt(get('emissions.total'))} Mio. t im Jahr${world.institutions[CLIMATE_LAW] ? `; Projektion für ${Math.round(get('emissions.targetYear'))} ${mt(get('emissions.projection'))} Mio. t, ${gap > 0.5 ? `${mt(gap)} Mio. t über dem Ziel des Klimaschutzgesetzes` : 'im Rahmen des Klimaschutzgesetzes'}` : ''}.`);
   }
   const partner = world.meta.partner;
   if (partner && world.variables[`satisfaction.${partner}`] !== undefined) lines.push(`Zufriedenheit von ${world.actors[partner]?.displayName ?? partner} in der Koalition: ${Math.round(world.variables[`satisfaction.${partner}`])} von 100.`);

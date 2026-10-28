@@ -64,6 +64,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Started ahead of the remaining M2 work (owner, October 13):** the Game Master (M3, first slice, done — see Milestone 3) and persons as actors (G29, second slice, done) — the owner did not want the squad to stay a stepping stone. Observed playtests of the loop, the team and the GM (G27) run alongside.
 
+**Done (emissions, October 28):** greenhouse gases by sector on the UBA's projected trends, rules that declare their effect on a sector (the CO₂ price under a contested assumption, the coal exit, heating, retrofits, rail, the Deutschlandticket; drafted rules too), the Climate Protection Act's targets as a rule, the projection and its gap, the March data in the press (G42).
+
 **Done (EU fiscal rules, October 28):** the general government's deficit and Maastricht debt, the Commission's June assessment and the excessive deficit procedure acting through press, bond yields and fiscal discipline, the national escape clause for defence through a Council decision (L3; G41).
 
 **Afterwards:** single Länder budgets and the Länder's debt brake (the aggregate of all Länder and municipalities exists since October 26), the EU trilogue and directives (the ordinary legislative procedure exists since October 26), the remaining adjustable values (stage durations, institution effects), calibration of the remaining authored estimates.

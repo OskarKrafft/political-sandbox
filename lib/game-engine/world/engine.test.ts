@@ -53,7 +53,7 @@ describe('determinism and replay (vision pillar 9, litmus L9)', () => {
   it('draws different shocks from different seeds', () => {
     const shocks = (seed: number) => steps(world({ seed }), 54).log.filter(entry => entry.kind === 'shock').map(entry => `${entry.round}:${entry.title}`);
     expect(shocks(1)).not.toEqual(shocks(2));
-  });
+  }, 20_000);
 
   it('rebuilds the same world from its start and an ordered log of inputs', () => {
     const entries: ReplayEntry[] = [

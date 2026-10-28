@@ -9,6 +9,7 @@ import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { grownRules } from '@/lib/game-engine/world/extensions';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { statuteViews } from '@/lib/game-engine/team';
+import { ClimateSummary } from './ClimateSummary';
 
 const pct = (value: number) => `${Math.round(value * 100)}`;
 
@@ -44,6 +45,8 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
           </li>
         ))}</ul>
       </div>
+
+      <ClimateSummary world={world} />
 
       {partner && <div>
         <h3 className="text-sm font-semibold mb-2">{partner.displayName}</h3>

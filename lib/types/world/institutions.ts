@@ -5,6 +5,7 @@
 
 import type { DecisionRule } from './procedures';
 import type { AssumptionId, InstitutionId, IssueId } from './core';
+import type { EmissionsEffect } from './emissions';
 
 export type LegalLevel =
   | 'party_statute'
@@ -170,6 +171,8 @@ export interface Institution {
   revenues?: RevenueEffect[];
   /** Effects on household incomes beyond the budget. */
   incidence?: IncidenceEffect[];
+  /** How far the rule moves the emissions of sectors (October 28); absent in older saves. */
+  emissions?: EmissionsEffect[];
   /** Constitutional limits the court enforces. */
   review?: ReviewRule[];
   history: InstitutionChange[];

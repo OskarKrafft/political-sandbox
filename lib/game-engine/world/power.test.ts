@@ -43,7 +43,24 @@ function rightGovernment(forbearance: Partial<Record<Party, number>> = {}): Worl
   for (const [party, value] of Object.entries(forbearance)) world = trait(world, party, 'forbearance', value!);
   return world;
 }
-const offered = (world: World, party: string, ref: string) => (partyOptions(world, world.meta.round + 12)[party] ?? []).some(option => option.ref === ref);
+/**
+ * Whether a party would table a bill (a positive motive), once the bills it
+ * wants more are on the table: it tables one a month, and which rival bill it
+ * wants most depends on the world's course; the motive on the court depends
+ * on forbearance.
+ */
+const offered = (world: World, party: string, ref: string) => {
+  let current = world;
+  for (let round = 0; round < 6; round++) {
+    const options = partyOptions(current, current.meta.round + 12)[party] ?? [];
+    if (options.some(option => option.ref === ref && option.motive > 0)) return true;
+    const ahead = options.flatMap(option => (option.action.kind === 'bill' && option.motive > 0 ? [option.action] : []));
+    if (!ahead.length) return false;
+    const tabled = ahead.map((action, index) => ({ id: `ahead:${round}:${index}`, author: party, status: 'pending', createdRound: current.meta.round, changes: [{ kind: 'set_parameter', institution: action.institution, parameter: action.parameter, value: action.value }] }) as unknown as Proposal);
+    current = { ...current, proposals: [...(current.proposals ?? []), ...tabled] };
+  }
+  return false;
+};
 
 describe('the rules of competition (vision L7: the same machinery lets others dismantle)', () => {
   it('lets every party weigh the electoral law by its seats at today\'s polls', () => {

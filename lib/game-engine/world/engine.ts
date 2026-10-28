@@ -7,10 +7,11 @@
 import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorAct, Assumption, IssueDefinition, LogEntry, MemoryEntry, Narrative,
-  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup,
+  ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup, EmissionsSetup,
   PersonDefinition, TalentPool,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
+import { climateTarget, projectedEmissions, sectorTrend } from './emissions';
 import { model, setModelValue } from './settings';
 import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
@@ -18,7 +19,7 @@ import { captureAt, mediaRules } from './broadcasting';
 import { mechanicsOf } from './mechanics';
 import { applyChange, formatParameter } from './changes';
 import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
-import { calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
+import { calendarMonth, calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
 import {
   actorsOfKind, approvalGroups, definitionFor, issueIds, outletTone, partyIds, partyUtilityGroups, perceivedStance,
   segmentExposure, segmentSalience, sumValues, wingsOf, type Getter,
@@ -44,6 +45,8 @@ export interface ScenarioDefinition {
   seats: Record<Party, number>;
   /** The federal budget and the economy at the start (vision Section 7). */
   fiscal?: FiscalSetup;
+  /** Greenhouse gas emissions by sector at the start (October 28). */
+  emissions?: EmissionsSetup;
   /** Round of the next general election. */
   electionRound?: number;
   /** The player's party's people at the start (data model 2.10). */
@@ -309,9 +312,50 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   }
 
   if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
+  if (scenario.emissions && scenario.fiscal) defineEmissions(world, scenario.emissions);
 
   for (const id of headlineVariables(world)) world.history[id] = [world.variables[id]];
   return world;
+}
+
+/** Greenhouse gas emissions at the start (October 28): each sector at its starting rate, the year's account so far, the projection. */
+function defineEmissions(world: World, setup: EmissionsSetup) {
+  world.emissions = structuredClone(setup);
+  family(world, 'emissions.*', 'Treibhausgasemissionen', 'Mio. t CO₂-Äq./Jahr', 0, 1e5, 'derived', 'emissions');
+  family(world, 'emissions.policy.*', 'Wirkung der Regeln auf die Emissionen eines Sektors, wie sie gerade greift', 'Anteil', -1, 1, 'state', 'emissions');
+  for (const sector of setup.sectors) family(world, `emissions.${sector.id}`, `Emissionen: ${sector.label}`, 'Mio. t CO₂-Äq./Jahr', 0, 1e5, 'derived', 'emissions');
+  family(world, 'emissions.total', 'Treibhausgasemissionen insgesamt', 'Mio. t CO₂-Äq./Jahr', 0, 1e5, 'derived', 'emissions');
+  family(world, 'emissions.reductionPct', 'Minderung gegenüber 1990', '%', -100, 100, 'derived', 'emissions');
+  family(world, 'emissions.yearToDate', 'Emissionen des laufenden Jahres bisher', 'Mio. t CO₂-Äq.', 0, 1e5, 'state', 'emissions');
+  family(world, 'emissions.lastYear', 'Emissionen des Vorjahres', 'Mio. t CO₂-Äq.', 0, 1e5, 'state', 'emissions');
+  family(world, 'emissions.previousYear', 'Emissionen des Jahres davor', 'Mio. t CO₂-Äq.', 0, 1e5, 'state', 'emissions');
+  family(world, 'emissions.projection', 'Projektion für das nächste Zieljahr (mit den geltenden Regeln)', 'Mio. t CO₂-Äq./Jahr', 0, 1e5, 'derived', 'emissions');
+  family(world, 'emissions.allowed', 'Erlaubte Emissionen im nächsten Zieljahr (Klimaschutzgesetz)', 'Mio. t CO₂-Äq./Jahr', 0, 1e5, 'derived', 'emissions');
+  family(world, 'emissions.gap', 'Lücke zum nächsten Klimaziel', 'Mio. t CO₂-Äq./Jahr', -1e5, 1e5, 'derived', 'emissions');
+  family(world, 'emissions.targetYear', 'Nächstes Zieljahr des Klimaschutzgesetzes', 'Jahr', 0, 3000, 'derived', 'emissions');
+  // Round 0 is January of the start year, when the sectors' rates were set; a later start has run on their trends.
+  const round = world.meta.round;
+  const totalAt = (month: number) => setup.sectors.reduce((sum, sector) => sum + sectorTrend(sector, month), 0);
+  for (const sector of setup.sectors) {
+    define(world, `emissions.${sector.id}`, sectorTrend(sector, round));
+    define(world, `emissions.policy.${sector.id}`, 0);
+  }
+  const total = totalAt(round);
+  define(world, 'emissions.total', total);
+  define(world, 'emissions.reductionPct', (1 - total / setup.baseYearMt) * 100);
+  // The months of this year so far, each at its rate.
+  let toDate = 0;
+  for (let month = round - calendarMonth(round) + 1; month <= round; month++) toDate += totalAt(month) / 12;
+  define(world, 'emissions.yearToDate', toDate);
+  define(world, 'emissions.lastYear', setup.before[1]);
+  define(world, 'emissions.previousYear', setup.before[0]);
+  const year = calendarYear(world, world.meta.round);
+  const target = climateTarget(world, year + 1);
+  const projection = projectedEmissions(world, target?.year ?? year + 5);
+  define(world, 'emissions.projection', projection);
+  define(world, 'emissions.allowed', target?.allowedMt ?? 0);
+  define(world, 'emissions.gap', target ? projection - target.allowedMt : 0);
+  define(world, 'emissions.targetYear', target?.year ?? 0);
 }
 
 /**

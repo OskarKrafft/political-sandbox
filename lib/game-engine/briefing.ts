@@ -38,6 +38,7 @@ import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previe
 import { mediaRules } from './world/broadcasting';
 import { pensionOutlook } from './world/pensions';
 import { euDeficit, hasEuRules } from './world/eu-fiscal';
+import { CLIMATE_LAW, hasEmissions } from './world/emissions';
 import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
 import { decisionsIn } from './decisions';
@@ -403,6 +404,15 @@ export function worldWatch(world: World): ReportLine[] {
     } else if (eu.counted > eu.limit - 0.3) {
       lines.push({ tone: 'warning', text: `Defizit nahe der EU-Grenze: ${pct(eu.counted)} % von höchstens ${pct(eu.limit)} %`, detail: 'Bund, Länder, Kommunen und Rentenversicherung zusammen. Liegt das Defizit im Juni darüber, eröffnet die Kommission ein Verfahren – gleich, was die Schuldenbremse erlaubt.' });
     }
+  }
+  // The climate target (October 28): a gap in the projection before the March data, or a large one at any time.
+  const release = model(world).emissions.releaseMonth;
+  const due = calendarMonth(world.meta.round) < release && calendarMonth(world.meta.round) >= release - 2;
+  if (hasEmissions(world) && world.institutions[CLIMATE_LAW] && (v['emissions.gap'] ?? 0) >= (due ? 5 : 60)) {
+    lines.push({
+      tone: 'warning', text: `Klimaziel ${Math.round(v['emissions.targetYear'])}: ${Math.round(v['emissions.gap']).toLocaleString('de-DE')} Mio. t Lücke`,
+      detail: `Mit den Regeln, die gelten, lägen die Emissionen dann bei ${Math.round(v['emissions.projection']).toLocaleString('de-DE')} Mio. t; das Klimaschutzgesetz erlaubt ${Math.round(v['emissions.allowed']).toLocaleString('de-DE')}. ${due ? 'Im März legt das Umweltbundesamt die Zahlen vor – die Presse misst die Regierung daran.' : 'Jeden März legt das Umweltbundesamt die Zahlen vor.'} Ein höherer CO₂-Preis, ein früherer Kohleausstieg oder Programme für Gebäude und Verkehr schließen sie; ein schwächeres Ziel auch.`,
+    });
   }
   for (const rule of mediaRules(world)) {
     const outlet = rule.media!.outlet;

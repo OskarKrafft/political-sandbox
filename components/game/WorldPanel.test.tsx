@@ -20,4 +20,12 @@ describe('the situation panel', () => {
     // The red lines of the partner include rule-based ones.
     expect(screen.getByText(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer · Festigkeit [\d,]+$/)).toBeInTheDocument();
   });
+
+  it('shows the climate balance: the sectors, the year before and the projection for the next target', () => {
+    renderWithI18n(<WorldPanel world={governmentState(2, 42).world!} onAssumption={vi.fn()} />);
+    const climate = screen.getByRole('region', { name: 'Klimabilanz' });
+    expect(climate).toHaveTextContent('Energiewirtschaft');
+    expect(climate).toHaveTextContent('2024: 649 Mio. t (Umweltbundesamt, jeweils im März).');
+    expect(climate).toHaveTextContent(/Projektion für 2030 mit den geltenden Regeln: 468 Mio\. t; das Klimaschutzgesetz erlaubt 438\. Es fehlen 30 Mio\. t\./);
+  });
 });

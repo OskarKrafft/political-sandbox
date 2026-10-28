@@ -1,6 +1,6 @@
 import type {
   CostEffect, IncidenceEffect, Institution, LegalLevel, ParameterDefinition, PositionEffect, ProblemEffect, RevenueEffect, ReviewRule, InstitutionMedia,
-  InstitutionStage, ProcedureRule,
+  InstitutionStage, ProcedureRule, EmissionsEffect,
 } from '@/lib/types/world';
 import { AMENDMENT_OVERRIDES, DEFAULT_AMENDMENT } from './parliament';
 
@@ -23,6 +23,8 @@ interface Spec {
   costs?: CostEffect[];
   revenues?: RevenueEffect[];
   incidence?: IncidenceEffect[];
+  /** How far the rule moves the emissions of sectors (October 28). */
+  emissions?: EmissionsEffect[];
   review?: ReviewRule[];
   /** A party statute: the party whose conference alone can change it. */
   party?: string;
@@ -87,6 +89,8 @@ const SPECS: Spec[] = [
     positions: [{ issue: 'climate_energy', parameter: 'bnPerYear', perUnit: 0.012 }],
     problems: [{ issue: 'climate_energy', parameter: 'bnPerYear', perUnit: -0.0009 }],
     costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'other', channel: 'wealth' }],
+    // 20 bn € a year more: about 8 % less in buildings once the work is done (authored estimate).
+    emissions: [{ sector: 'buildings', parameter: 'bnPerYear', perUnit: -0.004 }],
   },
   {
     id: 'heating_transition', label: 'Gebäudeenergiegesetz (Wärmewende)', legalLevel: 'statute', issue: 'climate_energy', lag: 3,
@@ -94,6 +98,8 @@ const SPECS: Spec[] = [
     parameters: { pace: p('Umstellungstempo', 'Index 0–1', 0.7, 0, 1) },
     positions: [{ issue: 'climate_energy', parameter: 'pace', perUnit: 0.25 }],
     problems: [{ issue: 'climate_energy', parameter: 'pace', perUnit: 0.004 }],
+    // Repealing the law (pace 0) leaves about 8 % more in buildings; the full pace about 4 % less (authored estimate).
+    emissions: [{ sector: 'buildings', parameter: 'pace', perUnit: -0.12 }],
   },
   {
     id: 'energy_relief', label: 'Energiepreisentlastung', legalLevel: 'statute', issue: 'climate_energy', lag: 2,
@@ -158,6 +164,8 @@ const SPECS: Spec[] = [
     ],
     problems: [{ issue: 'infrastructure', parameter: 'bnPerYear', perUnit: -0.0006 }],
     costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'investment' }],
+    // Rail takes traffic from the road slowly: 20 bn € a year about 3 % less in transport (authored estimate).
+    emissions: [{ sector: 'transport', parameter: 'bnPerYear', perUnit: -0.0015 }],
   },
   {
     id: 'deutschland_ticket', label: 'Deutschlandticket', legalLevel: 'statute', issue: 'infrastructure', lag: 2,
@@ -172,6 +180,8 @@ const SPECS: Spec[] = [
       { issue: 'infrastructure', parameter: 'subsidyBn', perUnit: 0.01 },
     ],
     problems: [{ issue: 'climate_energy', parameter: 'priceEur', perUnit: 0.00005 }],
+    // A free ticket about 2 % less in transport, around 3 Mt (estimates of the ticket's effect range from 2 to 7 Mt a year).
+    emissions: [{ sector: 'transport', parameter: 'priceEur', perUnit: 0.0004 }],
     // About 13 million subscribers: one euro per month costs the average household about 3.8 € a year.
     incidence: [{ parameter: 'priceEur', channel: 'public_services', eurPerUnit: -3.8 }],
     // A lower price must be paid for: one euro a month is about 160 million € a year in fares (13.5 million subscribers),
@@ -430,6 +440,49 @@ const SPECS: Spec[] = [
     parameters: { enactedForYear: p('Beschlossen bis einschließlich', 'Jahr', 2024, 2024, 2040) },
   },
   {
+    // Emissions (October 28): the national emissions trading for heating and transport fuels.
+    id: 'co2_price', label: 'CO₂-Preis für Wärme und Verkehr (BEHG)', legalLevel: 'statute', issue: 'climate_energy', lag: 3,
+    description: 'Wer Heizöl, Erdgas, Benzin oder Diesel in Verkehr bringt, kauft Zertifikate (Brennstoffemissionshandelsgesetz): 2025 zum Festpreis von 55 € je Tonne, das sind etwa 16 Cent je Liter Benzin. Die Einnahmen fließen in den Klima- und Transformationsfonds. Ab 2027 soll der europäische Emissionshandel für Gebäude und Verkehr folgen; diese Welt hält den nationalen Preis, bis ein Gesetz ihn ändert.',
+    parameters: { priceEur: p('Preis je Tonne CO₂', '€/t', 55, 0, 300) },
+    positions: [
+      { issue: 'climate_energy', parameter: 'priceEur', perUnit: 0.0015 },
+      { issue: 'economy_industry', parameter: 'priceEur', perUnit: -0.0004 },
+    ],
+    // About 240 Mt covered (2024 revenue about 13 bn € at 45 €/t); households and firms pay through prices.
+    revenues: [{ parameter: 'priceEur', bnPerUnit: 0.24, level: 'federal', channel: 'consumption' }],
+    // 100 € more a tonne: about 7 % less in transport and 9 % less in buildings once people and stocks adjust.
+    emissions: [
+      { sector: 'transport', parameter: 'priceEur', perUnit: -0.0007, assumption: 'carbon_price_response' },
+      { sector: 'buildings', parameter: 'priceEur', perUnit: -0.0009, assumption: 'carbon_price_response' },
+    ],
+  },
+  {
+    id: 'coal_exit', label: 'Kohleausstieg', legalLevel: 'statute', issue: 'climate_energy', lag: 6,
+    description: 'Das letzte Kohlekraftwerk geht spätestens in diesem Jahr vom Netz (Kohleverstromungsbeendigungsgesetz; im Rheinischen Revier schon 2030 vereinbart). Ein früheres Ende nimmt vor allem Braunkohle in der Lausitz und in Mitteldeutschland vom Netz.',
+    parameters: { endYear: p('Spätestes Ende der Kohleverstromung', 'Jahr', 2038, 2030, 2045) },
+    positions: [
+      { issue: 'climate_energy', parameter: 'endYear', perUnit: -0.015 },
+      { issue: 'economy_industry', parameter: 'endYear', perUnit: 0.004 },
+    ],
+    // Ending in 2030 rather than 2038: about a fifth less in the energy sector (authored estimate; the market already takes much coal off).
+    emissions: [{ sector: 'energy', parameter: 'endYear', perUnit: 0.025 }],
+  },
+  {
+    id: 'climate_protection_act', label: 'Klimaschutzgesetz', legalLevel: 'statute', issue: 'climate_energy', lag: 0,
+    description: 'Setzt die Ziele: 65 % weniger Treibhausgase als 1990 bis 2030, 88 % bis 2040, Netto-Treibhausgasneutralität bis 2045 (KSG 2021, novelliert 2024, nach dem Klimabeschluss des Bundesverfassungsgerichts von 2021). Jedes Frühjahr legt das Umweltbundesamt Emissions- und Projektionsdaten vor; verfehlen die Projektionen das Ziel, muss die Bundesregierung nachsteuern.',
+    parameters: {
+      target2030Pct: p('Minderung bis 2030', '% gegenüber 1990', 65, 40, 80),
+      target2040Pct: p('Minderung bis 2040', '% gegenüber 1990', 88, 60, 100),
+      neutralityYear: p('Treibhausgasneutralität', 'Jahr', 2045, 2035, 2070),
+    },
+    // A target signals direction more than it does: all of it at its weakest moves the course about as far as repealing the heating law.
+    positions: [
+      { issue: 'climate_energy', parameter: 'target2030Pct', perUnit: 0.002 },
+      { issue: 'climate_energy', parameter: 'target2040Pct', perUnit: 0.001 },
+      { issue: 'climate_energy', parameter: 'neutralityYear', perUnit: -0.0016 },
+    ],
+  },
+  {
     // L3 (October 28): the EU's fiscal rules bind whatever the debt brake says.
     id: 'eu_fiscal_rules', label: 'EU-Fiskalregeln (Stabilitäts- und Wachstumspakt)', legalLevel: 'eu_treaty', issue: 'budget_taxes', lag: 0,
     description: 'Das Defizit des Staates – Bund, Länder, Kommunen und Sozialversicherungen – darf 3 % des BIP nicht übersteigen (Art. 126 AEUV, Protokoll Nr. 12). Jedes Jahr im Juni bewertet die Kommission: Liegt das Defizit darüber, eröffnet die EU ein Defizitverfahren – die Kommission verlangt einen Abbaupfad, Anleger einen Aufschlag, und wer auf Konsolidierung pocht, pocht lauter. Der Referenzwert steht in den Verträgen: Er ändert sich nur einstimmig, mit Ratifikation in allen Mitgliedstaaten. Die Schuldenregel (60 % des BIP) wirkt seit 2024 über einen Ausgabenpfad je Land; den kennt diese Welt noch nicht.',
@@ -574,6 +627,7 @@ export function scenarioInstitutions(): Institution[] {
       parameterDefinitions: spec.parameters, implementationLag: spec.lag,
       positionEffects: spec.positions ?? [], problemEffects: spec.problems ?? [], costs: spec.costs ?? [], revenues: spec.revenues ?? [],
       incidence: spec.incidence ?? [], review: spec.review ?? [],
+      ...(spec.emissions ? { emissions: spec.emissions.map(effect => ({ ...effect })) } : {}),
       history: [], provenance: 'scenario',
       amendment: AMENDMENT_OVERRIDES[spec.id]?.procedure ?? DEFAULT_AMENDMENT[spec.legalLevel] ?? 'federal_law',
       amendmentBasis: AMENDMENT_OVERRIDES[spec.id]?.basis,

@@ -1,3 +1,4 @@
+import { EMISSIONS_2025 } from './emissions';
 import type { ScenarioDefinition } from '@/lib/game-engine/world/engine';
 import type { NegotiationScenario } from '@/lib/game-engine/negotiation/model';
 import { scenarioAssumptions } from './assumptions';
@@ -42,6 +43,7 @@ export function scenario2025(player: Party = 'SPD'): ScenarioDefinition {
     procedures: [...PROCEDURES_2025, ...EU_PROCEDURES],
     seats: BUNDESTAG_SEATS_2025,
     fiscal: FISCAL_2025,
+    emissions: EMISSIONS_2025,
     // The 2029 Bundestag election in September (round 56).
     electionRound: 56,
     // Round 0 is January 2025.

@@ -249,6 +249,11 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                     {Math.abs(preview.fiscal.allowance) >= 0.05 && <p>{preview.fiscal.allowance > 0 ? 'Lockert die Schuldenbremse' : 'Verschärft die Schuldenbremse'}</p>}
                   </Section>
                 )}
+                {preview?.climate && (
+                  <Section title={`Klima (Projektion für ${preview.climate.year})`}>
+                    <p>{preview.climate.changeMt <= -0.5 ? `${de(-preview.climate.changeMt, 0)} Mio. t weniger Treibhausgase im Jahr, wenn der Entwurf voll wirkt` : preview.climate.changeMt >= 0.5 ? `${de(preview.climate.changeMt, 0)} Mio. t mehr Treibhausgase im Jahr, wenn der Entwurf voll wirkt` : 'Kaum Wirkung auf die Emissionen'}{preview.climate.allowed !== null ? ` – ${de(preview.climate.projection, 0)} Mio. t, das Klimaschutzgesetz erlaubt dann ${de(preview.climate.allowed, 0)}.` : '.'}</p>
+                  </Section>
+                )}
                 <Section title="Wer gewinnt, wer verliert (pro Haushalt und Monat)">
                   {notable.length === 0 ? <p className="text-muted-foreground">Kaum spürbar für die Haushalte.</p> : (
                     <ul className="grid sm:grid-cols-2 gap-x-4">{notable.map(entry => (
