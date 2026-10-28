@@ -17,6 +17,7 @@ import { model } from './settings';
 import { clamp } from './math';
 import type { Getter } from './model';
 import { ministersFactor } from './people-core';
+import { rivalryFactor } from './relations';
 
 export interface Factor {
   label: string;
@@ -268,6 +269,9 @@ export function agendaCapacity(world: World, impactOf: (changes: WorldChange[]) 
   // Who runs the ministries matters (pillar 5): their expertise in office, field knowledge and settling in.
   const ministers = ministersFactor(world);
   if (ministers) factors.push(ministers);
+  // Rivals in office together (October 27): turf wars cost the government its reach.
+  const rivalry = governs ? rivalryFactor(world) : null;
+  if (rivalry) factors.push(rivalry);
   const total = combine(s.capacity, factors);
   const pending = (world.proposals ?? [])
     .filter(proposal => proposal.status === 'pending' && proposal.author === player)

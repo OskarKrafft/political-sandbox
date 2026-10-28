@@ -13,23 +13,41 @@ import { Monogram, PersonCard } from './PersonCard';
 import { ContestCard } from './ContestCard';
 import { ToneIcon } from '../ReportList';
 import { monthLabel } from '@/lib/game-engine/bills';
+import { relationsOf } from '@/lib/game-engine/world/relations';
 
 const selectClass = 'w-full rounded-md border border-input bg-background px-2.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
+/** Relations (rivalries first) and, on demand, the person's career and what happened to them (October 27: people with history). */
 function History({ world, person }: { world: World; person: Person }) {
-  if (!person.history.length) return null;
+  const relations = relationsOf(world, person.id);
+  const career = person.career ?? [];
+  if (!person.history.length && !relations.length) return null;
   return (
-    <details className="mt-3 text-xs">
-      <summary className="cursor-pointer text-muted-foreground">Verlauf</summary>
-      <ol className="mt-2 space-y-1.5">
-        {[...person.history].reverse().slice(0, 8).map((event, index) => (
-          <li key={`${event.round}-${index}`} className="flex gap-2">
-            <ToneIcon tone={event.tone} className="h-3.5 w-3.5 mt-px" />
-            <span><span className="text-muted-foreground">{monthLabel(world, event.round)}:</span> {event.text}</span>
-          </li>
-        ))}
-      </ol>
-    </details>
+    <>
+      {relations.length > 0 && (
+        <p className="mt-2 text-xs" aria-label={`Beziehungen: ${person.name}`}>
+          {relations.slice(0, 3).map((entry, index) => (
+            <span key={entry.id} className={entry.label === 'Rivalität' ? 'text-warning' : entry.label === 'Spannungen' ? 'text-muted-foreground' : 'text-success'}>
+              {index > 0 && <span className="text-muted-foreground"> · </span>}{entry.label} mit {entry.name}
+            </span>
+          ))}
+        </p>
+      )}
+      <details className="mt-2 text-xs">
+        <summary className="cursor-pointer text-muted-foreground">Verlauf{career.length ? ' und Laufbahn' : ''}</summary>
+        {career.length > 0 && (
+          <p className="mt-2 text-muted-foreground">Laufbahn: {career.map(entry => `${entry.label} (${monthLabel(world, entry.from)}${entry.to !== undefined ? `–${monthLabel(world, entry.to)}` : ' bis heute'})`).join(' · ')}</p>
+        )}
+        <ol className="mt-2 space-y-1.5">
+          {[...person.history].reverse().slice(0, 8).map((event, index) => (
+            <li key={`${event.round}-${index}`} className="flex gap-2">
+              <ToneIcon tone={event.tone} className="h-3.5 w-3.5 mt-px" />
+              <span><span className="text-muted-foreground">{monthLabel(world, event.round)}:</span> {event.text}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </>
   );
 }
 

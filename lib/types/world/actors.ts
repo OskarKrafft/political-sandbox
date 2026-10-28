@@ -55,6 +55,9 @@ export interface LandHead {
   person?: string;
   /** Has announced not to run again; the successor, if declared, runs instead. */
   retiring?: boolean;
+  /** Standing when the world first saw them in office, and since when (October 27: standing moves with the record). */
+  baseStanding?: number;
+  since?: number;
   successor?: { name: string; standing: number };
 }
 

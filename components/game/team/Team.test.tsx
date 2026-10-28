@@ -4,8 +4,8 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import type { AssignmentTask, World, WorldChange } from '@/lib/types/world';
 import { governmentState } from '@/lib/game-engine/test-helpers';
-import { applyActs } from '@/lib/game-engine/world/engine';
-import { amend, assign } from '@/lib/game-engine/world/people';
+import { applyActs, stepWorld } from '@/lib/game-engine/world/engine';
+import { amend, appoint, assign } from '@/lib/game-engine/world/people';
 import { TeamPanel } from './TeamPanel';
 import { TeamMoves } from './TeamMoves';
 import { AssignmentDialog } from './AssignmentDialog';
@@ -157,5 +157,13 @@ describe('the team on screen (data model 2.10)', () => {
     expect(screen.getByText(/Zwei Ämter, ein Kalender/)).toBeInTheDocument();
     fireEvent.click(swear);
     expect(onForm).toHaveBeenLastCalledWith(expect.objectContaining({ Finanzen: 'spd-esken' }), expect.objectContaining({ party_chair: 'spd-esken' }));
+  });
+
+  it('shows people with history: a rivalry on the card, the career on demand (October 27)', () => {
+    let world = appoint(governmentState(3, 42).world!, 'minister:Arbeit & Soziales', 'talent-demir');
+    world = stepWorld(world);
+    renderWithI18n(<TeamPanel world={world} onAppoint={vi.fn()} blocked={null} />);
+    expect(screen.getByLabelText('Beziehungen: Hubertus Heil')).toHaveTextContent('Rivalität mit Aylin Demir');
+    expect(screen.getAllByText(/^Laufbahn: /).some(line => /bis heute/.test(line.textContent ?? ''))).toBe(true);
   });
 });

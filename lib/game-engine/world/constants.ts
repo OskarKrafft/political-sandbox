@@ -351,6 +351,38 @@ export const MODEL = {
      */
     doubleOfficeFocus: 0.85,
     cabinetChairWeight: 1.25,
+    /**
+     * People with history (October 27): grudges and bonds from events, as
+     * shifts of a relation (−1 … 1); estimates, adjustable.
+     */
+    relationHalfLife: 36,
+    /** Dismissed for someone; passed over for an office one could fill as well; challenged or challenging for the chair; criticised in public. */
+    grudgeReplaced: 0.45,
+    grudgePassedOver: 0.25,
+    grudgeContest: 0.35,
+    grudgeCriticism: 0.15,
+    /** Standing by the chair in public when it is under fire. */
+    bondSupport: 0.15,
+    /** At or below this relation two persons are rivals. */
+    rivalryThreshold: -0.3,
+    /** A rival as chair: weight on the motive to criticise and to challenge; satisfaction lost each month while a rival holds higher office. */
+    rivalryCriticism: 1,
+    rivalryChallenge: 0.6,
+    rivalrySatisfaction: 0.6,
+    /** Capacity lost per pair of rivals in office together, at most the second value. */
+    rivalryCapacity: 0.04,
+    rivalryCapacityMax: 0.15,
+    /**
+     * Scandals, for fictional talents only (owner, October 27): the chance a
+     * month at popularity 50, twice that in office; what it costs in standing
+     * now and for good; months before the next; how strongly it presses an
+     * office holder to resign in the two months after. Estimates.
+     */
+    scandalRate: 0.004,
+    scandalPopularity: 20,
+    scandalLasting: 5,
+    scandalCooldown: 24,
+    scandalResign: 1.2,
   },
   /**
    * Persons as actors (G29): when people act on their own, and how much it
@@ -564,6 +596,15 @@ export const MODEL = {
     officeValue: 0.036,
     /** Bonus for continuing the incumbent coalition when it still has a majority. */
     continuity: 0.01,
+    /**
+     * A head's standing moves with their record (October 27; estimates): points of approval per point their party gains or
+     * loses in the national polls, points lost per year in office, points per percent of the Länder's spending they must cut;
+     * standing follows over this many months.
+     */
+    standingMood: 0.8,
+    standingWear: 1.5,
+    standingCuts: 3,
+    standingMonths: 6,
   },
   /**
    * The rules of competition (vision L7): how parties weigh rules that decide who holds power — how votes become

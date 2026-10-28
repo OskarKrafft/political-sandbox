@@ -144,7 +144,10 @@ describe('Land politics of their own (G38)', () => {
   it('carries the heads through the 2026 elections: the log names who brought what, the new heads govern on, replayed exactly (multi-round)', () => {
     const world = stepTo(governmentState(2, 42).world!, 21);
     const mv = world.log.find(entry => entry.id.startsWith('landtag:land.mv:'))!;
-    expect(mv.kind === 'decision' && mv.description).toMatch(/Manuela Schwesig \(Zustimmung 51 %\) brachte der SPD [\d,]+ Punkte\./);
+    // Her approval (51 % at the start) has moved with her record: years in office and her party's fortunes (October 27).
+    const approval = Number((mv.kind === 'decision' && mv.description.match(/Manuela Schwesig \(Zustimmung (\d+) %\) brachte der SPD [\d,]+ Punkte\./)?.[1]) || NaN);
+    expect(approval).toBeLessThan(51);
+    expect(approval).toBeGreaterThan(40);
     const bw = world.log.find(entry => entry.id.startsWith('landtag:land.bw:'))!;
     expect(bw.kind === 'decision' && bw.description).toMatch(/Cem Özdemir \(Zustimmung 55 %, Nachfolge\) brachte den Grünen [\d,]+ Punkte\./);
     // Mecklenburg-Vorpommern: the AfD leads; if voters rallied, the log says against whom, in the right case.

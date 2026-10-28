@@ -31,6 +31,7 @@ import { seededHash } from './people-model';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { loggedPersons } from './gm-records';
 import { foundingFor } from './founding';
+import { relation, shiftRelation } from './relations';
 
 // ------------------------------------------------------------------
 // Who the persons are and what they believe
@@ -302,7 +303,10 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
       const wingMood = person.wing ? world.variables[`wing.${person.wing}`] : members;
       const frustrated = wingMood !== undefined && wingMood < p.criticiseMood
         ? (p.criticiseMood - wingMood) / 20 - 2 * loyaltyCost(world, person) - (office ? 0.3 : 0) : 0;
-      const grievance = Math.max(passedOver, frustrated);
+      // A rival in the chair (October 27): an old grudge finds its voice.
+      const chairId = people.offices.party_chair?.holder;
+      const grudge = chairId && chairId !== person.id ? Math.max(0, -relation(people, person.id, chairId) - 0.1) * pp.rivalryCriticism - loyaltyCost(world, person) : 0;
+      const grievance = Math.max(passedOver, frustrated, grudge);
       if (grievance > 0) options.push({ ref: 'leadership:criticise', action: { kind: 'leadership', stance: 'criticise' }, label: 'Die Parteiführung öffentlich kritisieren', motive: grievance });
     }
     if (rested) {
@@ -317,7 +321,9 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
         const law = (world.proposals ?? []).filter(proposal => proposal.status === 'enacted' && proposal.record.at(-1)?.round === round - 1)
           .map(proposal => personGain(world, person, changeImpact(world, proposal.changes)))
           .reduce((worst, gain) => Math.min(worst, gain), 0);
-        const motive = Math.max((p.resignSatisfaction - person.satisfaction) / 10, (-law - p.resignStake) / Math.max(1e-9, p.resignStake)) - loyaltyCost(world, person);
+        // A scandal in the last two months (fictional talents only): the less popular one is left, the harder to stay.
+        const scandal = person.lastScandal !== undefined && round - person.lastScandal <= 2 ? pp.scandalResign * (1 - person.popularity / 40) : 0;
+        const motive = Math.max((p.resignSatisfaction - person.satisfaction) / 10, (-law - p.resignStake) / Math.max(1e-9, p.resignStake), scandal) - loyaltyCost(world, person);
         if (motive > -0.5) options.push({ ref: 'resign', action: { kind: 'resign' }, label: `${officesOf(people, person.id).length > 1 ? 'Von den Ämtern' : 'Vom Amt'} zurücktreten (${officesTitle(people, person.id)})`, motive });
       } else if (!own && person.leads && pollDropped(world, person.party, p.pollDrop * 1.5)) {
         options.push({ ref: 'resign', action: { kind: 'resign' }, label: `Als ${person.role ?? 'Vorsitz'} zurücktreten`, motive: 0.2 });
@@ -334,7 +340,8 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
           // A chair at the cabinet table carries the coalition's compromises: unhappy members turn on them more readily (owner, October 15).
           const exposed = unrest && chairInCabinet(people, chair.id) ? p.cabinetChairExposure : 0;
           const motive = (person.ambition - 12) / 8 + Math.max(0, (leadershipThreshold + p.challengeMargin - (members ?? 100)) / p.challengeMargin)
-            + Math.max(0, (person.popularity - chair.popularity) / 40) - person.loyalty / 20 + exposed;
+            + Math.max(0, (person.popularity - chair.popularity) / 40) - person.loyalty / 20 + exposed
+            + model(world).people.rivalryChallenge * Math.max(0, -relation(people, person.id, chair.id));
           options.push({ ref: 'challenge', action: { kind: 'challenge' }, label: `Gegen ${chair.name} um den Parteivorsitz kandidieren`, motive });
         } else if (!own && pollDropped(world, person.party, p.pollDrop) && allPersons(world).some(other => other.party === person.party && other.leads)) {
           options.push({ ref: 'challenge', action: { kind: 'challenge' }, label: 'Den Vorsitz der eigenen Partei beanspruchen', motive: (person.ambition - 13) / 8 - person.loyalty / 40 });
@@ -629,6 +636,8 @@ function applyContest(world: World, contest: Contest, decided: ContestForecast, 
     .map(factor => `${factor.label}: ${factor.value > 0 ? `für ${holder.name}` : `für ${challenger.name}`}`).join('; ');
   const winner = decided.holderWins ? holder : challenger;
   const tone = contest.backing === winner.id ? 'positive' : contest.backing ? 'negative' : 'neutral';
+  // The loser remembers the winner (October 27).
+  shiftRelation(decided.holderWins ? challenger : holder, winner.id, -p.people.grudgeContest / 2);
   if (decided.holderWins) {
     challenger.satisfaction = Math.max(0, challenger.satisfaction - p.persons.contestDefeat);
     challenger.history.push({ round, text: 'Kampfkandidatur um den Parteivorsitz verloren', tone: 'negative' });
@@ -745,6 +754,13 @@ export const personsMechanic: MechanicDefinition = {
         const title = criticise ? `${person.name} kritisiert die ${person.party === player ? 'Parteiführung' : `Führung ${partyGenitive(world, person.party)}`}` : `${person.name} stellt sich hinter die Parteiführung`;
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: criticise ? 'conflict' : 'unity', stance: null, channel: 'press', intensity: intensity(criticise ? 0.15 : 0.08) }));
         person.history.push({ round, text: criticise ? 'Kritik an der Parteiführung in der Öffentlichkeit' : 'Rückendeckung für die Parteiführung', tone: criticise ? 'negative' : 'positive' });
+        // Both remember it: the critic and the chair drift apart, a supporter and the chair closer (October 27).
+        const chairId = person.party === player ? people.offices.party_chair?.holder : null;
+        if (chairId && chairId !== person.id) {
+          const pp = model(world).people;
+          shiftRelation(person, chairId, criticise ? -pp.grudgeCriticism : pp.bondSupport);
+          shiftRelation(people.persons[chairId], person.id, (criticise ? -pp.grudgeCriticism : pp.bondSupport) / 2);
+        }
         if (person.party === player && person.wing && world.actors[person.wing]) {
           const entry: MemoryEntry = { id: `person:${round}:${person.id}:${person.wing}`, round, from: player, kind: criticise ? 'unilateral' : 'cooperation', size: 1, note: title };
           ctx.remember(person.wing, entry);
@@ -775,6 +791,8 @@ export const personsMechanic: MechanicDefinition = {
           narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.3) }));
           person.history.push({ round, text: `Kampfkandidatur gegen ${chair.name} angekündigt`, tone: 'neutral' });
           chair.history.push({ round, text: `Herausgefordert von ${person.name}`, tone: 'negative' });
+          shiftRelation(person, chair.id, -model(world).people.grudgeContest / 2);
+          shiftRelation(chair, person.id, -model(world).people.grudgeContest / 2);
           log(title, `Der Parteitag entscheidet im nächsten Monat. Sie können sich hinter eine Seite stellen, neutral bleiben oder ${person.name} ein Amt anbieten.${why}`, 'negative');
         } else {
           const leader = Object.values(people.figures ?? {}).find(other => other.party === person.party && other.leads);

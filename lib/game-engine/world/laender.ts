@@ -16,9 +16,10 @@
  * that works together governs as a minority. The new government decides the
  * Land's votes in the Bundesrat from then on.
  *
- * A stepping stone (G38): between elections a Land's strength is the
- * Bundestag result swung; a head's approval does not move with their record,
- * challengers bring no personal vote, and Land issues and the federal
+ * A head's approval moves with their record (October 27): their party's
+ * national fortunes, years in office, cuts the Länder must make
+ * (`standingTarget`). A stepping stone (G38): between elections a Land's
+ * strength is the Bundestag result swung; challengers bring no personal vote, and Land issues and the federal
  * government's standing at midterm are not in it; coalitions form by the
  * leader's preference without talks; early dissolutions do not happen.
  */
@@ -284,6 +285,17 @@ export function campaignSentence(world: World, campaign: CampaignEffects): strin
   return parts.length ? `${parts.join(' ')} ` : '';
 }
 
+/** Where a head's approval is heading: from where the world first saw them, with their party's national fortunes, the years in office and the Länder's cuts. */
+export function standingTarget(world: World, head: LandHead, get: Getter): number {
+  const c = model(world).laender;
+  const base = head.baseStanding ?? head.standing;
+  const years = Math.max(0, world.meta.round - (head.since ?? world.meta.round)) / 12;
+  const party = world.variables[`poll.${head.party}`] !== undefined && world.variables[`reference.poll.${head.party}`] !== undefined ? get(`poll.${head.party}`) - get(`reference.poll.${head.party}`) : 0;
+  const cuts = world.variables['laender.cuts'] !== undefined && world.variables['laender.spending'] !== undefined
+    ? 100 * get('laender.cuts') / Math.max(1, get('laender.spending') + get('laender.cuts')) : 0;
+  return Math.max(5, Math.min(90, base + c.standingMood * party - c.standingWear * years - c.standingCuts * cuts));
+}
+
 /**
  * The Länder (phase 86, after the month's opinion and the federal election):
  * every Land's party strength follows the national polls; a Land whose
@@ -291,7 +303,7 @@ export function campaignSentence(world: World, campaign: CampaignEffects): strin
  */
 export const laenderMechanic: MechanicDefinition = {
   id: 'laender', label: 'Länder und Landtagswahlen', phase: 86,
-  reads: ['poll.*', 'reference.*', 'landPoll.*', 'landElection.*', 'landTerm.*'], writes: ['landPoll.*', 'landElection.*'], assumptions: [],
+  reads: ['poll.*', 'reference.*', 'landPoll.*', 'landElection.*', 'landTerm.*', 'laender.cuts', 'laender.spending'], writes: ['landPoll.*', 'landElection.*'], assumptions: [],
   capabilities: ['actors', 'log', 'narratives'],
   run(ctx) {
     const world = ctx.world;
@@ -300,6 +312,14 @@ export const laenderMechanic: MechanicDefinition = {
     const get: Getter = id => ctx.get(id);
     const round = world.meta.round;
     for (const land of lands) {
+      // The head's standing follows their record, month by month (not for one who is leaving).
+      const head = land.head;
+      if (head && !head.retiring) {
+        const since = head.since ?? round;
+        const base = head.baseStanding ?? head.standing;
+        const target = standingTarget(world, { ...head, since, baseStanding: base }, get);
+        ctx.setLandGovernment(land.id, land.government ?? [], { ...head, since, baseStanding: base, standing: head.standing + (target - head.standing) / Math.max(1, model(world).laender.standingMonths) });
+      }
       const shares = swungShares(world, land.id, get);
       for (const party of Object.keys(shares)) {
         if (world.variables[`landPoll.${land.id}.${party}`] !== undefined) ctx.set(`landPoll.${land.id}.${party}`, shares[party]);

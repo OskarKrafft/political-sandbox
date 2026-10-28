@@ -10,10 +10,11 @@
  */
 
 import type { Party, PolicyCluster } from '@/lib/types/enums';
-import type { ActorId, Person, TalentPool, World } from '@/lib/types/world';
+import type { ActorId, Narrative, PeopleState, Person, TalentPool, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind } from './model';
+import { fadeRelations, rivals } from './relations';
 import { OFFICE_SKILLS, SKILL_LABELS, SKILLS, officeOf, officesOf, officeTitle, secondOffice, separationBars, separationStatute, separationWords, skillLevel } from './people-core';
 import { calendarMonth as monthOfRound, calendarYear } from './fiscal';
 
@@ -75,7 +76,7 @@ const MAX_TALENTS = 12;
  */
 export const personnel: MechanicDefinition = {
   id: 'personnel', label: 'Personal und Karrieren', phase: 95, reads: [], writes: [], assumptions: [],
-  capabilities: ['people', 'log'],
+  capabilities: ['people', 'log', 'narratives'],
   run(ctx) {
     const world = ctx.world;
     if (!world.people) return;
@@ -97,9 +98,19 @@ export const personnel: MechanicDefinition = {
         person.satisfaction += 1;
       }
       person.popularity += p.popularityDrift * (person.basePopularity - person.popularity);
+      // A rival who holds the chair or an office while one has none wears on one's satisfaction (October 27).
+      const rivalAbove = Object.values(people.offices).some(held => held.holder && held.holder !== person.id && (!office || held.kind === 'party_chair') && rivals(people, person.id, held.holder, p.rivalryThreshold));
+      if (rivalAbove) person.satisfaction = Math.max(5, person.satisfaction - p.rivalrySatisfaction);
 
       // Public criticism of the leadership is now the person's own choice (persons.ts, G29).
     }
+    fadeRelations(world, people);
+    recordCareers(people, round);
+    const scandals = scandalsOf(world, people, round);
+    for (const scandal of scandals) {
+      ctx.appendLog({ id: scandal.id, round, kind: 'decision', actor: player, title: scandal.title, description: scandal.description, tone: 'negative' });
+    }
+    if (scandals.length) ctx.setNarratives([...ctx.world.narratives, ...scandals.map(scandal => scandal.story)]);
     // Office and mandate: a chair whose second office the party's statute bars must give one up within its transition period.
     const chairId = people.offices.party_chair?.holder ?? null;
     const second = chairId ? secondOffice(people, chairId) : null;
@@ -140,6 +151,74 @@ export const personnel: MechanicDefinition = {
     ctx.setPeople(people);
   },
 };
+
+/**
+ * Careers (October 27): the offices each person held in the game, from the
+ * office board itself — a change of holder closes one entry and opens the
+ * next, whatever made it (an appointment, a resignation, a contest, a new
+ * government). Recorded once a month, at its end.
+ */
+export function recordCareers(people: PeopleState, round: number): void {
+  for (const office of Object.values(people.offices)) {
+    for (const person of Object.values(people.persons)) {
+      const open = person.career?.find(entry => entry.office === office.id && entry.to === undefined);
+      if (open && office.holder !== person.id) open.to = round;
+      if (!open && office.holder === person.id) person.career = [...(person.career ?? []), { office: office.id, label: officeTitle(office), from: office.since <= round ? office.since : round }];
+    }
+  }
+}
+
+/** What fictional talents can be accused of: professional conduct, nothing private (owner, October 2026). */
+const ALLEGATIONS = [
+  'nicht gemeldete Nebeneinkünfte',
+  'Spesenabrechnungen, die Fragen aufwerfen',
+  'Plagiatsvorwürfe gegen die Doktorarbeit',
+  'verschwiegene Treffen mit Lobbyisten',
+  'durchgestochene Chats mit abfälligen Worten über Parteifreunde',
+];
+
+const nameHash = (id: string): number => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0; return h; };
+
+/**
+ * Scandals (owner, October 27: "scandals only for fictional talents"): a
+ * fictional talent of the squad can be accused, the more likely the more
+ * prominent and the more so in office — from the seed and the round, not the
+ * world's random stream. It costs standing now and a little for good, the
+ * press reports it against the party, and an office holder may then resign
+ * (their own choice, persons.ts). Real people are never accused.
+ */
+export function scandalsOf(world: World, people: PeopleState, round: number): { id: string; title: string; description: string; story: Narrative }[] {
+  const p = model(world).people;
+  const player = world.meta.player as Party;
+  const found: { id: string; title: string; description: string; story: Narrative }[] = [];
+  for (const person of Object.values(people.persons).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (person.real || person.left || person.party !== player) continue;
+    if (person.lastScandal !== undefined && round - person.lastScandal < p.scandalCooldown) continue;
+    const office = officeOf(people, person.id);
+    const chance = p.scandalRate * (office ? 2 : 1) * (0.5 + person.popularity / 100);
+    const draw = seededHash(world.meta.seed, round, nameHash(person.id)) / 4294967296;
+    if (draw >= chance) continue;
+    const allegation = ALLEGATIONS[seededHash(world.meta.seed, round, nameHash(person.id) + 1) % ALLEGATIONS.length];
+    person.lastScandal = round;
+    person.popularity = Math.max(2, person.popularity - p.scandalPopularity);
+    person.basePopularity = Math.max(2, person.basePopularity - p.scandalLasting);
+    person.satisfaction = Math.max(0, person.satisfaction - 10);
+    person.history.push({ round, text: `Vorwürfe: ${allegation}`, tone: 'negative' });
+    const title = `Vorwürfe gegen ${person.name}${office ? ` (${officeTitle(office)})` : ''}: ${allegation}`;
+    const id = `scandal:${round}:${person.id}`;
+    found.push({
+      id, title,
+      description: `Die Presse berichtet; ${person.name} verliert an Ansehen.${office ? ` Ob ${person.name} im Amt bleiben kann, hängt an der Beliebtheit – und an Ihnen: Unter „Team“ können Sie umbesetzen.` : ''} (Fiktive Person, fiktive Vorwürfe.)`,
+      story: {
+        id, round, title, issue: null, subject: player, stance: null, channel: 'press', frame: 'accountability', sourceLogId: id,
+        intensity: office ? 0.3 : 0.15,
+        // Every outlet reports it; those that live on engagement more loudly.
+        tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, -(0.25 + 0.25 * (outlet.traits.engagement ?? 0))])),
+      },
+    });
+  }
+  return found;
+}
 
 /** "stark in Verhandlung und Auftritt" – the two best skills in words. */
 export function skillSummary(person: Pick<Person, 'skills'>): string {

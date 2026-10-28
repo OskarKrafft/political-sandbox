@@ -38,6 +38,7 @@ import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previe
 import { mediaRules } from './world/broadcasting';
 import { pensionOutlook } from './world/pensions';
 import { healthOutlook } from './world/health';
+import { officeOf } from './world/people-core';
 import { euDeficit, hasEuRules } from './world/eu-fiscal';
 import { CLIMATE_LAW, hasEmissions } from './world/emissions';
 import { monthsToElection } from './world/situation';
@@ -439,6 +440,11 @@ export function worldWatch(world: World): ReportLine[] {
   const broken = v[`promises.${player}`] ?? 0;
   if (broken >= 0.5) {
     lines.push({ tone: 'warning', text: `Gebrochene Versprechen wirken nach (${broken.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })})`, detail: `Ihre eigenen Wählerinnen und Wähler rechnen es ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} an; nach ${model(world).promises.halfLife} Monaten ist es zur Hälfte vergessen.` });
+  }
+  // A scandal around one of the player's (fictional) office holders, in the two months after (October 27).
+  for (const person of Object.values(world.people?.persons ?? {})) {
+    if (person.lastScandal === undefined || world.meta.round - person.lastScandal > 2 || !world.people || !officeOf(world.people, person.id)) continue;
+    lines.push({ tone: 'warning', text: `Vorwürfe gegen ${person.name}: halten oder umbesetzen?`, detail: `${person.history.filter(event => event.text.startsWith('Vorwürfe')).at(-1)?.text ?? 'Vorwürfe'}. Beliebtheit jetzt ${Math.round(person.popularity)}; die Presse fragt, ob Sie festhalten. Unter „Team“ können Sie umbesetzen – ein Rücktritt bleibt die eigene Entscheidung.` });
   }
   const own = v[`norms.${player}`] ?? 0;
   if (own >= 0.3) {

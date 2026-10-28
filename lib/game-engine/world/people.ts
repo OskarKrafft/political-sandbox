@@ -17,7 +17,8 @@ import { applyActs, makeNarrative } from './engine';
 import { changeImpact, judgeProposal, ruleRequired, scaleChanges } from './legislation';
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
-import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
+import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
+import { rivals, shiftRelation } from './relations';
 
 /**
  * Parties the player's party does not negotiate with: those it refuses to
@@ -353,6 +354,13 @@ export interface AppointmentPreview {
   consequences: string[];
 }
 
+/** Who would feel passed over if the person got the office: ambitious, without office, and as fit for it (October 27). */
+function passedOver(people: NonNullable<World['people']>, office: Office, personId: PersonId, previousId: PersonId | null): Person[] {
+  const fit = officeFit(people.persons[personId], office);
+  return Object.values(people.persons).filter(other => other.id !== personId && other.id !== previousId && !other.left && !officeOf(people, other.id)
+    && other.ambition >= 13 && officeFit(other, office) >= fit);
+}
+
 /** What a reshuffle would set off, before the player decides. */
 export function appointmentPreview(world: World, officeId: string, personId: PersonId): AppointmentPreview {
   const people = world.people!;
@@ -377,6 +385,13 @@ export function appointmentPreview(world: World, officeId: string, personId: Per
   if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} verliert das Amt: Zufriedenheit −${p.dismissal}${wing(previous) ? `; Unmut in der ${wing(previous)}` : ''}${previous.popularity >= 25 ? '; die Presse berichtet' : ''}.`);
   if (!previous && current) consequences.push(`Das ${officeTitle(current)} wird frei.`);
   if (office.kind === 'minister') consequences.push(`Einarbeitung: ${p.settlingMonths} Monate mit ${Math.round(p.settlingFactor * 100)} % der Fachkenntnis${fieldMatch(person, office) ? '' : '; das Fachgebiet passt nicht'}.`);
+  // People with history (October 27): grudges the reshuffle would leave, and rivals it would seat together.
+  if (previous && !current && !chairGivesUp) consequences.push(`${previous.name} wird ${person.name} das nicht vergessen.`);
+  const overlooked = passedOver(people, office, personId, previous?.id ?? null);
+  if (overlooked.length) consequences.push(`Übergangen ${overlooked.length === 1 ? 'fühlt sich' : 'fühlen sich'} ${overlooked.map(other => other.name).join(', ')}: Sie wären ebenso geeignet.`);
+  const holders = Object.values(people.offices).filter(held => held.id !== officeId && held.holder && held.holder !== personId && held.holder !== previous?.id).map(held => held.holder!);
+  const rivalsAt = [...new Set(holders)].filter(id => rivals(people, personId, id, p.rivalryThreshold)).map(id => people.persons[id]?.name).filter(Boolean);
+  if (rivalsAt.length) consequences.push(`Rivalität im Team: ${person.name} säße mit ${rivalsAt.join(', ')} in Ämtern – das kostet Gestaltungskraft.`);
   return { dismissed: previous && !current && !chairGivesUp ? previous : null, swapped: previous && current && !chairGivesUp ? previous : null, vacated: !previous && current ? current : null, consequences };
 }
 
@@ -411,6 +426,11 @@ export function appoint(world: World, officeId: string, personId: PersonId): Wor
   }
   person.satisfaction = clampMood(person.satisfaction + p.appointment);
   person.history.push({ round, text: `Neu im Amt: ${officeTitle(office)}`, tone: 'positive' });
+  // People with history (October 27): whoever could have filled the office as well and has none remembers who got it.
+  for (const other of passedOver(people, office, personId, previousId)) {
+    shiftRelation(other, personId, -p.grudgePassedOver);
+    other.history.push({ round, text: `Übergangen: ${person.name} wird ${officeTitle(office)}`, tone: 'negative' });
+  }
   if (person.wing && next.actors[person.wing]) {
     next.actors[person.wing].memory.push({ id: `appointment:${round}:${personId}`, round, from: player, kind: 'concession', size: 1, note: `${person.name} wird ${officeTitle(office)}` });
   }
@@ -424,6 +444,7 @@ export function appoint(world: World, officeId: string, personId: PersonId): Wor
     } else {
       previous.satisfaction = clampMood(previous.satisfaction - p.dismissal);
       previous.history.push({ round, text: `Aus dem Amt: ${officeTitle(office)}`, tone: 'negative' });
+      shiftRelation(previous, personId, -p.grudgeReplaced);
       if (previous.wing && next.actors[previous.wing]) {
         next.actors[previous.wing].memory.push({ id: `dismissal:${round}:${previousId}`, round, from: player, kind: 'unilateral', size: previous.popularity >= 40 ? 2 : 1, note: `${previous.name} muss gehen` });
       }

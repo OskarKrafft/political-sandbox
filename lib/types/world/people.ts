@@ -82,6 +82,16 @@ export interface Person {
   lastAct?: number;
   /** Round of the person's last public statement on a bill. */
   lastVoice?: number;
+  /**
+   * People with history (owner, October 27): how the person stands to others
+   * in the squad (−1 rivalry … 1 trust), grown only from what happens in play
+   * — never authored, so nothing private is said about real people. Fades.
+   */
+  relations?: Record<PersonId, number>;
+  /** Round of the last scandal (fictional talents only: the game invents none about real people). */
+  lastScandal?: number;
+  /** The offices the person held during the game, in order (their career; `to` absent while they hold it). */
+  career?: { office: string; label: string; from: number; to?: number }[];
 }
 
 /**
