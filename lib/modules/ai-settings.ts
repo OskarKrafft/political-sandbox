@@ -50,8 +50,12 @@ export interface AiRequestOptions {
 export const CHAT_MODEL_PATTERN = /^(gpt-[a-z0-9.-]+|o\d[a-z0-9.-]*|chatgpt-[a-z0-9.-]+)$/i;
 /** Speech-to-text models. */
 export const SPEECH_MODEL_PATTERN = /^(gpt-[a-z0-9.-]*transcribe[a-z0-9.-]*|whisper-[a-z0-9.-]+)$/i;
-/** Models that think before answering and take a thinking effort. */
-export const reasoningModel = (model: string): boolean => /^(gpt-5|o\d)/i.test(model);
+/**
+ * Models that think before answering and take a thinking effort: the o-series
+ * and every GPT from 5 on (gpt-5.4-mini, gpt-6.1-…), except the chat
+ * snapshots that answer without thinking (gpt-5-chat-latest).
+ */
+export const reasoningModel = (model: string): boolean => /^(o\d|gpt-([5-9]|\d{2,})(\.|-|$))/i.test(model) && !/-chat/i.test(model);
 
 /** The options of a request, validated: an unknown model, effort or an absurd timeout is dropped, never trusted. */
 export function readAiOptions(body: unknown, speech = false): AiRequestOptions {

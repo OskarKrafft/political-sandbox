@@ -74,7 +74,9 @@ function RoleRow({ role, list }: { role: AiRoleInfo; list: ModelList | null }) {
       {check && check !== 'running' && (
         <p role="status" className={cn('text-xs', check.ok ? 'text-success' : 'text-destructive')}>
           {check.ok
-            ? `Verbunden: ${check.model}${check.effort ? `, Denkaufwand ${EFFORT_WORD[check.effort as Effort] ?? check.effort}` : ''} – Antwort nach ${((check.ms ?? 0) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} s.`
+            ? `Verbunden: ${check.model}${check.effort ? `, Denkaufwand ${EFFORT_WORD[check.effort as Effort] ?? check.effort}` : ''} – Antwort nach ${((check.ms ?? 0) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} s.${
+              // A model may refuse an effort (a newer one "minimal"); the game then asks without it, and says so here.
+              thinks && choice.effort && check.effort !== choice.effort ? ` Den Denkaufwand „${EFFORT_WORD[choice.effort]}“ nimmt dieses Modell nicht an; es denkt nach eigenem Maß.` : ''}`
             : check.message ?? 'Die Verbindung gelang nicht.'}
         </p>
       )}

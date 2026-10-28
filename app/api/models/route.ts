@@ -12,8 +12,10 @@ import { CHAT_MODEL_PATTERN, SPEECH_MODEL_PATTERN, type ModelList } from '@/lib/
  */
 
 const TEN_MINUTES = 10 * 60_000;
-/** Chat models that are not for conversation in text: audio, realtime, search, images, embeddings and the like. */
-const NOT_TEXT = /(audio|realtime|tts|transcribe|search|image|embedding|moderation|instruct|computer-use|codex)/i;
+/** Chat models that are not for conversation in text: audio, realtime and live voice, search, images, embeddings and the like. */
+const NOT_TEXT = /(audio|realtime|live|tts|transcribe|search|image|embedding|moderation|instruct|computer-use|codex)/i;
+/** Left out too: models only the Responses interface serves (the "pro" models, deep research), and dated snapshots of an alias already listed (any of them can still be typed in). */
+const NOT_OFFERED = /(-pro($|-)|deep-research|-\d{4}-\d{2}-\d{2}$|-\d{4}$)/i;
 let cache: { at: number; chat: string[]; speech: string[] } | null = null;
 
 export async function GET() {
@@ -30,7 +32,8 @@ export async function GET() {
         .filter(entry => pattern.test(entry.id) && !exclude?.test(entry.id))
         .sort((a, b) => b.created - a.created || a.id.localeCompare(b.id))
         .map(entry => entry.id);
-      cache = { at: Date.now(), chat: newest(CHAT_MODEL_PATTERN, NOT_TEXT), speech: newest(SPEECH_MODEL_PATTERN) };
+      const hidden = new RegExp(`${NOT_TEXT.source}|${NOT_OFFERED.source}`, 'i');
+      cache = { at: Date.now(), chat: newest(CHAT_MODEL_PATTERN, hidden), speech: newest(SPEECH_MODEL_PATTERN, /-\d{4}-\d{2}-\d{2}$/) };
     } catch (error) {
       return NextResponse.json({ available: true, defaults, chat: [], speech: [], error: (error as Error).message?.slice(0, 200) ?? 'unbekannt' } satisfies ModelList);
     }

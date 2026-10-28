@@ -176,7 +176,7 @@ describe('POST /api/game-master', () => {
     expect(ok).toMatchObject({ available: true, ok: true, model: 'gpt-5-mini', ms: expect.any(Number) });
     mockCreate.mockRejectedValueOnce(Object.assign(new Error('The model `gpt-9` does not exist'), { status: 404 }));
     const missing = await (await GET(new NextRequest('http://localhost/api/game-master?check=1'))).json();
-    expect(missing).toMatchObject({ available: true, ok: false, error: 'model', message: expect.stringContaining('nicht verfügbar') });
+    expect(missing).toMatchObject({ available: true, ok: false, error: 'model', message: expect.stringContaining('In den KI-Einstellungen ein anderes wählen') });
     delete process.env.OPENAI_API_KEY;
     expect(await (await GET(new NextRequest('http://localhost/api/game-master?check=1'))).json()).toMatchObject({ available: false, error: 'no_key' });
   });

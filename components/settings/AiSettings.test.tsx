@@ -39,4 +39,16 @@ describe('the AI settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Alles auf Standard' }));
     expect(useAiSettings.getState()).toMatchObject({ roles: {}, waitMinutes: 5 });
   });
+
+  it('says when a model does not take the chosen thinking effort', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).startsWith('/api/models') ? LIST : { available: true, ok: true, model: 'gpt-6.1-sol', ms: 1900 }))));
+    render(<AiSettingsDialog open onOpenChange={() => undefined} />);
+    const gm = screen.getByRole('region', { name: 'Game Master' });
+    fireEvent.change(within(gm).getByLabelText('Modell: Game Master'), { target: { value: '__custom__' } });
+    fireEvent.change(within(gm).getByLabelText('Modellname: Game Master'), { target: { value: 'gpt-6.1-sol' } });
+    fireEvent.click(within(gm).getByRole('radio', { name: 'minimal' }));
+    fireEvent.click(within(gm).getByRole('button', { name: 'Testen' }));
+    expect(await within(gm).findByRole('status')).toHaveTextContent('Verbunden: gpt-6.1-sol – Antwort nach 1,9 s. Den Denkaufwand „minimal“ nimmt dieses Modell nicht an; es denkt nach eigenem Maß.');
+  });
 });
+

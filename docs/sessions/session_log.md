@@ -82,11 +82,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   Actionability audit: the player's question per screen (design system, "Actionable analysis and the AI settings").
 *   Situation assessment (`lib/game-engine/insights.ts`, read-only): goals against the needed pace, danger lines with months left, failing own bills with the talk that counts, the debt brake, the Bundesrat, Landtag elections, issues against competence; cards only by the six-month forecast (≤3 candidates, two numbers), made one per tick after paint and kept per world (measured: 0.9 s in one block before, now 4 ms for the findings and steps of about 0.2 s). `leverFor` per number; `issueStandings`.
 *   Screens (`components/cockpit/Insights.tsx`): "Was die Lage von Ihnen verlangt" in the month, the gauge popovers, "Als Nächstes" in the report, the dossier heads; "Was diese Zahl jetzt bewegt" in "Warum?"; a competence dumbbell per issue in the Lagebild; "Den Game Master fragen" fills "Ich möchte …" once.
+*   Live check through this environment's key: 34 usable models listed; the Game Master's reading in the cockpit came from the chosen model (`gpt-5.4-mini` low: 7 s; `gpt-6.1-terra` high: 20 s), the background persons call too. Fixed on the way: GPT 6 models were not recognised as thinking (effort silently dropped), dated snapshots and Responses-only "pro" models cluttered the list, the error for an unusable model pointed only to `.env.local`, a refused effort is now named in the test result. In this container Node's fetch needs `NODE_USE_ENV_PROXY=1` and `NODE_EXTRA_CA_CERTS` to reach OpenAI.
 *   Docs: README (AI settings, Lagebeurteilung), architecture, data model (AI options, the assessment as a projection), design system, changelog (two entries with "Noch zu bestätigen"), gaps G45 and G46.
 
 ### Verification
 
-*   `npx tsc --noEmit`, lint clean; Vitest 644 in 111 files; production build and Playwright 7/7 (the accessibility sweep caught the dossier heads' heading order, fixed); screenshots of the month, "Warum?", Lage (light and dark) and Länder at 1440 px and a phone.
+*   `npx tsc --noEmit`, lint clean; Vitest 645 in 111 files; production build and Playwright 7/7 (the accessibility sweep caught the dossier heads' heading order, fixed); screenshots of the month, "Warum?", Lage (light and dark) and Länder at 1440 px and a phone.
 
 ### Context Handoff
 

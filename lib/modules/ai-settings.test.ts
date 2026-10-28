@@ -22,5 +22,12 @@ describe('AI options in a request', () => {
     expect(reasoningModel('gpt-5-mini')).toBe(true);
     expect(reasoningModel('o3')).toBe(true);
     expect(reasoningModel('gpt-4.1')).toBe(false);
+    // Newer generations think too; chat snapshots and other families do not.
+    expect(reasoningModel('gpt-5.4-mini')).toBe(true);
+    expect(reasoningModel('gpt-6.1-terra')).toBe(true);
+    expect(reasoningModel('gpt-10')).toBe(true);
+    expect(reasoningModel('gpt-5-chat-latest')).toBe(false);
+    expect(reasoningModel('gpt-4o-mini')).toBe(false);
+    expect(reasoningModel('gpt-live-1')).toBe(false);
   });
 });
