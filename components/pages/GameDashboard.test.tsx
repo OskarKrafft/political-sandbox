@@ -60,15 +60,19 @@ describe('the game screen (Lagezentrum)', () => {
         renderWithI18n(<GameDashboard />);
         expect(screen.getAllByText(/2025/).length).toBeGreaterThan(0);
         const kpis = screen.getByRole('list', { name: 'Kennzahlen' });
-        expect(within(kpis).getByRole('listitem', { name: 'SPD in Umfragen: 15,2 %' })).toBeDefined();
-        expect(within(kpis).getByRole('listitem', { name: 'Zustimmung zur Regierung: 61' })).toBeDefined();
-        expect(within(kpis).getByRole('listitem', { name: 'Mitglieder: 77' })).toBeDefined();
-        expect(within(kpis).getByRole('listitem', { name: 'Koalition: 65' })).toBeDefined();
+        // Each number with its reading in a word (October 28: readable at a glance); a tap explains it.
+        expect(within(kpis).getByRole('button', { name: /^SPD in Umfragen: 15,2 %, (über|unter|wie bei) der Wahl 2025/ })).toBeDefined();
+        expect(within(kpis).getByRole('button', { name: /^Zustimmung zur Regierung: 61, stark/ })).toBeDefined();
+        expect(within(kpis).getByRole('button', { name: /^Parteibasis: 77, geschlossen/ })).toBeDefined();
+        expect(within(kpis).getByRole('button', { name: /^Koalition: 65, hält/ })).toBeDefined();
         // No history yet: no trend lines.
         expect(kpis.querySelector('polyline')).toBeNull();
         const glance = screen.getByRole('region', { name: 'Lage auf einen Blick' });
         expect(within(glance).getByRole('region', { name: 'Umfragen' })).toHaveTextContent('CDU28,5 %');
-        fireEvent.click(within(kpis).getByRole('button'));
+        fireEvent.click(within(kpis).getByRole('button', { name: /^Koalition/ }));
+        expect(screen.getByText(/Unter 20 verlässt/)).toBeDefined();
+        fireEvent.click(within(kpis).getByRole('button', { name: /^SPD in Umfragen/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Verlauf aller Parteien' }));
         expect(screen.getByText(/Polling Trends/i)).toBeDefined();
     });
 

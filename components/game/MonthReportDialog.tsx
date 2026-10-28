@@ -9,6 +9,32 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { ReportList } from './ReportList';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
+import { cockpitKpis, monthVerdict, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
+import { useCountUp } from '@/lib/motion';
+import { cn } from '@/lib/utils';
+
+const fmt = (value: number, digits: number) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const TONE: Record<KpiTone, string> = { good: 'text-success', ok: 'text-muted-foreground', warn: 'text-warning', bad: 'text-destructive' };
+const VERDICT_TONE = { good: 'text-success', up: 'text-success', bad: 'text-destructive', down: 'text-destructive', mixed: 'text-foreground', calm: 'text-foreground' } as const;
+
+/** One key number of the month: it counts from last month's value to this month's, with its change and its reading. */
+function NumberTile({ kpi, index }: { kpi: Kpi; index: number }) {
+  const delta = kpi.delta !== null && Math.abs(kpi.delta) >= 10 ** -kpi.digits / 2 ? kpi.delta : null;
+  const shown = useCountUp(kpi.value, 1100, kpi.digits, kpi.value - (kpi.delta ?? 0));
+  return (
+    <li className="rise-in rounded-xl border border-border bg-card px-3 py-2.5" style={{ ['--i' as string]: index }}
+      aria-label={`${kpi.label}: ${fmt(kpi.value, kpi.digits)}${kpi.unit}${delta !== null ? `, ${delta > 0 ? 'plus' : 'minus'} ${fmt(Math.abs(delta), kpi.digits)}` : ', unverändert'}, ${kpi.status.word}`}>
+      <p className="truncate text-[11px] font-medium text-muted-foreground">{kpi.label}</p>
+      <p className="flex items-baseline gap-1.5">
+        <span className="font-numeric text-2xl font-semibold leading-tight">{fmt(shown, kpi.digits)}{kpi.unit}</span>
+        <span className={cn('font-numeric text-xs font-semibold', delta === null ? 'text-muted-foreground' : delta > 0 ? 'text-success' : 'text-destructive')}>
+          {delta === null ? '±0' : `${delta > 0 ? '▲' : '▼'}${fmt(Math.abs(delta), kpi.digits)}`}
+        </span>
+      </p>
+      <p className={cn('text-[11px] font-semibold', TONE[kpi.status.tone])}>{kpi.status.word}</p>
+    </li>
+  );
+}
 
 /**
  * The month report (vision 9.1: feedback and reward): what the month did to
@@ -25,7 +51,7 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
     // What the player decided comes first, so the numbers below read as their consequences (vision 9.1: feedback).
     { title: 'Ihre Entscheidungen', lines: report.decisions ?? [], empty: 'Diesen Monat haben Sie nichts entschieden; die Welt hat ohne Sie weitergemacht.' },
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
-    { title: 'Zahlen und warum sie sich bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Mitgliedern und Stabilität.' },
+    { title: 'Warum sich die Zahlen bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Parteibasis und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null },
     { title: 'Ihr Team', lines: report.team, empty: null },
     { title: 'Personen', lines: report.persons, empty: null, note: report.personsBy === 'model' ? 'Wer handelt, hat der Game Master entschieden; was daraus folgt, berechnet die Welt.' : 'Wer handelt, haben die Regeln des Spiels entschieden (keine KI erreichbar); was daraus folgt, berechnet die Welt.' },
@@ -34,18 +60,27 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
     { title: 'Ihre Ziele', lines: report.goals, empty: 'Keine eigenen Ziele erfasst.' },
   ];
   const shown = sections.filter(section => section.lines.length || section.empty);
+  const kpis = cockpitKpis(state);
+  const verdict = monthVerdict(kpis);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Focus starts on "Weiter": Enter continues (as in turn summaries), and no term's explanation pops open on its own. */}
       <DialogContent className="max-w-3xl max-h-[88vh] overflow-hidden flex flex-col" onOpenAutoFocus={event => { event.preventDefault(); proceed.current?.focus(); }}>
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Monatsbilanz {report.month}</DialogTitle>
-          <DialogDescription>Was Ihre Züge und die Lage bewirkt haben – berechnet vom Weltmodell.</DialogDescription>
+          <DialogTitle className="font-display text-3xl">
+            <span className="block font-sans text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Monatsbilanz</span>{' '}{report.month}
+          </DialogTitle>
+          <DialogDescription className={cn('font-display text-lg font-semibold', VERDICT_TONE[verdict.tone])}>
+            {verdict.headline}{verdict.biggest && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">Am deutlichsten: {verdict.biggest}</span>}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-6 py-2 pr-1">
-          <MonthVoice state={state} />
-          {shown.map(section => (
-            <section key={section.title} aria-label={section.title}>
+          <ul aria-label="Der Monat in Zahlen" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {kpis.map((kpi, index) => <NumberTile key={kpi.id} kpi={kpi} index={index} />)}
+          </ul>
+          <div className="rise-in" style={{ ['--i' as string]: kpis.length }}><MonthVoice state={state} /></div>
+          {shown.map((section, index) => (
+            <section key={section.title} aria-label={section.title} className="rise-in" style={{ ['--i' as string]: kpis.length + 1 + index }}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
               {section.note && <p className="text-xs text-muted-foreground -mt-1 mb-2">{section.note}</p>}
               <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Ihre Entscheidungen', 'Gesetzgebung', 'Ihr Team', 'Personen', 'Parteien'].includes(section.title)} />

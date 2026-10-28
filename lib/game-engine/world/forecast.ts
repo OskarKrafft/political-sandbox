@@ -29,7 +29,7 @@ function metrics(world: World): { id: string; label: string; unit?: string; thre
   return [
     { id: 'gov.approval', label: 'Zustimmung' },
     { id: `poll.${player}`, label: `${player}-Umfrage` },
-    { id: `members.${player}`, label: 'Mitglieder' },
+    { id: `members.${player}`, label: 'Parteibasis' },
     ...(partner ? [{ id: 'coalition.stability', label: 'Stabilität' }] : []),
     { id: 'budget.borrowing', label: 'Neuverschuldung', unit: 'Mrd. €', threshold: 0.5 },
   ].filter(metric => world.variables[metric.id] !== undefined);

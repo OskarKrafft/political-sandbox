@@ -193,7 +193,7 @@ export function digest(before: GameState, after: GameState, months: DelegatedMon
   const numbers = [
     { id: `poll.${player}`, label: `${world.actors[player]?.displayName ?? player} in Umfragen`, unit: ' %' },
     { id: 'gov.approval', label: 'Zustimmung zur Regierung', unit: '' },
-    { id: `members.${player}`, label: 'Mitglieder', unit: '' },
+    { id: `members.${player}`, label: 'Parteibasis', unit: '' },
     // In opposition the coalition is the others' (several terms).
     ...((world.meta.governingParties as string[]).includes(player) ? [{ id: 'coalition.stability', label: 'Koalition', unit: '' }] : []),
   ].filter(entry => was.variables[entry.id] !== undefined && world.variables[entry.id] !== undefined)

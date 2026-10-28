@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { prefersReducedMotion, useCountUp } from '@/lib/motion';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
@@ -58,37 +59,6 @@ export function seatOwners(parties: HemicycleParty[], coalition: string[]): stri
 export function coalitionSeats(parties: HemicycleParty[], coalition: string[], majority: number) {
   const seats = parties.filter(party => coalition.includes(party.id)).reduce((acc, party) => acc + party.seats, 0);
   return { seats, majority: seats >= majority, missing: Math.max(0, majority - seats) };
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
-
-/** A number that counts to its new value (instantly with reduced motion). */
-function useCountUp(target: number, duration = 520): number {
-  const [shown, setShown] = useState(target);
-  const from = useRef(target);
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      from.current = target;
-      const frame = requestAnimationFrame(() => setShown(target));
-      return () => cancelAnimationFrame(frame);
-    }
-    const start = performance.now();
-    const origin = from.current;
-    let frame = 0;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - progress) ** 3;
-      const value = Math.round(origin + (target - origin) * eased);
-      setShown(value);
-      from.current = value;
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, duration]);
-  return shown;
 }
 
 /**

@@ -207,6 +207,15 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(welcome).toContainText('Monat beenden');
     await welcome.getByRole('button', { name: 'Spielen mit Detailstufe Fortgeschritten' }).click();
     await expect(welcome).toHaveCount(0);
+    // The cockpit tour (October 28): six steps from the gauges to the end of the month, each pointing at its element.
+    const tour = page.getByRole('dialog', { name: 'Ihre Anzeigen' });
+    await expect(tour).toContainText('Rundgang · 1 von 6');
+    for (const title of ['Was diesen Monat ansteht', 'Ihr Zug', 'Die Dossiers', 'Die Lage auf einen Blick', 'Monat beenden']) {
+      await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+    }
+    await page.getByRole('button', { name: 'Los geht’s' }).click();
+    await expect(page.getByRole('dialog', { name: 'Monat beenden' })).toHaveCount(0);
     // The month opens with its briefing: the situation, what is on the desk, the player's goals.
     const briefing = page.getByRole('region', { name: 'Lagevortrag' });
     await expect(briefing).toContainText('Die ersten 100 Tage');
@@ -300,7 +309,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('tab', { name: 'Chronik' }).click();
     await expect(page.getByRole('heading', { name: 'SPD legt Mindestlohn-Paket vor' })).toBeVisible();
     // The player's poll in the header opens the history of all parties.
+    // The player's poll explains itself and opens the history of all parties.
     await page.getByRole('banner').getByRole('button', { name: /SPD in Umfragen/ }).click();
+    await page.getByRole('button', { name: 'Verlauf aller Parteien' }).click();
     await expect(page.getByRole('dialog', { name: 'Umfragetrends' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.screenshot({ path: testInfo.outputPath('dashboard.png'), fullPage: true });
@@ -537,6 +548,9 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
   await page.getByRole('button', { name: 'Regierungsarbeit beginnen' }).click();
   await page.getByRole('button', { name: 'Spielen mit Detailstufe Fortgeschritten' }).click();
+  await page.getByRole('dialog', { name: 'Ihre Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click();
+  // Fifty-six months: the calendar turns without animation, as it does for players who ask for reduced motion.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByRole('region', { name: 'Lagevortrag' })).toContainText('Ihre Ziele');
   const endMonth = async () => {
     await page.getByRole('banner').getByRole('button', { name: 'Monat beenden' }).click();

@@ -803,7 +803,7 @@ const party: MechanicDefinition = {
     ctx.set(`members.${player}`, membersAfter);
     ctx.setTermCache('party', cache);
     if (previous) {
-      ctx.explain({ metric: `members.${player}`, label: 'Mitgliederzustimmung', before: membersBefore, after: membersAfter, target: membersAfter, drivers: finishDrivers(Object.values(drivers), membersAfter - membersBefore) });
+      ctx.explain({ metric: `members.${player}`, label: 'Parteibasis', before: membersBefore, after: membersAfter, target: membersAfter, drivers: finishDrivers(Object.values(drivers), membersAfter - membersBefore) });
     }
   },
 };

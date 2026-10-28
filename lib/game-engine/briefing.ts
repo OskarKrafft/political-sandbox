@@ -89,7 +89,7 @@ export interface MonthReport {
 const HEADLINES = (world: World) => [
   { metric: `poll.${world.meta.player}`, label: `${world.actors[world.meta.player]?.displayName ?? world.meta.player}-Umfrage`, threshold: 0.1 },
   { metric: 'gov.approval', label: 'Zustimmung zur Regierung', threshold: 0.2 },
-  { metric: `members.${world.meta.player}`, label: 'Mitgliederzustimmung', threshold: 0.3 },
+  { metric: `members.${world.meta.player}`, label: 'Parteibasis', threshold: 0.3 },
   { metric: 'coalition.stability', label: 'Koalitionsstabilität', threshold: 0.3 },
 ];
 
@@ -529,7 +529,7 @@ export function briefing(state: GameState): Briefing | null {
   const members = world.variables[`members.${player}`];
   const leadership = world.actors[player]?.traits.leadershipThreshold ?? 20;
   if (members !== undefined && members < leadership + 15) {
-    watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Mitgliederzustimmung ${Math.round(members)}; bei ${leadership} entziehen Ihnen die Mitglieder das Vertrauen – dann endet das Spiel.` });
+    watch.push({ tone: 'warning', text: 'Die eigene Partei murrt', detail: `Parteibasis ${Math.round(members)} von 100; bei ${leadership} verlangen die Mitglieder eine neue Führung – dann endet das Spiel.` });
   }
   if (world.people) {
     const free = freeAssignments(world);

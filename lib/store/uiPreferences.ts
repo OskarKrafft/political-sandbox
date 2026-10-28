@@ -37,6 +37,8 @@ interface UiPreferences {
   lessonsOff: boolean;
   /** The button for playtest notes is shown (October 28; Alt+N opens the notes either way). */
   playtestNotes: boolean;
+  /** The tour of the cockpit has been taken or skipped (October 28; per browser). */
+  tourDone: boolean;
   setDetailLevel: (level: DetailLevel) => void;
   setWelcomed: (welcomed: boolean) => void;
   setReportSeen: (round: number) => void;
@@ -44,6 +46,7 @@ interface UiPreferences {
   dismissLesson: (id: string, month: string) => void;
   setLessonsOff: (off: boolean) => void;
   setPlaytestNotes: (shown: boolean) => void;
+  setTourDone: (done: boolean) => void;
 }
 
 export const useUiPreferences = create<UiPreferences>()(
@@ -57,6 +60,7 @@ export const useUiPreferences = create<UiPreferences>()(
       lessonMonth: null,
       lessonsOff: false,
       playtestNotes: true,
+      tourDone: false,
       setDetailLevel: (detailLevel) => set({ detailLevel }),
       setWelcomed: (welcomed) => set({ welcomed }),
       setReportSeen: (reportSeenRound) => set({ reportSeenRound }),
@@ -64,6 +68,7 @@ export const useUiPreferences = create<UiPreferences>()(
       dismissLesson: (id, month) => set(state => ({ lessonsSeen: state.lessonsSeen.includes(id) ? state.lessonsSeen : [...state.lessonsSeen, id], lessonMonth: month })),
       setLessonsOff: (lessonsOff) => set({ lessonsOff }),
       setPlaytestNotes: (playtestNotes) => set({ playtestNotes }),
+      setTourDone: (tourDone) => set({ tourDone }),
     }),
     { name: 'political-sandbox-ui', version: 1 },
   ),

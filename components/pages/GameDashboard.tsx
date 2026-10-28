@@ -15,7 +15,8 @@ import { Button } from '@/components/ui/button';
 import { BookOpen, Coins, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, SlidersHorizontal, Sun, Users } from 'lucide-react';
 import { SavesDialog } from '@/components/saves/SavesDialog';
 import { ResumeRecap } from '@/components/saves/ResumeRecap';
-import { leaveGame } from '@/lib/saves/session';
+import { CockpitTour } from '@/components/cockpit/CockpitTour';
+import { leaveGame, useResumeStore } from '@/lib/saves/session';
 import { useScreenStore } from '@/lib/feedback/screen';
 import type {
   ActionCard as ActionCardType,
@@ -40,6 +41,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ComponentType } from 'react';
 import { MonthBriefing } from '@/components/game/MonthBriefing';
 import { Lesson } from '@/components/game/Lesson';
+import { lessonMonth } from '@/lib/game-engine/onboarding';
 import { AdviserPanel } from '@/components/game/AdviserPanel';
 import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
@@ -64,12 +66,17 @@ import { KpiStrip } from '@/components/cockpit/KpiStrip';
 import { BundesratCard, PollsCard, TeamOnDuty } from '@/components/cockpit/ContextColumn';
 import { LaenderPanel } from '@/components/cockpit/LaenderPanel';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
+import { MonthTurn, canAnimate } from '@/components/cockpit/MonthTurn';
+import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { cockpitKpis, deskCounts } from '@/lib/game-engine/cockpit';
 import { monthFacts, monthReport } from '@/lib/game-engine/briefing';
 import { narrationKey, useNarrationStore } from '@/lib/store/narrationStore';
 import { DelegationDialog, type RunAdvisers } from '@/components/game/DelegationDialog';
 import { stopBefore } from '@/lib/game-engine/delegation';
 import { runDelegation } from '@/lib/delegation-run';
+
+/** How long the calendar takes to turn at the end of a month (the world computes meanwhile). */
+const MONTH_TURN_MS = 1_150;
 
 /** How long the move rests before the Game Master is asked about it (a burst of moves is one question). */
 const GM_SYNC_DELAY_MS = 1_200;
@@ -97,6 +104,7 @@ export const GameDashboard = () => {
   const [workshopDraft, setWorkshopDraft] = useState<BillDraft | null>(null);
   const [workshopKey, setWorkshopKey] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
+  const [turning, setTurning] = useState<{ from: string; to: string } | null>(null);
   // Handing the routine to the advisers (vision pillar 8, 9.1): months played through the store, the Game Master in between.
   const [delegation, setDelegation] = useState({ open: false, key: 0 });
   const [delegating, setDelegating] = useState(false);
@@ -108,6 +116,10 @@ export const GameDashboard = () => {
   const [menuShownRound, setMenuShownRound] = useState<number | null>(null);
   const level = useUiPreferences(preferences => preferences.detailLevel);
   const welcomed = useUiPreferences(preferences => preferences.welcomed);
+  const tourDone = useUiPreferences(preferences => preferences.tourDone);
+  const setTourDone = useUiPreferences(preferences => preferences.setTourDone);
+  const [tourAsked, setTourAsked] = useState(false);
+  const recapOpen = useResumeStore(store => store.open);
   const setWelcomed = useUiPreferences(preferences => preferences.setWelcomed);
   const setDetailLevel = useUiPreferences(preferences => preferences.setDetailLevel);
 
@@ -134,7 +146,20 @@ export const GameDashboard = () => {
         setJudging(false);
       }
     }
+    // The calendar turns while the world computes (never with reduced motion; nothing waits for it there).
+    const animate = canAnimate() && !!world;
+    const started = Date.now();
+    if (animate) {
+      setTurning({ from: monthLabel(world!, world!.meta.round), to: monthLabel(world!, world!.meta.round + 1) });
+      // The month just played stays on screen a moment before the world computes (its leaving runs on the compositor).
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise(resolve => setTimeout(resolve, 280));
+    }
     advanceRound();
+    if (animate) {
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, MONTH_TURN_MS - (Date.now() - started))));
+      setTurning(null);
+    }
     setReportOpen(true);
     setView('month');
     void narrateMonth();
@@ -289,7 +314,7 @@ export const GameDashboard = () => {
               <p className="hidden sm:block text-[11px] text-muted-foreground">{termNumber(world)}. Legislatur{role}{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</p>
             </div>
           </div>
-          <KpiStrip kpis={kpis} onPolls={() => setShowPolls(true)} className="order-3 w-full lg:order-2 lg:w-auto lg:flex-1" />
+          <KpiStrip kpis={kpis} onPolls={() => setShowPolls(true)} onWhy={() => setView('why')} className="order-3 w-full lg:order-2 lg:w-auto lg:flex-1" />
           <div className="order-2 lg:order-3 ml-auto flex items-center gap-2">
             <DetailLevelSwitch className="hidden 2xl:flex" />
             <ThemeSwitch />
@@ -299,7 +324,7 @@ export const GameDashboard = () => {
             <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => void leaveGame()} title={t('reset')} aria-label={t('resetShort')}>
               <Home className="w-4 h-4" />
             </Button>
-            <Button onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="hidden md:inline-flex gap-2">
+            <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="hidden md:inline-flex gap-2">
               {judging ? 'Game Master wägt ab …' : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Button>
           </div>
@@ -309,7 +334,7 @@ export const GameDashboard = () => {
       {/* On a phone, ending the month sits at the thumb: a bar at the bottom. */}
       <div className="md:hidden fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t border-border bg-card/95 px-4 py-2.5 backdrop-blur-lg">
         <span className="min-w-0 text-xs text-muted-foreground">{endMonthReason ?? `${formattedDate} · Monat ${state.round.number}`}</span>
-        <Button onClick={() => void endMonth()} disabled={!!endMonthReason} className="shrink-0 gap-2">
+        <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} className="shrink-0 gap-2">
           {judging ? 'Game Master wägt ab …' : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Button>
       </div>
@@ -321,7 +346,7 @@ export const GameDashboard = () => {
       <Tabs value={view} onValueChange={setView} orientation="vertical" className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         {/* The areas: a rail on the left from laptop width, a scrolling row on a phone. */}
         <div className="min-w-0 lg:space-y-6 lg:sticky lg:top-[92px] lg:self-start">
-        <TabsList aria-label="Bereiche" className="h-auto w-full flex-row justify-start gap-1 overflow-x-auto bg-muted/60 p-1 lg:flex-col lg:items-stretch lg:overflow-visible lg:bg-transparent lg:p-0">
+        <TabsList aria-label="Bereiche" data-tour="areas" className="h-auto w-full flex-row justify-start gap-1 overflow-x-auto bg-muted/60 p-1 lg:flex-col lg:items-stretch lg:overflow-visible lg:bg-transparent lg:p-0">
           {area('month', 'Ihr Monat', Sun, deskCount || null)}
           {world && area('legislation', 'Gesetzgebung', Gavel, desk.bills || null)}
           {world?.people && area('team', 'Team', Users, desk.freeAssignments || null)}
@@ -362,7 +387,7 @@ export const GameDashboard = () => {
 
                 {/* 2. The player's move */}
                 <section id="decision-move" aria-labelledby="move-title" className="scroll-mt-28 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4" data-tour="move">
                     <div>
                       <h2 id="move-title" className="font-display text-2xl font-semibold">Ihr Zug im {formattedDate}</h2>
                       <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
@@ -468,7 +493,7 @@ export const GameDashboard = () => {
               </div>
 
               {/* 3. The situation at a glance: polls, the Bundesrat, the team on duty. */}
-              <section aria-label="Lage auf einen Blick" className="space-y-4 xl:sticky xl:top-[92px] xl:self-start">
+              <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[92px] xl:self-start">
                 <PollsCard state={state} onHistory={() => setShowPolls(true)} />
                 {world && <BundesratCard state={state} onOpen={() => setView('laender')} />}
                 {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
@@ -497,7 +522,15 @@ export const GameDashboard = () => {
               <EventFeed events={[...state.events].reverse()} />
             </section>
           </TabsContent>
-          <TabsContent value="rules" className="mt-0"><GameRules state={state} /></TabsContent>
+          <TabsContent value="rules" className="mt-0 space-y-4">
+            {world && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+                <p className="text-sm"><span className="font-semibold">Rundgang durchs Cockpit</span> <span className="text-muted-foreground">– sechs Schritte, zwei Minuten: Anzeigen, Entscheidungen, Zug, Dossiers, Lage, Monatsende.</span></p>
+                <Button size="sm" variant="outline" onClick={() => { setView('month'); setTourAsked(true); }}>Rundgang starten</Button>
+              </div>
+            )}
+            <GameRules state={state} />
+          </TabsContent>
         </div>
       </Tabs>
       </main>
@@ -550,6 +583,7 @@ export const GameDashboard = () => {
       </Dialog>
 
       <BillWorkshop key={`workshop:${workshopKey}`} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
+      {turning && <MonthTurn from={turning.from} to={turning.to} />}
       <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} />
       {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
       {world?.people && (
@@ -559,6 +593,12 @@ export const GameDashboard = () => {
       <WelcomeDialog open={!welcomed} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
       {welcomed && <ResumeRecap state={state} />}
+      <CockpitTour open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}
+        onClose={() => {
+          setTourDone(true); setTourAsked(false);
+          // The tour has said what the first lesson says: it does not repeat it.
+          if (!useUiPreferences.getState().lessonsSeen.includes('move')) useUiPreferences.getState().dismissLesson('move', lessonMonth(state));
+        }} />
 
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">

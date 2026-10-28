@@ -1,0 +1,50 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { CockpitTour } from './CockpitTour';
+
+/*
+ * The cockpit tour (October 28): a spotlight from element to element, each
+ * step with two or three sentences; steps whose element is not on screen are
+ * left out; skippable and closable from the keyboard.
+ */
+
+const targets = ['kpis', 'agenda', 'move', 'areas', 'end'];
+
+beforeEach(() => {
+  // jsdom lays nothing out: give every element a box so the tour finds its targets.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 100, left: 100, bottom: 160, right: 400, width: 300, height: 60, x: 100, y: 100, toJSON: () => ({}) } as DOMRect);
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => { vi.restoreAllMocks(); });
+
+const page = () => render(<div>{targets.map(target => <div key={target} data-tour={target}>{target}</div>)}</div>);
+
+describe('the cockpit tour', () => {
+  it('walks from the gauges to the end of the month and leaves out what is not on screen', async () => {
+    page();
+    const onClose = vi.fn();
+    render(<CockpitTour open onClose={onClose} />);
+    expect(await screen.findByRole('dialog', { name: 'Ihre Anzeigen' })).toHaveTextContent('Rundgang · 1 von 5');
+    for (const title of ['Was diesen Monat ansteht', 'Ihr Zug', 'Die Dossiers', 'Monat beenden']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+      expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
+    }
+    // No situation column on this page: that step is left out.
+    expect(screen.queryByText('Die Lage auf einen Blick')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(screen.getByRole('dialog', { name: 'Die Dossiers' })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
+    fireEvent.click(screen.getByRole('button', { name: 'Los geht’s' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('can be skipped at once or closed with Escape', async () => {
+    page();
+    const onClose = vi.fn();
+    render(<CockpitTour open onClose={onClose} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Überspringen' }));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});

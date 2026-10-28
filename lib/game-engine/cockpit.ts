@@ -8,6 +8,10 @@
 import type { GameState } from '../types/game-state';
 import { pendingMotions } from './motions';
 import { freeSlots } from './world/people-core';
+import { ELECTION_2025 } from '../game-data/election-2025';
+import { calendarYear } from './world/fiscal';
+
+export type KpiTone = 'good' | 'ok' | 'warn' | 'bad';
 
 export interface Kpi {
   id: string;
@@ -21,18 +25,37 @@ export interface Kpi {
   trend: number[] | null;
   /** What the number means, for its title. */
   hint: string;
+  /** The reading in a word ("stabil", "wackelt") and how it stands: a presentation of the number, never a rule. */
+  status: { word: string; tone: KpiTone };
+  /**
+   * The gauge: its scale, the line at which the world acts (the partner leaves the coalition, the members
+   * remove the leadership — read from the actors' traits) and a reference (the last election).
+   */
+  meter: { min: number; max: number; danger?: { at: number; text: string }; reference?: { at: number; label: string } };
+  /** What moves the number, in one sentence. */
+  drivers: string;
 }
 
 const TREND_FROM = 3;
+
+/** Bands for the status word, from the highest: the first whose floor the value reaches. */
+const band = (value: number, bands: [number, string, KpiTone][]): { word: string; tone: KpiTone } => {
+  const hit = bands.find(([floor]) => value >= floor) ?? bands.at(-1)!;
+  return { word: hit[1], tone: hit[2] };
+};
+
+const fmt = (value: number, digits = 0) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** The month's key numbers: the player's poll, the government's approval, the members, the coalition, the partner. */
 export function cockpitKpis(state: GameState): Kpi[] {
   const world = state.world;
   const player = world?.meta.player ?? 'SPD';
+  const playerName = world?.actors[player]?.displayName ?? player;
   // The player's partner while the coalition holds (none in opposition or after it broke).
   const partner = world?.meta.partner && !world.meta.coalitionEndedBy && world.meta.governingParties.includes(world.meta.player) ? world.meta.partner : null;
   const partnerName = partner ? world?.actors[partner]?.displayName ?? partner : null;
-  const entry = (id: string, label: string, fallback: number | null, unit: string, digits: number, hint: string): Kpi | null => {
+  const entry = (id: string, label: string, fallback: number | null, unit: string, digits: number, hint: string,
+    rest: (value: number) => Pick<Kpi, 'status' | 'meter' | 'drivers'>): Kpi | null => {
     const value = world?.variables[id] ?? fallback;
     if (value === null || value === undefined) return null;
     const history = world?.history[id] ?? [];
@@ -40,16 +63,83 @@ export function cockpitKpis(state: GameState): Kpi[] {
       id, label, value, unit, digits, hint,
       delta: history.length >= 2 ? history.at(-1)! - history.at(-2)! : null,
       trend: history.length >= TREND_FROM ? [...history] : null,
+      ...rest(value),
     };
   };
+  // The last election the world held, or the 2025 result it starts from.
+  const lastElection = world?.meta.elections?.at(-1);
+  const electionShare = lastElection?.shares[player] ?? ELECTION_2025.results[player]?.percentage ?? null;
+  const electionYear = lastElection && world ? calendarYear(world, lastElection.round) : 2025;
+  const revolt = world?.actors[player]?.traits.leadershipThreshold ?? 20;
+  const exit = partner ? world?.actors[partner]?.traits.exitThreshold ?? 20 : 20;
   return [
-    entry(`poll.${player}`, `${world?.actors[player]?.displayName ?? player} in Umfragen`, state.polls[player as keyof typeof state.polls] ?? null, ' %', 1, 'Zweitstimmen in den Umfragen des Spiels.'),
-    entry('gov.approval', 'Zustimmung zur Regierung', state.publicApproval, '', 0, 'Wie zufrieden die Bevölkerung mit der Regierung ist (0–100).'),
-    entry(`members.${player}`, 'Mitglieder', state.memberApproval, '', 0, 'Wie zufrieden die eigenen Mitglieder mit der Führung sind (0–100); fällt sie zu tief, verlangt die Basis eine neue Führung.'),
+    entry(`poll.${player}`, `${playerName} in Umfragen`, state.polls[player as keyof typeof state.polls] ?? null, ' %', 1, 'Zweitstimmen in den Umfragen des Spiels.', value => {
+      const gap = electionShare === null ? 0 : value - electionShare;
+      return {
+        status: electionShare === null ? { word: 'Umfrage', tone: 'ok' }
+          : gap >= 1 ? { word: `über der Wahl ${electionYear}`, tone: 'good' }
+            : gap <= -1 ? { word: `unter der Wahl ${electionYear}`, tone: 'warn' } : { word: `wie bei der Wahl ${electionYear}`, tone: 'ok' },
+        meter: { min: 0, max: Math.max(40, Math.ceil((Math.max(value, electionShare ?? 0) + 5) / 10) * 10), ...(electionShare !== null ? { reference: { at: electionShare, label: `Wahl ${electionYear}: ${fmt(electionShare, 1)} %` } } : {}) },
+        drivers: 'Bewegt sich mit dem, was Wählerinnen und Wähler von Ihrem Kurs, Ihrer Kompetenz und Ihren Köpfen halten – und mit dem, was die Presse daraus macht.',
+      };
+    }),
+    entry('gov.approval', 'Zustimmung zur Regierung', state.publicApproval, '', 0, 'Wie zufrieden die Bevölkerung mit der Regierung ist (0–100).', value => ({
+      status: band(value, [[60, 'stark', 'good'], [45, 'solide', 'good'], [35, 'mäßig', 'ok'], [25, 'schwach', 'warn'], [-Infinity, 'im Keller', 'bad']]),
+      meter: { min: 0, max: 100 },
+      drivers: 'Folgt den Problemen im Land, der Wirtschaft, den Haushalten im Geldbeutel und dem Bild, das die Regierung abgibt.',
+    })),
+    entry(`members.${player}`, 'Parteibasis', state.memberApproval, '', 0, 'Wie zufrieden die eigenen Mitglieder mit der Führung sind (0–100).', value => ({
+      status: value <= revolt + 10 ? { word: 'Aufstand droht', tone: 'bad' } : band(value, [[65, 'geschlossen', 'good'], [50, 'zufrieden', 'good'], [38, 'unruhig', 'warn'], [-Infinity, 'rebellisch', 'bad']]),
+      meter: { min: 0, max: 100, danger: { at: revolt, text: `Bei ${revolt} oder weniger verlangt die Basis eine neue Führung – das Spiel endet.` } },
+      drivers: 'Steigt mit Erfolgen, die zur Partei passen; fällt mit Kompromissen gegen ihre Flügel, gebrochenen Versprechen und schlechten Umfragen.',
+    })),
     // The player's own coalition only (in opposition the government's stability is not the player's number).
-    partner || !world ? entry('coalition.stability', 'Koalition', state.coalition?.stability ?? null, '', 0, 'Wie stabil die Koalition ist (0–100); bei null zerbricht sie.') : null,
-    partner ? entry(`satisfaction.${partner}`, `${partnerName} zufrieden`, null, '', 0, `Wie zufrieden der Koalitionspartner mit der Zusammenarbeit ist (0–100).`) : null,
+    partner || !world ? entry('coalition.stability', 'Koalition', state.coalition?.stability ?? null, '', 0, 'Wie stabil die Koalition ist (0–100).', value => ({
+      status: value < exit + 10 ? { word: 'vor dem Bruch', tone: 'bad' } : band(value, [[70, 'stabil', 'good'], [52, 'hält', 'ok'], [-Infinity, 'wackelt', 'warn']]),
+      meter: { min: 0, max: 100, danger: { at: exit, text: `Unter ${exit} verlässt ${partnerName ?? 'der Partner'} die Koalition; dann gibt es Neuwahlen.` } },
+      drivers: 'Hängt an der Laune des Partners, an Streit über Entwürfe und rote Linien und am Rückhalt in beiden Parteien.',
+    })) : null,
+    partner ? entry(`satisfaction.${partner}`, `${partnerName} zufrieden`, null, '', 0, 'Wie zufrieden der Koalitionspartner mit der Zusammenarbeit ist (0–100).', value => ({
+      status: band(value, [[65, 'zufrieden', 'good'], [50, 'geht so', 'ok'], [35, 'verärgert', 'warn'], [-Infinity, 'auf Konfrontation', 'bad']]),
+      meter: { min: 0, max: 100 },
+      drivers: `Steigt, wenn der Kurs der Regierung ${partnerName ? `den Zielen der ${partnerName}` : 'seinen Zielen'} folgt und sie ihre roten Linien gewahrt sieht; fällt mit wechselnden Mehrheiten und Profilierung gegen sie.`,
+    })) : null,
   ].filter((kpi): kpi is Kpi => kpi !== null);
+}
+
+/** How much a change in each key number counts for the month's verdict (a change of this size is one step). */
+const VERDICT_SCALE: Record<string, number> = { poll: 0.5, 'gov.approval': 2, members: 2, 'coalition.stability': 2, satisfaction: 2 };
+
+export interface MonthVerdict {
+  tone: 'good' | 'bad' | 'mixed' | 'calm' | 'up' | 'down';
+  /** "Ein guter Monat." — read from the key numbers' changes, never invented. */
+  headline: string;
+  /** The number that moved most, e.g. "Zustimmung zur Regierung +2". */
+  biggest: string | null;
+}
+
+/**
+ * The month in one line (October 28: the month report as a scene): how the key
+ * numbers moved together, in words, and which moved most. A reading of the
+ * world's numbers for the screen; nothing in the world depends on it.
+ */
+export function monthVerdict(kpis: Kpi[]): MonthVerdict {
+  const scaled = kpis.filter(kpi => kpi.delta !== null).map(kpi => {
+    const key = Object.keys(VERDICT_SCALE).find(prefix => kpi.id.startsWith(prefix)) ?? 'gov.approval';
+    return { kpi, step: Math.max(-2, Math.min(2, kpi.delta! / VERDICT_SCALE[key])) };
+  });
+  const total = scaled.reduce((sum, entry) => sum + entry.step, 0);
+  const ups = scaled.filter(entry => entry.step >= 0.25).length;
+  const downs = scaled.filter(entry => entry.step <= -0.25).length;
+  const top = [...scaled].sort((a, b) => Math.abs(b.step) - Math.abs(a.step))[0];
+  const biggest = top && Math.abs(top.step) >= 0.25
+    ? `${top.kpi.label} ${top.kpi.delta! > 0 ? '+' : '−'}${fmt(Math.abs(top.kpi.delta!), top.kpi.digits)}${top.kpi.unit.trim() ? ` ${top.kpi.unit.trim() === '%' ? 'Punkte' : top.kpi.unit.trim()}` : ''}`
+    : null;
+  if (!ups && !downs) return { tone: 'calm', headline: 'Ein ruhiger Monat.', biggest };
+  if (total >= 1.2 && !downs) return { tone: 'good', headline: 'Ein guter Monat für Sie.', biggest };
+  if (total <= -1.2 && !ups) return { tone: 'bad', headline: 'Ein schwerer Monat.', biggest };
+  if (ups && downs) return { tone: 'mixed', headline: 'Ein Monat mit Licht und Schatten.', biggest };
+  return total > 0 ? { tone: 'up', headline: 'Es geht leicht aufwärts.', biggest } : { tone: 'down', headline: 'Es geht leicht abwärts.', biggest };
 }
 
 export interface DeskCounts {

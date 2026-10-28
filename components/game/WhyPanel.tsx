@@ -32,7 +32,7 @@ export function WhyPanel({ world }: { world: World }) {
   const metrics = [
     { id: 'gov.approval', label: 'Zustimmung' },
     { id: `poll.${player}`, label: `${player}-Umfrage` },
-    { id: `members.${player}`, label: 'Mitglieder' },
+    { id: `members.${player}`, label: 'Parteibasis' },
     ...(world.meta.partner ? [{ id: 'coalition.stability', label: 'Stabilität' }] : []),
   ];
   const [selected, setSelected] = useState(metrics[1].id);

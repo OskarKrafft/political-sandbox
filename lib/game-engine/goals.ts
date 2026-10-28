@@ -52,7 +52,7 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
   const options: (GoalMeasureOption | null)[] = [
     ...partyIds(world).map(party => variableOption(world, `poll.${party}`, `Umfrage bzw. Wahlergebnis ${name(party)}`)),
     variableOption(world, 'gov.approval', 'Zustimmung zur Regierung'),
-    variableOption(world, `members.${player}`, `Mitgliederzustimmung ${name(player)}`),
+    variableOption(world, `members.${player}`, `Parteibasis ${name(player)}`),
     ...wingsOf(world, player).map(wing => variableOption(world, `wing.${wing.id}`, `Zufriedenheit: ${wing.displayName}`)),
     variableOption(world, 'coalition.stability', 'Koalitionsstabilität'),
     partner ? variableOption(world, `satisfaction.${partner}`, `Zufriedenheit der ${name(partner)}`) : null,
@@ -201,7 +201,7 @@ export function goalSuggestions(world: World): GoalDraft[] {
     conditions: [{ measure: { kind: 'parameter', institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=', target: 15 }],
   });
   if (has(`members.${player}`)) drafts.push({
-    text: 'Die Partei steht geschlossen hinter der Führung.', summary: 'Mitgliederzustimmung mindestens 50',
+    text: 'Die Partei steht geschlossen hinter der Führung.', summary: 'Parteibasis mindestens 50',
     conditions: [{ measure: { kind: 'variable', variable: `members.${player}` }, op: '>=', target: 50 }],
   });
   if (has('macro.unemployment')) drafts.push({

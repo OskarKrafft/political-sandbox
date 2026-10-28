@@ -29,7 +29,7 @@ export function MonthAgenda({ state, month }: { state: GameState; month: string 
     target.querySelector<HTMLElement>('button:not([disabled]), [href], input, textarea')?.focus({ preventScroll: true });
   };
   return (
-    <nav aria-label="Ihre Entscheidungen" className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+    <nav aria-label="Ihre Entscheidungen" data-tour="agenda" className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-lg font-semibold">Ihre Entscheidungen im {month}</h2>
         <span className="text-xs text-muted-foreground tabular-nums">{decided} von {decisions.length} entschieden</span>

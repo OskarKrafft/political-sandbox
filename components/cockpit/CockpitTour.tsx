@@ -1,0 +1,134 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { prefersReducedMotion } from '@/lib/motion';
+
+interface TourStep {
+  /** The element's `data-tour` name; a step whose element is not on screen is left out. */
+  target: string;
+  title: string;
+  text: string;
+}
+
+const STEPS: TourStep[] = [
+  {
+    target: 'kpis', title: 'Ihre Anzeigen',
+    text: 'Hier sehen Sie, wie es Ihnen geht: Umfrage, Zustimmung zur Regierung, Ihre Parteibasis und – in einer Koalition – wie fest sie hält und wie zufrieden Ihr Partner ist. Der Balken zeigt, wo es gefährlich wird. Tippen Sie auf eine Anzeige, und sie erklärt sich.',
+  },
+  {
+    target: 'agenda', title: 'Was diesen Monat ansteht',
+    text: 'Jeden Monat liegen hier Ihre Entscheidungen. Wo „Standard gilt“ steht, entscheidet Ihre Partei ohne Sie vernünftig – Sie können eingreifen, müssen aber nicht. Was „offen“ ist, wartet auf Sie.',
+  },
+  {
+    target: 'move', title: 'Ihr Zug',
+    text: 'Einmal im Monat setzen Sie einen Akzent: eine Karte, die Ihre Berater vorschlagen, oder ein eigener Vorschlag in Ihren Worten. Ob er durchkommt, entscheiden der Partner, der Bundestag und der Bundesrat – jeder nach eigenen Interessen.',
+  },
+  {
+    target: 'areas', title: 'Die Dossiers',
+    text: 'In dieser Leiste liegt die Tiefe, wenn Sie sie wollen: Gesetzgebung, Team, Haushalt, die Länder – und „Warum?“, das jede Bewegung einer Zahl auf ihre Ursachen zurückführt.',
+  },
+  {
+    target: 'glance', title: 'Die Lage auf einen Blick',
+    text: 'Immer im Blick: die Umfragen aller Parteien, der Bundesrat mit den Ländern und Ihr Team. Gold sind die Länder, deren Stimmen Ihnen im Bundesrat sicher sind.',
+  },
+  {
+    target: 'end', title: 'Monat beenden',
+    text: 'Fertig? Dann beenden Sie den Monat. Die Welt rechnet weiter, und die Monatsbilanz zeigt, was Ihre Züge bewirkt haben – und warum.',
+  },
+];
+
+const PAD = 8;
+const CARD_WIDTH = 360;
+
+/** The element a step points at: the visible one, if several carry the name (the header's and the phone's button). */
+function targetOf(name: string): HTMLElement | null {
+  const all = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`));
+  return all.find(element => { const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0; }) ?? null;
+}
+
+/**
+ * A short tour of the cockpit on the first month (October 28: the game should
+ * introduce its dynamics nicely). A spotlight moves from the gauges to the
+ * month's decisions, the move, the dossiers, the situation and the end of the
+ * month, each with two or three sentences. Skippable at every step, shown once
+ * per browser, restartable from "Spielregeln". Nothing in the world depends on it.
+ */
+export function CockpitTour({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [steps, setSteps] = useState<TourStep[]>([]);
+  const [index, setIndex] = useState(0);
+  const [box, setBox] = useState<DOMRect | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => { setSteps(STEPS.filter(step => targetOf(step.target))); setIndex(0); });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  const step = steps[index];
+  const measure = useCallback(() => {
+    const element = step ? targetOf(step.target) : null;
+    setBox(element ? element.getBoundingClientRect() : null);
+  }, [step]);
+
+  // Bring the step's element into view, then follow it while the page settles, scrolls or resizes.
+  useLayoutEffect(() => {
+    if (!open || !step) return;
+    const element = targetOf(step.target);
+    if (!element) return;
+    const sticky = element.closest('header');
+    if (!sticky) element.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    let frame = 0;
+    const started = performance.now();
+    const follow = () => { measure(); if (performance.now() - started < 700) frame = requestAnimationFrame(follow); };
+    frame = requestAnimationFrame(follow);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+  }, [open, step, measure]);
+
+  useEffect(() => { if (open && step) card.current?.focus(); }, [open, step]);
+
+  if (!open || !step) return null;
+  const last = index === steps.length - 1;
+  const viewport = typeof window !== 'undefined' ? { width: window.innerWidth, height: window.innerHeight } : { width: 1280, height: 800 };
+  const width = Math.min(CARD_WIDTH, viewport.width - 32);
+  // The card sits below the spotlight where there is room, else above it, else inside the screen's lower half.
+  const below = box ? box.bottom + PAD + 12 : viewport.height / 2;
+  const above = box ? box.top - PAD - 12 : viewport.height / 2;
+  const placeBelow = !box || viewport.height - below > 230 || above < 230;
+  const top = placeBelow ? Math.min(below, viewport.height - 240) : undefined;
+  const bottom = placeBelow ? undefined : viewport.height - above;
+  const left = Math.max(16, Math.min((box ? box.left : 16), viewport.width - width - 16));
+
+  return (
+    <div className="fixed inset-0 z-[80]" onKeyDown={event => {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'ArrowRight') setIndex(current => Math.min(steps.length - 1, current + 1));
+      if (event.key === 'ArrowLeft') setIndex(current => Math.max(0, current - 1));
+    }}>
+      {/* The page stays visible but not clickable; the spotlight cuts it out around the step's element. */}
+      <div className="absolute inset-0" aria-hidden="true" />
+      {box && (
+        <div aria-hidden="true" className="tour-spotlight pointer-events-none fixed rounded-xl"
+          style={{ top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} />
+      )}
+      <div ref={card} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text"
+        className="tour-card fixed rounded-2xl border border-border bg-card p-5 shadow-2xl outline-none"
+        style={{ width, left, ...(top !== undefined ? { top } : { bottom }) }}>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Rundgang · {index + 1} von {steps.length}</p>
+        <h2 id="tour-title" className="mt-1 font-display text-xl font-semibold">{step.title}</h2>
+        <p id="tour-text" className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+        <div className="mt-4 flex items-center gap-2">
+          <span className="mr-auto flex gap-1" aria-hidden="true">
+            {steps.map((entry, position) => <span key={entry.target} className={`h-1.5 rounded-full transition-all ${position === index ? 'w-5 bg-primary' : 'w-1.5 bg-muted-foreground/30'}`} />)}
+          </span>
+          {!last && <Button size="sm" variant="ghost" onClick={onClose}>Überspringen</Button>}
+          {index > 0 && <Button size="sm" variant="outline" onClick={() => setIndex(index - 1)}>Zurück</Button>}
+          <Button size="sm" onClick={() => (last ? onClose() : setIndex(index + 1))}>{last ? 'Los geht’s' : 'Weiter'}</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
