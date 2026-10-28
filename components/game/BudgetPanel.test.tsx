@@ -115,4 +115,14 @@ describe('the pension insurance in the budget panel (G8)', () => {
     expect(fund).toHaveTextContent('Über der Obergrenze7,4 Mrd. €');
     expect(fund).toHaveTextContent('Beitragssatz20,0 %');
   });
+
+  it('shows the EU\'s fiscal rules: the whole state\'s deficit and debt, what counts, the procedure and the escape clause', () => {
+    const armed = enactChanges(governmentState(2, 42).world!, [{ kind: 'set_parameter', institution: 'defence_budget', parameter: 'pctGdp', value: 3.5 }], { id: 'test', title: 'Test' }).world;
+    renderWithI18n(<BudgetPanel world={months(armed, 4)} />);
+    const rules = screen.getByRole('region', { name: 'EU-Fiskalregeln' });
+    expect(rules).toHaveTextContent('Defizitverfahren läuft');
+    expect(rules).toHaveTextContent('Defizit des Staates');
+    expect(rules).toHaveTextContent('Start: 2,7 %');
+    expect(rules).toHaveTextContent('Ausweichklausel Verteidigungnicht aktiviert');
+  });
 });

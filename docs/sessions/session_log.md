@@ -4,32 +4,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 ---
 
-## Session 53: The Fear Scenario's Checks, a Richer Economy, the EU and a Calibrated Electorate (Oct 26, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner: "Merge and then be ambitious about the next steps": finish L4 (a body that votes, the sandbox decision B.7), EU legislation, a richer economy (trade, the euro, energy, Länder and municipal budgets), deepen L7 (public broadcasting, civil society, voters who punish norm-breaking), calibration (G14).
-
-### Work Log
-
-*   Merged the branch into `main` at the owner's word (`f69ba64`); everything below is on the branch only.
-*   L4: bodies that vote (`assembly` actors, `body` stage, `suspensive` delay; the owner approved the grammar); B.7 decided — generated mechanics as formulas the engine interprets, with ports into problems and course and a ten-year self-test (`formula.ts`, `generated.ts`).
-*   EU legislation (owner approved the grammar): Commission, Parliament by groups, Council by qualified majority (`europe.ts`, `legislation.ts`).
-*   L6/G8: trade, the euro and energy prices as persistent shocks; the Länder and the municipalities as two aggregate budgets at their 2024 accounts (spending with potential output, municipal social spending with unemployment; stress raises infrastructure and education problems and shrinks the Länder's patience in the Bundesrat).
-*   L7: a norm-breaking record per party (bills stamped with their author's gain in the rules of competition), voters who punish it by their own commitment × a contested assumption, civil society that protests such bills; public broadcasting as Länder law (a state treaty all sixteen Land governments sign) whose boards and fee shape the ARD/ZDF outlet (capture, reach), a power question, with Karlsruhe's lines as review rules. The rule smith routes Länder matters through the state treaty (live: a school phone ban).
-*   G14: segment weights from the electorate (pensioners 0.30), twelve cells of the 2025 vote by group fitted with the national polls at the start.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 509 (86 files); eval 12/12 recorded (one live recording); production build; Playwright 4/4 (with the session's local config: the project's Playwright wants a browser build the container lacks).
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `f69ba64` — the commits since need the owner's approval to merge.
-*   **Owner decisions needed**: the new fields and values listed under "Noch zu bestätigen" in today's changelog entries (among them `Proposal.powerGain`, `Institution.media`, the `state_treaty` procedure as a `bundesrat` stage with `unanimity`, `ScenarioDefinition.segmentVotes`, the new segment weights, `FiscalSetup.subnational`, `ShockTemplate.persistent`); the forbearance and commitment estimates.
-*   **Next Step**: playtest (owner). Then: the press and the Federal President as checks, Landtage that break with their governments; single Länder budgets and their debt brake; the remaining calibration (media diets from the Reuters Digital News Report, the residual cells, time series); more ports for generated mechanics (budget, incomes, opinion).
-
----
-
 ## Session 54: Litmus and CI, an Accessible Way In, Reality as a Benchmark, Social Insurance and Land Politics (Oct 26–27, 2026)
 **Status**: COMPLETED
 **Agent**: Claude Code
@@ -77,3 +51,22 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `3adc001` (merged October 27) — the commits since need the owner's approval to merge.
 *   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 (promises; any party: `GameState.party`, `WorldStart.pendingFormation`, `CampaignDilemma.players`, the rosters and wings as data; procedures: `Institution.procedureRules`, `ProcedureStage.share`, `ReviewRule.assumption`/`standing`, the three rules, `electorate`, `eternity_scope`).
 *   **Next Step**: EU fiscal rules, emissions, health and care funds (world depth for goals); then people with history. Situations written for each party (G39); rules over procedures the rule smith can grow (G40).
+
+## Session 56: World Depth for Goals — the EU's Fiscal Rules (Oct 28, 2026)
+**Status**: ACTIVE
+**Agent**: Claude Code
+**Goal**: Part 5 of the owner's build order of October 27: world depth for goals — the EU's fiscal rules (L3), emissions and a CO₂ price, health and long-term care insurance as funds; then people with history.
+
+### Work Log
+
+*   The EU's fiscal rules (L3, G41): the general government's balance and Maastricht debt (`eu-fiscal.ts`, phase 29), calibrated to the 2025 deficit of 2.7 % by a reconciliation fixed at the start; the Commission's June assessment opens or closes an excessive deficit procedure (log, press), which adds a bond premium and raises fiscal discipline; `eu_fiscal_rules` (EU treaty) and `eu_defence_escape` through the new procedure `eu_council_decision`. Budget panel section, "Im Blick" line, Game Master situation line, goal measures (deficit, debt ratio, procedure, pension rate). L3 now checks that the EU rule binds without the debt brake.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest 578 (97 files); production build; Playwright 7/7.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
+*   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 and 28 (changelog).
+*   **Next Step**: emissions and a CO₂ price (goal-measurable emissions against the Climate Protection Act), then health and long-term care insurance as funds; then people with history (Task 43).

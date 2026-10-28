@@ -430,6 +430,24 @@ const SPECS: Spec[] = [
     parameters: { enactedForYear: p('Beschlossen bis einschließlich', 'Jahr', 2024, 2024, 2040) },
   },
   {
+    // L3 (October 28): the EU's fiscal rules bind whatever the debt brake says.
+    id: 'eu_fiscal_rules', label: 'EU-Fiskalregeln (Stabilitäts- und Wachstumspakt)', legalLevel: 'eu_treaty', issue: 'budget_taxes', lag: 0,
+    description: 'Das Defizit des Staates – Bund, Länder, Kommunen und Sozialversicherungen – darf 3 % des BIP nicht übersteigen (Art. 126 AEUV, Protokoll Nr. 12). Jedes Jahr im Juni bewertet die Kommission: Liegt das Defizit darüber, eröffnet die EU ein Defizitverfahren – die Kommission verlangt einen Abbaupfad, Anleger einen Aufschlag, und wer auf Konsolidierung pocht, pocht lauter. Der Referenzwert steht in den Verträgen: Er ändert sich nur einstimmig, mit Ratifikation in allen Mitgliedstaaten. Die Schuldenregel (60 % des BIP) wirkt seit 2024 über einen Ausgabenpfad je Land; den kennt diese Welt noch nicht.',
+    parameters: {
+      deficitLimitPct: p('Referenzwert für das Defizit', '% des BIP', 3, 0, 10),
+    },
+    // Looser rules leave more room to spend.
+    positions: [{ issue: 'budget_taxes', parameter: 'deficitLimitPct', perUnit: 0.03 }],
+  },
+  {
+    id: 'eu_defence_escape', label: 'Nationale Ausweichklausel für Verteidigung', legalLevel: 'eu_secondary_law', issue: 'security_defence', lag: 0,
+    description: 'Höhere Verteidigungsausgaben zählen bis zu einem Anteil des BIP nicht als Verstoß gegen die Defizitregel (Art. 26 der Verordnung (EU) 2024/1263). Der Rat aktiviert die Klausel auf Antrag eines Landes: Für Deutschland geschah das am 10. Oktober 2025 mit 1,5 % des BIP für vier Jahre – nach dem Start dieses Szenarios.',
+    parameters: {
+      exemptPct: p('Mehrausgaben für Verteidigung, die nicht zählen', '% des BIP', 0, 0, 3),
+    },
+    positions: [{ issue: 'security_defence', parameter: 'exemptPct', perUnit: 0.03 }],
+  },
+  {
     id: 'ecb_mandate', label: 'Mandat und Unabhängigkeit der EZB', legalLevel: 'eu_treaty', issue: 'money', lag: 1,
     description: 'Die EZB ist an keine Weisungen gebunden (Art. 130 AEUV, Art. 88 GG) und vorrangig der Preisstabilität verpflichtet; soweit diese nicht gefährdet ist, unterstützt sie die allgemeine Wirtschaftspolitik der Union (Art. 127 Abs. 1 AEUV).',
     parameters: {

@@ -257,6 +257,8 @@ export interface MacroInput {
   monetary?: MonetaryConditions;
   /** This month's impulses from trade, the exchange rate and energy prices (points of output gap and of inflation; L6). */
   trade?: { output: number; inflation: number };
+  /** Points on the yield while an EU excessive deficit procedure runs (L3). */
+  edpPremium?: number;
 }
 
 /** The monetary conditions in a world that models the ECB, read through a getter. */
@@ -291,7 +293,7 @@ export function stepMacro(previous: MacroState, input: MacroInput, get: Getter, 
   const unemployment = previous.unemployment + c.unemploymentAdjustment * (unemploymentTarget - previous.unemployment);
   // Ten-year yields: the expected path of the ECB's rate, expected inflation and an inflation risk premium when
   // credibility is lost, plus the risk premium on federal debt (assumption). Without the ECB: actual inflation.
-  const bondYield = get('reference.macro.bondYield') + input.yieldSensitivity * (input.debtRatio - get('reference.debt.ratio')) + (monetary
+  const bondYield = get('reference.macro.bondYield') + input.yieldSensitivity * (input.debtRatio - get('reference.debt.ratio')) + (input.edpPremium ?? 0) + (monetary
     ? coefficients.monetary.yieldPassThrough * (monetary.policyRate - get('reference.ecb.policyRate'))
       + coefficients.monetary.expectationsYield * (monetary.expectations - get('reference.macro.inflationExpectations'))
       + coefficients.monetary.credibilityPremium * (get('reference.ecb.credibility') - monetary.credibility)

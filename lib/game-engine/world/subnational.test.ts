@@ -76,9 +76,11 @@ describe('the Länder and the municipalities as budgets (G8)', () => {
     expect(landTolerance(two)).toBeLessThan(landTolerance(base));
     // A wider Länder component (1 % of GDP) lets them borrow instead; without the debt brake there is nothing to cut.
     expect(months(withRule(cut, 'debt_brake', 'laenderLimitPct', 1), 24).variables['laender.cuts']).toBe(0);
-    const abolished = months(withRule(cut, 'debt_brake', 'inForce', 0), 24);
+    // A year on, before the Union's bill to restore the brake can pass (an EU deficit procedure speeds it up: October 28).
+    const abolished = months(withRule(cut, 'debt_brake', 'inForce', 0), 12);
+    expect(abolished.institutions.debt_brake.effective.inForce).toBe(0);
     expect(abolished.variables['laender.cuts']).toBe(0);
-    expect(abolished.variables['problem.education']).toBeCloseTo(base.variables['problem.education'], 9);
+    expect(abolished.variables['problem.education']).toBeCloseTo(months(start, 12).variables['problem.education'], 9);
   }, 60_000);
 
   it('passes what a federal rule raises for the Länder on: a wealth tax fills their budgets, a fifth of it the municipalities\'', () => {

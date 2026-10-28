@@ -75,6 +75,7 @@ export function fiscalDisciplineNow(world: World, actor: Actor, get: Getter): Si
     factors.push({ label: pressure >= 0 ? 'wachsender Haushaltsdruck' : 'nachlassender Haushaltsdruck', value: clamp(1 + s.budgetPressure * pressure, 0.5, 1.5) });
   }
   if (world.meta.ministries.Finanzen === actor.id) factors.push({ label: 'führt das Finanzministerium', value: s.financeMinistry });
+  if (has(world, 'eu.excessiveDeficit') && get('eu.excessiveDeficit') >= 0.5) factors.push({ label: 'EU-Defizitverfahren läuft', value: s.excessiveDeficit });
   if (world.fiscal && recentCrisis(world, get)) factors.push({ label: 'Krise', value: s.crisisDiscipline });
   const closeness = electionCloseness(world);
   if (closeness > 0) factors.push({ label: 'Wahl naht', value: 1 - s.electionDiscipline * closeness });

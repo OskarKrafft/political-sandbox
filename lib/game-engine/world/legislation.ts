@@ -414,7 +414,7 @@ function decideEuStage(world: World, proposal: Proposal, stage: ProcedureStage, 
     const passed = !!commission && gain > eu.commissionThreshold;
     return {
       ...base, passed,
-      note: !commission ? 'Keine Kommission in dieser Welt.' : passed ? 'Die Kommission greift die Initiative auf und legt einen Verordnungsvorschlag vor.' : 'Die Kommission greift die Initiative nicht auf: Sie bringt sie ihren Zielen nicht näher.',
+      note: !commission ? 'Keine Kommission in dieser Welt.' : passed ? `Die Kommission greift die Initiative auf und legt ${stage.label.includes('Empfehlung') ? 'eine Empfehlung' : 'einen Verordnungsvorschlag'} vor.` : 'Die Kommission greift die Initiative nicht auf: Sie bringt sie ihren Zielen nicht näher.',
       ...(commission ? { votes: { byActor: { [commission.id]: { vote: passed ? 'yes' : 'no', weight: 1, reason: passed ? 'dient ihren Zielen' : 'dient ihren Zielen nicht' } as ActorVote }, yes: passed ? 1 : 0, no: passed ? 0 : 1, abstain: 0, required: 1, total: 1 } } : {}),
     };
   }
@@ -895,7 +895,7 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
 }
 
 /** Procedures only a government can start: its own regulations, the budget, emergency credit, an initiative for an EU treaty change. */
-export const GOVERNMENT_PROCEDURES = new Set(['executive', 'budget_law', 'emergency_budget', 'eu_treaty', 'eu_legislation']);
+export const GOVERNMENT_PROCEDURES = new Set(['executive', 'budget_law', 'emergency_budget', 'eu_treaty', 'eu_legislation', 'eu_council_decision']);
 
 /** Procedures only the Länder start: a party needs a Land government to bring them in (L7). */
 export const LAND_PROCEDURES = new Set(['state_treaty']);

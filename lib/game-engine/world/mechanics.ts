@@ -25,6 +25,7 @@ import { personsMechanic } from './persons';
 import { partiesMechanic, voteConsequences } from './parties';
 import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
+import { euFiscalMechanic } from './eu-fiscal';
 import { courtMechanic, normsMechanic, ruleChangeStory, touchesPower } from './power';
 import { broadcastingMechanic } from './broadcasting';
 import { pensionsMechanic, withPensionSubsidy } from './pensions';
@@ -95,7 +96,7 @@ const implementation: MechanicDefinition = {
  */
 const economy: MechanicDefinition = {
   id: 'economy', label: 'Konjunktur', phase: 25,
-  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*', 'trade.outputImpulse', 'trade.inflationImpulse', 'pension.extraSubsidy'],
+  reads: ['macro.*', 'budget.discretionary', 'shock.*', 'debt.ratio', 'ecb.*', 'reference.*', 'calibration.*', 'trade.outputImpulse', 'trade.inflationImpulse', 'pension.extraSubsidy', 'eu.excessiveDeficit'],
   writes: ['macro.gdp', 'macro.potential', 'macro.outputGap', 'macro.growth', 'macro.inflation', 'macro.unemployment', 'macro.bondYield'],
   assumptions: ['fiscal_multiplier', 'debt_yield_sensitivity', 'wealth_tax_yield', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -117,6 +118,8 @@ const economy: MechanicDefinition = {
       yieldSensitivity: ctx.assumption('debt_yield_sensitivity'),
       debtRatio: ctx.get('debt.ratio'),
       monetary: monetaryConditions(world, id => ctx.get(id)),
+      // An excessive deficit procedure (L3): investors ask a small premium while it runs.
+      ...(world.variables['eu.excessiveDeficit'] !== undefined ? { edpPremium: model(world).euFiscal.edpPremium * ctx.get('eu.excessiveDeficit') } : {}),
     }, id => ctx.get(id));
     ctx.set('macro.potential', next.potential);
     ctx.set('macro.outputGap', next.outputGap);
@@ -1059,7 +1062,7 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
 
 const legislation: MechanicDefinition = {
   id: 'legislation', label: 'Gesetzgebung', phase: 8,
-  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*', 'poll.*', 'court.partisan.*', 'laender.stress'], writes: [], assumptions: [],
+  reads: ['policy.*', 'seats.*', 'satisfaction.*', 'wing.*', 'macro.*', 'budget.*', 'line.*', 'calibration.*', 'problem.*', 'reference.*', 'poll.*', 'court.partisan.*', 'laender.stress', 'eu.excessiveDeficit'], writes: [], assumptions: [],
   capabilities: ['proposals', 'institutions', 'log', 'memory', 'narratives'],
   run(ctx) {
     const world = ctx.world;
@@ -1103,5 +1106,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, euFiscalMechanic, problems, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

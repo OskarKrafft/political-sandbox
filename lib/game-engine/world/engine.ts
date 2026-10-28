@@ -81,7 +81,7 @@ export function headlineVariables(world: World): string[] {
     ...issueIds(world).map(issue => `problem.${issue}`),
     ...issueIds(world).map(issue => `policy.${issue}`),
     'macro.growth', 'macro.unemployment', 'macro.inflation', 'budget.borrowing', 'budget.gap', 'debt.ratio',
-    'macro.bondYield', 'ecb.policyRate', 'macro.inflationExpectations',
+    'macro.bondYield', 'ecb.policyRate', 'macro.inflationExpectations', 'gg.deficitPct', 'gg.debtRatio',
   ].filter(id => world.variables[id] !== undefined);
 }
 
@@ -500,6 +500,34 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
   }
   const planned = projectBudget(world, monthsToNextBudgetYear(world));
   world.variables['budget.plannedRoom'] = planned?.allowance.inForce ? planned.room : 0;
+
+  // The general government as the EU counts it (L3, October 28): Bund, Länder, municipalities and the pension insurance.
+  if (setup.eu) {
+    exact('gg.balance', 'Finanzierungssaldo des Staates (Bund, Länder, Kommunen, Rentenversicherung)', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'eu_fiscal');
+    exact('gg.deficitPct', 'Defizit des Staates', '% des BIP', -100, 100, 'derived', 'eu_fiscal');
+    exact('gg.otherDebt', 'Schulden der Länder und Kommunen', 'Mrd. €', 0, 1e6, 'state', 'eu_fiscal');
+    exact('gg.debt', 'Schulden des Staates (Maastricht)', 'Mrd. €', 0, 1e6, 'derived', 'eu_fiscal');
+    exact('gg.debtRatio', 'Schuldenquote des Staates (Maastricht)', '% des BIP', 0, 1000, 'derived', 'eu_fiscal');
+    exact('eu.countedDeficit', 'Defizit, wie die EU es zählt (nach der Ausweichklausel)', '% des BIP', -100, 100, 'derived', 'eu_fiscal');
+    exact('eu.excessiveDeficit', 'EU-Defizitverfahren läuft (1 = ja)', '0/1', 0, 1, 'state', 'eu_fiscal');
+    exact('reference.eu.defence', 'Ausgangswert: Verteidigungsausgaben', 'Mrd. €/Jahr', -1e5, 1e5, 'calibration');
+    exact('reference.eu.reconciliation', 'Abgleich der Haushalte mit der Volkswirtschaftlichen Gesamtrechnung (Abflüsse, finanzielle Transaktionen)', 'Mrd. €/Jahr', -1e5, 1e5, 'calibration');
+    const level = (id: string) => world.variables[id] ?? 0;
+    const budgets = figures.balance + level('laender.balance') + level('kommunen.balance') + level('pension.balance');
+    // What the budgets borrow and what the national accounts count differ by a constant fixed at the start (a stepping stone, G41).
+    const reconciliation = -setup.eu.startDeficitPct / 100 * gdp - budgets;
+    const balance = budgets + reconciliation;
+    const other = Math.max(0, setup.eu.generalDebtBn - setup.debtBn);
+    define(world, 'gg.balance', balance);
+    define(world, 'gg.deficitPct', -balance / gdp * 100);
+    define(world, 'gg.otherDebt', other);
+    define(world, 'gg.debt', setup.debtBn + other);
+    define(world, 'gg.debtRatio', (setup.debtBn + other) / gdp * 100);
+    define(world, 'eu.countedDeficit', -balance / gdp * 100);
+    define(world, 'eu.excessiveDeficit', 0);
+    define(world, 'reference.eu.defence', figures.lines.defence ?? 0);
+    define(world, 'reference.eu.reconciliation', reconciliation);
+  }
 
   // Distribution: income changes per household segment, measured from the start.
   exact('income.*', 'Veränderung des Haushaltseinkommens', '€ pro Monat', -1e5, 1e5, 'derived', 'distribution');

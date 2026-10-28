@@ -33,6 +33,7 @@ import { changeImpact, decideStage, isCourtCase, judgeProposal, lineCrossings, T
 import { freeSlots, officeOf, officesOf, officesTitle, officeTitle } from './world/people-core';
 import { appointmentBlockReason, assignmentBlockReason, describeChanges, talkTargets } from './world/people';
 import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCrisis } from './world/situation';
+import { euDeficit, hasEuRules } from './world/eu-fiscal';
 import { model } from './world/settings';
 import { wingsOf } from './world/model';
 import { directGetter } from './world/fiscal';
@@ -523,6 +524,11 @@ export function worldSituation(world: World): string {
     lines.push(recentCrisis(world, get) ? 'Krise: ein schwerer Schock im letzten Jahr oder eine tiefe Rezession.' : 'Keine akute Krise.');
     const gap = budgetGapShare(world, get);
     lines.push(gap > 0.01 ? `Lücke unter der Schuldenbremse: ${gap.toLocaleString('de-DE', { maximumFractionDigits: 1 })} % des BIP.` : 'Der Haushalt hält die Schuldenbremse ein.');
+    if (hasEuRules(world)) {
+      const eu = euDeficit(world, get);
+      const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+      lines.push(`Defizit des Staates nach EU-Regeln: ${de(eu.counted)} % des BIP (Grenze ${de(eu.limit)} %)${get('eu.excessiveDeficit') >= 0.5 ? '; ein EU-Defizitverfahren läuft' : ''}.`);
+    }
   }
   const partner = world.meta.partner;
   if (partner && world.variables[`satisfaction.${partner}`] !== undefined) lines.push(`Zufriedenheit von ${world.actors[partner]?.displayName ?? partner} in der Koalition: ${Math.round(world.variables[`satisfaction.${partner}`])} von 100.`);

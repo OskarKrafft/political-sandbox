@@ -107,7 +107,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
       ...world,
       variables: {
         ...world.variables, 'trade.usTariff': 16.5, 'trade.exportGap': -2.1, 'energy.price': 140, 'kommunen.stress': 2.5, 'kommunen.balance': -35.6, 'laender.stress': 1.8, 'laender.balance': -28.7, 'laender.cuts': 6.2,
-        'media.capture.oer': 0.55, 'media.reach.oer': 0.7, 'norms.SPD': 1.5, 'norms.AFD': 2.4,
+        'media.capture.oer': 0.55, 'media.reach.oer': 0.7, 'norms.SPD': 1.5, 'norms.AFD': 2.4, 'gg.deficitPct': 3.4, 'eu.excessiveDeficit': 1,
       },
     };
     const lines = worldWatch(strained);
@@ -116,12 +116,15 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
       'Energiepreise bei 140 (Start 100)',
       'Kassen von Ländern und Kommunen unter Druck',
       'Schuldenbremse der Länder: 6,2 Mrd. € Kürzungen im Jahr',
+      'EU-Defizitverfahren läuft (3,4 % des BIP)',
       'ARD/ZDF abhängig von denen, die die Gremien besetzen (55 %)',
       'ARD/ZDF erreicht 70 % seines früheren Publikums',
       'Ihr Ruf in Machtfragen: Normbrüche 1,5',
       'AfD greift nach den Regeln des Wettbewerbs',
     ]);
     expect(lines[0].detail).toMatch(/^Die Exporte liegen 2,1 % unter dem Trend/);
+    // Before the procedure: a count close to the limit is worth watching, whatever the debt brake allows.
+    expect(worldWatch({ ...world, variables: { ...world.variables, 'gg.deficitPct': 2.9 } }).map(line => line.text)).toEqual(['Defizit nahe der EU-Grenze: 2,9 % von höchstens 3,0 %']);
     expect(lines[2].detail).toMatch(/Defizit der Kommunen 35,6 Mrd\. €, der Länder 28,7 Mrd\. € im Jahr.*nur noch \d,\d Mrd\. € Einnahmeausfälle\.$/);
     expect(briefing({ ...state, world: strained })!.watch.map(line => line.text)).toEqual(expect.arrayContaining(lines.map(line => line.text)));
   });

@@ -63,6 +63,10 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
     variableOption(world, 'budget.borrowing', 'Neuverschuldung des Bundes (Mrd. € pro Jahr)'),
     variableOption(world, 'line.interest', 'Zinsausgaben des Bundes (Mrd. € pro Jahr)'),
     variableOption(world, 'line.investment', 'Investitionen im Bundeshaushalt (Mrd. € pro Jahr)'),
+    variableOption(world, 'gg.deficitPct', 'Defizit des Staates nach EU-Regeln (% des BIP)'),
+    variableOption(world, 'gg.debtRatio', 'Schuldenquote des Staates nach Maastricht (% des BIP)'),
+    variableOption(world, 'eu.excessiveDeficit', 'EU-Defizitverfahren gegen Deutschland (1 = läuft)'),
+    variableOption(world, 'pension.rate', 'Beitragssatz der Rentenversicherung (%)'),
     ...householdSegments(world).map(segment => variableOption(world, `income.${segment.id}`, `Nettoeinkommen ${segment.displayName}: Veränderung seit Regierungsbeginn (€ pro Haushalt und Monat)`)),
     ...issueIds(world).map(issue => variableOption(world, `problem.${issue}`, `Problemdruck: ${world.issues[issue].problemLabel}`)),
     ...issueIds(world).map(issue => {

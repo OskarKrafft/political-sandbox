@@ -7,6 +7,7 @@ import {
   calendarYear, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions,
 } from '@/lib/game-engine/world/fiscal';
 import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
+import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
 import { AlertTriangle, CheckCircle2, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -68,6 +69,9 @@ export function BudgetPanel({ world }: { world: World }) {
   const maxIncomeChange = Math.max(5, ...households.map(entry => Math.abs(entry.euros)));
   const ecb = v['ecb.policyRate'] !== undefined;
   const mandate = mandateInForce(world);
+  const eu = hasEuRules(world) ? euDeficit(world, id => v[id]) : null;
+  const escape = world.institutions[DEFENCE_ESCAPE]?.parameters.exemptPct ?? 0;
+  const procedure = v['eu.excessiveDeficit'] >= 0.5;
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Haushalt und Konjunktur">
@@ -175,6 +179,23 @@ export function BudgetPanel({ world }: { world: World }) {
           </p>
         )}
       </div>
+
+      {eu && (
+        <div role="region" aria-label="EU-Fiskalregeln">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">EU-Fiskalregeln</h3>
+            <span className={cn('text-xs', procedure ? 'text-warning' : 'text-muted-foreground')}>
+              {procedure ? 'Defizitverfahren läuft' : 'kein Defizitverfahren'} · die Kommission bewertet im Juni
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            <Tile label="Defizit des Staates" value={`${de(eu.deficit)} % des BIP`} start={`${de(first('gg.deficitPct'))} %`} hint="Bund, Länder, Kommunen und Rentenversicherung zusammen, wie die Volkswirtschaftliche Gesamtrechnung es zählt – die Schuldenbremse des Bundes misst nur den Bund" />
+            <Tile label="Davon zählt" value={`${de(eu.counted)} %`} hint={`Referenzwert ${de(eu.limit)} % des BIP (Art. 126 AEUV); liegt das Defizit im Juni darüber, eröffnet die EU ein Verfahren – Anleger verlangen einen Aufschlag, und wer auf Konsolidierung pocht, pocht lauter`} />
+            <Tile label="Schulden des Staates" value={`${de(v['gg.debtRatio'])} % des BIP`} start={`${de(first('gg.debtRatio'))} %`} hint="Maastricht-Schuldenstand von Bund, Ländern und Kommunen; Referenzwert 60 %" />
+            <Tile label="Ausweichklausel Verteidigung" value={escape > 0 ? `bis ${de(escape)} % des BIP` : 'nicht aktiviert'} hint={escape > 0 ? `Mehrausgaben für Verteidigung seit dem Start zählen bis zu diesem Anteil nicht; derzeit ${de(eu.exempt)} % des BIP` : 'Der Rat aktiviert sie auf Antrag der Bundesregierung (Art. 26 der Verordnung (EU) 2024/1263); dann zählen Mehrausgaben für Verteidigung bis zu einem Anteil des BIP nicht'} />
+          </div>
+        </div>
+      )}
 
       {households.length > 0 && (
         <div role="region" aria-label="Wer gewinnt, wer verliert">

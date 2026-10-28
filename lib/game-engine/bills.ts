@@ -89,7 +89,7 @@ export function draftChanges(world: World, draft: BillDraft): WorldChange[] {
 }
 
 /** Which part of a package names the bill (the weightiest). */
-const TITLE_ORDER = ['party_statute', 'executive', 'federal_law', 'budget_law', 'consent_law', 'emergency_budget', 'eu_legislation', 'constitutional_amendment', 'eu_treaty'];
+const TITLE_ORDER = ['party_statute', 'executive', 'federal_law', 'budget_law', 'consent_law', 'emergency_budget', 'eu_council_decision', 'eu_legislation', 'constitutional_amendment', 'eu_treaty'];
 
 const join = (labels: string[]): string => labels.length <= 1 ? labels.join('') : `${labels.slice(0, -1).join(', ')} und ${labels.at(-1)}`;
 
@@ -107,6 +107,7 @@ export function billTitle(world: World, changes: WorldChange[]): string {
   if (procedure === 'constitutional_amendment') return `Gesetz zur Änderung des Grundgesetzes (${subject})${withStatute}`;
   if (procedure === 'eu_treaty') return `Initiative zur Änderung der EU-Verträge (${subject})${withStatute}`;
   if (procedure === 'eu_legislation') return `Initiative für eine EU-Verordnung (${subject})${withStatute}`;
+  if (procedure === 'eu_council_decision') return `Antrag an den Rat der EU (${subject})${withStatute}`;
   if (procedure === 'executive') return `Verordnung zur Änderung: ${subject}${withStatute}`;
   if (procedure === 'party_statute') return `Antrag auf Satzungsänderung: ${subject}`;
   return `Gesetz zur Änderung: ${subject}${withStatute}`;

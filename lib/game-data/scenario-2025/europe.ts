@@ -155,6 +155,17 @@ export const EU_PROCEDURES: Procedure[] = [
     ],
   },
   {
+    // A Council decision on the Commission's recommendation, on Germany's request: the national escape clause of the fiscal rules (L3, October 28).
+    id: 'eu_council_decision', label: 'Ratsbeschluss auf Empfehlung der Kommission', addendum: 'Ratsbeschluss',
+    legalBasis: 'Art. 121 und 126 AEUV; Art. 26 der Verordnung (EU) 2024/1263; Antrag der Bundesregierung',
+    stages: [
+      { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },
+      { kind: 'cabinet', label: 'Kabinett', rule: 'formal', months: 1 },
+      { kind: 'commission', label: 'Europäische Kommission (Empfehlung)', rule: 'initiative', months: 2 },
+      { kind: 'council', label: 'Rat der EU (qualifizierte Mehrheit)', rule: 'qualified_majority', months: 2 },
+    ],
+  },
+  {
     id: 'eu_treaty', label: 'Änderung der EU-Verträge', legalBasis: 'Art. 48 EUV; in Deutschland Art. 23 Abs. 1 Satz 3 i. V. m. Art. 79 Abs. 2 GG',
     stages: [
       { kind: 'coalition', label: 'Koalitionsausschuss', rule: 'unanimity', months: 1 },

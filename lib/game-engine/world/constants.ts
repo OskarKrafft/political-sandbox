@@ -191,6 +191,8 @@ export const MODEL = {
     budgetPressure: 1,
     /** The party running the finance ministry insists more on financing. */
     financeMinistry: 1.2,
+    /** Fiscal discipline while an EU excessive deficit procedure runs (×; L3, October 28). */
+    excessiveDeficit: 1.3,
     /** In a crisis deficits are accepted ("whatever it takes"). */
     crisisDiscipline: 0.6,
     /** Share of fiscal discipline lost in the election month. */
@@ -586,6 +588,13 @@ export const MODEL = {
     hardballFactor: 0.7,
     /** Months a party remembers a rival's hardball. */
     hardballMemory: 24,
+  },
+  /** The EU's fiscal rules (L3, October 28): when the Commission assesses, and what a procedure does through markets. */
+  euFiscal: {
+    /** Calendar month of the Commission's assessment (its spring package, the Council's decision follows). */
+    assessmentMonth: 6,
+    /** Points on the yield of federal bonds while an excessive deficit procedure runs (an estimate: Germany is a safe haven). */
+    edpPremium: 0.1,
   },
   /** The statutory pension insurance as a fund (October 26): demography fitted to the official rate projection, the rest from the law. */
   pensions: {

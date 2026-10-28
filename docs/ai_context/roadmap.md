@@ -64,6 +64,8 @@ An observed playtest is now useful for **both** the interface and the model's pl
 
 **Started ahead of the remaining M2 work (owner, October 13):** the Game Master (M3, first slice, done — see Milestone 3) and persons as actors (G29, second slice, done) — the owner did not want the squad to stay a stepping stone. Observed playtests of the loop, the team and the GM (G27) run alongside.
 
+**Done (EU fiscal rules, October 28):** the general government's deficit and Maastricht debt, the Commission's June assessment and the excessive deficit procedure acting through press, bond yields and fiscal discipline, the national escape clause for defence through a Council decision (L3; G41).
+
 **Afterwards:** single Länder budgets and the Länder's debt brake (the aggregate of all Länder and municipalities exists since October 26), the EU trilogue and directives (the ordinary legislative procedure exists since October 26), the remaining adjustable values (stage durations, institution effects), calibration of the remaining authored estimates.
 
 - Stock-flow consistent macro and fiscal core: federal budget with line items, debt and interest costs, the debt brake as an institution with parameters *(done)*, household groups for distribution *(done: authored profiles, no microsimulation)*, the ECB as an actor with a reaction function *(done)*, a bond market *(yields from the expected policy rate, expectations, an inflation risk premium and a debt risk-premium assumption; no market actor yet)*.

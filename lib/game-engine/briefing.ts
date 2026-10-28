@@ -37,6 +37,7 @@ import { latestExplanation } from './world/explain';
 import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previewActs, previewProcedure, remainingMonths } from './world/legislation';
 import { mediaRules } from './world/broadcasting';
 import { pensionOutlook } from './world/pensions';
+import { euDeficit, hasEuRules } from './world/eu-fiscal';
 import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
 import { decisionsIn } from './decisions';
@@ -392,6 +393,16 @@ export function worldWatch(world: World): ReportLine[] {
       tone: 'warning', text: `Schuldenbremse der Länder: ${bnText(v['laender.cuts'])} Kürzungen im Jahr`,
       detail: `Bundesgesetze nehmen den Ländern mehr, als sie leihen dürfen (zusammen 0,35 % des BIP und was der Abschwung nimmt); sie kürzen – vor allem an Schulen – und tolerieren im Bundesrat nur noch ${bnText(landTolerance(world))} Einnahmeausfälle. Ein Ausgleich oder eine weitere Länderkomponente ändert das.`,
     });
+  }
+  // The EU's deficit rule (L3): a procedure running, or the count close to the limit before June's assessment.
+  if (hasEuRules(world)) {
+    const eu = euDeficit(world, id => v[id]);
+    const pct = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    if ((v['eu.excessiveDeficit'] ?? 0) >= 0.5) {
+      lines.push({ tone: 'warning', text: `EU-Defizitverfahren läuft (${pct(eu.counted)} % des BIP)`, detail: `Anleger verlangen einen Aufschlag auf Bundesanleihen, und wer auf Konsolidierung pocht, pocht lauter. Die Kommission bewertet im Juni wieder: Liegt das Defizit des Staates dann bei höchstens ${pct(eu.limit)} %, stellt sie das Verfahren ein.` });
+    } else if (eu.counted > eu.limit - 0.3) {
+      lines.push({ tone: 'warning', text: `Defizit nahe der EU-Grenze: ${pct(eu.counted)} % von höchstens ${pct(eu.limit)} %`, detail: 'Bund, Länder, Kommunen und Rentenversicherung zusammen. Liegt das Defizit im Juni darüber, eröffnet die Kommission ein Verfahren – gleich, was die Schuldenbremse erlaubt.' });
+    }
   }
   for (const rule of mediaRules(world)) {
     const outlet = rule.media!.outlet;

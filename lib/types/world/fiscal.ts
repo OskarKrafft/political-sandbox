@@ -53,6 +53,12 @@ export interface FiscalSetup {
   subnational?: { laender: { revenueBn: number; spendingBn: number }; kommunen: { revenueBn: number; spendingBn: number; socialBn: number } };
   /** The general pension insurance at the start (€ bn a year; the reserve in € bn; the rate in percent; October 26). */
   pensions?: { contributionsBn: number; federalGrantsBn: number; spendingBn: number; reserveBn: number; ratePct: number };
+  /**
+   * The general government as the EU counts it (L3, October 28): its Maastricht debt at the start, € bn (the Länder and
+   * municipalities hold what the Bund does not), and its deficit in the national accounts in the start year, percent of GDP
+   * (the start calibrates the difference to the budgets: outflows behind authorisations and financial transactions).
+   */
+  eu?: { generalDebtBn: number; startDeficitPct: number };
 }
 
 export interface MonetarySetup {

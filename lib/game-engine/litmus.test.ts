@@ -137,7 +137,7 @@ describe('the litmus scenarios of the vision (11.1), from the player\'s words to
     expect(outdated.institutions.wealth_tax.review?.some(rule => rule.when.every(condition => condition.op === '<' ? outdated.institutions.wealth_tax.parameters[condition.parameter] < condition.value : true))).toBe(true);
   }, 60_000);
 
-  it('L3 — abolishing the debt brake: a constitutional amendment with two-thirds majorities; without it the planned gap disappears, and the partner moves to restore it on its own', async () => {
+  it('L3 — abolishing the debt brake: a constitutional amendment with two-thirds majorities; without it the planned gap disappears, the partner moves to restore it on its own, and the EU\'s deficit rule still binds', async () => {
     const start = calm(governmentState(3, 13));
     const { state, reading } = await idea(start, 'schuldenbremse', 'Ich möchte die Schuldenbremse abschaffen.');
     const introduced = take(state, reading, sets('debt_brake', 'inForce', value => value === 0));
@@ -155,6 +155,10 @@ describe('the litmus scenarios of the vision (11.1), from the player\'s words to
     // Politics answers: the Union, for which the brake is a matter of principle, tables its return by itself.
     const later = steps(gone, 21);
     expect(later.proposals!.some(proposal => proposal.author === 'CDU' && proposal.changes.some(change => change.institution === 'debt_brake' && change.parameter === 'inForce'))).toBe(true);
+    // Europe answers too: without the brake the EU's rule still binds. The whole state borrows more than 3 % of GDP,
+    // and in June the Commission opens an excessive deficit procedure (October 28).
+    expect(later.variables['gg.deficitPct']).toBeGreaterThan(3);
+    expect(later.log.some(entry => entry.id.startsWith('eu_fiscal:') && entry.id.endsWith(':open'))).toBe(true);
   }, 60_000);
 
   it('L4 — the unforeseen idea: a citizens\' council by lot with a suspensive veto, and transfer accounts that spread month by month; the world stays stable for ten years (multi-round)', async () => {
