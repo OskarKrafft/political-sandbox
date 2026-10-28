@@ -118,11 +118,19 @@ describe('the pension insurance in the budget panel (G8)', () => {
 
   it('shows the EU\'s fiscal rules: the whole state\'s deficit and debt, what counts, the procedure and the escape clause', () => {
     const armed = enactChanges(governmentState(2, 42).world!, [{ kind: 'set_parameter', institution: 'defence_budget', parameter: 'pctGdp', value: 3.5 }], { id: 'test', title: 'Test' }).world;
-    renderWithI18n(<BudgetPanel world={months(armed, 4)} />);
+    renderWithI18n(<BudgetPanel world={months(armed, 16)} />);
     const rules = screen.getByRole('region', { name: 'EU-Fiskalregeln' });
     expect(rules).toHaveTextContent('Defizitverfahren läuft');
     expect(rules).toHaveTextContent('Defizit des Staates');
     expect(rules).toHaveTextContent('Start: 2,7 %');
     expect(rules).toHaveTextContent('Ausweichklausel Verteidigungnicht aktiviert');
+  });
+
+  it('shows the health and care insurance: the rates, the funds\' spending and the total of contributions', () => {
+    renderWithI18n(<BudgetPanel world={governmentState(2, 42).world!} />);
+    const funds = screen.getByRole('region', { name: 'Kranken- und Pflegeversicherung' });
+    expect(funds).toHaveTextContent('Sozialabgaben zusammen 42,3 % des Bruttolohns');
+    expect(funds).toHaveTextContent('Krankenversicherung17,5 %');
+    expect(funds).toHaveTextContent('Pflegeversicherung3,6 %');
   });
 });

@@ -61,14 +61,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 *   The EU's fiscal rules (L3, G41): the general government's balance and Maastricht debt (`eu-fiscal.ts`, phase 29), calibrated to the 2025 deficit of 2.7 % by a reconciliation fixed at the start; the Commission's June assessment opens or closes an excessive deficit procedure (log, press), which adds a bond premium and raises fiscal discipline; `eu_fiscal_rules` (EU treaty) and `eu_defence_escape` through the new procedure `eu_council_decision`. Budget panel section, "Im Blick" line, Game Master situation line, goal measures (deficit, debt ratio, procedure, pension rate). L3 now checks that the EU rule binds without the debt brake.
 *   Emissions (G42): six sectors on the UBA's projected trends (`emissions.ts`, phase 31), `Institution.emissions` effects working through over 36 months (CO₂ price under the new assumption `carbon_price_response`, coal exit, heating, retrofits, rail, Deutschlandticket), the Climate Protection Act as a rule, projection and gap (468 Mt, 30 Mt as the UBA), the March data in the press; the rule smith declares emissions effects; Klimabilanz, workshop preview, briefing, GM line, goal measures. A power test now asks whether the AfD wants the court bill at all once its other bills are tabled; the targets' weight on the climate course was scaled down.
+*   Health and long-term care insurance as funds (G8): `health.ts` (phase 26.6), the additional contribution set each January (2026: 3.4 %, reality's rise without the loan and savings package), the care rate in the law and federal loans below half a month's reserve (2026: 2.7 bn €), rules `health_insurance` and `care_insurance`, incomes, labour costs and the general government's balance; the budget panel's section with the total of contributions (42.3 %), briefing, goals, GM line. The EU now judges the year before (the escape clause covers whole years): no procedure in 2025/26 as in reality.
 
 ### Verification
 
 *   EU slice: `npx tsc --noEmit`, lint clean; Vitest 578 (97 files); production build; Playwright 7/7 (pushed `7121c4c`).
-*   Emissions slice: `npx tsc --noEmit`, lint clean; Vitest 586 (98 files); production build; Playwright 7/7.
+*   Emissions slice: `npx tsc --noEmit`, lint clean; Vitest 586 (98 files); production build; Playwright 7/7 (pushed).
+*   Health and care slice: `npx tsc --noEmit`, lint clean; Vitest 592 (99 files); production build; Playwright 7/7; screenshots of the three new sections.
 
 ### Context Handoff
 
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
 *   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 and 28 (changelog).
-*   **Next Step**: health and long-term care insurance as funds (in the general government balance); then people with history (Task 43).
+*   **Next Step**: people with history (Task 43): relationships, rivalries, careers; Länder heads' standing moving with their record; scandals only for fictional talents.

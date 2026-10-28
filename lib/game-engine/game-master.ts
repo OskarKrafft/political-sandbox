@@ -531,6 +531,10 @@ export function worldSituation(world: World): string {
       lines.push(`Defizit des Staates nach EU-Regeln: ${de(eu.counted)} % des BIP (Grenze ${de(eu.limit)} %)${get('eu.excessiveDeficit') >= 0.5 ? '; ein EU-Defizitverfahren läuft' : ''}.`);
     }
   }
+  if (world.variables['social.contributionRate'] !== undefined) {
+    const de = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    lines.push(`Sozialabgaben zusammen ${de(get('social.contributionRate'))} % (Krankenversicherung ${de(get('health.rate'))} %, Pflege ${de(get('care.rate'))} %)${get('care.loans') >= 0.5 ? `; die Pflegeversicherung lebt von ${de(get('care.loans'))} Mrd. € Darlehen des Bundes` : ''}.`);
+  }
   if (hasEmissions(world)) {
     const mt = (value: number) => Math.round(value).toLocaleString('de-DE');
     const gap = get('emissions.gap');

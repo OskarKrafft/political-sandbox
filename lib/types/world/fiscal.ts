@@ -59,6 +59,16 @@ export interface FiscalSetup {
    * (the start calibrates the difference to the budgets: outflows behind authorisations and financial transactions).
    */
   eu?: { generalDebtBn: number; startDeficitPct: number };
+  /**
+   * Statutory health and long-term care insurance as funds (October 28): the health insurance's spending and federal grant
+   * with the general rate and the average additional contribution of the start year (contributions cover the rest); the care
+   * insurance's spending, contributions, rate and reserve; the unemployment insurance's rate for the total of contributions.
+   */
+  health?: {
+    health: { spendingBn: number; federalGrantBn: number; generalRatePct: number; addOnPct: number };
+    care: { spendingBn: number; contributionsBn: number; ratePct: number; reserveBn: number };
+    unemploymentRatePct: number;
+  };
 }
 
 export interface MonetarySetup {

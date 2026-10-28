@@ -473,6 +473,45 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
     define(world, 'pension.extraSubsidy', 0);
     define(world, 'pension.retirementAge', 67);
   }
+  // Health and long-term care insurance as funds (October 28): the start year's accounts; contributions fit the rest.
+  if (setup.health) {
+    const { health, care, unemploymentRatePct } = setup.health;
+    for (const [id, label, unit, kind] of [
+      ['health.addOn', 'Durchschnittlicher Zusatzbeitrag der Krankenkassen', '%', 'state'], ['health.rate', 'Beitragssatz der Krankenversicherung (mit Zusatzbeitrag)', '%', 'derived'],
+      ['health.spending', 'Ausgaben der Krankenversicherung', 'Mrd. €/Jahr', 'derived'], ['health.grant', 'Bundeszuschuss an die Krankenversicherung', 'Mrd. €/Jahr', 'derived'],
+      ['health.contributions', 'Beitragseinnahmen der Krankenversicherung', 'Mrd. €/Jahr', 'derived'], ['health.balance', 'Saldo der Krankenversicherung', 'Mrd. €/Jahr', 'derived'],
+      ['care.rate', 'Beitragssatz der Pflegeversicherung', '%', 'derived'], ['care.spending', 'Ausgaben der Pflegeversicherung', 'Mrd. €/Jahr', 'derived'],
+      ['care.grant', 'Bundeszuschuss an die Pflegeversicherung', 'Mrd. €/Jahr', 'derived'], ['care.contributions', 'Beitragseinnahmen der Pflegeversicherung', 'Mrd. €/Jahr', 'derived'],
+      ['care.balance', 'Saldo der Pflegeversicherung', 'Mrd. €/Jahr', 'derived'], ['care.reserve', 'Rücklage der Pflegeversicherung', 'Mrd. €', 'state'],
+      ['care.loans', 'Darlehen des Bundes an die Pflegeversicherung', 'Mrd. €', 'state'], ['care.loansAtYearStart', 'Darlehen zu Jahresbeginn', 'Mrd. €', 'state'],
+      ['social.contributionRate', 'Sozialversicherungsbeiträge zusammen', '% des Bruttolohns', 'derived'],
+    ] as const) exact(id, label, unit, -1e5, 1e5, kind, 'health_funds');
+    const rate = health.generalRatePct + health.addOnPct;
+    for (const [id, value, unit] of [
+      ['reference.health.base', (health.spendingBn - health.federalGrantBn) / rate * 100, 'Mrd. €/Jahr'], ['reference.health.spending', health.spendingBn, 'Mrd. €/Jahr'],
+      ['reference.health.generalRate', health.generalRatePct, '%'], ['reference.health.rate', rate, '%'],
+      ['reference.care.base', care.contributionsBn / care.ratePct * 100, 'Mrd. €/Jahr'], ['reference.care.spending', care.spendingBn, 'Mrd. €/Jahr'], ['reference.care.rate', care.ratePct, '%'],
+      ['reference.social.unemploymentRate', unemploymentRatePct, '%'],
+    ] as const) {
+      exact(id, `Ausgangswert: ${id.slice('reference.'.length)}`, unit, -1e5, 1e5, 'calibration');
+      define(world, id, value);
+    }
+    define(world, 'health.addOn', health.addOnPct);
+    define(world, 'health.rate', rate);
+    define(world, 'health.spending', health.spendingBn);
+    define(world, 'health.grant', health.federalGrantBn);
+    define(world, 'health.contributions', health.spendingBn - health.federalGrantBn);
+    define(world, 'health.balance', 0);
+    define(world, 'care.rate', care.ratePct);
+    define(world, 'care.spending', care.spendingBn);
+    define(world, 'care.grant', 0);
+    define(world, 'care.contributions', care.contributionsBn);
+    define(world, 'care.balance', care.contributionsBn - care.spendingBn);
+    define(world, 'care.reserve', care.reserveBn);
+    define(world, 'care.loans', 0);
+    define(world, 'care.loansAtYearStart', 0);
+    define(world, 'social.contributionRate', (world.variables['pension.rate'] ?? 0) + rate + care.ratePct + unemploymentRatePct);
+  }
   if (setup.subnational) {
     const { laender, kommunen } = setup.subnational;
     for (const [id, label] of [['laender.revenue', 'Einnahmen der Länder'], ['laender.spending', 'Ausgaben der Länder'], ['laender.balance', 'Finanzierungssaldo der Länder'],
@@ -547,17 +586,21 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
 
   // The general government as the EU counts it (L3, October 28): Bund, Länder, municipalities and the pension insurance.
   if (setup.eu) {
-    exact('gg.balance', 'Finanzierungssaldo des Staates (Bund, Länder, Kommunen, Rentenversicherung)', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'eu_fiscal');
+    exact('gg.balance', 'Finanzierungssaldo des Staates (Bund, Länder, Kommunen, Sozialversicherungen)', 'Mrd. €/Jahr', -1e5, 1e5, 'derived', 'eu_fiscal');
     exact('gg.deficitPct', 'Defizit des Staates', '% des BIP', -100, 100, 'derived', 'eu_fiscal');
     exact('gg.otherDebt', 'Schulden der Länder und Kommunen', 'Mrd. €', 0, 1e6, 'state', 'eu_fiscal');
     exact('gg.debt', 'Schulden des Staates (Maastricht)', 'Mrd. €', 0, 1e6, 'derived', 'eu_fiscal');
     exact('gg.debtRatio', 'Schuldenquote des Staates (Maastricht)', '% des BIP', 0, 1000, 'derived', 'eu_fiscal');
     exact('eu.countedDeficit', 'Defizit, wie die EU es zählt (nach der Ausweichklausel)', '% des BIP', -100, 100, 'derived', 'eu_fiscal');
     exact('eu.excessiveDeficit', 'EU-Defizitverfahren läuft (1 = ja)', '0/1', 0, 1, 'state', 'eu_fiscal');
+    exact('eu.yearToDate', 'Defizit des Staates im laufenden Jahr bisher (Monatsanteile)', '% des BIP', -100, 100, 'state', 'eu_fiscal');
+    exact('eu.lastYearDeficit', 'Defizit des Staates im Vorjahr (gemeldet im April)', '% des BIP', -100, 100, 'state', 'eu_fiscal');
+    exact('eu.defenceToDate', 'Verteidigungsausgaben über dem Start im laufenden Jahr bisher (Monatsanteile)', '% des BIP', -100, 100, 'state', 'eu_fiscal');
+    exact('eu.lastYearDefence', 'Verteidigungsausgaben über dem Start im Vorjahr', '% des BIP', -100, 100, 'state', 'eu_fiscal');
     exact('reference.eu.defence', 'Ausgangswert: Verteidigungsausgaben', 'Mrd. €/Jahr', -1e5, 1e5, 'calibration');
     exact('reference.eu.reconciliation', 'Abgleich der Haushalte mit der Volkswirtschaftlichen Gesamtrechnung (Abflüsse, finanzielle Transaktionen)', 'Mrd. €/Jahr', -1e5, 1e5, 'calibration');
     const level = (id: string) => world.variables[id] ?? 0;
-    const budgets = figures.balance + level('laender.balance') + level('kommunen.balance') + level('pension.balance');
+    const budgets = figures.balance + level('laender.balance') + level('kommunen.balance') + level('pension.balance') + level('health.balance') + level('care.balance');
     // What the budgets borrow and what the national accounts count differ by a constant fixed at the start (a stepping stone, G41).
     const reconciliation = -setup.eu.startDeficitPct / 100 * gdp - budgets;
     const balance = budgets + reconciliation;
@@ -569,6 +612,11 @@ function defineFiscal(world: World, setup: FiscalSetup, get: (id: string) => num
     define(world, 'gg.debtRatio', (setup.debtBn + other) / gdp * 100);
     define(world, 'eu.countedDeficit', -balance / gdp * 100);
     define(world, 'eu.excessiveDeficit', 0);
+    // The months of the start year so far at the start's deficit; the year before as the start's (2024 was about the same).
+    define(world, 'eu.yearToDate', setup.eu.startDeficitPct * calendarMonth(world.meta.round) / 12);
+    define(world, 'eu.lastYearDeficit', setup.eu.startDeficitPct);
+    define(world, 'eu.defenceToDate', 0);
+    define(world, 'eu.lastYearDefence', 0);
     define(world, 'reference.eu.defence', figures.lines.defence ?? 0);
     define(world, 'reference.eu.reconciliation', reconciliation);
   }

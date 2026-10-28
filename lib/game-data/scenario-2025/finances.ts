@@ -61,4 +61,14 @@ export const FISCAL_2025: FiscalSetup = {
   // the budgets borrow, since the special funds paid out less than they were allowed and equity for Deutsche Bahn is a
   // financial transaction, not a deficit.
   eu: { generalDebtBn: 2690, startDeficitPct: 2.7 },
+  // 2025, Bundesgesundheitsministerium: the health insurance funds spent 352.4 bn € (revenue 355.9 bn € with a federal
+  // loan of 2.3 bn €); the federal grant is 14.5 bn €; the general rate 14.6 %, the average additional contribution actually
+  // charged 2.94 % (GKV-Spitzenverband). The care insurance spent 73.82 bn € and took in 73.33 bn € including a federal loan
+  // of 0.5 bn €; its rate 3.6 % since January 2025; its reserve at the start is an estimate (under a month's spending). The
+  // unemployment insurance's rate 2.6 %.
+  health: {
+    health: { spendingBn: 352.4, federalGrantBn: 14.5, generalRatePct: 14.6, addOnPct: 2.94 },
+    care: { spendingBn: 73.82, contributionsBn: 72.83, ratePct: 3.6, reserveBn: 5.5 },
+    unemploymentRatePct: 2.6,
+  },
 };

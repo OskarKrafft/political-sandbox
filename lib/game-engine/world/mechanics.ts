@@ -27,6 +27,7 @@ import { personnel } from './people-model';
 import { EARLY_ELECTION_MONTHS, electionMechanic } from './elections';
 import { euFiscalMechanic } from './eu-fiscal';
 import { emissionsMechanic } from './emissions';
+import { healthMechanic } from './health';
 import { courtMechanic, normsMechanic, ruleChangeStory, touchesPower } from './power';
 import { broadcastingMechanic } from './broadcasting';
 import { pensionsMechanic, withPensionSubsidy } from './pensions';
@@ -415,7 +416,7 @@ const subnational: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate', 'health.rate', 'care.rate'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -449,7 +450,9 @@ const problems: MechanicDefinition = {
       }
       // Contributions above the start raise labour costs (the economy's problem).
       if (world.variables['pension.rate'] !== undefined && world.issues.economy_industry) {
-        change.economy_industry += model(ctx.world).pensions.laborCostPressure * Math.max(0, ctx.get('pension.rate') - ctx.get('reference.pension.rate'));
+        // Health and care contributions above the start count alike (October 28).
+        const funds = world.variables['health.rate'] === undefined ? 0 : ctx.get('health.rate') - ctx.get('reference.health.rate') + ctx.get('care.rate') - ctx.get('reference.care.rate');
+        change.economy_industry += model(ctx.world).pensions.laborCostPressure * Math.max(0, ctx.get('pension.rate') - ctx.get('reference.pension.rate') + funds);
       }
       // Municipalities short of money cut investment; Länder that their debt brake makes cut, schools (G8).
       if (world.variables['kommunen.stress'] !== undefined) {
@@ -576,7 +579,7 @@ interface SegmentView { exposure: Exposure; salience: Record<string, number> }
  */
 const distribution: MechanicDefinition = {
   id: 'distribution', label: 'Verteilung', phase: 75,
-  reads: ['macro.gdp', 'pension.rate', 'pension.retirementAge'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
+  reads: ['macro.gdp', 'pension.rate', 'pension.retirementAge', 'health.rate', 'care.rate'], writes: ['income.*', 'incomeShare.*'], assumptions: ['wealth_tax_yield', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     const segments = householdSegments(world);
@@ -1107,5 +1110,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

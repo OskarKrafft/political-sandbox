@@ -37,6 +37,7 @@ import { latestExplanation } from './world/explain';
 import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previewActs, previewProcedure, remainingMonths } from './world/legislation';
 import { mediaRules } from './world/broadcasting';
 import { pensionOutlook } from './world/pensions';
+import { healthOutlook } from './world/health';
 import { euDeficit, hasEuRules } from './world/eu-fiscal';
 import { CLIMATE_LAW, hasEmissions } from './world/emissions';
 import { monthsToElection } from './world/situation';
@@ -386,6 +387,18 @@ export function worldWatch(world: World): ReportLine[] {
       detail: `Die Rücklage reicht Ende des Jahres für ${outlook.reserveMonths.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Monatsausgaben; die Formel des § 158 SGB VI hält sie zwischen 0,2 und 1,5. Arbeitnehmer und Arbeitgeber zahlen je die Hälfte. Das Rentenniveau, das Rentenalter oder eine Obergrenze ändern die Rechnung – die Formel selbst nicht.`,
     });
   }
+  // The health insurance's additional contribution: the autumn's estimate for January; the care insurance's loans (October 28).
+  const health = calendarMonth(world.meta.round) >= 10 ? healthOutlook(world) : null;
+  if (health && v['health.addOn'] !== undefined && Math.abs(health.addOn - v['health.addOn']) >= 0.05) {
+    lines.push({
+      tone: health.addOn > v['health.addOn'] ? 'warning' : 'neutral',
+      text: `Zusatzbeitrag der Krankenkassen ${health.addOn > v['health.addOn'] ? 'steigt' : 'sinkt'} im Januar ${calendarYear(world, world.meta.round) + 1} voraussichtlich auf ${health.addOn.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`,
+      detail: 'Die Ausgaben wachsen schneller als die Löhne. Ein höherer Bundeszuschuss oder eine Kostendämpfung bei Kliniken, Arzneien und Honoraren ändert die Rechnung – Letztere mit weniger Versorgung.',
+    });
+  }
+  if ((v['care.loans'] ?? 0) >= 0.5) {
+    lines.push({ tone: 'warning', text: `Pflegeversicherung lebt auf Pump: ${bnText(v['care.loans'])} Darlehen des Bundes`, detail: `Der Beitrag von ${(v['care.rate'] ?? 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} % deckt die Ausgaben nicht (Saldo ${bnText(v['care.balance'] ?? 0)} im Jahr). Ein höherer Beitrag oder ein Bundeszuschuss schließt die Lücke; die Darlehen sind ab 2029 zurückzuzahlen.` });
+  }
   if ((v['pension.extraSubsidy'] ?? 0) >= 0.5) {
     lines.push({ tone: 'warning', text: `Die Beitragsobergrenze kostet den Bund ${bnText(v['pension.extraSubsidy'])} im Jahr`, detail: `Die Formel verlangte ${(v['pension.neededRate'] ?? 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %; den Unterschied zahlt der Bundeshaushalt – unter der Schuldenbremse.` });
   }
@@ -400,9 +413,9 @@ export function worldWatch(world: World): ReportLine[] {
     const eu = euDeficit(world, id => v[id]);
     const pct = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
     if ((v['eu.excessiveDeficit'] ?? 0) >= 0.5) {
-      lines.push({ tone: 'warning', text: `EU-Defizitverfahren läuft (${pct(eu.counted)} % des BIP)`, detail: `Anleger verlangen einen Aufschlag auf Bundesanleihen, und wer auf Konsolidierung pocht, pocht lauter. Die Kommission bewertet im Juni wieder: Liegt das Defizit des Staates dann bei höchstens ${pct(eu.limit)} %, stellt sie das Verfahren ein.` });
+      lines.push({ tone: 'warning', text: `EU-Defizitverfahren läuft (${pct(eu.counted)} % des BIP)`, detail: `Anleger verlangen einen Aufschlag auf Bundesanleihen, und wer auf Konsolidierung pocht, pocht lauter. Liegt das Defizit des Staates im Jahresschnitt bei höchstens ${pct(eu.limit)} %, stellt die Kommission das Verfahren im Juni darauf ein.` });
     } else if (eu.counted > eu.limit - 0.3) {
-      lines.push({ tone: 'warning', text: `Defizit nahe der EU-Grenze: ${pct(eu.counted)} % von höchstens ${pct(eu.limit)} %`, detail: 'Bund, Länder, Kommunen und Rentenversicherung zusammen. Liegt das Defizit im Juni darüber, eröffnet die Kommission ein Verfahren – gleich, was die Schuldenbremse erlaubt.' });
+      lines.push({ tone: 'warning', text: `Defizit nahe der EU-Grenze: ${pct(eu.counted)} % von höchstens ${pct(eu.limit)} %`, detail: 'Bund, Länder, Kommunen und Sozialversicherungen zusammen. Liegt das Defizit im Jahresschnitt darüber, eröffnet die Kommission im Juni darauf ein Verfahren – gleich, was die Schuldenbremse erlaubt.' });
     }
   }
   // The climate target (October 28): a gap in the projection before the March data, or a large one at any time.

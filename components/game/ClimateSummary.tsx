@@ -26,7 +26,7 @@ export function ClimateSummary({ world }: { world: World }) {
     <div role="region" aria-label="Klimabilanz">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold">Klimabilanz</h3>
-        <span className="text-xs text-muted-foreground">{mt(v['emissions.total'])} Mio. t im Jahr · {pct(v['emissions.reductionPct'])} % weniger als 1990</span>
+        <span className="text-xs text-muted-foreground">derzeit {mt(v['emissions.total'])} Mio. t im Jahr · {pct(v['emissions.reductionPct'])} % weniger als 1990</span>
       </div>
       <ul className="mt-2 space-y-1 text-xs">{sectors.map(sector => (
         <li key={sector.id} className="grid grid-cols-[8rem_1fr_3rem] items-center gap-2">

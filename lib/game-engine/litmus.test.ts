@@ -155,10 +155,11 @@ describe('the litmus scenarios of the vision (11.1), from the player\'s words to
     // Politics answers: the Union, for which the brake is a matter of principle, tables its return by itself.
     const later = steps(gone, 21);
     expect(later.proposals!.some(proposal => proposal.author === 'CDU' && proposal.changes.some(change => change.institution === 'debt_brake' && change.parameter === 'inForce'))).toBe(true);
-    // Europe answers too: without the brake the EU's rule still binds. The whole state borrows more than 3 % of GDP,
-    // and in June the Commission opens an excessive deficit procedure (October 28).
-    expect(later.variables['gg.deficitPct']).toBeGreaterThan(3);
-    expect(later.log.some(entry => entry.id.startsWith('eu_fiscal:') && entry.id.endsWith(':open'))).toBe(true);
+    // Europe answers too: without the brake the EU's rule still binds. The whole state borrows more than 3 % of GDP a year,
+    // and the June after, the Commission opens an excessive deficit procedure (October 28).
+    const europe = steps(later, 6);
+    expect(europe.variables['eu.lastYearDeficit']).toBeGreaterThan(3);
+    expect(europe.log.some(entry => entry.id.startsWith('eu_fiscal:') && entry.id.endsWith(':open'))).toBe(true);
   }, 60_000);
 
   it('L4 — the unforeseen idea: a citizens\' council by lot with a suspensive veto, and transfer accounts that spread month by month; the world stays stable for ten years (multi-round)', async () => {

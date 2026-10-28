@@ -153,6 +153,23 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
+      {v['health.rate'] !== undefined && (
+        <div role="region" aria-label="Kranken- und Pflegeversicherung">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">Kranken- und Pflegeversicherung</h3>
+            <span className="text-xs text-muted-foreground" title="Rente, Kranken-, Pflege- und Arbeitslosenversicherung, je etwa zur Hälfte von Beschäftigten und Arbeitgebern">Sozialabgaben zusammen {de(v['social.contributionRate'])} % des Bruttolohns</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            <Tile label="Krankenversicherung" value={`${de(v['health.rate'])} %`} start={`${de(v['reference.health.rate'])} %`} hint={`14,6 % allgemein und ${de(v['health.addOn'])} % Zusatzbeitrag, den die Kassen jeden Januar so setzen, dass Beiträge und Bundeszuschuss die Ausgaben decken; die Ausgaben wachsen schneller als die Löhne`} />
+            <Tile label="Ausgaben der Kassen" value={bn(v['health.spending'])} start={bn(v['reference.health.spending'])} hint={`Bundeszuschuss ${bn(v['health.grant'])}; eine Kostendämpfung senkt die Ausgaben – und die Versorgung`} />
+            <Tile label="Pflegeversicherung" value={`${de(v['care.rate'])} %`} start={`${de(v['reference.care.rate'])} %`} hint={`Der Beitrag steht im Gesetz; Saldo ${signedBn(v['care.balance'])} im Jahr, Rücklage ${bn(v['care.reserve'])}`} />
+            {v['care.loans'] > 0.05
+              ? <Tile label="Darlehen des Bundes" value={bn(v['care.loans'])} hint="Fällt die Rücklage unter einen halben Monat Ausgaben, leiht der Bund; ein höherer Beitrag oder ein Bundeszuschuss schließt die Lücke" />
+              : <Tile label="Saldo der Pflege" value={signedBn(v['care.balance'])} hint={`Rücklage ${bn(v['care.reserve'])}; darunter leiht der Bund`} />}
+          </div>
+        </div>
+      )}
+
       <div role="region" aria-label="Schuldenbremse">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Schuldenbremse {year}</h3>
@@ -189,8 +206,8 @@ export function BudgetPanel({ world }: { world: World }) {
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
-            <Tile label="Defizit des Staates" value={`${de(eu.deficit)} % des BIP`} start={`${de(first('gg.deficitPct'))} %`} hint="Bund, Länder, Kommunen und Rentenversicherung zusammen, wie die Volkswirtschaftliche Gesamtrechnung es zählt – die Schuldenbremse des Bundes misst nur den Bund" />
-            <Tile label="Davon zählt" value={`${de(eu.counted)} %`} hint={`Referenzwert ${de(eu.limit)} % des BIP (Art. 126 AEUV); liegt das Defizit im Juni darüber, eröffnet die EU ein Verfahren – Anleger verlangen einen Aufschlag, und wer auf Konsolidierung pocht, pocht lauter`} />
+            <Tile label="Defizit des Staates" value={`${de(eu.deficit)} % des BIP`} start={`${de(first('gg.deficitPct'))} %`} hint="Bund, Länder, Kommunen und Sozialversicherungen zusammen, wie die Volkswirtschaftliche Gesamtrechnung es zählt – die Schuldenbremse des Bundes misst nur den Bund" />
+            <Tile label="Davon zählt" value={`${de(eu.counted)} %`} hint={`Referenzwert ${de(eu.limit)} % des BIP (Art. 126 AEUV); liegt das Defizit eines Jahres darüber, eröffnet die EU im Juni darauf ein Verfahren – Anleger verlangen einen Aufschlag, und wer auf Konsolidierung pocht, pocht lauter. Vorjahr: ${de(v['eu.lastYearDeficit'])} %`} />
             <Tile label="Schulden des Staates" value={`${de(v['gg.debtRatio'])} % des BIP`} start={`${de(first('gg.debtRatio'))} %`} hint="Maastricht-Schuldenstand von Bund, Ländern und Kommunen; Referenzwert 60 %" />
             <Tile label="Ausweichklausel Verteidigung" value={escape > 0 ? `bis ${de(escape)} % des BIP` : 'nicht aktiviert'} hint={escape > 0 ? `Mehrausgaben für Verteidigung seit dem Start zählen bis zu diesem Anteil nicht; derzeit ${de(eu.exempt)} % des BIP` : 'Der Rat aktiviert sie auf Antrag der Bundesregierung (Art. 26 der Verordnung (EU) 2024/1263); dann zählen Mehrausgaben für Verteidigung bis zu einem Anteil des BIP nicht'} />
           </div>

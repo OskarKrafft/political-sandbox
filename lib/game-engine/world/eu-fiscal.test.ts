@@ -6,7 +6,7 @@ import { enactChanges, stepWorld } from './engine';
 import { procedureFor } from './legislation';
 import { fiscalDisciplineNow } from './situation';
 import { rebuildWorld } from './counterfactual';
-import { euDeficit } from './eu-fiscal';
+import { euAssessment } from './eu-fiscal';
 
 /*
  * The EU's fiscal rules (L3, October 28): what the Bund, the Länder, the
@@ -34,34 +34,36 @@ describe('the EU fiscal rules (L3)', () => {
     expect(procedureFor(world, [set('eu_defence_escape', 'exemptPct', 1.5)])!.stages.map(stage => stage.kind)).toEqual(['coalition', 'cabinet', 'commission', 'council']);
   });
 
-  it('opens a procedure in June when rearmament pushes the deficit above 3 %, and closes it once the escape clause counts defence out (multi-round)', () => {
+  it('opens a procedure in June when rearmament pushed the year\'s deficit above 3 %, and closes it once the escape clause counts defence out (multi-round)', () => {
     const armed = enact(calm(), [set('defence_budget', 'pctGdp', 3.5)]);
-    const june = until(armed, 6);
-    // The assessment of June 2025 (round 5): the Commission's verdict as a logged decision and a story in the press.
+    // June 2025 judges 2024 (2.7 %): no procedure yet.
+    expect(procedures(until(armed, 6))).toEqual([]);
+    const june = until(armed, 18);
+    // The assessment of June 2026 (round 17) judges 2025: the Commission's verdict as a logged decision and a story in the press.
     const opened = procedures(june);
     expect(opened).toHaveLength(1);
-    expect(opened[0]).toMatchObject({ round: 5, kind: 'decision', actor: 'eu_commission' });
+    expect(opened[0]).toMatchObject({ round: 17, kind: 'decision', actor: 'eu_commission' });
     expect(june.variables['eu.excessiveDeficit']).toBe(1);
     const story = june.narratives.find(narrative => narrative.sourceLogId === opened[0].id)!;
     expect(story.title).toMatch(/eröffnet ein Defizitverfahren/);
     expect(Object.values(story.tones).every(tone => tone < 0)).toBe(true);
     // The parties insist on consolidation more while it runs.
     expect(fiscalDisciplineNow(june, june.actors.CDU, get(june)).factors.map(factor => factor.label)).toContain('EU-Defizitverfahren läuft');
-    // Germany requests the escape clause; next June the Commission counts the extra defence out and closes the procedure.
+    // Germany requests the escape clause; it covers whole years, so next June the Commission counts 2026's extra defence out.
     const escaped = enact(june, [set('eu_defence_escape', 'exemptPct', 1.5)]);
-    const later = until(escaped, 18);
-    const verdict = euDeficit(later, get(later));
+    const later = until(escaped, 30);
+    const verdict = euAssessment(later, get(later));
     expect(verdict.exempt).toBeGreaterThan(1);
     expect(verdict.counted).toBeLessThan(3);
-    expect(later.variables['gg.deficitPct']).toBeGreaterThan(3.5);
-    expect(procedures(later).map(entry => entry.id)).toEqual([opened[0].id, 'eu_fiscal:17:close']);
+    expect(verdict.deficit).toBeGreaterThan(3.5);
+    expect(procedures(later).map(entry => entry.id)).toEqual([opened[0].id, 'eu_fiscal:29:close']);
     expect(later.variables['eu.excessiveDeficit']).toBe(0);
   }, 60_000);
 
   it('makes federal bonds dearer while a procedure runs, and nothing else differs between the two worlds', () => {
     const armed = enact(calm(), [set('defence_budget', 'pctGdp', 3.5)]);
-    const without = until(armed, 12);
-    const exempt = until(enact(armed, [set('eu_defence_escape', 'exemptPct', 1.5)]), 12);
+    const without = until(armed, 20);
+    const exempt = until(enact(armed, [set('eu_defence_escape', 'exemptPct', 1.5)]), 20);
     expect(without.variables['eu.excessiveDeficit']).toBe(1);
     expect(exempt.variables['eu.excessiveDeficit']).toBe(0);
     expect(without.variables['macro.bondYield'] - exempt.variables['macro.bondYield']).toBeGreaterThan(0.05);

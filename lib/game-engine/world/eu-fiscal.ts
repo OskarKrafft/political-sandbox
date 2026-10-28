@@ -10,8 +10,9 @@
  * Defence spending above the start counts out up to the national escape
  * clause (`eu_defence_escape`; the Council activated 1.5 % of GDP for Germany
  * on 10 October 2025, after the scenario's start). Each June, when the
- * Commission's spring package is out, it assesses the deficit: above the
- * limit it opens an excessive deficit procedure, at or below it closes one.
+ * Commission's spring package is out, it assesses the year before as the
+ * member state notified it in April: above the limit it opens an excessive
+ * deficit procedure, at or below it closes one.
  * The procedure works through actors and markets, never as a fixed effect:
  * the Commission's story in the press, a premium in the yield of federal
  * bonds and the parties' insistence on consolidation (fiscal discipline × the
@@ -47,14 +48,24 @@ export interface EuDeficit {
   limit: number;
 }
 
+/** Defence spending above the start, percent of GDP: what the escape clause can count out. */
+const extraDefence = (world: World, get: Getter): number => world.variables['line.defence'] !== undefined && world.variables['reference.eu.defence'] !== undefined
+  ? Math.max(0, get('line.defence') - get('reference.eu.defence')) / Math.max(1, get('macro.gdp')) * 100 : 0;
+
+/** A deficit as the EU counts it: less the defence spending above the start, up to the escape clause in force. */
+const counted = (world: World, deficit: number, defence: number): EuDeficit => {
+  const exempt = Math.min(Math.max(0, rule(world, DEFENCE_ESCAPE, 'exemptPct', 0)), defence);
+  return { deficit, exempt, counted: deficit - exempt, limit: rule(world, EU_RULES, 'deficitLimitPct', 3) };
+};
+
 /** The deficit as the EU counts it now: the general government's, less the defence spending the escape clause counts out. */
 export function euDeficit(world: World, get: Getter): EuDeficit {
-  const gdp = Math.max(1, get('macro.gdp'));
-  const deficit = get('gg.deficitPct');
-  const extra = world.variables['line.defence'] !== undefined && world.variables['reference.eu.defence'] !== undefined
-    ? Math.max(0, get('line.defence') - get('reference.eu.defence')) / gdp * 100 : 0;
-  const exempt = Math.min(Math.max(0, rule(world, DEFENCE_ESCAPE, 'exemptPct', 0)), extra);
-  return { deficit, exempt, counted: deficit - exempt, limit: rule(world, EU_RULES, 'deficitLimitPct', 3) };
+  return counted(world, get('gg.deficitPct'), extraDefence(world, get));
+}
+
+/** The year before as the Commission assesses it in June: notified in April, with the escape clause in force (it covers whole years). */
+export function euAssessment(world: World, get: Getter): EuDeficit {
+  return counted(world, get('eu.lastYearDeficit'), get('eu.lastYearDefence'));
 }
 
 /** The Commission's verdict in the press: a procedure opened or closed against the government. */
@@ -80,7 +91,7 @@ function verdictStory(world: World, id: string, round: number, opened: boolean, 
  */
 export const euFiscalMechanic: MechanicDefinition = {
   id: 'eu_fiscal', label: 'EU-Fiskalregeln', phase: 29,
-  reads: ['budget.balance', 'laender.balance', 'kommunen.balance', 'pension.balance', 'macro.gdp', 'debt.federal', 'line.defence', 'reference.*', 'gg.*', 'eu.*'],
+  reads: ['budget.balance', 'laender.balance', 'kommunen.balance', 'pension.balance', 'health.balance', 'care.balance', 'macro.gdp', 'debt.federal', 'line.defence', 'reference.*', 'gg.*', 'eu.*'],
   writes: ['gg.*', 'eu.*'], assumptions: [], capabilities: ['log', 'narratives'],
   run(ctx) {
     const world = ctx.world;
@@ -88,7 +99,7 @@ export const euFiscalMechanic: MechanicDefinition = {
     const get: Getter = id => ctx.get(id);
     const level = (id: string) => (world.variables[id] === undefined ? 0 : get(id));
     const gdp = Math.max(1, get('macro.gdp'));
-    const balance = get('budget.balance') + level('laender.balance') + level('kommunen.balance') + level('pension.balance') + level('reference.eu.reconciliation');
+    const balance = get('budget.balance') + level('laender.balance') + level('kommunen.balance') + level('pension.balance') + level('health.balance') + level('care.balance') + level('reference.eu.reconciliation');
     ctx.set('gg.balance', balance);
     ctx.set('gg.deficitPct', -balance / gdp * 100);
     // The Länder and municipalities borrow what they lack; the pension insurance draws on its reserve instead.
@@ -98,23 +109,36 @@ export const euFiscalMechanic: MechanicDefinition = {
     ctx.set('gg.debtRatio', (get('debt.federal') + other) / gdp * 100);
     const verdict = euDeficit(world, get);
     ctx.set('eu.countedDeficit', verdict.counted);
-    // The spring package: the Commission assesses in June and the Council follows.
-    if (calendarMonth(world.meta.round) !== model(world).euFiscal.assessmentMonth) return;
+    // The year's account: January closes the year before, as notified to the Commission in April.
+    const month = calendarMonth(world.meta.round);
+    if (month === 1) {
+      ctx.set('eu.lastYearDeficit', get('eu.yearToDate'));
+      ctx.set('eu.lastYearDefence', get('eu.defenceToDate'));
+      ctx.set('eu.yearToDate', 0);
+      ctx.set('eu.defenceToDate', 0);
+    }
+    ctx.set('eu.yearToDate', get('eu.yearToDate') + verdict.deficit / 12);
+    ctx.set('eu.defenceToDate', get('eu.defenceToDate') + extraDefence(world, get) / 12);
+    // The spring package: the Commission assesses the year before in June and the Council follows.
+    if (month !== model(world).euFiscal.assessmentMonth) return;
     const open = get('eu.excessiveDeficit') >= 0.5;
-    const breach = verdict.counted > verdict.limit + 1e-9;
+    const assessed = euAssessment(world, get);
+    const last = assessed.counted;
+    const breach = last > assessed.limit + 1e-9;
     if (breach === open) return;
     ctx.set('eu.excessiveDeficit', breach ? 1 : 0);
     const round = world.meta.round;
     const id = `eu_fiscal:${round}:${breach ? 'open' : 'close'}`;
     const pct = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    const year = calendarYear(world) - 1;
     ctx.appendLog({
       id, round, kind: 'decision', actor: actorsOfKind(world, 'eu_commission')[0]?.id ?? world.meta.chancellorParty,
       title: breach ? `EU-Defizitverfahren gegen Deutschland eröffnet (${calendarYear(world)})` : `EU-Defizitverfahren gegen Deutschland eingestellt (${calendarYear(world)})`,
       description: breach
-        ? `Das Defizit des Staates – Bund, Länder, Kommunen und Rentenversicherung – liegt bei ${pct(verdict.deficit)} % des BIP${verdict.exempt > 0 ? `, nach der Ausweichklausel für Verteidigung bei ${pct(verdict.counted)} %` : ''}, über dem Referenzwert von ${pct(verdict.limit)} % (Art. 126 AEUV). Die Kommission verlangt einen Abbaupfad; Anleger verlangen einen Aufschlag, und wer auf Konsolidierung pocht, pocht lauter.`
-        : `Das Defizit, wie die EU es zählt, liegt wieder bei ${pct(verdict.counted)} % des BIP, im Rahmen von ${pct(verdict.limit)} %.`,
+        ? `Das Defizit des Staates – Bund, Länder, Kommunen und Sozialversicherungen – lag ${year} bei ${pct(assessed.deficit)} % des BIP${assessed.exempt > 0 ? `, nach der Ausweichklausel für Verteidigung bei ${pct(last)} %` : ''}, über dem Referenzwert von ${pct(assessed.limit)} % (Art. 126 AEUV). Die Kommission verlangt einen Abbaupfad; Anleger verlangen einen Aufschlag, und wer auf Konsolidierung pocht, pocht lauter.`
+        : `Das Defizit, wie die EU es zählt, lag ${year} bei ${pct(last)} % des BIP, im Rahmen von ${pct(assessed.limit)} %.`,
       tone: breach ? 'negative' : 'positive',
     });
-    ctx.setNarratives([...ctx.world.narratives, verdictStory(world, id, round, breach, verdict.counted, verdict.limit)]);
+    ctx.setNarratives([...ctx.world.narratives, verdictStory(world, id, round, breach, last, assessed.limit)]);
   },
 };

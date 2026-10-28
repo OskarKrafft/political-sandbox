@@ -50,6 +50,13 @@ export function channelAmounts(world: World, values: (institution: Institution) 
     add('business', -points * p.employerEurPerPoint / 12);
     add('pensions', -((world.variables['pension.retirementAge'] ?? 67) - 67) * p.ageEurPerYear / 12);
   }
+  // The health and care insurance's rates above the start, on about the same wage base and also in halves (October 28).
+  if (world.variables['health.rate'] !== undefined) {
+    const points = world.variables['health.rate'] - (world.variables['reference.health.rate'] ?? 0) + (world.variables['care.rate'] ?? 0) - (world.variables['reference.care.rate'] ?? 0);
+    const p = model(world).pensions;
+    add('wages', -points * p.employeeEurPerPoint / 12);
+    add('business', -points * p.employerEurPerPoint / 12);
+  }
   for (const institution of Object.values(world.institutions)) {
     const current = values(institution);
     for (const cost of institution.costs) {

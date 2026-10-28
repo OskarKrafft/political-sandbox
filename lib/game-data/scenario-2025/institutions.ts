@@ -354,6 +354,39 @@ const SPECS: Spec[] = [
     incidence: [],
   },
   {
+    // The health insurance as a fund (October 28): the additional contribution follows spending each January.
+    id: 'health_insurance', label: 'Gesetzliche Krankenversicherung', legalLevel: 'statute', issue: 'care_health', lag: 12,
+    description: 'Der allgemeine Beitrag liegt bei 14,6 %; was er und der Bundeszuschuss nicht decken, tragen die Versicherten und ihre Arbeitgeber über den Zusatzbeitrag, den die Kassen jedes Jahr neu festsetzen (im Schnitt 2,9 % für 2025). Ein höherer Bundeszuschuss senkt ihn, eine Kostendämpfung bei Kliniken, Arzneien und Honoraren auch – mit weniger Versorgung.',
+    parameters: {
+      federalGrantBn: p('Bundeszuschuss (§ 221 SGB V)', 'Mrd. €/Jahr', 14.5, 0, 60),
+      spendingCurbPct: p('Kostendämpfung', '% der Ausgaben', 0, 0, 8),
+    },
+    positions: [
+      { issue: 'care_health', parameter: 'federalGrantBn', perUnit: 0.003 },
+      { issue: 'budget_taxes', parameter: 'federalGrantBn', perUnit: 0.003 },
+      { issue: 'care_health', parameter: 'spendingCurbPct', perUnit: -0.03 },
+    ],
+    // Less spending is less care: each percent cut presses on the supply gaps (authored estimate).
+    problems: [{ issue: 'care_health', parameter: 'spendingCurbPct', perUnit: 0.0005 }],
+    costs: [{ parameter: 'federalGrantBn', bnPerUnit: 1, line: 'social' }],
+  },
+  {
+    // The care insurance as a fund: its rate is set by law; what it lacks, the Bund lends.
+    id: 'care_insurance', label: 'Soziale Pflegeversicherung', legalLevel: 'statute', issue: 'care_health', lag: 1,
+    description: 'Der Beitrag (3,6 % seit Januar 2025, Kinderlose mehr) steht im Gesetz (§ 55 SGB XI). Reicht er nicht, schmilzt die Rücklage; fällt sie unter die gesetzliche Mindesthöhe, leiht der Bund – 2025 und 2026 zusammen 3,7 Mrd. €, zurückzuzahlen ab 2029. Ein höherer Beitrag oder ein Bundeszuschuss schließt die Lücke.',
+    parameters: {
+      ratePct: p('Beitragssatz', '%', 3.6, 2.5, 6),
+      federalGrantBn: p('Bundeszuschuss', 'Mrd. €/Jahr', 0, 0, 20),
+    },
+    positions: [
+      { issue: 'care_health', parameter: 'ratePct', perUnit: 0.04 },
+      { issue: 'economy_industry', parameter: 'ratePct', perUnit: -0.02 },
+      { issue: 'care_health', parameter: 'federalGrantBn', perUnit: 0.004 },
+      { issue: 'budget_taxes', parameter: 'federalGrantBn', perUnit: 0.003 },
+    ],
+    costs: [{ parameter: 'federalGrantBn', bnPerUnit: 1, line: 'social' }],
+  },
+  {
     id: 'basic_income_support', label: 'Bürgergeld / Grundsicherung', legalLevel: 'statute', issue: 'pensions_social', lag: 6,
     description: 'Höhe und Bedingungen der Grundsicherung für Arbeitsuchende.',
     parameters: { generosity: p('Leistungsniveau', 'Index 0–1', 0.5, 0, 1) },

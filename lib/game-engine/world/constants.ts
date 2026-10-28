@@ -635,6 +635,17 @@ export const MODEL = {
     /** € a year per household and year of a later retirement age in force: pension years lost near retirement (authored estimate). */
     ageEurPerYear: 400,
   },
+  /** Health and long-term care insurance as funds (October 28): what drives their spending beyond wages; estimates. */
+  health: {
+    /** Health spending's growth above the wage bill, percent a year (ageing and medical progress; 2025 rose by about 7 % against about 3 % wages). */
+    healthExcessPct: 1.8,
+    /** Care spending's growth above the wage bill, percent a year (more people in need of care). */
+    careExcessPct: 2.5,
+    /** The care insurance's reserve may not fall below this many months of spending; below it, the Bund lends (§ 64 SGB XI: half a month). */
+    careMinReserveMonths: 0.5,
+    /** The additional contribution is set in steps of this many points. */
+    rateStep: 0.1,
+  },
   /** Public broadcasting as a rule that shapes an outlet (L7, October 26): estimates, adjustable. */
   broadcasting: {
     /** Up to this share of state and party members the boards stay pluralist (the court's line of 2014); above it the outlet depends on whoever sends them. */
