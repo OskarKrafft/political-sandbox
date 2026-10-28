@@ -12,6 +12,8 @@ import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { cockpitKpis, monthVerdict, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
 import { useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import type { Insight, InsightAction } from '@/lib/game-engine/insights';
+import { InsightCard } from '@/components/cockpit/Insights';
 
 const fmt = (value: number, digits: number) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const TONE: Record<KpiTone, string> = { good: 'text-success', ok: 'text-muted-foreground', warn: 'text-warning', bad: 'text-destructive' };
@@ -41,7 +43,11 @@ function NumberTile({ kpi, index }: { kpi: Kpi; index: number }) {
  * the bills, the headline numbers and their causes, the events, what the
  * team, other persons and the other parties did, the player's goals and the rules now in force. Read from the world; nothing is invented.
  */
-export function MonthReportDialog({ state, open, onOpenChange }: { state: GameState; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [], onAction }: {
+  state: GameState; open: boolean; onOpenChange: (open: boolean) => void;
+  /** The situation assessment after the month: what the numbers ask of the player next. */
+  next?: Insight[]; onAction?: (action: InsightAction) => void;
+}) {
   const level = useDetailLevel();
   const proceed = useRef<HTMLButtonElement>(null);
   const report = useMemo(() => (open ? monthReport(state) : null), [open, state]);
@@ -86,6 +92,13 @@ export function MonthReportDialog({ state, open, onOpenChange }: { state: GameSt
               <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Ihre Entscheidungen', 'Gesetzgebung', 'Ihr Team', 'Personen', 'Parteien'].includes(section.title)} />
             </section>
           ))}
+          {ahead.length > 0 && onAction && (
+            <section aria-label="Als Nächstes" className="rise-in space-y-2" style={{ ['--i' as string]: kpis.length + shown.length + 1 }}>
+              <h3 className="font-display text-sm font-semibold">Als Nächstes</h3>
+              <p className="-mt-1 text-xs text-muted-foreground">Was die Zahlen nach diesem Monat von Ihnen verlangen.</p>
+              <ul className="grid gap-2">{ahead.slice(0, 2).map((insight, index) => <InsightCard key={insight.id} insight={insight} onAction={onAction} index={index} />)}</ul>
+            </section>
+          )}
         </div>
         <div className="flex justify-end border-t border-border pt-3">
           <Button ref={proceed} onClick={() => onOpenChange(false)}>Weiter in den {next}</Button>

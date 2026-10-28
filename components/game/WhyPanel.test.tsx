@@ -3,6 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { governmentState } from '@/lib/game-engine/test-helpers';
+import { leverFor } from '@/lib/game-engine/insights';
 import { WhyPanel } from './WhyPanel';
 
 const loop = new GameLoop();
@@ -34,4 +35,19 @@ describe('Why panel', () => {
     renderWithI18n(<WhyPanel world={{ ...world, meta }} />);
     expect(screen.getByText(/älteren Versionen nicht verfügbar/)).toBeInTheDocument();
   });
+
+  it('ends in what moves the selected number now, and the moves lead into the game', () => {
+    let state = governmentState(2, 42);
+    for (let month = 0; month < 3; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    const onAction = vi.fn();
+    renderWithI18n(<WhyPanel world={state.world!} findings={[]} lever={metric => leverFor(state, metric)} onAction={onAction} />);
+    const region = screen.getByRole('region', { name: 'Was diese Zahl jetzt bewegt' });
+    expect(region).toHaveTextContent(/Dafür wirkte zuletzt am stärksten|Dagegen/);
+    fireEvent.click(within(region).getByRole('button', { name: 'Den Game Master fragen' }));
+    expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ kind: 'intent', text: '… in den Umfragen zulegen' }));
+    // Another number, another lever.
+    fireEvent.click(screen.getByRole('tab', { name: 'Stabilität' }));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Was diese Zahl jetzt bewegt' })).getByRole('button', { name: 'Den Game Master fragen' }));
+    expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ text: '… die Koalition stabilisieren' }));
+  }, 30_000);
 });

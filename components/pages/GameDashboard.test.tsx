@@ -210,6 +210,26 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getByRole('dialog', { name: /^Monatsbilanz / })).toBeDefined();
     });
 
+    it('reads the situation into moves on every screen, and hands a sentence to the Game Master (October 28)', async () => {
+        const loop = new GameLoop();
+        const state = loop.advanceRound(loop.advanceRound(governmentState(2, 42)));
+        store({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+        renderWithI18n(<GameDashboard />);
+        const assessment = await screen.findByRole('region', { name: 'Lagebeurteilung' });
+        expect(within(assessment).getByRole('heading', { name: 'Was die Lage von Ihnen verlangt' })).toBeDefined();
+        expect(within(assessment).getAllByRole('listitem', { name: /^(Gefahr|Handlungsbedarf|Chance|Auf Kurs): / }).length).toBeGreaterThan(0);
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Länder' }));
+        expect((await screen.findAllByRole('listitem', { name: /^Handlungsbedarf: Im Bundesrat fehlen Ihnen \d+ sichere Stimmen/ })).length).toBeGreaterThan(0);
+        // No link from the Länder to the Länder.
+        expect(screen.queryByRole('button', { name: /Wie die Länder heute stimmen würden/ })).toBeNull();
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lage & Akteure' }));
+        const situation = await screen.findByRole('region', { name: 'Lagebeurteilung' });
+        expect(within(situation).getByRole('heading', { name: 'Wo Ihre Chancen und Schwächen liegen' })).toBeDefined();
+        fireEvent.click(within(situation).getAllByRole('button', { name: 'Den Game Master fragen' })[0]);
+        await waitFor(() => expect((screen.getByLabelText('Ich möchte …') as HTMLTextAreaElement).value).toMatch(/^… beim Thema .+ (Kompetenz zeigen|einen eigenen Akzent setzen)$/));
+        expect(screen.getByLabelText('Ich möchte …')).toHaveFocus();
+    }, 30_000);
+
     it('never keeps the player waiting for a slow model: "Nicht länger warten" ends the month with the rules (October 28)', async () => {
         resetGameMasterAvailability();
         // A model is configured, but its answers never come.

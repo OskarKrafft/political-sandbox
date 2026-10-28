@@ -1,0 +1,122 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '../types/game-state';
+import { GameLoop } from './GameLoop';
+import { governmentState } from './test-helpers';
+import { goalSuggestions, setGoals } from './goals';
+import { assess, insights, issueStandings, leverFor } from './insights';
+
+/*
+ * The situation assessment (owner, October 28: "the analysis is actually
+ * pointing you towards a certain political action"): findings read from the
+ * world, each ending in moves the game offers. Read-only.
+ */
+
+const loop = new GameLoop();
+const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
+const withGoals = (state: GameState): GameState => ({ ...state, world: setGoals(state.world!, goalSuggestions(state.world!).slice(0, 4), state.round.number) });
+
+describe('the situation assessment', () => {
+  it('measures each goal against the pace it takes, and finds the card that moves it by the forecast', () => {
+    let state = withGoals(governmentState(2, 42));
+    for (let index = 0; index < 6; index++) state = month(state);
+    const before = JSON.stringify(state);
+    const found = insights(state);
+    // Nothing in the world changes by reading it.
+    expect(JSON.stringify(state)).toBe(before);
+    const poll = found.find(entry => entry.id.startsWith('goal:') && entry.metric === 'poll.SPD')!;
+    expect(poll.title).toMatch(/^„Die SPD wird bei der Wahl 2029 deutlich stärker“: 1\d,\d %, Ziel mindestens 21 %/);
+    expect(poll.detail).toMatch(/Bis zur Wahl braucht es \+0,\d+ Punkte im Monat, zuletzt waren es [+−]0,\d+ Punkte\./);
+    expect(poll.visual).toMatchObject({ kind: 'track', target: 21 });
+    const card = poll.actions.find(action => action.kind === 'card');
+    expect(card).toMatchObject({ label: expect.stringMatching(/^Spielen: /), expected: expect.stringMatching(/^laut Prognose \+\d,\d Punkte in sechs Monaten$/) });
+    // A rule the player wants changed: only a law gets there.
+    expect(found.find(entry => entry.title.includes('Mindestlohn'))?.actions).toEqual([{ kind: 'workshop', label: 'Gesetzentwurf schreiben' }]);
+    // A problem goal hands the Game Master a sentence to start from.
+    expect(found.find(entry => entry.title.includes('Wohnen'))?.actions.some(action => action.kind === 'intent')).toBe(true);
+  }, 60_000);
+
+  it('warns before the coalition reaches the line at which the partner leaves, with the trend and the strongest pull', () => {
+    const state = governmentState(4, 42);
+    const world = state.world!;
+    const falling = { ...world, variables: { ...world.variables, 'coalition.stability': 31 }, history: { ...world.history, 'coalition.stability': [45, 40, 36, 31] } };
+    const found = insights({ ...state, world: falling });
+    const danger = found.find(entry => entry.id === 'danger:coalition.stability')!;
+    expect(danger).toMatchObject({ tone: 'danger', rank: expect.any(Number), visual: { kind: 'line', value: 31, line: 20 } });
+    expect(danger.title).toMatch(/^Koalition 31 – im Tempo der letzten Monate in etwa 2 Monaten an der Grenze\.$/);
+    expect(danger.detail).toContain('Unter 20 verlässt CDU/CSU die Koalition');
+    // The most urgent finding comes first.
+    expect(found[0].id).toBe('danger:coalition.stability');
+  }, 60_000);
+
+  it('says where an own bill fails today and offers the talk that could save it', () => {
+    const state = governmentState(3, 42);
+    const introduced = loop.introduceBill(state, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1.5 }] });
+    const bill = insights(introduced).find(entry => entry.id.startsWith('bill:'))!;
+    expect(bill.area).toBe('legislation');
+    expect(bill.title).toMatch(/^„.+“ scheitert nach heutigem Stand /);
+    expect(bill.actions.map(action => action.kind)).toEqual(expect.arrayContaining(['area']));
+    if (bill.actions[0].kind === 'talk') expect(bill.actions[0].label).toMatch(/^Gespräch: .+ mit /);
+  }, 60_000);
+
+  it('reads the budget, the Bundesrat and the issues voters care about into moves', () => {
+    let state = governmentState(2, 42);
+    for (let index = 0; index < 3; index++) state = month(state);
+    const found = insights(state);
+    const budget = found.find(entry => entry.area === 'budget');
+    if (budget) expect(budget.actions.some(action => action.kind === 'workshop')).toBe(true);
+    const bundesrat = found.find(entry => entry.id === 'laender:bundesrat')!;
+    expect(bundesrat.title).toBe('Im Bundesrat fehlen Ihnen 13 sichere Stimmen für Zustimmungsgesetze.');
+    expect(bundesrat.visual).toEqual({ kind: 'votes', yes: 22, required: 35, total: 69, body: 'Bundesrat' });
+    const issue = found.find(entry => entry.area === 'situation')!;
+    expect(issue.title).toMatch(/ (die|der|den|das) /);
+    expect(issue.actions.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('names, for a key number, what pulled it last month and the card that would lift it most', () => {
+    let state = governmentState(2, 42);
+    for (let index = 0; index < 3; index++) state = month(state);
+    const before = JSON.stringify(state);
+    const lever = leverFor(state, 'poll.SPD')!;
+    expect(JSON.stringify(state)).toBe(before);
+    expect(lever.metric).toBe('poll.SPD');
+    expect(lever.detail).toMatch(/(Dafür|Dagegen)/);
+    expect(lever.detail).toContain('Die Prognose spielt jede Karte sechs Monate weiter');
+    if (lever.tone === 'opportunity') {
+      expect(lever.title).toMatch(/^Am meisten hebt diese Zahl in diesem Monat: .+\.$/);
+      expect(lever.actions[0]).toMatchObject({ kind: 'card', expected: expect.stringMatching(/^laut Prognose \+\d,\d Punkte in sechs Monaten$/) });
+    }
+    // After the month's move is played, the lever says so instead of offering a card.
+    expect(leverFor({ ...state, actionPlayed: true }, 'poll.SPD')!.title).toMatch(/^Ihr Zug für diesen Monat ist gespielt/);
+    // Before the first month there is no trace to read.
+    expect(leverFor(governmentState(2, 42), 'poll.SPD')).toBeNull();
+  }, 60_000);
+
+  it('compares the party with the rival voters trust most on each issue', () => {
+    const world = governmentState(2, 42).world!;
+    const standings = issueStandings(world);
+    expect(standings).toHaveLength(Object.keys(world.issues).length);
+    for (const row of standings) {
+      expect(row.rival).not.toBe('SPD');
+      if (row.rival) expect(row.rivalValue).toBe(world.variables[`competence.${row.rival}.${row.issue}`]);
+      expect(row.own).toBe(world.variables[`competence.SPD.${row.issue}`]);
+    }
+  });
+
+  it('can be made one forecast at a time, ending where the full assessment ends', () => {
+    let state = withGoals(governmentState(2, 42));
+    for (let index = 0; index < 4; index++) state = month(state);
+    const first = assess(state);
+    // At once: every finding, but no card yet (the forecasts are still to be made).
+    expect(first.next).not.toBeNull();
+    expect(first.items.flatMap(item => item.actions).some(action => action.kind === 'card' && action.expected)).toBe(false);
+    let steps = 0;
+    let current = first;
+    while (current.next) { current.next(); current = assess(state); steps++; }
+    expect(steps).toBeGreaterThan(1);
+    expect(steps).toBeLessThanOrEqual(7);
+    // A world's forecasts are kept: the full assessment of a fresh copy matches step by step.
+    const fresh = structuredClone(state);
+    expect(JSON.stringify(current.items)).toBe(JSON.stringify(insights(fresh)));
+  }, 60_000);
+});

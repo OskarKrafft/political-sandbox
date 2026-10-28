@@ -93,9 +93,26 @@ export function ModelConnection({ onResult }: { onResult?: (configured: boolean)
  * model. Out of the fiction stay what is the game's: the gaps of the world,
  * the AI's provenance and the referee's judgements of red lines.
  */
-export function GameMasterPanel({ state, ...handlers }: { state: GameState } & GameMasterHandlers) {
+export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
+  state: GameState;
+  /** A sentence handed over by the situation assessment, taken once into the field. */
+  intent?: { text: string; key: number } | null;
+  onIntentTaken?: () => void;
+} & GameMasterHandlers) {
   const level = useDetailLevel();
   const [text, setText] = useState('');
+  // A finding of the situation assessment can hand the player a sentence to start from ("Den Game Master fragen").
+  useEffect(() => {
+    if (!intent) return;
+    const frame = requestAnimationFrame(() => {
+      setText(intent.text);
+      const field = document.getElementById('gm-intent');
+      field?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      (field as HTMLTextAreaElement | null)?.focus();
+      onIntentTaken?.();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [intent, onIntentTaken]);
   const [busy, setBusy] = useState(false);
   const [current, setCurrent] = useState<{ text: string; answer: GmAnswer; intentId: string | null; round: number } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);

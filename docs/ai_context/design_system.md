@@ -106,6 +106,30 @@ The owner before the playtest: "this game looks great, it feels great, animation
 - **Language:** the advisers' cards say "Ihr Monatszug", the negotiation says "Die CDU/CSU prägt Wirtschaft, Arbeit & Finanzen stark" instead of "führt (hoch)", the mandate's rest reads as a sentence, a goal's measure is labelled "Messlatte".
 - **The playtest note** is a slim tab at the left edge (no longer a button over the bottom bars).
 
+### Actionable analysis and the AI settings (October 28, 2026)
+
+The owner: "if I look at screens, I should know what I can do … not necessarily that you can immediately click on something, but that the analysis is actually pointing you towards a certain political action … the data analysis and data presentation should be really top-notch." Every screen starts from the player's question and ends in a move:
+
+| Screen | The player's question | What answers it |
+|---|---|---|
+| Ihr Monat | What does the situation ask of me now? | "Was die Lage von Ihnen verlangt": the four most urgent findings |
+| A key number in the header | Is this good or bad, and what do I do about it? | The gauge's popover: the word, the danger line and the finding about this number with its lever |
+| Monatsbilanz | What now? | "Als Nächstes": the two most urgent findings |
+| Gesetzgebung | Will my bill pass, and what would save it? | Where each own bill fails today, the votes, the talk that counts there |
+| Haushalt & Wirtschaft | What can I afford? | The gap under the debt brake (borrowing against what is allowed) or the room, and the draft that answers it |
+| Länder | Do I have the Bundesrat? | The safe votes against the 35 needed, the shared Länder that decide |
+| Lage & Akteure | Where can I win? | Strengths and weaknesses on pressing issues; per issue a dumbbell of the party's competence against the rival trusted most |
+| Warum? | Why did it move, and what moves it now? | After the decomposition, "Was diese Zahl jetzt bewegt": the findings on that number and the card the forecast rates best |
+
+Patterns (`components/cockpit/Insights.tsx`, `lib/game-engine/insights.ts`):
+
+- **A finding** is a card: the tone as icon and word over a coloured edge (Gefahr, Handlungsbedarf, Chance, Auf Kurs — never colour alone), one sentence that says what the numbers mean, one or two sentences on what follows, a small picture, and the moves as buttons (the first primary; a link to another dossier as a quiet button with an arrow; a link to the screen the list stands on is left out). Most urgent first; one finding takes the full width.
+- **Three small pictures**, each a single, honest scale: a *track* (bullet chart: start as a tick, the way so far green towards the target or red away from it, the target as a line, and below the pace needed against the pace so far — "zu langsam" in words), a *line* (a meter against the line at which the world acts, the zone beyond it hatched; for the budget the danger lies above), *votes* (the yes votes in the Ja colour against the majority line, "es fehlen N").
+- **A card is recommended only by the forecast**: at most three relevant candidates are played six months ahead against doing nothing (two such searches per assessment), and the button says the expected effect ("laut Prognose +0,6 Punkte in sechs Monaten"). The findings come at once (a few milliseconds); the forecasts are made after the screen has painted, one per tick (`assess` returns the next missing one), and kept per world, so no click waits more than a tenth of a second and the levers reuse them.
+- **The dumbbell** in the Lagebild: on the 0–1 competence scale the player's dot and the strongest rival's dot in party colours, the gap between them green or red, and both named with their values and a verdict ("AfD vorn", "gleichauf") so the colours never carry identity alone.
+
+**AI settings** (`components/settings/AiSettings.tsx`): a dialog behind the processor icon in the cockpit header, on the landing page and as "Modelle wählen" beside the Game Master's connection line. Per role a card with the model (a select: the server's default, the models the key unlocks, "Anderes Modell …" for any name), the thinking effort as a segmented row (disabled with a sentence for models that do not think) and "Testen" with the answer in words ("Verbunden: gpt-5, Denkaufwand hoch – Antwort nach 7,4 s."); below, how long a model may answer (2, 5, 10, 15 minutes). While the month end waits for the Game Master, the button counts the seconds and "Nicht länger warten" lets the rules decide this month.
+
 ### The coalition phase (October 15, 2026)
 
 Rebuilt after the owner's playtest ("dont like this screen … how is this all the same???"): the old options and invitation screens repeated election night's arithmetic twice and offered a choice that was none. The phase now reads as one way to a government:
@@ -530,6 +554,8 @@ Using Tailwind defaults:
 | `app/[locale]/layout.tsx` | Archivo (self-hosted), the theme script before the first paint |
 | `components/ui/` | shadcn/ui base components |
 | `components/game/` | Game-specific components |
+| `components/cockpit/Insights.tsx` | Findings with tone, picture and moves (`InsightCard`, `InsightList`) |
+| `components/settings/AiSettings.tsx` | The AI settings dialog and its buttons |
 
 ---
 

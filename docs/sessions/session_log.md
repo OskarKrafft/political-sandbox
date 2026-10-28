@@ -1,30 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) Sessions 49–50 (the rules of competition, a new party out of a wing in revolt) Sessions 51–52 (Landtag elections, a world that grows with its assumptions and issues) and Sessions 53–54 (the fear scenario's checks, a richer economy, a calibrated electorate, litmus and CI, social insurance and Land politics) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) Sessions 49–50 (the rules of competition, a new party out of a wing in revolt) Sessions 51–52 (Landtag elections, a world that grows with its assumptions and issues) Sessions 53–54 (the fear scenario's checks, a richer economy, a calibrated electorate, litmus and CI, social insurance and Land politics) and Session 55 (the month as decisions, every party playable, changeable procedures) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
-
-## Session 55: The Month as Decisions, a World That Reacts, Every Party Playable, Changeable Procedures (Oct 27, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner's ambitious version before the playtest (decisions of October 27, changelog): (1) the month as decisions, (2) a world that reacts visibly, (3) every Bundestag party playable; then changeable procedures, world depth for goals, people with history.
-
-### Work Log
-
-*   The month as decisions (G27): "Ihre Entscheidungen im <Monat>" at the top (`decisions.ts`, `MonthAgenda`), decisions first, the advisers' price on every level, the month report opens with the player's decisions.
-*   Broken promises (G14): red lines are promises; a law that crosses one with the party's votes is a broken promise its voters hold against it (`promises.ts`, assumption `promise_punishment`); the Union starts with the debt brake of March 2025. Landtag results as national news (G38). Backtest: Union 23.8 (default) or 19.1 (strong reading) against 19.8 in reality; the AfD's rise stays half.
-*   Every Bundestag party playable (G39, Level 5): `scenario2025(player)` for SPD, CDU/CSU, Greens, Linke, AfD; wings and real rosters of February 2025 for the four new parties (`society.ts`, `rosters.ts`), the SPD's leaders as figures; a party other than the SPD opens on election day with the caretaker government and plays the formation (`openingWorld`, `NewTerm` opening mode): the Union leads the talks with the SPD (Merz chancellor as chair), the others go into opposition. Texts name the player's party with the right article and verb (`party-names.ts`); model prompts get the player's role (`playerRole`). Authored situations stay the SPD's.
-*   Procedures as changeable institutions (G40, Level 5, L7): rules over procedures (`Institution.procedureRules`: a gate drops a stage or turns it into a fallback rule, a share sets a qualified majority) — the Bundesrat's objection and consent, the majority of Art. 79 Abs. 2 GG, a referendum on constitutional amendments; a shaped procedure is registered under its own id, so a bill keeps the rules it began with; the Länder bring a case on their participation (Art. 79 Abs. 3 GG), the amendment rule is guarded under a contested reading (`eternity_scope`); parties weigh such changes by power (`vetoShift`), discounted when their camp lacks the qualified majority; "Wie Gesetze heute entstehen" under Spielregeln.
-
-### Verification
-
-*   `npx tsc --noEmit`, lint clean; Vitest 573 (96 files); production build; walkthroughs in the browser as the Greens (opposition, four months) and as the Union (talks, team, three months).
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `3adc001` (merged October 27) — the commits since need the owner's approval to merge.
-*   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 (promises; any party: `GameState.party`, `WorldStart.pendingFormation`, `CampaignDilemma.players`, the rosters and wings as data; procedures: `Institution.procedureRules`, `ProcedureStage.share`, `ReviewRule.assumption`/`standing`, the three rules, `electorate`, `eternity_scope`).
-*   **Next Step**: EU fiscal rules, emissions, health and care funds (world depth for goals); then people with history. Situations written for each party (G39); rules over procedures the rule smith can grow (G40).
 
 ## Session 56: World Depth for Goals — the EU's Fiscal Rules (Oct 28, 2026)
 **Status**: COMPLETED
@@ -92,3 +70,27 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
 *   **Owner decisions needed**: the „Noch zu bestätigen“ items of October 27 and 28.
 *   **Next Step**: the owner's playtest with notes (Alt+N). Open polish: the „Jetzt entscheiden“ card for motions at „Einfach“ is still large; the opposition's month at „Einfach“; the idea mode has not had this round.
+
+## Session 59: Choosing the Models, and Analysis That Points to a Move (Oct 28, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner: pick the model behind each AI role (Game Master, media, …) without timeout trouble for slower, better models; and make every screen actionable — the analysis should point the player to a political move, with top-notch data presentation.
+
+### Work Log
+
+*   AI settings (`lib/modules/ai-settings.ts`, `lib/store/aiSettings.ts`, `components/settings/AiSettings.tsx`, `/api/models`): per role a model, a thinking effort and a test; waiting time 2–15 min (default 5, `GM_TIMEOUT_MS` 300000, routes `maxDuration` 900); "Nicht länger warten" at the month end. Options are validated per request (`readAiOptions`) and stay in hash and provenance, so replays are unchanged.
+*   Actionability audit: the player's question per screen (design system, "Actionable analysis and the AI settings").
+*   Situation assessment (`lib/game-engine/insights.ts`, read-only): goals against the needed pace, danger lines with months left, failing own bills with the talk that counts, the debt brake, the Bundesrat, Landtag elections, issues against competence; cards only by the six-month forecast (≤3 candidates, two numbers), made one per tick after paint and kept per world (measured: 0.9 s in one block before, now 4 ms for the findings and steps of about 0.2 s). `leverFor` per number; `issueStandings`.
+*   Screens (`components/cockpit/Insights.tsx`): "Was die Lage von Ihnen verlangt" in the month, the gauge popovers, "Als Nächstes" in the report, the dossier heads; "Was diese Zahl jetzt bewegt" in "Warum?"; a competence dumbbell per issue in the Lagebild; "Den Game Master fragen" fills "Ich möchte …" once.
+*   Docs: README (AI settings, Lagebeurteilung), architecture, data model (AI options, the assessment as a projection), design system, changelog (two entries with "Noch zu bestätigen"), gaps G45 and G46.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest 644 in 111 files; production build and Playwright 7/7 (the accessibility sweep caught the dossier heads' heading order, fixed); screenshots of the month, "Warum?", Lage (light and dark) and Länder at 1440 px and a phone.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
+*   **Owner decisions needed**: the „Noch zu bestätigen“ items of October 27 and 28 (now also `useAiSettings`, the request fields `model`/`effort`/`timeoutMs`, `/api/models`, the five-minute default, the `Insight` types); whether another provider (e.g. Anthropic) should get an adapter (G46).
+*   **Next Step**: the owner's playtest with notes (Alt+N), trying a few models. Open: findings for the opposition's month and for income and economy goals; the advisers (G28) and the assessment (G45) as one adviser model; the red lines in the Lagebild still a list.
+

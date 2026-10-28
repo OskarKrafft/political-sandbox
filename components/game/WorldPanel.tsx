@@ -10,8 +10,44 @@ import { grownRules } from '@/lib/game-engine/world/extensions';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { statuteViews } from '@/lib/game-engine/team';
 import { ClimateSummary } from './ClimateSummary';
+import { issueStandings, type IssueStanding } from '@/lib/game-engine/insights';
+import { PARTY_COLORS } from '@/lib/types/enums';
 
 const pct = (value: number) => `${Math.round(value * 100)}`;
+const two = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const partyColor = (party: string) => (PARTY_COLORS as Record<string, string>)[party] ?? 'var(--color-muted-foreground)';
+
+/**
+ * Whom voters trust on an issue (a dumbbell on the 0–1 competence scale): the
+ * player's party against the rival trusted most, the gap between them green
+ * when the player leads and red when they trail, both named in text so the
+ * party colours never carry identity alone.
+ */
+function Trust({ world, row }: { world: World; row: IssueStanding }) {
+  if (!row.rival) return null;
+  const player = world.meta.player;
+  const name = (id: string) => world.actors[id]?.displayName ?? id;
+  const lead = row.own - row.rivalValue;
+  const at = (value: number) => `${Math.max(0, Math.min(1, value)) * 100}%`;
+  const verdict = lead >= 0.05 ? `${name(player)} vorn` : lead <= -0.05 ? `${name(row.rival)} vorn` : 'gleichauf';
+  return (
+    <div className="mt-1.5 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 text-[11px] sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]">
+      <span className="text-muted-foreground">Kompetenz</span>
+      <div className="relative h-4" role="img" aria-label={`Kompetenz bei diesem Thema: ${name(player)} ${two(row.own)}, ${name(row.rival)} ${two(row.rivalValue)} – ${verdict}`}>
+        <span className="absolute inset-x-0 top-1/2 h-px bg-border" />
+        <span className={cn('absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full', lead >= 0.05 ? 'bg-success' : lead <= -0.05 ? 'bg-destructive' : 'bg-muted-foreground/40')}
+          style={{ left: at(Math.min(row.own, row.rivalValue)), width: `${Math.abs(lead) * 100}%` }} />
+        <span title={`${name(row.rival)}: ${two(row.rivalValue)}`} className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card" style={{ left: at(row.rivalValue), background: partyColor(row.rival) }} />
+        <span title={`${name(player)}: ${two(row.own)}`} className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card" style={{ left: at(row.own), background: partyColor(player) }} />
+      </div>
+      <span className="col-start-2 flex flex-wrap items-center gap-x-2 tabular-nums text-muted-foreground sm:col-start-3 sm:w-64 sm:flex-nowrap sm:whitespace-nowrap">
+        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: partyColor(player) }} aria-hidden="true" />{name(player)} {two(row.own)}</span>
+        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: partyColor(row.rival) }} aria-hidden="true" />{name(row.rival)} {two(row.rivalValue)}</span>
+        <strong className="font-semibold text-foreground">{verdict}</strong>
+      </span>
+    </div>
+  );
+}
 
 /**
  * The state of the world as the player's advisers see it: pressing issues,
@@ -30,18 +66,21 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
   const situation = level === 'simple' ? [] : situationReport(world);
   const grown = grownRules(world);
   const statutes = statuteViews(world);
+  const standings = new Map(issueStandings(world).map(row => [row.issue, row]));
 
   return (
     <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Lagebild">
       <h2 className="font-display text-lg font-semibold">Lagebild</h2>
 
       <div>
-        <h3 className="text-sm font-semibold mb-2">Drängendste Themen</h3>
-        <ul className="space-y-2">{issues.slice(0, 5).map(({ issue, problem, salience }) => (
+        <h3 className="text-sm font-semibold">Drängendste Themen</h3>
+        <p className="mb-3 text-xs text-muted-foreground">Der Balken zeigt, wie groß das Problem ist; die Punkte, wem die Wählerinnen und Wähler das Thema zutrauen – Ihnen oder der Partei, der man es am meisten zutraut. Wo ein wichtiges Thema auf Ihre Stärke trifft, lohnt ein eigenes Vorhaben.</p>
+        <ul className="space-y-3.5">{issues.slice(0, 5).map(({ issue, problem, salience }) => (
           <li key={issue.id} className="text-sm">
-            <div className="flex justify-between gap-2"><span>{issue.label}</span><span className="text-xs text-muted-foreground">Problemdruck {pct(problem)} · Wichtigkeit {pct(salience)} %</span></div>
+            <div className="flex justify-between gap-2"><span className="font-medium">{issue.label}</span><span className="text-xs text-muted-foreground">Wichtigkeit {pct(salience)} % · Problemdruck {pct(problem)}</span></div>
             <div className="h-1.5 rounded-full bg-muted mt-1 overflow-hidden"><div className={cn('h-full', problem > 0.7 ? 'bg-destructive' : problem > 0.5 ? 'bg-warning' : 'bg-success')} style={{ width: `${problem * 100}%` }} /></div>
             <p className="text-xs text-muted-foreground mt-0.5">{issue.problemLabel}</p>
+            {standings.get(issue.id) && <Trust world={world} row={standings.get(issue.id)!} />}
           </li>
         ))}</ul>
       </div>

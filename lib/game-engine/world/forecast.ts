@@ -70,14 +70,23 @@ function run(world: World, rounds: number, pins?: (PersonsEntry | null)[]): { wo
   return { world: current, pins: used };
 }
 
+/** The branch without acts that alternatives are measured against, with the other actors' initiatives it pinned. */
+export interface ForecastBaseline { world: World; pins: (PersonsEntry | null)[]; rounds: number }
+
+export function forecastBaseline(world: World, rounds = FORECAST_ROUNDS): ForecastBaseline {
+  return { ...run(forkForForecast(world), rounds), rounds };
+}
+
+/** One alternative against a baseline of the same world. */
+export function forecastAgainst(world: World, actor: Party, acts: ActorAct[], baseline: ForecastBaseline): ForecastItem[] {
+  const { world: outcome } = run(applyActs(forkForForecast(world), actor, acts, { id: 'forecast', title: 'Prognose' }).world, baseline.rounds, baseline.pins);
+  return metrics(world).map(metric => ({ metric: metric.id, label: metric.label, unit: metric.unit, threshold: metric.threshold, delta: outcome.variables[metric.id] - baseline.world.variables[metric.id] }));
+}
+
 /** Forecasts several alternatives against one shared baseline (doing nothing). */
 export function forecastAlternatives(world: World, actor: Party, alternatives: ActorAct[][], rounds = FORECAST_ROUNDS): ForecastItem[][] {
-  const { world: baseline, pins } = run(forkForForecast(world), rounds);
-  const list = metrics(world);
-  return alternatives.map(acts => {
-    const { world: outcome } = run(applyActs(forkForForecast(world), actor, acts, { id: 'forecast', title: 'Prognose' }).world, rounds, pins);
-    return list.map(metric => ({ metric: metric.id, label: metric.label, unit: metric.unit, threshold: metric.threshold, delta: outcome.variables[metric.id] - baseline.variables[metric.id] }));
-  });
+  const baseline = forecastBaseline(world, rounds);
+  return alternatives.map(acts => forecastAgainst(world, actor, acts, baseline));
 }
 
 /** Player-facing chips, e.g. "Zustimmung +0,8". Tiny changes are left out. */

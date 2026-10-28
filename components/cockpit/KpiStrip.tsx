@@ -2,6 +2,7 @@
 
 import { ArrowRight, LineChart } from 'lucide-react';
 import type { Kpi, KpiTone } from '@/lib/game-engine/cockpit';
+import type { Insight, InsightAction } from '@/lib/game-engine/insights';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useChangeFlash, useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -39,7 +40,9 @@ function Meter({ kpi, className, large = false }: { kpi: Kpi; className?: string
   );
 }
 
-function KpiTile({ kpi, onWhy, onPolls }: { kpi: Kpi; onWhy?: () => void; onPolls?: () => void }) {
+function KpiTile({ kpi, onWhy, onPolls, finding, onAction }: { kpi: Kpi; onWhy?: () => void; onPolls?: () => void; finding?: Insight; onAction?: (action: InsightAction) => void }) {
+  // What would help this number now: the move the situation assessment found for it (a card by forecast, base work, …).
+  const lever = finding?.actions.find(action => action.kind !== 'area');
   const delta = kpi.delta !== null && Math.abs(kpi.delta) >= 10 ** -kpi.digits / 2 ? kpi.delta : null;
   const shown = useCountUp(kpi.value, 900, kpi.digits);
   const flash = useChangeFlash(kpi.value);
@@ -81,6 +84,13 @@ function KpiTile({ kpi, onWhy, onPolls }: { kpi: Kpi; onWhy?: () => void; onPoll
             {kpi.trend && <Sparkline values={kpi.trend} width={110} height={26} className="text-primary" />}
           </div>
           <p className="text-xs text-muted-foreground">{kpi.drivers}</p>
+          {finding && (
+            <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-2.5">
+              <p className="text-xs font-semibold">Lagebeurteilung</p>
+              <p className="text-xs">{finding.title}</p>
+              {lever && onAction && <PopoverClose onClick={() => onAction(lever)} className="block rounded-md bg-primary px-2.5 py-1.5 text-left text-xs font-semibold text-primary-foreground hover:bg-primary/90"><span>{lever.label}{lever.kind === 'card' && lever.expected ? <span className="font-normal opacity-80"> · {lever.expected}</span> : null}</span></PopoverClose>}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2 pt-1">
             {onWhy && <PopoverClose onClick={onWhy} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">Warum hat es sich bewegt? <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></PopoverClose>}
             {onPolls && <PopoverClose onClick={onPolls} className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"><LineChart className="h-3.5 w-3.5" aria-hidden="true" />Verlauf aller Parteien</PopoverClose>}
@@ -98,10 +108,12 @@ function KpiTile({ kpi, onWhy, onPolls }: { kpi: Kpi; onWhy?: () => void; onPoll
  * it: what it means, what moves it, how far it is from the danger line, and
  * the way to "Warum?". The poll also opens the history of all parties.
  */
-export function KpiStrip({ kpis, onPolls, onWhy, className }: { kpis: Kpi[]; onPolls?: () => void; onWhy?: () => void; className?: string }) {
+export function KpiStrip({ kpis, onPolls, onWhy, findings = [], onAction, className }: {
+  kpis: Kpi[]; onPolls?: () => void; onWhy?: () => void; findings?: Insight[]; onAction?: (action: InsightAction) => void; className?: string;
+}) {
   return (
     <ul className={cn('flex items-stretch gap-1 overflow-x-auto', className)} aria-label="Kennzahlen" data-tour="kpis">
-      {kpis.map((kpi, index) => <KpiTile key={kpi.id} kpi={kpi} onWhy={onWhy} onPolls={index === 0 ? onPolls : undefined} />)}
+      {kpis.map((kpi, index) => <KpiTile key={kpi.id} kpi={kpi} onWhy={onWhy} onPolls={index === 0 ? onPolls : undefined} finding={findings.find(entry => entry.metric === kpi.id)} onAction={onAction} />)}
     </ul>
   );
 }

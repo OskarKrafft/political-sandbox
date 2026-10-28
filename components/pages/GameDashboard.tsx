@@ -1,7 +1,7 @@
 "use client";
 
 import { playerRole } from '@/lib/game-engine/world/parties';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
@@ -17,11 +17,14 @@ import { SavesDialog } from '@/components/saves/SavesDialog';
 import { ResumeRecap } from '@/components/saves/ResumeRecap';
 import { CockpitTour } from '@/components/cockpit/CockpitTour';
 import { AiSettingsButton } from '@/components/settings/AiSettings';
+import { InsightList } from '@/components/cockpit/Insights';
+import { assess, leverFor, type Insight, type InsightAction } from '@/lib/game-engine/insights';
 import { leaveGame, useResumeStore } from '@/lib/saves/session';
 import { useScreenStore } from '@/lib/feedback/screen';
 import type {
   ActionCard as ActionCardType,
   ActionOutcome,
+  GameState,
 } from '@/lib/types/game-state';
 import type { Party } from '@/lib/types/enums';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -113,6 +116,9 @@ export const GameDashboard = () => {
   const [reportOpen, setReportOpen] = useState(false);
   const [turning, setTurning] = useState<{ from: string; to: string } | null>(null);
   const skipWait = useRef<(() => void) | null>(null);
+  // A sentence a finding hands to the Game Master's field ("Den Game Master fragen").
+  const [intent, setIntent] = useState<{ text: string; key: number } | null>(null);
+  const takeIntent = useCallback(() => setIntent(null), []);
   // How long the month end has been waiting for the Game Master (shown with "Nicht länger warten").
   const [waited, setWaited] = useState(0);
   // Handing the routine to the advisers (vision pillar 8, 9.1): months played through the store, the Game Master in between.
@@ -279,6 +285,24 @@ export const GameDashboard = () => {
     setActiveModuleCard(null);
   };
 
+  // The situation assessment (October 28: actionable analysis). The findings come at once; the best card for a number
+  // needs forecasts (half a year each), made one per tick after the screen has painted, so no click waits for them.
+  const assessed = useDeferredValue(state);
+  const quick = useMemo(() => assess(assessed).items, [assessed]);
+  const [complete, setComplete] = useState<{ of: GameState; items: Insight[] } | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const step = () => {
+      const { items, next } = assess(assessed);
+      if (!next) { setComplete({ of: assessed, items }); return; }
+      timer = setTimeout(() => { next(); step(); }, 0);
+    };
+    timer = setTimeout(step, 60);
+    return () => clearTimeout(timer);
+  }, [assessed]);
+  const findings = complete?.of === assessed ? complete.items : quick;
+  const lever = useCallback((metric: string) => leverFor(assessed, metric), [assessed]);
+
   if (state.campaign.result) return <CampaignEnd state={state} onRestart={() => void leaveGame()} />;
 
   const pendingDecision = !!state.campaign.pendingDilemma;
@@ -295,6 +319,17 @@ export const GameDashboard = () => {
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
   const openWorkshop = (draft?: BillDraft) => { setWorkshopDraft(draft ?? null); setWorkshopKey(key => key + 1); setWorkshopOpen(true); };
+  /** A move a finding points to: the same doors the rest of the screen opens. */
+  const act = (action: InsightAction) => {
+    setReportOpen(false);
+    if (action.kind === 'card') handlePlayCard(action.card);
+    else if (action.kind === 'talk') openAssignment({ person: action.person, task: { kind: 'talk', proposal: action.proposal, actor: action.actor } });
+    else if (action.kind === 'assignment') openAssignment({ person: action.person, task: action.task });
+    else if (action.kind === 'workshop') openWorkshop();
+    else if (action.kind === 'intent') { setView('month'); setIntent(current => ({ text: action.text, key: (current?.key ?? 0) + 1 })); }
+    else setView(action.view === 'month' ? 'month' : action.view);
+  };
+  const findingsFor = (area: string) => findings.filter(finding => finding.area === area);
   // An introduced bill is confirmed where the player acted (the status in the move).
   const handleIntroduce = (draft: BillDraft) => { introduceBill(draft); };
   const introduced = world ? (world.proposals ?? []).filter(proposal => proposal.author === world.meta.player && proposal.createdRound === world.meta.round) : [];
@@ -327,7 +362,7 @@ export const GameDashboard = () => {
               <p className="hidden sm:block text-[11px] text-muted-foreground">{termNumber(world)}. Legislatur{role}{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</p>
             </div>
           </div>
-          <KpiStrip kpis={kpis} onPolls={() => setShowPolls(true)} onWhy={() => setView('why')} className="order-3 w-full min-[1400px]:order-2 min-[1400px]:w-auto min-[1400px]:flex-1" />
+          <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => setView('why')} className="order-3 w-full min-[1400px]:order-2 min-[1400px]:w-auto min-[1400px]:flex-1" />
           <div className="order-2 min-[1400px]:order-3 ml-auto flex items-center gap-2">
             <DetailLevelSwitch className="hidden 2xl:flex" />
             <ThemeSwitch />
@@ -401,6 +436,10 @@ export const GameDashboard = () => {
                 <Lesson state={state} anchor="briefing" />
                 <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} />
 
+                {/* 1b. The situation assessment: what the numbers ask of the player, each finding ending in its moves. */}
+                <InsightList items={findings} onAction={act} limit={4}
+                  lead="Aus den Zahlen gelesen: wo Sie gegen Ihre Ziele und die Grenzen der Welt stehen – und welcher Zug darauf antwortet." />
+
                 {/* 2. The player's move */}
                 <section id="decision-move" aria-labelledby="move-title" className="scroll-mt-28 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-4" data-tour="move">
@@ -455,6 +494,7 @@ export const GameDashboard = () => {
                   {world && (
                     <GameMasterPanel
                       state={state}
+                      intent={intent} onIntentTaken={takeIntent}
                       onRecordIntent={recordIntent}
                       onGrowWorld={growWorld}
                       onIntroduce={(draft, gm) => { introduceBill(draft, gm); }}
@@ -521,14 +561,15 @@ export const GameDashboard = () => {
           {world && (
             <>
               <TabsContent value="legislation" className="mt-0 tab-in space-y-6">
+                <InsightList items={findingsFor('legislation')} onAction={act} here="legislation" level={2} title="Was Ihre Entwürfe brauchen" />
                 {world.procedures && <LegislationPanel world={world} />}
                 <ImplementationQueue world={world} />
               </TabsContent>
               {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
-              {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in"><BudgetPanel world={world} /></TabsContent>}
-              <TabsContent value="laender" className="mt-0 tab-in"><LaenderPanel world={world} /></TabsContent>
-              <TabsContent value="situation" className="mt-0 tab-in"><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
-              <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} /></TabsContent>
+              {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
+              <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für Sie bedeuten" /><LaenderPanel world={world} /></TabsContent>
+              <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo Ihre Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
+              <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
               {level === 'expert' && <TabsContent value="model" className="mt-0 tab-in"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
             </>
           )}
@@ -600,7 +641,7 @@ export const GameDashboard = () => {
 
       <BillWorkshop key={`workshop:${workshopKey}`} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
       {turning && <MonthTurn from={turning.from} to={turning.to} />}
-      <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} />
+      <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} next={findings} onAction={act} />
       {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
       {world?.people && (
         <AssignmentDialog key={`assignment:${assignment.key}`} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}

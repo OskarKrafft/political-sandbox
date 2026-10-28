@@ -27,7 +27,11 @@ app/
                                `persons` (which offered action each person takes; talents' convictions) or
                                `narrate` (the chief of staff's line and three papers' headlines: text only); every
                                call through `lib/server/model.ts`, reasoning effort `GM_REASONING` (default low),
-                               part of the request hash and the logged provenance
+                               part of the request hash and the logged provenance; since October 28 each request may
+                               carry the player's `model`, `effort` and `timeoutMs` (`readAiOptions`, bounded and checked
+                               against a model-name pattern), default limit five minutes (`GM_TIMEOUT_MS`), `maxDuration` 900 s
+  api/models/route.ts          the models the key unlocks, for the AI settings (OpenAI's model list, text models only,
+                               newest first, kept ten minutes; no model is called) and the server's defaults
 components/
   landing/                     MajorityHemicycle (the landing's live chamber: pick a coalition, see 316 reached or missed)
   idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the
@@ -151,6 +155,12 @@ lib/
                                scenes' sentences (nightStory, landStory); the 2025 opening, each world election
                                (`termNight`: the world's record against the one before) and the end of the game
     cockpit.ts                 the cockpit's key numbers (change, trend only with history) and what waits on the desk
+    insights.ts                the situation assessment ("Lagebeurteilung", October 28): findings read from the world —
+                               goals against the pace they need, the lines at which actors act, own bills that fail today,
+                               the debt brake, the Bundesrat, issues against competence — each with a picture and the
+                               moves that answer it (a card by the advisers' six-month forecast, a talk, a draft, a
+                               sentence for the Game Master, a dossier); `leverFor` for one number; `assess` makes the forecasts one at a
+                               time for the screen and keeps them per world (`forecastBaseline`, `forecastAgainst`); read-only
     laender-view.ts            the Länder for the map: government, Bundesrat votes, bloc, a vote's record or today's
                                verdict on a draft (`previewEveryStage`)
     quick-start.ts             a government in one step (delegated negotiation, best-fitting team, calibrated world)
@@ -194,7 +204,10 @@ lib/
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a
                                world the idea mode played); ideaStore (the idea mode's run, the months on autopilot with
                                the Game Master's decisions, the player's words at forks; persisted apart from the game);
-                               uiPreferences (detail level, welcome and the notes button, per browser, not part of the save)
+                               uiPreferences (detail level, welcome and the notes button, per browser, not part of the save);
+                               aiSettings (October 28: per role — Game Master, narrator, press office, goals, voice
+                               notes — a model and a thinking effort, and how long a model may answer; per browser,
+                               sent with each request, never part of the save: what a model answered is in the log)
   saves/library.ts             the library of saves in IndexedDB (October 28): `SaveMeta` (what the list shows) apart from
                                `SavePayload` (the whole GameState with the narrator's words), each game's autosave under its
                                id, save points under their own; the save file (`mehrheiten-spielstand`, version 1) and its checks

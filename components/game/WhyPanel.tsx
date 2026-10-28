@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { World } from '@/lib/types/world';
 import { latestExplanation } from '@/lib/game-engine/world/explain';
 import { assumptionAlternatives, assumptionImpact, canReplay, type AssumptionImpact } from '@/lib/game-engine/world/counterfactual';
 import { SCENARIOS } from '@/lib/game-data/scenarios';
 import { Button } from '@/components/ui/button';
+import { InsightCard } from '@/components/cockpit/Insights';
+import type { Insight, InsightAction } from '@/lib/game-engine/insights';
 import { cn } from '@/lib/utils';
 
 const format = (value: number, digits = 1) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits })}`;
@@ -24,9 +26,17 @@ interface ImpactRun {
  * "Warum?" — the causal trace behind the last change of each headline
  * metric (vision pillar 8), the assumptions each driver rests on, and on
  * request a replay of the whole game under every alternative assumption
- * (vision L8): which assumption made the difference?
+ * (vision L8): which assumption made the difference? Then the player's next
+ * question (October 28: actionable analysis): what moves this number now —
+ * the findings that concern it and the card the forecast rates best.
  */
-export function WhyPanel({ world }: { world: World }) {
+export function WhyPanel({ world, findings = [], lever, onAction }: {
+  world: World;
+  findings?: Insight[];
+  /** What moves a number now (lib/game-engine/insights.ts leverFor); forecasts, so asked per selected number only. */
+  lever?: (metric: string) => Insight | null;
+  onAction?: (action: InsightAction) => void;
+}) {
   const level = useDetailLevel();
   const player = world.meta.player;
   const metrics = [
@@ -37,6 +47,14 @@ export function WhyPanel({ world }: { world: World }) {
   ];
   const [selected, setSelected] = useState(metrics[1].id);
   const explanation = latestExplanation(world, selected);
+  const moves = useMemo(() => {
+    const concerning = findings.filter(finding => finding.metric === selected);
+    const offered = new Set(concerning.flatMap(finding => finding.actions.filter(action => action.kind === 'card').map(action => action.label)));
+    const own = lever?.(selected);
+    // The lever adds what the findings do not already offer.
+    const fresh = own && !(own.actions[0] && offered.has(own.actions[0].label)) ? [own] : [];
+    return [...concerning, ...fresh];
+  }, [findings, lever, selected]);
   const maximum = Math.max(0.01, ...(explanation?.drivers.map(driver => Math.abs(driver.value)) ?? [0]));
 
   const worldKey = `${world.meta.round}:${world.log.length}`;
@@ -115,6 +133,15 @@ export function WhyPanel({ world }: { world: World }) {
             ))}</ul>}
           <p className="text-xs text-muted-foreground">Meinungen passen sich nur schrittweise an; „Nachwirkung“ zeigt, was aus früheren Monaten noch nachzieht. Die Beiträge sind eine lineare Zerlegung des Modells.</p>
         </div>}
+
+      {onAction && moves.length > 0 && (
+        <div className="mt-5 border-t border-border pt-4" role="region" aria-label="Was diese Zahl jetzt bewegt">
+          <h3 className="font-display font-semibold">Was diese Zahl jetzt bewegt</h3>
+          <ul className={cn('mt-3 grid gap-3', moves.length > 1 && 'lg:grid-cols-2')}>
+            {moves.map((move, index) => <InsightCard key={move.id} insight={move} onAction={onAction} index={index} here="why" />)}
+          </ul>
+        </div>
+      )}
 
       {level !== 'simple' && <div className="mt-5 border-t border-border pt-4" role="region" aria-label="Welche Annahme macht den Unterschied?">
         <div className="flex flex-wrap items-center justify-between gap-3">

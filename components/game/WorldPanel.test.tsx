@@ -28,4 +28,11 @@ describe('the situation panel', () => {
     expect(climate).toHaveTextContent('2024: 649 Mio. t (Umweltbundesamt, jeweils im März).');
     expect(climate).toHaveTextContent(/Projektion für 2030 mit den geltenden Regeln: 468 Mio\. t; das Klimaschutzgesetz erlaubt 438\. Es fehlen 30 Mio\. t\./);
   });
+
+  it('shows per pressing issue whom voters trust: the own party against the rival trusted most', () => {
+    renderWithI18n(<WorldPanel world={governmentState(2, 42).world!} onAssumption={vi.fn()} />);
+    const trust = screen.getAllByRole('img', { name: /^Kompetenz bei diesem Thema: SPD 0,\d\d, .+ 0,\d\d – (.+ vorn|gleichauf)$/ });
+    expect(trust).toHaveLength(5);
+    expect(screen.getByText(/wem die Wählerinnen und Wähler das Thema zutrauen/)).toBeInTheDocument();
+  });
 });
