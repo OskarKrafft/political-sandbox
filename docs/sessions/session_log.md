@@ -1,32 +1,6 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) Sessions 49–50 (the rules of competition, a new party out of a wing in revolt) and Sessions 51–52 (Landtag elections, a world that grows with its assumptions and issues) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
-
----
-
-## Session 54: Litmus and CI, an Accessible Way In, Reality as a Benchmark, Social Insurance and Land Politics (Oct 26–27, 2026)
-**Status**: COMPLETED
-**Agent**: Claude Code
-**Goal**: The owner asked how far the build is from the vision and what comes next besides the playtest ("Keep making ambitious progress. I will playtest later but thoroughly"). Order agreed: litmus scenarios and CI, playable new depth with accessibility, a backtest against reality, world-model depth (Level-5 grammar waits for the owner).
-
-### Work Log
-
-*   Litmus L1–L9 end to end (`lib/game-engine/litmus.test.ts`) and CI (`.github/workflows/ci.yml`: lint, types, Vitest, eval, build, Playwright).
-*   The new depth when it matters: "Im Blick" and four situational lessons; axe-core on the newcomer's path in both themes (`e2e/accessibility.spec.ts`), contrast and landmark fixes.
-*   Reality as a comparison, never an input (`reality.ts`, `RealityComparison`): the idle world moves the right way but a quarter as far; report `docs/reviews/20261026_measurement_backtest_reality.md`.
-*   The pension insurance as a fund (`pensions.ts`, phase 26.5): the § 158 SGB VI formula each January, a rate cap the federal budget pays, a retirement age phasing in; rate path within 0.2 points of the official projection to 2030.
-*   The Länder debt brake (`subnational`): 0.35 % of GDP plus the cyclical component; a federal tax cut beyond it is cut within a year, at schools; the workshop warns.
-*   Land politics (G38, `laender.ts`): heads of government with their approval (LänderTREND where found), successors, a rally behind an incumbent against a front-runner all others refuse; calibrated on Saxony, Thuringia and Brandenburg 2024, tested on 2026 (Baden-Württemberg, Rheinland-Pfalz, Mecklenburg-Vorpommern closer; Sachsen-Anhalt further off because the world's Haseloff runs again). The team suggestion leaves minister-presidents in their Länder.
-
-### Verification
-
-*   `npx tsc --noEmit`, `npm run lint` clean; Vitest 544 (91 files); eval 14/14 recorded; production build and Playwright 6/6 (two of them accessibility sweeps) at the last commit; CI green on the debt brake push.
-
-### Context Handoff
-
-*   **Branch**: `claude/funny-brahmagupta-5qoqyh`, pushed; `main` at `f69ba64` — about twenty commits since need the owner's approval to merge.
-*   **Owner decisions needed**: the "Noch zu bestätigen" items of the October 26–27 changelog entries (among them `pension_insurance`, `FiscalSetup.pensions`, `debt_brake.laenderLimitPct`, `laender.cuts`, `Actor.head`/`LandHead`, the `laender.*` values replacing `incumbency`); Level-5 grammar (amendable procedures, playing any party).
-*   **Next Step**: the owner's playtest. Then: approval that moves with a head's record and challengers' own vote (G38), the opinion inertia the backtest found (a named "fast realignment" option), health and long-term care insurance as funds, EU fiscal rules.
+Latest handoffs between sessions and agents. Only recent sessions are kept here; the full history up to Session 18 is in git: `git show efdba4e:docs/sessions/session_log.md`; Sessions 20–33 (vision as benchmark, Milestone 1 causal core, coalition talks, own goals, M1 closure, the legislative process, the fiscal core, distribution and Karlsruhe, money and Europe, the bill workshop, disposition × situation, Codex's review of the M2 alpha, player experience in the vision, the Lagezentrum and model values) Sessions 34–43 (up to the cockpit, election night, the rule smith, office and mandate, and the measurement of the Game Master) Sessions 44–45 (the Game Master in the background, one branch for everything) Sessions 46–48 (a first month a newcomer can read, delegation, elections as milestones) Sessions 49–50 (the rules of competition, a new party out of a wing in revolt) Sessions 51–52 (Landtag elections, a world that grows with its assumptions and issues) and Sessions 53–54 (the fear scenario's checks, a richer economy, a calibrated electorate, litmus and CI, social insurance and Land politics) are in the history of this file. Sessions 39–42 ran on `feature/experience-redesign`, Sessions 43–44 on `main` and `claude/funny-brahmagupta-5qoqyh` in parallel (both lines numbered from 39 at first; renumbered when they were merged on October 23).
 
 ---
 
@@ -76,3 +50,24 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
 *   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 and 28 (changelog).
 *   **Next Step**: the owner's build order of October 27 is complete; the observed playtest is next (owner). Open threads: situations written for each party (G39), relations across parties and bonds from working together (G43), the EU expenditure path (G41), ETS markets (G42).
+
+## Session 57: Save Games and a Feedback Channel Inside the Game (Oct 28, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner's request of October 28: "start and continue, resume games" — save games as part of playability (the owner's go to add them to the vision) — and "a channel … to give player feedback … directly in the playthroughs".
+
+### Work Log
+
+*   Vision 9.1 gains **Saves and continuity** (owner's decision), 11.5 a sentence on capturing feedback with its moment.
+*   The library of saves (`lib/saves/library.ts`, IndexedDB `mehrheiten`): `GameState.gameId`/`startedAt`, each game's autosave under its id (`useAutosave`: 0.8 s after a change, at once when the page is hidden), save points, loading that saves the game in play first and runs the store's migration, save files (`mehrheiten-spielstand` v1, imported as a new game), persistent storage requested with the first save point. Screens: "Spielstände" in the game, "Weiterspielen" on the landing page, "Zur Startseite" that deletes nothing (was "Spiel zurücksetzen"), the recap "Wo Sie stehen" after loading or three hours away (`ResumeRecap`).
+*   Playtest notes (`lib/feedback/notes.ts`, `components/feedback/PlaytestNotes.tsx`): the "Notiz" button on every screen and Alt+N; text, six labels, voice notes (MediaRecorder), the moment (game, month, role, screen, detail level, seed, last chronicle entries) and a save point of it; transcription on request (`/api/feedback/transcribe`, `TRANSCRIBE_MODEL`); export as one file with recordings and save points; `npm run feedback:report` writes `bericht.md` with the audio and save files beside it. Guide: `docs/playtesting/private-alpha.md`, first section.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest 619 (105 files; new: `lib/saves/saves.test.ts`, `components/saves/Saves.test.tsx`, `lib/feedback/notes.test.ts`, `components/feedback/PlaytestNotes.test.tsx`, `app/api/feedback/transcribe/route.test.ts`); production build and Playwright (the alpha path now leaves for the start page, reloads and continues the same game through the recap).
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
+*   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 and 28 (changelog), now with `GameState.gameId`/`startedAt`, the save and notes file formats; accounts and saves on a server (architecture B.7: provider, hosting, data protection) when playtests move to several devices or players.
+*   **Next Step**: the owner's playtest with notes (Alt+N), exported and turned into a report in `docs/playtesting/notes/<date>/`; agents read it next session. Open threads as in Session 56, plus G44 (accounts, sync, the recap's commitments).

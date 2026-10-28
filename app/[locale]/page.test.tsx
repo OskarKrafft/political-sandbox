@@ -12,6 +12,12 @@ vi.mock('@/lib/store/gameStore', () => ({
     useGameStore: vi.fn(),
 }));
 
+// The autosave subscribes to the real store, which this test replaces.
+vi.mock('@/lib/saves/session', async importOriginal => ({
+    ...(await importOriginal<typeof import('@/lib/saves/session')>()),
+    useAutosave: vi.fn(),
+}));
+
 describe('Landing Page UI', () => {
     const mockStartGame = vi.fn();
     const mockResetGame = vi.fn();
@@ -27,6 +33,8 @@ describe('Landing Page UI', () => {
         const store: GameStore = {
             state: mockState,
             startGame: mockStartGame,
+            ensureGameId: vi.fn(),
+            loadState: vi.fn(),
             resetGame: mockResetGame,
             formGovernment: mockFormGovernment,
             advanceRound: mockAdvanceRound,

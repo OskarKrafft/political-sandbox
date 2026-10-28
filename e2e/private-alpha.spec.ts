@@ -452,9 +452,12 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(gm.getByText(/Frühere Ideen \(1\) · 1 Lücke der Welt vermerkt/)).toBeVisible();
   });
 
-  await test.step('Reset and verify the old government stays cleared after reload', async () => {
-    await page.getByRole('button', { name: 'Spiel zurücksetzen', exact: true }).click();
+  await test.step('Leave for the start page: the game in play is cleared, the library keeps it to continue (October 28)', async () => {
+    const playing = await savedGame(page);
+    await page.getByRole('button', { name: 'Zur Startseite', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
+    const library = page.getByRole('region', { name: 'Weiterspielen' });
+    await expect(library).toContainText('SPD · Spiel vom');
     await page.reload();
     await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
     const reset = await savedGame(page);
@@ -466,6 +469,14 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(reset.hand).toEqual([]);
     expect(reset.discardedActionIds).toEqual([]);
     expect(reset.events).toEqual([]);
+    // Continue: the same game, at the same month, with its world.
+    await page.getByRole('region', { name: 'Weiterspielen' }).getByRole('button', { name: 'Weiterspielen', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Wo Sie stehen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Weiterspielen', exact: true }).click();
+    const resumed = await savedGame(page);
+    expect(resumed.gameId).toBe(playing.gameId);
+    expect(resumed.round.number).toBe(playing.round.number);
+    expect(resumed.world!.log.length).toBe(playing.world!.log.length);
   });
 
   // Only the stubbed goal translation and Game Master, which the player used, went to the API.

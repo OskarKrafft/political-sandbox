@@ -1,6 +1,16 @@
 # Begleiteter Private-Alpha-Playtest
 
-**Dauer:** 20–30 Minuten · **Stand:** 25. Oktober 2026 (der erste Monat für Neue, die Delegation an die Berater, mehrere Legislaturen)
+**Dauer:** 20–30 Minuten · **Stand:** 28. Oktober 2026 (Spielstände und Playtest-Notizen; der erste Monat für Neue, die Delegation an die Berater, mehrere Legislaturen)
+
+## Notes during play, and the report afterwards (October 28)
+
+Every playtest — the owner's own runs and observed sessions — records its observations **inside the game**, at the moment they arise (vision 11.5). The owner asked for a channel during play; this is it, and it replaces loose notes and separate voice memos because each note keeps the world it was taken in.
+
+- **Taking a note:** the **Notiz** button (bottom left, on every screen) or **Alt+N**. Write a sentence, or record a voice note (the browser asks for the microphone once); tag the moment — *Verwirrend, Fehler, Zäh, Unrealistisch, Stark, Idee* — and keep "Speicherpunkt dieses Moments anhängen" ticked. The note stores the game, the month, the role, the screen (e.g. "Cockpit: Gesetzgebung"), the detail level, the seed and the last entries of the chronicle. With `OPENAI_API_KEY` set, a voice note is transcribed in the background (German, `TRANSCRIBE_MODEL`, default `gpt-4o-mini-transcribe`); the recording is kept either way. "Knopf ausblenden" hides the button for screenshots; Alt+N still works.
+- **What to note:** what you expected and what happened, a number you did not believe, a moment you wanted to stop or to go on, a choice you looked for and did not find. One thought per note; a voice note of 20–60 seconds is plenty. Observers note the player's words and their own interpretation as separate notes (tag the interpretation *Idee*).
+- **After the session:** in the note dialog, **Alle Notizen → Alle exportieren** (with recordings and save points) writes `mehrheiten-notizen-<date>.json`. Then `npm run feedback:report -- <file> [folder]` writes `bericht.md` (the notes in order of play, with their moments and transcripts) and beside it the recordings (`notiz-NN.webm`) and the moments' save files (`spielstand-NN.json`). The folder defaults to `docs/playtesting/notes/<date>/`: keep the report there for the agents (it is read in the next session); the recordings stay local (`.gitignore`), the transcripts in the report are what agents read.
+- **Reproducing a moment:** open **Spielstände → Spielstand aus Datei laden** with a `spielstand-NN.json`; the game opens as an imported copy at that very month, with "Wo Sie stehen" first. Agents load the same file in tests through `readSaveFile` and `loadState`.
+- **Saves during a playtest:** every game saves itself; "Zur Startseite" keeps it, and the landing page offers **Weiterspielen**. Set a save point (Spielstände → "Speicherpunkt setzen") before a decision you want to try both ways. To test the return after a break (criterion 5), load a game from the landing page: the recap "Wo Sie stehen" opens as it would after three hours away.
 
 ## Newcomer playtest of the opening and the first months (October 25)
 
@@ -110,7 +120,7 @@ Use vision pillar 10 and Section 11.5 as the experience benchmark. The prescribe
 ## Vorbereitung
 
 - Lokal gemäß README starten; `/de` auf einem Desktop oder Laptop öffnen.
-- Einen frischen Browser-Spielstand verwenden. „Spiel zurücksetzen“ löscht den vorhandenen Spielstand dieses Browsers.
+- Ein neues Spiel beginnen. „Zur Startseite“ (oben im Spiel) löscht nichts: Frühere Spiele bleiben unter „Spielstände“ und lassen sich auf der Startseite fortsetzen. Für einen ganz frischen Browser die Website-Daten löschen.
 - Die schnelle Simulation verwenden. Für die Aufgaben unten ist kein API-Key nötig. Mit API-Key (`.env.local`) lässt sich zusätzlich die freie Übersetzung eigener Ziele testen; ohne Key werden Vorschläge angeboten.
 - Die Testperson laut denken lassen; erst helfen, wenn sie feststeckt. Eingriffe und unklare Stellen notieren.
 

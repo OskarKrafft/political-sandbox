@@ -50,3 +50,8 @@ legacy_game
 
 # eval reports (evals/recorded/ is committed: real model answers as fixtures)
 /evals/reports/
+
+# voice notes from playtests stay local (the report and its transcripts are committed)
+docs/playtesting/notes/**/*.webm
+docs/playtesting/notes/**/*.m4a
+docs/playtesting/notes/**/*.ogg

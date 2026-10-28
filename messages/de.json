@@ -2,7 +2,7 @@
     "GameDashboard": {
         "title": "Mehrheiten",
         "sub": "SPD • Deutschland 2025–2029",
-        "reset": "Spiel zurücksetzen",
+        "reset": "Zur Startseite – das Spiel bleibt unter „Spielstände“ gespeichert",
         "settings": "Einstellungen",
         "help": "Hilfe & Dokumentation",
         "sound": "Ton umschalten",
@@ -11,7 +11,8 @@
         "narrative_text": "Der Bundestag ist nach der Bundestagswahl zusammengetreten. Koalitionsverhandlungen laufen, und als SPD-Vorsitzender müssen Sie komplexe politische Gewässer navigieren.",
         "polling_trends": "Umfragetrends",
         "next_round": "Nächste Runde",
-        "event_feed": "EREIGNISSE"
+        "event_feed": "EREIGNISSE",
+        "resetShort": "Zur Startseite"
     },
     "HandPanel": {
         "title": "Deine Hand",
@@ -133,7 +134,12 @@
                 "name": "AfD",
                 "situation": "Zweitstärkste Kraft, mit der keine andere Partei regieren will: Opposition."
             }
-        }
+        },
+        "continueTitle": "Weiterspielen",
+        "continue": "Weiterspielen",
+        "allSaves": "Alle Spielstände ({count})",
+        "term": "Legislatur",
+        "continueFailed": "Dieser Spielstand ließ sich nicht laden."
     },
     "NewsTicker": {
         "items": {

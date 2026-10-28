@@ -20,6 +20,10 @@ export interface GameState {
   campaign: CampaignState;
   /** The party the player leads, chosen at the start (Level 5); absent: the SPD (saves from before the choice). */
   party?: Party;
+  /** The game's id in the browser's library of saves (October 28); absent in saves from before. */
+  gameId?: string;
+  /** When the game began, in the player's time (ms; for the library's names, never read by the engine). */
+  startedAt?: number;
 
   // --- The world (Level 1 causal core). Null until a government is formed. ---
   world: World | null;

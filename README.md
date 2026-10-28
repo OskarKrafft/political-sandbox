@@ -31,6 +31,8 @@ GM_MODEL=gpt-5-mini
 GM_REASONING=low
 # optional: Zeitlimit pro KI-Aufruf in Millisekunden (Standard 120000)
 GM_TIMEOUT_MS=120000
+# optional: Modell für die Transkription von Sprachnotizen (Standard gpt-4o-mini-transcribe)
+TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
 ```
 
 Die Datei muss in dem Ordner liegen, in dem `npm run dev` läuft (bei einem zweiten Arbeitsordner also dort noch einmal); nach jeder Änderung den Server neu starten. Ob die KI erreichbar ist, zeigt im Spiel der Knopf **„KI-Verbindung testen“** beim Game Master: Er macht einen winzigen Aufruf und nennt das Ergebnis – „verbunden“ mit Modell und Antwortzeit, oder den Grund: Schlüssel fehlt, Schlüssel abgelehnt, Modell nicht verfügbar, Kontingent erschöpft, Zeitüberschreitung, Netzwerk. Dieselben Gründe stehen bei jeder Lesart, die statt der KI die Stichwortsuche liefert, und im Terminal des Servers.
@@ -73,7 +75,28 @@ In der Koalitionsverhandlung bewerten die Union und die SPD-Flügel jedes Paket 
 
 Das Weltmodell kennt dreizehn Themen mit Regierungskurs und Problemdruck, acht Wählersegmente, drei SPD-Flügel, fünf Medien, die Union mit roten Linien und eigener Agenda, 51 Gesetze, Programme und Regeln (darunter Kranken- und Pflegeversicherung, Wahlrecht, Wahl der Verfassungsrichter, die Satzungen der Parteien, CO₂-Preis, Kohleausstieg und Klimaschutzgesetz, die EU-Fiskalregeln mit der Ausweichklausel für Verteidigung und die Verfahren selbst: das Veto des Bundesrates, die Mehrheit für Grundgesetzänderungen und ein Volksentscheid) sowie fünfzehn umstrittene Annahmen. Dazu kommen eine kleine Konjunktur (Wachstum, Inflation, Arbeitslosigkeit, Anleiherenditen), der Bundeshaushalt 2025 mit seinen Posten, Schulden und Zinsen und die Europäische Zentralbank: Sie setzt einen Zins für den ganzen Euroraum nach einer Regel, die ihr Mandat vorgibt, und senkt ihn – wie in Wirklichkeit – im Juni 2025 auf 2 %. Teuerung ist ein eigenes Thema, das Wählerinnen spüren. Wer das Mandat der EZB ändern will, braucht eine Änderung der EU-Verträge: alle 26 anderen Mitgliedstaaten, Zweidrittelmehrheiten in Bundestag und Bundesrat und Ratifikation überall. Schon die Ankündigung bewegt die Märkte, und Zweifel an der Unabhängigkeit der Notenbank bleiben auch nach einem gescheiterten Versuch. Die Schuldenbremse ist eine Verfassungsregel mit den Ausnahmen vom März 2025. Jede Regel gibt an, welche Haushalte sie trifft – über Konsum, Vermögen, Löhne, Mieten, Renten, Transfers oder öffentliche Leistungen –, und die acht Wählersegmente sind Haushalte mit typischen Nettoeinkommen von 2025: So zeigt das Spiel, wer gewinnt und wer verliert, und Wählerinnen urteilen auch nach dem eigenen Geldbeutel. Eine Vermögensteuer hat eine Ausgestaltung (Freibetrag, Verschonung von Betriebsvermögen, Bewertung), von der Aufkommen, Belastung und ihr Bestand vor Gericht abhängen. Wie stark Ausgaben die Wirtschaft anschieben, wie Anleger auf Schulden reagieren, wie sehr Menschen nach dem eigenen Geldbeutel wählen und wie stark stabile Preise an der Unabhängigkeit der Zentralbank hängen, sind umstrittene Annahmen, die Sie einstellen. Probleme wachsen, wenn niemand handelt; Programme wirken erst nach ihrer Umsetzungszeit. Fällt die Koalitionsstabilität unter 20, verlässt die Union die Regierung; bei einer Mitgliederzustimmung von 20 oder weniger entziehen Ihnen die Mitglieder das Vertrauen. Ein festes Wahlziel gibt es nicht mehr: Bewertet werden Ihre eigenen Ziele. Das ist ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen, keine Wahlprognose.
 
-Mit `?seed=<Zahl>` in der Adresse (zum Beispiel `/de?seed=42`) wird der Zufall der Welt reproduzierbar. Spielstand und Welt werden im Browser unter `political-sandbox-v5` gespeichert (Schema-Version 5; ältere Spielstände erhalten eine Welt, die auf ihren Stand kalibriert ist, und das frühere Wahlziel als eigenes Ziel). Über „Spiel zurücksetzen“ oder „Neue Kampagne starten“ beginnt man neu.
+Mit `?seed=<Zahl>` in der Adresse (zum Beispiel `/de?seed=42`) wird der Zufall der Welt reproduzierbar.
+
+## Spielstände
+
+Jedes Spiel speichert sich nach jeder Änderung von selbst – in diesem Browser (IndexedDB), neben allen anderen Spielen, die hier begonnen wurden. Im Spiel öffnet **„Spielstände“** (oben rechts) die Bibliothek:
+
+- **Speicherpunkte** halten einen Stand fest („Vor der Abstimmung“), zu dem Sie zurückkehren können – etwa, um eine Entscheidung auf zwei Wegen zu versuchen.
+- **Andere Spiele** lassen sich fortsetzen; das laufende Spiel bleibt dabei erhalten. **„Zur Startseite“** löscht nichts, und die Startseite bietet das letzte Spiel unter **„Weiterspielen“** an. Gelöscht wird ein Spiel nur, wenn Sie es in der Liste löschen.
+- **Als Datei** nehmen Sie ein Spiel auf ein anderes Gerät mit oder geben es jemandem, der es sich ansehen soll („Dieses Spiel exportieren“, „Spielstand aus Datei laden“).
+- Wer ein Spiel lädt oder nach mehr als drei Stunden zurückkommt, sieht zuerst **„Wo Sie stehen“**: den letzten Monat, die eigenen Ziele und was ansteht.
+
+Ein Spielstand ist die ganze Welt mit ihrer Chronik; ein geladenes Spiel geht genau so weiter. Ältere Spielstände laden über dieselbe Migration wie bisher (Schema-Version 5; ältere erhalten eine Welt, die auf ihren Stand kalibriert ist, und das frühere Wahlziel als eigenes Ziel). Spielstände liegen nur in diesem Browser – Konten und Spielstände auf einem Server kommen später. Wer die Website-Daten des Browsers löscht, löscht auch die Spielstände; wichtige Spiele also als Datei sichern.
+
+## Playtest-Notizen
+
+Der Knopf **„Notiz“** unten links (oder **Alt+N**) hält einen Gedanken im Moment fest – geschrieben oder als Sprachnotiz, mit einer Einordnung (verwirrend, Fehler, zäh, unrealistisch, stark, Idee). Die Notiz merkt sich, wo Sie stehen: Spiel, Monat, Bildschirm, was gerade passiert ist, und auf Wunsch einen Speicherpunkt genau dieses Moments. Mit API-Key wird eine Sprachnotiz auf Wunsch transkribiert; die Aufnahme bleibt immer erhalten. Unter „Alle Notizen“ exportieren Sie alle Notizen als eine Datei; daraus macht
+
+```bash
+npm run feedback:report -- mehrheiten-notizen-2026-10-28.json
+```
+
+einen Bericht (`docs/playtesting/notes/<Datum>/bericht.md`) mit den Aufnahmen und den Spielständen der Momente daneben. Mehr dazu in [docs/playtesting/private-alpha.md](docs/playtesting/private-alpha.md).
 
 ## Qualitätschecks
 

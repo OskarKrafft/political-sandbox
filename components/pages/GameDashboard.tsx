@@ -12,7 +12,11 @@ import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availab
 import { DilemmaPanel, GameRules, ImplementationQueue } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Coins, FileText, Gavel, HelpCircle, History as HistoryIcon, Map as MapIcon, RotateCcw, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { BookOpen, Coins, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { SavesDialog } from '@/components/saves/SavesDialog';
+import { ResumeRecap } from '@/components/saves/ResumeRecap';
+import { leaveGame } from '@/lib/saves/session';
+import { useScreenStore } from '@/lib/feedback/screen';
 import type {
   ActionCard as ActionCardType,
   ActionOutcome,
@@ -70,16 +74,24 @@ import { runDelegation } from '@/lib/delegation-run';
 /** How long the move rests before the Game Master is asked about it (a burst of moves is one question). */
 const GM_SYNC_DELAY_MS = 1_200;
 
+const AREA_NAMES: Record<string, string> = {
+  month: 'Ihr Monat', legislation: 'Gesetzgebung', team: 'Team', budget: 'Haushalt & Wirtschaft', laender: 'Länder', situation: 'Lage & Akteure',
+  why: 'Warum?', chronicle: 'Chronik', rules: 'Spielregeln', model: 'Modellwerte',
+};
+
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, resetGame, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState } = useGameStore();
+  const { state, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   const [judging, setJudging] = useState(false);
   const [gmBusy, setGmBusy] = useState(false);
   // The Game Master is asked when the month opens and as the move changes it, so the month end rarely waits (pillar 10).
   const [gmMonth] = useState(() => new GameMasterMonth(() => useGameStore.getState().state.world, { recordJudgements, recordPersons }, setGmBusy));
   const [showPolls, setShowPolls] = useState(false);
+  const [savesOpen, setSavesOpen] = useState(false);
+  // The area the player is in, for the moment a playtest note keeps (October 28).
+  const setScreen = useScreenStore(store => store.setScreen);
   const [activeModuleCard, setActiveModuleCard] = useState<ActionCardType | null>(null);
   const [workshopOpen, setWorkshopOpen] = useState(false);
   const [workshopDraft, setWorkshopDraft] = useState<BillDraft | null>(null);
@@ -91,6 +103,7 @@ export const GameDashboard = () => {
   const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   // The cockpit's areas (design: one stage, depth one click away): the month first.
   const [view, setView] = useState('month');
+  useEffect(() => { setScreen(`Cockpit: ${AREA_NAMES[view] ?? view}`); }, [view, setScreen]);
   // Once the month's card is played, the menu folds away (it would only list cards for next month).
   const [menuShownRound, setMenuShownRound] = useState<number | null>(null);
   const level = useUiPreferences(preferences => preferences.detailLevel);
@@ -228,7 +241,7 @@ export const GameDashboard = () => {
     setActiveModuleCard(null);
   };
 
-  if (state.campaign.result) return <CampaignEnd state={state} onRestart={resetGame} />;
+  if (state.campaign.result) return <CampaignEnd state={state} onRestart={() => void leaveGame()} />;
 
   const pendingDecision = !!state.campaign.pendingDilemma;
   const playedEvent = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
@@ -280,8 +293,11 @@ export const GameDashboard = () => {
           <div className="order-2 lg:order-3 ml-auto flex items-center gap-2">
             <DetailLevelSwitch className="hidden 2xl:flex" />
             <ThemeSwitch />
-            <Button variant="ghost" size="icon" className="rounded-lg" onClick={resetGame} title={t('reset')} aria-label={t('reset')}>
-              <RotateCcw className="w-4 h-4" />
+            <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => setSavesOpen(true)} title="Spielstände: speichern, laden, als Datei mitnehmen" aria-label="Spielstände">
+              <FolderOpen className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => void leaveGame()} title={t('reset')} aria-label={t('resetShort')}>
+              <Home className="w-4 h-4" />
             </Button>
             <Button onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="hidden md:inline-flex gap-2">
               {judging ? 'Game Master wägt ab …' : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -541,6 +557,8 @@ export const GameDashboard = () => {
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}
       <WelcomeDialog open={!welcomed} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
+      <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
+      {welcomed && <ResumeRecap state={state} />}
 
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-4">

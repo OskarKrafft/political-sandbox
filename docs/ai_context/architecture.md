@@ -8,7 +8,7 @@
 
 ### A.1 Stack
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript** (strict). One language for client, server and engine.
-- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 5 with migration from versions 1–4).
+- **Zustand 5** with `localStorage` persistence (key `political-sandbox-v5`, schema version 5 with migration from versions 1–4) for the game in play, and a **library of saves in IndexedDB** (database `mehrheiten`, October 28): every game under its own id, kept current by itself, with save points and playtest notes beside it.
 - **OpenAI SDK** in server-side API routes; model selectable in settings. The provider sits behind a small interface and can be swapped.
 - **Tailwind CSS 4** with `@theme` tokens, **shadcn/ui**, **Recharts** and custom SVG (hemicycle). See [design_system.md](design_system.md).
 - **next-intl** for German and English UI.
@@ -194,8 +194,21 @@ lib/
   store/                       gameStore (dispatches to GameLoop, persists, picks the seed; `adoptState` takes over a
                                world the idea mode played); ideaStore (the idea mode's run, the months on autopilot with
                                the Game Master's decisions, the player's words at forks; persisted apart from the game);
-                               uiPreferences (detail level and welcome, per browser, not part of the save)
+                               uiPreferences (detail level, welcome and the notes button, per browser, not part of the save)
+  saves/library.ts             the library of saves in IndexedDB (October 28): `SaveMeta` (what the list shows) apart from
+                               `SavePayload` (the whole GameState with the narrator's words), each game's autosave under its
+                               id, save points under their own; the save file (`mehrheiten-spielstand`, version 1) and its checks
+  saves/session.ts             useAutosave (mirrors every change into the game's autosave 0.8 s later and at once when the
+                               page is hidden), save points, loadSave (saves the game in play first), leaveGame, the recap
+                               after loading or after three hours away
+  feedback/notes.ts            playtest notes (October 28): text, labels, voice, the moment (game, month, role, screen, the
+                               last log entries) and a save point of it; the export file (`mehrheiten-playtest-notizen`)
+  feedback/screen.ts           where in the game the player is, for a note's moment
   theme.ts, theme-script.ts    light and dark theme: the choice per browser, the attribute set before the first paint
+components/saves/             SavesDialog ("Spielstände"), ContinuePanel (landing page), ResumeRecap ("Wo Sie stehen")
+components/feedback/           PlaytestNotes: the "Notiz" button on every screen and Alt+N, voice notes, the list and export
+app/api/feedback/transcribe/   transcribes a voice note on request (OpenAI, `TRANSCRIBE_MODEL`, German); the note keeps the audio
+scripts/feedback-report.mjs    `npm run feedback:report`: an exported notes file → bericht.md, audio files and save files
 e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 ```
 
@@ -309,7 +322,7 @@ Persons and parties act, but each alone, on motives the rules estimate, and only
 │                invariant checker · trace recorder · seeded RNG        │
 ├──────────────────────────────────────────────────────────────────────┤
 │ PERSISTENCE    saves = initial state + log (+ snapshots)              │
-│                localStorage now → server storage for multiplayer      │
+│                browser library now → accounts and server storage      │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -342,6 +355,7 @@ Record each decision in the changelog when made.
 
 | Decision | Options | Needed by |
 |---|---|---|
+| Accounts and saves beyond the browser (vision 9.1, Section 10) | sign-in provider (e.g. Auth.js with e-mail links, a hosted identity service) · storage (a managed Postgres with the save as JSON, object storage for audio) · sync model (the browser library as a cache that uploads, or the server as the only copy) · where the authoritative world runs for multiplayer | before playtests on several devices, co-op or versus; the owner decides hosting, provider and data protection |
 | Sandbox runtime | ~~QuickJS/WASM in a worker~~ · **restricted DSL + WASM: decided October 26, the formula language first (B.5), WASM when it cannot express a mechanic** | Level 4 |
 | Macro core design | own SFC model · adapt an existing open model · hybrid | Level 1–2 |
 | Declarative mechanic format | equations as data · causal graph · table-driven | Level 1 — *interim: linear position and problem effects per institution parameter (data), core mechanics in code; since October 26 generated mechanics are equations as data (formulas, B.5)* |

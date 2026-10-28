@@ -84,13 +84,14 @@ npm run test:run       # Vitest
 npm run test:coverage
 npm run build
 npm run test:e2e       # Playwright on a production build (port 3100)
+npm run feedback:report -- <notes.json>   # exported playtest notes → docs/playtesting/notes/<date>/bericht.md
 ```
 
 In cloud sessions, whose preinstalled Chromium is not the build Playwright expects: `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium npm run test:e2e` (`E2E_SKIP_BUILD=1` reuses an existing build). CI (`.github/workflows/ci.yml`) runs all of the above except `test:coverage`; the litmus scenarios L1–L9 are in `lib/game-engine/litmus.test.ts`.
 
 Model-backed features need `OPENAI_API_KEY` in `.env.local` (never committed). The rest of the game runs without it. Append `?seed=<number>` to the URL to make a game's world reproducible.
 
-Where the world lives: meta-model types in `lib/types/world/`, the engine and mechanics in `lib/game-engine/world/`, the 2025 starting library in `lib/game-data/scenario-2025/`, the coalition talks in `lib/game-engine/negotiation/`, the player's goals in `lib/game-engine/goals.ts` (translation contract: `lib/modules/goal-interpretation.ts`), the Game Master in `lib/game-engine/game-master.ts` (contract: `lib/modules/game-master.ts`; route: `app/api/game-master/route.ts`; client: `lib/game-master-client.ts`), persons as actors in `lib/game-engine/world/persons.ts`, parties as actors in `lib/game-engine/world/parties.ts` (the SPD's line on opposition motions: `lib/game-engine/motions.ts`). To add a mechanic, declare its reads, writes and assumptions; the runtime rejects anything else.
+Where the world lives: meta-model types in `lib/types/world/`, the engine and mechanics in `lib/game-engine/world/`, the 2025 starting library in `lib/game-data/scenario-2025/`, the coalition talks in `lib/game-engine/negotiation/`, the player's goals in `lib/game-engine/goals.ts` (translation contract: `lib/modules/goal-interpretation.ts`), the Game Master in `lib/game-engine/game-master.ts` (contract: `lib/modules/game-master.ts`; route: `app/api/game-master/route.ts`; client: `lib/game-master-client.ts`), persons as actors in `lib/game-engine/world/persons.ts`, parties as actors in `lib/game-engine/world/parties.ts` (the SPD's line on opposition motions: `lib/game-engine/motions.ts`), save games in `lib/saves/` (the browser's library; UI layer, never the engine), playtest notes in `lib/feedback/` — read the latest report in `docs/playtesting/notes/` before working on what a playtest found. To add a mechanic, declare its reads, writes and assumptions; the runtime rejects anything else.
 
 ## 8. German political context
 

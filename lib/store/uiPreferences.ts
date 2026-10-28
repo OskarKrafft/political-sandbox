@@ -35,12 +35,15 @@ interface UiPreferences {
   lessonMonth: string | null;
   /** The player switched the lessons off. */
   lessonsOff: boolean;
+  /** The button for playtest notes is shown (October 28; Alt+N opens the notes either way). */
+  playtestNotes: boolean;
   setDetailLevel: (level: DetailLevel) => void;
   setWelcomed: (welcomed: boolean) => void;
   setReportSeen: (round: number) => void;
   setNightSeen: (key: string) => void;
   dismissLesson: (id: string, month: string) => void;
   setLessonsOff: (off: boolean) => void;
+  setPlaytestNotes: (shown: boolean) => void;
 }
 
 export const useUiPreferences = create<UiPreferences>()(
@@ -53,12 +56,14 @@ export const useUiPreferences = create<UiPreferences>()(
       lessonsSeen: [],
       lessonMonth: null,
       lessonsOff: false,
+      playtestNotes: true,
       setDetailLevel: (detailLevel) => set({ detailLevel }),
       setWelcomed: (welcomed) => set({ welcomed }),
       setReportSeen: (reportSeenRound) => set({ reportSeenRound }),
       setNightSeen: (nightSeen) => set({ nightSeen }),
       dismissLesson: (id, month) => set(state => ({ lessonsSeen: state.lessonsSeen.includes(id) ? state.lessonsSeen : [...state.lessonsSeen, id], lessonMonth: month })),
       setLessonsOff: (lessonsOff) => set({ lessonsOff }),
+      setPlaytestNotes: (playtestNotes) => set({ playtestNotes }),
     }),
     { name: 'political-sandbox-ui', version: 1 },
   ),

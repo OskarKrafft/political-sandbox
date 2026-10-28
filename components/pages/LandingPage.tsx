@@ -6,6 +6,7 @@ import type { Party } from '@/lib/types/enums';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { ContinuePanel } from '@/components/saves/ContinuePanel';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/MajorityHemicycle';
 import { ELECTION_2025 } from '@/lib/game-data/election-2025';
@@ -90,6 +91,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
               {onStartIdea && <Button size="lg" variant="outline" className="h-12 px-6 text-base" onClick={onStartIdea}>{t('idea')}</Button>}
             </div>
             <p className="mt-4 text-sm text-muted-foreground">{onStartIdea ? `${t('ideaHint')} ` : ''}{t('reassure')}</p>
+            <ContinuePanel />
           </div>
 
           <div className="min-w-0 rounded-[28px] border border-border bg-card-elevated px-4 pb-6 pt-5 shadow-[0_1px_2px_hsl(220_25%_12%/0.04),0_12px_40px_-12px_hsl(220_25%_12%/0.12)] sm:px-8 sm:pt-7">

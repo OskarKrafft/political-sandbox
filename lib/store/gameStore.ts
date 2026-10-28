@@ -21,11 +21,16 @@ import { setModelValue } from '../game-engine/world/settings';
 import { formGovernment, openingState, withWorld } from '../game-engine/government';
 import { goalSuggestions, legacyGoals, setGoals, validateGoal, type GoalDraft } from '../game-engine/goals';
 import type { BillDraft } from '../game-engine/bills';
+import { newSaveId } from '../saves/library';
 
 export interface GameStore {
   state: GameState;
   /** Starts a game as a party (Level 5; the SPD when none is given). */
   startGame: (party?: Party) => void;
+  /** Gives a game from before the library its id (October 28: save games). */
+  ensureGameId: () => void;
+  /** Puts a loaded save in play: the state goes through the same migration as the browser's own save. */
+  loadState: (saved: unknown) => boolean;
   advanceRound: () => void;
   resetGame: () => void;
   formGovernment: (
@@ -140,11 +145,20 @@ export const useGameStore = create<GameStore>()(
     (set, get) => ({
       state: createInitialState(),
 
-      startGame: (party) => set((store) => ({
-        state: party && party !== 'SPD'
-          ? openingState(store.state, party, chooseSeed())
-          : { ...store.state, gameStarted: true },
-      })),
+      startGame: (party) => set((store) => {
+        const started = party && party !== 'SPD' ? openingState(store.state, party, chooseSeed()) : { ...store.state, gameStarted: true };
+        return { state: { ...started, gameId: newSaveId(), startedAt: Date.now() } };
+      }),
+
+      ensureGameId: () => set((store) => (store.state.gameStarted && !store.state.gameId ? { state: { ...store.state, gameId: newSaveId(), startedAt: store.state.startedAt ?? Date.now() } } : {})),
+
+      loadState: (saved) => {
+        if (!saved || typeof saved !== 'object') return false;
+        const { state } = migratePersistedState({ state: saved });
+        if (!state.gameStarted) return false;
+        set({ state });
+        return true;
+      },
 
       advanceRound: () => set((store) => ({
         state: gameLoop.advanceRound(store.state),
@@ -242,7 +256,7 @@ export const useGameStore = create<GameStore>()(
         return { state: { ...store.state, world: setGoals(world, goals, store.state.round.number) } };
       }),
 
-      adoptState: (adopted) => set(() => (adopted.world ? { state: adopted } : {})),
+      adoptState: (adopted) => set(() => (adopted.world ? { state: { ...adopted, gameId: adopted.gameId ?? newSaveId(), startedAt: adopted.startedAt ?? Date.now() } } : {})),
       formOpposition: () => set((store) => ({ state: gameLoop.formOpposition(store.state) })),
       formGovernmentAfterElection: (coalition, agreement, cabinet, partyOffices) => set((store) => ({ state: gameLoop.formGovernmentAfterElection(store.state, coalition, agreement, cabinet, partyOffices) })),
       endGame: () => set((store) => ({ state: gameLoop.endGame(store.state) })),

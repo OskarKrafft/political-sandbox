@@ -2,6 +2,8 @@ import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 // Registers jest-dom matchers and their TypeScript types for Vitest.
 import '@testing-library/jest-dom/vitest';
+// IndexedDB for the library of saves (jsdom has none).
+import 'fake-indexeddb/auto';
 
 afterEach(() => {
     cleanup();

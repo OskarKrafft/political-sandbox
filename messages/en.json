@@ -2,7 +2,7 @@
     "GameDashboard": {
         "title": "Mehrheiten",
         "sub": "SPD • Germany 2025–2029",
-        "reset": "Reset Game",
+        "reset": "To the start page – the game stays under \"Saved games\"",
         "settings": "Settings",
         "help": "Help & Documentation",
         "sound": "Toggle Sound",
@@ -11,7 +11,8 @@
         "narrative_text": "The Bundestag has convened following the general election. Coalition negotiations are underway, and as leader of the SPD, you must navigate complex political waters.",
         "polling_trends": "Polling Trends",
         "next_round": "Next Round",
-        "event_feed": "EVENT FEED"
+        "event_feed": "EVENT FEED",
+        "resetShort": "To the start page"
     },
     "HandPanel": {
         "title": "Your Hand",
@@ -133,7 +134,12 @@
                 "name": "AfD",
                 "situation": "Second-largest force, with which no other party will govern: opposition."
             }
-        }
+        },
+        "continueTitle": "Continue playing",
+        "continue": "Continue",
+        "allSaves": "All saved games ({count})",
+        "term": "term",
+        "continueFailed": "This save could not be loaded."
     },
     "NewsTicker": {
         "items": {
