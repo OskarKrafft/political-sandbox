@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { aiOptions, clientTimeoutMs } from '@/lib/store/aiSettings';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,13 +41,16 @@ export const PressReleaseModule = ({ onClose, onComplete, initialText = '' }: Pr
         setIsLoading(true);
         setErrorMessage(null);
         try {
+            // The press office's model, effort and waiting time (KI-Einstellungen); three papers in parallel, then the analyst.
             const response = await fetch('/api/simulate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     pressRelease: input,
-                    locale: locale
-                })
+                    locale: locale,
+                    ...aiOptions('press'),
+                }),
+                signal: AbortSignal.timeout?.(clientTimeoutMs(2)),
             });
 
             const data = await response.json() as MediaSimulationOutput & { error?: string; message?: string };

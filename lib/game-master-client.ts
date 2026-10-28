@@ -17,6 +17,8 @@ import type { JudgedLine } from './game-engine/world/gm-records';
 import { dueJudgements, gmVocabulary, judgeRequest, localReading, personsRequest, ruleFirmnessOf, toPartyChoices, toPersonChoices, type AskedThisMonth, type CrossingInfo, type DueJudgement } from './game-engine/game-master';
 import { requestHash, type GmNarrateRequest, type ParsedNarration, type ParsedPartyChoice, type ParsedPersonChoice } from './modules/game-master';
 import { failureText, type ModelCheck } from './modules/model-status';
+import type { AiRole } from './modules/ai-settings';
+import { aiOptions, clientTimeoutMs } from './store/aiSettings';
 
 export type GmSource = 'model' | 'local';
 
@@ -56,8 +58,6 @@ export function checkGameMaster(fetcher: typeof fetch = fetch): Promise<boolean>
   return checked;
 }
 
-/** Longer than the server's own limit (120 s by default), so the server's answer, not the browser, reports a timeout. */
-const TIMEOUT_MS = 150_000;
 
 /** The last failure of a model call in this session, for the connection status (null after a success). */
 let lastFailure: string | null = null;
@@ -74,11 +74,14 @@ function failureReason(status: number, data: Record<string, unknown> | null): st
 
 /**
  * Tests the connection with one tiny model call ("KI-Verbindung testen"):
- * key, model and network. A success lets the session ask the model again.
+ * key, model and network — with the model and effort chosen for the role in
+ * the AI settings. A success lets the session ask the model again.
  */
-export async function testModelConnection(fetcher: typeof fetch = fetch): Promise<ModelCheck> {
+export async function testModelConnection(fetcher: typeof fetch = fetch, role: AiRole = 'gm'): Promise<ModelCheck> {
   try {
-    const response = await fetcher('/api/game-master?check=1', { method: 'GET' });
+    const options = aiOptions(role);
+    const query = new URLSearchParams({ check: '1', ...(options.model ? { model: options.model } : {}), ...(options.effort ? { effort: options.effort } : {}), ...(options.timeoutMs ? { timeoutMs: String(options.timeoutMs) } : {}) });
+    const response = await fetcher(`/api/game-master?${query}`, { method: 'GET' });
     const data = await response.json() as ModelCheck;
     if (data.available === false) noModel = true;
     if (data.ok) { noModel = false; checked = Promise.resolve(true); lastFailure = null; } else lastFailure = data.message ?? failureText(data.error);
@@ -90,12 +93,17 @@ export async function testModelConnection(fetcher: typeof fetch = fetch): Promis
   }
 }
 
-async function post(body: unknown, fetcher: typeof fetch, timeoutMs = TIMEOUT_MS): Promise<{ status: number; data: Record<string, unknown> | null }> {
+/**
+ * One request to the Game Master's route, with the model, effort and waiting time chosen in the AI settings
+ * (narration has its own role). The browser waits as long as the server may, and half a minute more, so the
+ * server's answer, not the browser, reports a timeout; `calls` for a task that may ask the model twice.
+ */
+async function post(body: { task?: unknown; [key: string]: unknown } | object, fetcher: typeof fetch, calls = 1): Promise<{ status: number; data: Record<string, unknown> | null }> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), clientTimeoutMs(calls)) : null;
   try {
     const response = await fetcher('/api/game-master', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller?.signal,
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...aiOptions((body as { task?: unknown }).task === 'narrate' ? 'narrator' : 'gm') }), signal: controller?.signal,
     });
     const data = await response.json().catch(() => null) as Record<string, unknown> | null;
     if (response.status === 503) noModel = true;
@@ -234,7 +242,7 @@ export type RuleAnswer =
 export async function draftRule(world: World, text: string, gap?: string, fetcher: typeof fetch = fetch, revised = false): Promise<RuleAnswer> {
   if (!(await checkGameMaster(fetcher))) return { failure: noModel ? failureText('no_key') : 'Der Spielserver hat nicht gesagt, ob eine KI eingerichtet ist.' };
   // A draft may take a second try on the server (told what was wrong): wait for both.
-  const { status, data } = await post({ task: 'extend', text, ...(gap ? { gap: gap.slice(0, 600) } : {}), catalog: ruleCatalog(world) }, fetcher, 2 * TIMEOUT_MS);
+  const { status, data } = await post({ task: 'extend', text, ...(gap ? { gap: gap.slice(0, 600) } : {}), catalog: ruleCatalog(world) }, fetcher, 2);
   if (status === 200 && data?.ok && data.provenance) {
     if (data.draft) {
       const answer = { draft: data.draft as RuleDraft, provenance: data.provenance as GmProvenance };

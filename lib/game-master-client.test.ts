@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { governmentState } from './game-engine/test-helpers';
 import { GameLoop } from './game-engine/GameLoop';
-import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, lastModelFailure, resetGameMasterAvailability, testModelConnection } from './game-master-client';
+import { askGameMaster, checkGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, lastModelFailure, narrate, resetGameMasterAvailability, testModelConnection } from './game-master-client';
+import { useAiSettings } from './store/aiSettings';
 import { personsRequest } from './game-engine/game-master';
 
 const loop = new GameLoop();
@@ -93,5 +94,27 @@ describe('the AI connection test (owner, October 14: "make sure this is an AI-ce
     const timedOut = gmFetch(true, () => respond(504, { error: 'timeout', message: 'Die KI hat zu lange gebraucht und wurde abgebrochen.' }));
     const answer = await askGameMaster(governmentState(4, 4), 'Ich möchte eine Vermögensteuer', timedOut);
     expect(answer).toMatchObject({ source: 'local', fallback: 'Die KI hat zu lange gebraucht und wurde abgebrochen.' });
+  });
+});
+
+describe('the AI settings travel with every request (owner, October 28)', () => {
+  afterEach(() => { useAiSettings.getState().reset(); });
+
+  it('sends the Game Master its model, effort and waiting time, the narrator its own, and tests the chosen model', async () => {
+    resetGameMasterAvailability();
+    useAiSettings.getState().setRole('gm', { model: 'gpt-5', effort: 'high' });
+    useAiSettings.getState().setRole('narrator', { model: 'gpt-4.1', effort: 'high' });
+    useAiSettings.getState().setWaitMinutes(10);
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = gmFetch(true, body => { bodies.push(body as Record<string, unknown>); return respond(200, { ok: false, error: 'unreadable' }); });
+    await askGameMaster(governmentState(4, 4), 'Ich möchte eine Vermögensteuer', fetcher);
+    expect(bodies[0]).toMatchObject({ task: 'interpret', model: 'gpt-5', effort: 'high', timeoutMs: 600_000 });
+    await narrate({ occasion: 'month', month: 'März 2025', facts: ['Der Haushalt fehlt.'], standing: 'Regierung' }, fetcher);
+    // A model that does not think gets no effort.
+    expect(bodies[1]).toMatchObject({ task: 'narrate', model: 'gpt-4.1', timeoutMs: 600_000 });
+    expect(bodies[1].effort).toBeUndefined();
+    const check = vi.fn(() => respond(200, { available: true, ok: true, model: 'gpt-5', ms: 900 })) as unknown as typeof fetch & ReturnType<typeof vi.fn>;
+    await testModelConnection(check, 'gm');
+    expect(String(check.mock.calls[0][0])).toBe('/api/game-master?check=1&model=gpt-5&effort=high&timeoutMs=600000');
   });
 });

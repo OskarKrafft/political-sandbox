@@ -11,6 +11,7 @@ import { createInitialState } from '@/lib/game-engine/GameState';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
+import { resetGameMasterAvailability } from '@/lib/game-master-client';
 
 vi.mock('@/lib/store/gameStore', () => ({
     useGameStore: vi.fn(),
@@ -207,6 +208,26 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.click(screen.getAllByRole('button', { name: /^Monat (ohne Karte )?beenden/ })[0]);
         await waitFor(() => expect(advanceRound).toHaveBeenCalledOnce());
         expect(screen.getByRole('dialog', { name: /^Monatsbilanz / })).toBeDefined();
+    });
+
+    it('never keeps the player waiting for a slow model: "Nicht länger warten" ends the month with the rules (October 28)', async () => {
+        resetGameMasterAvailability();
+        // A model is configured, but its answers never come.
+        vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'POST' ? new Promise(() => undefined) : Promise.resolve(new Response(JSON.stringify({ available: true }))))));
+        try {
+            const loop = new GameLoop();
+            const advanced = loop.advanceRound(governmentState(3));
+            store({ ...advanced, campaign: { ...advanced.campaign, pendingDilemma: null } });
+            renderWithI18n(<GameDashboard />);
+            await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/game-master', expect.objectContaining({ method: 'GET' })));
+            fireEvent.click(screen.getAllByRole('button', { name: /^Monat (ohne Karte )?beenden/ })[0]);
+            fireEvent.click(await screen.findByRole('button', { name: 'Nicht länger warten' }));
+            await waitFor(() => expect(advanceRound).toHaveBeenCalledOnce());
+            expect(screen.getByRole('dialog', { name: /^Monatsbilanz / })).toBeDefined();
+        } finally {
+            vi.unstubAllGlobals();
+            resetGameMasterAvailability();
+        }
     });
 
     it('confirms the card played this month and the bill it introduced, and keeps the workshop open for bills', () => {

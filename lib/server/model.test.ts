@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { callModel, classify, modelName, rateLimitWait, reasoningEffort } from './model';
+import { callModel, classify, modelName, rateLimitWait, reasoningEffort, timeoutMs } from './model';
 import { failureText, readRateLimit } from '@/lib/modules/model-status';
 
 const mockCreate = vi.fn();
@@ -26,6 +26,19 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
     expect(reasoningEffort('gpt-4o')).toBeUndefined();
     process.env.GM_REASONING = 'minimal';
     expect(reasoningEffort('o3')).toBe('minimal');
+    // The player's choice wins over the configuration, and only for models that think.
+    expect(reasoningEffort('o3', 'high')).toBe('high');
+    expect(reasoningEffort('gpt-4o', 'high')).toBeUndefined();
+  });
+
+  it('waits five minutes by default, as long as the player allows (10 s to 15 min), or as configured', () => {
+    delete process.env.GM_TIMEOUT_MS;
+    expect(timeoutMs()).toBe(300_000);
+    expect(timeoutMs(600_000)).toBe(600_000);
+    expect(timeoutMs(10 ** 9)).toBe(900_000);
+    process.env.GM_TIMEOUT_MS = '90000';
+    expect(timeoutMs()).toBe(90_000);
+    delete process.env.GM_TIMEOUT_MS;
   });
 
   it('asks for JSON with low reasoning effort, and asks again without optional parameters a model rejects', async () => {

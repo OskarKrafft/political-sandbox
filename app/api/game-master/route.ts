@@ -6,6 +6,10 @@ import {
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
 } from '@/lib/modules/game-master';
 import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseRuleDraft, ruleReconsiderPrompt, ruleRepairPrompt } from '@/lib/modules/rule-smith';
+import { readAiOptions } from '@/lib/modules/ai-settings';
+
+/** A slow model may think for minutes (the player chooses how long it may take, up to 15; October 28). */
+export const maxDuration = 900;
 
 interface Job {
   requested?: string;
@@ -88,13 +92,16 @@ function jobFor(body: unknown): Job | null {
 export async function POST(request: Request) {
   if (!process.env.OPENAI_API_KEY?.trim()) return NextResponse.json({ error: 'no_model' }, { status: 503 });
 
-  const job = jobFor(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  const job = jobFor(body);
   if (!job) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
 
-  const model = modelName(job.requested);
+  // The player's choice for this role (KI-Einstellungen): model, thinking effort, waiting time — validated, never trusted.
+  const options = readAiOptions(body);
+  const model = modelName(options.model ?? job.requested);
   try {
     const ask = async (user: string) => {
-      const answer = await callModel({ system: job.system, user, model });
+      const answer = await callModel({ system: job.system, user, model, effort: options.effort, timeoutMs: options.timeoutMs });
       let json: unknown = null;
       try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
       // The effort is part of the request (another effort is another request) and of the logged provenance.
@@ -121,7 +128,7 @@ export async function POST(request: Request) {
  * and how long it took ("KI-Verbindung testen").
  */
 export async function GET(request: Request) {
-  const check = new URL(request.url).searchParams.get('check') === '1';
-  if (check) return NextResponse.json(await checkModel());
+  const params = new URL(request.url).searchParams;
+  if (params.get('check') === '1') return NextResponse.json(await checkModel(readAiOptions(Object.fromEntries(params))));
   return NextResponse.json({ available: !!process.env.OPENAI_API_KEY?.trim() });
 }

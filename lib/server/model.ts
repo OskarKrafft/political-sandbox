@@ -7,16 +7,19 @@
  * Settings in `.env.local`: `OPENAI_API_KEY` (required), `GM_MODEL` (default
  * gpt-5-mini), `GM_REASONING` (thinking effort of reasoning models, default
  * low: the Game Master's large requests otherwise take minutes),
- * `GM_TIMEOUT_MS` (default 120 000).
+ * `GM_TIMEOUT_MS` (default 300 000). Since October 28 the player can choose a
+ * model, its thinking effort and the waiting time per role in the game
+ * ("KI-Einstellungen", `lib/modules/ai-settings.ts`); a request carries the
+ * choice and this module validates it.
  */
 
 import OpenAI from 'openai';
 import { NextResponse } from 'next/server';
 import { failureText, readRateLimit, type ModelCheck, type ModelFailure } from '@/lib/modules/model-status';
+import { CHAT_MODEL_PATTERN, EFFORTS, MAX_TIMEOUT_MS, MIN_TIMEOUT_MS, reasoningModel, type AiRequestOptions, type Effort } from '@/lib/modules/ai-settings';
 
 export const DEFAULT_MODEL = 'gpt-5-mini';
-const MODEL_PATTERN = /^(gpt-|o\d|chatgpt-)[a-z0-9.-]+$/i;
-const EFFORTS = new Set(['minimal', 'low', 'medium', 'high']);
+const MODEL_PATTERN = CHAT_MODEL_PATTERN;
 
 export class ModelError extends Error {
   constructor(public readonly failure: ModelFailure, message: string, public readonly status?: number) {
@@ -32,16 +35,19 @@ export function modelName(requested?: string): string {
   return configured && MODEL_PATTERN.test(configured) ? configured : DEFAULT_MODEL;
 }
 
-/** Reasoning models think before answering; the effort is kept low unless configured. */
-export function reasoningEffort(model: string): 'minimal' | 'low' | 'medium' | 'high' | undefined {
-  if (!/^(gpt-5|o\d)/i.test(model)) return undefined;
+/** Reasoning models think before answering; the effort is the player's choice, else configured, else low. */
+export function reasoningEffort(model: string, requested?: Effort): Effort | undefined {
+  if (!reasoningModel(model)) return undefined;
+  if (requested && (EFFORTS as readonly string[]).includes(requested)) return requested;
   const configured = process.env.GM_REASONING?.trim().toLowerCase();
-  return (configured && EFFORTS.has(configured) ? configured : 'low') as 'minimal' | 'low' | 'medium' | 'high';
+  return (configured && (EFFORTS as readonly string[]).includes(configured) ? configured : 'low') as Effort;
 }
 
-export const timeoutMs = (): number => {
+/** How long a call may take: the player's choice (10 s to 15 min), else GM_TIMEOUT_MS, else five minutes. */
+export const timeoutMs = (requested?: number): number => {
+  if (requested && Number.isFinite(requested)) return Math.min(MAX_TIMEOUT_MS, Math.max(MIN_TIMEOUT_MS, requested));
   const configured = Number(process.env.GM_TIMEOUT_MS);
-  return Number.isFinite(configured) && configured >= 5_000 ? configured : 120_000;
+  return Number.isFinite(configured) && configured >= 5_000 ? configured : 300_000;
 };
 
 /** Sorts an error from the OpenAI client (or the network) into a failure the player can act on. */
@@ -67,6 +73,10 @@ export interface ModelCall {
   json?: boolean;
   /** A model the client asked for. */
   model?: string;
+  /** The thinking effort the client asked for (reasoning models only). */
+  effort?: Effort;
+  /** How long the call may take, as the client asked (bounded). */
+  timeoutMs?: number;
 }
 
 export interface ModelAnswer {
@@ -82,8 +92,8 @@ export async function callModel(call: ModelCall): Promise<ModelAnswer> {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new ModelError('no_key', 'OPENAI_API_KEY fehlt');
   const model = modelName(call.model);
-  const client = new OpenAI({ apiKey, timeout: timeoutMs(), maxRetries: 0 });
-  const effort = reasoningEffort(model);
+  const client = new OpenAI({ apiKey, timeout: timeoutMs(call.timeoutMs), maxRetries: 0 });
+  const effort = reasoningEffort(model, call.effort);
   const started = Date.now();
   let answeredWithEffort = false;
   const attempt = async (optional: boolean) => {
@@ -147,13 +157,13 @@ export function failureResponse(error: unknown): NextResponse {
   return NextResponse.json({ error: failure.failure === 'no_key' ? 'no_model' : failure.failure, message: failureText(failure.failure, failure.message) }, { status });
 }
 
-/** A tiny call that proves the key, the model and the network work (a fraction of a cent). */
-export async function checkModel(): Promise<ModelCheck> {
+/** A tiny call that proves the key, the model and the network work (a fraction of a cent); with options, for that model and effort. */
+export async function checkModel(options: AiRequestOptions = {}): Promise<ModelCheck> {
   if (!process.env.OPENAI_API_KEY?.trim()) return { available: false, error: 'no_key', message: failureText('no_key') };
-  const model = modelName();
+  const model = modelName(options.model);
   try {
-    const answer = await callModel({ system: 'Antworte nur mit JSON.', user: 'Gib {"ok": true} zurück.' });
-    return { available: true, ok: true, model: answer.model, ms: answer.ms };
+    const answer = await callModel({ system: 'Antworte nur mit JSON.', user: 'Gib {"ok": true} zurück.', model, effort: options.effort, timeoutMs: options.timeoutMs });
+    return { available: true, ok: true, model: answer.model, ms: answer.ms, ...(answer.effort ? { effort: answer.effort } : {}) };
   } catch (error) {
     const failure = classify(error);
     return { available: true, ok: false, model, error: failure.failure, message: failureText(failure.failure, failure.message) };

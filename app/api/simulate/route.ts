@@ -8,6 +8,9 @@ import type {
     MediaSimulationOutput,
 } from '@/lib/types/ai-contracts';
 import { parseInterpretation } from '@/lib/modules/press-interpretation';
+import { readAiOptions } from '@/lib/modules/ai-settings';
+
+export const maxDuration = 900;
 
 const requestSchema = z.object({
     pressRelease: z.string().trim().min(1).max(5_000),
@@ -39,12 +42,14 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'no_model', message: failureText('no_key') }, { status: 503 });
         }
 
-        const parsedRequest = requestSchema.safeParse(await request.json().catch(() => null));
+        const body = await request.json().catch(() => null);
+        const parsedRequest = requestSchema.safeParse(body);
+        const options = readAiOptions(body);
         if (!parsedRequest.success) {
             return NextResponse.json({ error: 'Invalid press release request' }, { status: 400 });
         }
         const { pressRelease, model, locale } = parsedRequest.data;
-        const selectedModel = modelName(model);
+        const selectedModel = modelName(options.model ?? model);
 
         // Define the simulation tasks
         const tasks = [
@@ -56,7 +61,7 @@ export async function POST(request: Request) {
         // Run media simulations in parallel
         const mediaResults = await Promise.all(
             tasks.map(async (task) => {
-                const answer = await callModel({ system: task.system, user: `Here is the press release:\n\n${pressRelease}`, json: false, model: selectedModel });
+                const answer = await callModel({ system: task.system, user: `Here is the press release:\n\n${pressRelease}`, json: false, model: selectedModel, effort: options.effort, timeoutMs: options.timeoutMs });
                 return { key: task.key, content: answer.raw };
             })
         );
@@ -83,6 +88,8 @@ export async function POST(request: Request) {
             system: getPersona('analyst', locale),
             user: `Hier ist die ursprüngliche Pressemitteilung:\n\n${pressRelease}\n\nUnd hier sind die simulierten Medienreaktionen:\n\n${mediaContext}`,
             model: selectedModel,
+            effort: options.effort,
+            timeoutMs: options.timeoutMs,
         });
 
         const analystContent = analyst.raw || '{}';

@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { readAiOptions } from '@/lib/modules/ai-settings';
+
+export const maxDuration = 900;
 
 /**
  * Voice notes from a playtest, transcribed (owner, October 28: "recording
@@ -18,12 +21,15 @@ export async function POST(request: Request) {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return NextResponse.json({ ok: false, error: 'no_model' }, { status: 503 });
   let audio: FormDataEntryValue | null = null;
-  try { audio = (await request.formData()).get('audio'); } catch { /* not a form */ }
+  let form: FormData | null = null;
+  try { form = await request.formData(); audio = form.get('audio'); } catch { /* not a form */ }
+  // The player's choice of speech model and waiting time (KI-Einstellungen), validated.
+  const options = readAiOptions(form ? { model: form.get('model'), timeoutMs: form.get('timeoutMs') } : null, true);
   if (!audio || typeof audio === 'string') return NextResponse.json({ ok: false, error: 'no_audio' }, { status: 400 });
   if (audio.size > MAX_BYTES) return NextResponse.json({ ok: false, error: 'too_large' }, { status: 413 });
-  const model = process.env.TRANSCRIBE_MODEL?.trim() || DEFAULT_TRANSCRIBE_MODEL;
+  const model = options.model ?? (process.env.TRANSCRIBE_MODEL?.trim() || DEFAULT_TRANSCRIBE_MODEL);
   try {
-    const client = new OpenAI({ apiKey, timeout: 60_000, maxRetries: 1 });
+    const client = new OpenAI({ apiKey, timeout: options.timeoutMs ?? 120_000, maxRetries: 1 });
     const result = await client.audio.transcriptions.create({ file: audio, model, language: 'de' });
     return NextResponse.json({ ok: true, text: result.text, model });
   } catch (error) {

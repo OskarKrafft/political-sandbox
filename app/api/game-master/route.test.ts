@@ -56,6 +56,20 @@ describe('POST /api/game-master', () => {
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
+  it('uses the model, thinking effort and waiting time the player chose for the role (KI-Einstellungen)', async () => {
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ understood: true, summary: 'x', moves: [] }) } }] });
+    const data = await (await POST(request({ task: 'interpret', text: 'Ich möchte eine Vermögensteuer', vocabulary: VOCABULARY, model: 'gpt-5', effort: 'high', timeoutMs: 600_000 }))).json();
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-5', reasoning_effort: 'high' }));
+    expect(data.provenance).toMatchObject({ model: 'gpt-5', effort: 'high' });
+    // An invalid choice is not trusted: the server's default answers.
+    mockCreate.mockClear();
+    await POST(request({ task: 'interpret', text: 'Ich möchte eine Vermögensteuer', vocabulary: VOCABULARY, model: 'not a model', effort: 'max' }));
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-5-mini', reasoning_effort: 'low' }));
+    // The connection test can try the chosen model.
+    const check = await (await GET(new NextRequest('http://localhost/api/game-master?check=1&model=gpt-5&effort=medium'))).json();
+    expect(check).toMatchObject({ ok: true, model: 'gpt-5', effort: 'medium' });
+  });
+
   it('rejects malformed requests', async () => {
     expect((await POST(request({ task: 'interpret', text: '', vocabulary: VOCABULARY }))).status).toBe(400);
     expect((await POST(request({ task: 'judge', crossings: [] }))).status).toBe(400);

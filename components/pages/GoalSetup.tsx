@@ -1,6 +1,7 @@
 "use client";
 
 import { playerRole } from '@/lib/game-engine/world/parties';
+import { aiOptions, clientTimeoutMs } from '@/lib/store/aiSettings';
 import { useMemo, useState } from 'react';
 import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,8 @@ export type Translate = (text: string, vocabulary: GoalMeasureOption[], role?: s
 const translateWithApi: Translate = async (text, vocabulary, role) => {
   const response = await fetch('/api/goals', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, vocabulary, ...(role ? { role } : {}) }),
+    body: JSON.stringify({ text, vocabulary, ...(role ? { role } : {}), ...aiOptions('goals') }),
+    signal: AbortSignal.timeout?.(clientTimeoutMs()),
   });
   return response.json();
 };

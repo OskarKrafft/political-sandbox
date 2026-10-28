@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
+import { AiSettingsButton } from '@/components/settings/AiSettings';
 import { askGameMaster, checkGameMaster, gameMasterAvailable, judgeLines, lastModelFailure, testModelConnection, type GmAnswer, type Judged } from '@/lib/game-master-client';
 import type { ModelCheck } from '@/lib/modules/model-status';
 import { anchorSources, draftCrossings, judgesAll, resolveMove, type ResolvedMove } from '@/lib/game-engine/game-master';
@@ -75,6 +76,7 @@ export function ModelConnection({ onResult }: { onResult?: (configured: boolean)
         {testing ? 'Teste …' : 'KI-Verbindung testen'}
       </Button>
       {text && <span role="status" className={check?.ok ? 'text-success' : 'text-muted-foreground'}>{text}</span>}
+      <AiSettingsButton variant="link" />
     </div>
   );
 }

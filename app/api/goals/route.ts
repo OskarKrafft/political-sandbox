@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { callModel, failureResponse, modelName } from '@/lib/server/model';
 import { goalRequestSchema, goalSystemPrompt, goalUserPrompt, parseGoalTranslation } from '@/lib/modules/goal-interpretation';
+import { readAiOptions } from '@/lib/modules/ai-settings';
+
+export const maxDuration = 900;
 
 /**
  * Translates a player's goal into conditions over the world's measurable
@@ -11,12 +14,14 @@ import { goalRequestSchema, goalSystemPrompt, goalUserPrompt, parseGoalTranslati
 export async function POST(request: Request) {
   if (!process.env.OPENAI_API_KEY?.trim()) return NextResponse.json({ error: 'no_model' }, { status: 503 });
 
-  const parsed = goalRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  const parsed = goalRequestSchema.safeParse(body);
+  const options = readAiOptions(body);
   if (!parsed.success) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
   const { text, vocabulary, role, model } = parsed.data;
 
   try {
-    const answer = await callModel({ system: goalSystemPrompt(role), user: goalUserPrompt(text, vocabulary), model: modelName(model) });
+    const answer = await callModel({ system: goalSystemPrompt(role), user: goalUserPrompt(text, vocabulary), model: modelName(options.model ?? model), effort: options.effort, timeoutMs: options.timeoutMs });
     let json: unknown = null;
     try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
     const translation = parseGoalTranslation(json, vocabulary);

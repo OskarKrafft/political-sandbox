@@ -10,6 +10,7 @@ import { useScreenStore } from '@/lib/feedback/screen';
 import { deleteNote, listNotes, NOTE_TAGS, noteContext, notesFileText, putNote, type PlaytestNote } from '@/lib/feedback/notes';
 import { newSaveId, savesAvailable } from '@/lib/saves/library';
 import { setSavePoint } from '@/lib/saves/session';
+import { aiOptions } from '@/lib/store/aiSettings';
 import { cn } from '@/lib/utils';
 
 const when = (ms: number) => new Date(ms).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
@@ -96,6 +97,9 @@ function NewNote({ onSaved }: { onSaved: () => void }) {
     if (note.audio && transcription && transcribe) {
       const form = new FormData();
       form.append('audio', note.audio, `notiz.${note.audio.type.includes('mp4') ? 'm4a' : note.audio.type.includes('ogg') ? 'ogg' : 'webm'}`);
+      const options = aiOptions('transcribe');
+      if (options.model) form.append('model', options.model);
+      if (options.timeoutMs) form.append('timeoutMs', String(options.timeoutMs));
       setStatus('Notiz gespeichert; die Sprachnotiz wird transkribiert …');
       const answer = await fetch('/api/feedback/transcribe', { method: 'POST', body: form }).then(response => response.json()).catch(() => null);
       if (answer?.ok) {

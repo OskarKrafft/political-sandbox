@@ -98,6 +98,8 @@ export interface ModelCheck {
   available: boolean;
   ok?: boolean;
   model?: string;
+  /** The thinking effort the test answered with (reasoning models). */
+  effort?: string;
   ms?: number;
   error?: ModelFailure;
   message?: string;

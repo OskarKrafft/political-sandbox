@@ -1,7 +1,7 @@
 "use client";
 
 import { playerRole } from '@/lib/game-engine/world/parties';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { EventFeed } from '@/components/game/EventFeed';
 import { NewsTicker } from '@/components/game/NewsTicker';
@@ -16,6 +16,7 @@ import { BookOpen, Coins, FileText, FolderOpen, Gavel, HelpCircle, History as Hi
 import { SavesDialog } from '@/components/saves/SavesDialog';
 import { ResumeRecap } from '@/components/saves/ResumeRecap';
 import { CockpitTour } from '@/components/cockpit/CockpitTour';
+import { AiSettingsButton } from '@/components/settings/AiSettings';
 import { leaveGame, useResumeStore } from '@/lib/saves/session';
 import { useScreenStore } from '@/lib/feedback/screen';
 import type {
@@ -92,6 +93,12 @@ export const GameDashboard = () => {
   const { state, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   const [judging, setJudging] = useState(false);
+  useEffect(() => {
+    if (!judging) return;
+    const started = Date.now();
+    const timer = setInterval(() => setWaited(Math.round((Date.now() - started) / 1000)), 1000);
+    return () => { clearInterval(timer); setWaited(0); };
+  }, [judging]);
   const [gmBusy, setGmBusy] = useState(false);
   // The Game Master is asked when the month opens and as the move changes it, so the month end rarely waits (pillar 10).
   const [gmMonth] = useState(() => new GameMasterMonth(() => useGameStore.getState().state.world, { recordJudgements, recordPersons }, setGmBusy));
@@ -105,6 +112,9 @@ export const GameDashboard = () => {
   const [workshopKey, setWorkshopKey] = useState(0);
   const [reportOpen, setReportOpen] = useState(false);
   const [turning, setTurning] = useState<{ from: string; to: string } | null>(null);
+  const skipWait = useRef<(() => void) | null>(null);
+  // How long the month end has been waiting for the Game Master (shown with "Nicht länger warten").
+  const [waited, setWaited] = useState(0);
   // Handing the routine to the advisers (vision pillar 8, 9.1): months played through the store, the Game Master in between.
   const [delegation, setDelegation] = useState({ open: false, key: 0 });
   const [delegating, setDelegating] = useState(false);
@@ -141,8 +151,11 @@ export const GameDashboard = () => {
     if (world && gameMasterAvailable()) {
       setJudging(true);
       try {
-        await gmMonth.settle();
+        // The player may stop waiting at any time ("Nicht länger warten"): answers still on their way then arrive for a
+        // month that has passed and are dropped; for this month the rules decide (lib/game-master-month.ts).
+        await Promise.race([gmMonth.settle(), new Promise<void>(resolve => { skipWait.current = resolve; })]);
       } finally {
+        skipWait.current = null;
         setJudging(false);
       }
     }
@@ -318,14 +331,16 @@ export const GameDashboard = () => {
           <div className="order-2 min-[1400px]:order-3 ml-auto flex items-center gap-2">
             <DetailLevelSwitch className="hidden 2xl:flex" />
             <ThemeSwitch />
+            <AiSettingsButton />
             <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => setSavesOpen(true)} title="Spielstände: speichern, laden, als Datei mitnehmen" aria-label="Spielstände">
               <FolderOpen className="w-4 h-4" />
             </Button>
             <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => void leaveGame()} title={t('reset')} aria-label={t('resetShort')}>
               <Home className="w-4 h-4" />
             </Button>
+            {judging && <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={() => skipWait.current?.()} title="Antworten, die noch unterwegs sind, verfallen; für diesen Monat entscheiden die Regeln.">Nicht länger warten</Button>}
             <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="hidden md:inline-flex gap-2">
-              {judging ? 'Game Master wägt ab …' : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              {judging ? `Game Master wägt ab … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -334,8 +349,9 @@ export const GameDashboard = () => {
       {/* On a phone, ending the month sits at the thumb: a bar at the bottom. */}
       <div className="md:hidden fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t border-border bg-card/95 px-4 py-2.5 backdrop-blur-lg">
         <span className="min-w-0 text-xs text-muted-foreground">{endMonthReason ?? `${formattedDate} · Monat ${state.round.number}`}</span>
+        {judging && <Button variant="outline" size="sm" className="shrink-0" onClick={() => skipWait.current?.()}>Nicht warten</Button>}
         <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} className="shrink-0 gap-2">
-          {judging ? 'Game Master wägt ab …' : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          {judging ? `Game Master … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Button>
       </div>
 
