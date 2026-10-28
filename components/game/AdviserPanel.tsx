@@ -40,8 +40,8 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
       ) : (
         <ol className="grid md:grid-cols-3 gap-3">
           {advice.map(entry => (
-            <li key={entry.id} className="flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
-              <p className="text-xs text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf (kostet keinen Monat)' : entry.kind === 'talk' ? 'Gespräch (Auftrag an Ihr Team)' : 'Karte (Ihr Zug für diesen Monat)'}</p>
+            <li key={entry.id} className="lift flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
+              <p className="text-xs font-medium text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf · kostet keinen Monatszug' : entry.kind === 'talk' ? 'Gespräch · ein Auftrag an Ihr Team' : 'Ihr Monatszug'}</p>
               <h4 className="font-semibold leading-snug mt-1">{entry.title}</h4>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                 {/* The chips below say what the forecast expects; a bare "hilft laut Prognose" would only repeat it vaguely. */}

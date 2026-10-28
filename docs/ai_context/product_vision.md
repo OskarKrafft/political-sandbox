@@ -2,7 +2,7 @@
 
 **Status:** North Star and benchmark. This document describes the target, not the current state.
 **Owner:** Oskar
-**Last updated:** October 28, 2026. Saves and continuity added by owner decision (Section 9.1); player-experience ambition added by owner decision on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
+**Last updated:** October 28, 2026. Saves and continuity (Section 9.1) and look and feel as part of done (Section 9.2) added by owner decision; player-experience ambition added by owner decision on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
 
 > **To every AI agent working in this repository (Claude, Codex/ChatGPT, Gemini, others):**
 > This document is the bar your work is measured against. Do not lower it to match what is easy to build.
@@ -174,6 +174,7 @@ The core experience is **orient → choose → act → experience consequences �
 
 - **Cards are the surface, not the rules.** Cards are the most accessible way to present options, people and events, and they remain the primary visual grammar for now. But a card is a *view* onto an action in the world model, not a container of hardcoded effects. The GM can mint new cards from free text, and the player can always type "I want to…" instead of picking a card. The card metaphor may be replaced later if a better one emerges.
 - **Premium, tactile, never a spreadsheet:** collectible politician cards, living poll charts, the hemicycle, headlines, satisfying feedback on wins and losses.
+- **Look and feel are part of done** (added October 28, 2026, owner's decision): every screen reads at a glance — a number carries its meaning in a word and the line at which things turn dangerous; the language is plain, short and consistent; motion has a purpose (numbers count to their new value, the month turns, a decision lands) and gives way to reduced motion; the game introduces its dynamics while it is played, not in a manual; and the same quality holds in light and dark themes and on a phone. A mechanic is not finished while its screen is merely correct.
 - **The briefing:** each round opens with an adviser-style summary of what matters, with drill-down into data, causal traces and assumptions.
 - **Transparency tools:** "why?" on every number; an assumptions panel; a history of institutional changes; a comparison between your world and the real one.
 

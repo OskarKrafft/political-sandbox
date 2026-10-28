@@ -73,7 +73,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     <h2 id="dilemma-title" className="mt-2 font-display text-[clamp(1.6rem,3vw,2.3rem)] font-bold leading-tight">{dilemma.title}</h2>
     <p className="mt-3 max-w-3xl text-base leading-relaxed text-foreground/80">{dilemma.description}</p>
     <div className="mt-5 grid gap-3 xl:grid-cols-3">
-      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="group flex flex-col items-start rounded-xl border-2 border-border bg-background p-4 text-left transition-colors hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary">
+      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="lift group flex flex-col items-start rounded-xl border-2 border-border bg-background p-4 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
         <h3 className="flex items-start gap-2 font-semibold"><span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted font-numeric text-xs group-hover:bg-primary group-hover:text-primary-foreground" aria-hidden="true">{index + 1}</span>{choice.title}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
         {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}

@@ -133,9 +133,12 @@ describe('the team on screen (data model 2.10)', () => {
     const onForm = vi.fn();
     renderWithI18n(<CabinetSelectionView obtainedMinistries={['Finanzen', 'Verteidigung', 'Wohnen']} onFormCabinet={onForm} onBack={vi.fn()} />);
     const swear = screen.getByRole('button', { name: 'Regierung vereidigen' });
-    expect(swear).toBeDisabled();
+    // The screen opens with the leadership's suggestion in every office (October 28): ready to swear in, open to change.
+    expect(swear).toBeEnabled();
     // The chair, the ministries, the parliamentary group and the party headquarters.
     expect(screen.getAllByRole('group')).toHaveLength(6);
+    fireEvent.change(screen.getByLabelText('Besetzung: Ministerium Verteidigung'), { target: { value: '' } });
+    expect(swear).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Team vorschlagen' }));
     expect(swear).toBeEnabled();
     expect(screen.getByLabelText('Besetzung: Ministerium Verteidigung')).toHaveValue('spd-pistorius');

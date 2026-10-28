@@ -157,7 +157,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
                   <Plus className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   <span>
                     <span className="block text-sm font-medium">{suggestion.text}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">{suggestion.conditions.map(condition => describeCondition(world, condition)).join(' · ')}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">Messlatte: {suggestion.conditions.map(condition => describeCondition(world, condition)).join(' · ')}</span>
                   </span>
                 </button>
               ))}

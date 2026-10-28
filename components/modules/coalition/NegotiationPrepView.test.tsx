@@ -14,7 +14,7 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
     expect(within(first).getByRole('radio', { name: /^Inneres/ })).toHaveTextContent('Sicherheit & Migration · großes Gewicht');
     expect(screen.getByRole('radiogroup', { name: 'Verhandlungslinie' })).toBeDefined();
     expect(screen.queryAllByRole('slider')).toHaveLength(0);
-    expect(screen.getByRole('region', { name: 'Der Rest des Mandats' })).toHaveTextContent(`Ressorts in der Reihenfolge ${DEFAULT_MANDATE.ministryPriority.join(', ')}`);
+    expect(screen.getByRole('region', { name: 'Der Rest des Mandats' })).toHaveTextContent(`weitere Ressorts in dieser Reihenfolge – ${DEFAULT_MANDATE.ministryPriority.slice(1).join(', ')} – und in allen Politikfeldern ein klares Profil`);
     // Insisting on Arbeit & Soziales puts it first; the rest keeps its order.
     fireEvent.click(within(first).getByRole('radio', { name: /^Arbeit & Soziales/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Basis mitnehmen' }));

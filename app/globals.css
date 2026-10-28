@@ -597,6 +597,11 @@
   .kpi-flash-up { animation: kpiFlashUp 1.6s ease-out; }
   .kpi-flash-down { animation: kpiFlashDown 1.6s ease-out; }
 
+  /* Bundesrat bar: votes from Länder the coalition shares with others, hatched like the map */
+  .bundesrat-mixed {
+    background: repeating-linear-gradient(135deg, var(--color-majority) 0 2px, color-mix(in oklab, var(--color-majority) 25%, var(--color-card)) 2px 5px);
+  }
+
   /* The month turns (October 28): the old month leaves upwards, the new one arrives, a line fills */
   @keyframes monthTurnFade {
     0% { opacity: 0; }
@@ -626,8 +631,9 @@
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
   }
+  /* "backwards", not "both": once arrived, no transform stays behind (it would capture fixed-position descendants) */
   .rise-in {
-    animation: riseIn 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: riseIn 480ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: calc(var(--i, 0) * 70ms);
   }
 
@@ -637,6 +643,18 @@
     transition: top 420ms cubic-bezier(0.4, 0, 0.2, 1), left 420ms cubic-bezier(0.4, 0, 0.2, 1), width 420ms cubic-bezier(0.4, 0, 0.2, 1), height 420ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   .tour-card { animation: scaleIn 260ms ease-out both; }
+
+  /* Cards that can be chosen lift a little under the pointer (October 28) */
+  .lift {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -14px rgb(19 33 58 / 0.35);
+    border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+  }
+  /* A dossier arrives when its tab is chosen */
+  .tab-in { animation: riseIn 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 
   /* Staggered delays */
   .delay-100 { animation-delay: 100ms; }

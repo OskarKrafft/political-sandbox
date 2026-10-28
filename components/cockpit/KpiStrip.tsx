@@ -49,7 +49,7 @@ function KpiTile({ kpi, onWhy, onPolls }: { kpi: Kpi; onWhy?: () => void; onPoll
     <li>
       <Popover>
         <PopoverTrigger aria-label={`${kpi.label}: ${value}, ${kpi.status.word}, ${change}. Erklärung öffnen`}
-          className={cn('kpi-tile group block min-w-[7.5rem] rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary data-[state=open]:bg-muted',
+          className={cn('kpi-tile group block min-w-[6.75rem] rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary data-[state=open]:bg-muted',
             flash === 'up' && 'kpi-flash-up', flash === 'down' && 'kpi-flash-down')}>
           <span className="block truncate text-[11px] font-medium text-muted-foreground">{kpi.label}</span>
           <span className="flex items-baseline gap-1.5">

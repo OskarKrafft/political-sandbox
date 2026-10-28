@@ -37,6 +37,17 @@ function Tile({ label, value, start, hint }: { label: string; value: string; sta
   );
 }
 
+/** Sections that wait behind one line at the simple level and stand open at the others. */
+function Fold({ folded, title, children }: { folded: boolean; title: string; children: React.ReactNode }) {
+  if (!folded) return <>{children}</>;
+  return (
+    <details className="group rounded-lg border border-border bg-muted/30 px-4 py-3">
+      <summary className="cursor-pointer text-sm font-semibold">{title}</summary>
+      <div className="mt-4 space-y-5">{children}</div>
+    </details>
+  );
+}
+
 /**
  * "Haushalt und Konjunktur": the federal budget and the economy as the world
  * computes them (vision Section 7) — growth, prices, jobs, borrowing, the
@@ -92,6 +103,53 @@ export function BudgetPanel({ world }: { world: World }) {
         <Tile label="Zinsausgaben" value={bn(v['line.interest'])} hint={`Durchschnittszins ${de(v['debt.effectiveRate'], 2)} %, Rendite zehnjähriger Anleihen ${de(v['macro.bondYield'], 2)} %`} />
       </div>
 
+      <div role="region" aria-label="Schuldenbremse">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold">Schuldenbremse {year}</h3>
+          {inForce
+            ? <span className={cn('text-xs', gap > 0.05 ? 'text-warning' : 'text-muted-foreground')}>
+              Kreditaufnahme {bn(borrowing)} · erlaubt {bn(allowed)} · {gap > 0.05 ? `Lücke ${bn(gap)}` : `Spielraum ${bn(Math.max(0, v['budget.room']))}`}
+            </span>
+            : <span className="text-xs text-muted-foreground">außer Kraft</span>}
+        </div>
+        {inForce && <>
+          <div className="relative h-2 rounded-full bg-muted mt-2 overflow-hidden" aria-hidden="true">
+            <div className="absolute inset-y-0 left-0 bg-primary/70" style={{ width: `${Math.min(100, allowed / Math.max(allowed, borrowing) * 100)}%` }} />
+            {gap > 0.05 && <div className="absolute inset-y-0 bg-warning" style={{ left: `${allowed / borrowing * 100}%`, right: 0 }} />}
+          </div>
+          {level !== 'simple' && <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs">
+            {DEBT_BRAKE_COMPONENTS.filter(component => Math.abs(v[`debtBrake.${component.id}`] ?? 0) >= 0.05).map(component => (
+              <li key={component.id} className="flex justify-between gap-2"><span className="text-muted-foreground">{component.label}</span><span className="tabular-nums">{bn(v[`debtBrake.${component.id}`])}</span></li>
+            ))}
+          </ul>}
+        </>}
+        {projection && (
+          <p className={cn('text-xs mt-2', projection.gap > 0.05 ? 'text-warning' : 'text-muted-foreground')}>
+            Projektion für {projection.year} bei beschlossenen Regeln: {projection.gap > 0.05 ? `Lücke von ${bn(projection.gap)}` : inForce ? `Spielraum von ${bn(Math.max(0, projection.room))}` : 'keine Grenze'}; Neuverschuldung {bn(projection.borrowing)}, Schulden {de(projection.debtRatio)} % des BIP.
+          </p>
+        )}
+      </div>
+
+      {households.length > 0 && (
+        <div role="region" aria-label="Wer gewinnt, wer verliert">
+          <h3 className="text-sm font-semibold">Wer gewinnt, wer verliert</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Veränderung des Nettoeinkommens pro Haushalt und Monat durch die umgesetzten Regeln seit Regierungsbeginn.</p>
+          {households.every(entry => Math.abs(entry.euros) < 0.5)
+            ? <p className="text-xs text-muted-foreground mt-2">Noch hat keine umgesetzte Regel die Einkommen einer Gruppe spürbar verändert.</p>
+            : <ul className="mt-2 space-y-1.5">{households.map(entry => (
+            <li key={entry.id} className="grid grid-cols-[minmax(0,13rem)_1fr_7.5rem] items-center gap-3 text-xs" title={`${entry.label}: ${signed(entry.euros, ' €')} pro Monat (${signed(entry.percent, ' %')} des Nettoeinkommens von rund ${de(entry.income, 0)} €)`}>
+              <span className="truncate">{entry.label}</span>
+              <span className="relative h-2 rounded-full bg-muted overflow-hidden" aria-hidden="true">
+                <span className={cn('absolute top-0 h-full', entry.euros >= 0 ? 'left-1/2 bg-primary/70 rounded-r-full' : 'right-1/2 bg-foreground/40 rounded-l-full')} style={{ width: `${Math.abs(entry.euros) / maxIncomeChange * 50}%` }} />
+              </span>
+              <span className="text-right tabular-nums">{signed(entry.euros, ' €')} <span className="text-muted-foreground">({signed(entry.percent, ' %')})</span></span>
+            </li>
+          ))}</ul>}
+        </div>
+      )}
+
+      {/* At the simple level the rest waits one click away (October 28: decisions before detail); the other levels show it. */}
+      <Fold folded={level === 'simple'} title="Mehr Zahlen: EZB, Handel und Energie, Länder und Kommunen, Sozialversicherungen, EU-Fiskalregeln">
       {ecb && (
         <div role="region" aria-label="Geldpolitik der EZB">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -170,33 +228,6 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      <div role="region" aria-label="Schuldenbremse">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-semibold">Schuldenbremse {year}</h3>
-          {inForce
-            ? <span className={cn('text-xs', gap > 0.05 ? 'text-warning' : 'text-muted-foreground')}>
-              Kreditaufnahme {bn(borrowing)} · erlaubt {bn(allowed)} · {gap > 0.05 ? `Lücke ${bn(gap)}` : `Spielraum ${bn(Math.max(0, v['budget.room']))}`}
-            </span>
-            : <span className="text-xs text-muted-foreground">außer Kraft</span>}
-        </div>
-        {inForce && <>
-          <div className="relative h-2 rounded-full bg-muted mt-2 overflow-hidden" aria-hidden="true">
-            <div className="absolute inset-y-0 left-0 bg-primary/70" style={{ width: `${Math.min(100, allowed / Math.max(allowed, borrowing) * 100)}%` }} />
-            {gap > 0.05 && <div className="absolute inset-y-0 bg-warning" style={{ left: `${allowed / borrowing * 100}%`, right: 0 }} />}
-          </div>
-          {level !== 'simple' && <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs">
-            {DEBT_BRAKE_COMPONENTS.filter(component => Math.abs(v[`debtBrake.${component.id}`] ?? 0) >= 0.05).map(component => (
-              <li key={component.id} className="flex justify-between gap-2"><span className="text-muted-foreground">{component.label}</span><span className="tabular-nums">{bn(v[`debtBrake.${component.id}`])}</span></li>
-            ))}
-          </ul>}
-        </>}
-        {projection && (
-          <p className={cn('text-xs mt-2', projection.gap > 0.05 ? 'text-warning' : 'text-muted-foreground')}>
-            Projektion für {projection.year} bei beschlossenen Regeln: {projection.gap > 0.05 ? `Lücke von ${bn(projection.gap)}` : inForce ? `Spielraum von ${bn(Math.max(0, projection.room))}` : 'keine Grenze'}; Neuverschuldung {bn(projection.borrowing)}, Schulden {de(projection.debtRatio)} % des BIP.
-          </p>
-        )}
-      </div>
-
       {eu && (
         <div role="region" aria-label="EU-Fiskalregeln">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -214,23 +245,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      {households.length > 0 && (
-        <div role="region" aria-label="Wer gewinnt, wer verliert">
-          <h3 className="text-sm font-semibold">Wer gewinnt, wer verliert</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">Veränderung des Nettoeinkommens pro Haushalt und Monat durch die umgesetzten Regeln seit Regierungsbeginn.</p>
-          {households.every(entry => Math.abs(entry.euros) < 0.5)
-            ? <p className="text-xs text-muted-foreground mt-2">Noch hat keine umgesetzte Regel die Einkommen einer Gruppe spürbar verändert.</p>
-            : <ul className="mt-2 space-y-1.5">{households.map(entry => (
-            <li key={entry.id} className="grid grid-cols-[minmax(0,13rem)_1fr_7.5rem] items-center gap-3 text-xs" title={`${entry.label}: ${signed(entry.euros, ' €')} pro Monat (${signed(entry.percent, ' %')} des Nettoeinkommens von rund ${de(entry.income, 0)} €)`}>
-              <span className="truncate">{entry.label}</span>
-              <span className="relative h-2 rounded-full bg-muted overflow-hidden" aria-hidden="true">
-                <span className={cn('absolute top-0 h-full', entry.euros >= 0 ? 'left-1/2 bg-primary/70 rounded-r-full' : 'right-1/2 bg-foreground/40 rounded-l-full')} style={{ width: `${Math.abs(entry.euros) / maxIncomeChange * 50}%` }} />
-              </span>
-              <span className="text-right tabular-nums">{signed(entry.euros, ' €')} <span className="text-muted-foreground">({signed(entry.percent, ' %')})</span></span>
-            </li>
-          ))}</ul>}
-        </div>
-      )}
+      </Fold>
 
       {level !== 'simple' && <details>
         <summary className="cursor-pointer text-sm font-semibold">Haushaltsposten des Bundes (Mrd. € pro Jahr)</summary>

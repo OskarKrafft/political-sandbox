@@ -314,8 +314,8 @@ export const GameDashboard = () => {
               <p className="hidden sm:block text-[11px] text-muted-foreground">{termNumber(world)}. Legislatur{role}{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</p>
             </div>
           </div>
-          <KpiStrip kpis={kpis} onPolls={() => setShowPolls(true)} onWhy={() => setView('why')} className="order-3 w-full lg:order-2 lg:w-auto lg:flex-1" />
-          <div className="order-2 lg:order-3 ml-auto flex items-center gap-2">
+          <KpiStrip kpis={kpis} onPolls={() => setShowPolls(true)} onWhy={() => setView('why')} className="order-3 w-full min-[1400px]:order-2 min-[1400px]:w-auto min-[1400px]:flex-1" />
+          <div className="order-2 min-[1400px]:order-3 ml-auto flex items-center gap-2">
             <DetailLevelSwitch className="hidden 2xl:flex" />
             <ThemeSwitch />
             <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => setSavesOpen(true)} title="Spielstände: speichern, laden, als Datei mitnehmen" aria-label="Spielstände">
@@ -345,7 +345,7 @@ export const GameDashboard = () => {
 
       <Tabs value={view} onValueChange={setView} orientation="vertical" className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         {/* The areas: a rail on the left from laptop width, a scrolling row on a phone. */}
-        <div className="min-w-0 lg:space-y-6 lg:sticky lg:top-[92px] lg:self-start">
+        <div className="min-w-0 lg:space-y-6 lg:sticky lg:top-[156px] min-[1400px]:top-[92px] lg:self-start">
         <TabsList aria-label="Bereiche" data-tour="areas" className="h-auto w-full flex-row justify-start gap-1 overflow-x-auto bg-muted/60 p-1 lg:flex-col lg:items-stretch lg:overflow-visible lg:bg-transparent lg:p-0">
           {area('month', 'Ihr Monat', Sun, deskCount || null)}
           {world && area('legislation', 'Gesetzgebung', Gavel, desk.bills || null)}
@@ -366,7 +366,7 @@ export const GameDashboard = () => {
         </div>
 
         <div className="min-w-0">
-          <TabsContent value="month" className="mt-0">
+          <TabsContent value="month" className="mt-0 tab-in">
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0 space-y-6">
                 {/* 0. The month as decisions (owner, October 27): what waits for the player, in order, then each decision;
@@ -493,7 +493,7 @@ export const GameDashboard = () => {
               </div>
 
               {/* 3. The situation at a glance: polls, the Bundesrat, the team on duty. */}
-              <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[92px] xl:self-start">
+              <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[156px] min-[1400px]:top-[92px] xl:self-start">
                 <PollsCard state={state} onHistory={() => setShowPolls(true)} />
                 {world && <BundesratCard state={state} onOpen={() => setView('laender')} />}
                 {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
@@ -504,25 +504,25 @@ export const GameDashboard = () => {
           {/* The areas: depth on demand. */}
           {world && (
             <>
-              <TabsContent value="legislation" className="mt-0 space-y-6">
+              <TabsContent value="legislation" className="mt-0 tab-in space-y-6">
                 {world.procedures && <LegislationPanel world={world} />}
                 <ImplementationQueue world={world} />
               </TabsContent>
-              {world.people && <TabsContent value="team" className="mt-0"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
-              {world.fiscal && <TabsContent value="budget" className="mt-0"><BudgetPanel world={world} /></TabsContent>}
-              <TabsContent value="laender" className="mt-0"><LaenderPanel world={world} /></TabsContent>
-              <TabsContent value="situation" className="mt-0"><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
-              <TabsContent value="why" className="mt-0"><WhyPanel world={world} /></TabsContent>
-              {level === 'expert' && <TabsContent value="model" className="mt-0"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
+              {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
+              {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in"><BudgetPanel world={world} /></TabsContent>}
+              <TabsContent value="laender" className="mt-0 tab-in"><LaenderPanel world={world} /></TabsContent>
+              <TabsContent value="situation" className="mt-0 tab-in"><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
+              <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} /></TabsContent>
+              {level === 'expert' && <TabsContent value="model" className="mt-0 tab-in"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
             </>
           )}
-          <TabsContent value="chronicle" className="mt-0">
+          <TabsContent value="chronicle" className="mt-0 tab-in">
             <section className="rounded-2xl border border-border bg-card p-5" aria-label="Chronik">
               <h2 className="font-display text-lg font-semibold mb-3">Chronik der Legislatur</h2>
               <EventFeed events={[...state.events].reverse()} />
             </section>
           </TabsContent>
-          <TabsContent value="rules" className="mt-0 space-y-4">
+          <TabsContent value="rules" className="mt-0 tab-in space-y-4">
             {world && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
                 <p className="text-sm"><span className="font-semibold">Rundgang durchs Cockpit</span> <span className="text-muted-foreground">– sechs Schritte, zwei Minuten: Anzeigen, Entscheidungen, Zug, Dossiers, Lage, Monatsende.</span></p>

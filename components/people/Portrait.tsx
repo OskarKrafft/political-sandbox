@@ -52,7 +52,7 @@ const HAIRSTYLES: ((colour: string) => React.ReactNode)[] = [
  * never a made-up likeness of a real person:
  * - a licensed photo, when one is listed in `lib/game-data/portraits.json`
  *   (with author and licence in the title);
- * - for a real person without one, a neutral silhouette with their initials;
+ * - for a real person without one, a monogram of their initials in the party's colour;
  * - for a fictional talent, an illustrated bust whose features follow from
  *   the id (the same person always looks the same), marked by a dashed ring.
  * The ring is the party's colour.
@@ -83,9 +83,9 @@ export function Portrait({ person, size = 'md', className }: { person: PortraitP
         <circle cx="32" cy="32" r="32" fill={background} />
         {person.real ? (
           <>
-            <circle cx="32" cy="26" r="11" fill="color-mix(in oklab, var(--color-foreground) 48%, var(--color-card))" />
-            <path d="M10 64c1-13 10-20.5 22-20.5S53 51 54 64z" fill="color-mix(in oklab, var(--color-foreground) 48%, var(--color-card))" />
-            {px >= 40 && <text x="32" y="57" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--color-card)" className="font-display">{initials}</text>}
+            {/* A monogram in the party's colour (October 28): never a made-up likeness of a real person. */}
+            <path d="M14 64c1.5-10 8.5-15.5 18-15.5S48.5 54 50 64z" fill={`color-mix(in oklab, ${ring} 22%, var(--color-card))`} />
+            <text x="32" y="38.5" textAnchor="middle" fontSize="21" fontWeight="700" letterSpacing="-0.5" fill={`color-mix(in oklab, ${ring} 78%, var(--color-foreground))`} className="font-display">{initials}</text>
           </>
         ) : (() => {
           const skin = SKIN[seed % SKIN.length];

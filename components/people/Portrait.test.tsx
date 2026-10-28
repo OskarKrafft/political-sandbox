@@ -9,11 +9,11 @@ vi.mock('@/lib/game-data/portraits', () => ({
 
 const { Portrait } = await import('./Portrait');
 
-describe('portraits: a licensed photo, a silhouette for real people, an illustration for talents', () => {
+describe('portraits: a licensed photo, a monogram for real people, an illustration for talents', () => {
   it('never draws a made-up likeness of a real person', () => {
     const { container } = render(<Portrait person={{ id: 'spd-klingbeil', name: 'Lars Klingbeil', party: 'SPD', real: true }} size="lg" />);
-    // A silhouette (head and shoulders) with the initials, no hair, eyes or glasses.
-    expect(container.querySelectorAll('circle')).toHaveLength(3);
+    // A monogram with the initials in the party's colour (background and ring only), no face, hair or glasses.
+    expect(container.querySelectorAll('circle')).toHaveLength(2);
     expect(container.querySelector('text')?.textContent).toBe('LK');
   });
 

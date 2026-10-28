@@ -71,3 +71,24 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
 *   **Owner decisions needed**: the "Noch zu bestätigen" items of October 27 and 28 (changelog), now with `GameState.gameId`/`startedAt`, the save and notes file formats; accounts and saves on a server (architecture B.7: provider, hosting, data protection) when playtests move to several devices or players.
 *   **Next Step**: the owner's playtest with notes (Alt+N), exported and turned into a report in `docs/playtesting/notes/<date>/`; agents read it next session. Open threads as in Session 56, plus G44 (accounts, sync, the recap's commitments).
+
+## Session 58: The Polish Round Before the Playtest (Oct 28, 2026)
+**Status**: COMPLETED
+**Agent**: Claude Code
+**Goal**: The owner: before the playtest the game should look and feel great, its stats should be intuitive, its language concise, and it should introduce its dynamics.
+
+### Work Log
+
+*   Audit: 39 screenshots of the newcomer's path (production build, seed 42) → bare numbers in the header, a silent month change, a list as the month's report, ten empty offices, a data wall at „Einfach“, jargon.
+*   Vision 9.2: „Look and feel are part of done“ (owner's decision). Design system: „The polish round (October 28, 2026)“.
+*   Built: gauges with words, danger lines from the actors' thresholds and explanations (`KpiStrip`, `cockpitKpis`); `lib/motion.ts` (count-up, change glow); the month turn (`MonthTurn`); the report as a scene with `monthVerdict`; the cockpit tour (`CockpitTour`, `uiPreferences.tourDone`); the Bundesrat bar; team dots explained; budget folded at „Einfach“; the team prefilled; monogram portraits; plain wording (advisers, negotiation, mandate, goals, „Parteibasis“); tab fade, card lift, button press; the note tab at the left edge; the header's gauges in their own row below 1400 px.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest 622 in 106 files; production build and Playwright 7/7 (the alpha path walks the tour; the accessibility sweep checks the tour; the campaign runs with reduced motion, 2.0 min instead of 2.7); screenshots at 1440, 1280, 1024 and 390 px, light and dark.
+
+### Context Handoff
+
+*   **Branch**: `claude/funny-brahmagupta-5qoqyh`; `main` at `3adc001` — the commits since need the owner's approval to merge.
+*   **Owner decisions needed**: the „Noch zu bestätigen“ items of October 27 and 28.
+*   **Next Step**: the owner's playtest with notes (Alt+N). Open polish: the „Jetzt entscheiden“ card for motions at „Einfach“ is still large; the opposition's month at „Einfach“; the idea mode has not had this round.

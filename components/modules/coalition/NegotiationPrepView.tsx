@@ -40,6 +40,15 @@ interface NegotiationPrepViewProps {
     people?: Pick<PersonDefinition, 'id' | 'name' | 'real' | 'fields' | 'skills' | 'party'>[];
 }
 
+
+/** The mandate's ambition per field in words: "in allen Politikfeldern ein klares Profil" or field by field. */
+function profileWords(fields: [string, number][]): string {
+    const word = (value: number) => (value >= 65 ? 'ein klares Profil' : value >= 45 ? 'ein erkennbares Profil' : 'Zurückhaltung');
+    const words = new Set(fields.map(([, value]) => word(value)));
+    if (words.size === 1) return `in allen Politikfeldern ${word(fields[0][1])}`;
+    return fields.map(([label, value]) => `${label}: ${word(value)}`).join('; ');
+}
+
 export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, people }: NegotiationPrepViewProps) => {
     const situation = negotiationContext(null, scenario);
     const NEGOTIATORS = (people ?? peopleFor(situation.player)).filter(person => person.real);
@@ -163,7 +172,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                             <NegotiatingLine value={stance} onChange={setStance} number={2} />
                             <section aria-label="Der Rest des Mandats" className="rounded-2xl border border-dashed border-border bg-card/60 p-5 sm:p-6">
                                 <p className="text-sm">
-                                    <span className="font-semibold">Den Rest verhandelt Ihre Delegation</span> nach dem bewährten Mandat: Ressorts in der Reihenfolge {ministryPriority.join(', ')}; Schwerpunkte {POLICY_CLUSTERS.map(cluster => `${POLICY_CLUSTER_DISPLAY_NAMES[cluster]} ${policies[cluster].value}`).join(', ')}.
+                                    <span className="font-semibold">Den Rest verhandelt Ihre Delegation:</span> weitere Ressorts in dieser Reihenfolge – {ministryPriority.slice(1).join(', ')} – und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}.
                                 </p>
                                 <Button variant="outline" size="sm" className="mt-3" aria-expanded={false} onClick={() => setDetail(true)}>Mandat im Detail anpassen</Button>
                             </section>

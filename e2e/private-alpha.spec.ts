@@ -158,7 +158,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   await test.step('Form the team: one choice by hand, the rest suggested', async () => {
     await page.getByRole('button', { name: 'Kabinett bilden' }).click();
     const swearIn = page.getByRole('button', { name: 'Regierung vereidigen' });
-    await expect(swearIn).toBeDisabled();
+    // The leadership's suggestion fills every office; the player changes what they want.
+    await expect(swearIn).toBeEnabled();
     // The SPD's ministries plus the parliamentary group and the general secretary.
     await expect(page.getByRole('group')).toHaveCount(negotiated.spdMinistries.length + 3);
     // Drag and drop: a person from the bench onto an office (the pointer moves past the activation distance first).

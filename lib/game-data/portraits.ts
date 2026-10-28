@@ -5,7 +5,7 @@
  * its title, the credits list them all. Fill it with
  * `node scripts/fetch-portraits.mjs` on a machine that reaches Wikimedia
  * Commons, check the result, and commit files and list together. Without an
- * entry a real person is shown as a neutral silhouette, never as a made-up
+ * entry a real person is shown as a monogram of their initials, never as a made-up
  * likeness.
  */
 

@@ -12,7 +12,7 @@ const WINGS: Record<string, string> = { jusos: 'Jusos', seeheimer: 'Seeheimer Kr
 
 export const wingLabel = (wing?: string) => (wing ? WINGS[wing] ?? wing : null);
 
-/** The person's portrait (a licensed photo, a neutral silhouette for a real person, an illustration for a talent). */
+/** The person's portrait (a licensed photo, a monogram for a real person, an illustration for a talent). */
 export function Monogram({ person, size = 'md' }: { person: PortraitPerson; size?: 'sm' | 'md' | 'lg' }) {
   return <Portrait person={person} size={size} />;
 }

@@ -78,8 +78,14 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
     const roster = useMemo<PersonDefinition[]>(() => (world?.people ? Object.values(world.people.persons) : PEOPLE_2025), [world]);
     const statutes = world ?? STATUTES;
     const people = useMemo(() => new Map(roster.map(person => [person.id, person])), [roster]);
+    // The leadership's suggestion fills what is free (October 28: the screen opens with a whole team to change, not ten
+    // empty slots). Leading the government, the chair is the candidate for the Chancellery (as far as the statute allows).
+    const suggest = (current: Record<string, string>) => {
+        const kept = withChancellor(statutes, current, offices, current.party_chair ?? roster.find(person => person.startOffice === 'party_chair')?.id);
+        return { ...recommendedTeam(roster.filter(person => !Object.values(kept).includes(person.id)), offices.filter(office => !kept[office.id])), ...kept };
+    };
     // In a later term whoever holds an office that continues keeps it unless the player changes it.
-    const [team, setTeam] = useState<Record<string, string>>(() => (world?.people
+    const [team, setTeam] = useState<Record<string, string>>(() => suggest(world?.people
         ? Object.fromEntries(offices.flatMap(office => { const holder = world.people!.offices[office.id]?.holder; return holder ? [[office.id, holder]] : []; }))
         : {}));
     const heldNow = (id: string) => (world?.people ? Object.values(world.people.offices).find(office => office.holder === id) : undefined);
@@ -126,8 +132,8 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
           {dragging => (
             <div className="space-y-8 animate-fade-in">
             <SceneHead kicker="Vor der Vereidigung" title="Ihr Team"
-                lead={`Wer führt die Ministerien ${withArticle(partyLabel, 'genitive')}, die Fraktion und ${HEADQUARTERS[player] ?? 'die Parteizentrale'}? Ziehen Sie Ihre Leute in die Ämter – oder wählen Sie im Feld darunter. Die Fachkenntnis Ihrer Ministerinnen und Minister bestimmt, wie viel Ihre Regierung tragen kann; Verhandlungsgeschick, Auftritt und Organisation entscheiden, wie Ihre Aufträge laufen. Menschen wachsen im Amt.`}>
-                <p className="max-w-3xl text-xs text-muted-foreground">Reale Personen erscheinen mit dem Amt, das sie zu Beginn 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und unter „Modellwerte“ einstellbar. Ohne lizenziertes Foto zeigt das Spiel reale Personen als Silhouette; Talente aus der zweiten Reihe sind fiktiv und gezeichnet.</p>
+                lead={`Wer führt die Ministerien ${withArticle(partyLabel, 'genitive')}, die Fraktion und ${HEADQUARTERS[player] ?? 'die Parteizentrale'}? Ihre Parteiführung schlägt dieses Team vor. Ziehen Sie Personen um, wenn Sie anders besetzen wollen: Fachkenntnis bestimmt, wie viel Ihre Regierung tragen kann; Verhandlungsgeschick und Auftritt, wie Ihre Aufträge laufen.`}>
+                <p className="max-w-3xl text-xs text-muted-foreground">Reale Personen erscheinen mit dem Amt, das sie zu Beginn 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und unter „Modellwerte“ einstellbar. Ohne lizenziertes Foto zeigt das Spiel reale Personen mit ihren Initialen; Talente aus der zweiten Reihe sind fiktiv und gezeichnet.</p>
             </SceneHead>
 
             <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-8">
@@ -182,14 +188,10 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                     </DropZone>
                     <div className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-8 space-y-5">
                         <h2 className="font-display font-semibold text-xl">Teamcheck</h2>
-                        <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => {
-                            // Leading the government, the chair is the candidate for the Chancellery (as far as the statute allows).
-                            const kept = withChancellor(statutes, current, offices, current.party_chair ?? roster.find(person => person.startOffice === 'party_chair')?.id);
-                            return { ...recommendedTeam(roster.filter(person => !Object.values(kept).includes(person.id)), offices.filter(office => !kept[office.id])), ...kept };
-                        })}>
+                        <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => suggest(current))}>
                             <Sparkles className="w-4 h-4" aria-hidden="true" />Team vorschlagen
                         </Button>
-                        <p className="text-xs text-muted-foreground -mt-3">Füllt die noch freien Ämter mit den Passendsten; Ihre Wahl bleibt.</p>
+                        <p className="text-xs text-muted-foreground -mt-3">Füllt freie Ämter mit den Passendsten; Ihre Wahl bleibt.</p>
                         <dl className="space-y-3 text-sm">
                             <div>
                                 <dt className="text-muted-foreground">Besetzt</dt>

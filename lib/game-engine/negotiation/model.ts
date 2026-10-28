@@ -462,7 +462,8 @@ export function createContext({ scenario, mandate }: ContextInput): NegotiationC
 // Reasons
 // ------------------------------------------------------------------
 
-const LEVEL_LABEL: Record<PriorityLevel, string> = { high: 'hoch', medium: 'mittel', low: 'niedrig' };
+/** How strongly a party shapes a field, in plain words ("prägt … stark"). */
+const LEVEL_LABEL: Record<PriorityLevel, string> = { high: 'stark', medium: 'deutlich', low: 'etwas' };
 
 export function partyName(ctx: NegotiationContext, party: Party): string {
   return ctx.scenario.actors.find(actor => actor.id === party)?.displayName ?? party;
@@ -485,7 +486,7 @@ export function describeMinistry(ctx: NegotiationContext, ministry: Ministry, pa
 }
 
 export function describeCluster(ctx: NegotiationContext, cluster: PolicyCluster, priority: ClusterPriority): string {
-  return `${clusterLabel(ctx, cluster)}: ${partyName(ctx, priority.owningParty)} führt (${LEVEL_LABEL[priority.level]})`;
+  return `${partyName(ctx, priority.owningParty)} prägt ${clusterLabel(ctx, cluster)} ${LEVEL_LABEL[priority.level]}`;
 }
 
 /**

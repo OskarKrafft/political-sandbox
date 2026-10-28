@@ -214,8 +214,8 @@ export function PlaytestNotes() {
     <>
       {shown && (
         <button type="button" onClick={() => { setTab('new'); setOpen(true); }} title="Playtest-Notiz (Alt+N): ein Gedanke, eine Sprachnotiz, mit dem Moment"
-          className="fixed bottom-20 left-4 z-40 flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-2 text-xs font-medium shadow-md backdrop-blur hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-primary md:bottom-4">
-          <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />Notiz
+          className="fixed left-0 top-[76%] z-40 flex -translate-y-1/2 items-center gap-1 rounded-r-md border border-l-0 border-border bg-card/95 px-0.5 py-2 text-[11px] font-medium text-muted-foreground shadow-md backdrop-blur transition-colors [writing-mode:vertical-rl] hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+          <MessageSquarePlus className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />Notiz
         </button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
