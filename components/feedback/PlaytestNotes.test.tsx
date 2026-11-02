@@ -55,4 +55,37 @@ describe('playtest notes in the game', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Knopf wieder einblenden' }));
     expect(useUiPreferences.getState().playtestNotes).toBe(true);
   });
+
+  it('exports the notes as a file that stays to save, says when it fails, and copies them as text (October 31)', async () => {
+    const { putNote } = await import('@/lib/feedback/notes');
+    await putNote({ id: 'n1', createdAt: Date.UTC(2026, 9, 30, 9), text: 'Der Monat ist zu voll.', tags: ['Zäh'], context: { party: 'SPD', month: 'Mai 2025', screen: 'Cockpit: Ihr Monat', recent: [], url: '' } });
+    const clicked = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(clicked);
+    const created = vi.fn(() => 'blob:notes');
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() });
+    renderWithI18n(<PlaytestNotes />);
+    fireEvent.click(screen.getByRole('button', { name: 'Notiz' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Playtest-Notiz' });
+    fireEvent.click(await within(dialog).findByRole('tab', { name: 'Alle Notizen (1)' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Alle 1 exportieren' }));
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(/^mehrheiten-notizen-\d{4}-\d{2}-\d{2}\.json \(\d+,\d MB\) ist erstellt und sollte in Ihren Downloads liegen\. Falls nicht: „Datei speichern“\.$/);
+    expect(clicked).toHaveBeenCalledOnce();
+    // The file stays as a link the player can click (a click the browser always honours).
+    expect(within(dialog).getByRole('link', { name: 'Datei speichern' })).toHaveAttribute('href', 'blob:notes');
+    // A failure says so.
+    created.mockImplementationOnce(() => { throw new Error('Speicher voll'); });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Alle 1 exportieren' }));
+    await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent('Der Export ist fehlgeschlagen (Speicher voll).'));
+    // As text, for the chat.
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Als Text kopieren' }));
+    await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent('1 Notiz als Text kopiert'));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Der Monat ist zu voll.'));
+    // Without clipboard access, the text to copy by hand.
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Als Text kopieren' }));
+    expect(((await within(dialog).findByLabelText('Notizen als Text')) as HTMLTextAreaElement).value).toContain('Der Monat ist zu voll.');
+  });
 });
+

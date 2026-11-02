@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Mic, MessageSquarePlus, Square, Trash2 } from 'lucide-react';
+import { ClipboardCopy, Download, Loader2, Mic, MessageSquarePlus, Square, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useGameStore } from '@/lib/store/gameStore';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { useScreenStore } from '@/lib/feedback/screen';
-import { deleteNote, listNotes, NOTE_TAGS, noteContext, notesFileText, putNote, type PlaytestNote } from '@/lib/feedback/notes';
+import { deleteNote, listNotes, NOTE_TAGS, noteContext, notesAsText, notesFileText, putNote, type PlaytestNote } from '@/lib/feedback/notes';
 import { newSaveId, savesAvailable } from '@/lib/saves/library';
 import { setSavePoint } from '@/lib/saves/session';
 import { aiOptions } from '@/lib/store/aiSettings';
@@ -158,26 +158,73 @@ function NewNote({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-/** The notes so far, and one file with all of them. */
+const megabytes = (bytes: number) => `${(bytes / 1_000_000).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB`;
+
+/**
+ * The notes so far, one file with all of them, and the same as text to paste.
+ * The file is built first (recordings and whole save games take a moment), so
+ * the download may start after the click has expired; the file therefore also
+ * stays as a link to click, and a failure says what went wrong (playtest of
+ * October 31: an export left nothing in the downloads and said nothing).
+ */
 function NoteList({ notes, onChange }: { notes: PlaytestNote[]; onChange: () => void }) {
   const [audio, setAudio] = useState(true);
   const [saves, setSaves] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<{ url: string; name: string; size: number } | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [manual, setManual] = useState<string | null>(null);
+  useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const exportAll = async () => {
-    const text = await notesFileText(notes, { audio, saves });
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `mehrheiten-notizen-${new Date().toISOString().slice(0, 10)}.json`;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const text = await notesFileText(notes, { audio, saves });
+      const blob = new Blob([text], { type: 'application/json' });
+      const made = { url: URL.createObjectURL(blob), name: `mehrheiten-notizen-${new Date().toISOString().slice(0, 10)}.json`, size: blob.size };
+      setFile(made);
+      const anchor = document.createElement('a');
+      anchor.href = made.url;
+      anchor.download = made.name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setMessage({ ok: true, text: `${made.name} (${megabytes(made.size)}) ist erstellt und sollte in Ihren Downloads liegen. Falls nicht: „Datei speichern“.` });
+    } catch (error) {
+      setMessage({ ok: false, text: `Der Export ist fehlgeschlagen (${(error as Error)?.message ?? 'unbekannter Fehler'}). Ohne Aufnahmen oder Spielstände erneut versuchen – oder die Notizen als Text kopieren.` });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copyText = async () => {
+    const text = notesAsText(notes);
+    try {
+      await navigator.clipboard.writeText(text);
+      setManual(null);
+      setMessage({ ok: true, text: `${notes.length} ${notes.length === 1 ? 'Notiz' : 'Notizen'} als Text kopiert – zum Beispiel in den Chat mit Claude einfügen.` });
+    } catch {
+      // Without clipboard access the text is shown to copy by hand.
+      setManual(text);
+      setMessage({ ok: true, text: 'Der Browser erlaubt das Kopieren nicht; den Text unten markieren und kopieren.' });
+    }
   };
   if (!notes.length) return <p className="text-sm text-muted-foreground">Noch keine Notizen.</p>;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/40 p-2 text-xs">
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={audio} onChange={event => setAudio(event.target.checked)} />mit Sprachaufnahmen</label>
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={saves} onChange={event => setSaves(event.target.checked)} />mit den Spielständen der Momente</label>
-        <Button size="sm" variant="outline" className="ml-auto gap-1.5" onClick={() => void exportAll()}><Download className="h-4 w-4" aria-hidden="true" />Alle {notes.length} exportieren</Button>
+      <div className="space-y-2 rounded-lg bg-muted/40 p-2 text-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={audio} onChange={event => setAudio(event.target.checked)} />mit Sprachaufnahmen</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={saves} onChange={event => setSaves(event.target.checked)} />mit den Spielständen der Momente</label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" className="gap-1.5" disabled={busy} onClick={() => void exportAll()}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}Alle {notes.length} exportieren
+          </Button>
+          {file && <a href={file.url} download={file.name} className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Download className="h-3.5 w-3.5" aria-hidden="true" />Datei speichern</a>}
+          <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => void copyText()}><ClipboardCopy className="h-4 w-4" aria-hidden="true" />Als Text kopieren</Button>
+        </div>
+        {message && <p role="status" className={message.ok ? 'text-muted-foreground' : 'text-destructive'}>{message.text}</p>}
+        {manual && <textarea readOnly value={manual} rows={6} aria-label="Notizen als Text" onFocus={event => event.currentTarget.select()} className="w-full rounded-md border border-input bg-background p-2 font-mono text-[11px]" />}
       </div>
       <ul className="space-y-2">{notes.map(note => (
         <li key={note.id} aria-label={`Notiz vom ${when(note.createdAt)}`} className="rounded-lg border border-border p-3 text-sm">

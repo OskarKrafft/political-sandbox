@@ -1,5 +1,11 @@
 # Changelog
 
+## Notizen sicher heraus: Export mit Rückmeldung, Notizen als Text (31. Okt. – 2. Nov. 2026)
+
+- **Warum:** Nach dem ersten kurzen Playtest fand der Eigentümer keine exportierte Datei; der Export-Knopf sagte weder, ob er etwas geschrieben hatte, noch warum nicht. Die Notizen selbst lagen sicher im Browser.
+- **Gebaut:** „Alle exportieren“ zeigt, dass es arbeitet, nennt Dateiname und Größe, lässt die Datei danach als Link „Datei speichern“ im Dialog (ein Klick, den jeder Browser zulässt – der automatische Download kommt erst, nachdem die Datei mit Aufnahmen und Spielständen gebaut ist) und sagt bei einem Fehler, was schiefging. Neu ist **„Als Text kopieren“**: alle Notizen mit Zeit, Moment, Einordnung, Text, Transkript und dem, was zuletzt geschah, in der Zwischenablage – zum Einfügen in einen Chat, ohne Datei.
+- **Tests:** die Notizen als Text in Spielreihenfolge; Export mit Rückmeldung und Link, ein Fehler mit Grund, Kopieren mit und ohne Zugriff auf die Zwischenablage; in Chromium auf einem Produktions-Build: Download (0,6 MB mit zwei Notizen und ihren Spielständen) und Text.
+
 ## Die Lage zeigt auf einen Zug: Lagebeurteilung auf jedem Bildschirm (G45; 28. Okt. 2026)
 
 - **Warum:** Der Eigentümer am 28. Oktober: Wer einen Bildschirm ansieht, soll wissen, was er tun kann – „not necessarily … immediately click on something, but that the analysis is actually pointing you towards a certain political action“, mit Datenanalyse und -darstellung auf dem Stand der Technik. Bisher zeigten die Dossiers Zahlen und Erklärungen, aber selten, was daraus folgt.

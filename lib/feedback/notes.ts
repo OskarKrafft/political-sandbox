@@ -94,6 +94,27 @@ export interface NotesFile {
   saves: Record<string, SaveFile>;
 }
 
+/**
+ * The notes as plain text, oldest first, to paste into a chat or a document
+ * (no file needed): per note the time, the moment, its kind, the words, the
+ * transcript and what had just happened. Recordings and save points need the
+ * file.
+ */
+export function notesAsText(notes: PlaytestNote[]): string {
+  const sorted = [...notes].sort((a, b) => a.createdAt - b.createdAt);
+  const head = `Playtest-Notizen (${sorted.length})`;
+  return [head, ...sorted.map((note, index) => {
+    const moment = [note.context.party, note.context.month, note.context.screen, note.context.detail].filter(Boolean).join(' · ');
+    return [
+      `## ${index + 1}. ${new Date(note.createdAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}${moment ? ` · ${moment}` : ''}${note.tags.length ? ` · ${note.tags.join(', ')}` : ''}`,
+      note.text,
+      note.transcript ? `Sprachnotiz: „${note.transcript}“` : note.audio ? '(Sprachnotiz ohne Transkript – nur in der Datei)' : '',
+      note.context.recent.length ? `Zuletzt im Spiel: ${note.context.recent.join(' | ')}` : '',
+      note.context.seed !== undefined && note.context.seed !== null ? `Saat: ${note.context.seed}` : '',
+    ].filter(Boolean).join('\n');
+  })].join('\n\n');
+}
+
 /** All notes as one file's text: voice notes as data URLs if wanted, and the moments' save points if wanted. */
 export async function notesFileText(notes: PlaytestNote[], options: { audio: boolean; saves: boolean }, now = new Date()): Promise<string> {
   const exported: NotesFile['notes'] = [];

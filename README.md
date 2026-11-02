@@ -92,7 +92,7 @@ Ein Spielstand ist die ganze Welt mit ihrer Chronik; ein geladenes Spiel geht ge
 
 ## Playtest-Notizen
 
-Der Knopf **„Notiz“** unten links (oder **Alt+N**) hält einen Gedanken im Moment fest – geschrieben oder als Sprachnotiz, mit einer Einordnung (verwirrend, Fehler, zäh, unrealistisch, stark, Idee). Die Notiz merkt sich, wo Sie stehen: Spiel, Monat, Bildschirm, was gerade passiert ist, und auf Wunsch einen Speicherpunkt genau dieses Moments. Mit API-Key wird eine Sprachnotiz auf Wunsch transkribiert; die Aufnahme bleibt immer erhalten. Unter „Alle Notizen“ exportieren Sie alle Notizen als eine Datei; daraus macht
+Die schmale Lasche **„Notiz“** am linken Bildschirmrand (oder **Alt+N**) hält einen Gedanken im Moment fest – geschrieben oder als Sprachnotiz, mit einer Einordnung (verwirrend, Fehler, zäh, unrealistisch, stark, Idee). Die Notiz merkt sich, wo Sie stehen: Spiel, Monat, Bildschirm, was gerade passiert ist, und auf Wunsch einen Speicherpunkt genau dieses Moments. Mit API-Key wird eine Sprachnotiz auf Wunsch transkribiert; die Aufnahme bleibt immer erhalten. Unter „Alle Notizen“ exportieren Sie alle Notizen als eine Datei (sie bleibt danach als „Datei speichern“ im Dialog, falls der Browser den Download nicht von selbst startet) – oder kopieren sie mit **„Als Text kopieren“**, etwa um sie in einen Chat mit Claude einzufügen (Aufnahmen und Spielstände gibt es nur in der Datei). Aus der Datei macht
 
 ```bash
 npm run feedback:report -- mehrheiten-notizen-2026-10-28.json
