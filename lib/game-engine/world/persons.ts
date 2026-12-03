@@ -24,7 +24,7 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
-import { changeImpact, isCourtCase, judgeProposal, partyDative, refusesCooperation, type ChangeImpact } from './legislation';
+import { changeImpact, isCourtCase, judgeProposal, partyDative, refusesCooperation, sharedJudgement, type ChangeImpact, type SharedJudgement } from './legislation';
 import { partyAccusative, partyGenitive } from './parties';
 import { chairInCabinet, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, separationBars, separationStatute } from './people-core';
 import { seededHash } from './people-model';
@@ -203,13 +203,13 @@ const coalitionBill = (world: World, proposal: Proposal) => (world.meta.governin
  * the leadership set counts (a free vote has none); a governing party rejects
  * opposition motions by coalition discipline; otherwise its own judgement.
  */
-function partyLine(world: World, proposal: Proposal, party: string): 'for' | 'against' | null {
+function partyLine(world: World, proposal: Proposal, party: string, shared?: SharedJudgement): 'for' | 'against' | null {
   if (proposal.author === party || proposal.agreedBy.includes(party)) return 'for';
   const line = proposal.lines?.[party];
   if (line === 'free') return null;
   if (line) return line === 'yes' ? 'for' : 'against';
   if ((world.meta.governingParties as string[]).includes(party) && !coalitionBill(world, proposal)) return 'against';
-  const vote = judgeProposal(world, proposal, party);
+  const vote = judgeProposal(world, proposal, party, 0, 1, shared);
   return !vote || vote.vote === 'yes' ? 'for' : 'against';
 }
 
@@ -247,6 +247,16 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
   const player = world.meta.player;
   const members = world.variables[`members.${player}`];
   const leadershipThreshold = world.actors[player]?.traits.leadershipThreshold ?? 20;
+  // A party's line on a bill is the same for each of its members: judged once per party and bill, not once per
+  // person (this function only reads the world, so a line cannot change while it runs).
+  const lines = new Map<string, 'for' | 'against' | null>();
+  const shared = new Map<string, SharedJudgement>();
+  const lineOf = (proposal: Proposal, party: string) => {
+    const key = `${proposal.id}|${party}`;
+    if (!shared.has(proposal.id)) shared.set(proposal.id, sharedJudgement(world, proposal));
+    if (!lines.has(key)) lines.set(key, partyLine(world, proposal, party, shared.get(proposal.id)));
+    return lines.get(key)!;
+  };
 
   for (const person of allPersons(world)) {
     if (!world.actors[person.party]) continue;
@@ -259,7 +269,7 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
       // Speak on a bill that touches their convictions, once per bill — news when it goes against one's own party's line or comes
       // from another party; backing one's own party's bill is routine and no story.
       const stance = gain > 0 ? 'for' : 'against';
-      const currentLine = partyLine(world, proposal, person.party);
+      const currentLine = lineOf(proposal, person.party);
       const againstLine = currentLine !== null && currentLine !== stance;
       const ownBill = proposal.author === person.party || proposal.agreedBy.includes(person.party);
       // One voice per party and side on a bill (the most motivated speaks), and not every month from the same person.
@@ -280,7 +290,7 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
       const mood = person.wing ? world.variables[`wing.${person.wing}`] : undefined;
       if (rested && !bound && seats > 0 && bundestagDue(world, proposal, round) && !(proposal.dissent ?? []).some(entry => entry.person === person.id)) {
         const governing = (world.meta.governingParties as string[]).includes(person.party);
-        const line = governing && coalitionBill(world, proposal) ? 'for' : partyLine(world, proposal, person.party);
+        const line = governing && coalitionBill(world, proposal) ? 'for' : lineOf(proposal, person.party);
         const wants = gain > 0 ? 'for' : 'against';
         const budget = /budget/.test(proposal.procedure);
         // The party's firewall binds its members too: no one breaks ranks to pass another party's motion it refuses to work with.

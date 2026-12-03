@@ -38,7 +38,25 @@ export function electoralLaw(world: Pick<World, 'institutions'>): ElectoralLaw {
 }
 
 /** Seats by Sainte-Laguë (highest averages with divisors 0.5, 1.5, 2.5 …) among the parties over the threshold. */
+/*
+ * Pure in its arguments, and asked again and again for the same polls (every
+ * party weighs a change of the electoral law against today's seats, in every
+ * forecast branch): remembered for the last few hundred distinct calls.
+ */
+const seatMemo = new Map<string, Record<string, number>>();
+const SEAT_MEMO_SIZE = 512;
+
 export function allocateSeats(shares: Record<string, number>, seats = 630, threshold = ELECTORAL_THRESHOLD, exempt: string[] = THRESHOLD_EXEMPT): Record<string, number> {
+  const key = JSON.stringify([shares, seats, threshold, exempt]);
+  const known = seatMemo.get(key);
+  if (known) return { ...known };
+  const result = sainteLague(shares, seats, threshold, exempt);
+  if (seatMemo.size >= SEAT_MEMO_SIZE) seatMemo.delete(seatMemo.keys().next().value!);
+  seatMemo.set(key, result);
+  return { ...result };
+}
+
+function sainteLague(shares: Record<string, number>, seats: number, threshold: number, exempt: string[]): Record<string, number> {
   const eligible = Object.entries(shares).filter(([party, share]) => share > 0 && party !== 'Sonstige' && (share >= threshold || exempt.includes(party)));
   const result: Record<string, number> = Object.fromEntries(Object.keys(shares).filter(party => party !== 'Sonstige').map(party => [party, 0]));
   for (let seat = 0; seat < seats; seat++) {
