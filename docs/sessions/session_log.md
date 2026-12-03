@@ -95,3 +95,23 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Owner decisions needed**: the „Noch zu bestätigen“ items of October 27 and 28 (now also `useAiSettings`, the request fields `model`/`effort`/`timeoutMs`, `/api/models`, the five-minute default, the `Insight` types); whether another provider (e.g. Anthropic) should get an adapter (G46).
 *   **Next Step**: the owner's playtest with notes (Alt+N), trying a few models. Open: findings for the opposition's month and for income and economy goals; the advisers (G28) and the assessment (G45) as one adviser model; the red lines in the Lagebild still a list.
 
+
+## Session 60: Main Brought Up to Date Before the Playtest (Dec 3, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The owner asked where the project stands, then approved bringing `main` up to date so the playtest runs on the current version.
+
+### Work Log
+
+*   Status check: nothing pushed since November 2. `main` (`40db5a3`, October 28) already carried Sessions 56–59 (merged by the owner after October 28, although their handoffs still name `3adc001`); only the notes export fix (`afdb6e4`, November 2, after the owner's first short playtest found no exported file) was still on `claude/funny-brahmagupta-5qoqyh`.
+*   `main` fast-forwarded to `afdb6e4` (owner's approval, December 3). The owner's local checkout was still on `feature/m3-game-master` (October 14) and was switched to `main`.
+
+### Verification
+
+*   `npx tsc --noEmit`, `npm run lint` — clean; Vitest 647 tests (111 files). No browser run (the fix was checked in Chromium on November 2).
+
+### Context Handoff
+
+*   **Branch**: `main` (everything is merged; `claude/funny-brahmagupta-5qoqyh` equals `main` up to this entry).
+*   **Owner decisions needed**: the „Noch zu bestätigen“ items of October 27 and 28 and November 2 (changelog); G46 (another provider).
+*   **Next Step**: the owner's playtest with notes (Alt+N); "Alle exportieren" or "Als Text kopieren", then `npm run feedback:report` into `docs/playtesting/notes/<date>/`. Open threads as in Session 59.
