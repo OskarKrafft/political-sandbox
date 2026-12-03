@@ -10,9 +10,8 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['lapto
   const shot = async name => { await page.waitForTimeout(800); await page.screenshot({ path: `${out}/${label}-idea-${name}.png` }); };
   try {
     await page.goto(`${base}/de?seed=42`);
-    await page.getByRole('button', { name: 'Eine Idee durchspielen' }).click(); await shot('01-ask');
+    await shot('01-ask');
     await page.getByRole('button', { name: 'Eine Vermögensteuer einführen' }).click();
-    await page.getByRole('button', { name: 'Idee lesen lassen' }).click();
     const drafted = page.getByRole('article', { name: 'Wie gedacht' });
     await drafted.waitFor({ timeout: 60000 }); await shot('02-routes');
     await drafted.getByRole('button', { name: 'Durchspielen' }).click();

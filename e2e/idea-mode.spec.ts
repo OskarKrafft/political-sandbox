@@ -7,11 +7,9 @@ test('an idea is played through the world, debriefed, and the full game continue
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/de?seed=42');
-  await page.getByRole('button', { name: 'Eine Idee durchspielen' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Was soll die SPD durchsetzen?');
-
+  // The idea is the main entrance (owner, December 3, 2026): an example on the start page goes straight to the reading.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Was würdest du in Deutschland ändern?');
   await page.getByRole('button', { name: 'Eine Vermögensteuer einführen' }).click();
-  await page.getByRole('button', { name: 'Idee lesen lassen' }).click();
   const drafted = page.getByRole('article', { name: 'Wie gedacht' });
   await expect(drafted).toContainText('Scheitert nach heutigem Stand im Koalitionsausschuss', { timeout: 30_000 });
   await expect(page.getByRole('article', { name: 'Tauschgeschäft' })).toContainText('Der Preis für die Zustimmung der CDU/CSU');

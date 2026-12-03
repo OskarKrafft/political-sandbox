@@ -1,172 +1,202 @@
 {
-    "GameDashboard": {
-        "title": "Mehrheiten",
-        "sub": "SPD • Deutschland 2025–2029",
-        "reset": "Zur Startseite – das Spiel bleibt unter „Spielstände“ gespeichert",
-        "settings": "Einstellungen",
-        "help": "Hilfe & Dokumentation",
-        "sound": "Ton umschalten",
-        "decks": "STAPEL — KLICKEN ZUM ZIEHEN",
-        "narrative_title": "Februar 2025",
-        "narrative_text": "Der Bundestag ist nach der Bundestagswahl zusammengetreten. Koalitionsverhandlungen laufen, und als SPD-Vorsitzender müssen Sie komplexe politische Gewässer navigieren.",
-        "polling_trends": "Umfragetrends",
-        "next_round": "Nächste Runde",
-        "event_feed": "EREIGNISSE",
-        "resetShort": "Zur Startseite"
+  "GameDashboard": {
+    "title": "Mehrheiten",
+    "sub": "SPD • Deutschland 2025–2029",
+    "reset": "Zur Startseite – das Spiel bleibt unter „Spielstände“ gespeichert",
+    "settings": "Einstellungen",
+    "help": "Hilfe & Dokumentation",
+    "sound": "Ton umschalten",
+    "decks": "STAPEL — KLICKEN ZUM ZIEHEN",
+    "narrative_title": "Februar 2025",
+    "narrative_text": "Der Bundestag ist nach der Bundestagswahl zusammengetreten. Koalitionsverhandlungen laufen, und als SPD-Vorsitzender müssen Sie komplexe politische Gewässer navigieren.",
+    "polling_trends": "Umfragetrends",
+    "next_round": "Nächste Runde",
+    "event_feed": "EREIGNISSE",
+    "resetShort": "Zur Startseite"
+  },
+  "HandPanel": {
+    "title": "Deine Hand",
+    "hint": "Karte zum Ausspielen klicken",
+    "cards": "{count, plural, =0 {Keine Karten} one {# Karte} other {# Karten}}"
+  },
+  "Metrics": {
+    "period": "AKTUELLE PHASE",
+    "round": "Runde",
+    "of": "von",
+    "status": "STATUS",
+    "government": "REGIERUNG",
+    "polls": "UMFRAGEN",
+    "details": "Details",
+    "politicalCapital": "Politisches Kapital",
+    "publicTrust": "Vertrauen",
+    "mediaAttention": "Medienpräsenz",
+    "partyUnity": "Parteiintern",
+    "coalitionStatus": "Koalitionsstatus",
+    "position": "Ihre Position",
+    "nextElection": "Nächste Wahl"
+  },
+  "LanguageSwitcher": {
+    "label": "Sprache wechseln"
+  },
+  "LandingPage": {
+    "name": "Mehrheiten",
+    "navMonth": "So spielt sich ein Monat",
+    "lead": "Regieren heißt, Mehrheiten zu finden: in der eigenen Partei, in der Koalition, im Bundestag und im Bundesrat.",
+    "sub": "Deutschland nach der Bundestagswahl 2025. Du führst eine Partei durch die Regierungsbildung bis zur nächsten Wahl – in der Regierung oder in der Opposition.",
+    "start": "Regierung bilden",
+    "idea": "Eine Idee durchspielen",
+    "how": "So spielt sich ein Monat",
+    "reassure": "Kein Konto, keine Installation: Der Spielstand bleibt in deinem Browser.",
+    "tryIt": "Welche Parteien kommen auf 316 Sitze?",
+    "hemicycle": {
+      "summary": "Bundestag 2025 mit {total} Sitzen, Mehrheit ab {majority}. Ausgewählt: {coalition} mit {seats} Sitzen.",
+      "ofSeats": "von {total} Sitzen",
+      "partiesLabel": "Parteien im Bundestag 2025",
+      "pick": "Wähl Parteien für eine Koalition.",
+      "majority": "{seats} Sitze – eine rechnerische Mehrheit.",
+      "missing": "Es fehlen {missing} Sitze zur Mehrheit.",
+      "note": "Das ist nur die Arithmetik. Ob eine Koalition zustande kommt, entscheiden im Spiel die Parteien – nach Programmen, roten Linien und Erfahrungen.",
+      "chamber": "Sitze im Bundestag"
     },
-    "HandPanel": {
-        "title": "Deine Hand",
-        "hint": "Karte zum Ausspielen klicken",
-        "cards": "{count, plural, =0 {Keine Karten} one {# Karte} other {# Karten}}"
+    "monthTitle": "So spielt sich ein Monat",
+    "monthIntro": "56 Monate bis zur nächsten Wahl. Jeder folgt demselben Rhythmus.",
+    "steps": {
+      "read": {
+        "title": "Lage lesen",
+        "text": "Der Lagevortrag sagt, was drängt: ein fehlender Haushalt, ein Thema, das kocht, der Stand deiner Ziele."
+      },
+      "move": {
+        "title": "Zug machen",
+        "text": "Eine Karte als Chefsache, dazu Entwürfe aus der Gesetzeswerkstatt: Jede Regel lässt sich in ihrem Spielraum verändern."
+      },
+      "majority": {
+        "title": "Mehrheiten suchen",
+        "text": "Koalitionsausschuss, Kabinett, Bundestag, Bundesrat: Jede Stufe entscheidet nach eigenen Interessen und roten Linien."
+      },
+      "consequences": {
+        "title": "Folgen sehen",
+        "text": "Die Monatsbilanz zeigt, was deine Züge bewirkt haben – und warum sich die Zahlen bewegt haben."
+      }
     },
-    "Metrics": {
-        "period": "AKTUELLE PHASE",
-        "round": "Runde",
-        "of": "von",
-        "status": "STATUS",
-        "government": "REGIERUNG",
-        "polls": "UMFRAGEN",
-        "details": "Details",
-        "politicalCapital": "Politisches Kapital",
-        "publicTrust": "Vertrauen",
-        "mediaAttention": "Medienpräsenz",
-        "partyUnity": "Parteiintern",
-        "coalitionStatus": "Koalitionsstatus",
-        "position": "Ihre Position",
-        "nextElection": "Nächste Wahl"
+    "modelTitle": "Durchgerechnet, nicht erzählt",
+    "modelIntro": "Keine Karte schreibt Umfragewerte gut. Was geschieht, folgt aus Akteuren, Verfahren und einem Weltmodell mit offenen Annahmen.",
+    "facts": {
+      "parliament": {
+        "term": "Parlament",
+        "text": "630 Sitze im Bundestag, 69 Stimmen der Landesregierungen im Bundesrat – Stand 2025."
+      },
+      "process": {
+        "term": "Verfahren",
+        "text": "Parteitag, Koalitionsausschuss, Zweidrittelmehrheiten, Karlsruhe und die EU-Verträge."
+      },
+      "money": {
+        "term": "Geld",
+        "text": "Bundeshaushalt, Schuldenbremse, Konjunktur, Zinsen und die Europäische Zentralbank."
+      },
+      "households": {
+        "term": "Haushalte",
+        "text": "Acht Gruppen von Haushalten: wer gewinnt und wer verliert, in Euro pro Monat."
+      },
+      "actors": {
+        "term": "Akteure",
+        "text": "Parteien und ihre Flügel, Medien, Verbände, Länder und die 26 anderen EU-Staaten verfolgen eigene Ziele."
+      },
+      "assumptions": {
+        "term": "Annahmen",
+        "text": "Wo Fachleute streiten, wählst du, welcher Schule das Modell folgt – und siehst, was den Unterschied macht."
+      }
     },
-    "LanguageSwitcher": {
-        "label": "Sprache wechseln"
+    "honest": "Ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen – keine Prognose.",
+    "closing": "Die Stimmen sind ausgezählt. Die Union lädt zu Gesprächen ein.",
+    "closingCta": "Mit dem Wahlergebnis beginnen",
+    "footer": "Mehrheiten – Kampagnen-Alpha. Reale Parteien und Personen erscheinen wie zu Beginn 2025; was sie im Spiel tun, ist Fiktion.",
+    "ideaHint": "Oder mit einer einzigen Idee kommen: Das Spiel spielt sie in der ganzen Welt durch.",
+    "startOpposition": "Mit dem Wahlabend beginnen",
+    "partyLabel": "Deine Partei",
+    "parties": {
+      "SPD": {
+        "name": "SPD",
+        "situation": "Drittstärkste Kraft: Die Union lädt dich zu Koalitionsgesprächen ein. Der Einstieg mit Anleitung."
+      },
+      "CDU": {
+        "name": "CDU/CSU",
+        "situation": "Stärkste Kraft: Du führst die Gespräche – gelingen sie, stellst du den Kanzler."
+      },
+      "GRUNE": {
+        "name": "Grüne",
+        "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Opposition, Bundesrat und Länder."
+      },
+      "LINKE": {
+        "name": "Die Linke",
+        "situation": "Mit Rückenwind in die Opposition: Anträge, Bündnisse, Druck von links."
+      },
+      "AFD": {
+        "name": "AfD",
+        "situation": "Zweitstärkste Kraft, mit der keine andere Partei regieren will: Opposition."
+      }
     },
-    "LandingPage": {
-        "name": "Mehrheiten",
-        "navMonth": "So spielt sich ein Monat",
-        "lead": "Regieren heißt, Mehrheiten zu finden: in der eigenen Partei, in der Koalition, im Bundestag und im Bundesrat.",
-        "sub": "Deutschland nach der Bundestagswahl 2025. Sie führen eine Partei im Bundestag – durch die Regierungsbildung und bis zur nächsten Wahl, in der Regierung oder in der Opposition – in einer Welt, die jede Folge durchrechnet und ihre Annahmen offenlegt.",
-        "start": "Regierung bilden",
-        "idea": "Eine Idee durchspielen",
-        "how": "So spielt sich ein Monat",
-        "reassure": "Kein Konto, keine Installation: Der Spielstand bleibt in Ihrem Browser.",
-        "tryIt": "Welche Parteien kommen auf 316 Sitze?",
-        "hemicycle": {
-            "summary": "Bundestag 2025 mit {total} Sitzen, Mehrheit ab {majority}. Ausgewählt: {coalition} mit {seats} Sitzen.",
-            "ofSeats": "von {total} Sitzen",
-            "partiesLabel": "Parteien im Bundestag 2025",
-            "pick": "Wählen Sie Parteien für eine Koalition.",
-            "majority": "{seats} Sitze – eine rechnerische Mehrheit.",
-            "missing": "Es fehlen {missing} Sitze zur Mehrheit.",
-            "note": "Das ist nur die Arithmetik. Ob eine Koalition zustande kommt, entscheiden im Spiel die Parteien – nach Programmen, roten Linien und Erfahrungen.",
-            "chamber": "Sitze im Bundestag"
-        },
-        "monthTitle": "So spielt sich ein Monat",
-        "monthIntro": "56 Monate bis zur nächsten Wahl. Jeder folgt demselben Rhythmus.",
-        "steps": {
-            "read": {
-                "title": "Lage lesen",
-                "text": "Der Lagevortrag sagt, was drängt: ein fehlender Haushalt, ein Thema, das kocht, der Stand Ihrer Ziele."
-            },
-            "move": {
-                "title": "Zug machen",
-                "text": "Eine Karte als Chefsache, dazu Entwürfe aus der Gesetzeswerkstatt: Jede Regel lässt sich in ihrem Spielraum verändern."
-            },
-            "majority": {
-                "title": "Mehrheiten suchen",
-                "text": "Koalitionsausschuss, Kabinett, Bundestag, Bundesrat: Jede Stufe entscheidet nach eigenen Interessen und roten Linien."
-            },
-            "consequences": {
-                "title": "Folgen sehen",
-                "text": "Die Monatsbilanz zeigt, was Ihre Züge bewirkt haben – und warum sich die Zahlen bewegt haben."
-            }
-        },
-        "modelTitle": "Durchgerechnet, nicht erzählt",
-        "modelIntro": "Keine Karte schreibt Umfragewerte gut. Was geschieht, folgt aus Akteuren, Verfahren und einem Weltmodell mit offenen Annahmen.",
-        "facts": {
-            "parliament": {
-                "term": "Parlament",
-                "text": "630 Sitze im Bundestag, 69 Stimmen der Landesregierungen im Bundesrat – Stand 2025."
-            },
-            "process": {
-                "term": "Verfahren",
-                "text": "Parteitag, Koalitionsausschuss, Zweidrittelmehrheiten, Karlsruhe und die EU-Verträge."
-            },
-            "money": {
-                "term": "Geld",
-                "text": "Bundeshaushalt, Schuldenbremse, Konjunktur, Zinsen und die Europäische Zentralbank."
-            },
-            "households": {
-                "term": "Haushalte",
-                "text": "Acht Gruppen von Haushalten: wer gewinnt und wer verliert, in Euro pro Monat."
-            },
-            "actors": {
-                "term": "Akteure",
-                "text": "Parteien und ihre Flügel, Medien, Verbände, Länder und die 26 anderen EU-Staaten verfolgen eigene Ziele."
-            },
-            "assumptions": {
-                "term": "Annahmen",
-                "text": "Wo Fachleute streiten, wählen Sie, welcher Schule das Modell folgt – und sehen, was den Unterschied macht."
-            }
-        },
-        "honest": "Ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen – keine Prognose.",
-        "closing": "Die Stimmen sind ausgezählt. Die Union lädt zu Gesprächen ein.",
-        "closingCta": "Mit dem Wahlergebnis beginnen",
-        "footer": "Mehrheiten – Kampagnen-Alpha. Reale Parteien und Personen erscheinen wie zu Beginn 2025; was sie im Spiel tun, ist Fiktion.",
-        "ideaHint": "Oder mit einer einzigen Idee kommen: Das Spiel spielt sie in der ganzen Welt durch.",
-        "startOpposition": "Mit dem Wahlabend beginnen",
-        "partyLabel": "Ihre Partei",
-        "parties": {
-            "SPD": {
-                "name": "SPD",
-                "situation": "Drittstärkste Kraft: Die Union lädt Sie zu Koalitionsgesprächen ein. Der Einstieg mit Anleitung."
-            },
-            "CDU": {
-                "name": "CDU/CSU",
-                "situation": "Stärkste Kraft: Sie führen die Gespräche – gelingen sie, stellen Sie den Kanzler."
-            },
-            "GRUNE": {
-                "name": "Grüne",
-                "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Opposition, Bundesrat und Länder."
-            },
-            "LINKE": {
-                "name": "Die Linke",
-                "situation": "Mit Rückenwind in die Opposition: Anträge, Bündnisse, Druck von links."
-            },
-            "AFD": {
-                "name": "AfD",
-                "situation": "Zweitstärkste Kraft, mit der keine andere Partei regieren will: Opposition."
-            }
-        },
-        "continueTitle": "Weiterspielen",
-        "continue": "Weiterspielen",
-        "allSaves": "Alle Spielstände ({count})",
-        "term": "Legislatur",
-        "continueFailed": "Dieser Spielstand ließ sich nicht laden."
+    "continueTitle": "Weiterspielen",
+    "continue": "Weiterspielen",
+    "allSaves": "Alle Spielstände ({count})",
+    "term": "Legislatur",
+    "continueFailed": "Dieser Spielstand ließ sich nicht laden.",
+    "ideaTitle": "Was würdest du in Deutschland ändern?",
+    "ideaLead": "Sag es in deinen Worten. Mehrheiten spielt deine Idee in einer echten Welt durch – mit Koalition, Bundestag, Bundesrat, Presse und Verbänden – und zeigt dir, woran es hängt und was es bräuchte.",
+    "ideaLabel": "Deine Idee",
+    "ideaPlaceholder": "Zum Beispiel: Ich will das Wahlalter auf 16 senken.",
+    "ideaSubmit": "Durchspielen",
+    "ideaExamples": "Oder probier eine davon:",
+    "pathTitle": "Was deiner Idee begegnet",
+    "path": {
+      "coalition": {
+        "title": "Die Koalition",
+        "text": "Union und SPD haben rote Linien. Was nicht passt, braucht einen Tausch."
+      },
+      "parliament": {
+        "title": "Der Bundestag",
+        "text": "316 Stimmen. Fraktionen, Flügel und Abweichler zählen."
+      },
+      "states": {
+        "title": "Der Bundesrat",
+        "text": "16 Landesregierungen mit eigenen Kassen und Wahlterminen."
+      },
+      "public": {
+        "title": "Presse, Verbände, Märkte",
+        "text": "Sie reagieren, bevor etwas beschlossen ist."
+      },
+      "outcome": {
+        "title": "Die Folgen",
+        "text": "Für Haushalte, Haushalt und Umfragen – mit und ohne deine Idee."
+      }
     },
-    "NewsTicker": {
-        "items": {
-            "0": "EILMELDUNG: Koalitionsgespräche am dritten Tag • CDU fordert Finanzministerium",
-            "1": "WIRTSCHAFT: Bundesbank warnt vor Inflationsrisiken • Ausblick Q1 korrigiert",
-            "2": "POLITIK: AfD bundesweit bei 21% • Höhere Zustimmung im Osten",
-            "3": "INTERNATIONAL: EU-Gipfel zur Migration für März geplant",
-            "4": "MEDIEN: BILD-Exklusivbericht zu Kabinettsverhandlungen sorgt für Wirbel"
-        }
-    },
-    "ActionDecks": {
-        "draw": "Karte ziehen",
-        "government": {
-            "label": "Regierungsgeschäfte",
-            "description": "Gesetzesinitiativen, Anträge und Abstimmungen im Bundestag"
-        },
-        "party": {
-            "label": "Parteiinternes",
-            "description": "Machtkämpfe, Koalitionsbildung und Parteimanagement"
-        },
-        "media": {
-            "label": "Medien & Öffentlichkeit",
-            "description": "Pressekonferenzen, Interviews und Öffentlichkeitsarbeit"
-        },
-        "economy": {
-            "label": "Wirtschaftspolitik",
-            "description": "Haushaltsfragen, Handelsabkommen und Reformen"
-        }
+    "campaignTitle": "Oder führ eine ganze Partei"
+  },
+  "NewsTicker": {
+    "items": {
+      "0": "EILMELDUNG: Koalitionsgespräche am dritten Tag • CDU fordert Finanzministerium",
+      "1": "WIRTSCHAFT: Bundesbank warnt vor Inflationsrisiken • Ausblick Q1 korrigiert",
+      "2": "POLITIK: AfD bundesweit bei 21% • Höhere Zustimmung im Osten",
+      "3": "INTERNATIONAL: EU-Gipfel zur Migration für März geplant",
+      "4": "MEDIEN: BILD-Exklusivbericht zu Kabinettsverhandlungen sorgt für Wirbel"
     }
+  },
+  "ActionDecks": {
+    "draw": "Karte ziehen",
+    "government": {
+      "label": "Regierungsgeschäfte",
+      "description": "Gesetzesinitiativen, Anträge und Abstimmungen im Bundestag"
+    },
+    "party": {
+      "label": "Parteiinternes",
+      "description": "Machtkämpfe, Koalitionsbildung und Parteimanagement"
+    },
+    "media": {
+      "label": "Medien & Öffentlichkeit",
+      "description": "Pressekonferenzen, Interviews und Öffentlichkeitsarbeit"
+    },
+    "economy": {
+      "label": "Wirtschaftspolitik",
+      "description": "Haushaltsfragen, Handelsabkommen und Reformen"
+    }
+  }
 }

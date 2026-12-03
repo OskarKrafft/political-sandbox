@@ -13,7 +13,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
     : route.fulfill({ status: 503, json: { error: 'no_model' } }));
   await page.route('**/api/goals', route => route.fulfill({ status: 503, json: { error: 'no_model' } }));
   await page.goto('/de?seed=42');
-  await page.getByRole('radiogroup', { name: 'Ihre Partei' }).getByRole('radio', { name: /Grüne/ }).click();
+  await page.getByRole('radiogroup', { name: 'Deine Partei' }).getByRole('radio', { name: /Grüne/ }).click();
   await expect(page.getByText(/jetzt nicht gebraucht/)).toBeVisible();
   await page.getByRole('button', { name: 'Mit dem Wahlabend beginnen' }).first().click();
   // With reduced motion the night opens on its result; otherwise skip to it.
