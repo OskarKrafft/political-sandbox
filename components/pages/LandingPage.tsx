@@ -80,7 +80,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
         {/* The idea first: what the player would change, in their own words (owner's ballot, December 3, 2026). */}
         {onStartIdea && <IdeaHero onStartIdea={onStartIdea} />}
 
-        <section aria-labelledby="campaign-title" className={cn('mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pb-24', onStartIdea ? 'border-t border-border pt-14 lg:pt-20' : 'pt-6 lg:pt-12')}>
+        <section id="partei" aria-labelledby="campaign-title" className={cn('scroll-mt-6 mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pb-24', onStartIdea ? 'border-t border-border pt-14 lg:pt-20' : 'pt-6 lg:pt-12')}>
           <div className="min-w-0">
             {onStartIdea
               ? <h2 id="campaign-title" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{t('campaignTitle')}</h2>
@@ -206,6 +206,9 @@ function IdeaHero({ onStartIdea }: { onStartIdea: (text?: string, preset?: World
             </li>
           ))}
         </ul>
+        <a href="#partei" className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-foreground/80 px-4 py-2 text-sm font-semibold transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-primary">
+          {t('campaignJump')}<span aria-hidden="true">↓</span>
+        </a>
       </div>
       <div role="region" aria-labelledby="path-title" className="min-w-0 self-center rounded-[28px] border border-border bg-card-elevated p-6 sm:p-8">
         <h2 id="path-title" className="font-display text-lg font-semibold">{t('pathTitle')}</h2>

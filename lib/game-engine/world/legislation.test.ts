@@ -10,6 +10,9 @@ const adjust = (institution: string, parameter: string, by: number): WorldChange
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 const months = (world: World, count: number) => { let current = world; for (let i = 0; i < count; i++) current = stepWorld(current); return current; };
 
+/** Engine text with its model-number markers (text/model-numbers) removed. */
+const plainText = (text: string) => text.replace(/\u2060/g, '');
+
 describe('the legislative process (vision pillar 7)', () => {
   it('chooses the procedure the changed institutions require, the strictest one winning', () => {
     const world = base();
@@ -175,7 +178,9 @@ describe('the legislative process (vision pillar 7)', () => {
     expect(coalitionStance(world, 'CDU', 'SPD', small).reason).toContain('im Koalitionsvertrag vereinbart');
     expect(coalitionStance(world, 'CDU', 'SPD', large).reason).toContain('geht über den Koalitionsvertrag hinaus');
     // "No tax increases": a large one is a red line; better enforcement of existing law is not a tax increase.
-    expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('vat', 'ratePct', 25)]))).toMatchObject({ vote: 'no', reason: 'Rote Linie: keine Steuererhöhung dieser Größenordnung (78 Mrd. € pro Jahr, toleriert 11,8 Mrd. € – Lücke unter der Schuldenbremse ×1,33)' });
+    const vat = coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('vat', 'ratePct', 25)]));
+    expect(vat.vote).toBe('no');
+    expect(plainText(vat.reason ?? '')).toBe('Rote Linie: keine Steuererhöhung dieser Größenordnung (78 Mrd. € pro Jahr, toleriert 11,8 Mrd. € (Lücke unter der Schuldenbremse ×1,33))');
     expect(coalitionStance(world, 'CDU', 'SPD', changeImpact(world, [set('tax_enforcement', 'strength', 1)])).reason).not.toContain('Steuererhöhung');
   });
 

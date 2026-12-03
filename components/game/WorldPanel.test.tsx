@@ -18,7 +18,7 @@ describe('the situation panel', () => {
     expect(within(screen.getByRole('region', { name: 'Gewicht des eigenen Geldbeutels' })).getAllByRole('listitem')).toHaveLength(8);
     expect(screen.getByRole('region', { name: 'Festigkeit roter Linien' })).toHaveTextContent(/CDU\/CSU: Keine Wiedereinführung der Vermögensteuer1 → 0,\d+Lücke unter der Schuldenbremse ×0,\d+/);
     // The red lines of the partner include rule-based ones.
-    expect(screen.getByText(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer · Festigkeit [\d,]+$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer · (hält fest daran|wackelt|unverrückbar|lässt mit sich reden)$/)).toBeInTheDocument();
   });
 
   it('shows the climate balance: the sectors, the year before and the projection for the next target', () => {

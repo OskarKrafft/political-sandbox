@@ -141,6 +141,7 @@ function IdeaInput() {
           <span role="status" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
           </span>
+          {busy && <ReadingProgress />}
           <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim() || !!busy}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
         </div>
       </footer>
@@ -241,7 +242,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
         </Panel>
         {bundesrat && (
           <Panel title="Die Länder im Bundesrat">
-            <p className="text-xs text-muted-foreground">Wie die Landesregierungen heute stimmen würden, käme der Entwurf wie gedacht im Bundesrat an. {bundesrat.passed ? 'Er käme durch' : 'Er scheiterte'}: {bundesrat.note}</p>
+            <p className="text-xs text-muted-foreground">Wie die Landesregierungen heute stimmen würden, käme der Entwurf wie gedacht im Bundesrat an. {bundesrat.passed ? 'Er käme durch' : 'Er scheiterte'}: <GlossaryText text={bundesrat.note} /></p>
             <GermanyMap className="mt-3" lands={landsView(world, bundesrat)} mode="vote" label="Bundesrat heute, Entwurf wie gedacht" />
           </Panel>
         )}
@@ -314,7 +315,7 @@ function PlayPhase({ run }: { run: IdeaRun }) {
                 return (
                   <li key={stage.label} className="flex gap-2 text-sm" aria-label={`${stage.label}: ${state === 'passed' ? 'angenommen' : state === 'failed' ? 'abgelehnt' : state === 'current' ? 'in Beratung' : 'ausstehend'}`}>
                     <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', state === 'passed' ? 'text-success' : state === 'failed' ? 'text-destructive' : state === 'current' ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
-                    <span><span className="font-medium">{stage.label}</span>{record?.note && <span className="block text-xs text-muted-foreground">{record.note}</span>}</span>
+                    <span><span className="font-medium">{stage.label}</span>{record?.note && <span className="block text-xs text-muted-foreground"><GlossaryText text={record.note} /></span>}</span>
                   </li>
                 );
               })}
@@ -330,14 +331,22 @@ function PlayPhase({ run }: { run: IdeaRun }) {
       <section aria-label="Was geschieht" className="flex min-h-[60vh] flex-col overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
           <h2 className="text-lg font-semibold">Was geschieht</h2>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" disabled={!running} onClick={() => setPaused(!paused)}>
-              {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}{paused ? 'Weiter' : 'Pause'}
+          {/* Playtest (personas, Dec 3): a greyed-out fast-forward was tapped up to seven times while a decision waited.
+              While one waits, the only control leads to it; once the run ends, the controls go. */}
+          {run.fork ? (
+            <Button size="sm" className="gap-1.5" onClick={() => document.getElementById(`fork-${run.fork!.id}`)?.focus()}>
+              Deine Entscheidung wartet<span aria-hidden="true">↓</span>
             </Button>
-            <Button size="sm" variant="outline" className="gap-1.5" disabled={!running} onClick={() => { setPaused(false); setFastFrom(run.answered.length); }}>
-              <FastForward className="h-3.5 w-3.5" aria-hidden="true" />Bis zur nächsten Entscheidung
-            </Button>
-          </div>
+          ) : running && (
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setPaused(!paused)}>
+                {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}{paused ? 'Weiter' : 'Pause'}
+              </Button>
+              <Button size="sm" variant="outline" className="gap-1.5" aria-pressed={fast} onClick={() => { setPaused(false); setFastFrom(fast ? null : run.answered.length); }}>
+                <FastForward className={cn('h-3.5 w-3.5', fast && 'animate-pulse')} aria-hidden="true" />{fast ? 'Spult vor …' : 'Bis zur nächsten Entscheidung'}
+              </Button>
+            </div>
+          )}
         </div>
         <ol className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {groupPress(feed).map((entry, index) => (Array.isArray(entry) ? <PressItem key={index} items={entry} /> : <FeedItem key={index} item={entry} />))}
@@ -518,7 +527,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
               {result.path.map(step => (
                 <li key={step.label} className="flex gap-2">
                   {step.state === 'passed' ? <Check className="mt-0.5 h-4 w-4 text-success" aria-hidden="true" /> : step.state === 'failed' ? <X className="mt-0.5 h-4 w-4 text-destructive" aria-hidden="true" /> : <Circle className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-                  <span><strong>{step.label}</strong>{step.note && <span className="block text-muted-foreground">{step.note}</span>}</span>
+                  <span><strong>{step.label}</strong>{step.note && <span className="block text-muted-foreground"><GlossaryText text={step.note} /></span>}</span>
                 </li>
               ))}
             </ol>
@@ -531,7 +540,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         )}
         {bundesrat && bill && (
           <Panel title="Die Länder">
-            <p className="text-xs text-muted-foreground">{bundesrat.note}</p>
+            <p className="text-xs text-muted-foreground"><GlossaryText text={bundesrat.note} /></p>
             <GermanyMap className="mt-3" lands={landsView(world, bundesrat)} mode="vote" label={`Bundesrat: ${bill.title}`} />
           </Panel>
         )}
@@ -557,5 +566,34 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         <Button size="lg" variant="outline" onClick={reset}>Eine andere Idee</Button>
       </div>
     </main>
+  );
+}
+
+/** Reading an idea takes the model ~25 s; the steps say what happens meanwhile (playtest, personas, Dec 3). */
+const READING_STEPS = [
+  { at: 0, text: 'Die Regierung wird gebildet …' },
+  { at: 3000, text: 'Deine Büroleiterin liest deine Idee …' },
+  { at: 9000, text: 'Sie sucht die Gesetze und Regeln, die deine Idee berührt …' },
+  { at: 16000, text: 'Sie prüft, wer zustimmen müsste …' },
+  { at: 24000, text: 'Gleich fertig: der Entwurf wird geschrieben …' },
+];
+
+function ReadingProgress() {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const started = performance.now();
+    const timer = setInterval(() => setElapsed(performance.now() - started), 250);
+    return () => clearInterval(timer);
+  }, []);
+  const step = [...READING_STEPS].reverse().find(entry => elapsed >= entry.at)!;
+  // Approaches the end without reaching it: an honest "still working", not a promise.
+  const share = 1 - Math.exp(-elapsed / 12000);
+  return (
+    <div className="basis-full">
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Die Idee wird gelesen" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+        <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${Math.round(share * 95)}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">{step.text}</p>
+    </div>
   );
 }

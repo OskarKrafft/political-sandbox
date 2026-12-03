@@ -1,5 +1,6 @@
 "use client";
 
+import { GlossaryText } from './GlossaryText';
 import { useMemo } from 'react';
 import { CheckCircle2, Circle, CircleDot } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
@@ -43,7 +44,7 @@ export function MonthAgenda({ state, month }: { state: GameState; month: string 
               <status.Icon className={cn('mt-0.5 h-4 w-4 shrink-0', status.className)} aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="text-sm font-medium">{decision.title}</span>
-                <span className="block text-xs text-muted-foreground">{decision.note}</span>
+                <span className="block text-xs text-muted-foreground"><GlossaryText text={decision.note} /></span>
               </span>
               <span className={cn('shrink-0 text-xs', decision.status === 'open' ? 'font-medium text-warning' : 'text-muted-foreground')}>{decision.blocking ? 'offen – hält den Monat an' : status.label}</span>
             </>

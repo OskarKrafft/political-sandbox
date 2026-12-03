@@ -36,6 +36,10 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 - **Ministers speaking against their own government:** allowed, with a noticeable price in coalition and party.
 - He wants to give feedback by voice, not typing: the ballot takes voice memos (uploaded audio, transcribed by the lead).
 
+## Persona playtest fixes (December 3)
+
+On `claude/words-first`: model values in words with numbers on tap (`lib/text/model-numbers.ts`, folded by `GlossaryText`), "Deine Entscheidung wartet ↓" instead of a dead fast-forward, a progress bar while an idea is read, a clear jump to the campaign on the start page. Du everywhere is on `main` (fc23f64).
+
 ## In flight
 
 - Branch `claude/lead-and-feedback-loop` (Claude, main thread): decision rights, self-play, tours, this page; forecast cache and shared definitions (step 40 → 31 ms); **AI-led budgets** drafted on the coalition's seat-weighted line and moving towards the partner after each failure (before: an AI government never passed a budget); **opposition situations** (`oppositionBillDilemma`, `governmentBillToVote`): a government bill in the Bundestag asks the opposition player how to vote and fight. Parallel threads on opposition and performance: build on these, do not redo them.

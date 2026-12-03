@@ -10,6 +10,8 @@ import { grownRules } from '@/lib/game-engine/world/extensions';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { statuteViews } from '@/lib/game-engine/team';
 import { ClimateSummary } from './ClimateSummary';
+import { GlossaryText } from './GlossaryText';
+import { firmnessWords, numbers } from '@/lib/text/model-numbers';
 import { issueStandings, type IssueStanding } from '@/lib/game-engine/insights';
 import { PARTY_COLORS } from '@/lib/types/enums';
 
@@ -92,7 +94,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
         <p className="text-sm">Zufriedenheit {Math.round(v[`satisfaction.${partner.id}`])} · Vertrauen {Math.round(v[`trust.${partner.id}`])} · verlässt die Koalition unter Stabilität {partner.traits.exitThreshold}</p>
         <ul className="mt-2 space-y-1 text-xs">{redLineStatus(world, partner.id).map(line => (
           <li key={line.label} className={line.crossed ? 'text-destructive' : 'text-muted-foreground'} title={formatFactors(line.firmness.factors)}>
-            {line.crossed ? 'Überschritten: ' : 'Rote Linie: '}{line.label} · Festigkeit {line.firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}
+            {line.crossed ? 'Überschritten: ' : 'Rote Linie: '}{line.label} · {firmnessWords(line.firmness.value)}<GlossaryText text={numbers(`Festigkeit ${line.firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}`)} />
           </li>
         ))}</ul>
       </div>}
