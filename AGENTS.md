@@ -97,6 +97,7 @@ npm run test:coverage
 npm run build
 npm run test:e2e       # Playwright on a production build (port 3100)
 npm run feedback:report -- <notes.json>   # exported playtest notes → docs/playtesting/notes/<date>/bericht.md
+npm run playtest:personas -- --publish   # AI playtester personas play on a phone viewport → docs/playtesting/personas/<date>/digest.md (needs a key)
 ```
 
 In cloud sessions, whose preinstalled Chromium is not the build Playwright expects: `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium npm run test:e2e` (`E2E_SKIP_BUILD=1` reuses an existing build). CI (`.github/workflows/ci.yml`) runs all of the above except `test:coverage`; the litmus scenarios L1–L9 are in `lib/game-engine/litmus.test.ts`.

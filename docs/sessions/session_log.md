@@ -115,3 +115,25 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `main` (everything is merged; `claude/funny-brahmagupta-5qoqyh` equals `main` up to this entry).
 *   **Owner decisions needed**: the „Noch zu bestätigen“ items of October 27 and 28 and November 2 (changelog); G46 (another provider).
 *   **Next Step**: the owner's playtest with notes (Alt+N); "Alle exportieren" or "Als Text kopieren", then `npm run feedback:report` into `docs/playtesting/notes/<date>/`. Open threads as in Session 59.
+
+
+## Session 61: AI Playtester Personas (Dec 4, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The coordinator, on the owner's "keep pushing": personas that play the real game in a browser on a phone, including the new idea entrance, and write structured reports with screenshots; one command; a digest for the backlog and `now.md`; one run against `main`.
+
+### Work Log
+
+*   `playtest/personas/`: `personas.mjs` (five personas), `agent.mjs` (prompts, zod contracts for step, report and digest, Markdown digest, phone gallery), `run.mjs` (server, Playwright on 390×844 with touch, labelled controls, the loop, reports, clustering, `--publish`, `--render`), `agent.test.ts` (11 tests).
+*   First run against `c78ede5` with the live Game Master: digest in `docs/playtesting/personas/2026-12-04/`; the lead checked the themes on the screenshots and wrote them into `now.md`.
+*   Docs: `feedback-loop.md` (section 4), `testing_strategy.md`, `AGENTS.md` commands, gap G47, changelog.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest (the persona contracts); two live runs (one persona, four steps; all five).
+
+### Context Handoff
+
+*   **Branch**: `claude/project-thread-ox9xqk`, merged to `main`.
+*   **Next Step**: fix the top themes in `now.md` (the greyed next button, visible progress while models work, plain-language reasons, du in the idea mode, the campaign entrance), then run `npm run playtest:personas -- --publish` again and compare.
+

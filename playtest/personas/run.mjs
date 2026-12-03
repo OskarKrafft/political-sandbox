@@ -1,0 +1,383 @@
+#!/usr/bin/env node
+/**
+ * AI playtester personas (`npm run playtest:personas`): each persona plays the
+ * real game in a phone-sized Chromium with the live Game Master. Every round a
+ * model sees the screenshot, the visible text and the numbered controls, and
+ * answers as the persona with one action and, when something happens, a
+ * finding. At the end each persona tells how it was; one more call clusters
+ * everyone's findings into themes for the backlog.
+ *
+ * Output: playtest-output/personas/<stamp>/ — digest.md, index.html (every
+ * step with its screenshot, for a phone), run.json, calls.jsonl (every model
+ * call and its raw answer), <persona>/NN.jpg. With --publish the digest and
+ * the screenshots it cites go to docs/playtesting/personas/<date>/.
+ *
+ * Settings (environment): PERSONAS=lena,murat (default all), PERSONA_MODEL
+ * (default gpt-5.4-mini), PERSONA_EFFORT (default low), PERSONA_STEPS (caps
+ * every persona's actions, for a quick run), PERSONA_PARALLEL (default 3),
+ * PERSONA_SEED (default 42), PERSONA_BASE_URL (play a running server instead
+ * of starting `next start` on port 3200), PERSONA_BUILD=1 (build first even
+ * if a build exists), PLAYWRIGHT_CHROMIUM_EXECUTABLE. The key: OPENAI_API_KEY
+ * or `.env.local`; the server gets it too, so the Game Master is live.
+ */
+import { chromium } from 'playwright';
+import OpenAI from 'openai';
+import { spawn, execSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, copyFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PERSONAS, selectPersonas } from './personas.mjs';
+import {
+  StepSchema, ReportSchema, DigestSchema, parseAnswer, systemPrompt, stepPrompt, reportPrompt, digestPrompt,
+  fallbackDigest, renderDigest, renderGallery, stepSeconds,
+} from './agent.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const args = new Set(process.argv.slice(2));
+const env = process.env;
+
+// The key from the environment or .env.local (never printed, never written).
+if (!env.OPENAI_API_KEY && existsSync(join(root, '.env.local'))) {
+  for (const line of readFileSync(join(root, '.env.local'), 'utf8').split('\n')) {
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*"?([^"\n]*)"?\s*$/);
+    if (match && !env[match[1]]) env[match[1]] = match[2];
+  }
+}
+if (!env.OPENAI_API_KEY) {
+  console.error('OPENAI_API_KEY fehlt (Umgebung oder .env.local). Die Personas brauchen ein Modell.');
+  process.exit(1);
+}
+
+const MODEL = env.PERSONA_MODEL?.trim() || 'gpt-5.4-mini';
+const EFFORT = env.PERSONA_EFFORT?.trim() || 'low';
+const SEED = Number(env.PERSONA_SEED ?? 42);
+const PARALLEL = Math.max(1, Number(env.PERSONA_PARALLEL ?? 3));
+const STEP_CAP = env.PERSONA_STEPS ? Number(env.PERSONA_STEPS) : undefined;
+const VIEWPORT = { width: 390, height: 844 };
+const personas = selectPersonas(env.PERSONAS, PERSONAS).map(p => (STEP_CAP ? { ...p, maxSteps: Math.min(p.maxSteps, STEP_CAP) } : p));
+
+const berlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+const date = berlin.slice(0, 10);
+const stamp = berlin.replace(' ', '_').replace(':', '');
+// `--render=<run folder>` clusters and renders an earlier run again (after a change to the digest) without playing.
+const renderFrom = process.argv.find(arg => arg.startsWith('--render='))?.slice('--render='.length);
+const outDir = renderFrom ? resolve(renderFrom) : join(root, 'playtest-output', 'personas', stamp);
+mkdirSync(outDir, { recursive: true });
+const callsLog = join(outDir, 'calls.jsonl');
+let commit = 'unbekannt';
+try { commit = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim(); } catch { /* not a checkout */ }
+
+// ---------- the model ----------
+
+const client = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 180_000, maxRetries: 2 });
+let effortRefused = false;
+
+/** One JSON call, validated against `schema`; one more try that names what was wrong. Logged with its raw answer. */
+async function ask({ persona, step, kind, system, user, image, schema }) {
+  const messages = [
+    { role: 'system', content: system },
+    { role: 'user', content: image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image}`, detail: 'high' } }] : user },
+  ];
+  let tokens = 0;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const started = Date.now();
+    let raw = '';
+    let usage;
+    try {
+      const request = { model: MODEL, messages, response_format: { type: 'json_object' }, ...(effortRefused ? {} : { reasoning_effort: EFFORT }) };
+      let completion;
+      try {
+        completion = await client.chat.completions.create(request);
+      } catch (error) {
+        if (error?.status !== 400 || !/reasoning/i.test(error?.message ?? '')) throw error;
+        effortRefused = true;
+        delete request.reasoning_effort;
+        completion = await client.chat.completions.create(request);
+      }
+      raw = completion.choices[0]?.message?.content ?? '';
+      usage = completion.usage;
+      tokens += usage?.total_tokens ?? 0;
+    } catch (error) {
+      appendFileSync(callsLog, `${JSON.stringify({ persona, step, kind, attempt, ms: Date.now() - started, error: String(error?.message ?? error).slice(0, 400) })}\n`);
+      if (attempt === 2) return { ok: false, error: String(error?.message ?? error), tokens };
+      continue;
+    }
+    const parsed = parseAnswer(raw, schema);
+    appendFileSync(callsLog, `${JSON.stringify({ persona, step, kind, attempt, model: MODEL, ms: Date.now() - started, usage, user: user.slice(0, 4000), raw, valid: parsed.ok, error: parsed.ok ? undefined : parsed.error })}\n`);
+    if (parsed.ok) return { ok: true, value: parsed.value, tokens };
+    messages.push({ role: 'assistant', content: raw }, { role: 'user', content: `Deine Antwort passt nicht zum Format: ${parsed.error}. Antworte noch einmal, nur mit dem JSON-Objekt.` });
+  }
+  return { ok: false, error: 'zweimal ungültig', tokens };
+}
+
+// ---------- the server ----------
+
+let server;
+async function startServer() {
+  if (env.PERSONA_BASE_URL) return env.PERSONA_BASE_URL.replace(/\/$/, '');
+  if (args.has('--build') || env.PERSONA_BUILD === '1' || !existsSync(join(root, '.next', 'BUILD_ID'))) {
+    console.log('Baue die App (npm run build) …');
+    execSync('npm run build', { cwd: root, stdio: 'inherit', env: { ...env, NEXT_TELEMETRY_DISABLED: '1' } });
+  }
+  const port = Number(env.PERSONA_PORT ?? 3200);
+  server = spawn(join(root, 'node_modules', '.bin', 'next'), ['start', '-H', '127.0.0.1', '-p', String(port)], {
+    cwd: root, env: { ...env, NEXT_TELEMETRY_DISABLED: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  server.stderr.on('data', chunk => appendFileSync(join(outDir, 'server.log'), chunk));
+  server.stdout.on('data', chunk => appendFileSync(join(outDir, 'server.log'), chunk));
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 90; i++) {
+    try { if ((await fetch(`${base}/de`)).ok) return base; } catch { /* not up yet */ }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  throw new Error(`Der Server auf ${base} antwortet nicht (siehe ${join(outDir, 'server.log')}).`);
+}
+const stopServer = () => { try { server?.kill('SIGTERM'); } catch { /* gone */ } };
+process.on('exit', stopServer);
+process.on('SIGINT', () => { stopServer(); process.exit(130); });
+
+// ---------- the page ----------
+
+/** Labels the controls a player could use and reads what is on the screen. Runs in the page. */
+function readScreen() {
+  const H = window.innerHeight;
+  document.querySelectorAll('[data-pt]').forEach(el => el.removeAttribute('data-pt'));
+  const hidden = el => !!el.closest('[aria-hidden="true"], [inert]');
+  const box = el => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0 || hidden(el)) return null;
+    return r;
+  };
+  const clean = text => String(text ?? '').replace(/\s+/g, ' ').trim();
+  const nameOf = el => clean(
+    el.getAttribute('aria-label')
+    || (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).map(id => document.getElementById(id)?.innerText ?? '').join(' ')
+    || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.innerText)
+    || el.innerText
+    || el.getAttribute('placeholder') || el.getAttribute('title')
+    || el.querySelector('[aria-label]')?.getAttribute('aria-label'),
+  ).slice(0, 100) || '(ohne Beschriftung)';
+  const TAG_ROLE = { A: 'link', BUTTON: 'button', TEXTAREA: 'textfeld', SELECT: 'auswahl', SUMMARY: 'aufklappen' };
+  const selector = 'button, a[href], input:not([type=hidden]), textarea, select, summary, [role=button], [role=tab], [role=radio], [role=checkbox], [role=switch], [role=link], [role=menuitem], [role=option], [role=slider], [contenteditable=""], [contenteditable=true]';
+  const found = [];
+  for (const el of document.querySelectorAll(selector)) {
+    if (found.some(f => f.el.contains(el))) continue; // a control inside a control counts once
+    const r = box(el);
+    if (!r) continue;
+    const role = el.getAttribute('role') || (el.tagName === 'INPUT' ? (['checkbox', 'radio', 'range'].includes(el.type) ? el.type : 'textfeld') : TAG_ROLE[el.tagName]) || el.tagName.toLowerCase();
+    const place = r.bottom <= 0 ? 'above' : r.top >= H ? 'below' : 'visible';
+    const value = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type !== 'checkbox' && el.type !== 'radio' ? clean(el.value).slice(0, 80) : '';
+    const checked = el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true' || el.checked;
+    found.push({ el, role: checked ? `${role} (gewählt)` : role, name: nameOf(el), place, disabled: el.disabled || el.getAttribute('aria-disabled') === 'true', value, top: r.top });
+  }
+  const visible = found.filter(f => f.place === 'visible');
+  const below = found.filter(f => f.place === 'below').slice(0, 20);
+  const above = found.filter(f => f.place === 'above').slice(-8);
+  const elements = [...visible, ...below, ...above].slice(0, 70).map((f, i) => {
+    f.el.setAttribute('data-pt', String(i + 1));
+    return { id: i + 1, role: f.role, name: f.name, place: f.place, disabled: f.disabled, value: f.value };
+  });
+  // The text on the screen, in reading order.
+  const parts = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let last = null;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = clean(node.textContent);
+    if (!text) continue;
+    const parent = node.parentElement;
+    if (!parent || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(parent.tagName)) continue;
+    const r = box(parent);
+    if (!r || r.bottom <= 0 || r.top >= H) continue;
+    if (parent === last) parts[parts.length - 1] += ` ${text}`; else parts.push(text);
+    last = parent;
+  }
+  const text = parts.join('\n').slice(0, 3500);
+  const doc = document.scrollingElement ?? document.documentElement;
+  const max = Math.max(1, doc.scrollHeight - H);
+  const loading = [...document.querySelectorAll('[aria-busy="true"], [role="progressbar"], .animate-spin')].some(el => box(el));
+  return {
+    title: document.title, path: location.pathname + location.search, text, words: text.split(/\s+/).filter(Boolean).length,
+    elements, scrollPct: Math.round((window.scrollY / max) * 100), pages: doc.scrollHeight / H, loading,
+    heading: clean(document.querySelector('h1')?.innerText).slice(0, 120),
+  };
+}
+
+/** Waits for the page to come to rest: the network quiet (at most `ms`) and a moment for animations. */
+async function settle(page, ms = 10_000) {
+  const started = Date.now();
+  await page.waitForLoadState('networkidle', { timeout: ms }).catch(() => {});
+  await page.waitForTimeout(700);
+  return Date.now() - started;
+}
+
+/** Carries out one action and says what visibly changed. */
+async function act(page, action, before) {
+  const target = action.element ? page.locator(`[data-pt="${action.element}"]`).first() : null;
+  const element = action.element ? before.elements.find(el => el.id === action.element) : null;
+  if ((action.type === 'click' || action.type === 'type') && (!element || !(await target.count()))) {
+    return { result: `Element ${action.element} gibt es nicht`, failed: true, waited: 0 };
+  }
+  if (action.type === 'click' && element.disabled) return { result: 'reagiert nicht (der Knopf ist ausgegraut)', failed: false, waited: 0 };
+  try {
+    switch (action.type) {
+      case 'click': await target.click({ timeout: 6000 }); break;
+      case 'type':
+        await target.fill(action.text, { timeout: 6000 });
+        if (action.submit) await target.press('Enter');
+        break;
+      case 'scroll_down':
+      case 'scroll_up':
+        await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+        await page.mouse.wheel(0, (action.type === 'scroll_down' ? 1 : -1) * VIEWPORT.height * 0.75);
+        break;
+      case 'back': await page.goBack({ timeout: 8000 }).catch(() => {}); break;
+      case 'wait': await page.waitForTimeout(3000); break;
+    }
+  } catch (error) {
+    return { result: `ging nicht: ${String(error.message).split('\n')[0].slice(0, 140)}`, failed: true, waited: 0 };
+  }
+  const waited = await settle(page, action.type === 'wait' ? 20_000 : 10_000) + (action.type === 'wait' ? 3000 : 0);
+  const after = await page.evaluate(readScreen).catch(() => null);
+  let result;
+  if (!after) result = 'die Seite lädt neu';
+  else if (after.path !== before.path) result = `neue Seite: ${after.heading || after.title}`;
+  else if (after.heading && after.heading !== before.heading) result = `neuer Bildschirm: „${after.heading}“`;
+  else if (after.text === before.text && after.scrollPct === before.scrollPct) result = 'nichts sichtbar passiert';
+  else result = 'der Bildschirm hat sich verändert';
+  if (element && element.place !== 'visible' && action.type === 'click') result += ' (das Element lag außerhalb des Bildschirms)';
+  return { result, failed: false, waited };
+}
+
+// ---------- one persona ----------
+
+async function play(browser, base, persona) {
+  const dir = join(outDir, persona.id);
+  mkdirSync(dir, { recursive: true });
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const errors = { page: [], console: [], http: [] };
+  page.on('pageerror', error => errors.page.push(String(error.message).split('\n')[0]));
+  page.on('console', msg => { if (msg.type() === 'error') errors.console.push(msg.text().split('\n')[0]); });
+  page.on('response', response => { if (response.status() >= 500) errors.http.push(`${response.status()} ${new URL(response.url()).pathname}`); });
+
+  const session = { persona, steps: [], playedSec: 0, tokens: 0, ended: 'maxSteps', errors };
+  const log = text => console.log(`[${persona.id}] ${text}`);
+  try {
+    await page.goto(`${base}/de?seed=${SEED}`, { timeout: 60_000 });
+    await settle(page);
+    let lastResult = '';
+    let failures = 0;
+    let invalid = 0;
+    for (let n = 1; n <= persona.maxSteps; n++) {
+      const observation = await page.evaluate(readScreen);
+      const name = String(n).padStart(2, '0');
+      const shot = await page.screenshot({ type: 'jpeg', quality: 72 });
+      writeFileSync(join(dir, `${name}.jpg`), shot);
+      await page.screenshot({ type: 'jpeg', quality: 70, scale: 'css', path: join(dir, `${name}-s.jpg`) });
+      const answer = await ask({
+        persona: persona.id, step: n, kind: 'step', system: systemPrompt(persona),
+        user: stepPrompt({ persona, step: n, playedSec: session.playedSec, observation, history: session.steps, lastResult }),
+        image: shot.toString('base64'), schema: StepSchema,
+      });
+      session.tokens += answer.tokens;
+      if (!answer.ok) {
+        log(`Schritt ${n}: keine gültige Antwort (${answer.error})`);
+        if (++invalid >= 2) { session.ended = 'error'; session.failure = answer.error; break; }
+        continue;
+      }
+      invalid = 0;
+      const decision = answer.value;
+      const element = observation.elements.find(el => el.id === decision.action.element);
+      const step = {
+        n, path: observation.path, screenshot: `${persona.id}/${name}.jpg`, thumb: `${persona.id}/${name}-s.jpg`,
+        seeing: decision.seeing, thought: decision.thought, feeling: decision.feeling, finding: decision.finding,
+        action: decision.action, elementName: element?.name, result: '',
+      };
+      session.steps.push(step);
+      log(`#${n} ${decision.feeling}: ${decision.thought.slice(0, 110)} → ${decision.action.type}${element ? ` „${element.name.slice(0, 40)}“` : ''}${decision.finding ? `  [${decision.finding.kind}/${decision.finding.severity}]` : ''}`);
+      if (decision.action.type === 'quit') {
+        session.playedSec += stepSeconds(persona, observation.words, 0);
+        session.ended = 'quit';
+        break;
+      }
+      const outcome = await act(page, decision.action, observation);
+      step.result = outcome.result;
+      lastResult = outcome.result;
+      session.playedSec += stepSeconds(persona, observation.words, outcome.waited);
+      failures = outcome.failed ? failures + 1 : 0;
+      if (failures >= 3) { session.ended = 'stuck'; break; }
+    }
+  } catch (error) {
+    session.ended = 'error';
+    session.failure = String(error.message).split('\n')[0];
+    log(`Abbruch: ${session.failure}`);
+    await page.screenshot({ type: 'jpeg', quality: 70, path: join(dir, 'zz-error.jpg') }).catch(() => {});
+  }
+  await context.close();
+
+  if (session.steps.length) {
+    const { system, user } = reportPrompt(persona, session);
+    const report = await ask({ persona: persona.id, step: 0, kind: 'report', system, user, schema: ReportSchema });
+    session.tokens += report.tokens;
+    if (report.ok) session.report = report.value; else session.failure ??= `Bericht: ${report.error}`;
+  }
+  writeFileSync(join(dir, 'session.json'), JSON.stringify(session, null, 2));
+  log(`fertig: ${session.ended}, ${session.steps.length} Aktionen, wiederkommen ${session.report?.wouldReturn ?? '?'}/10`);
+  return session;
+}
+
+// ---------- the run ----------
+
+async function playAll() {
+  const base = await startServer();
+  let liveGameMaster = false;
+  try { const models = await (await fetch(`${base}/api/models`)).json(); liveGameMaster = !!models.available; } catch { /* unknown */ }
+  console.log(`Personas: ${personas.map(p => p.id).join(', ')} · Modell ${MODEL} (${EFFORT}) · ${base} · Game Master ${liveGameMaster ? 'live' : 'ohne Modell'}`);
+  const executablePath = env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?.trim() || undefined;
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  const queue = [...personas];
+  const sessions = [];
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, queue.length) }, async () => {
+    while (queue.length) sessions.push(await play(browser, base, queue.shift()));
+  }));
+  await browser.close();
+  stopServer();
+  sessions.sort((a, b) => personas.indexOf(a.persona) - personas.indexOf(b.persona));
+  const meta = { date, stamp, commit, model: `${MODEL} (${effortRefused ? 'ohne Denkaufwand' : EFFORT})`, seed: SEED, viewport: VIEWPORT, liveGameMaster, base };
+  return { meta, sessions };
+}
+
+async function main() {
+  const { meta, sessions } = renderFrom ? JSON.parse(readFileSync(join(outDir, 'run.json'), 'utf8')) : await playAll();
+  const prompt = digestPrompt(sessions);
+  const clustered = await ask({ persona: '*', step: 0, kind: 'digest', ...prompt, schema: DigestSchema });
+  const digest = clustered.ok ? clustered.value : fallbackDigest(sessions);
+  const run = { meta, sessions, digest, digestByModel: clustered.ok };
+  writeFileSync(join(outDir, 'run.json'), JSON.stringify(run, null, 2));
+  writeFileSync(join(outDir, 'digest.md'), renderDigest(run));
+  writeFileSync(join(outDir, 'index.html'), renderGallery(run));
+
+  if (args.has('--publish') || env.PERSONA_PUBLISH === '1') {
+    const docs = join(root, 'docs', 'playtesting', 'personas', meta.date);
+    mkdirSync(docs, { recursive: true });
+    // Only the screenshots the digest cites, at phone size (css pixels).
+    const cited = new Set([
+      ...digest.themes.flatMap(theme => theme.evidence.map(ev => `${ev.persona}:${ev.step}`)),
+      ...sessions.flatMap(s => (s.report?.moments ?? []).map(m => `${s.persona.id}:${m.step}`)),
+    ]);
+    for (const s of sessions) for (const step of s.steps) {
+      if (!cited.has(`${s.persona.id}:${step.n}`)) continue;
+      mkdirSync(join(docs, s.persona.id), { recursive: true });
+      copyFileSync(join(outDir, step.thumb), join(docs, step.thumb));
+    }
+    writeFileSync(join(docs, 'digest.md'), renderDigest(run, { thumbs: true }));
+    console.log(`Veröffentlicht: ${docs}/digest.md`);
+  }
+  console.log(`\nDigest: ${join(outDir, 'digest.md')}\nGalerie: ${join(outDir, 'index.html')}`);
+  const broken = sessions.filter(s => s.ended === 'error');
+  if (broken.length === sessions.length) process.exit(1);
+}
+
+main().catch(error => { console.error(error); stopServer(); process.exit(1); });
