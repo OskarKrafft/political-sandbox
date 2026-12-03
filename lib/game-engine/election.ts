@@ -174,7 +174,7 @@ export function electionNight(input: NightInput): ElectionNight {
   else lines.push('Keine Mehrheit ohne Parteien, mit denen niemand regieren will.');
 
   const aside = !player ? 'Ein langer Abend.'
-    : withPlayer.length && !withoutPlayer.length ? `${de(player.share)} Prozent – und trotzdem führt an uns kein Weg vorbei. Ohne uns gibt es keine Mehrheit. Merken Sie sich das für die Verhandlungen.`
+    : withPlayer.length && !withoutPlayer.length ? `${de(player.share)} Prozent – und trotzdem führt an uns kein Weg vorbei. Ohne uns gibt es keine Mehrheit. Merk dir das für die Verhandlungen.`
     : withPlayer.length ? `${de(player.share)} Prozent. Es gibt Mehrheiten mit uns und ohne uns. Ab morgen zählt, wer den anderen mehr braucht.`
     : `${de(player.share)} Prozent, und keine Mehrheit braucht uns. Das wird eine Oppositionszeit.`;
 
@@ -295,7 +295,7 @@ export function nightStory(night: ElectionNight): NightStory {
   const lost = !!player && player.delta !== null && player.delta < 0;
   const resultVoice = !player ? 'Ein langer Abend.'
     : first?.id === player.id ? 'Stärkste Kraft. Jetzt fehlt nur noch eine Mehrheit.'
-    : lost && needed ? `Wir haben verloren. Aber ${first ? called(first) : 'der Sieger'} hat nicht allein gewonnen. Rechnen Sie mal nach.`
+    : lost && needed ? `Wir haben verloren. Aber ${first ? called(first) : 'der Sieger'} hat nicht allein gewonnen. Rechne mal nach.`
     : lost ? 'Wir haben verloren. Und die Rechnung sieht nicht besser aus.'
     : needed ? 'Wir haben zugelegt – und ohne uns geht nichts. Ein guter Abend.'
     : 'Wir haben zugelegt. Ob es reicht, entscheiden die anderen.';
@@ -308,9 +308,9 @@ export function nightStory(night: ElectionNight): NightStory {
   else if (night.majorities.length === 1) seatLines.push(`Es bleibt eine Mehrheit: ${pairWords(night.majorities[0], night)}, ${night.majorities[0].seats} Sitze.`);
   else seatLines.push(`Mehrheiten gibt es ${night.majorities.length}: ${night.majorities.slice(0, 3).map(entry => `${pairWords(entry, night)} (${entry.seats})`).join(', ')}.`);
   const seatsTitle = !night.majorities.length ? 'Keine Mehrheit in Sicht.'
-    : needed ? 'Ohne Sie geht es nicht.'
-    : withPlayer.length ? 'Mit Ihnen – oder ohne Sie.'
-    : 'Es geht ohne Sie.';
+    : needed ? 'Ohne dich geht es nicht.'
+    : withPlayer.length ? 'Mit dir – oder ohne dich.'
+    : 'Es geht ohne dich.';
   const label = (entry: Majority) => entry.parties.map(id => short(id, night)).join(' + ');
   const options: SeatOption[] = [
     ...night.majorities.slice(0, 2).map(entry => ({ parties: entry.parties, label: label(entry), seats: entry.seats, verdict: 'majority' as const })),
@@ -319,8 +319,8 @@ export function nightStory(night: ElectionNight): NightStory {
   ];
 
   return {
-    result: { title: player ? `${de(player.share)} Prozent.` : night.title, body: own.join(' '), voice: { by: 'Ihr Wahlkampfleiter', text: resultVoice } },
-    seats: { title: seatsTitle, body: seatLines.join(' '), options, voice: { by: 'Ihre Büroleiterin', text: night.aside } },
+    result: { title: player ? `${de(player.share)} Prozent.` : night.title, body: own.join(' '), voice: { by: 'Dein Wahlkampfleiter', text: resultVoice } },
+    seats: { title: seatsTitle, body: seatLines.join(' '), options, voice: { by: 'Deine Büroleiterin', text: night.aside } },
   };
 }
 

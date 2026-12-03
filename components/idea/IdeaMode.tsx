@@ -23,9 +23,9 @@ import { IDEA_EXAMPLES as EXAMPLES } from '@/lib/game-data/idea-examples';
 
 
 const HOWTO = [
-  { title: 'Idee sagen', text: 'In Ihren Worten. Ihre Büroleiterin macht daraus einen Gesetzentwurf – und kennt die Welt die Regel noch nicht, wird sie entworfen.' },
+  { title: 'Idee sagen', text: 'In deinen Worten. Deine Büroleiterin macht daraus einen Gesetzentwurf – und kennt die Welt die Regel noch nicht, wird sie entworfen.' },
   { title: 'Weg wählen', text: 'Wie gedacht, als halber Schritt oder als Tauschgeschäft – jeder vorher durchgerechnet.' },
-  { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Sie entscheiden, wo es um Ihre Idee geht.' },
+  { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Du entscheidest, wo es um deine Idee geht.' },
   { title: 'Auswerten', text: 'Was es gebracht hat, was es gekostet hat, woran es hing – und was es gebraucht hätte.' },
 ];
 
@@ -89,7 +89,7 @@ function IdeaInput() {
       <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:py-14">
         <section className="min-w-0 space-y-6">
           <h1 className="font-display text-[clamp(2.6rem,6vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.02em]">Was soll die SPD durchsetzen?</h1>
-          <p className="max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">Bringen Sie eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Sie entscheiden nur dort, wo es um Ihre Idee geht.</p>
+          <p className="max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">Bring eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Du entscheidest nur dort, wo es um deine Idee geht.</p>
           <form id="idea-form" className="space-y-4" onSubmit={event => { event.preventDefault(); void submit(text, preset); }}>
             <label htmlFor="idea-text" className="block text-sm font-semibold">Ich möchte …</label>
             <textarea
@@ -114,7 +114,7 @@ function IdeaInput() {
           {unruled && withModel && reading ? (
             <div className="max-w-3xl space-y-3">
               <div className="rounded-2xl border border-border bg-card p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deine Büroleiterin</p>
                 <p className="mt-1">{reading.summary}</p>
                 {reading.gaps.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Was diese Welt noch nicht kennt: {reading.gaps.join('; ')}</p>}
               </div>
@@ -132,8 +132,8 @@ function IdeaInput() {
               </li>
             ))}
           </ol>
-          <p className="mt-6 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach können Sie in derselben Welt die ganze Legislatur weiterspielen.</p>
-          <p className="mt-2 text-xs text-muted-foreground">{withModel ? 'Mit KI: Ihre Büroleiterin liest Ihre Worte, fehlende Regeln werden entworfen, und der Game Master entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
+          <p className="mt-6 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach kannst du in derselben Welt die ganze Legislatur weiterspielen.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{withModel ? 'Mit KI: Deine Büroleiterin liest deine Worte, fehlende Regeln werden entworfen, und der Game Master entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
         </aside>
       </main>
       <footer className="sticky bottom-0 border-t border-border bg-card/95 backdrop-blur">
@@ -172,7 +172,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="space-y-6">
         <section className="space-y-3">
-          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Ihre Büroleiterin liest Ihre Idee' : 'Ihre Idee, gelesen nach Stichworten'}</p>
+          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Deine Büroleiterin liest deine Idee' : 'Deine Idee, gelesen nach Stichworten'}</p>
           <h1 className="font-display text-[clamp(1.8rem,4vw,2.8rem)] font-bold leading-tight">{reading?.source === 'model' ? reading.summary : run.text}</h1>
           {drafted && (
             <ul className="list-disc space-y-1 pl-5 text-base">
@@ -183,7 +183,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           )}
           {reading?.note && (
             <figure className="rounded-xl border border-border bg-muted p-4">
-              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</figcaption>
+              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deine Büroleiterin</figcaption>
               <blockquote className="mt-1 text-base">{reading.note}</blockquote>
             </figure>
           )}
@@ -352,13 +352,13 @@ function PlayPhase({ run }: { run: IdeaRun }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stand</p>
           <p className="font-display text-2xl font-bold">{monthLabel(world, world.meta.round)}</p>
         </Panel>
-        <Panel title="Mit Ihrer Idee und ohne">
+        <Panel title="Mit deiner Idee und ohne">
           <dl className="space-y-3 text-sm">
             <Compare label="SPD in den Umfragen" value={last.spd} base={last.spdBase} unit=" %" digits={1} />
             <Compare label={`Zufriedenheit der ${partnerName}`} value={last.partner} base={last.partnerBase} />
             <Compare label="Stabilität der Koalition" value={last.stability} base={last.stabilityBase} />
           </dl>
-          <p className="mt-3 text-xs text-muted-foreground">„Ohne“: dieselbe Welt ohne Ihre Idee, nach den Regeln des Spiels gerechnet.</p>
+          <p className="mt-3 text-xs text-muted-foreground">„Ohne“: dieselbe Welt ohne deine Idee, nach den Regeln des Spiels gerechnet.</p>
         </Panel>
         {(lastAside || narrating !== null) && <Narrator text={lastAside?.text} by={lastAside?.by} writing={narrating !== null} />}
       </aside>
@@ -414,7 +414,7 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
     return <li className={cn(base, 'pl-[52px] text-sm')}><strong>{item.name}:</strong> {item.text}</li>;
   }
   if (item.kind === 'aside') {
-    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}><span className="sr-only">Ihre Büroleiterin: </span>{item.text}</li>;
+    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}><span className="sr-only">Deine Büroleiterin: </span>{item.text}</li>;
   }
   if (item.kind === 'press') return null;
   if (item.kind === 'step') {
@@ -447,7 +447,7 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
   useEffect(() => { heading.current?.focus(); }, [fork.id]);
   return (
     <div role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in space-y-3 rounded-2xl border-2 border-signal bg-signal-surface p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-signal">Ihre Entscheidung</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-signal">Deine Entscheidung</p>
       <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none">{fork.title}</h3>
       <p className="text-sm"><GlossaryText text={fork.body} /></p>
       {fork.words && (
@@ -499,7 +499,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title="Mit Ihrer Idee und ohne">
+        <Panel title="Mit deiner Idee und ohne">
           <dl className="space-y-3 text-sm">
             {result.effects.map(effect => (
               <div key={effect.label}>
@@ -541,7 +541,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
           </Panel>
         )}
         {result.decisions.length > 0 && (
-          <Panel title="Ihre Entscheidungen" className="lg:col-span-2">
+          <Panel title="Deine Entscheidungen" className="lg:col-span-2">
             <ol className="space-y-2 text-sm">{result.decisions.map((decision, index) => <li key={index}><span className="block text-muted-foreground">{decision.fork}</span>{decision.label}</li>)}</ol>
           </Panel>
         )}

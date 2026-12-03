@@ -28,7 +28,7 @@ describe('election night in scenes (owner: "best of both worlds")', () => {
     expect(screen.getByRole('img', { name: /^Ergebnis: CDU\/CSU 28,6 %/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sitze zeigen' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ohne Sie geht es nicht.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ohne dich geht es nicht.');
     expect(screen.getByRole('img', { name: /^Sitzverteilung: Die Linke 64, SPD 120, Grüne 85, SSW 1, CDU\/CSU 208, AfD 152$/ })).toBeInTheDocument();
     const majorities = screen.getByRole('region', { name: 'Rechnerische Mehrheiten' });
     expect(within(majorities).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Union + SPD328Mehrheit', 'Union + Grüne293zu wenig', 'Union + AfD360ausgeschlossen']);
@@ -42,7 +42,7 @@ describe('election night in scenes (owner: "best of both worlds")', () => {
     expect(within(screen.getByRole('group', { name: 'Stärkste Partei nach Zweitstimmen in den Ländern' })).getByRole('img', { name: 'Berlin: Die Linke vorn' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Zum Telefon' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ihr Telefon klingelt.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Telefon klingelt.');
     expect(screen.getByRole('img', { name: 'Eingehender Anruf von Friedrich Merz, CDU, Kanzlerkandidat' })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Nachrichten' })).toHaveTextContent('Opposition jetzt!');
     fireEvent.click(screen.getByRole('button', { name: 'Erst die Partei hören' }));
@@ -60,7 +60,7 @@ describe('election night in scenes (owner: "best of both worlds")', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zu den Zahlen' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('24,0 Prozent.');
     fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mit Ihnen – oder ohne Sie.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mit dir – oder ohne dich.');
     expect(screen.queryByRole('button', { name: 'Das Land zeigen' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Zur Bilanz der Legislatur' }));
     expect(onContinue).toHaveBeenCalled();

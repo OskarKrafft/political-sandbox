@@ -225,7 +225,7 @@ export function resolveMove(state: GameState, move: GmMove): ResolvedMove {
   if (move.kind === 'card') {
     const card = findCard(move.card);
     if (!card) return { ...base, title: move.card, block: 'Diese Aktion gibt es nicht mehr.' };
-    return { ...base, title: card.name, block: getCardBlockReason(state, card) ?? (state.actionPlayed ? 'Diesen Monat haben Sie schon eine Karte gespielt.' : null) };
+    return { ...base, title: card.name, block: getCardBlockReason(state, card) ?? (state.actionPlayed ? 'Diesen Monat hast du schon eine Karte gespielt.' : null) };
   }
   if (move.kind === 'assignment') {
     return { ...base, title: assignmentTitle(world, move.person, move.task), block: teamBlockReason(state) ?? assignmentBlockReason(world, move.person, move.task) };
@@ -330,8 +330,8 @@ export function localReading(state: GameState, text: string): GmReading {
     return {
       kind: 'bill' as const, label: 'Stichwortsuche', changes: [{ institution: rule.institution.id, parameter: rule.parameter, value: value ?? current }],
       rationale: value === null
-        ? `Gefunden über ${said(rule.hits)}. Den neuen Wert legen Sie in der Werkstatt fest.`
-        : `Gefunden über ${said(rule.hits)}; der Wert ist aus Ihren Worten grob geschätzt – prüfen Sie ihn in der Werkstatt.`,
+        ? `Gefunden über ${said(rule.hits)}. Den neuen Wert legst du in der Werkstatt fest.`
+        : `Gefunden über ${said(rule.hits)}; der Wert ist aus deinen Worten grob geschätzt – prüf ihn in der Werkstatt.`,
     };
   });
 
@@ -370,7 +370,7 @@ export function localReading(state: GameState, text: string): GmReading {
     summary: found ? 'Ohne KI: Stichwortsuche in den Regeln, Aktionen und Personen dieser Welt. Werte sind grob geschätzt.' : 'Ohne KI fand die Stichwortsuche nichts Passendes.',
     level: '', anchors: [], moves: moves.slice(0, 4),
     gaps: found ? [] : [`Zu „${text.trim().slice(0, 200)}“ fand die Stichwortsuche keine Regel, Aktion oder Person.`],
-    note: found ? '' : 'Ohne KI versteht der Game Master nur Stichworte. Nennen Sie eine Regel (etwa „Mindestlohn“ oder „Vermögensteuer“), eine Person mit „Talkshow“ oder öffnen Sie die Werkstatt.',
+    note: found ? '' : 'Ohne KI versteht der Game Master nur Stichworte. Nenn eine Regel (etwa „Mindestlohn“ oder „Vermögensteuer“), eine Person mit „Talkshow“ oder öffne die Werkstatt.',
   };
 }
 

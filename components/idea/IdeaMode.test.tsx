@@ -42,10 +42,10 @@ describe('the idea mode on screen', () => {
     expect(screen.getByRole('region', { name: 'Was geschieht' })).toHaveTextContent('Die SPD bringt „Gesetz zur Änderung: Vermögensteuer“ ein');
     // The autopilot stops before the coalition committee decides against it.
     await act(async () => { await useIdeaStore.getState().advance(); });
-    const fork = screen.getByRole('group', { name: 'Koalitionsausschuss: Ihr Entwurf würde heute scheitern' });
+    const fork = screen.getByRole('group', { name: 'Koalitionsausschuss: dein Entwurf würde heute scheitern' });
     expect(within(fork).getByRole('button', { name: /^Abstimmen lassen/ })).toBeInTheDocument();
     expect(within(fork).getByRole('button', { name: 'Büroleiterin fragen' })).toBeDisabled();
-    expect(screen.getByRole('region', { name: 'Mit Ihrer Idee und ohne' })).toHaveTextContent('SPD in den Umfragen');
+    expect(screen.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toHaveTextContent('SPD in den Umfragen');
 
     fireEvent.click(screen.getByRole('button', { name: 'Startseite' }));
     expect(onLeave).toHaveBeenCalled();
@@ -78,7 +78,7 @@ describe('the idea mode on screen', () => {
     const press = screen.getByRole('region', { name: 'Pressespiegel' });
     expect(press).toHaveTextContent('STEUER-STREIT IN DER KOALITION!');
     expect(press).toHaveTextContent('Fiktion, von der KI (gpt-test) geschrieben über das, was in diesem Monat geschehen ist. Die Schlagzeilen selbst verändern nichts.');
-    const narrator = screen.getByText('Ihre Büroleiterin').closest('figure')!;
+    const narrator = screen.getByText('Deine Büroleiterin').closest('figure')!;
     expect(narrator).toHaveTextContent(narration.aside);
     expect(within(narrator).getByTitle('Geschrieben vom Game Master (gpt-test)')).toBeInTheDocument();
   }, 30_000);

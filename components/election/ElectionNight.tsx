@@ -136,28 +136,28 @@ export function ElectionNight({ night, kicker, continueLabel, onContinue, note, 
       kicker: 'Willy-Brandt-Haus, Berlin',
       title: 'Noch zehn Sekunden.',
       body: opening
-        ? 'Seit Wochen sehen die Umfragen die SPD nur auf Platz drei. Gleich zeigen ARD und ZDF die ersten Zahlen, und die Partei schaut auf Sie.'
-        : 'Vier Jahre Regierung stehen zur Wahl. Gleich zeigen ARD und ZDF die ersten Zahlen, und die Partei schaut auf Sie.',
-      voice: { by: 'Ihre Büroleiterin', text: 'Die Kameras laufen schon. Bitte nicht seufzen.' },
+        ? 'Seit Wochen sehen die Umfragen die SPD nur auf Platz drei. Gleich zeigen ARD und ZDF die ersten Zahlen, und die Partei schaut auf dich.'
+        : 'Vier Jahre Regierung stehen zur Wahl. Gleich zeigen ARD und ZDF die ersten Zahlen, und die Partei schaut auf dich.',
+      voice: { by: 'Deine Büroleiterin', text: 'Die Kameras laufen schon. Bitte nicht seufzen.' },
     },
     result: { kicker: '18:00 Uhr', title: story.result.title, body: story.result.body, voice: story.result.voice },
-    seats: { kicker: 'Die Sitze', title: story.seats.title, body: story.seats.body, voice: { by: 'Ihre Büroleiterin', text: aside.text, model: aside.by } },
+    seats: { kicker: 'Die Sitze', title: story.seats.title, body: story.seats.body, voice: { by: 'Deine Büroleiterin', text: aside.text, model: aside.by } },
     land: {
       kicker: 'Die Länder', title: lands.title, body: lands.body,
-      voice: { by: 'Ihre Büroleiterin', text: 'Wer regieren will, regiert ein Land, das sehr unterschiedlich gewählt hat – und einen Bundesrat, in dem 16 Landesregierungen mitreden.' },
+      voice: { by: 'Deine Büroleiterin', text: 'Wer regieren will, regiert ein Land, das sehr unterschiedlich gewählt hat – und einen Bundesrat, in dem 16 Landesregierungen mitreden.' },
     },
     call: answer === 'take' ? {
       kicker: '18:48 Uhr', title: 'Er will schnell sondieren.',
-      body: `${CALLER.name} will noch diese Woche sprechen. Sie haben etwas, das er braucht: ${player?.seats ?? 0} Sitze. Noch.`,
-      voice: { by: 'Ihre Büroleiterin', text: 'Gut gemacht. Jetzt müssen Sie nur noch Ihre eigene Partei überzeugen.' },
+      body: `${CALLER.name} will noch diese Woche sprechen. Du hast etwas, das er braucht: ${player?.seats ?? 0} Sitze. Noch.`,
+      voice: { by: 'Deine Büroleiterin', text: 'Gut gemacht. Jetzt musst du nur noch deine eigene Partei überzeugen.' },
     } : answer === 'party' ? {
       kicker: '18:49 Uhr', title: 'Drei Flügel, drei Meinungen.',
       body: `Die Jusos wollen in die Opposition, der Seeheimer Kreis will regieren, die Parlamentarische Linke will erst Bedingungen. ${CALLER.name} ruft in zehn Minuten wieder an.`,
-      voice: { by: 'Ihre Büroleiterin', text: 'Willkommen in Ihrer Partei.' },
+      voice: { by: 'Deine Büroleiterin', text: 'Willkommen in deiner Partei.' },
     } : {
-      kicker: '18:47 Uhr', title: 'Ihr Telefon klingelt.',
-      body: 'Gleich beginnt die Elefantenrunde. Was Sie jetzt sagen, steht morgen in jeder Zeitung.',
-      voice: { by: 'Ihre Büroleiterin', text: 'Sie müssen nicht rangehen. Er wird es wieder versuchen. Er braucht Sie.' },
+      kicker: '18:47 Uhr', title: 'Dein Telefon klingelt.',
+      body: 'Gleich beginnt die Elefantenrunde. Was du jetzt sagst, steht morgen in jeder Zeitung.',
+      voice: { by: 'Deine Büroleiterin', text: 'Du musst nicht rangehen. Er wird es wieder versuchen. Er braucht dich.' },
     },
   };
   const current = content[scene];

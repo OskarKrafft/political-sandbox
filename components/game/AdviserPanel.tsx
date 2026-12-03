@@ -32,16 +32,16 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
 
   return (
     <section aria-label="Empfehlungen der Berater" className="space-y-3">
-      <h3 className="font-display text-base font-semibold flex items-center gap-2"><Lightbulb className="w-4 h-4 text-german-gold" aria-hidden="true" />Ihre Beraterinnen und Berater empfehlen</h3>
+      <h3 className="font-display text-base font-semibold flex items-center gap-2"><Lightbulb className="w-4 h-4 text-german-gold" aria-hidden="true" />Deine Beraterinnen und Berater empfehlen</h3>
       {advice === null ? (
         <p className="text-sm text-muted-foreground" role="status">Die Berater rechnen die Möglichkeiten durch …</p>
       ) : advice.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{state.actionPlayed ? 'Ihr Monatszug steht. Für weitere Gesetzentwürfe haben die Berater gerade keinen Vorschlag.' : 'Keine Empfehlung für diesen Monat. Sie können den Monat beenden oder selbst etwas vorschlagen.'}</p>
+        <p className="text-sm text-muted-foreground">{state.actionPlayed ? 'Dein Monatszug steht. Für weitere Gesetzentwürfe haben die Berater gerade keinen Vorschlag.' : 'Keine Empfehlung für diesen Monat. Du kannst den Monat beenden oder selbst etwas vorschlagen.'}</p>
       ) : (
         <ol className="grid md:grid-cols-3 gap-3">
           {advice.map(entry => (
             <li key={entry.id} className="lift flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
-              <p className="text-xs font-medium text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf · kostet keinen Monatszug' : entry.kind === 'talk' ? 'Gespräch · ein Auftrag an Ihr Team' : 'Ihr Monatszug'}</p>
+              <p className="text-xs font-medium text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf · kostet keinen Monatszug' : entry.kind === 'talk' ? 'Gespräch · ein Auftrag an dein Team' : 'Dein Monatszug'}</p>
               <h4 className="font-semibold leading-snug mt-1">{entry.title}</h4>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                 {/* The chips below say what the forecast expects; a bare "hilft laut Prognose" would only repeat it vaguely. */}

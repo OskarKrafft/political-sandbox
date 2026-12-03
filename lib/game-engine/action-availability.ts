@@ -38,7 +38,7 @@ export function getCardBlockReason(state: GameState, card: ActionCard): string |
     const priority = state.agreement?.policyPriorities[policyCluster];
     const player = state.world?.meta.player ?? state.party ?? 'SPD';
     if (state.coalition?.ministryAllocation[ministry] !== player && !(priority?.owningParty === player && priority.level === 'high')) {
-      return `Benötigt das Ministerium ${ministry} in Ihrer Hand oder einen hohen eigenen Schwerpunkt im Vertrag: ${POLICY_CLUSTER_DISPLAY_NAMES[policyCluster]}.`;
+      return `Benötigt das Ministerium ${ministry} in deiner Hand oder einen hohen eigenen Schwerpunkt im Vertrag: ${POLICY_CLUSTER_DISPLAY_NAMES[policyCluster]}.`;
     }
   }
   if (played && !card.once) {
@@ -90,7 +90,7 @@ export function actionMenu(state: GameState): Record<ActionDeckId, MenuEntry[]> 
     menu[deck] = cards.map(card => {
       const reason = getCardBlockReason(state, card);
       const waiting = !reason && state.actionPlayed;
-      const blocked = reason ?? (waiting ? 'Diesen Monat haben Sie schon eine Karte gespielt.' : null);
+      const blocked = reason ?? (waiting ? 'Diesen Monat hast du schon eine Karte gespielt.' : null);
       return { card, deck, blocked, waiting, ...(card.once ? { reform: reformStatus(state, card) } : {}) };
     });
   }

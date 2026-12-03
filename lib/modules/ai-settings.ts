@@ -25,11 +25,11 @@ export interface AiRoleInfo {
 }
 
 export const AI_ROLES: AiRoleInfo[] = [
-  { id: 'gm', label: 'Game Master', kind: 'chat', does: 'Liest Ihre Absichten („Ich möchte …“), urteilt über rote Linien, entscheidet, was Personen und Parteien von sich aus tun, und entwirft Regeln, die die Welt noch nicht kennt.' },
-  { id: 'narrator', label: 'Erzählerin und Schlagzeilen', kind: 'chat', does: 'Die Zeile Ihrer Büroleiterin und die Schlagzeilen von BILD, taz und FAZ zu jedem Monat und am Ende einer Idee.' },
-  { id: 'press', label: 'Pressestelle', kind: 'chat', does: 'Das Medienecho auf Ihre Pressemitteilungen: drei Zeitungen und eine Analyse, die die Welt einordnet.' },
-  { id: 'goals', label: 'Ziele übersetzen', kind: 'chat', does: 'Macht aus Ihren Zielen in eigenen Worten prüfbare Bedingungen über die Welt.' },
-  { id: 'transcribe', label: 'Sprachnotizen', kind: 'speech', does: 'Schreibt Ihre Playtest-Sprachnotizen ab.' },
+  { id: 'gm', label: 'Game Master', kind: 'chat', does: 'Liest deine Absichten („Ich möchte …“), urteilt über rote Linien, entscheidet, was Personen und Parteien von sich aus tun, und entwirft Regeln, die die Welt noch nicht kennt.' },
+  { id: 'narrator', label: 'Erzählerin und Schlagzeilen', kind: 'chat', does: 'Die Zeile deiner Büroleiterin und die Schlagzeilen von BILD, taz und FAZ zu jedem Monat und am Ende einer Idee.' },
+  { id: 'press', label: 'Pressestelle', kind: 'chat', does: 'Das Medienecho auf deine Pressemitteilungen: drei Zeitungen und eine Analyse, die die Welt einordnet.' },
+  { id: 'goals', label: 'Ziele übersetzen', kind: 'chat', does: 'Macht aus deinen Zielen in eigenen Worten prüfbare Bedingungen über die Welt.' },
+  { id: 'transcribe', label: 'Sprachnotizen', kind: 'speech', does: 'Schreibt deine Playtest-Sprachnotizen ab.' },
 ];
 
 /** How long a model may answer (minutes), as the player can choose it. */

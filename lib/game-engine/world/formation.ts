@@ -103,7 +103,7 @@ export function applyFormation(world: World, entry: FormationEntry): World {
       : `Neue Regierung ohne ${withArticle(own, 'accusative')}: ${names}`,
     description: partners.includes(player)
       ? 'Der Koalitionsvertrag ist unterschrieben, die Ministerien sind verteilt.'
-      : `${subjectName(own)} ${verbFor(own, 'geht', 'gehen')} in die Opposition.${world.meta.governingParties.includes(player) ? ' Ihre Ministerinnen und Minister räumen die Ämter.' : ''}`,
+      : `${subjectName(own)} ${verbFor(own, 'geht', 'gehen')} in die Opposition.${world.meta.governingParties.includes(player) ? ' Deine Ministerinnen und Minister räumen die Ämter.' : ''}`,
     tone: partners.includes(player) ? 'positive' : 'neutral',
   });
   return next;

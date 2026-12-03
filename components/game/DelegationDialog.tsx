@@ -17,7 +17,7 @@ const SPANS = [3, 6, 12];
 /** When the advisers hand back: the stop rules of `lib/game-engine/delegation.ts`, as the player reads them (in opposition a failed motion is the rule). */
 const handBack = (governing: boolean) => [
   'eine politische Entscheidung wartet oder jemand den Parteivorsitz herausfordert,',
-  ...(governing ? ['ein Entwurf von Ihnen scheitert,'] : []),
+  ...(governing ? ['ein Entwurf von dir scheitert,'] : []),
   'ein Ziel erreicht ist,',
   governing ? 'eine Krise kommt, die Koalition wackelt oder die Mitglieder unruhig werden,' : 'eine Krise kommt oder die Mitglieder unruhig werden,',
   'die Wahl in Sicht kommt.',
@@ -82,7 +82,7 @@ export function DelegationDialog({ state, open, onOpenChange, onRun, onReport }:
             <DialogHeader>
               <DialogTitle className="font-display text-2xl">Den Beratern übergeben</DialogTitle>
               <DialogDescription>
-                Ihre Beraterinnen und Berater spielen die nächsten Monate nach Ihren Zielen: die Karte, die sie empfehlen, und Gespräche für Ihre Entwürfe. Jeder ihrer Züge ist Ihrer – im Protokoll wie von Hand gespielt.
+                Deine Beraterinnen und Berater spielen die nächsten Monate nach deinen Zielen: die Karte, die sie empfehlen, und Gespräche für deine Entwürfe. Jeder ihrer Züge ist deiner – im Protokoll wie von Hand gespielt.
               </DialogDescription>
             </DialogHeader>
             <div className="flex-1 overflow-y-auto space-y-5 py-2 pr-1">
@@ -102,16 +102,16 @@ export function DelegationDialog({ state, open, onOpenChange, onRun, onReport }:
               <label className="flex items-start gap-3 rounded-lg border border-border p-3">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={bills} onChange={event => setBills(event.target.checked)} />
                 <span>
-                  <span className="block text-sm font-medium">Eigene Gesetzentwürfe zu Ihren Zielen einbringen</span>
+                  <span className="block text-sm font-medium">Eigene Gesetzentwürfe zu deinen Zielen einbringen</span>
                   <span className="block text-xs text-muted-foreground">Bindet Gestaltungskraft, bis der Entwurf entschieden ist.</span>
                 </span>
               </label>
               <section aria-labelledby="delegation-back" className="space-y-1.5">
-                <h3 id="delegation-back" className="font-display text-sm font-semibold">Sie bekommen den Schreibtisch zurück, sobald …</h3>
+                <h3 id="delegation-back" className="font-display text-sm font-semibold">Du bekommst den Schreibtisch zurück, sobald …</h3>
                 <ul className="list-disc pl-5 text-sm space-y-0.5">
                   {handBack(!!state.world && (state.world.meta.governingParties as string[]).includes(state.world.meta.player)).map(line => <li key={line}>{line}</li>)}
                 </ul>
-                {level !== 'simple' && <p className="text-xs text-muted-foreground pt-1">Für die anderen Akteure entscheidet wie sonst der Game Master, Monat für Monat; ohne KI die Regeln des Spiels. Anträge der Opposition stimmt Ihre Partei mit der Koalition ab.</p>}
+                {level !== 'simple' && <p className="text-xs text-muted-foreground pt-1">Für die anderen Akteure entscheidet wie sonst der Game Master, Monat für Monat; ohne KI die Regeln des Spiels. Anträge der Opposition stimmt deine Partei mit der Koalition ab.</p>}
               </section>
             </div>
             <div className="flex justify-end gap-2 border-t border-border pt-3">
@@ -143,7 +143,7 @@ export function DelegationDialog({ state, open, onOpenChange, onRun, onReport }:
         {phase === 'done' && (
           <>
             <DialogHeader>
-              <DialogTitle className="font-display text-2xl">Während Sie delegiert haben</DialogTitle>
+              <DialogTitle className="font-display text-2xl">Während du delegiert hast</DialogTitle>
               <DialogDescription>
                 {result?.months.length ? `${result.months.length === 1 ? 'Ein Monat' : `${result.months.length} Monate`}${result.months.length > 1 ? `, ${result.months[0].label} bis ${last!.label}` : `: ${last!.label}`}.` : 'Kein Monat gespielt.'}
               </DialogDescription>
@@ -195,7 +195,7 @@ function MonthList({ months }: { months: DelegatedMonth[] }) {
       {months.map(month => (
         <li key={month.round} className="space-y-1.5">
           <h4 className="font-display text-sm font-semibold">{month.label}</h4>
-          <p className="text-sm"><span className="text-muted-foreground">Ihre Berater: </span>{month.moves.length ? month.moves.join(' · ') : 'kein Zug, der mehr nützt als schadet.'}</p>
+          <p className="text-sm"><span className="text-muted-foreground">Deine Berater: </span>{month.moves.length ? month.moves.join(' · ') : 'kein Zug, der mehr nützt als schadet.'}</p>
           {month.lines.length > 0 && (
             <ul className="space-y-1">
               {month.lines.map(line => (

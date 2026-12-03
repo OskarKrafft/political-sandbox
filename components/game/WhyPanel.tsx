@@ -153,7 +153,7 @@ export function WhyPanel({ world, findings = [], lever, onAction }: {
         {!replayable && <p className="mt-2 text-xs text-muted-foreground">Für Spielstände aus älteren Versionen nicht verfügbar.</p>}
         {replayable && !current && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Das Spiel wird mit denselben Entscheidungen und demselben Zufall nachgespielt, jeweils mit einer umstrittenen Annahme anders gesetzt. So sehen Sie, wie viel Ihres Ergebnisses an Ihrer Politik liegt und wie viel an Annahmen über die Welt.
+            Das Spiel wird mit denselben Entscheidungen und demselben Zufall nachgespielt, jeweils mit einer umstrittenen Annahme anders gesetzt. So siehst du, wie viel deines Ergebnisses an deiner Politik liegt und wie viel an Annahmen über die Welt.
           </p>
         )}
         {current && ranked.length > 0 && (

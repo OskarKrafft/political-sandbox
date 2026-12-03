@@ -33,14 +33,14 @@ describe('the month as decisions (vision 9.1; owner, October 27)', () => {
     // Taken: the course is named, and the line no longer points at a panel that has gone.
     const chosen = loop.resolveDilemma(pending, pending.campaign.pendingDilemma!.instanceId, 'listen');
     expect(monthDecisions(chosen)[0]).toMatchObject({ kind: 'dilemma', status: 'decided', blocking: false, anchor: '' });
-    expect(monthDecisions(chosen)[0].note).toMatch(/^Ihr Kurs: /);
+    expect(monthDecisions(chosen)[0].note).toMatch(/^Dein Kurs: /);
   });
 
   it('says what happens without a decision on motions, and records the player\'s line, card and course for the month report (multi-round)', () => {
     const state = withMotion();
     const motions = monthDecisions(state).find(decision => decision.kind === 'motions')!;
     expect(motions).toMatchObject({ status: 'default', anchor: 'decision-motions' });
-    expect(motions.note).toBe('Ohne Entscheidung lehnt Ihre Partei mit der Koalition ab.');
+    expect(motions.note).toBe('Ohne Entscheidung lehnt deine Partei mit der Koalition ab.');
     const motion = pendingMotions(state.world!).find(proposal => !motionView(state.world!, proposal).firewall)!;
     const lined = loop.setLine(state, motion.id, 'free');
     const card = ACTION_DECKS.government.find(entry => entry.id === 'gov-infrastructure-compromise')!;

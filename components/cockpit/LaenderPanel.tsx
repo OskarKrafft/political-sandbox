@@ -80,8 +80,8 @@ export function LaenderPanel({ world }: { world: World }) {
               </ul>
             </section>
           )}
-          <section aria-label="Ihre Entwürfe im Bundesrat" className="rounded-2xl border border-border bg-card p-4">
-            <h3 className="font-display font-semibold">Ihre Entwürfe im Bundesrat</h3>
+          <section aria-label="Deine Entwürfe im Bundesrat" className="rounded-2xl border border-border bg-card p-4">
+            <h3 className="font-display font-semibold">Deine Entwürfe im Bundesrat</h3>
             <p className="text-xs text-muted-foreground">Wie die Länder heute stimmen würden, wenn der Entwurf dort ankäme.</p>
             {bills.length ? (
               <ul className="mt-3 space-y-4">

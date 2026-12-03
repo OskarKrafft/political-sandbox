@@ -90,7 +90,7 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
     expect(rpm).toContain('3 Anfragen pro Minute');
     expect(rpm).toContain('Guthaben bei OpenAI');
     expect(rpm).not.toMatch(/org-|https?:/);
-    expect(failureText('rate_limit', TOO_LARGE)).toContain('(45.000 Tokens) ist größer als das Limit Ihres OpenAI-Kontos (30.000 Tokens pro Minute) – Warten hilft nicht.');
+    expect(failureText('rate_limit', TOO_LARGE)).toContain('(45.000 Tokens) ist größer als das Limit deines OpenAI-Kontos (30.000 Tokens pro Minute) – Warten hilft nicht.');
     expect(failureText('rate_limit', DAILY)).toContain('200 Anfragen pro Tag. Wieder möglich in etwa 7 min.');
     expect(readRateLimit(DAILY).waitMs).toBe(432_000);
     expect(failureText('rate_limit')).toContain('Gleich noch einmal versuchen');

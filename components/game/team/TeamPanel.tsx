@@ -171,11 +171,11 @@ export function TeamPanel({ world, onAppoint, onBack, blocked }: {
   if (!world.people) return null;
   const officeTitles = new Map(offices.map(entry => [entry.office.id, officeTitle(entry.office)]));
   return (
-    <section aria-label="Ihr Team" className="space-y-6">
+    <section aria-label="Dein Team" className="space-y-6">
       <div>
-        <h2 className="font-display text-xl font-semibold flex items-center gap-2"><Users className="w-5 h-5" aria-hidden="true" />Ihr Team</h2>
+        <h2 className="font-display text-xl font-semibold flex items-center gap-2"><Users className="w-5 h-5" aria-hidden="true" />Dein Team</h2>
         <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-          Sie managen die Partei; Ihre Leute haben ein Eigenleben. Wer welches Amt hat, entscheidet, wie viel Ihre Regierung tragen kann, wie Gespräche über Ihre Entwürfe laufen und wie vertreten sich die Flügel fühlen. Menschen wachsen im Amt und an ihren Aufträgen; wer ehrgeizig ist und übergangen wird, wird unruhig.
+          Du managst die Partei; deine Leute haben ein Eigenleben. Wer welches Amt hat, entscheidet, wie viel deine Regierung tragen kann, wie Gespräche über deine Entwürfe laufen und wie vertreten sich die Flügel fühlen. Menschen wachsen im Amt und an ihren Aufträgen; wer ehrgeizig ist und übergangen wird, wird unruhig.
           {' '}Die Fähigkeiten sind Schätzungen des Spiels, keine Urteile über reale Personen.
         </p>
         {ministers && <p className="text-xs text-muted-foreground mt-2">Gestaltungskraft: {ministers.label} ×{ministers.value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
@@ -200,7 +200,7 @@ export function TeamPanel({ world, onAppoint, onBack, blocked }: {
           <>
             <div>
               <h3 className="font-display text-base font-semibold mb-1">Ämter</h3>
-              <p className="text-xs text-muted-foreground mb-3">Ziehen Sie jemanden am Griff auf ein Amt: Sie sehen die Folgen, bevor Sie umbesetzen. Oder wählen Sie unter „Umbesetzen …“.</p>
+              <p className="text-xs text-muted-foreground mb-3">Zieh jemanden am Griff auf ein Amt: Du siehst die Folgen, bevor du umbesetzt. Oder wähl unter „Umbesetzen …“.</p>
               <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                 {offices.map(entry => <OfficeTile key={entry.office.id} world={world} entry={entry} onAppoint={onAppoint} blocked={blocked} dragging={dragging} dropped={dropped?.office === entry.office.id ? dropped.person : undefined} onDone={() => setDropped(null)} />)}
               </ul>

@@ -32,7 +32,7 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
     renderWithI18n(<NewTerm state={state} onOpposition={vi.fn()} onGovern={vi.fn()} onEnd={onEnd} onReset={vi.fn()} />);
     expect(screen.getAllByText(/Bundestagswahl 2029/).length).toBeGreaterThan(0);
     throughNight();
-    expect(screen.getByRole('heading', { level: 1, name: 'Ihre Regierungsbilanz' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Deine Regierungsbilanz' })).toBeInTheDocument();
     const record = state.world!.meta.elections![0];
     expect(screen.getByText(new RegExp(`Die SPD erhält ${record.shares.SPD.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Das Spiel hier beenden' }));
@@ -47,9 +47,9 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
     throughNight();
     fireEvent.click(screen.getByRole('button', { name: /Wer regiert jetzt\?/ }));
     const heading = screen.getByRole('heading', { level: 1 });
-    if (plan.player.leads) expect(heading).toHaveTextContent('Sie haben den Auftrag');
+    if (plan.player.leads) expect(heading).toHaveTextContent('Du hast den Auftrag');
     else if (plan.player.invited) expect(heading).toHaveTextContent(/lädt ein$/);
-    else expect(heading).toHaveTextContent('Es geht ohne Sie');
+    else expect(heading).toHaveTextContent('Es geht ohne dich');
     const opposition = screen.getByRole('region', { name: 'In die Opposition' });
     expect(opposition).toHaveTextContent(`(${plan.without.seats} Sitze)`);
     fireEvent.click(within(opposition).getByRole('button', { name: 'In die Opposition gehen' }));
@@ -57,7 +57,7 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
     if (plan.player.invited || plan.player.leads) {
       fireEvent.click(screen.getAllByRole('button', { name: /^(Sondierungen aufnehmen|Mit .+ sondieren)$/ })[0]);
       // The mandate for talks with today's partner.
-      expect(screen.getByRole('heading', { level: 1, name: 'Ihr Mandat für die Delegation' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Dein Mandat für die Delegation' })).toBeInTheDocument();
     }
   });
 
@@ -70,7 +70,7 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
     fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
     // No term lies behind: straight to the formation.
     fireEvent.click(screen.getByRole('button', { name: 'Wer regiert jetzt?' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Es geht ohne Sie');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Es geht ohne dich');
     expect(screen.getByText(/Die Grünen werden nicht gebraucht\./)).toBeInTheDocument();
     const opposition = screen.getByRole('region', { name: 'In die Opposition' });
     expect(opposition).toHaveTextContent('Die Grünen stellen Anträge');
@@ -84,10 +84,10 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
     fireEvent.click(screen.getByRole('button', { name: 'Zu den Zahlen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Wer regiert jetzt?' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sie haben den Auftrag');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Du hast den Auftrag');
     expect(screen.getByText(/Die CDU\/CSU ist stärkste Kraft/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Mit SPD sondieren' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Ihr Mandat für die Delegation' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Dein Mandat für die Delegation' })).toBeInTheDocument();
     expect(screen.getByText(/Sitze der CDU\/CSU/)).toBeInTheDocument();
   });
 });

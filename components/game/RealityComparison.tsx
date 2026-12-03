@@ -16,7 +16,7 @@ export function RealityComparison({ world }: { world: World }) {
       <div>
         <h3 className="font-display text-base font-semibold">Zum Vergleich: die echte Welt</h3>
         <p className="text-xs text-muted-foreground mt-1">
-          Was Umfragen und Landtagswahlen nach dem Februar 2025 wirklich ergeben haben, neben Ihrer Welt. Das Spiel sagt nichts voraus: Ihre Welt folgt Ihren Entscheidungen und den Annahmen, die Sie gewählt haben – die echte Welt ist eine Geschichte unter vielen.
+          Was Umfragen und Landtagswahlen nach dem Februar 2025 wirklich ergeben haben, neben deiner Welt. Das Spiel sagt nichts voraus: deine Welt folgt deinen Entscheidungen und den Annahmen, die du gewählt hast – die echte Welt ist eine Geschichte unter vielen.
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
@@ -25,12 +25,12 @@ export function RealityComparison({ world }: { world: World }) {
             <p className="text-sm font-medium">{point.label}</p>
             <p className="text-[11px] text-muted-foreground">{realityStatusLabel(point.status)} · {point.source}</p>
             <table className="mt-2 w-full text-xs tabular-nums">
-              <caption className="sr-only">{point.label}: echte Welt und Ihre Welt in Prozent</caption>
+              <caption className="sr-only">{point.label}: echte Welt und deine Welt in Prozent</caption>
               <thead>
                 <tr className="text-muted-foreground">
                   <th scope="col" className="text-left font-normal">Partei</th>
                   <th scope="col" className="text-right font-normal">Echt</th>
-                  <th scope="col" className="text-right font-normal">Ihre Welt</th>
+                  <th scope="col" className="text-right font-normal">Deine Welt</th>
                   <th scope="col" className="text-right font-normal">Abstand</th>
                 </tr>
               </thead>
@@ -46,7 +46,7 @@ export function RealityComparison({ world }: { world: World }) {
               </tbody>
             </table>
             {point.kind === 'landtag' && point.rows.every(row => row.world === null) && (
-              <p className="mt-2 text-[11px] text-muted-foreground">In Ihrer Welt fand diese Wahl nicht statt oder vor dieser Version des Spiels.</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">In deiner Welt fand diese Wahl nicht statt oder vor dieser Version des Spiels.</p>
             )}
           </div>
         ))}

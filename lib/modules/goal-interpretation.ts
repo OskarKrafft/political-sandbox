@@ -54,7 +54,7 @@ export type GoalTranslation =
 /** Validates the model's JSON against the vocabulary; anything unknown or out of range is rejected. */
 export function parseGoalTranslation(raw: unknown, vocabulary: VocabularyItem[]): GoalTranslation {
   const parsed = modelAnswerSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, note: 'Die Antwort der KI war nicht lesbar. Bitte formulieren Sie das Ziel neu.' };
+  if (!parsed.success) return { ok: false, note: 'Die Antwort der KI war nicht lesbar. Bitte formuliere das Ziel neu.' };
   const answer = parsed.data;
   if (!answer.understood || answer.conditions.length === 0) {
     return { ok: false, note: answer.note || 'Die KI konnte das Ziel nicht in messbare Bedingungen übersetzen.' };
@@ -63,7 +63,7 @@ export function parseGoalTranslation(raw: unknown, vocabulary: VocabularyItem[])
   const conditions: GoalCondition[] = [];
   for (const condition of answer.conditions) {
     const item = byRef.get(condition.ref);
-    if (!item) return { ok: false, note: `Die KI hat eine unbekannte Messgröße verwendet (${condition.ref}). Bitte formulieren Sie das Ziel genauer.` };
+    if (!item) return { ok: false, note: `Die KI hat eine unbekannte Messgröße verwendet (${condition.ref}). Bitte formuliere das Ziel genauer.` };
     if (!Number.isFinite(condition.target) || condition.target < item.min || condition.target > item.max) {
       return { ok: false, note: `Der Zielwert für „${item.label}“ liegt außerhalb des möglichen Bereichs (${item.min}–${item.max}).` };
     }

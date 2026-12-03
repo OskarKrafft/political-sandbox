@@ -25,8 +25,8 @@ describe('the cockpit tour', () => {
     page();
     const onClose = vi.fn();
     render(<CockpitTour open onClose={onClose} />);
-    expect(await screen.findByRole('dialog', { name: 'Ihre Anzeigen' })).toHaveTextContent('Rundgang · 1 von 5');
-    for (const title of ['Was diesen Monat ansteht', 'Ihr Zug', 'Die Dossiers', 'Monat beenden']) {
+    expect(await screen.findByRole('dialog', { name: 'Deine Anzeigen' })).toHaveTextContent('Rundgang · 1 von 5');
+    for (const title of ['Was diesen Monat ansteht', 'Dein Zug', 'Die Dossiers', 'Monat beenden']) {
       fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
       expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
     }

@@ -41,12 +41,12 @@ export function ResumeRecap({ state }: { state: GameState }) {
     <Dialog open={open} onOpenChange={value => { if (!value) close(); }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Wo Sie stehen</DialogTitle>
+          <DialogTitle>Wo du stehst</DialogTitle>
           <DialogDescription>{meta.partyName} · {meta.month} · {meta.role} · {now?.clock ?? `${meta.term}. Legislatur`}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <Lines title={report ? `Zuletzt (${report.month})` : 'Zuletzt'} lines={last} />
-          <Lines title="Ihre Ziele" lines={goalLines(state, false).slice(0, 4)} />
+          <Lines title="Deine Ziele" lines={goalLines(state, false).slice(0, 4)} />
           <Lines title="Was jetzt ansteht" lines={(now?.agenda ?? []).slice(0, 3)} />
         </div>
         <div className="flex justify-end pt-2">

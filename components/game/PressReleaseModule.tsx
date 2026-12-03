@@ -28,7 +28,7 @@ export const PressReleaseModule = ({ onClose, onComplete, initialText = '' }: Pr
 
     // Quick translation (can be moved to messages later)
     const t = {
-        placeholder: locale === 'de' ? 'Geben Sie Ihre Pressemitteilung hier ein...' : 'Enter your press release here...',
+        placeholder: locale === 'de' ? 'Gib deine Pressemitteilung hier ein...' : 'Enter your press release here...',
         submit: locale === 'de' ? 'Veröffentlichen' : 'Publish Release',
         simulating: locale === 'de' ? 'Simuliere Medienecho...' : 'Simulating Media Echo...',
         analysis: locale === 'de' ? 'Analyse' : 'Analysis',
@@ -144,7 +144,7 @@ export const PressReleaseModule = ({ onClose, onComplete, initialText = '' }: Pr
             <div className="bg-muted/30 p-4 rounded-lg text-sm text-muted-foreground">
                 <p>
                     {locale === 'de'
-                        ? 'Verfassen Sie eine Pressemitteilung zu einem aktuellen Thema. Die KI wird simulieren, wie verschiedene Medien (BILD, TAZ, FAZ) darauf reagieren.'
+                        ? 'Verfass eine Pressemitteilung zu einem aktuellen Thema. Die KI wird simulieren, wie verschiedene Medien (BILD, TAZ, FAZ) darauf reagieren.'
                         : 'Draft a press release on a current topic. The AI will simulate how different media outlets (BILD, TAZ, FAZ) react to it.'}
                 </p>
             </div>

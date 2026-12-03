@@ -6,6 +6,11 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Treat Mehrheiten like a startup: move fast, user-centred, appealing design that keeps people playing and exploring political ideas — "a political vision machine" for young and older people across Germany, to understand where politics breaks and what is possible, and to have fun. The [product vision](../ai_context/product_vision.md) stays the benchmark. The AI lead decides and merges on green CI (`AGENTS.md`, Decision rights); the owner reviews later and gives taste through the [ballot](../playtesting/feedback-loop.md).
 
+## Live
+
+- Hosted on Vercel (owner's account, Hobby plan, December 3): https://political-sandbox-cvnseybmb-oskar-kraffts-projects.vercel.app/de (a deployment URL; Vercel builds `main` and branch previews). Model routes need `OPENAI_API_KEY` in the Vercel project; keep Vercel Authentication on so the key is not open to the world. `maxDuration` must stay ≤ 300 on Hobby.
+- Ballot cards take an optional `link` (https) that shows a „Live ausprobieren“ button: point it at the screen the card asks about.
+
 ## Priorities
 
 1. **Feel over breadth.** The simulation is deep (maturity level 4–5); the experience reads like a policy tool. Next work goes into the first ten minutes, language, characters and pacing, not new world systems.

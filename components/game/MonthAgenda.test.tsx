@@ -10,8 +10,8 @@ describe('the month as decisions on screen', () => {
   it('lists the month\'s decisions with their state, what holds the month, and a link to each', () => {
     const pending = new GameLoop().advanceRound(governmentState(3));
     renderWithI18n(<MonthAgenda state={pending} month="Mai 2025" />);
-    const agenda = screen.getByRole('navigation', { name: 'Ihre Entscheidungen' });
-    expect(within(agenda).getByRole('heading', { name: 'Ihre Entscheidungen im Mai 2025' })).toBeInTheDocument();
+    const agenda = screen.getByRole('navigation', { name: 'Deine Entscheidungen' });
+    expect(within(agenda).getByRole('heading', { name: 'Deine Entscheidungen im Mai 2025' })).toBeInTheDocument();
     expect(agenda).toHaveTextContent(/0 von \d entschieden/);
     const links = within(agenda).getAllByRole('link');
     expect(links[0]).toHaveAttribute('href', '#decision-dilemma');

@@ -139,11 +139,11 @@ export function nextMoves(stage: string, note: string): string {
   if (stage === 'coalition') {
     return /Rote Linie/.test(note)
       ? 'Die Union hält hier eine rote Linie. Möglich: in der Werkstatt einen kleineren Schritt prüfen, den Game Master nach einem Weg fragen, bei dem die Union ihr Gesicht wahren kann, auf eine Lage warten, in der die Linie weicher wird (Krise, Haushaltslücke), oder das Ziel anders erreichen.'
-      : 'Möglich: beim nächsten Versuch vorher ein Gespräch mit der Union führen (Auftrag an Ihr Team) und ihren Preis erfahren, in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen oder es nach der Abkühlzeit erneut versuchen.';
+      : 'Möglich: beim nächsten Versuch vorher ein Gespräch mit der Union führen (Auftrag an dein Team) und ihren Preis erfahren, in der Werkstatt einen kleineren oder anders zugeschnittenen Schritt prüfen, das Koalitionsklima pflegen oder es nach der Abkühlzeit erneut versuchen.';
   }
   if (stage === 'bundestag') return 'Im Bundestag fehlen Stimmen. Möglich: einen Schritt wählen, den die Koalition allein trägt, oder Teile der Opposition im Gespräch gewinnen.';
   if (stage === 'bundesrat') return 'Die Länder sagen nein. Möglich: Länderanteile ausgleichen, die Zustimmungspflicht vermeiden oder Landesregierungen mit eigenen Partnern gewinnen.';
-  if (stage === 'party_conference') return 'Die eigene Partei folgt nicht. Möglich: die Flügel einbinden (Gespräche und Basisarbeit Ihres Teams, Partei-Aktionen) und es später erneut versuchen.';
+  if (stage === 'party_conference') return 'Die eigene Partei folgt nicht. Möglich: die Flügel einbinden (Gespräche und Basisarbeit deines Teams, Partei-Aktionen) und es später erneut versuchen.';
   if (stage === 'member_states') return 'Andere Mitgliedstaaten blockieren. Vertragsänderungen brauchen alle; ein anderer Weg führt oft schneller zum Ziel.';
   if (stage === 'commission') return 'Die Kommission greift die Initiative nicht auf. Möglich: den Vorschlag so zuschneiden, dass er ihrer Mehrheit aus EVP, S&D und Renew näher kommt, oder das Ziel national angehen.';
   if (stage === 'european_parliament') return 'Im Europäischen Parlament fehlt die Mehrheit. Möglich: einen Zuschnitt wählen, den die großen Fraktionen mittragen.';
@@ -338,7 +338,7 @@ function billLine(world: World, proposal: Proposal): ReportLine {
   const author = own || proposal.title.startsWith('Antrag ') || proposal.title.startsWith('Initiative ') ? '' : ` (${world.actors[proposal.author]?.displayName ?? proposal.author})`;
   const line = proposal.lines?.[player];
   const party = withArticle(world.actors[player]?.displayName ?? player, 'genitive');
-  const hint = motion ? (line ? ` Linie ${party}: ${LINE_TEXT[line]}.` : ` Unter „Ihr Zug“ legen Sie die Linie ${party} fest.`) : '';
+  const hint = motion ? (line ? ` Linie ${party}: ${LINE_TEXT[line]}.` : ` Unter „Dein Zug“ legst du die Linie ${party} fest.`) : '';
   return {
     tone: own ? (failing ? 'warning' : 'positive') : 'neutral',
     text: `${proposal.title}${author}: ${stage ? atStage(stage) : 'im Verfahren'}`,
@@ -439,16 +439,16 @@ export function worldWatch(world: World): ReportLine[] {
   const player = world.meta.player;
   const broken = v[`promises.${player}`] ?? 0;
   if (broken >= 0.5) {
-    lines.push({ tone: 'warning', text: `Gebrochene Versprechen wirken nach (${broken.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })})`, detail: `Ihre eigenen Wählerinnen und Wähler rechnen es ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} an; nach ${model(world).promises.halfLife} Monaten ist es zur Hälfte vergessen.` });
+    lines.push({ tone: 'warning', text: `Gebrochene Versprechen wirken nach (${broken.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })})`, detail: `Deine eigenen Wählerinnen und Wähler rechnen es ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} an; nach ${model(world).promises.halfLife} Monaten ist es zur Hälfte vergessen.` });
   }
   // A scandal around one of the player's (fictional) office holders, in the two months after (October 27).
   for (const person of Object.values(world.people?.persons ?? {})) {
     if (person.lastScandal === undefined || world.meta.round - person.lastScandal > 2 || !world.people || !officeOf(world.people, person.id)) continue;
-    lines.push({ tone: 'warning', text: `Vorwürfe gegen ${person.name}: halten oder umbesetzen?`, detail: `${person.history.filter(event => event.text.startsWith('Vorwürfe')).at(-1)?.text ?? 'Vorwürfe'}. Beliebtheit jetzt ${Math.round(person.popularity)}; die Presse fragt, ob Sie festhalten. Unter „Team“ können Sie umbesetzen – ein Rücktritt bleibt die eigene Entscheidung.` });
+    lines.push({ tone: 'warning', text: `Vorwürfe gegen ${person.name}: halten oder umbesetzen?`, detail: `${person.history.filter(event => event.text.startsWith('Vorwürfe')).at(-1)?.text ?? 'Vorwürfe'}. Beliebtheit jetzt ${Math.round(person.popularity)}; die Presse fragt, ob du festhältst. Unter „Team“ kannst du umbesetzen – ein Rücktritt bleibt die eigene Entscheidung.` });
   }
   const own = v[`norms.${player}`] ?? 0;
   if (own >= 0.3) {
-    lines.push({ tone: 'warning', text: `Ihr Ruf in Machtfragen: Normbrüche ${own.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`, detail: `Wer demokratische Normen hoch hält, wählt ${withArticle(world.actors[player]?.displayName ?? player, 'accusative')} seltener; nach drei Jahren ist die Hälfte vergessen.` });
+    lines.push({ tone: 'warning', text: `Dein Ruf in Machtfragen: Normbrüche ${own.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`, detail: `Wer demokratische Normen hoch hält, wählt ${withArticle(world.actors[player]?.displayName ?? player, 'accusative')} seltener; nach drei Jahren ist die Hälfte vergessen.` });
   }
   const rival = Object.values(world.actors).filter(actor => actor.kind === 'party' && actor.id !== player && (v[`norms.${actor.id}`] ?? 0) >= 1)
     .sort((a, b) => (v[`norms.${b.id}`] ?? 0) - (v[`norms.${a.id}`] ?? 0))[0];
@@ -467,7 +467,7 @@ export function briefing(state: GameState): Briefing | null {
   const pending = state.campaign.pendingDilemma;
   if (pending) {
     const dilemma = dilemmaFor(pending, world);
-    agenda.push({ tone: 'warning', text: `Entscheidung: ${dilemma?.title ?? 'Politische Lage'}`, detail: 'Wählen Sie zuerst einen Kurs; erst dann geht der Monat weiter.', lead: true });
+    agenda.push({ tone: 'warning', text: `Entscheidung: ${dilemma?.title ?? 'Politische Lage'}`, detail: 'Wähl zuerst einen Kurs; erst dann geht der Monat weiter.', lead: true });
   }
   if (world.fiscal && (world.variables['budget.provisional'] ?? 0) >= 0.5) {
     agenda.push({ tone: 'warning', text: `Kein Haushalt für ${calendarYear(world, round)}`, detail: 'Vorläufige Haushaltsführung: Neue Ausgaben ruhen, bis ein Haushaltsgesetz beschlossen ist.' });
@@ -481,7 +481,7 @@ export function briefing(state: GameState): Briefing | null {
   if (contest && !state.campaign.result) {
     agenda.push({
       tone: 'warning', text: `Kampfkandidatur: ${contest.challenger.name} gegen ${contest.holder.name}`,
-      detail: `Der Parteitag entscheidet im ${contest.decides}. ${contest.verdict} ${contest.backing === undefined ? 'Unter „Ihr Zug“ können Sie sich festlegen.' : contest.backing ? `Sie stehen hinter ${contest.backing === contest.holder.id ? contest.holder.name : contest.challenger.name}.` : 'Sie bleiben neutral.'}`,
+      detail: `Der Parteitag entscheidet im ${contest.decides}. ${contest.verdict} ${contest.backing === undefined ? 'Unter „Dein Zug“ kannst du dich festlegen.' : contest.backing ? `Du stehst hinter ${contest.backing === contest.holder.id ? contest.holder.name : contest.challenger.name}.` : 'Du bleibst neutral.'}`,
     });
   }
   const bills = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && !world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'court'));
@@ -505,7 +505,7 @@ export function briefing(state: GameState): Briefing | null {
     const when = landElection[0].round === round ? 'in diesem Monat' : `im ${monthLabel(world, landElection[0].round)}`;
     watch.push({
       tone: 'neutral', text: `Landtagswahl${landElection.length > 1 ? 'en' : ''} ${when}: ${landElection.map(entry => entry.name).join(', ').replace(/, ([^,]+)$/, ' und $1')}`,
-      detail: `${landElection.reduce((sum, entry) => sum + entry.votes, 0)} Stimmen im Bundesrat stehen zur Wahl; die neue Landesregierung stimmt von da an über Ihre Entwürfe ab.`,
+      detail: `${landElection.reduce((sum, entry) => sum + entry.votes, 0)} Stimmen im Bundesrat stehen zur Wahl; die neue Landesregierung stimmt von da an über deine Entwürfe ab.`,
     });
   }
   const issues = Object.values(world.issues).map(issue => ({ issue, pressure: issuePressure(world, issue.id), problem: world.variables[`problem.${issue.id}`] ?? 0 }))
@@ -533,7 +533,7 @@ export function briefing(state: GameState): Briefing | null {
   }
   if (world.people) {
     const free = freeAssignments(world);
-    if (free > 0 && !state.campaign.result) watch.push({ tone: 'neutral', text: `Ihr Team: ${free} ${free === 1 ? 'Auftrag' : 'Aufträge'} frei`, detail: 'Gespräche über Entwürfe, Auftritte, Basisarbeit und Ressortarbeit – unter „Ihr Zug“.' });
+    if (free > 0 && !state.campaign.result) watch.push({ tone: 'neutral', text: `Dein Team: ${free} ${free === 1 ? 'Auftrag' : 'Aufträge'} frei`, detail: 'Gespräche über Entwürfe, Auftritte, Basisarbeit und Ressortarbeit – unter „Dein Zug“.' });
     for (const warning of teamWarnings(world).slice(0, 2)) watch.push(warning);
   }
   if (world.procedures) {
@@ -623,8 +623,8 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
         let score = 0;
         for (const { goal, condition } of conditions) {
           const alignment = changes.length ? goalAlignment(world, condition, changes) : 0;
-          if (alignment > 0) { score += 3; reasons.push(`bringt Sie Ihrem Ziel näher: ${goal.text}`); }
-          if (alignment < 0) { score -= 3; reasons.push(`entfernt Sie von Ihrem Ziel: ${goal.text}`); }
+          if (alignment > 0) { score += 3; reasons.push(`bringt dich deinem Ziel näher: ${goal.text}`); }
+          if (alignment < 0) { score -= 3; reasons.push(`entfernt dich von deinem Ziel: ${goal.text}`); }
         }
         let risk: string | undefined;
         for (const preview of previewActs(world, world.meta.player, acts)) {
@@ -646,7 +646,7 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
     if (blocked && !/Gestaltungskraft/.test(blocked)) continue;
     const preview = previewActs(world, world.meta.player, [{ kind: 'propose', changes: draftChanges(world, draft), title: 'Entwurf' }])[0];
     const definition = world.institutions[measure.institution].parameterDefinitions[measure.parameter];
-    const reasons = [`direkter Weg zu Ihrem Ziel: ${goal.text}`, 'kostet keinen Monat, bindet aber Gestaltungskraft'];
+    const reasons = [`direkter Weg zu deinem Ziel: ${goal.text}`, 'kostet keinen Monat, bindet aber Gestaltungskraft'];
     if (preview?.passes) reasons.push(`${preview.procedure}: heute mehrheitsfähig`);
     candidates.push({
       kind: 'draft', id: `draft:${measure.institution}.${measure.parameter}`,
@@ -700,10 +700,10 @@ export function chiefOfStaffLine(report: MonthReport | null): string {
   const passed = report.laws.find(line => line.tone === 'positive');
   const poll = report.numbers.find(line => /Umfrage/.test(line.text));
   if (failed) return 'Ein Entwurf ist durchgefallen. In Berlin nennt man das Erfahrung sammeln.';
-  if (passed) return 'Es geht voran. Genießen Sie den Abend – morgen will die Fraktion das Nächste.';
+  if (passed) return 'Es geht voran. Genieß den Abend – morgen will die Fraktion das Nächste.';
   if (poll?.tone === 'negative') return 'Die Umfragen geben nach. Niemand ruft an, um zu gratulieren – also alles wie immer.';
   if (poll?.tone === 'positive') return 'Die Umfragen ziehen an. Die ersten Parteifreunde erinnern sich, dass sie immer schon dafür waren.';
-  if (report.persons.length) return 'Ihre Leute haben ein Eigenleben. Das ist gut – meistens.';
+  if (report.persons.length) return 'Deine Leute haben ein Eigenleben. Das ist gut – meistens.';
   return 'Ruhiger Monat. In Berlin heißt das: Es wird verhandelt.';
 }
 

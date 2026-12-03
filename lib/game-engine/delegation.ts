@@ -105,12 +105,12 @@ export function adviserMoves(state: GameState, policy: DelegationPolicy = DEFAUL
 export function stopBefore(state: GameState): DelegationStop | null {
   const world = state.world;
   if (!world || state.campaign.result) return { reason: 'end', text: 'Die Kampagne ist zu Ende.' };
-  if (world.meta.formationPending) return { reason: 'election', text: 'Gewählt ist: Jetzt wird eine Regierung gebildet, und darüber entscheiden Sie.' };
-  if (state.campaign.pendingDilemma) return { reason: 'decision', text: 'Eine politische Entscheidung wartet; die trifft niemand für Sie.' };
+  if (world.meta.formationPending) return { reason: 'election', text: 'Gewählt ist: Jetzt wird eine Regierung gebildet, und darüber entscheidest du.' };
+  if (state.campaign.pendingDilemma) return { reason: 'decision', text: 'Eine politische Entscheidung wartet; die trifft niemand für dich.' };
   const contest = world.people?.contest;
   if (contest && contest.backing === undefined) {
     const challenger = world.people!.persons[contest.challenger]?.name ?? contest.challenger;
-    return { reason: 'contest', text: `${challenger} kandidiert gegen den Parteivorsitz. Wie sich die Parteiführung stellt, entscheiden Sie.` };
+    return { reason: 'contest', text: `${challenger} kandidiert gegen den Parteivorsitz. Wie sich die Parteiführung stellt, entscheidest du.` };
   }
   return null;
 }
@@ -132,7 +132,7 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
   for (const proposal of world.proposals ?? []) {
     if (!governing || proposal.author !== player || proposal.status !== 'failed') continue;
     if (was.proposals?.find(entry => entry.id === proposal.id)?.status === 'pending') {
-      return { reason: 'bill', text: `„${proposal.title}“ ist gescheitert. Wie es weitergeht, entscheiden Sie.` };
+      return { reason: 'bill', text: `„${proposal.title}“ ist gescheitert. Wie es weitergeht, entscheidest du.` };
     }
   }
   for (const goal of world.goals ?? []) {
@@ -141,7 +141,7 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
     }
   }
   const shock = world.log.slice(was.log.length).find(entry => entry.kind === 'shock');
-  if (shock && shock.kind === 'shock') return { reason: 'crisis', text: `${shock.title}. Darauf antwortet die Regierung – mit Ihnen.` };
+  if (shock && shock.kind === 'shock') return { reason: 'crisis', text: `${shock.title}. Darauf antwortet die Regierung – mit dir.` };
   const stabilityBefore = was.variables['coalition.stability'];
   const stability = world.variables['coalition.stability'];
   if (stability !== undefined && stabilityBefore !== undefined && (stability < COALITION_DANGER && stabilityBefore >= COALITION_DANGER || stabilityBefore - stability >= COALITION_FALL)) {
@@ -156,7 +156,7 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
   const months = monthsToElection(world);
   const monthsBefore = monthsToElection(was);
   if (months !== null && monthsBefore !== null && months <= ELECTION_SIGHT && monthsBefore > ELECTION_SIGHT) {
-    return { reason: 'election', text: `Noch ${months} Monate bis zur Wahl. Der Wahlkampf gehört Ihnen.` };
+    return { reason: 'election', text: `Noch ${months} Monate bis zur Wahl. Der Wahlkampf gehört dir.` };
   }
   return null;
 }

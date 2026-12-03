@@ -22,7 +22,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
   if (await skip.isVisible().catch(() => false)) await skip.click();
   await page.getByRole('button', { name: 'Wer regiert jetzt?' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne Sie');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne dich');
   await expect(page.getByText(/Die Grünen werden nicht gebraucht/)).toBeVisible();
   await page.getByRole('button', { name: 'In die Opposition gehen' }).click();
   await page.getByRole('button', { name: /^Vorschlag übernehmen: Die Grünen werden bei der Wahl 2029 deutlich stärker\./ }).click();

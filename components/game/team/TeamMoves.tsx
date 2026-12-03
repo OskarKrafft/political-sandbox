@@ -28,9 +28,9 @@ export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false }: 
   const done = world.people.assignments.filter(entry => entry.round === world.meta.round);
   const folded = compact && !open && !blocked && free.length > 0;
   return (
-    <section aria-label="Aufträge an Ihr Team" className="space-y-3">
+    <section aria-label="Aufträge an dein Team" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-base font-semibold flex items-center gap-2"><Handshake className="w-4 h-4" aria-hidden="true" />Aufträge an Ihr Team</h3>
+        <h3 className="font-display text-base font-semibold flex items-center gap-2"><Handshake className="w-4 h-4" aria-hidden="true" />Aufträge an dein Team</h3>
         <span className="text-xs text-muted-foreground tabular-nums">{total} {total === 1 ? 'Auftrag' : 'Aufträge'} frei in diesem Monat</span>
       </div>
       {folded ? (
@@ -51,7 +51,7 @@ export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false }: 
             </li>
           ))}
         </ul>
-      ) : <p className="text-sm text-muted-foreground">Ihr Team hat alle Aufträge dieses Monats vergeben.</p>}
+      ) : <p className="text-sm text-muted-foreground">Dein Team hat alle Aufträge dieses Monats vergeben.</p>}
       {done.length > 0 && (
         <ul className="space-y-2" aria-label="Aufträge dieses Monats">
           {done.map(entry => {

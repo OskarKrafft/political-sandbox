@@ -27,7 +27,7 @@ export function DelegationReplay({ ctx, session, progress }: { ctx: NegotiationC
   return (
     <div className="space-y-8">
       <SceneHead kicker="Sondierung und Koalitionsverhandlungen" title="Die Delegation verhandelt"
-        lead={`Ihre Delegation verhandelt nach Ihrem Mandat mit der ${partyName(ctx, ctx.partner)}. Jeder Schritt ist gerechnet: Angebote, Antworten und die Prognose für das Mitgliedervotum.`} />
+        lead={`Deine Delegation verhandelt nach deinem Mandat mit der ${partyName(ctx, ctx.partner)}. Jeder Schritt ist gerechnet: Angebote, Antworten und die Prognose für das Mitgliedervotum.`} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel title="Verlauf" label="Verlauf der Verhandlungen">
           <ol className="space-y-3" aria-live="polite">
@@ -39,7 +39,7 @@ export function DelegationReplay({ ctx, session, progress }: { ctx: NegotiationC
             ))}
           </ol>
           {session?.status === 'vote_failed' && progress >= 100 && (
-            <p className="mt-4 rounded-lg border border-destructive/40 bg-nein-surface p-3 text-sm">Die Mitglieder lehnen jeden erreichbaren Vertrag ab. Bereiten Sie die Verhandlungen neu vor.</p>
+            <p className="mt-4 rounded-lg border border-destructive/40 bg-nein-surface p-3 text-sm">Die Mitglieder lehnen jeden erreichbaren Vertrag ab. Bereite die Verhandlungen neu vor.</p>
           )}
         </Panel>
         <div className="space-y-4">

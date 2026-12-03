@@ -55,7 +55,7 @@ describe('save games on screen', () => {
     const state = { ...loop.advanceRound(playing('back')), campaign: { ...playing('back').campaign, pendingDilemma: null } };
     useResumeStore.setState({ open: true });
     renderWithI18n(<ResumeRecap state={state} />);
-    expect(screen.getByRole('heading', { name: 'Wo Sie stehen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wo du stehst' })).toBeInTheDocument();
     expect(screen.getByText(/^SPD · April 2025 · Regierung · 1\. Legislatur/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /^Zuletzt/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Weiterspielen' }));

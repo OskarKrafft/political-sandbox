@@ -104,7 +104,7 @@ function GameMasterNotes({ world, proposal }: { world: World; proposal: Proposal
   if (!proposal.intent && !latest.length) return null;
   return (
     <div className="mt-2 space-y-1 text-xs" aria-label="Game Master">
-      {proposal.intent && <p className="flex items-start gap-1.5 text-muted-foreground"><Sparkles className="w-3.5 h-3.5 mt-px shrink-0 text-primary" aria-hidden="true" /><span>Aus Ihrer Idee: „{proposal.intent.text}“</span></p>}
+      {proposal.intent && <p className="flex items-start gap-1.5 text-muted-foreground"><Sparkles className="w-3.5 h-3.5 mt-px shrink-0 text-primary" aria-hidden="true" /><span>Aus deiner Idee: „{proposal.intent.text}“</span></p>}
       {latest.map(entry => (
         <p key={`${entry.actor}:${entry.line}`} className="flex items-start gap-1.5">
           <Scale className="w-3.5 h-3.5 mt-px shrink-0 text-warning" aria-hidden="true" />

@@ -60,7 +60,7 @@ export function BundesratCard({ state, onOpen }: { state: GameState; onOpen: () 
   return (
     <Card title="Bundesrat" action={<Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={onOpen}><MapIcon className="h-3.5 w-3.5" aria-hidden="true" />Länder</Button>}>
       {/* The 69 votes as one bar: sure (gold), shared with others (hatched), without the coalition's parties; the line marks the majority. */}
-      <div className="relative pt-4" role="img" aria-label={`Bundesrat: ${blocs.coalition} sichere Stimmen, ${blocs.mixed} aus gemischt regierten Ländern, ${blocs.opposition} ohne Ihre Koalitionsparteien; Mehrheit ab ${blocs.majority} von ${blocs.total}.`}>
+      <div className="relative pt-4" role="img" aria-label={`Bundesrat: ${blocs.coalition} sichere Stimmen, ${blocs.mixed} aus gemischt regierten Ländern, ${blocs.opposition} ohne deine Koalitionsparteien; Mehrheit ab ${blocs.majority} von ${blocs.total}.`}>
         <span className="absolute top-0 -translate-x-1/2 text-[10px] font-semibold text-[var(--color-majority-ink)]" style={{ left: `${(blocs.majority / blocs.total) * 100}%` }}>{blocs.majority}</span>
         <div className="flex h-3 overflow-hidden rounded-full bg-muted">
           <span className="kpi-fill h-full" style={{ width: `${(blocs.coalition / blocs.total) * 100}%`, background: 'var(--color-majority)' }} />
@@ -70,8 +70,8 @@ export function BundesratCard({ state, onOpen }: { state: GameState; onOpen: () 
       </div>
       <p className="mt-2 text-sm">
         {blocs.coalition >= blocs.majority
-          ? <>Ihre Koalition hat <strong className="font-numeric">{blocs.coalition}</strong> sichere Stimmen – eine eigene Mehrheit.</>
-          : <><strong className="font-numeric">{blocs.coalition}</strong> sichere Stimmen, <strong className="font-numeric">{blocs.majority}</strong> nötig. Für Zustimmungsgesetze brauchen Sie Länder, in denen andere mitregieren.</>}
+          ? <>Deine Koalition hat <strong className="font-numeric">{blocs.coalition}</strong> sichere Stimmen – eine eigene Mehrheit.</>
+          : <><strong className="font-numeric">{blocs.coalition}</strong> sichere Stimmen, <strong className="font-numeric">{blocs.majority}</strong> nötig. Für Zustimmungsgesetze brauchst du Länder, in denen andere mitregieren.</>}
       </p>
       <GermanyMap className="mx-auto mt-2 max-w-[220px]" lands={lands} mode="bloc" label="Bundesrat nach Regierungen" numbers={false} />
     </Card>
@@ -86,7 +86,7 @@ export function TeamOnDuty({ state, onAssign }: { state: GameState; onAssign: (p
   const offices = teamOnDuty(world).map(entry => ({ ...entry, id: entry.person.id }));
   const open = offices.reduce((sum, office) => sum + office.free, 0);
   return (
-    <Card title="Ihr Team im Dienst" label="Ihr Team im Dienst" action={<span className="text-xs text-muted-foreground"><span className="font-numeric font-semibold text-primary">{open}</span> {open === 1 ? 'Auftrag' : 'Aufträge'} frei</span>}>
+    <Card title="Dein Team im Dienst" label="Dein Team im Dienst" action={<span className="text-xs text-muted-foreground"><span className="font-numeric font-semibold text-primary">{open}</span> {open === 1 ? 'Auftrag' : 'Aufträge'} frei</span>}>
       <p className="-mt-1 mb-2 text-xs text-muted-foreground">Jeder Punkt ist ein Auftrag in diesem Monat: Gespräch, Auftritt, Basisarbeit. Antippen, um zu vergeben.</p>
       <ul className="space-y-1">
         {offices.map(({ id, person, title, free, slots }) => (

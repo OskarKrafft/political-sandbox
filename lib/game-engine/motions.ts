@@ -56,8 +56,8 @@ export interface MotionView {
 
 const LABELS: Record<PartyLine, string> = { no: 'Mit der Koalition ablehnen', yes: 'Zustimmen (wechselnde Mehrheit)', free: 'Abstimmung freigeben' };
 const OPPOSITION_LABELS: Record<PartyLine, string> = { no: 'Ablehnen', yes: 'Zustimmen', free: 'Abstimmung freigeben' };
-const BUNDESRAT_LABELS: Record<PartyLine, string> = { no: 'Im Bundesrat blockieren', yes: 'Ihre Landesregierungen zustimmen lassen', free: 'Den Ländern überlassen' };
-const OBJECTION_LABELS: Record<PartyLine, string> = { no: 'Einspruch einlegen', yes: 'Ihre Landesregierungen zustimmen lassen', free: 'Den Ländern überlassen' };
+const BUNDESRAT_LABELS: Record<PartyLine, string> = { no: 'Im Bundesrat blockieren', yes: 'Deine Landesregierungen zustimmen lassen', free: 'Den Ländern überlassen' };
+const OBJECTION_LABELS: Record<PartyLine, string> = { no: 'Einspruch einlegen', yes: 'Deine Landesregierungen zustimmen lassen', free: 'Den Ländern überlassen' };
 
 /** The Länder in whose governments a party sits. */
 const landsOf = (world: World, party: string) => Object.values(world.actors)
@@ -137,7 +137,7 @@ export function motionView(world: World, proposal: Proposal): MotionView {
       const consequence = vote === 'no'
         ? `${government ? remembers : 'Gegen den Entwurf.'} Wo ${withArticle(ownName, 'nominative')} mit anderen ${verbFor(ownName, 'regiert', 'regieren')} und die nicht mitziehen, enthält sich das Land${objection ? '; einen Einspruch kann der Bundestag mit absoluter Mehrheit zurückweisen' : ''}.`
         : vote === 'yes'
-          ? `Ihre Landesregierungen tragen den Entwurf mit${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.`
+          ? `Deine Landesregierungen tragen den Entwurf mit${against.length ? ` – ${against.join(', ')} sehen das kritisch` : ''}.`
           : `${ownSubject} in den Ländern ${verbFor(ownName, 'entscheidet', 'entscheiden')} nach eigenem Urteil und dem Interesse ihres Landes.`;
       return { vote, label: (objection ? OBJECTION_LABELS : BUNDESRAT_LABELS)[vote], outcome: bundesratText(record, objection), passes: record.passed, consequence };
     }
