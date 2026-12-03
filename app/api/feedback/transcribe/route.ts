@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
 import { readAiOptions } from '@/lib/modules/ai-settings';
 
-export const maxDuration = 900;
+// Vercel caps functions at 300 s on the Hobby plan (December 2026); locally `next start` ignores this.
+export const maxDuration = 300;
 
 /**
  * Voice notes from a playtest, transcribed (owner, October 28: "recording

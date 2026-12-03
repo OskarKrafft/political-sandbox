@@ -13,12 +13,20 @@ import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { AiSettingsButton } from '@/components/settings/AiSettings';
 import { Mark } from '@/components/common/Mark';
+import { ArrowRight, Hammer } from 'lucide-react';
+import type { WorldChange } from '@/lib/types/world';
+import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
+import { gameMasterAvailable } from '@/lib/game-master-client';
 
 interface LandingPageProps {
   /** Starts a game as the chosen party (Level 5). */
   onStartGame: (party: Party) => void;
-  /** The second way in: one idea, played through the full world (vision Section 10). */
-  onStartIdea?: () => void;
+  /**
+   * The main way in (owner, December 3, 2026: the idea as the entrance): one
+   * idea in the player's words, played through the full world (vision Section 10).
+   * Without text it opens the idea mode's own field.
+   */
+  onStartIdea?: (text?: string, preset?: WorldChange[]) => void;
 }
 
 // The 2025 Bundestag as it sits, seen from the president's chair: left to right.
@@ -69,11 +77,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pb-24 lg:pt-12">
+        {/* The idea first: what the player would change, in their own words (owner's ballot, December 3, 2026). */}
+        {onStartIdea && <IdeaHero onStartIdea={onStartIdea} />}
+
+        <section aria-labelledby="campaign-title" className={cn('mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pb-24', onStartIdea ? 'border-t border-border pt-14 lg:pt-20' : 'pt-6 lg:pt-12')}>
           <div className="min-w-0">
-            <h1 className="font-display text-[clamp(3.25rem,13vw,6rem)] font-semibold leading-[0.92] tracking-[-0.04em] lg:text-[min(7.4vw,5.75rem)]">{t('name')}</h1>
-            <p className="mt-6 max-w-xl text-xl leading-snug sm:text-2xl">{t('lead')}</p>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">{t('sub')}</p>
+            {onStartIdea
+              ? <h2 id="campaign-title" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{t('campaignTitle')}</h2>
+              : <h1 id="campaign-title" className="font-display text-[clamp(3.25rem,13vw,6rem)] font-semibold leading-[0.92] tracking-[-0.04em] lg:text-[min(7.4vw,5.75rem)]">{t('name')}</h1>}
+            <p className="mt-4 max-w-xl text-lg leading-snug sm:text-xl">{t('lead')}</p>
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">{t('sub')}</p>
             <fieldset className="mt-8 max-w-xl">
               <legend className="mb-2 text-sm font-semibold">{t('partyLabel')}</legend>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('partyLabel')}>
@@ -89,10 +102,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
               <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">{t(`parties.${party}.situation`)}</p>
             </fieldset>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button size="lg" className="h-12 px-7 text-base" onClick={start}>{startLabel}</Button>
-              {onStartIdea && <Button size="lg" variant="outline" className="h-12 px-6 text-base" onClick={onStartIdea}>{t('idea')}</Button>}
+              <Button size="lg" className="h-12 px-7 text-base" variant={onStartIdea ? 'outline' : 'default'} onClick={start}>{startLabel}</Button>
             </div>
-            <p className="mt-4 text-sm text-muted-foreground">{onStartIdea ? `${t('ideaHint')} ` : ''}{t('reassure')}</p>
+            <p className="mt-4 text-sm text-muted-foreground">{t('reassure')}</p>
             <ContinuePanel />
           </div>
 
@@ -152,3 +164,64 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
     </div>
   );
 };
+
+const PATH = ['coalition', 'parliament', 'states', 'public', 'outcome'] as const;
+
+/**
+ * The first screen: one question, a field and examples. The idea is played
+ * through the same world as the campaign (vision Section 10); the path on the
+ * right shows what it will meet on the way.
+ */
+function IdeaHero({ onStartIdea }: { onStartIdea: (text?: string, preset?: WorldChange[]) => void }) {
+  const t = useTranslations('LandingPage');
+  const [text, setText] = useState('');
+  const withModel = gameMasterAvailable();
+  const examples = IDEA_EXAMPLES.filter(example => withModel || !example.needsModel);
+  const submit = () => { const words = text.trim(); if (words) onStartIdea(words); };
+  return (
+    <section aria-labelledby="idea-title" className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-14 lg:pb-20 lg:pt-12">
+      <div className="min-w-0">
+        <h1 id="idea-title" className="font-display text-[clamp(2.6rem,9vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.035em]">{t('ideaTitle')}</h1>
+        <p className="mt-5 max-w-2xl text-lg leading-snug text-muted-foreground sm:text-xl">{t('ideaLead')}</p>
+        <form className="mt-8 max-w-2xl" onSubmit={event => { event.preventDefault(); submit(); }}>
+          <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-2 shadow-[0_12px_40px_-16px_hsl(220_25%_12%/0.25)] focus-within:border-primary sm:flex-row sm:items-end">
+            <textarea id="idea-text" value={text} onChange={event => setText(event.target.value)} rows={2}
+              onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submit(); } }}
+              placeholder={t('ideaPlaceholder')}
+              className="min-h-[3.5rem] flex-1 resize-none bg-transparent px-3 py-2.5 text-lg leading-snug outline-none placeholder:text-muted-foreground/70" />
+            <Button type="submit" size="lg" className="h-12 gap-2 px-6 text-base" disabled={!text.trim()}>
+              {t('ideaSubmit')}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </form>
+        <p className="mt-6 text-sm font-semibold">{t('ideaExamples')}</p>
+        <ul className="mt-2 flex max-w-2xl flex-wrap gap-2">
+          {examples.map(example => (
+            <li key={example.label}>
+              <button type="button" onClick={() => onStartIdea(example.text, example.changes.length ? example.changes : undefined)}
+                className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-primary">
+                {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div role="region" aria-labelledby="path-title" className="min-w-0 self-center rounded-[28px] border border-border bg-card-elevated p-6 sm:p-8">
+        <h2 id="path-title" className="font-display text-lg font-semibold">{t('pathTitle')}</h2>
+        <ol className="relative mt-5 space-y-5">
+          <span className="absolute bottom-3 left-[7px] top-3 w-px bg-border" aria-hidden="true" />
+          {PATH.map((step, index) => (
+            <li key={step} className="relative flex gap-4">
+              <span className={cn('relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2', index === PATH.length - 1 ? 'border-primary bg-primary' : 'border-foreground/70 bg-background')} aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-semibold leading-tight">{t(`path.${step}.title`)}</p>
+                <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{t(`path.${step}.text`)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}

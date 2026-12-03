@@ -64,9 +64,11 @@ describe('Landing Page UI', () => {
         window.HTMLElement.prototype.scrollIntoView = vi.fn();
     });
 
-    it('introduces the game by its name and its core: majorities', () => {
+    it('opens with the player\'s idea, then the game\'s core: majorities', () => {
         renderWithI18n(<Home />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mehrheiten');
+        // The idea is the main entrance (owner, December 3, 2026).
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('What would you change in Germany?');
+        expect(screen.getByRole('heading', { name: 'Or lead a whole party' })).toBeDefined();
         expect(screen.getByText(/Governing means finding majorities/)).toBeDefined();
         expect(screen.getByRole('heading', { name: 'How a month plays' })).toBeDefined();
     });

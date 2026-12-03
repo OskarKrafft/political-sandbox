@@ -3,7 +3,8 @@ import { callModel, failureResponse, modelName } from '@/lib/server/model';
 import { goalRequestSchema, goalSystemPrompt, goalUserPrompt, parseGoalTranslation } from '@/lib/modules/goal-interpretation';
 import { readAiOptions } from '@/lib/modules/ai-settings';
 
-export const maxDuration = 900;
+// Vercel caps functions at 300 s on the Hobby plan (December 2026); locally `next start` ignores this.
+export const maxDuration = 300;
 
 /**
  * Translates a player's goal into conditions over the world's measurable

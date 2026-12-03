@@ -46,7 +46,10 @@ export default function Home() {
 
   // STATE 1: New Game - Show Landing Page
   if (!state.gameStarted) {
-    return withNotes(<LandingPage onStartGame={party => startGame(party)} onStartIdea={openIdea} />);
+    return withNotes(<LandingPage onStartGame={party => startGame(party)} onStartIdea={(text, preset) => {
+      openIdea();
+      if (text) void useIdeaStore.getState().submitIdea(text, preset);
+    }} />);
   }
 
   // An election was held (several terms), or a party other than the SPD opens on election day 2025 (Level 5):

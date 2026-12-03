@@ -12,6 +12,19 @@
 - **Noch offen:** Aktionsmenü, Werkstatt, Entscheidungen und die Kartensuche der Lagebeurteilung prognostizieren noch auf dem Hauptthread (auf Anfrage, ein bis drei Zweige); ein Prognoseschritt klont weiter Institutionen, Akteure und Personen und baut die Erklärspur, die keine Prognose liest (siehe Engineering debt, „Forecast cost“).
 - **Entschieden (Lead):** `SelfPlayResult.fingerprint`; die optionale Teilung `SharedJudgement` für `judgeProposal`; `DelegationIo.moves`; die Budgets des Benchmarks (800/1200 ms).
 
+## Die Idee zuerst, Selbsttests, Haushalte und Opposition (3. Dez. 2026)
+
+- **Warum:** Der Eigentümer im Geschmackstest am 3. Dezember: die eigene Idee als Haupteingang (Ja), „du“ statt „Sie“, das Mandat in Minute zwei „überfordernd“. Die Selbsttests desselben Tages: Eine KI-geführte Regierung beschloss nie einen Haushalt, und wer in der Opposition spielte, traf in zwei Jahren keine politische Entscheidung; ein Monat kostete 1,3 s.
+- **Gebaut:**
+  - **Startseite:** „Was würdest du in Deutschland ändern?“ – ein Feld, Beispiele zum Antippen (ein Tipp startet sofort), daneben, was der Idee begegnet (Koalition, Bundestag, Bundesrat, Öffentlichkeit, Folgen). Darunter „Oder führ eine ganze Partei“ mit Parteiwahl und Halbrund. Die Startseite duzt; das übrige Spiel folgt.
+  - **Selbsttests:** `npm run playtest` (jede Partei, mehrere Seeds und Strategien), Screenshot-Touren (`playtest/tour*.mjs`), der Geschmackstest des Eigentümers (`docs/playtesting/feedback-loop.md`).
+  - **Haushalt einer Regierung ohne die Spielerpartei:** Das Finanzministerium entwirft nach der sitzgewichteten Linie der Koalition und geht nach jedem gescheiterten Entwurf für dasselbe Jahr halb auf den fernsten Partner zu (`coalitionBudgetLine`). Vorher scheiterte jeder Entwurf im Koalitionsausschuss.
+  - **Opposition:** Kommt ein Gesetz der Regierung in den Bundestag, fragt eine Situation, wie die Partei stimmt und kämpft (`oppositionBillDilemma`: laut dagegen, aus Überzeugung zustimmen, Abstimmung freigeben).
+  - **Tempo:** Variablendefinitionen werden zwischen Schritten geteilt statt geklont (ein Weltschritt 40 → 31 ms), Prognosen je Welt gespeichert (eine wiederholte Empfehlung 1 s → 10 ms).
+  - **Hosting:** Die KI-Routen dürfen 300 s laufen (Grenze des Hobby-Plans von Vercel).
+- **Entschieden (Lead):** `coalitionBudgetLine` (Sitzgewichtung, halber Schritt je Fehlversuch – Schätzung); die Situation `opposition:<proposal>` (eine neue Familie von Situationen, keine neue Art); `maxDuration` 300 statt 900 (die Wartezeit von 10 und 15 Minuten gilt nur lokal).
+- **Noch offen:** Koalitionspartner der KI blockieren einander fast jede Initiative; Prognosen eines neuen Monats kosten weiter ~1 s (Worker); „du“ im ganzen Spiel; Modellwerte in Worten; Gesichter und Zitate; ein leichterer Einstieg in die Koalitionsverhandlung.
+
 ## Claude führt, der Eigentümer prüft danach (3. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 3. Dezember: „push the project forward as ambitiously as you can … remove any obstacles … including my governance and me as a bottleneck … I really want to only review later.“ Seit dem 28. Oktober stand das Projekt fünf Wochen still: 41 Punkte warteten auf „Noch zu bestätigen“, jeder Merge und jeder Plan auf seine Zustimmung, und der nächste Schritt war in jeder Übergabe sein Playtest.
