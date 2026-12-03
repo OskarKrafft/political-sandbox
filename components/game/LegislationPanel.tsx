@@ -1,5 +1,6 @@
 "use client";
 
+import { GlossaryText } from './GlossaryText';
 import { useMemo } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { Proposal, StageRecord, World } from '@/lib/types/world';
@@ -67,7 +68,7 @@ function Votes({ world, record }: { world: World; record: StageRecord }) {
         <li key={actor} className="grid grid-cols-[minmax(0,10rem)_3.5rem_minmax(0,1fr)] gap-2 text-xs">
           <span className="truncate">{actorLabel(world, actor)}{record.kind !== 'coalition' && <span className="text-muted-foreground"> ({record.kind === 'member_states' || record.kind === 'council' ? `${vote.weight.toLocaleString('de-DE')} Mio.` : vote.weight})</span>}</span>
           <span className={cn(vote.vote === 'yes' ? 'text-success' : vote.vote === 'no' ? 'text-destructive' : 'text-muted-foreground')}>{VOTE_LABELS[vote.vote]}</span>
-          <span className="text-muted-foreground">{vote.reason}</span>
+          <span className="text-muted-foreground"><GlossaryText text={vote.reason} /></span>
         </li>
       ))}
     </ul>
@@ -84,7 +85,7 @@ function Records({ world, proposal, records }: { world: World; proposal: Proposa
             // A suspensive veto never stops a bill: what counts is whether it objected, and for how long.
             ? <span className={record.delay ? 'text-warning' : 'text-success'}>{record.delay ? `Einspruch: ${record.delay} ${record.delay === 1 ? 'Monat' : 'Monate'} Aufschub` : 'kein Einspruch'}</span>
             : <span className={record.passed ? 'text-success' : 'text-destructive'}>{record.passed ? 'angenommen' : 'abgelehnt'}</span>}</p>
-          <p className="text-muted-foreground">{record.note}</p>
+          <p className="text-muted-foreground"><GlossaryText text={record.note} /></p>
           {record.kind === 'bundesrat' && record.votes ? (
             <div className="mt-1 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
               <GermanyMap lands={landsView(world, record)} mode="vote" label={`Bundesrat, ${monthLabel(record.round)}: ${proposal.title}`} />
@@ -104,7 +105,7 @@ function GameMasterNotes({ world, proposal }: { world: World; proposal: Proposal
   if (!proposal.intent && !latest.length) return null;
   return (
     <div className="mt-2 space-y-1 text-xs" aria-label="Game Master">
-      {proposal.intent && <p className="flex items-start gap-1.5 text-muted-foreground"><Sparkles className="w-3.5 h-3.5 mt-px shrink-0 text-primary" aria-hidden="true" /><span>Aus Ihrer Idee: „{proposal.intent.text}“</span></p>}
+      {proposal.intent && <p className="flex items-start gap-1.5 text-muted-foreground"><Sparkles className="w-3.5 h-3.5 mt-px shrink-0 text-primary" aria-hidden="true" /><span>Aus deiner Idee: „{proposal.intent.text}“</span></p>}
       {latest.map(entry => (
         <p key={`${entry.actor}:${entry.line}`} className="flex items-start gap-1.5">
           <Scale className="w-3.5 h-3.5 mt-px shrink-0 text-warning" aria-hidden="true" />
@@ -148,15 +149,15 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
         })}
       </ol>
       <p className={cn('mt-3 text-xs', failed ? 'text-warning' : 'text-muted-foreground')}>
-        {failed
+        <GlossaryText text={failed
           ? `Nach heutigem Stand scheitert der Entwurf ${atStage(procedure.stages[failed.stage])}: ${failed.note}`
-          : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'}
+          : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'} />
       </p>
       {distribution && <p className="mt-1 text-xs text-muted-foreground">{distribution}.</p>}
       {bundesrat && (
         <details className="mt-2">
           <summary className="cursor-pointer text-xs font-medium">Die Länder heute: {bundesrat.passed ? 'Mehrheit im Bundesrat' : 'keine Mehrheit im Bundesrat'}</summary>
-          <p className="mt-1 text-xs text-muted-foreground">{bundesrat.note}</p>
+          <p className="mt-1 text-xs text-muted-foreground"><GlossaryText text={bundesrat.note} /></p>
           <GermanyMap className="mt-2 max-w-[260px]" lands={landsView(world, bundesrat)} mode="vote" label={`Bundesrat heute: ${proposal.title}`} />
         </details>
       )}
@@ -195,7 +196,7 @@ function DecidedBill({ world, proposal }: { world: World; proposal: Proposal }) 
         </p>
         <span className="text-xs text-muted-foreground">{status} · {monthLabel(decidedRound(proposal))}</span>
       </div>
-      {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground">{last.note}</p>}
+      {last && (!enacted || ruling) && <p className="mt-1 text-xs text-muted-foreground"><GlossaryText text={last.note} /></p>}
       {level !== 'simple' && <GameMasterNotes world={world} proposal={proposal} />}
       {level !== 'simple' && <Voices world={world} proposal={proposal} />}
       {level !== 'simple' && <details className="mt-1">

@@ -71,8 +71,8 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     const story = nightStory(night);
     expect(story.result.title).toBe('16,4 Prozent.');
     expect(story.result.body).toBe('Das schlechteste Ergebnis der SPD bei einer Bundestagswahl, 9,3 Punkte weniger als 2021. Die Union gewinnt, die AfD verdoppelt sich, BSW und FDP scheitern an der Hürde.');
-    expect(story.result.voice.text).toBe('Wir haben verloren. Aber die Union hat nicht allein gewonnen. Rechnen Sie mal nach.');
-    expect(story.seats.title).toBe('Ohne Sie geht es nicht.');
+    expect(story.result.voice.text).toBe('Wir haben verloren. Aber die Union hat nicht allein gewonnen. Rechne mal nach.');
+    expect(story.seats.title).toBe('Ohne dich geht es nicht.');
     expect(story.seats.body).toBe('Union und Grüne kommen auf 293 Sitze, zu wenig. Union und AfD hätten 360, regieren aber nicht miteinander. Es bleibt eine Mehrheit: Union und SPD, 328 Sitze.');
     expect(story.seats.options.map(option => `${option.label} ${option.seats} ${option.verdict}`)).toEqual(['Union + SPD 328 majority', 'Union + Grüne 293 short', 'Union + AfD 360 ruled_out']);
   });
@@ -89,6 +89,6 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     const story = nightStory(night);
     expect(story.result.title).toBe('24,0 Prozent.');
     expect(story.result.body.startsWith('7,6 Punkte mehr als 2025.')).toBe(true);
-    expect(story.seats.title).toBe('Mit Ihnen – oder ohne Sie.');
+    expect(story.seats.title).toBe('Mit dir – oder ohne dich.');
   });
 });

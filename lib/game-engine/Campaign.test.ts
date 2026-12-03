@@ -214,7 +214,7 @@ describe('campaign rules', () => {
     expect(pending.params!.gap).toBeCloseTo(projectBudget(june.world!, 13)!.gap, 1);
     expect(nextDilemma(june)).toEqual(pending);
     const dilemma = dilemmaFor(pending, june.world)!;
-    expect(dilemma.title).toBe('Haushalte 2025 und 2026: Ihr Entwurf');
+    expect(dilemma.title).toBe('Haushalte 2025 und 2026: dein Entwurf');
     expect(dilemma.choices.map(choice => choice.id)).toEqual(['balanced', 'cuts', 'taxes', 'emergency']);
     // Tax measures are separate bills; the budget law itself carries the cuts.
     const balanced = dilemma.choices[0].acts.filter(act => act.kind === 'propose');

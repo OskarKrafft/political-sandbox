@@ -35,7 +35,7 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
         return respond(200, {
           ok: true,
           reading: {
-            summary: 'Sie wollen die Vermögensteuer zurück.', level: 'Zustimmungsgesetz', anchors: ['Art. 106 Abs. 2 GG'],
+            summary: 'Du willst die Vermögensteuer zurück.', level: 'Zustimmungsgesetz', anchors: ['Art. 106 Abs. 2 GG'],
             moves: [
               { kind: 'bill', label: 'Erster Schritt', rationale: '0,5 % ab 2 Mio. €', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] },
               { kind: 'assignment', person: 'spd-pistorius', task: { kind: 'appearance', issue: 'budget_taxes' }, rationale: 'Er wirbt dafür.' },
@@ -54,11 +54,11 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
 
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'die Vermögensteuer wieder einführen' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    const reading = await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
+    const reading = await screen.findByRole('article', { name: 'Lesart deiner Büroleiterin' });
     expect(fetchMock.mock.calls[0][0]).toBe('/api/game-master');
     expect(posts(fetchMock)[0]).toMatchObject({ task: 'interpret', text: 'Ich möchte die Vermögensteuer wieder einführen' });
-    expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte die Vermögensteuer wieder einführen', expect.objectContaining({ summary: 'Sie wollen die Vermögensteuer zurück.' }), expect.objectContaining({ model: 'gpt-5-mini' }));
-    expect(reading).toHaveTextContent('Sie wollen die Vermögensteuer zurück.');
+    expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte die Vermögensteuer wieder einführen', expect.objectContaining({ summary: 'Du willst die Vermögensteuer zurück.' }), expect.objectContaining({ model: 'gpt-5-mini' }));
+    expect(reading).toHaveTextContent('Du willst die Vermögensteuer zurück.');
     // The article is cited in the world's own law: the player sees it is not only the model's word.
     expect(reading).toHaveTextContent('Rechtsgrundlagen: Art. 106 Abs. 2 GG (im Recht der Welt hinterlegt)');
     expect(reading).toHaveTextContent('Was diese Welt noch nicht kennt');
@@ -98,11 +98,11 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...calls} />);
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'den Mindestlohn auf 15 Euro anheben' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    const reading = await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
+    const reading = await screen.findByRole('article', { name: 'Lesart deiner Büroleiterin' });
     expect(reading).toHaveTextContent('Stichwortsuche statt KI. Kein KI-Schlüssel eingerichtet: OPENAI_API_KEY fehlt in .env.local');
     expect(within(reading).getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Gesetzlicher Mindestlohn/ })).toHaveTextContent(/Mindestlohn: .*12,82 → 15 €\/h/);
     expect(calls.onRecordIntent).toHaveBeenCalledWith('Ich möchte den Mindestlohn auf 15 Euro anheben', expect.anything(), expect.objectContaining({ model: 'local' }));
-    await waitFor(() => expect(screen.getByText(/Ohne KI-Modell: Ihre Büroleiterin sucht nach Stichworten/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Ohne KI-Modell: deine Büroleiterin sucht nach Stichworten/)).toBeInTheDocument());
     // No model call was made: the session asked once whether a model is configured.
     expect(posts(fetchMock)).toEqual([]);
   });
@@ -117,13 +117,13 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     renderWithI18n(<GameMasterPanel state={governmentState(4, 4)} {...handlers()} />);
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'Familien entlasten' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    const question = await screen.findByRole('group', { name: 'Rückfrage Ihrer Büroleiterin' });
+    const question = await screen.findByRole('group', { name: 'Rückfrage deiner Büroleiterin' });
     fireEvent.click(within(question).getByRole('button', { name: 'Über Leistungen' }));
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(2));
     expect(posts(fetchMock)[1].text).toBe('Ich möchte Familien entlasten – Über Steuern oder über Leistungen? Über Leistungen');
 
     // Owner: "hier muss weiter freitext möglich sein" – the answer can be the player's own words.
-    const again = await screen.findByRole('group', { name: 'Rückfrage Ihrer Büroleiterin' });
+    const again = await screen.findByRole('group', { name: 'Rückfrage deiner Büroleiterin' });
     fireEvent.change(within(again).getByLabelText('Antwort in eigenen Worten'), { target: { value: 'beides, aber nur für Alleinerziehende' } });
     fireEvent.click(within(again).getByRole('button', { name: 'Antworten' }));
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(3));
@@ -133,7 +133,7 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
   it('does not say "ich möchte" twice, and forgets a failed test once a model answers', async () => {
     let tested = false;
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {
-      if (String(url).includes('check=1')) { tested = true; return respond(200, { available: true, ok: false, error: 'rate_limit', message: 'OpenAI-Limit Ihres Kontos erreicht.' }); }
+      if (String(url).includes('check=1')) { tested = true; return respond(200, { available: true, ok: false, error: 'rate_limit', message: 'OpenAI-Limit deines Kontos erreicht.' }); }
       if (init?.method === 'GET') return respond(200, { available: true });
       return respond(200, { ok: true, reading: { summary: 'Verstanden.', level: '', anchors: [], moves: [], gaps: [], note: '' }, provenance: { model: 'gpt-5-mini', hash: '2' } });
     });
@@ -147,7 +147,7 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
 
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'Ich möchte Chatbots in der EU verbieten' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
+    await screen.findByRole('article', { name: 'Lesart deiner Büroleiterin' });
     expect(posts(fetchMock as never)[0].text).toBe('Ich möchte Chatbots in der EU verbieten');
     expect(screen.queryByText(/KI nicht verbunden/)).not.toBeInTheDocument();
   });
@@ -195,7 +195,7 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     renderWithI18n(<Harness />);
     fireEvent.change(screen.getByLabelText('Ich möchte …'), { target: { value: 'ein Tempolimit von 130' } });
     fireEvent.click(screen.getByRole('button', { name: 'Übersetzen' }));
-    const reading = await screen.findByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
+    const reading = await screen.findByRole('article', { name: 'Lesart deiner Büroleiterin' });
     fireEvent.click(within(reading).getByRole('button', { name: 'Regel entwerfen lassen' }));
     const card = await screen.findByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' });
     expect(posts(fetchMock)[1]).toMatchObject({ task: 'extend', text: 'Ich möchte ein Tempolimit von 130', gap: 'Ein Tempolimit kennt die Welt noch nicht.' });

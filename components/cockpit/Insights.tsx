@@ -143,7 +143,7 @@ export function InsightCard({ insight, onAction, index = 0, here, level = 4 }: {
  * "Lagebeurteilung" (October 28: actionable analysis): the findings for a
  * screen, most urgent first, each ending in the moves that answer it.
  */
-export function InsightList({ items, onAction, title = 'Was die Lage von Ihnen verlangt', lead, limit, here, level = 3, className }: {
+export function InsightList({ items, onAction, title = 'Was die Lage von dir verlangt', lead, limit, here, level = 3, className }: {
   items: Insight[]; onAction: (action: InsightAction) => void; title?: string; lead?: string; limit?: number;
   /** The screen the list stands on: links back to it are left out. */
   here?: string;

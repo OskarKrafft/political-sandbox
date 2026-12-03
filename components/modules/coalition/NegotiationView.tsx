@@ -75,7 +75,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
     return (
       <div className="mx-auto max-w-2xl space-y-6">
         <SceneHead kicker="Koalitionsverhandlungen" title="Mitgliedervotum gescheitert"
-          lead={`Die Mitglieder haben den Vertrag abgelehnt, und die ${partner} sieht keinen Vertrag, der eine Mehrheit findet. Bereiten Sie die Verhandlungen neu vor.`} />
+          lead={`Die Mitglieder haben den Vertrag abgelehnt, und die ${partner} sieht keinen Vertrag, der eine Mehrheit findet. Bereite die Verhandlungen neu vor.`} />
         <Button size="lg" onClick={onBack}>Zur Vorbereitung</Button>
       </div>
     );
@@ -85,7 +85,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
   const fair = points(mandateFair);
   return (
     <div className="space-y-6 pb-8">
-      <SceneHead kicker="Koalitionsverhandlungen · Sie verhandeln selbst" title={`Runde ${session.round} von ${session.maxRounds}`}
+      <SceneHead kicker="Koalitionsverhandlungen · du verhandelst selbst" title={`Runde ${session.round} von ${session.maxRounds}`}
         lead={`Die ${partner} bewertet jedes Paket mit denselben Präferenzen und roten Linien, mit denen sie später regiert; ihre Forderungen sinken von Runde zu Runde bis auf einen fairen Kompromiss nach Sitzanteilen. Ihr erklärtes Ressort (${ctx.declaredMinistry ?? 'keins'}) tastet sie nicht an.`} />
       <ol className="flex max-w-md gap-1.5" aria-label={`Runde ${session.round} von ${session.maxRounds}`}>
         {Array.from({ length: session.maxRounds }, (_, index) => (
@@ -93,7 +93,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
         ))}
       </ol>
 
-      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" aria-label={draft ? 'Ihr Gegenangebot' : `Angebot der ${partner}`}>
+      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" aria-label={draft ? 'Dein Gegenangebot' : `Angebot der ${partner}`}>
         <div className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
           {!draft && (
             <div className="flex gap-4 rounded-xl bg-background p-4" style={{ boxShadow: `inset 4px 0 0 ${partyColour(ctx.partner)}` }}>
@@ -137,7 +137,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
         </div>
         <div className="space-y-4">
           <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">Wert für Ihr Mandat</p>
+            <p className="text-xs text-muted-foreground">Wert für dein Mandat</p>
             <p className="font-numeric text-3xl font-semibold">{value}</p>
             <div className="relative mt-2 h-2 rounded-full bg-muted" aria-hidden="true">
               <span className={cn('block h-full rounded-full', value >= fair ? 'bg-success' : 'bg-warning')} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
@@ -145,7 +145,7 @@ export const NegotiationView = ({ prepData, moods, onNegotiationComplete, onBack
             </div>
             <p className="mt-2 text-xs text-muted-foreground">Fairer Kompromiss nach Sitzanteilen: {fair}.</p>
           </div>
-          <VoteSummary ctx={ctx} vote={shownVote} title={draft ? 'Mitgliedervotum (Prognose für Ihr Gegenangebot)' : 'Mitgliedervotum (Prognose)'} />
+          <VoteSummary ctx={ctx} vote={shownVote} title={draft ? 'Mitgliedervotum (Prognose für dein Gegenangebot)' : 'Mitgliedervotum (Prognose)'} />
         </div>
       </section>
 

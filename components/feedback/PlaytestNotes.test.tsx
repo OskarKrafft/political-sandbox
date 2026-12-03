@@ -58,7 +58,7 @@ describe('playtest notes in the game', () => {
 
   it('exports the notes as a file that stays to save, says when it fails, and copies them as text (October 31)', async () => {
     const { putNote } = await import('@/lib/feedback/notes');
-    await putNote({ id: 'n1', createdAt: Date.UTC(2026, 9, 30, 9), text: 'Der Monat ist zu voll.', tags: ['Zäh'], context: { party: 'SPD', month: 'Mai 2025', screen: 'Cockpit: Ihr Monat', recent: [], url: '' } });
+    await putNote({ id: 'n1', createdAt: Date.UTC(2026, 9, 30, 9), text: 'Der Monat ist zu voll.', tags: ['Zäh'], context: { party: 'SPD', month: 'Mai 2025', screen: 'Cockpit: dein Monat', recent: [], url: '' } });
     const clicked = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(clicked);
     const created = vi.fn(() => 'blob:notes');
@@ -68,7 +68,7 @@ describe('playtest notes in the game', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Playtest-Notiz' });
     fireEvent.click(await within(dialog).findByRole('tab', { name: 'Alle Notizen (1)' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Alle 1 exportieren' }));
-    expect(await within(dialog).findByRole('status')).toHaveTextContent(/^mehrheiten-notizen-\d{4}-\d{2}-\d{2}\.json \(\d+,\d MB\) ist erstellt und sollte in Ihren Downloads liegen\. Falls nicht: „Datei speichern“\.$/);
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(/^mehrheiten-notizen-\d{4}-\d{2}-\d{2}\.json \(\d+,\d MB\) ist erstellt und sollte in deinen Downloads liegen\. Falls nicht: „Datei speichern“\.$/);
     expect(clicked).toHaveBeenCalledOnce();
     // The file stays as a link the player can click (a click the browser always honours).
     expect(within(dialog).getByRole('link', { name: 'Datei speichern' })).toHaveAttribute('href', 'blob:notes');

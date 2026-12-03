@@ -117,7 +117,7 @@ export const useIdeaStore = create<IdeaStore>()(
       submitIdea: async (text, preset) => {
         const words = text.trim();
         if (!words || get().busy) return;
-        set({ busy: 'Die Regierung wird gebildet, und Ihre Büroleiterin liest Ihre Idee …', problem: null, unruled: null });
+        set({ busy: 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …', problem: null, unruled: null });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));
         let state: GameState = quickGovernment(chooseSeed());
@@ -190,7 +190,7 @@ export const useIdeaStore = create<IdeaStore>()(
         const run = get().run;
         const words = text.trim();
         if (!run?.fork || !words || get().busy) return;
-        set({ busy: 'Ihre Büroleiterin liest Ihre Antwort …' });
+        set({ busy: 'Deine Büroleiterin liest deine Antwort …' });
         const answer = await askGameMaster(run.state, words);
         const current = get().run;
         if (!sameRun(current, run)) { set({ busy: null }); return; }
@@ -210,5 +210,5 @@ export const useIdeaStore = create<IdeaStore>()(
 
 function noBill(reading: GmReading): string {
   const gaps = reading.gaps?.length ? ` Was diese Welt noch nicht kennt: ${reading.gaps.join('; ')}.` : '';
-  return `Der Game Master hat daraus keinen Gesetzentwurf gemacht: „${reading.summary}“.${gaps} Der Ideen-Modus spielt Gesetze durch; versuchen Sie es mit einer Regel, die sich ändern lässt, oder wählen Sie ein Beispiel.`;
+  return `Der Game Master hat daraus keinen Gesetzentwurf gemacht: „${reading.summary}“.${gaps} Der Ideen-Modus spielt Gesetze durch; versuch es mit einer Regel, die sich ändern lässt, oder wähl ein Beispiel.`;
 }

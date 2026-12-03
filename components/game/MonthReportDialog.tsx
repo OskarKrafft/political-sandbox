@@ -55,15 +55,15 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
   const next = monthLabel(state.world, state.world.meta.round);
   const sections: { title: string; lines: MonthReport['laws']; empty: string | null; note?: string }[] = [
     // What the player decided comes first, so the numbers below read as their consequences (vision 9.1: feedback).
-    { title: 'Ihre Entscheidungen', lines: report.decisions ?? [], empty: 'Diesen Monat haben Sie nichts entschieden; die Welt hat ohne Sie weitergemacht.' },
+    { title: 'Deine Entscheidungen', lines: report.decisions ?? [], empty: 'Diesen Monat hast du nichts entschieden; die Welt hat ohne dich weitergemacht.' },
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
     { title: 'Warum sich die Zahlen bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Parteibasis und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null },
-    { title: 'Ihr Team', lines: report.team, empty: null },
+    { title: 'Dein Team', lines: report.team, empty: null },
     { title: 'Personen', lines: report.persons, empty: null, note: report.personsBy === 'model' ? 'Wer handelt, hat der Game Master entschieden; was daraus folgt, berechnet die Welt.' : 'Wer handelt, haben die Regeln des Spiels entschieden (keine KI erreichbar); was daraus folgt, berechnet die Welt.' },
     { title: 'Parteien', lines: report.parties ?? [], empty: null, note: report.partiesBy === 'model' ? 'Was die anderen Parteien tun, hat der Game Master entschieden; was daraus folgt, entscheiden Verfahren und Welt.' : 'Was die anderen Parteien tun, haben die Regeln des Spiels entschieden; was daraus folgt, entscheiden Verfahren und Welt.' },
     { title: 'Jetzt voll in Kraft', lines: report.inForce, empty: null },
-    { title: 'Ihre Ziele', lines: report.goals, empty: 'Keine eigenen Ziele erfasst.' },
+    { title: 'Deine Ziele', lines: report.goals, empty: 'Keine eigenen Ziele erfasst.' },
   ];
   const shown = sections.filter(section => section.lines.length || section.empty);
   const kpis = cockpitKpis(state);
@@ -89,13 +89,13 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
             <section key={section.title} aria-label={section.title} className="rise-in" style={{ ['--i' as string]: kpis.length + 1 + index }}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
               {section.note && <p className="text-xs text-muted-foreground -mt-1 mb-2">{section.note}</p>}
-              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Ihre Entscheidungen', 'Gesetzgebung', 'Ihr Team', 'Personen', 'Parteien'].includes(section.title)} />
+              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Deine Entscheidungen', 'Gesetzgebung', 'Dein Team', 'Personen', 'Parteien'].includes(section.title)} />
             </section>
           ))}
           {ahead.length > 0 && onAction && (
             <section aria-label="Als Nächstes" className="rise-in space-y-2" style={{ ['--i' as string]: kpis.length + shown.length + 1 }}>
               <h3 className="font-display text-sm font-semibold">Als Nächstes</h3>
-              <p className="-mt-1 text-xs text-muted-foreground">Was die Zahlen nach diesem Monat von Ihnen verlangen.</p>
+              <p className="-mt-1 text-xs text-muted-foreground">Was die Zahlen nach diesem Monat von dir verlangen.</p>
               <ul className="grid gap-2">{ahead.slice(0, 2).map((insight, index) => <InsightCard key={insight.id} insight={insight} onAction={onAction} index={index} />)}</ul>
             </section>
           )}

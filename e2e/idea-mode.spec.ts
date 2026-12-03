@@ -16,7 +16,7 @@ test('an idea is played through the world, debriefed, and the full game continue
 
   // As drafted: the autopilot stops before the coalition committee; let it vote.
   await drafted.getByRole('button', { name: 'Durchspielen' }).click();
-  const before = page.getByRole('group', { name: 'Koalitionsausschuss: Ihr Entwurf würde heute scheitern' });
+  const before = page.getByRole('group', { name: 'Koalitionsausschuss: dein Entwurf würde heute scheitern' });
   await expect(before).toBeVisible({ timeout: 30_000 });
   await before.getByRole('button', { name: /^Abstimmen lassen/ }).click();
 
@@ -29,8 +29,8 @@ test('an idea is played through the world, debriefed, and the full game continue
 
   // The debrief, with and without the idea.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Beschlossen|Gescheitert|Noch nicht entschieden)/, { timeout: 120_000 });
-  await expect(page.getByRole('region', { name: 'Mit Ihrer Idee und ohne' })).toContainText('SPD in den Umfragen');
-  await expect(page.getByRole('region', { name: 'Ihre Entscheidungen' })).toContainText('Abstimmen lassen');
+  await expect(page.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toContainText('SPD in den Umfragen');
+  await expect(page.getByRole('region', { name: 'Deine Entscheidungen' })).toContainText('Abstimmen lassen');
 
   // The full game takes over the same world: the goals come next, and the idea's bills are in the log.
   await page.getByRole('button', { name: 'In dieser Welt weiterregieren' }).click();

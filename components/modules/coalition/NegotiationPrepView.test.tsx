@@ -9,7 +9,7 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
     const start = vi.fn();
     renderWithI18n(<NegotiationPrepView onStartNegotiation={start} onBack={vi.fn()} />);
     // Two decisions with their stakes, no form.
-    const first = screen.getByRole('radiogroup', { name: 'Das Ressort, auf das Sie bestehen' });
+    const first = screen.getByRole('radiogroup', { name: 'Das Ressort, auf das du bestehst' });
     expect(within(first).getByRole('radio', { name: /^Finanzen/ })).toHaveAttribute('aria-checked', 'true');
     expect(within(first).getByRole('radio', { name: /^Inneres/ })).toHaveTextContent('Sicherheit & Migration · großes Gewicht');
     expect(screen.getByRole('radiogroup', { name: 'Verhandlungslinie' })).toBeDefined();

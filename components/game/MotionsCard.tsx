@@ -46,7 +46,7 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
     <section aria-label={title} className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold" style={choice ? { color: 'var(--color-majority-ink)' } : undefined}>{choice ? 'Jetzt entscheiden · ' : ''}<GlossaryText text={title} /></p>
-        <span className="text-xs text-muted-foreground">{opposition ? `Ohne Ihre Entscheidung ${verb('stimmt', 'stimmen')} ${ownNominative} nach eigener Linie.` : `Ohne Ihre Entscheidung ${verb('lehnt', 'lehnen')} ${ownNominative} mit der Koalition ab.`}</span>
+        <span className="text-xs text-muted-foreground">{opposition ? `Ohne deine Entscheidung ${verb('stimmt', 'stimmen')} ${ownNominative} nach eigener Linie.` : `Ohne deine Entscheidung ${verb('lehnt', 'lehnen')} ${ownNominative} mit der Koalition ab.`}</span>
       </div>
       {motions.map((view, at) => {
         const proposal = view.proposal;
@@ -62,7 +62,7 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
               {view.chamber === 'bundesrat' && (
                 <p className="mt-2 text-sm text-foreground/80">
                   {proposal.mediated && <>Der Vermittlungsausschuss schlägt diese auf {Math.round(proposal.mediated.scale * 100)} % abgeschwächte Fassung vor; scheitert sie, ist der Entwurf endgültig gescheitert. </>}
-                  {subjectName(own)} {verb('regiert', 'regieren')} mit in {view.lands.map(land => `${land.name} (${land.votes})`).join(', ')}. Ihre Linie bindet {withArticle(own, 'accusative')} in diesen Landesregierungen; zieht ein Partner nicht mit, enthält sich das Land – bei einem Zustimmungsgesetz zählt das wie ein Nein.
+                  {subjectName(own)} {verb('regiert', 'regieren')} mit in {view.lands.map(land => `${land.name} (${land.votes})`).join(', ')}. Deine Linie bindet {withArticle(own, 'accusative')} in diesen Landesregierungen; zieht ein Partner nicht mit, enthält sich das Land – bei einem Zustimmungsgesetz zählt das wie ein Nein.
                 </p>
               )}
               <p className="mt-2 text-sm text-foreground/80">{view.changes}.{level !== 'simple' && (view.wingsFor.length > 0 || view.wingsAgainst.length > 0) && <> In {withArticle(own, 'dative')} {view.wingsFor.length ? `dafür: ${view.wingsFor.join(', ')}` : 'niemand dafür'}{view.wingsAgainst.length ? `; dagegen: ${view.wingsAgainst.join(', ')}` : ''}.</>}</p>

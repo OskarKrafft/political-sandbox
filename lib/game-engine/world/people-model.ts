@@ -208,7 +208,7 @@ export function scandalsOf(world: World, people: PeopleState, round: number): { 
     const id = `scandal:${round}:${person.id}`;
     found.push({
       id, title,
-      description: `Die Presse berichtet; ${person.name} verliert an Ansehen.${office ? ` Ob ${person.name} im Amt bleiben kann, hängt an der Beliebtheit – und an Ihnen: Unter „Team“ können Sie umbesetzen.` : ''} (Fiktive Person, fiktive Vorwürfe.)`,
+      description: `Die Presse berichtet; ${person.name} verliert an Ansehen.${office ? ` Ob ${person.name} im Amt bleiben kann, hängt an der Beliebtheit – und an dir: Unter „Team“ kannst du umbesetzen.` : ''} (Fiktive Person, fiktive Vorwürfe.)`,
       story: {
         id, round, title, issue: null, subject: player, stance: null, channel: 'press', frame: 'accountability', sourceLogId: id,
         intensity: office ? 0.3 : 0.15,

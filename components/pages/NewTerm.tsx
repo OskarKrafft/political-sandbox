@@ -138,10 +138,10 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
       <main className="min-h-screen bg-background px-4 py-10 sm:px-6">
         <div className="mx-auto max-w-4xl space-y-8">
           <SceneHead kicker={`${term?.number ?? 1}. Legislatur · bis ${monthLabel(world, record.round)}`}
-            title={term?.governing ? 'Ihre Regierungsbilanz' : 'Ihre Bilanz in der Opposition'}
+            title={term?.governing ? 'Deine Regierungsbilanz' : 'Deine Bilanz in der Opposition'}
             lead={`${goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht. ` : ''}${ownSubject} ${verbFor(own, 'erhält', 'erhalten')} ${pct(share)} % und ${record.seats[player] ?? 0} von ${record.totalSeats} Sitzen.`} />
           {goals.length > 0 && (
-            <Panel title="Ihre Ziele" label="Bilanz Ihrer Ziele">
+            <Panel title="Deine Ziele" label="Bilanz deiner Ziele">
               <GoalsProgress state={state} evaluations={goals} final />
             </Panel>
           )}
@@ -166,9 +166,9 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
     const short = (entry: CoalitionOption) => (entry.minority ? ` – ${plan.majority - entry.seats} ${plan.majority - entry.seats === 1 ? 'Stimme' : 'Stimmen'} zu wenig für eine eigene Mehrheit` : '');
     const leads = plan.player.leads;
     const invited = plan.player.invited;
-    const title = leads ? 'Sie haben den Auftrag' : invited ? `${name(formateur)} lädt ein` : 'Es geht ohne Sie';
+    const title = leads ? 'Du hast den Auftrag' : invited ? `${name(formateur)} lädt ein` : 'Es geht ohne dich';
     const lead = leads
-      ? `${ownSubject} ${verbFor(own, 'ist', 'sind')} stärkste Kraft. Sie entscheiden, mit wem Sie sondieren – oder ob Sie in die Opposition gehen.`
+      ? `${ownSubject} ${verbFor(own, 'ist', 'sind')} stärkste Kraft. Du entscheidest, mit wem du sondierst – oder ob du in die Opposition gehst.`
       : invited
         ? chosen.minority
           ? `Eine Mehrheit gibt es nicht. ${name(formateur)} lädt zu einer Minderheitsregierung ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen${short(chosen)}.`
@@ -179,7 +179,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
     return frame(
       <div className="space-y-8">
         <SceneHead kicker="Berlin, nach der Wahl" title={title} lead={lead} />
-        {failed && <p role="status" className="rounded-xl border border-warning/50 bg-warning/5 p-4 text-sm">Die Gespräche sind gescheitert. Sie können es mit anderem Mandat oder anderen Partnern versuchen – oder in die Opposition gehen.</p>}
+        {failed && <p role="status" className="rounded-xl border border-warning/50 bg-warning/5 p-4 text-sm">Die Gespräche sind gescheitert. Du kannst es mit anderem Mandat oder anderen Partnern versuchen – oder in die Opposition gehen.</p>}
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <Panel title="Der neue Bundestag" label="Mehrheiten im Bundestag" className="p-4 sm:p-6">
             <MajorityHemicycle parties={seating(state, record?.seats ?? seatsToday(world))} majority={plan.majority} initialCoalition={chosen.parties} />
@@ -190,7 +190,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
           <div className="space-y-4">
             {(leads ? plan.player.choices : invited ? [chosen] : []).map((entry, index) => (
               <Panel key={entry.parties.join('+')} label={`Koalition: ${names(entry.parties)}`} className={cn(index === 0 && 'border-primary/50')}>
-                <p className="text-xs text-muted-foreground">{entry.seats} von {plan.totalSeats} Sitzen{short(entry)}{index === 0 && leads ? ' · am nächsten an Ihrem Kurs' : ''}</p>
+                <p className="text-xs text-muted-foreground">{entry.seats} von {plan.totalSeats} Sitzen{short(entry)}{index === 0 && leads ? ' · am nächsten an deinem Kurs' : ''}</p>
                 <h2 className="mt-1 font-display text-xl font-semibold">{names(entry.parties)}</h2>
                 <ul className="mt-2 space-y-1 text-sm">
                   {entry.members.filter(member => member.party !== player).map(member => (
@@ -223,7 +223,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
           <DialogContent className="max-w-xl">
             <DialogHeader>
               <DialogTitle className="font-display text-2xl">Wer verhandelt?</DialogTitle>
-              <DialogDescription>Ihr Mandat steht. {partnerName} antwortet nach eigenen Präferenzen und roten Linien; am Ende {player === 'SPD' ? 'stimmen die SPD-Mitglieder' : 'stimmt Ihre Partei'} ab.{talks.third ? ` ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` : ''}</DialogDescription>
+              <DialogDescription>Dein Mandat steht. {partnerName} antwortet nach eigenen Präferenzen und roten Linien; am Ende {player === 'SPD' ? 'stimmen die SPD-Mitglieder' : 'stimmt deine Partei'} ab.{talks.third ? ` ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` : ''}</DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
               <button type="button" onClick={() => negotiate('interactive')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary">
@@ -232,7 +232,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
               </button>
               <button type="button" onClick={() => negotiate('simulated')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
                 <span className="flex items-center gap-2 font-semibold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Die Delegation verhandeln lassen</span>
-                <span className="text-sm text-muted-foreground">Ihre Delegation verhandelt nach Ihrem Mandat.</span>
+                <span className="text-sm text-muted-foreground">Deine Delegation verhandelt nach deinem Mandat.</span>
               </button>
             </div>
             <Button variant="ghost" className="w-full" onClick={() => setAskMode(false)}>Abbrechen</Button>

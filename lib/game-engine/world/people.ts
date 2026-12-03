@@ -170,7 +170,7 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
   if (!people) return 'In diesem älteren Spielstand nicht verfügbar.';
   const person = people.persons[personId];
   if (!person) return 'Unbekannte Person.';
-  if (!officeOf(people, personId)) return `${person.name} hat kein Amt; Aufträge geben Sie Ihrem Team in seinen Ämtern.`;
+  if (!officeOf(people, personId)) return `${person.name} hat kein Amt; Aufträge gib deinem Team in seinen Ämtern.`;
   if (task.kind === 'ministry' && !officesOf(people, personId).some(held => held.kind === 'minister')) return 'Ressortarbeit leisten nur Ministerinnen und Minister.';
   const office = taskOffice(world, personId, task)!;
   if (!freeSlots(world, office)) return `${person.name} hat diesen Monat keine freien Aufträge mehr${officesOf(people, personId).length > 1 ? ' – zwei Ämter, ein Kalender' : ''}.`;
@@ -493,7 +493,7 @@ export function amend(world: World, proposalId: string, actor: ActorId, personId
 export function backingBlockReason(world: World, personId: PersonId | null): string | null {
   const contest = world.people?.contest;
   if (!contest) return 'Es läuft keine Kampfkandidatur.';
-  if (contest.backing !== undefined) return 'Sie haben sich in dieser Kampfkandidatur schon festgelegt.';
+  if (contest.backing !== undefined) return 'Du hast dich in dieser Kampfkandidatur schon festgelegt.';
   if (personId !== null && personId !== contest.holder && personId !== contest.challenger) return 'Diese Person kandidiert nicht.';
   return null;
 }

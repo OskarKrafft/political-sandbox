@@ -110,7 +110,7 @@ export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
     // Who gets what, by the rules' names (the numbers are a detail): the headline names the price, so that two bargains read differently.
     const takers = [...new Set(bargain.asks.map(ask => ask.party))];
     const price = takers.map(party => `Preis ${partyGenitive(world, party)}: ${shortList([...new Set(bargain.asks.filter(ask => ask.party === party).map(ask => world.institutions[ask.change.institution]?.label ?? ask.label))])}`);
-    const headline = `${bargain.scale < 1 ? 'Ihre Idee zur Hälfte' : 'Ihre Idee ganz'} – ${price.join(' · ') || 'ohne Preis'}`;
+    const headline = `${bargain.scale < 1 ? 'Deine Idee zur Hälfte' : 'Deine Idee ganz'} – ${price.join(' · ') || 'ohne Preis'}`;
     const before = routes.length;
     // A package is titled after the idea, as German omnibus laws are ("… und weiterer Gesetze").
     add(`bargain:${bargains}`, bargain.secure ? 'Tauschgeschäft' : 'Tauschgeschäft, unsicher', changesOf, {
@@ -220,7 +220,7 @@ function routeFork(run: IdeaRun): IdeaFork {
   const routes = ideaRoutes(world, run.changes);
   return {
     id: `route:${run.state.round.number}`, kind: 'route', round: run.state.round.number,
-    title: 'Welchen Weg nehmen Sie?',
+    title: 'Welchen Weg nimmst du?',
     body: 'Jeder Weg ist ein Gesetzentwurf, den die Welt vorher durchrechnet. Beim Tauschgeschäft bekommen andere etwas, das sie wollen.',
     routes,
     options: routes.map(route => ({
@@ -254,8 +254,8 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
     const view = motionView(world, motion);
     return {
       id, kind: 'motion', round,
-      title: `Die ${view.author} stellt Ihre Idee zur Abstimmung`,
-      body: `${motion.title}: ${view.changes}. Abstimmung ${view.decides}. Ohne Ihre Entscheidung lehnt die SPD mit der Koalition ab.`,
+      title: `Die ${view.author} stellt deine Idee zur Abstimmung`,
+      body: `${motion.title}: ${view.changes}. Abstimmung ${view.decides}. Ohne deine Entscheidung lehnt die SPD mit der Koalition ab.`,
       options: view.options.map(option => ({ id: option.vote, label: option.label, preview: `Heute: ${option.outcome}. ${option.consequence}`, action: { kind: 'line' as const, proposal: motion.id, vote: option.vote } })),
     };
   }
@@ -291,8 +291,8 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
   options.push({ id: 'proceed', label: 'Abstimmen lassen', preview: `Nach heutigem Stand scheitert der Entwurf ${atStage(stage)}: ${record.note ?? ''}`, action: { kind: 'proceed' } });
   return {
     id, kind: 'before', round,
-    title: `${stage.label}: Ihr Entwurf würde heute scheitern`,
-    body: `„${bill.title}“ wird diesen Monat ${atStage(stage)} entschieden. ${record.note ?? ''} Ein Paket mit anderen Regeln können Sie erst einbringen, wenn dieser Entwurf entschieden ist.`,
+    title: `${stage.label}: dein Entwurf würde heute scheitern`,
+    body: `„${bill.title}“ wird diesen Monat ${atStage(stage)} entschieden. ${record.note ?? ''} Ein Paket mit anderen Regeln kannst du erst einbringen, wenn dieser Entwurf entschieden ist.`,
     options,
   };
 }
@@ -734,7 +734,7 @@ export function narratedFeed(run: IdeaRun, narrations: Record<string, NarrationA
 
 const EPILOGUES: Record<IdeaRun['outcome'], string> = {
   enacted: 'Gesetz ist Gesetz. Ab morgen fragt niemand mehr, wie es zustande kam – nur noch, ob es wirkt.',
-  stopped: 'Abgebrochen ist nicht gescheitert. Aber erklären Sie das mal der Fraktion.',
+  stopped: 'Abgebrochen ist nicht gescheitert. Aber erklär das mal der Fraktion.',
   timeout: 'Ein Jahr, viele Gespräche, kein Beschluss. Willkommen in der Koalition.',
   running: 'Noch ist nichts entschieden. Das ist in Berlin der Normalzustand.',
 };

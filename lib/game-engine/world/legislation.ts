@@ -20,6 +20,7 @@ import { campaignStances, distributionImpact, type DistributionEntry } from './d
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
 import { dissentAt, personName, voicePressure } from './persons';
+import { firmnessWords, numbers } from '@/lib/text/model-numbers';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 import { courtAlignment, courtCaptured, powerJudgement, touchesPower, type PowerJudgement } from './power';
 
@@ -149,7 +150,7 @@ export function taxLimitExcess(world: World, actor: Actor, impact: ChangeImpact,
   const tolerated = limit.value / 100 * get('macro.gdp');
   if (revenue <= tolerated + 1e-9) return null;
   // The situation that set the tolerance is part of the reason (owner's rule: transparent where it shapes play).
-  const situation = limit.factors.length ? ` – ${formatFactors(limit.factors)}` : '';
+  const situation = limit.factors.length ? ` ${numbers(formatFactors(limit.factors))}` : '';
   return {
     reason: `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr, toleriert ${fmtBn(tolerated)}${situation})`,
     overshoot: tolerated > 0 ? revenue / tolerated : Infinity,
@@ -166,8 +167,9 @@ export interface LineCrossing {
   cost: number;
 }
 
+/** " · wackelt (Festigkeit 0,6: Krise ×0,8 …)": words first, the model's numbers on tap (text/model-numbers). */
 const firmnessNote = (firmness: Situational) =>
-  firmness.factors.length ? ` · Festigkeit ${firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} (${formatFactors(firmness.factors)})` : '';
+  firmness.factors.length ? ` · ${firmnessWords(firmness.value)} ${numbers(`Festigkeit ${firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}: ${formatFactors(firmness.factors)}`)}` : '';
 
 /**
  * The red lines a bill crosses (on issues, on rules and the limit on tax

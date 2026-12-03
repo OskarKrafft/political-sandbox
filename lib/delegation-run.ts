@@ -34,7 +34,7 @@ export interface DelegationIo {
   moves?: (state: GameState, policy: DelegationPolicy) => Promise<ReturnType<typeof adviserMoves>>;
 }
 
-export const STOPPED_BY_PLAYER: DelegationStop = { reason: 'player', text: 'Sie haben die Berater angehalten.' };
+export const STOPPED_BY_PLAYER: DelegationStop = { reason: 'player', text: 'Du hast die Berater angehalten.' };
 
 /** Lets the screen draw before the next month is computed. */
 const breathe = () => new Promise<void>(resolve => setTimeout(resolve, 0));

@@ -60,7 +60,7 @@ describe('the bill workshop', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     const rule = screen.getByRole('group', { name: /^Regel: / });
     fireEvent.change(within(rule).getAllByRole('slider')[0] ?? within(rule).getAllByRole('spinbutton')[0], { target: { value: '43' } });
-    expect(preview).toHaveTextContent('Bricht Ihr Versprechen „Kein Abbau der sozialen Sicherung“');
+    expect(preview).toHaveTextContent('Bricht dein Versprechen „Kein Abbau der sozialen Sicherung“');
   });
 
   it('shows what the government can carry and explains why a draft is too much for it now', () => {

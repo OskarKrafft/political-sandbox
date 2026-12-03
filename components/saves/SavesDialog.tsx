@@ -114,7 +114,7 @@ export function SavesDialog({ open, onOpenChange, inGame }: { open: boolean; onO
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FolderOpen className="h-5 w-5" aria-hidden="true" />Spielstände</DialogTitle>
           <DialogDescription>
-            Jedes Spiel speichert sich nach jeder Änderung von selbst. Speicherpunkte halten einen Stand fest, zu dem Sie zurückkehren können; beim Laden bleibt das laufende Spiel erhalten.
+            Jedes Spiel speichert sich nach jeder Änderung von selbst. Speicherpunkte halten einen Stand fest, zu dem du zurückkehren kannst; beim Laden bleibt das laufende Spiel erhalten.
           </DialogDescription>
         </DialogHeader>
 
@@ -148,7 +148,7 @@ export function SavesDialog({ open, onOpenChange, inGame }: { open: boolean; onO
         <section aria-label="Als Datei" className="space-y-2 border-t border-border pt-3">
           <h3 className="text-sm font-semibold">Als Datei</h3>
           <p className="text-xs text-muted-foreground">
-            Spielstände liegen nur in diesem Browser{kept === true ? ', und der Browser hält sie dauerhaft' : kept === false ? '; der Browser darf sie bei vollem Speicher löschen – wichtige Spiele also als Datei sichern' : ''}. Auf ein anderes Gerät – oder zu jemandem, der sich ein Spiel ansehen soll – nehmen Sie es als Datei mit.
+            Spielstände liegen nur in diesem Browser{kept === true ? ', und der Browser hält sie dauerhaft' : kept === false ? '; der Browser darf sie bei vollem Speicher löschen – wichtige Spiele also als Datei sichern' : ''}. Auf ein anderes Gerät – oder zu jemandem, der sich ein Spiel ansehen soll – nimm es als Datei mit.
           </p>
           <div className="flex flex-wrap gap-2">
             {current && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => void exportGame()}><Download className="h-4 w-4" aria-hidden="true" />Dieses Spiel exportieren</Button>}

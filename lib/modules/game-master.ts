@@ -265,7 +265,7 @@ export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReadin
   if (clamped) notes.push('Werte außerhalb des möglichen Bereichs wurden auf die Grenze gesetzt.');
   const question = answer.question && answer.question.text.trim() ? { text: withoutRefs(answer.question.text), options: answer.question.options.map(option => withoutRefs(option)).filter(Boolean) } : undefined;
   return {
-    summary: withoutRefs(answer.summary) || (answer.understood ? 'Ihre Idee in Zügen dieser Welt.' : 'Die Idee lässt sich so noch nicht in Züge übersetzen.'),
+    summary: withoutRefs(answer.summary) || (answer.understood ? 'Deine Idee in Zügen dieser Welt.' : 'Die Idee lässt sich so noch nicht in Züge übersetzen.'),
     level: answer.level.trim(),
     anchors,
     ...(question && question.options.length >= 2 ? { question } : {}),
@@ -355,7 +355,7 @@ export function gmInterpretSystemPrompt(): string {
     '  {"type": "assignment", "person": "person:…", "task": "appearance", "issue": "issue:…", "rationale": "…"}',
     '  {"type": "assignment", "person": "person:…", "task": "base", "target": "wing:… oder members", "rationale": "…"}',
     '  {"type": "appointment", "office": "office:…", "person": "person:…", "rationale": "…"}',
-    'Stimme: Die Spielerin liest "summary", "question", "note" und "rationale" als Worte ihrer Büroleiterin – loyal, illusionslos, trocken; sie siezt die Spielerin und spricht in der ersten Person („Wenn ich Sie richtig verstehe …“). Sie bleibt in der Welt: keine Referenzen wie rule:… oder bill:…, keine Wörter wie Simulation, Spiel oder Spielwelt; sie verspricht keinen Erfolg und rät nicht ab.',
+    'Stimme: Die Spielerin liest "summary", "question", "note" und "rationale" als Worte ihrer Büroleiterin – loyal, illusionslos, trocken; sie duzt die Spielerin und spricht in der ersten Person („Wenn ich dich richtig verstehe …“). Sie bleibt in der Welt: keine Referenzen wie rule:… oder bill:…, keine Wörter wie Simulation, Spiel oder Spielwelt; sie verspricht keinen Erfolg und rät nicht ab.',
     '"gaps" sind ein nüchterner Vermerk für die Entwickler, was der Welt fehlt: in Klartext, ohne Referenzen.',
     'Antworte nur mit JSON: {"understood": boolean, "summary": "1–2 Sätze: wie du die Absicht verstehst", "level": string, "anchors": [string], "question": {"text": string, "options": [string]} | null, "moves": [...], "gaps": [string], "note": string}',
   ].join('\n');

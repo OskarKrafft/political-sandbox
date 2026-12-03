@@ -356,7 +356,7 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'persons.challengeMargin': ['persons_agency', 'Kampfkandidatur: Mitgliederzustimmung höchstens so weit über der Schwelle'],
   'persons.challengeLead': ['persons_agency', 'Kampfkandidatur auch bei so viel mehr Beliebtheit als der Vorsitz (Punkte)'],
   'persons.cabinetChairExposure': ['persons_agency', 'Kampfkandidatur: Zuschlag, wenn der Vorsitz am Kabinettstisch sitzt und die Mitglieder unzufrieden sind'],
-  'persons.backingWeight': ['persons_agency', 'Parteitag: Gewicht Ihrer Unterstützung'],
+  'persons.backingWeight': ['persons_agency', 'Parteitag: Gewicht deiner Unterstützung'],
   'persons.contestDefeat': ['persons_agency', 'Unterlegene Herausforderung: Verlust an Zufriedenheit'],
   'persons.challengerWing': ['persons_agency', 'Kampfkandidatur: Neigung der Flügel zu ihren eigenen Leuten'],
   'persons.challengerPopularity': ['persons_agency', 'Kampfkandidatur: Gewicht des Unterschieds an Beliebtheit'],

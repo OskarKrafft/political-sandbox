@@ -155,9 +155,9 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
     <section aria-labelledby="gm-title" className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-background to-background p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="gm-title" className="font-display text-base font-semibold flex items-center gap-2">
-          <MessageSquareText className="w-4 h-4 text-primary" aria-hidden="true" />Ihre Büroleiterin
+          <MessageSquareText className="w-4 h-4 text-primary" aria-hidden="true" />Deine Büroleiterin
         </h3>
-        <p className="text-xs text-muted-foreground max-w-xl">Sagen Sie ihr, was Sie erreichen wollen. Sie sagt, was Ihr Apparat jetzt tun kann, und die Welt rechnet jeden Zug vor; ob es gelingt, entscheiden die Akteure und Verfahren.</p>
+        <p className="text-xs text-muted-foreground max-w-xl">Sag ihr, was du erreichen willst. Sie sagt, was dein Apparat jetzt tun kann, und die Welt rechnet jeden Zug vor; ob es gelingt, entscheiden die Akteure und Verfahren.</p>
       </div>
 
       <form onSubmit={submit} className="space-y-2">
@@ -176,7 +176,7 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
           </Button>
         </div>
         <p id="gm-hint" className="text-xs text-muted-foreground">
-          {available ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: Ihre Büroleiterin sucht nach Stichworten in Regeln, Aktionen und Personen.'}
+          {available ? 'Strg/⌘ + Enter sendet. Jede Lesart steht im Protokoll und wird beim Nachspielen nicht neu erfragt.' : 'Ohne KI-Modell: deine Büroleiterin sucht nach Stichworten in Regeln, Aktionen und Personen.'}
         </p>
         <ModelConnection key={connection} onResult={setAvailable} />
         {!text && !current && (
@@ -191,7 +191,7 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
       </form>
 
       <div aria-live="polite">
-        {busy && <p className="text-sm text-muted-foreground flex items-center gap-2" role="status"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Ihre Büroleiterin liest Ihre Idee und gleicht sie mit der Lage ab …</p>}
+        {busy && <p className="text-sm text-muted-foreground flex items-center gap-2" role="status"><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />Deine Büroleiterin liest deine Idee und gleicht sie mit der Lage ab …</p>}
         {current && !busy && (
           <Reading
             key={current.intentId ?? current.text} state={state} current={current} level={level} headingRef={headingRef} handlers={handlers}
@@ -219,9 +219,9 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
   const take = (index: number) => setTaken(list => [...list, index]);
   const anchors = state.world ? anchorSources(state.world, reading.anchors) : { held: [], named: reading.anchors };
   return (
-    <article className="space-y-4" aria-label="Lesart Ihrer Büroleiterin">
+    <article className="space-y-4" aria-label="Lesart deiner Büroleiterin">
       <div>
-        <h4 ref={headingRef} tabIndex={-1} className="text-sm font-semibold outline-none">So verstehe ich Sie</h4>
+        <h4 ref={headingRef} tabIndex={-1} className="text-sm font-semibold outline-none">So verstehe ich dich</h4>
         <p className="text-sm mt-1">{reading.summary}</p>
         {level !== 'simple' && (reading.level || reading.anchors.length > 0) && (
           <p className="text-xs text-muted-foreground mt-1 flex items-start gap-1.5">
@@ -263,7 +263,7 @@ function Reading({ state, current, level, headingRef, handlers, onClarify }: {
               onGrow={(draft, provenance) => handlers.onGrowWorld!(draft, current.text, provenance)}
               then={draft => (
                 <div>
-                  <h4 className="mb-2 text-sm font-semibold">Ihre Idee auf der neuen Regel</h4>
+                  <h4 className="mb-2 text-sm font-semibold">Deine Idee auf der neuen Regel</h4>
                   <ol className="grid gap-3 lg:grid-cols-2">
                     {ruleRoutes(draft).map((move, index) => {
                       const resolved = resolveMove(state, move);
@@ -298,7 +298,7 @@ function Question({ question, onClarify }: { question: NonNullable<GmReading['qu
     if (own.trim().length >= 2) onClarify(own);
   };
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3" role="group" aria-label="Rückfrage Ihrer Büroleiterin">
+    <div className="rounded-lg border border-border bg-muted/30 p-3" role="group" aria-label="Rückfrage deiner Büroleiterin">
       <p className="text-sm font-medium">{question.text}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {question.options.map(option => <Button key={option} size="sm" variant="outline" className="h-auto min-h-8 whitespace-normal py-1.5 text-left" onClick={() => onClarify(option)}>{option}</Button>)}
@@ -461,7 +461,7 @@ function AssignmentMove({ state, move, block, done, handlers, onTaken }: {
   return (
     <div className="mt-2 space-y-2 text-xs">
       {talk && <p className="text-muted-foreground">Heute: {talk.before ? VOTES[talk.before.vote] : '–'} · nach dem Gespräch voraussichtlich: {talk.after ? VOTES[talk.after.vote] : '–'}{talk.price !== null && talk.price < 1 ? ` · Preis: ${Math.round(talk.price * 100)} % des Vorhabens` : ''}</p>}
-      <p className="text-muted-foreground">Ein Auftrag an Ihr Team; kostet keinen Monat.</p>
+      <p className="text-muted-foreground">Ein Auftrag an dein Team; kostet keinen Monat.</p>
       {block && <Blocked text={block} />}
       <Button size="sm" variant="outline" disabled={!!block} className="gap-1.5" onClick={() => { handlers.onAssign(move.person, task); onTaken(); }}>
         <Handshake className="w-3.5 h-3.5" aria-hidden="true" />Beauftragen

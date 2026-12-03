@@ -149,18 +149,18 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">Wer verhandelt?</DialogTitle>
-            <DialogDescription>Ihr Mandat steht. Die Union antwortet in beiden Fällen nach ihren Präferenzen und roten Linien; am Ende stimmen die SPD-Mitglieder ab.</DialogDescription>
+            <DialogDescription>Dein Mandat steht. Die Union antwortet in beiden Fällen nach ihren Präferenzen und roten Linien; am Ende stimmen die SPD-Mitglieder ab.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <button type="button" onClick={() => proceedToNegotiation('interactive')}
               className="flex flex-col items-start gap-1 rounded-xl border-2 border-border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary">
               <span className="flex items-center gap-2 font-semibold"><BrainCircuit className="h-5 w-5 text-primary" aria-hidden="true" />Selbst verhandeln <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Ausführlich</span></span>
-              <span className="text-sm text-muted-foreground">Sie führen die Gespräche: Angebote prüfen, Gegenangebote machen, annehmen – Runde für Runde.</span>
+              <span className="text-sm text-muted-foreground">Du führst die Gespräche: Angebote prüfen, Gegenangebote machen, annehmen – Runde für Runde.</span>
             </button>
             <button type="button" onClick={() => proceedToNegotiation('simulated')}
               className="flex flex-col items-start gap-1 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
               <span className="flex items-center gap-2 font-semibold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Die Delegation verhandeln lassen <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Simulation (Schnell)</span></span>
-              <span className="text-sm text-muted-foreground">Ihre Delegation verhandelt nach Ihrem Mandat. Sie sehen den Verlauf, das Mitgliedervotum und die Startbedingungen.</span>
+              <span className="text-sm text-muted-foreground">Deine Delegation verhandelt nach deinem Mandat. Du siehst den Verlauf, das Mitgliedervotum und die Startbedingungen.</span>
             </button>
           </div>
           <Button variant="ghost" className="w-full" onClick={() => setShowModeSelection(false)}>Abbrechen</Button>

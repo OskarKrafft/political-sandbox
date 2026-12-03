@@ -75,8 +75,8 @@ export function situationReport(world: World): SituationSection[] {
     const available = capacity(world);
     sections.push({
       id: 'capacity', title: 'Gestaltungskraft',
-      explanation: 'Wie viele Vorhaben Ihre Regierung zugleich durch die Verfahren tragen kann. Jeder eigene Entwurf bindet einen Teil, bis er entschieden ist.',
-      rows: [{ subject: 'Ihre Regierung', base: num(available.total.base, 0), now: `${num(available.total.value, 0)} (frei ${num(available.free, 0)})`, factors: available.total.factors }],
+      explanation: 'Wie viele Vorhaben deine Regierung zugleich durch die Verfahren tragen kann. Jeder eigene Entwurf bindet einen Teil, bis er entschieden ist.',
+      rows: [{ subject: 'Deine Regierung', base: num(available.total.base, 0), now: `${num(available.total.value, 0)} (frei ${num(available.free, 0)})`, factors: available.total.factors }],
     });
   }
 

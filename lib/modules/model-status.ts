@@ -15,7 +15,7 @@ const TEXT: Record<ModelFailure, string> = {
   auth: 'Der API-Schlüssel wurde abgelehnt. Bitte den Schlüssel in .env.local prüfen.',
   model: 'Das gewählte Modell steht für diesen Schlüssel nicht zur Verfügung oder antwortet nicht über die Chat-Schnittstelle, die das Spiel nutzt. In den KI-Einstellungen ein anderes wählen (oder GM_MODEL in .env.local ändern).',
   quota: 'Das Kontingent des API-Schlüssels ist erschöpft (Abrechnung bei OpenAI prüfen).',
-  rate_limit: 'OpenAI meldet ein Limit Ihres Kontos (Anfragen oder Tokens). Gleich noch einmal versuchen; hält es an, Guthaben und Limits bei OpenAI prüfen.',
+  rate_limit: 'OpenAI meldet ein Limit deines Kontos (Anfragen oder Tokens). Gleich noch einmal versuchen; hält es an, Guthaben und Limits bei OpenAI prüfen.',
   timeout: 'Die KI hat zu lange gebraucht und wurde abgebrochen.',
   network: 'Der Server erreicht OpenAI nicht (Netzwerk oder Proxy).',
   bad_request: 'OpenAI hat die Anfrage abgelehnt.',
@@ -72,9 +72,9 @@ function rateLimitText(detail: string): string {
   const per = read.per === 'day' ? 'pro Tag' : 'pro Minute';
   const sentences: string[] = [];
   if (read.tooLarge) {
-    sentences.push(`Eine einzelne Anfrage des Game Masters${read.requested ? ` (${n(read.requested)} Tokens)` : ''} ist größer als das Limit Ihres OpenAI-Kontos${read.limit ? ` (${n(read.limit)} ${what} ${per})` : ''} – Warten hilft nicht.`);
+    sentences.push(`Eine einzelne Anfrage des Game Masters${read.requested ? ` (${n(read.requested)} Tokens)` : ''} ist größer als das Limit deines OpenAI-Kontos${read.limit ? ` (${n(read.limit)} ${what} ${per})` : ''} – Warten hilft nicht.`);
   } else {
-    sentences.push(`OpenAI-Limit Ihres Kontos erreicht${read.limit ? `: ${n(read.limit)} ${what} ${per}` : ''}.`);
+    sentences.push(`OpenAI-Limit deines Kontos erreicht${read.limit ? `: ${n(read.limit)} ${what} ${per}` : ''}.`);
     const when = read.waitMs ? (read.waitMs >= 90_000 ? `${Math.round(read.waitMs / 60_000)} min` : `${Math.max(1, Math.round(read.waitMs / 1000))} s`) : null;
     sentences.push(when ? `Wieder möglich in etwa ${when}.` : read.per === 'day' ? 'Erst später wieder möglich (Tageslimit).' : 'Gleich noch einmal versuchen.');
   }

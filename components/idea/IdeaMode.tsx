@@ -23,9 +23,9 @@ import { IDEA_EXAMPLES as EXAMPLES } from '@/lib/game-data/idea-examples';
 
 
 const HOWTO = [
-  { title: 'Idee sagen', text: 'In Ihren Worten. Ihre Büroleiterin macht daraus einen Gesetzentwurf – und kennt die Welt die Regel noch nicht, wird sie entworfen.' },
+  { title: 'Idee sagen', text: 'In deinen Worten. Deine Büroleiterin macht daraus einen Gesetzentwurf – und kennt die Welt die Regel noch nicht, wird sie entworfen.' },
   { title: 'Weg wählen', text: 'Wie gedacht, als halber Schritt oder als Tauschgeschäft – jeder vorher durchgerechnet.' },
-  { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Sie entscheiden, wo es um Ihre Idee geht.' },
+  { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Du entscheidest, wo es um deine Idee geht.' },
   { title: 'Auswerten', text: 'Was es gebracht hat, was es gekostet hat, woran es hing – und was es gebraucht hätte.' },
 ];
 
@@ -89,7 +89,7 @@ function IdeaInput() {
       <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:py-14">
         <section className="min-w-0 space-y-6">
           <h1 className="font-display text-[clamp(2.6rem,6vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.02em]">Was soll die SPD durchsetzen?</h1>
-          <p className="max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">Bringen Sie eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Sie entscheiden nur dort, wo es um Ihre Idee geht.</p>
+          <p className="max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">Bring eine Idee mit, die angeblich nicht geht. Das Spiel spielt sie in der ganzen Welt durch: mit Union, Bundestag, Bundesrat, Presse und Verbänden. Du entscheidest nur dort, wo es um deine Idee geht.</p>
           <form id="idea-form" className="space-y-4" onSubmit={event => { event.preventDefault(); void submit(text, preset); }}>
             <label htmlFor="idea-text" className="block text-sm font-semibold">Ich möchte …</label>
             <textarea
@@ -114,7 +114,7 @@ function IdeaInput() {
           {unruled && withModel && reading ? (
             <div className="max-w-3xl space-y-3">
               <div className="rounded-2xl border border-border bg-card p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deine Büroleiterin</p>
                 <p className="mt-1">{reading.summary}</p>
                 {reading.gaps.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Was diese Welt noch nicht kennt: {reading.gaps.join('; ')}</p>}
               </div>
@@ -132,8 +132,8 @@ function IdeaInput() {
               </li>
             ))}
           </ol>
-          <p className="mt-6 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach können Sie in derselben Welt die ganze Legislatur weiterspielen.</p>
-          <p className="mt-2 text-xs text-muted-foreground">{withModel ? 'Mit KI: Ihre Büroleiterin liest Ihre Worte, fehlende Regeln werden entworfen, und der Game Master entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
+          <p className="mt-6 text-sm text-muted-foreground">Zehn bis fünfzehn Minuten. Danach kannst du in derselben Welt die ganze Legislatur weiterspielen.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{withModel ? 'Mit KI: Deine Büroleiterin liest deine Worte, fehlende Regeln werden entworfen, und der Game Master entscheidet, was die anderen tun. Fehlt die Verbindung, sucht das Spiel nach Stichworten und rechnet nach Regeln.' : 'Ohne KI-Verbindung: Das Spiel sucht nach Stichworten und rechnet nach Regeln.'}</p>
         </aside>
       </main>
       <footer className="sticky bottom-0 border-t border-border bg-card/95 backdrop-blur">
@@ -141,6 +141,7 @@ function IdeaInput() {
           <span role="status" className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</> : <span className="hidden sm:inline">Strg/⌘ + Enter liest die Idee.</span>}
           </span>
+          {busy && <ReadingProgress />}
           <Button type="submit" form="idea-form" size="lg" className="group ml-auto h-11 gap-1 px-6" disabled={!text.trim() || !!busy}>Idee lesen lassen<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
         </div>
       </footer>
@@ -172,7 +173,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="space-y-6">
         <section className="space-y-3">
-          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Ihre Büroleiterin liest Ihre Idee' : 'Ihre Idee, gelesen nach Stichworten'}</p>
+          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Deine Büroleiterin liest deine Idee' : 'Deine Idee, gelesen nach Stichworten'}</p>
           <h1 className="font-display text-[clamp(1.8rem,4vw,2.8rem)] font-bold leading-tight">{reading?.source === 'model' ? reading.summary : run.text}</h1>
           {drafted && (
             <ul className="list-disc space-y-1 pl-5 text-base">
@@ -183,7 +184,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           )}
           {reading?.note && (
             <figure className="rounded-xl border border-border bg-muted p-4">
-              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ihre Büroleiterin</figcaption>
+              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deine Büroleiterin</figcaption>
               <blockquote className="mt-1 text-base">{reading.note}</blockquote>
             </figure>
           )}
@@ -241,7 +242,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
         </Panel>
         {bundesrat && (
           <Panel title="Die Länder im Bundesrat">
-            <p className="text-xs text-muted-foreground">Wie die Landesregierungen heute stimmen würden, käme der Entwurf wie gedacht im Bundesrat an. {bundesrat.passed ? 'Er käme durch' : 'Er scheiterte'}: {bundesrat.note}</p>
+            <p className="text-xs text-muted-foreground">Wie die Landesregierungen heute stimmen würden, käme der Entwurf wie gedacht im Bundesrat an. {bundesrat.passed ? 'Er käme durch' : 'Er scheiterte'}: <GlossaryText text={bundesrat.note} /></p>
             <GermanyMap className="mt-3" lands={landsView(world, bundesrat)} mode="vote" label="Bundesrat heute, Entwurf wie gedacht" />
           </Panel>
         )}
@@ -314,7 +315,7 @@ function PlayPhase({ run }: { run: IdeaRun }) {
                 return (
                   <li key={stage.label} className="flex gap-2 text-sm" aria-label={`${stage.label}: ${state === 'passed' ? 'angenommen' : state === 'failed' ? 'abgelehnt' : state === 'current' ? 'in Beratung' : 'ausstehend'}`}>
                     <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', state === 'passed' ? 'text-success' : state === 'failed' ? 'text-destructive' : state === 'current' ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
-                    <span><span className="font-medium">{stage.label}</span>{record?.note && <span className="block text-xs text-muted-foreground">{record.note}</span>}</span>
+                    <span><span className="font-medium">{stage.label}</span>{record?.note && <span className="block text-xs text-muted-foreground"><GlossaryText text={record.note} /></span>}</span>
                   </li>
                 );
               })}
@@ -330,14 +331,22 @@ function PlayPhase({ run }: { run: IdeaRun }) {
       <section aria-label="Was geschieht" className="flex min-h-[60vh] flex-col overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
           <h2 className="text-lg font-semibold">Was geschieht</h2>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" disabled={!running} onClick={() => setPaused(!paused)}>
-              {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}{paused ? 'Weiter' : 'Pause'}
+          {/* Playtest (personas, Dec 3): a greyed-out fast-forward was tapped up to seven times while a decision waited.
+              While one waits, the only control leads to it; once the run ends, the controls go. */}
+          {run.fork ? (
+            <Button size="sm" className="gap-1.5" onClick={() => document.getElementById(`fork-${run.fork!.id}`)?.focus()}>
+              Deine Entscheidung wartet<span aria-hidden="true">↓</span>
             </Button>
-            <Button size="sm" variant="outline" className="gap-1.5" disabled={!running} onClick={() => { setPaused(false); setFastFrom(run.answered.length); }}>
-              <FastForward className="h-3.5 w-3.5" aria-hidden="true" />Bis zur nächsten Entscheidung
-            </Button>
-          </div>
+          ) : running && (
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setPaused(!paused)}>
+                {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}{paused ? 'Weiter' : 'Pause'}
+              </Button>
+              <Button size="sm" variant="outline" className="gap-1.5" aria-pressed={fast} onClick={() => { setPaused(false); setFastFrom(fast ? null : run.answered.length); }}>
+                <FastForward className={cn('h-3.5 w-3.5', fast && 'animate-pulse')} aria-hidden="true" />{fast ? 'Spult vor …' : 'Bis zur nächsten Entscheidung'}
+              </Button>
+            </div>
+          )}
         </div>
         <ol className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {groupPress(feed).map((entry, index) => (Array.isArray(entry) ? <PressItem key={index} items={entry} /> : <FeedItem key={index} item={entry} />))}
@@ -352,13 +361,13 @@ function PlayPhase({ run }: { run: IdeaRun }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Stand</p>
           <p className="font-display text-2xl font-bold">{monthLabel(world, world.meta.round)}</p>
         </Panel>
-        <Panel title="Mit Ihrer Idee und ohne">
+        <Panel title="Mit deiner Idee und ohne">
           <dl className="space-y-3 text-sm">
             <Compare label="SPD in den Umfragen" value={last.spd} base={last.spdBase} unit=" %" digits={1} />
             <Compare label={`Zufriedenheit der ${partnerName}`} value={last.partner} base={last.partnerBase} />
             <Compare label="Stabilität der Koalition" value={last.stability} base={last.stabilityBase} />
           </dl>
-          <p className="mt-3 text-xs text-muted-foreground">„Ohne“: dieselbe Welt ohne Ihre Idee, nach den Regeln des Spiels gerechnet.</p>
+          <p className="mt-3 text-xs text-muted-foreground">„Ohne“: dieselbe Welt ohne deine Idee, nach den Regeln des Spiels gerechnet.</p>
         </Panel>
         {(lastAside || narrating !== null) && <Narrator text={lastAside?.text} by={lastAside?.by} writing={narrating !== null} />}
       </aside>
@@ -414,7 +423,7 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
     return <li className={cn(base, 'pl-[52px] text-sm')}><strong>{item.name}:</strong> {item.text}</li>;
   }
   if (item.kind === 'aside') {
-    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}><span className="sr-only">Ihre Büroleiterin: </span>{item.text}</li>;
+    return <li className={cn(base, 'pl-[52px] text-sm italic text-muted-foreground')}><span className="sr-only">Deine Büroleiterin: </span>{item.text}</li>;
   }
   if (item.kind === 'press') return null;
   if (item.kind === 'step') {
@@ -447,7 +456,7 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
   useEffect(() => { heading.current?.focus(); }, [fork.id]);
   return (
     <div role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in space-y-3 rounded-2xl border-2 border-signal bg-signal-surface p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-signal">Ihre Entscheidung</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-signal">Deine Entscheidung</p>
       <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none">{fork.title}</h3>
       <p className="text-sm"><GlossaryText text={fork.body} /></p>
       {fork.words && (
@@ -499,7 +508,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title="Mit Ihrer Idee und ohne">
+        <Panel title="Mit deiner Idee und ohne">
           <dl className="space-y-3 text-sm">
             {result.effects.map(effect => (
               <div key={effect.label}>
@@ -518,7 +527,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
               {result.path.map(step => (
                 <li key={step.label} className="flex gap-2">
                   {step.state === 'passed' ? <Check className="mt-0.5 h-4 w-4 text-success" aria-hidden="true" /> : step.state === 'failed' ? <X className="mt-0.5 h-4 w-4 text-destructive" aria-hidden="true" /> : <Circle className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-                  <span><strong>{step.label}</strong>{step.note && <span className="block text-muted-foreground">{step.note}</span>}</span>
+                  <span><strong>{step.label}</strong>{step.note && <span className="block text-muted-foreground"><GlossaryText text={step.note} /></span>}</span>
                 </li>
               ))}
             </ol>
@@ -531,7 +540,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         )}
         {bundesrat && bill && (
           <Panel title="Die Länder">
-            <p className="text-xs text-muted-foreground">{bundesrat.note}</p>
+            <p className="text-xs text-muted-foreground"><GlossaryText text={bundesrat.note} /></p>
             <GermanyMap className="mt-3" lands={landsView(world, bundesrat)} mode="vote" label={`Bundesrat: ${bill.title}`} />
           </Panel>
         )}
@@ -541,7 +550,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
           </Panel>
         )}
         {result.decisions.length > 0 && (
-          <Panel title="Ihre Entscheidungen" className="lg:col-span-2">
+          <Panel title="Deine Entscheidungen" className="lg:col-span-2">
             <ol className="space-y-2 text-sm">{result.decisions.map((decision, index) => <li key={index}><span className="block text-muted-foreground">{decision.fork}</span>{decision.label}</li>)}</ol>
           </Panel>
         )}
@@ -557,5 +566,34 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         <Button size="lg" variant="outline" onClick={reset}>Eine andere Idee</Button>
       </div>
     </main>
+  );
+}
+
+/** Reading an idea takes the model ~25 s; the steps say what happens meanwhile (playtest, personas, Dec 3). */
+const READING_STEPS = [
+  { at: 0, text: 'Die Regierung wird gebildet …' },
+  { at: 3000, text: 'Deine Büroleiterin liest deine Idee …' },
+  { at: 9000, text: 'Sie sucht die Gesetze und Regeln, die deine Idee berührt …' },
+  { at: 16000, text: 'Sie prüft, wer zustimmen müsste …' },
+  { at: 24000, text: 'Gleich fertig: der Entwurf wird geschrieben …' },
+];
+
+function ReadingProgress() {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const started = performance.now();
+    const timer = setInterval(() => setElapsed(performance.now() - started), 250);
+    return () => clearInterval(timer);
+  }, []);
+  const step = [...READING_STEPS].reverse().find(entry => elapsed >= entry.at)!;
+  // Approaches the end without reaching it: an honest "still working", not a promise.
+  const share = 1 - Math.exp(-elapsed / 12000);
+  return (
+    <div className="basis-full">
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Die Idee wird gelesen" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+        <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${Math.round(share * 95)}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">{step.text}</p>
+    </div>
   );
 }

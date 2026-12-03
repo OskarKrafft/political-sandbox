@@ -53,10 +53,10 @@ describe('the team on screen (data model 2.10)', () => {
     // Once the manager has said, the card says so; the briefing puts the contest on the desk.
     const backed = backContest(world, 'spd-esken');
     renderWithI18n(<ContestCard world={backed} onBack={onBack} blocked={null} />);
-    expect(screen.getByRole('region', { name: 'Kampfkandidatur um den Parteivorsitz' })).toHaveTextContent('Sie stehen hinter Saskia Esken.');
+    expect(screen.getByRole('region', { name: 'Kampfkandidatur um den Parteivorsitz' })).toHaveTextContent('Du stehst hinter Saskia Esken.');
     expect(screen.queryByRole('button', { name: 'Neutral bleiben' })).toBeNull();
     const agenda = briefing({ ...state, world: backed })!.agenda;
-    expect(agenda).toContainEqual(expect.objectContaining({ tone: 'warning', text: 'Kampfkandidatur: Dirk Wiese gegen Saskia Esken', detail: expect.stringContaining('Sie stehen hinter Saskia Esken.') }));
+    expect(agenda).toContainEqual(expect.objectContaining({ tone: 'warning', text: 'Kampfkandidatur: Dirk Wiese gegen Saskia Esken', detail: expect.stringContaining('Du stehst hinter Saskia Esken.') }));
   });
 
   it('shows convictions, what persons might do on their own, and the other parties\' leading figures (G29)', () => {
