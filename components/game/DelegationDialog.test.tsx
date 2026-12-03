@@ -13,7 +13,7 @@ const april: DelegatedMonth = {
 const may: DelegatedMonth = { round: 5, label: 'Mai 2025', moves: [], lines: [] };
 const digest: DelegationDigest = {
   months: [april, may],
-  stop: { reason: 'decision', text: 'Eine politische Entscheidung wartet; die trifft niemand für Sie.' },
+  stop: { reason: 'decision', text: 'Eine politische Entscheidung wartet; die trifft niemand für dich.' },
   numbers: [{ label: 'Zustimmung zur Regierung', before: 40, after: 43.5, unit: '' }, { label: 'Koalition', before: 70, after: 68, unit: '' }],
 };
 
@@ -28,7 +28,7 @@ describe('handing the routine to the advisers (vision pillar 8, 9.1)', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Den Beratern übergeben' });
     // When they hand back is said before anything is handed over.
-    expect(dialog).toHaveTextContent('Sie bekommen den Schreibtisch zurück, sobald …');
+    expect(dialog).toHaveTextContent('Du bekommst den Schreibtisch zurück, sobald …');
     expect(dialog).toHaveTextContent('eine politische Entscheidung wartet');
     fireEvent.click(within(dialog).getByRole('radio', { name: '6 Monate' }));
     fireEvent.click(within(dialog).getByRole('checkbox', { name: /Eigene Gesetzentwürfe/ }));
@@ -49,7 +49,7 @@ describe('handing the routine to the advisers (vision pillar 8, 9.1)', () => {
 
     // Done: why they hand back, the numbers, the months.
     await act(async () => finish(digest));
-    const done = screen.getByRole('dialog', { name: 'Während Sie delegiert haben' });
+    const done = screen.getByRole('dialog', { name: 'Während du delegiert hast' });
     expect(done).toHaveTextContent('2 Monate, April 2025 bis Mai 2025.');
     expect(within(done).getByRole('complementary', { name: 'Warum die Berater zurückgeben' })).toHaveTextContent('Eine politische Entscheidung wartet');
     expect(within(done).getByRole('region', { name: 'Die Zahlen' })).toHaveTextContent(/Zustimmung zur Regierung43,5\+3,5/);

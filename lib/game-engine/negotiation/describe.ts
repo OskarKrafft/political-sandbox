@@ -21,7 +21,7 @@ export function turnStatement(ctx: NegotiationContext, turn: NegotiationTurn): s
     case 'offer':
       return changes.length
         ? `Angebot der ${player}-Delegation. Geändert gegenüber der Union: ${list(changes)}.${lines}`
-        : `Eröffnungsangebot der ${player}-Delegation nach Ihrem Mandat.${lines}`;
+        : `Eröffnungsangebot der ${player}-Delegation nach deinem Mandat.${lines}`;
     case 'counter':
       return `Die ${partner} legt ein Gegenangebot vor.${changes.length ? ` Ihre wichtigsten Änderungen: ${list(changes)}.` : ''}${lines}`;
     case 'final':

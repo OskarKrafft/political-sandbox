@@ -60,9 +60,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await click(page, 'Regierungsarbeit beginnen');
     await page.getByRole('dialog').getByRole('button').first().click().catch(() => {});
     // The cockpit tour opens on the first month: checked with it, then skipped.
-    await page.getByRole('dialog', { name: 'Ihre Anzeigen' }).waitFor({ timeout: 5_000 }).catch(() => {});
+    await page.getByRole('dialog', { name: 'Deine Anzeigen' }).waitFor({ timeout: 5_000 }).catch(() => {});
     await check('month 1, Einfach, tour');
-    await page.getByRole('dialog', { name: 'Ihre Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click().catch(() => {});
+    await page.getByRole('dialog', { name: 'Deine Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click().catch(() => {});
     await check('month 1, Einfach');
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).first().getByRole('radio', { name: 'Fortgeschritten' }).click();
     await check('month 1, Fortgeschritten');

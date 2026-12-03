@@ -42,7 +42,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const motion = next.world!.proposals!.find(proposal => proposal.author === 'GRUNE')!;
     const agenda = briefing(next)!.agenda.find(line => line.text.startsWith(motion.title))!;
     expect(agenda.text).not.toContain('(Grüne)');
-    expect(agenda.detail).toContain('Unter „Ihr Zug“ legen Sie die Linie der SPD fest.');
+    expect(agenda.detail).toContain('Unter „Dein Zug“ legst du die Linie der SPD fest.');
     const decided = loop.setLine(next, motion.id, 'free');
     expect(decided.events.at(-1)!.title).toBe(`Die SPD gibt die Abstimmung frei: ${motion.title}`);
     expect(briefing(decided)!.agenda.find(line => line.text.startsWith(motion.title))!.detail).toContain('Linie der SPD: Abstimmung freigegeben.');
@@ -119,7 +119,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
       'EU-Defizitverfahren läuft (3,4 % des BIP)',
       'ARD/ZDF abhängig von denen, die die Gremien besetzen (55 %)',
       'ARD/ZDF erreicht 70 % seines früheren Publikums',
-      'Ihr Ruf in Machtfragen: Normbrüche 1,5',
+      'Dein Ruf in Machtfragen: Normbrüche 1,5',
       'AfD greift nach den Regeln des Wettbewerbs',
     ]);
     expect(lines[0].detail).toMatch(/^Die Exporte liegen 2,1 % unter dem Trend/);
@@ -163,7 +163,7 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const advice = recommendations(state);
     expect(advice).toHaveLength(3);
     expect(advice[0]).toMatchObject({ kind: 'card', id: 'gov-minimum-wage', title: 'Mindestlohn-Paket einbringen' });
-    expect(advice[0].reasons).toEqual(expect.arrayContaining(['bringt Sie Ihrem Ziel näher: Mindestlohn 15 €', 'Einspruchsgesetz: heute mehrheitsfähig']));
+    expect(advice[0].reasons).toEqual(expect.arrayContaining(['bringt dich deinem Ziel näher: Mindestlohn 15 €', 'Einspruchsgesetz: heute mehrheitsfähig']));
     expect(advice[0].forecast.length).toBeGreaterThan(0);
     const draft = advice.find(entry => entry.kind === 'draft')!;
     expect(draft).toMatchObject({ title: 'Gesetzentwurf: Gesetzlicher Mindestlohn auf 15 €/h', draft: { changes: [{ institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }] } });

@@ -13,12 +13,12 @@ describe('the situation panel', () => {
     expect(within(discipline).getByText('SPD').closest('li')).toHaveTextContent(/SPD0,4 → 0,\d+führt das Finanzministerium ×1,2/);
     const tax = screen.getByRole('region', { name: 'Toleranz für Steuererhöhungen' });
     expect(tax).toHaveTextContent(/CDU\/CSU0,2 % des BIP \([\d,]+ Mrd\. €\) → 0,\d+ % des BIP \([\d,]+ Mrd\. €\)Lücke unter der Schuldenbremse ×1,\d+/);
-    expect(screen.getByRole('region', { name: 'Gestaltungskraft' })).toHaveTextContent(/Ihre Regierung100 → \d+ \(frei \d+\)\d+ % der Ministerien ×1,13/);
+    expect(screen.getByRole('region', { name: 'Gestaltungskraft' })).toHaveTextContent(/Deine Regierung100 → \d+ \(frei \d+\)\d+ % der Ministerien ×1,13/);
     expect(screen.getByRole('region', { name: 'Reichweite des Koalitionsvertrags' })).toHaveTextContent(/Priorität, (SPD|CDU\/CSU)\)±\d+/);
     expect(within(screen.getByRole('region', { name: 'Gewicht des eigenen Geldbeutels' })).getAllByRole('listitem')).toHaveLength(8);
     expect(screen.getByRole('region', { name: 'Festigkeit roter Linien' })).toHaveTextContent(/CDU\/CSU: Keine Wiedereinführung der Vermögensteuer1 → 0,\d+Lücke unter der Schuldenbremse ×0,\d+/);
     // The red lines of the partner include rule-based ones.
-    expect(screen.getByText(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer · Festigkeit [\d,]+$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer · (hält fest daran|wackelt|unverrückbar|lässt mit sich reden)$/)).toBeInTheDocument();
   });
 
   it('shows the climate balance: the sectors, the year before and the projection for the next target', () => {

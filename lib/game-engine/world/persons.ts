@@ -602,7 +602,7 @@ export function decideContest(world: World, contest: Contest): ContestForecast {
     { label: 'Stimmung der Flügel zur Parteiführung', value: mood },
     { label: 'Die eigenen Flügel der beiden', value: camps },
     { label: 'Beliebtheit', value: popularity },
-    ...(backing ? [{ label: 'Ihre Unterstützung', value: backing }] : []),
+    ...(backing ? [{ label: 'Deine Unterstützung', value: backing }] : []),
   ].map(factor => ({ ...factor, value: Math.round(factor.value * 1000) / 1000 }));
   const support = mood + camps + popularity + backing;
   return { support, holderWins: support >= 0, factors, withdraws, void: false };
@@ -745,7 +745,7 @@ export const personsMechanic: MechanicDefinition = {
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.2) }));
         person.lastAct = round;
         person.history.push({ round, text: `Abweichende Stimme: „${proposal.title}“`, tone: 'negative' });
-        log(title, `Sie brechen mit der Linie der Fraktion.${why}`, person.party === player ? 'negative' : 'neutral');
+        log(title, `Du brichst mit der Linie der Fraktion.${why}`, person.party === player ? 'negative' : 'neutral');
       } else if (action.kind === 'leadership') {
         person.lastAct = round;
         const criticise = action.stance === 'criticise';
@@ -793,7 +793,7 @@ export const personsMechanic: MechanicDefinition = {
           chair.history.push({ round, text: `Herausgefordert von ${person.name}`, tone: 'negative' });
           shiftRelation(person, chair.id, -model(world).people.grudgeContest / 2);
           shiftRelation(chair, person.id, -model(world).people.grudgeContest / 2);
-          log(title, `Der Parteitag entscheidet im nächsten Monat. Sie können sich hinter eine Seite stellen, neutral bleiben oder ${person.name} ein Amt anbieten.${why}`, 'negative');
+          log(title, `Der Parteitag entscheidet im nächsten Monat. Du kannst dich hinter eine Seite stellen, neutral bleiben oder ${person.name} ein Amt anbieten.${why}`, 'negative');
         } else {
           const leader = Object.values(people.figures ?? {}).find(other => other.party === person.party && other.leads);
           const wins = !!leader && person.popularity > leader.popularity;

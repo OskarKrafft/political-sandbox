@@ -8,7 +8,7 @@
     "sound": "Ton umschalten",
     "decks": "STAPEL — KLICKEN ZUM ZIEHEN",
     "narrative_title": "Februar 2025",
-    "narrative_text": "Der Bundestag ist nach der Bundestagswahl zusammengetreten. Koalitionsverhandlungen laufen, und als SPD-Vorsitzender müssen Sie komplexe politische Gewässer navigieren.",
+    "narrative_text": "Der Bundestag ist nach der Bundestagswahl zusammengetreten. Koalitionsverhandlungen laufen, und als SPD-Vorsitzender musst du komplexe politische Gewässer navigieren.",
     "polling_trends": "Umfragetrends",
     "next_round": "Nächste Runde",
     "event_feed": "EREIGNISSE",
@@ -32,7 +32,7 @@
     "mediaAttention": "Medienpräsenz",
     "partyUnity": "Parteiintern",
     "coalitionStatus": "Koalitionsstatus",
-    "position": "Ihre Position",
+    "position": "Deine Position",
     "nextElection": "Nächste Wahl"
   },
   "LanguageSwitcher": {
@@ -146,6 +146,7 @@
     "ideaPlaceholder": "Zum Beispiel: Ich will das Wahlalter auf 16 senken.",
     "ideaSubmit": "Durchspielen",
     "ideaExamples": "Oder probier eine davon:",
+    "campaignJump": "Lieber eine ganze Partei führen: Wahlabend, Koalition, vier Jahre",
     "pathTitle": "Was deiner Idee begegnet",
     "path": {
       "coalition": {
@@ -162,7 +163,7 @@
       },
       "public": {
         "title": "Presse, Verbände, Märkte",
-        "text": "Sie reagieren, bevor etwas beschlossen ist."
+        "text": "Du reagierst, bevor etwas beschlossen ist."
       },
       "outcome": {
         "title": "Die Folgen",

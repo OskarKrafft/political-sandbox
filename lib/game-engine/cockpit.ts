@@ -80,7 +80,7 @@ export function cockpitKpis(state: GameState): Kpi[] {
           : gap >= 1 ? { word: `über der Wahl ${electionYear}`, tone: 'good' }
             : gap <= -1 ? { word: `unter der Wahl ${electionYear}`, tone: 'warn' } : { word: `wie bei der Wahl ${electionYear}`, tone: 'ok' },
         meter: { min: 0, max: Math.max(40, Math.ceil((Math.max(value, electionShare ?? 0) + 5) / 10) * 10), ...(electionShare !== null ? { reference: { at: electionShare, label: `Wahl ${electionYear}: ${fmt(electionShare, 1)} %` } } : {}) },
-        drivers: 'Bewegt sich mit dem, was Wählerinnen und Wähler von Ihrem Kurs, Ihrer Kompetenz und Ihren Köpfen halten – und mit dem, was die Presse daraus macht.',
+        drivers: 'Bewegt sich mit dem, was Wählerinnen und Wähler von deinem Kurs, deiner Kompetenz und deinen Köpfen halten – und mit dem, was die Presse daraus macht.',
       };
     }),
     entry('gov.approval', 'Zustimmung zur Regierung', state.publicApproval, '', 0, 'Wie zufrieden die Bevölkerung mit der Regierung ist (0–100).', value => ({
@@ -136,7 +136,7 @@ export function monthVerdict(kpis: Kpi[]): MonthVerdict {
     ? `${top.kpi.label} ${top.kpi.delta! > 0 ? '+' : '−'}${fmt(Math.abs(top.kpi.delta!), top.kpi.digits)}${top.kpi.unit.trim() ? ` ${top.kpi.unit.trim() === '%' ? 'Punkte' : top.kpi.unit.trim()}` : ''}`
     : null;
   if (!ups && !downs) return { tone: 'calm', headline: 'Ein ruhiger Monat.', biggest };
-  if (total >= 1.2 && !downs) return { tone: 'good', headline: 'Ein guter Monat für Sie.', biggest };
+  if (total >= 1.2 && !downs) return { tone: 'good', headline: 'Ein guter Monat für dich.', biggest };
   if (total <= -1.2 && !ups) return { tone: 'bad', headline: 'Ein schwerer Monat.', biggest };
   if (ups && downs) return { tone: 'mixed', headline: 'Ein Monat mit Licht und Schatten.', biggest };
   return total > 0 ? { tone: 'up', headline: 'Es geht leicht aufwärts.', biggest } : { tone: 'down', headline: 'Es geht leicht abwärts.', biggest };

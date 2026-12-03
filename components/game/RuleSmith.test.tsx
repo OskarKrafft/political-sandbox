@@ -34,7 +34,7 @@ describe('a drafted rule that creates a body (M4, owner October 26)', () => {
     expect(card).toHaveTextContent('Eine neue Körperschaft');
     expect(card).toHaveTextContent('Bürgerrat: 160 Mitglieder, per Los aus der Bevölkerung – ein Querschnitt nach Bevölkerungsgruppen');
     expect(card).toHaveTextContent('Sobald die Regel gilt, berät sie nach dem Bundestag jedes Gesetz dieser Verfahren: Einspruchsgesetz, Zustimmungsgesetz.');
-    expect(card).toHaveTextContent('Ihr Einspruch stoppt kein Gesetz, schiebt es aber auf – um so viele Monate, wie „Aufschub bei Einspruch“ festlegt.');
+    expect(card).toHaveTextContent('Dein Einspruch stoppt kein Gesetz, schiebt es aber auf – um so viele Monate, wie „Aufschub bei Einspruch“ festlegt.');
     expect(card).toHaveTextContent('Verfassungsänderung');
   });
 });

@@ -86,8 +86,8 @@ describe('the game screen (Lagezentrum)', () => {
         const briefing = screen.getByRole('region', { name: 'Lagevortrag' });
         expect(within(briefing).getByRole('heading', { level: 2 })).toHaveTextContent(/^Mai 2025$/);
         expect(within(briefing).getByRole('list', { name: 'Auf dem Tisch' })).toBeDefined();
-        expect(within(briefing).getByRole('heading', { name: 'Ihre Ziele' })).toBeDefined();
-        expect(screen.getByRole('heading', { name: /^Ihr Zug im / })).toBeDefined();
+        expect(within(briefing).getByRole('heading', { name: 'Deine Ziele' })).toBeDefined();
+        expect(screen.getByRole('heading', { name: /^Dein Zug im / })).toBeDefined();
         // The advisers' suggestions follow once computed.
         expect((await screen.findAllByRole('listitem', { name: /^Empfehlung: / })).length).toBeGreaterThan(0);
         // Every action is in the menu, with its procedure today.
@@ -107,17 +107,17 @@ describe('the game screen (Lagezentrum)', () => {
         const assignTask = vi.fn();
         store(governmentState(4), { assignTask });
         renderWithI18n(<GameDashboard />);
-        const move = screen.getByRole('region', { name: /^Ihr Zug im / });
+        const move = screen.getByRole('region', { name: /^Dein Zug im / });
         // The advisers' suggestions come before "Ich möchte …" (the Game Master is one step below).
         const advisers = within(move).getByRole('region', { name: 'Empfehlungen der Berater' });
-        const gm = within(move).getByText('Ihre Büroleiterin', { exact: false });
+        const gm = within(move).getByText('Deine Büroleiterin', { exact: false });
         expect(advisers.compareDocumentPosition(gm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         // The full menu is folded, with how many actions are open.
         expect(screen.queryByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeNull();
         fireEvent.click(within(move).getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ }));
         expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeDefined();
         // The team waits behind one line; its results would still show.
-        const team = within(move).getByRole('region', { name: 'Aufträge an Ihr Team' });
+        const team = within(move).getByRole('region', { name: 'Aufträge an dein Team' });
         expect(within(team).queryByRole('button', { name: 'Auftrag an Matthias Miersch' })).toBeNull();
         fireEvent.click(within(team).getByRole('button', { name: 'Aufträge vergeben' }));
         expect(within(team).getByRole('button', { name: 'Auftrag an Matthias Miersch' })).toBeDefined();
@@ -131,7 +131,7 @@ describe('the game screen (Lagezentrum)', () => {
         const lesson = screen.getByRole('note', { name: 'Hinweis: Ein Monat, ein Zug' });
         expect(lesson).toHaveTextContent(/Hinweis 1 von \d+/);
         // In the move it explains.
-        expect(screen.getByRole('region', { name: /^Ihr Zug im / })).toContainElement(lesson);
+        expect(screen.getByRole('region', { name: /^Dein Zug im / })).toContainElement(lesson);
         fireEvent.click(within(lesson).getByRole('button', { name: 'Verstanden' }));
         expect(useUiPreferences.getState().lessonsSeen).toContain('move');
         // One new lesson a month: nothing more now.
@@ -156,13 +156,13 @@ describe('the game screen (Lagezentrum)', () => {
             const dialog = screen.getByRole('dialog', { name: 'Den Beratern übergeben' });
             fireEvent.click(within(dialog).getByRole('radio', { name: '3 Monate' }));
             fireEvent.click(within(dialog).getByRole('button', { name: 'Übergeben' }));
-            const done = await screen.findByRole('dialog', { name: 'Während Sie delegiert haben' }, { timeout: 25_000 });
+            const done = await screen.findByRole('dialog', { name: 'Während du delegiert hast' }, { timeout: 25_000 });
             // The advisers' moves went in as the player's moves, and the months ended through the store.
             expect(adoptState).toHaveBeenCalled();
             expect(advanceRound).toHaveBeenCalled();
             expect(current.round.number).toBeGreaterThan(4);
             expect(within(done).getByRole('complementary', { name: 'Warum die Berater zurückgeben' }).textContent).toMatch(/\S/);
-            expect(within(done).getByRole('list', { name: 'Die Monate' })).toHaveTextContent('Ihre Berater:');
+            expect(within(done).getByRole('list', { name: 'Die Monate' })).toHaveTextContent('Deine Berater:');
         } finally {
             vi.unstubAllGlobals();
             advanceRound.mockReset();
@@ -183,16 +183,16 @@ describe('the game screen (Lagezentrum)', () => {
         const appoint = vi.fn();
         store(governmentState(4), { assignTask, appoint });
         renderWithI18n(<GameDashboard />);
-        const moves = screen.getByRole('region', { name: 'Aufträge an Ihr Team' });
+        const moves = screen.getByRole('region', { name: 'Aufträge an dein Team' });
         expect(moves).toHaveTextContent(/Aufträge frei in diesem Monat/);
         fireEvent.click(within(moves).getByRole('button', { name: 'Auftrag an Matthias Miersch' }));
-        const dialog = screen.getByRole('dialog', { name: 'Auftrag an Ihr Team' });
+        const dialog = screen.getByRole('dialog', { name: 'Auftrag an dein Team' });
         fireEvent.click(within(dialog).getByLabelText('Auftritt in den Medien'));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Auftrag erteilen' }));
         expect(assignTask).toHaveBeenCalledWith('spd-miersch', expect.objectContaining({ kind: 'appearance' }));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Team' }));
-        expect(screen.getByRole('region', { name: 'Ihr Team' })).toHaveTextContent('Ohne Amt');
+        expect(screen.getByRole('region', { name: 'Dein Team' })).toHaveTextContent('Ohne Amt');
     });
 
     it('plays a card straight from the menu and then lets the player end the month, with its report', async () => {
@@ -216,15 +216,15 @@ describe('the game screen (Lagezentrum)', () => {
         store({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
         renderWithI18n(<GameDashboard />);
         const assessment = await screen.findByRole('region', { name: 'Lagebeurteilung' });
-        expect(within(assessment).getByRole('heading', { name: 'Was die Lage von Ihnen verlangt' })).toBeDefined();
+        expect(within(assessment).getByRole('heading', { name: 'Was die Lage von dir verlangt' })).toBeDefined();
         expect(within(assessment).getAllByRole('listitem', { name: /^(Gefahr|Handlungsbedarf|Chance|Auf Kurs): / }).length).toBeGreaterThan(0);
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Länder' }));
-        expect((await screen.findAllByRole('listitem', { name: /^Handlungsbedarf: Im Bundesrat fehlen Ihnen \d+ sichere Stimmen/ })).length).toBeGreaterThan(0);
+        expect((await screen.findAllByRole('listitem', { name: /^Handlungsbedarf: Im Bundesrat fehlen dir \d+ sichere Stimmen/ })).length).toBeGreaterThan(0);
         // No link from the Länder to the Länder.
         expect(screen.queryByRole('button', { name: /Wie die Länder heute stimmen würden/ })).toBeNull();
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lage & Akteure' }));
         const situation = await screen.findByRole('region', { name: 'Lagebeurteilung' });
-        expect(within(situation).getByRole('heading', { name: 'Wo Ihre Chancen und Schwächen liegen' })).toBeDefined();
+        expect(within(situation).getByRole('heading', { name: 'Wo deine Chancen und Schwächen liegen' })).toBeDefined();
         fireEvent.click(within(situation).getAllByRole('button', { name: 'Den Game Master fragen' })[0]);
         await waitFor(() => expect((screen.getByLabelText('Ich möchte …') as HTMLTextAreaElement).value).toMatch(/^… beim Thema .+ (Kompetenz zeigen|einen eigenen Akzent setzen)$/));
         expect(screen.getByLabelText('Ich möchte …')).toHaveFocus();
@@ -262,7 +262,7 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Für den nächsten Monat ansehen' }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: /Party Affairs|Parteiinternes/ }));
         expect(screen.getByRole('button', { name: `${ACTION_DECKS.party[0].name} spielen` })).toBeDisabled();
-        expect(screen.queryByText('Diesen Monat haben Sie schon eine Karte gespielt.')).toBeNull();
+        expect(screen.queryByText('Diesen Monat hast du schon eine Karte gespielt.')).toBeNull();
         expect(screen.getByRole('button', { name: 'Gesetzentwurf schreiben' })).toBeEnabled();
     });
 
@@ -305,7 +305,7 @@ describe('the game screen (Lagezentrum)', () => {
 
         useUiPreferences.setState({ welcomed: false, detailLevel: 'advanced' });
         renderWithI18n(<GameDashboard />);
-        const welcome = screen.getByRole('dialog', { name: 'Wie möchten Sie regieren?' });
+        const welcome = screen.getByRole('dialog', { name: 'Wie möchtest du regieren?' });
         fireEvent.click(within(welcome).getByRole('button', { name: 'Spielen mit Detailstufe Einfach' }));
         expect(useUiPreferences.getState()).toMatchObject({ welcomed: true, detailLevel: 'simple' });
         expect(screen.queryByRole('tab', { name: 'Modellwerte' })).toBeNull();

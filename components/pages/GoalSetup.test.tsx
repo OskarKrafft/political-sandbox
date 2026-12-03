@@ -13,7 +13,7 @@ describe('goal setup', () => {
     const start = screen.getByRole('button', { name: 'Regierungsarbeit beginnen' });
     expect(start).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Vorschlag übernehmen: Ein Mindestlohn von 15 Euro.' }));
-    const goals = screen.getByRole('region', { name: 'Ihre Ziele' });
+    const goals = screen.getByRole('region', { name: 'Deine Ziele' });
     fireEvent.change(within(goals).getByLabelText('Zielwert: Gesetzlicher Mindestlohn: Mindestlohn'), { target: { value: '16' } });
     fireEvent.click(start);
     expect(confirm).toHaveBeenCalledWith([expect.objectContaining({
@@ -72,7 +72,7 @@ describe('goal setup', () => {
     fireEvent.click(within(proposal).getByRole('button', { name: 'Verwerfen' }));
     expect(screen.queryByRole('region', { name: 'Übersetzung der KI' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }));
-    expect(screen.getByRole('region', { name: 'Ihre Ziele' })).toHaveTextContent('Die Regierung ist bei der Wahl noch im Amt');
+    expect(screen.getByRole('region', { name: 'Deine Ziele' })).toHaveTextContent('Die Regierung ist bei der Wahl noch im Amt');
     fireEvent.click(screen.getByRole('button', { name: 'Ziel entfernen: Die Koalition hält bis zur Wahl.' }));
     expect(screen.getByRole('button', { name: 'Regierungsarbeit beginnen' })).toBeDisabled();
     expect(confirm).not.toHaveBeenCalled();

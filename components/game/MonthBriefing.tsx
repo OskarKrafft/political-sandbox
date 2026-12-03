@@ -48,8 +48,8 @@ export function MonthBriefing({ state, onShowReport }: { state: GameState; onSho
             <ReportList lines={brief.watch} label="Im Blick" showDetail={level !== 'simple'} />
           </div>
           <div>
-            <h3 className="font-display text-base font-semibold mb-3">Ihre Ziele</h3>
-            <ReportList lines={goals} label="Ihre Ziele" empty="Keine eigenen Ziele erfasst." />
+            <h3 className="font-display text-base font-semibold mb-3">Deine Ziele</h3>
+            <ReportList lines={goals} label="Deine Ziele" empty="Keine eigenen Ziele erfasst." />
           </div>
         </div>
       </div>

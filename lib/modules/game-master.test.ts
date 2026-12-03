@@ -29,7 +29,7 @@ const VOCABULARY: GmVocabulary = {
 describe('the Game Master interpreter contract', () => {
   it('turns an answer into moves of every kind, with references stripped to the world\'s ids', () => {
     const reading = parseGmReading({
-      understood: true, summary: 'Sie wollen eine Vermögensteuer.', level: 'Bundesgesetz', anchors: ['Art. 106 Abs. 2 GG'],
+      understood: true, summary: 'Du willst eine Vermögensteuer.', level: 'Bundesgesetz', anchors: ['Art. 106 Abs. 2 GG'],
       moves: [
         { type: 'bill', label: 'Ambitioniert', rationale: '1 % ab 2 Mio.', changes: [{ ref: 'rule:wealth_tax.ratePct', value: 1 }] },
         { type: 'bill', label: 'Erster Schritt', rationale: 'klein anfangen', title: 'Vermögensteuergesetz', changes: [{ ref: 'rule:wealth_tax.ratePct', value: 0.5 }] },
@@ -40,7 +40,7 @@ describe('the Game Master interpreter contract', () => {
       ],
       gaps: [], note: '',
     }, VOCABULARY)!;
-    expect(reading.summary).toBe('Sie wollen eine Vermögensteuer.');
+    expect(reading.summary).toBe('Du willst eine Vermögensteuer.');
     expect(reading.anchors).toEqual(['Art. 106 Abs. 2 GG']);
     expect(reading.moves).toEqual([
       { kind: 'bill', label: 'Ambitioniert', rationale: '1 % ab 2 Mio.', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] },
@@ -146,7 +146,7 @@ describe('the Game Master interpreter contract', () => {
     expect(parseGmReading({ moves: 'many' }, VOCABULARY)).toBeNull();
     const reading = parseGmReading({ moves: [{ type: 'card', ref: 'card:party-summit', text: 'ignored' }] }, VOCABULARY)!;
     expect(reading.moves).toEqual([{ kind: 'card', card: 'party-summit', rationale: '' }]);
-    expect(reading.summary).toBe('Ihre Idee in Zügen dieser Welt.');
+    expect(reading.summary).toBe('Deine Idee in Zügen dieser Welt.');
   });
 
   it('gives the model the intent, the situation and every reference with its range and status', () => {

@@ -47,7 +47,7 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(bargain?.prices?.[0].who).toContain('CDU/CSU');
     // Each route says in one line what it means; a bargain names who gets what, so that no two read the same.
     expect(routes[1].headline).toBe('Vermögensteuer: Steuersatz 0 → 0,5 %');
-    expect(bargain?.headline).toMatch(/^Ihre Idee (ganz|zur Hälfte) – Preis der CDU\/CSU: [^→]+$/);
+    expect(bargain?.headline).toMatch(/^Deine Idee (ganz|zur Hälfte) – Preis der CDU\/CSU: [^→]+$/);
     expect(new Set(routes.map(route => route.headline)).size).toBe(routes.length);
     expect(bargain?.details?.length).toBeGreaterThan(1);
     expect(run.fork!.options.map(option => option.id)).toEqual(routes.map(route => route.id));
@@ -159,13 +159,13 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     // At a fork the Game Master's moves join the options, checked like any move: a second bill on the same rule clashes.
     const fork = { id: 'test', kind: 'before' as const, round: run.state.round.number, title: 'Test', body: '', options: [] };
     const reading: GmReading = {
-      summary: 'Sie wollen nachlegen.', level: 'Bundesgesetz', anchors: [], gaps: ['Ein Volksentscheid auf Bundesebene'], note: '',
+      summary: 'Du willst nachlegen.', level: 'Bundesgesetz', anchors: [], gaps: ['Ein Volksentscheid auf Bundesebene'], note: '',
       moves: [{ kind: 'bill', label: 'Nachlegen', rationale: 'Mehr Druck.', changes: [{ institution: left.institution, parameter: left.parameter, value: left.value }] }],
     };
     const answered = withWords({ ...run, fork }, reading);
     const option = answered.fork!.options.find(entry => entry.id === 'gm:0');
     expect(option?.label).toContain('Gesetzentwurf');
     expect(optionBlock(answered, option!)).toMatch(/ändert diese Regel bereits/);
-    expect(answered.fork!.words).toEqual({ summary: 'Sie wollen nachlegen.', gaps: ['Ein Volksentscheid auf Bundesebene'] });
+    expect(answered.fork!.words).toEqual({ summary: 'Du willst nachlegen.', gaps: ['Ein Volksentscheid auf Bundesebene'] });
   });
 });

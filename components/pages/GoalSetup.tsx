@@ -95,10 +95,10 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3 text-center">
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : 'Vor dem ersten Regierungsmonat'}</p>
-          <h1 className="font-display text-4xl font-semibold">Ihre Ziele bis zur Wahl {year}</h1>
+          <h1 className="font-display text-4xl font-semibold">Deine Ziele bis zur Wahl {year}</h1>
           <p className="mx-auto max-w-2xl text-muted-foreground">
-            Schreiben Sie in eigenen Worten, was {governs ? 'Ihre Regierung' : 'Ihre Partei in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
-            Sie sehen die Übersetzung und können sie anpassen, bevor Sie sie übernehmen. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was Sie zuletzt nicht erreicht haben, steht oben bei den Vorschlägen.' : ''}
+            Schreib in eigenen Worten, was {governs ? 'deine Regierung' : 'deine Partei in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
+            Du siehst die Übersetzung und kannst sie anpassen, bevor du sie übernimmst. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was du zuletzt nicht erreicht hast, steht oben bei den Vorschlägen.' : ''}
           </p>
         </header>
 
@@ -134,12 +134,12 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
           )}
           {status.kind === 'unavailable' && (
             <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground" role="status">
-              Die KI-Übersetzung ist hier nicht verfügbar (kein Modellzugang eingerichtet). Wählen Sie Ziele aus den Vorschlägen und passen Sie die Werte an.
+              Die KI-Übersetzung ist hier nicht verfügbar (kein Modellzugang eingerichtet). Wähl Ziele aus den Vorschlägen und pass die Werte an.
             </p>
           )}
           {status.kind === 'failed' && (
             <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm" role="status">
-              Die Übersetzung ist fehlgeschlagen{status.message ? `: ${status.message}` : '.'} Versuchen Sie es noch einmal oder wählen Sie einen Vorschlag.
+              Die Übersetzung ist fehlgeschlagen{status.message ? `: ${status.message}` : '.'} Versuch es noch einmal oder wähl einen Vorschlag.
             </p>
           )}
         </section>
@@ -167,9 +167,9 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
           </section>
         )}
 
-        <section className="glass-card space-y-4 rounded-2xl border border-border p-6" aria-label="Ihre Ziele">
-          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Target className="h-5 w-5" />Ihre Ziele ({goals.length})</h2>
-          {goals.length === 0 && <p className="text-sm text-muted-foreground">Noch keine Ziele. Übernehmen Sie mindestens eines.</p>}
+        <section className="glass-card space-y-4 rounded-2xl border border-border p-6" aria-label="Deine Ziele">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Target className="h-5 w-5" />Deine Ziele ({goals.length})</h2>
+          {goals.length === 0 && <p className="text-sm text-muted-foreground">Noch keine Ziele. Übernimm mindestens eines.</p>}
           <ol className="space-y-3">
             {goals.map((goal, index) => (
               <li key={`${goal.text}-${index}`} className="rounded-xl border border-border p-4">

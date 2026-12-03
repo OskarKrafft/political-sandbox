@@ -71,7 +71,7 @@ describe('campaign decisions and review', () => {
     fireEvent.click(finance);
     expect(play).toHaveBeenCalledWith(expect.objectContaining({ id: 'reform-fair-tax' }));
     expect(screen.getByRole('button', { name: 'Gemeinnütziger Wohnungsbau spielen' })).toBeDisabled();
-    expect(screen.getByRole('listitem', { name: 'Aktion: Gemeinnütziger Wohnungsbau' })).toHaveTextContent(/Benötigt das Ministerium Wohnen in Ihrer Hand/);
+    expect(screen.getByRole('listitem', { name: 'Aktion: Gemeinnütziger Wohnungsbau' })).toHaveTextContent(/Benötigt das Ministerium Wohnen in deiner Hand/);
     // The adviser forecast is computed on request.
     fireEvent.click(screen.getByRole('button', { name: 'Prognose für Steuergerechtigkeitsreform' }));
     expect(screen.getByRole('listitem', { name: 'Aktion: Steuergerechtigkeitsreform' })).toHaveTextContent(/Beraterprognose/);
@@ -96,7 +96,7 @@ describe('campaign decisions and review', () => {
     const choose = vi.fn();
     renderWithI18n(<DilemmaPanel state={state} onChoose={choose} />);
     expect(screen.getByText(/Haushaltsaufstellung/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Haushalte 2025 und 2026: Ihr Entwurf' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Haushalte 2025 und 2026: dein Entwurf' })).toBeInTheDocument();
     const balanced = screen.getByRole('button', { name: 'Wählen: Ausgewogen konsolidieren' });
     expect(within(balanced).getByText(/^Haushaltsgesetz: /)).toBeInTheDocument();
     expect(within(balanced).getByText(/^Zustimmungsgesetz: /)).toBeInTheDocument();
@@ -150,7 +150,7 @@ describe('campaign decisions and review', () => {
     renderWithI18n(<CampaignSummary state={withResult(final, 'election')} onRestart={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
     expect(screen.getByText(/1 von 2 Zielen erreicht/)).toBeInTheDocument();
-    const balance = screen.getByRole('region', { name: 'Bilanz Ihrer Ziele' });
+    const balance = screen.getByRole('region', { name: 'Bilanz deiner Ziele' });
     expect(within(balance).getByRole('listitem', { name: 'Ziel: Mehr Geld für Schulen' })).toHaveTextContent('erreicht');
     expect(within(balance).getByRole('listitem', { name: 'Ziel: Vermögensteuer einführen' })).toHaveTextContent('verfehlt');
     const laws = screen.getByRole('region', { name: 'Gesetzgebungsbilanz' });
@@ -160,7 +160,7 @@ describe('campaign decisions and review', () => {
     expect(laws).toHaveTextContent(/Steuergerechtigkeitsreform.*im Koalitionsausschuss/);
     expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).toHaveTextContent('Startchancen- und Bildungsprogramm');
     expect(screen.getByRole('region', { name: 'Veränderte Regeln' })).not.toHaveTextContent('Vermögensteuer');
-    fireEvent.click(screen.getByText('Ihr Entscheidungsweg'));
+    fireEvent.click(screen.getByText('Dein Entscheidungsweg'));
     expect(screen.getByText('Beiträge großer Vermögen')).toBeInTheDocument();
   });
 
@@ -200,9 +200,9 @@ describe('campaign decisions and review', () => {
     const state = { ...ended, campaign: { ...ended.campaign, terms: [term, { ...term, number: 2, from: term.election.round, governing: false }] } };
     renderWithI18n(<CampaignEnd state={state} onRestart={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
-    expect(screen.getByText(/Ihre Bilanz in der Opposition/)).toBeInTheDocument();
+    expect(screen.getByText(/Deine Bilanz in der Opposition/)).toBeInTheDocument();
     expect(screen.getByText(/Sperrklausel 5 %/)).toBeInTheDocument();
-    const terms = screen.getByRole('region', { name: 'Ihre Legislaturen' });
+    const terms = screen.getByRole('region', { name: 'Deine Legislaturen' });
     expect(within(terms).getAllByRole('listitem')).toHaveLength(2);
     // (This world was created in round 55, so its first term starts there.)
     expect(terms).toHaveTextContent(/1\. Legislatur \(\d{4}–2029\) · CDU\/CSU und SPD, Kanzleramt CDU\/CSU · in der Regierung/);

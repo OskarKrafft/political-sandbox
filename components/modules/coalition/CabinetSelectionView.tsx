@@ -131,8 +131,8 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
         <OfficeBoard people={boardPeople} placeName={placeName} onDrop={drop}>
           {dragging => (
             <div className="space-y-8 animate-fade-in">
-            <SceneHead kicker="Vor der Vereidigung" title="Ihr Team"
-                lead={`Wer führt die Ministerien ${withArticle(partyLabel, 'genitive')}, die Fraktion und ${HEADQUARTERS[player] ?? 'die Parteizentrale'}? Ihre Parteiführung schlägt dieses Team vor. Ziehen Sie Personen um, wenn Sie anders besetzen wollen: Fachkenntnis bestimmt, wie viel Ihre Regierung tragen kann; Verhandlungsgeschick und Auftritt, wie Ihre Aufträge laufen.`}>
+            <SceneHead kicker="Vor der Vereidigung" title="Dein Team"
+                lead={`Wer führt die Ministerien ${withArticle(partyLabel, 'genitive')}, die Fraktion und ${HEADQUARTERS[player] ?? 'die Parteizentrale'}? Deine Parteiführung schlägt dieses Team vor. Zieh Personen um, wenn du anders besetzen willst: Fachkenntnis bestimmt, wie viel deine Regierung tragen kann; Verhandlungsgeschick und Auftritt, wie deine Aufträge laufen.`}>
                 <p className="max-w-3xl text-xs text-muted-foreground">Reale Personen erscheinen mit dem Amt, das sie zu Beginn 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und unter „Modellwerte“ einstellbar. Ohne lizenziertes Foto zeigt das Spiel reale Personen mit ihren Initialen; Talente aus der zweiten Reihe sind fiktiv und gezeichnet.</p>
             </SceneHead>
 
@@ -175,7 +175,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                 <div className="space-y-6">
                     <DropZone id={BENCH} hint={dragging && chosen.has(dragging.id) ? 'zurück auf die Bank' : null} className="rounded-2xl">
                       <section aria-labelledby="bench-title" className="rounded-2xl border border-border bg-card p-4">
-                        <h2 id="bench-title" className="font-display font-semibold">Ihre Leute ohne Amt</h2>
+                        <h2 id="bench-title" className="font-display font-semibold">Deine Leute ohne Amt</h2>
                         <p className="text-xs text-muted-foreground mb-3">In ein Amt ziehen; hierher zurückziehen gibt das Amt frei.</p>
                         {benchPeople.length ? (
                             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 max-h-[420px] overflow-y-auto pr-1">
@@ -191,7 +191,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                         <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => suggest(current))}>
                             <Sparkles className="w-4 h-4" aria-hidden="true" />Team vorschlagen
                         </Button>
-                        <p className="text-xs text-muted-foreground -mt-3">Füllt freie Ämter mit den Passendsten; Ihre Wahl bleibt.</p>
+                        <p className="text-xs text-muted-foreground -mt-3">Füllt freie Ämter mit den Passendsten; deine Wahl bleibt.</p>
                         <dl className="space-y-3 text-sm">
                             <div>
                                 <dt className="text-muted-foreground">Besetzt</dt>

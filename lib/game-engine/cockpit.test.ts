@@ -46,7 +46,7 @@ describe('the cockpit: the numbers that matter, with trends only where there is 
       id, label, value: 50, unit, digits, delta, trend: null, hint: '', status: { word: '', tone: 'ok' }, meter: { min: 0, max: 100 }, drivers: '',
     });
     const set = (poll: number, approval: number, members: number, stability: number) => [kpi('poll.SPD', 'SPD in Umfragen', poll, 1, ' %'), kpi('gov.approval', 'Zustimmung zur Regierung', approval), kpi('members.SPD', 'Parteibasis', members), kpi('coalition.stability', 'Koalition', stability)];
-    expect(monthVerdict(set(0.6, 2, 1, 0))).toMatchObject({ tone: 'good', headline: 'Ein guter Monat für Sie.', biggest: 'SPD in Umfragen +0,6 Punkte' });
+    expect(monthVerdict(set(0.6, 2, 1, 0))).toMatchObject({ tone: 'good', headline: 'Ein guter Monat für dich.', biggest: 'SPD in Umfragen +0,6 Punkte' });
     expect(monthVerdict(set(-0.6, -3, 0, -1))).toMatchObject({ tone: 'bad', biggest: 'Zustimmung zur Regierung −3' });
     // A poll up while the coalition suffers is no bad month: light and shade.
     expect(monthVerdict(set(0.4, 0, 0, -2)).tone).toBe('mixed');

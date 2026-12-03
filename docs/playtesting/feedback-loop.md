@@ -7,7 +7,7 @@ The owner contributes taste and player experience; the agents test the game. Thr
 A private page on claude.ai: https://claude.ai/artifact/BWRq2Tjs5dSPRSrDPcU3th — built for the phone.
 
 - Each card shows **one** screen, scene, text sample or design question, and asks one question. The owner answers Ja / Nein / Egal (or picks an option) and may add a note, typed or spoken.
-- Cards live in the page's database (`cards`, one document per card: `order`, `batch`, `kicker`, `title`, `context`, `image` (an uploaded asset url), `sample`, `question`, optional `options`, optional `retired`). Answers land in `answers/<cardId>` (`verdict`, `note`, `at`); free notes in `notes`.
+- Cards live in the page's database (`cards`, one document per card: `order`, `batch`, `kicker`, `title`, `context`, `image` (an uploaded asset url), `sample`, optional `link` (an https URL into the live game, shown as „Live ausprobieren“), `question`, optional `options`, optional `retired`). Answers land in `answers/<cardId>` (`verdict`, `note`, `at`); free notes in `notes`.
 - **Claude** reads and writes the database with its artifact tools. **Other agents** (Codex, ChatGPT) cannot reach it: they ask the owner to paste the answers, or read the digest in `now.md`, where the lead records every answer it acted on.
 - Good cards are small and concrete: a before/after of one screen, a narration sample, a wording choice, a direction with a picture. Never a whole playtest.
 

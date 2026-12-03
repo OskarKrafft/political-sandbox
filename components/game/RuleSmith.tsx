@@ -169,9 +169,9 @@ function DraftBody({ world, draft, body }: { world: World; draft: RuleDraft; bod
       <p className="mt-1 font-medium">{body.label}: {body.size} Mitglieder, {body.members === 'lot' ? 'per Los aus der Bevölkerung – ein Querschnitt nach Bevölkerungsgruppen' : 'von den Fraktionen nach ihren Sitzen besetzt'}</p>
       {body.description && <p className="mt-1 text-muted-foreground">{body.description}</p>}
       <p className="mt-1">Sobald die Regel gilt, berät sie nach dem Bundestag jedes Gesetz dieser Verfahren: {procedures}. {body.rule === 'suspensive'
-        ? `Ihr Einspruch stoppt kein Gesetz, schiebt es aber auf – um so viele Monate, wie „${delay?.label ?? 'Aufschub'}“ festlegt.`
-        : 'Ihr Nein stoppt das Gesetz.'}</p>
-      <p className="mt-1.5 text-xs text-muted-foreground">Ihre Mitglieder entscheiden selbst, nach den Zielen ihrer {body.members === 'lot' ? 'Bevölkerungsgruppe' : 'Partei'}.</p>
+        ? `Dein Einspruch stoppt kein Gesetz, schiebt es aber auf – um so viele Monate, wie „${delay?.label ?? 'Aufschub'}“ festlegt.`
+        : 'Dein Nein stoppt das Gesetz.'}</p>
+      <p className="mt-1.5 text-xs text-muted-foreground">Deine Mitglieder entscheiden selbst, nach den Zielen ihrer {body.members === 'lot' ? 'Bevölkerungsgruppe' : 'Partei'}.</p>
     </div>
   );
 }
@@ -223,7 +223,7 @@ function DraftAssumption({ assumption }: { assumption: NonNullable<RuleDraft['as
           </li>
         ))}
       </ul>
-      <p className="mt-1.5 text-xs text-muted-foreground">Die Wirkungen oben gelten bei der voreingestellten Option. Mit der Regel kommt die Annahme in die Welt; Sie stellen sie wie jede andere unter „Lage &amp; Akteure“ ein, und die Erklärungen nennen sie.</p>
+      <p className="mt-1.5 text-xs text-muted-foreground">Die Wirkungen oben gelten bei der voreingestellten Option. Mit der Regel kommt die Annahme in die Welt; du stellst sie wie jede andere unter „Lage &amp; Akteure“ ein, und die Erklärungen nennen sie.</p>
     </div>
   );
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## Du im ganzen Spiel, Modellwerte in Worten, Funde der Testpersonen (3. Dez. 2026)
+
+- **Warum:** Geschmackstest des Eigentümers: „Du“ statt „Sie“; Modellwerte „in Worten, Zahlen erst auf Antippen“ (gezeigt war „CDU/CSU blockiert: … · Festigkeit 0,85 (Lücke unter der Schuldenbremse ×0,85)“).
+- **Gebaut:**
+  - **Du:** Alle Texte im Spiel duzen (Komponenten, Engine-Texte, Prompts der KI-Stimmen, Tests).
+  - **Worte zuerst:** Engine-Texte markieren Modellzahlen mit `numbers(…)` (`lib/text/model-numbers.ts`: Klammern mit unsichtbaren Wortverbindern). `GlossaryText` faltet sie hinter einen kleinen „123“-Knopf; auf der Stufe „Experte“ stehen sie offen. Wer die Markierung nicht kennt, zeigt gewöhnliche Klammern. Rote Linien sagen jetzt „hält fest daran“, „wackelt“, „lässt mit sich reden“ statt einer Zahl.
+  - **Funde der KI-Testpersonen:** Wartet eine Entscheidung, steht statt des ausgegrauten „Bis zur nächsten Entscheidung“ (bis zu siebenmal angetippt) „Deine Entscheidung wartet ↓“, das zur Karte springt; Vorspulen zeigt „Spult vor …“. Während die Idee gelesen wird (~25 s), läuft ein Balken mit Schritten („sucht die Gesetze, die deine Idee berührt …“). Die Startseite springt mit einem deutlichen Knopf zur Kampagne („Lieber eine ganze Partei führen“), die keine Testperson gefunden hatte.
+  - **Geschmackstest:** Karten können `link` tragen („Live ausprobieren“); die Seite verlinkt das gehostete Spiel.
+- **Entschieden (Lead):** Wortstufen der Festigkeit (≥1,4 unverrückbar, ≥0,9 hält fest daran, ≥0,6 wackelt, ≥0,35 lässt mit sich reden, darunter hält kaum noch daran fest – Schätzung); die Markierung als Textkonvention statt eines neuen Felds im Vertrag, damit Erklärungen weiter einfache Zeichenketten bleiben.
+- **Noch offen:** Weitere Zahlen in Erklärungen (Gestaltungskraft, Zustimmung, Prognosen) auf dasselbe Muster umstellen.
+
 ## KI-Playtester: fünf Personas spielen auf dem Handy (4. Dez. 2026)
 
 - **Warum:** Der Eigentümer gibt Geschmack, nicht Testzeit; die Selbsttests maßen Tempo und Stabilität, aber nicht, wo Menschen hängen bleiben. Die Personas testen die ersten zehn Minuten im echten Browser mit dem live Game Master – so oft, wie sich die Oberfläche ändert.

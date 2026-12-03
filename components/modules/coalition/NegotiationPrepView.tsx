@@ -146,8 +146,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
         <div className="space-y-8 pb-28">
             <SceneHead
                 kicker="Vor den Gesprächen"
-                title="Ihr Mandat für die Delegation"
-                lead={`Was ist Ihnen das Wichtigste? Danach verhandelt Ihre Delegation – oder Sie selbst. Ihr Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen Ihre Mitglieder ab.`}
+                title="Dein Mandat für die Delegation"
+                lead={`Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.`}
             />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -155,7 +155,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                     {!detail && (
                         <>
                             <section aria-labelledby="mandate-first" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                                <StepTitle id="mandate-first" number={1} title="Das Ressort, auf das Sie bestehen" hint="Alles andere verhandelt Ihre Delegation; dieses eine gibt sie nicht her." />
+                                <StepTitle id="mandate-first" number={1} title="Das Ressort, auf das du bestehst" hint="Alles andere verhandelt deine Delegation; dieses eine gibt sie nicht her." />
                                 <div role="radiogroup" aria-labelledby="mandate-first" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                                     {FIRST_CHOICES(ministryPriority).map(office => {
                                         const chosen = ministryPriority[0] === office.ministry;
@@ -172,7 +172,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                             <NegotiatingLine value={stance} onChange={setStance} number={2} />
                             <section aria-label="Der Rest des Mandats" className="rounded-2xl border border-dashed border-border bg-card/60 p-5 sm:p-6">
                                 <p className="text-sm">
-                                    <span className="font-semibold">Den Rest verhandelt Ihre Delegation:</span> weitere Ressorts in dieser Reihenfolge – {ministryPriority.slice(1).join(', ')} – und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}.
+                                    <span className="font-semibold">Den Rest verhandelt deine Delegation:</span> weitere Ressorts in dieser Reihenfolge – {ministryPriority.slice(1).join(', ')} – und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}.
                                 </p>
                                 <Button variant="outline" size="sm" className="mt-3" aria-expanded={false} onClick={() => setDetail(true)}>Mandat im Detail anpassen</Button>
                             </section>
@@ -181,7 +181,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                     {detail && (
                     <>
                     <section aria-labelledby="mandate-ministries" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                        <StepTitle id="mandate-ministries" number={1} title="Ressorts" hint="Bis zu fünf, in Ihrer Reihenfolge. Das oberste gilt als unverhandelbar; mindestens drei braucht das Mandat." />
+                        <StepTitle id="mandate-ministries" number={1} title="Ressorts" hint="Bis zu fünf, in deiner Reihenfolge. Das oberste gilt als unverhandelbar; mindestens drei braucht das Mandat." />
                         <ol className="space-y-2">
                             {ministryPriority.map((m, idx) => (
                                 <li key={m} className={cn('flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5', idx === 0 ? 'border-party-spd/40 bg-party-spd/10' : 'border-border bg-background')}>
@@ -214,7 +214,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                     </section>
 
                     <section aria-labelledby="mandate-priorities" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                        <StepTitle id="mandate-priorities" number={2} title="Schwerpunkte" hint="Wie viel Ihnen jedes Feld wert ist. Ihr politisches Kapital reicht für 350 Punkte." />
+                        <StepTitle id="mandate-priorities" number={2} title="Schwerpunkte" hint="Wie viel dir jedes Feld wert ist. Dein politisches Kapital reicht für 350 Punkte." />
                         <div className="mb-5 flex items-center gap-3">
                             <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className={cn('block h-full rounded-full', isBudgetValid ? 'bg-primary' : 'bg-destructive')} style={{ width: `${used}%` }} /></span>
                             <span className={cn('font-numeric text-sm font-semibold', isBudgetValid ? 'text-foreground' : 'text-destructive')} role="status" aria-label="Politisches Kapital">{currentBudgetUsage} / {POLICY_BUDGET}</span>
@@ -321,9 +321,9 @@ function StepTitle({ id, number, title, hint }: { id: string; number: number; ti
 }
 
 const NEGOTIATING_LINES = [
-    { value: 0, label: 'Mandat durchsetzen', hint: 'Die Delegation holt das Maximum für Ihre Prioritäten heraus, auch wenn die Basis murrt.' },
-    { value: 50, label: 'Ausgewogen', hint: 'Die Delegation wägt Ihre Prioritäten gegen die Zustimmung der Flügel ab.' },
-    { value: 100, label: 'Basis mitnehmen', hint: 'Die Delegation achtet vor allem darauf, dass die Flügel den Vertrag mittragen, auch auf Kosten Ihrer Prioritäten.' },
+    { value: 0, label: 'Mandat durchsetzen', hint: 'Die Delegation holt das Maximum für deine Prioritäten heraus, auch wenn die Basis murrt.' },
+    { value: 50, label: 'Ausgewogen', hint: 'Die Delegation wägt deine Prioritäten gegen die Zustimmung der Flügel ab.' },
+    { value: 100, label: 'Basis mitnehmen', hint: 'Die Delegation achtet vor allem darauf, dass die Flügel den Vertrag mittragen, auch auf Kosten deiner Prioritäten.' },
 ];
 
 /** How hard the delegation pushes the mandate against what the members will accept. */
@@ -332,7 +332,7 @@ function NegotiatingLine({ value, onChange, number = 3 }: { value: number; onCha
     return (
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6" aria-labelledby="negotiating-line">
             <h2 className="flex items-center gap-2.5 font-display text-xl font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-foreground font-numeric text-sm text-background" aria-hidden="true">{number}</span><span id="negotiating-line">Verhandlungslinie</span></h2>
-            <p className="mt-1 mb-4 text-sm text-muted-foreground">Steuert Ihre Delegation im Schnellmodus und den „Wert für Ihr Mandat“, wenn Sie selbst verhandeln. Sie wirkt dort, wo Ihr Mandat und die Flügel Verschiedenes wollen.</p>
+            <p className="mt-1 mb-4 text-sm text-muted-foreground">Steuert deine Delegation im Schnellmodus und den „Wert für dein Mandat“, wenn du selbst verhandelst. Sie wirkt dort, wo dein Mandat und die Flügel Verschiedenes wollen.</p>
             <div role="radiogroup" aria-labelledby="negotiating-line" className="grid grid-cols-3 gap-2">
                 {NEGOTIATING_LINES.map(line => (
                     <button
@@ -386,8 +386,8 @@ function BargainingSituation({ ctx }: { ctx: ReturnType<typeof negotiationContex
             </div>
             <p className="text-xs text-muted-foreground">
                 {ctx.player === 'SPD'
-                    ? `Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum (${memberVote.source}). Ihr Gegenüber kennt diese Hürde.`
-                    : `Der Vertrag braucht die Zustimmung Ihrer Partei (${memberVote.source}). Ihr Gegenüber kennt diese Hürde.`}
+                    ? `Der Vertrag braucht eine Mehrheit im SPD-Mitgliedervotum (${memberVote.source}). Dein Gegenüber kennt diese Hürde.`
+                    : `Der Vertrag braucht die Zustimmung deiner Partei (${memberVote.source}). Dein Gegenüber kennt diese Hürde.`}
             </p>
         </section>
     );

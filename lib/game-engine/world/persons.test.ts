@@ -193,11 +193,11 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     expect(backed.people!.contest!.backing).toBe(underdog);
     expect(backed.log.at(-1)).toMatchObject({ kind: 'backing', person: underdog });
     expect(decideContest(backed, backed.people!.contest!).holderWins).toBe(!before.holderWins);
-    expect(decideContest(backed, backed.people!.contest!).factors.at(-1)!.label).toBe('Ihre Unterstützung');
+    expect(decideContest(backed, backed.people!.contest!).factors.at(-1)!.label).toBe('Deine Unterstützung');
     // The side not backed takes it badly; one may only take a side once.
     const other = underdog === 'spd-wiese' ? 'spd-esken' : 'spd-wiese';
     expect(backed.people!.persons[other].satisfaction).toBeLessThan(close.people!.persons[other].satisfaction);
-    expect(backingBlockReason(backed, null)).toBe('Sie haben sich in dieser Kampfkandidatur schon festgelegt.');
+    expect(backingBlockReason(backed, null)).toBe('Du hast dich in dieser Kampfkandidatur schon festgelegt.');
     const decided = stepWorld(backed);
     expect(decided.people!.offices.party_chair.holder).toBe(underdog);
     expect(decided.log.find(entry => entry.kind === 'decision' && entry.id.endsWith(':contest:decided'))).toMatchObject({ tone: 'positive' });

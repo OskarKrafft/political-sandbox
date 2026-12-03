@@ -66,7 +66,7 @@ describe('the situation assessment', () => {
     const budget = found.find(entry => entry.area === 'budget');
     if (budget) expect(budget.actions.some(action => action.kind === 'workshop')).toBe(true);
     const bundesrat = found.find(entry => entry.id === 'laender:bundesrat')!;
-    expect(bundesrat.title).toBe('Im Bundesrat fehlen Ihnen 13 sichere Stimmen für Zustimmungsgesetze.');
+    expect(bundesrat.title).toBe('Im Bundesrat fehlen dir 13 sichere Stimmen für Zustimmungsgesetze.');
     expect(bundesrat.visual).toEqual({ kind: 'votes', yes: 22, required: 35, total: 69, body: 'Bundesrat' });
     const issue = found.find(entry => entry.area === 'situation')!;
     expect(issue.title).toMatch(/ (die|der|den|das) /);
@@ -87,7 +87,7 @@ describe('the situation assessment', () => {
       expect(lever.actions[0]).toMatchObject({ kind: 'card', expected: expect.stringMatching(/^laut Prognose \+\d,\d Punkte in sechs Monaten$/) });
     }
     // After the month's move is played, the lever says so instead of offering a card.
-    expect(leverFor({ ...state, actionPlayed: true }, 'poll.SPD')!.title).toMatch(/^Ihr Zug für diesen Monat ist gespielt/);
+    expect(leverFor({ ...state, actionPlayed: true }, 'poll.SPD')!.title).toMatch(/^Dein Zug für diesen Monat ist gespielt/);
     // Before the first month there is no trace to read.
     expect(leverFor(governmentState(2, 42), 'poll.SPD')).toBeNull();
   }, 60_000);

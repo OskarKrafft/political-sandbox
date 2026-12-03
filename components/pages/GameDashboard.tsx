@@ -86,7 +86,7 @@ const MONTH_TURN_MS = 1_150;
 const GM_SYNC_DELAY_MS = 1_200;
 
 const AREA_NAMES: Record<string, string> = {
-  month: 'Ihr Monat', legislation: 'Gesetzgebung', team: 'Team', budget: 'Haushalt & Wirtschaft', laender: 'Länder', situation: 'Lage & Akteure',
+  month: 'Dein Monat', legislation: 'Gesetzgebung', team: 'Team', budget: 'Haushalt & Wirtschaft', laender: 'Länder', situation: 'Lage & Akteure',
   why: 'Warum?', chronicle: 'Chronik', rules: 'Spielregeln', model: 'Modellwerte',
 };
 
@@ -392,13 +392,13 @@ export const GameDashboard = () => {
 
       {/* One main landmark for the cockpit's content (accessibility, vision 9.1): headlines, the areas and the month. */}
       <main className="flex-1 w-full flex flex-col">
-      <NewsTicker headlines={state.events.length ? state.events.slice(-5).reverse().map(event => event.title) : ['Neue Regierung vereidigt · Ihr Koalitionsvertrag bestimmt die verfügbaren Reformen.']} />
+      <NewsTicker headlines={state.events.length ? state.events.slice(-5).reverse().map(event => event.title) : ['Neue Regierung vereidigt · Dein Koalitionsvertrag bestimmt die verfügbaren Reformen.']} />
 
       <Tabs value={view} onValueChange={setView} orientation="vertical" className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         {/* The areas: a rail on the left from laptop width, a scrolling row on a phone. */}
         <div className="min-w-0 lg:space-y-6 lg:sticky lg:top-[156px] min-[1400px]:top-[92px] lg:self-start">
         <TabsList aria-label="Bereiche" data-tour="areas" className="h-auto w-full flex-row justify-start gap-1 overflow-x-auto bg-muted/60 p-1 lg:flex-col lg:items-stretch lg:overflow-visible lg:bg-transparent lg:p-0">
-          {area('month', 'Ihr Monat', Sun, deskCount || null)}
+          {area('month', 'Dein Monat', Sun, deskCount || null)}
           {world && area('legislation', 'Gesetzgebung', Gavel, desk.bills || null)}
           {world?.people && area('team', 'Team', Users, desk.freeAssignments || null)}
           {world?.fiscal && area('budget', 'Haushalt & Wirtschaft', Coins)}
@@ -438,17 +438,17 @@ export const GameDashboard = () => {
 
                 {/* 1b. The situation assessment: what the numbers ask of the player, each finding ending in its moves. */}
                 <InsightList items={findings} onAction={act} limit={4}
-                  lead="Aus den Zahlen gelesen: wo Sie gegen Ihre Ziele und die Grenzen der Welt stehen – und welcher Zug darauf antwortet." />
+                  lead="Aus den Zahlen gelesen: wo du gegen deine Ziele und die Grenzen der Welt stehst – und welcher Zug darauf antwortet." />
 
                 {/* 2. The player's move */}
                 <section id="decision-move" aria-labelledby="move-title" className="scroll-mt-28 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-4" data-tour="move">
                     <div>
-                      <h2 id="move-title" className="font-display text-2xl font-semibold">Ihr Zug im {formattedDate}</h2>
+                      <h2 id="move-title" className="font-display text-2xl font-semibold">Dein Zug im {formattedDate}</h2>
                       <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-                        {pendingDecision ? 'Oben wartet eine politische Entscheidung. Wählen Sie einen Kurs; danach können Sie Ihren Monatszug machen.'
-                          : state.actionPlayed ? 'Ihre Karte für diesen Monat ist gespielt. Sie können noch Gesetzentwürfe einbringen und dann den Monat beenden.'
-                          : level === 'simple' ? 'Eine Karte pro Monat. Ihre Beraterinnen und Berater schlagen drei vor; alle anderen öffnen Sie weiter unten.'
+                        {pendingDecision ? 'Oben wartet eine politische Entscheidung. Wähl einen Kurs; danach kannst du deinen Monatszug machen.'
+                          : state.actionPlayed ? 'Deine Karte für diesen Monat ist gespielt. Du kannst noch Gesetzentwürfe einbringen und dann den Monat beenden.'
+                          : level === 'simple' ? 'Eine Karte pro Monat. Deine Beraterinnen und Berater schlagen drei vor; alle anderen öffnest du weiter unten.'
                           : 'Eine Karte pro Monat. Gesetzentwürfe aus der Werkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind.'}
                       </p>
                     </div>
@@ -520,7 +520,7 @@ export const GameDashboard = () => {
                           </Button>
                         )}
                       </div>
-                      {state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Ihre Karte für diesen Monat ist gespielt. Im nächsten Monat stehen die Aktionen wieder offen.</p>}
+                      {state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Deine Karte für diesen Monat ist gespielt. Im nächsten Monat stehen die Aktionen wieder offen.</p>}
                       {!state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Regierung, Partei, Medien, Wirtschaft: jede Karte mit ihrem Verfahren und wie sie heute ausginge.</p>}
                       {menuOpen && <div id="action-menu"><ActionMenu state={state} onPlay={handlePlayCard} /></div>}
                     </div>
@@ -530,7 +530,7 @@ export const GameDashboard = () => {
                   <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
                     {world && (
                       <Button variant="ghost" onClick={() => setDelegation(current => ({ open: true, key: current.key + 1 }))} disabled={!!delegateReason}
-                        title={delegateReason ?? 'Die Berater spielen die nächsten Monate nach Ihren Zielen und geben zurück, sobald Sie gebraucht werden.'} className="mr-auto gap-2">
+                        title={delegateReason ?? 'Die Berater spielen die nächsten Monate nach deinen Zielen und geben zurück, sobald du gebraucht wirst.'} className="mr-auto gap-2">
                         <Users className="w-4 h-4" aria-hidden="true" />Den Beratern übergeben
                       </Button>
                     )}
@@ -561,14 +561,14 @@ export const GameDashboard = () => {
           {world && (
             <>
               <TabsContent value="legislation" className="mt-0 tab-in space-y-6">
-                <InsightList items={findingsFor('legislation')} onAction={act} here="legislation" level={2} title="Was Ihre Entwürfe brauchen" />
+                <InsightList items={findingsFor('legislation')} onAction={act} here="legislation" level={2} title="Was deine Entwürfe brauchen" />
                 {world.procedures && <LegislationPanel world={world} />}
                 <ImplementationQueue world={world} />
               </TabsContent>
               {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
               {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
-              <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für Sie bedeuten" /><LaenderPanel world={world} /></TabsContent>
-              <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo Ihre Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
+              <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><LaenderPanel world={world} /></TabsContent>
+              <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
               <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
               {level === 'expert' && <TabsContent value="model" className="mt-0 tab-in"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
             </>

@@ -34,7 +34,7 @@ export function Narrator({ text, by, writing, className }: { text?: string; by?:
   return (
     <figure className={cn('rounded-2xl border border-border bg-muted p-4', className)}>
       <figcaption className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <span>Ihre Büroleiterin</span>
+        <span>Deine Büroleiterin</span>
         {by && <span className="inline-flex items-center gap-1 font-normal normal-case tracking-normal" title={`Geschrieben vom Game Master (${by})`}><Sparkles className="h-3 w-3" aria-hidden="true" />KI</span>}
       </figcaption>
       {text && <blockquote className="mt-1 text-sm">{text}</blockquote>}

@@ -30,12 +30,12 @@ describe('interactive coalition talks', () => {
     const complete = vi.fn<(agreement: CoalitionAgreement) => void>();
     renderWithI18n(<NegotiationView prepData={PREP} moods={MOODS} onNegotiationComplete={complete} onBack={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Gegenangebot erstellen/ }));
-    const editor = screen.getByRole('region', { name: 'Ihr Gegenangebot' });
+    const editor = screen.getByRole('region', { name: 'Dein Gegenangebot' });
     // Ask for a portfolio the partner holds: a greedier offer the partner will not take as it is.
     const held = within(editor).getAllByRole('button', { pressed: false })[0];
     fireEvent.click(held);
     expect(held).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('group', { name: 'Mitgliedervotum (Prognose für Ihr Gegenangebot)' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Mitgliedervotum (Prognose für dein Gegenangebot)' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Gegenangebot senden/ }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Runde 2');
     expect(complete).not.toHaveBeenCalled();
@@ -52,7 +52,7 @@ describe('interactive coalition talks', () => {
     renderWithI18n(<NegotiationView prepData={PREP} moods={MOODS} onNegotiationComplete={vi.fn()} onBack={vi.fn()} />);
     for (let round = 2; round <= 5; round++) {
       fireEvent.click(screen.getByRole('button', { name: /Gegenangebot erstellen/ }));
-      const editor = screen.getByRole('region', { name: 'Ihr Gegenangebot' });
+      const editor = screen.getByRole('region', { name: 'Dein Gegenangebot' });
       for (const button of within(editor).getAllByRole('button', { pressed: false })) fireEvent.click(button);
       fireEvent.click(screen.getByRole('button', { name: /Gegenangebot senden/ }));
     }

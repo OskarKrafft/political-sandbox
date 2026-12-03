@@ -6,6 +6,11 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Treat Mehrheiten like a startup: move fast, user-centred, appealing design that keeps people playing and exploring political ideas — "a political vision machine" for young and older people across Germany, to understand where politics breaks and what is possible, and to have fun. The [product vision](../ai_context/product_vision.md) stays the benchmark. The AI lead decides and merges on green CI (`AGENTS.md`, Decision rights); the owner reviews later and gives taste through the [ballot](../playtesting/feedback-loop.md).
 
+## Live
+
+- Hosted on Vercel (owner's account, Hobby plan, December 3): https://political-sandbox-cvnseybmb-oskar-kraffts-projects.vercel.app/de (a deployment URL; Vercel builds `main` and branch previews). Model routes need `OPENAI_API_KEY` in the Vercel project; keep Vercel Authentication on so the key is not open to the world. `maxDuration` must stay ≤ 300 on Hobby.
+- Ballot cards take an optional `link` (https) that shows a „Live ausprobieren“ button: point it at the screen the card asks about.
+
 ## Priorities
 
 1. **Feel over breadth.** The simulation is deep (maturity level 4–5); the experience reads like a policy tool. Next work goes into the first ten minutes, language, characters and pacing, not new world systems.
@@ -28,6 +33,7 @@ Five personas (Lena 17, Katrin 46 budget expert, Murat 29 impatient, Gisela 68, 
 4. **The idea mode says "Sie".** The start page says du, the idea mode switches at once ("Bringen Sie eine Idee mit", "Ihre Büroleiterin"). Part of "du im ganzen Spiel".
 5. **Nobody reached the campaign.** In 122 actions no persona left the idea mode, Jonas (who wanted to lead a party in opposition) included; the second way in sits below the fold.
 - **What carries:** the own idea taken seriously and turned into a real draft, talks with named people as moves, Katrin found the blocking points (coalition committee, Art. 79 GG) plausible.
+- **Status:** 1, 2 (a progress bar while the idea is read), 3 (numbers folded behind „123“), 4 and 5 were addressed on `main` the same night (`fc23f64`, `f1a3c82`). Still open: the plain-sentence reason, "Zustimmung bei … % des Vorhabens", the Game Master's silent turn. Next: run the personas again on `main` and compare.
 
 ## The owner's ballot answers (December 3)
 
@@ -41,6 +47,10 @@ Five personas (Lena 17, Katrin 46 budget expert, Murat 29 impatient, Gisela 68, 
 - **Idea mode's debrief:** Nein (could not read the screenshot; show phone shots).
 - **Ministers speaking against their own government:** allowed, with a noticeable price in coalition and party.
 - He wants to give feedback by voice, not typing: the ballot takes voice memos (uploaded audio, transcribed by the lead).
+
+## Persona playtest fixes (December 3)
+
+On `claude/words-first`: model values in words with numbers on tap (`lib/text/model-numbers.ts`, folded by `GlossaryText`), "Deine Entscheidung wartet ↓" instead of a dead fast-forward, a progress bar while an idea is read, a clear jump to the campaign on the start page. Du everywhere is on `main` (fc23f64).
 
 ## In flight
 

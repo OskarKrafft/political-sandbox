@@ -111,7 +111,7 @@ export function AiSettingsDialog({ open, onOpenChange }: { open: boolean; onOpen
           </DialogDescription>
         </DialogHeader>
 
-        {list && !list.available && <p className="rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">Kein Schlüssel eingerichtet (<code>OPENAI_API_KEY</code>): Ohne KI spielt das Spiel nach seinen eigenen Regeln. Ihre Wahl wird trotzdem gemerkt.</p>}
+        {list && !list.available && <p className="rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">Kein Schlüssel eingerichtet (<code>OPENAI_API_KEY</code>): Ohne KI spielt das Spiel nach seinen eigenen Regeln. Deine Wahl wird trotzdem gemerkt.</p>}
         {list?.error && <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">Die Liste der Modelle ließ sich nicht laden ({list.error}). Jedes Modell lässt sich unter „Anderes Modell …“ eintragen.</p>}
 
         <div className="space-y-3">
@@ -126,7 +126,7 @@ export function AiSettingsDialog({ open, onOpenChange }: { open: boolean; onOpen
                 className={cn('rounded-md px-3 py-1', waitMinutes === minutes && 'bg-card font-semibold shadow-sm')}>{minutes} Min.</button>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">Gründlich denkende Modelle brauchen länger. Das Spiel wartet nur am Monatsende auf Antworten, die schon unterwegs sind – und dort können Sie jederzeit „Nicht länger warten“ wählen; dann entscheiden für diesen Monat die Regeln.</p>
+          <p className="text-xs text-muted-foreground">Gründlich denkende Modelle brauchen länger. Das Spiel wartet nur am Monatsende auf Antworten, die schon unterwegs sind – und dort kannst du jederzeit „Nicht länger warten“ wählen; dann entscheiden für diesen Monat die Regeln.</p>
         </section>
 
         <div className="flex items-center justify-between gap-3">

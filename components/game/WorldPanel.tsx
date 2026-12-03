@@ -10,6 +10,8 @@ import { grownRules } from '@/lib/game-engine/world/extensions';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { statuteViews } from '@/lib/game-engine/team';
 import { ClimateSummary } from './ClimateSummary';
+import { GlossaryText } from './GlossaryText';
+import { firmnessWords, numbers } from '@/lib/text/model-numbers';
 import { issueStandings, type IssueStanding } from '@/lib/game-engine/insights';
 import { PARTY_COLORS } from '@/lib/types/enums';
 
@@ -74,7 +76,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
 
       <div>
         <h3 className="text-sm font-semibold">Drängendste Themen</h3>
-        <p className="mb-3 text-xs text-muted-foreground">Der Balken zeigt, wie groß das Problem ist; die Punkte, wem die Wählerinnen und Wähler das Thema zutrauen – Ihnen oder der Partei, der man es am meisten zutraut. Wo ein wichtiges Thema auf Ihre Stärke trifft, lohnt ein eigenes Vorhaben.</p>
+        <p className="mb-3 text-xs text-muted-foreground">Der Balken zeigt, wie groß das Problem ist; die Punkte, wem die Wählerinnen und Wähler das Thema zutrauen – dir oder der Partei, der man es am meisten zutraut. Wo ein wichtiges Thema auf deine Stärke trifft, lohnt ein eigenes Vorhaben.</p>
         <ul className="space-y-3.5">{issues.slice(0, 5).map(({ issue, problem, salience }) => (
           <li key={issue.id} className="text-sm">
             <div className="flex justify-between gap-2"><span className="font-medium">{issue.label}</span><span className="text-xs text-muted-foreground">Wichtigkeit {pct(salience)} % · Problemdruck {pct(problem)}</span></div>
@@ -92,7 +94,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
         <p className="text-sm">Zufriedenheit {Math.round(v[`satisfaction.${partner.id}`])} · Vertrauen {Math.round(v[`trust.${partner.id}`])} · verlässt die Koalition unter Stabilität {partner.traits.exitThreshold}</p>
         <ul className="mt-2 space-y-1 text-xs">{redLineStatus(world, partner.id).map(line => (
           <li key={line.label} className={line.crossed ? 'text-destructive' : 'text-muted-foreground'} title={formatFactors(line.firmness.factors)}>
-            {line.crossed ? 'Überschritten: ' : 'Rote Linie: '}{line.label} · Festigkeit {line.firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}
+            {line.crossed ? 'Überschritten: ' : 'Rote Linie: '}{line.label} · {firmnessWords(line.firmness.value)}<GlossaryText text={numbers(`Festigkeit ${line.firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}`)} />
           </li>
         ))}</ul>
       </div>}
@@ -124,7 +126,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
         <p className="text-xs text-muted-foreground mt-2">Ob die Parteispitze zugleich regieren oder die Fraktion führen darf, regelt jede Partei in ihrer Satzung – ändern kann es nur ihr eigener Parteitag. Stand zu Beginn: Februar 2025.</p>
         <ul className="mt-2 space-y-1.5 text-sm">{statutes.map(statute => (
           <li key={statute.id} className="rounded-lg bg-muted/40 px-3 py-2">
-            <p className="font-medium">{statute.name}{statute.own ? ' (Ihre Partei)' : ''}{statute.changed ? ' · geändert' : ''}</p>
+            <p className="font-medium">{statute.name}{statute.own ? ' (deine Partei)' : ''}{statute.changed ? ' · geändert' : ''}</p>
             <p className="text-xs">{statute.rule}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{statute.description}</p>
           </li>
@@ -150,7 +152,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
 
       {level !== 'simple' && <details>
         <summary className="cursor-pointer text-sm font-semibold">Annahmen des Weltmodells</summary>
-        <p className="text-xs text-muted-foreground mt-2">Wo die Forschung uneins ist, entscheiden Sie, mit welcher Annahme die Welt rechnet. Die Erklärungen und Prognosen folgen Ihrer Wahl.</p>
+        <p className="text-xs text-muted-foreground mt-2">Wo die Forschung uneins ist, entscheidest du, mit welcher Annahme die Welt rechnet. Die Erklärungen und Prognosen folgen deiner Wahl.</p>
         <ul className="mt-3 space-y-3">{Object.values(world.assumptions).map(assumption => {
           const current = assumption.options.find(option => option.id === assumption.current);
           return <li key={assumption.id} className="text-sm">

@@ -27,6 +27,9 @@ const warm = (world: World): World => ({
   actors: { ...world.actors, CDU: { ...world.actors.CDU, memory: [...world.actors.CDU.memory, { from: 'SPD', kind: 'concession', size: 2, round: world.meta.round } as World['actors'][string]['memory'][number]] } },
 });
 
+/** Engine text with its model-number markers (text/model-numbers) removed. */
+const plainText = (text: string) => text.replace(/\u2060/g, '');
+
 describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   it('knows how close the election is: nothing a year before, everything in its month', () => {
     const world = base();
@@ -170,7 +173,7 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
       expect(recentCrisis(world, get)).toBe(false);
     }
     expect(verdicts[0]).toBeNull();
-    expect(verdicts.at(-1)).toMatch(/^Rote Linie: keine Steuererhöhung dieser Größenordnung \([\d,]+ Mrd\. € pro Jahr, toleriert [\d,]+ Mrd\. € – .*Wahl naht ×0,5\d*\)$/);
+    expect(plainText(verdicts.at(-1) ?? '')).toMatch(/^Rote Linie: keine Steuererhöhung dieser Größenordnung \([\d,]+ Mrd\. € pro Jahr, toleriert [\d,]+ Mrd\. € \(.*Wahl naht ×0,5\d*\)\)$/);
     // The calendar narrows the tolerance every month; a new budget year's gap can widen it again for a while.
     expect(election.every((value, month) => month === 0 || value <= election[month - 1])).toBe(true);
     expect(election.at(-1)).toBeLessThan(0.56);
@@ -206,13 +209,13 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     const judge = (w: World) => coalitionStance(w, 'CDU', 'SPD', changeImpact(w, tax), directGetter(w));
     expect(judge(world)).toMatchObject({ vote: 'no', reason: expect.stringMatching(/^Rote Linie: Keine Wiedereinführung der Vermögensteuer/) });
     // Crisis and gap soften the line, but without a good climate the Union still says no.
-    expect(judge(gap(crisis(world), 60))).toMatchObject({ vote: 'no', reason: expect.stringMatching(/Festigkeit 0,\d+ \(Krise ×0,6 · Lücke unter der Schuldenbremse ×0,6\)$/) });
+    expect(judge(gap(crisis(world), 60))).toMatchObject({ vote: 'no', reason: expect.stringMatching(/\(Festigkeit 0,\d+: Krise ×0,6 · Lücke unter der Schuldenbremse ×0,6\)\u2060$/) });
     // Goodwill and concessions alone do not buy the line either …
     expect(judge(warm(balanced(world))).vote).toBe('no');
     // … all together do.
     const accepted = judge(warm(gap(crisis(world), 60)));
     expect(accepted.vote).toBe('yes');
-    expect(accepted.reason).toMatch(/^überschreitet ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“, trägt es aber mit · Festigkeit 0,\d+ \(Krise ×0,6 · Lücke unter der Schuldenbremse ×0,6\), gegen ihre Linie, gutes Koalitionsklima, frühere Zugeständnisse/);
+    expect(plainText(accepted.reason ?? '')).toMatch(/^überschreitet ihre rote Linie „Keine Wiedereinführung der Vermögensteuer“, trägt es aber mit · [a-zäöü ]+ \(Festigkeit 0,\d+: Krise ×0,6 · Lücke unter der Schuldenbremse ×0,6\), gegen ihre Linie, gutes Koalitionsklima, frühere Zugeständnisse/);
     // On the eve of the election the line is half again as firm; without the crisis the deal is off.
     expect(judge(electionIn(warm(gap(crisis(world), 60)), 0)).reason).toContain('Wahl naht ×1,5');
     expect(judge(electionIn(warm(gap(world, 60)), 0))).toMatchObject({ vote: 'no', reason: expect.stringContaining('Wahl naht ×1,5') });

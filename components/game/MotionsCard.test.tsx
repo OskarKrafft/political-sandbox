@@ -23,7 +23,7 @@ describe('the opposition\'s motions on screen (M3, third slice)', () => {
     const onLine = vi.fn();
     renderWithI18n(<MotionsCard world={world} onLine={onLine} blocked={null} />);
     const card = screen.getByRole('region', { name: 'Anträge der Opposition' });
-    expect(card).toHaveTextContent('Ohne Ihre Entscheidung lehnt die SPD mit der Koalition ab.');
+    expect(card).toHaveTextContent('Ohne deine Entscheidung lehnt die SPD mit der Koalition ab.');
     const article = within(card).getByRole('article', { name: motion.title });
     expect(article).toHaveTextContent(/Abstimmung (im \w+ \d{4}|Ende dieses Monats)/);
     const options = within(article).getByRole('list', { name: `Linie der SPD zu ${motion.title}` });

@@ -23,7 +23,7 @@ export function Lesson({ state, anchor }: { state: GameState; anchor: LessonAnch
     <div role="note" aria-label={`Hinweis: ${lesson.title}`} className="flex gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
       <div className="min-w-0 space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">Ihre Büroleiterin · {lesson.situational ? 'Zur Lage' : `Hinweis ${lessonNumber(lesson.id)} von ${LESSON_COUNT}`}</p>
+        <p className="text-xs font-medium text-muted-foreground">Deine Büroleiterin · {lesson.situational ? 'Zur Lage' : `Hinweis ${lessonNumber(lesson.id)} von ${LESSON_COUNT}`}</p>
         <p className="font-semibold">{lesson.title}</p>
         <p className="text-sm leading-relaxed">{lesson.text}</p>
         <div className="flex flex-wrap gap-2 pt-1.5">
