@@ -360,7 +360,9 @@ async function main() {
   writeFileSync(join(outDir, 'index.html'), renderGallery(run));
 
   if (args.has('--publish') || env.PERSONA_PUBLISH === '1') {
-    const docs = join(root, 'docs', 'playtesting', 'personas', meta.date);
+    // One folder per day; a second run that day gets its time too, so earlier digests stay comparable.
+    const byDay = join(root, 'docs', 'playtesting', 'personas', meta.date);
+    const docs = renderFrom || !existsSync(byDay) ? byDay : join(root, 'docs', 'playtesting', 'personas', meta.stamp);
     mkdirSync(docs, { recursive: true });
     // Only the screenshots the digest cites, at phone size (css pixels).
     const cited = new Set([
