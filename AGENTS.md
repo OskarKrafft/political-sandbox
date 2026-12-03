@@ -48,9 +48,9 @@ Oskar has a background in data science for public policy and in politics, psycho
 ## 5. Working agreements
 
 - **Be a senior engineer and architect:** rigorous, critical, supportive. Push back on plans — including the owner's — that trade away a pillar of the vision.
-- **Plan before major changes:** write the plan, critique it for second-order failures (coupling, determinism, save compatibility, cost of model calls), get the owner's approval, record the decision in the changelog.
+- **Plan before major changes:** write the plan, critique it for second-order failures (coupling, determinism, save compatibility, cost of model calls) and record the decision in the changelog. The lead agent approves plans that serve the vision (see *Decision rights* below); only changes to the vision itself go to the owner.
 - **Tests first where possible.** Never reduce coverage. Engine changes need at least one simulated multi-round test.
-- **Branches and commits:** one branch per change (`feature/`, `fix/`, `docs/`, or your tool's prefix), commit often, explain *why* in commit messages. Never merge to `main` without the owner's approval.
+- **Branches and commits:** one branch per change (`feature/`, `fix/`, `docs/`, or your tool's prefix), commit often, explain *why* in commit messages. Merge to `main` only when CI is green and the change was reviewed against the vision by the lead agent (see *Decision rights*).
 - **Documentation in the same change:** update the document your change affects in the same branch.
 - **Session handoff:** before ending a session, append to `docs/sessions/session_log.md`:
   ```markdown
@@ -64,13 +64,22 @@ Oskar has a background in data science for public policy and in politics, psycho
   Keep the log short: the latest few sessions. Older sessions live in git history.
 - **Several agents share this repository.** Coordinate through branches and the session log. Never overwrite or discard another agent's uncommitted work.
 
+### Decision rights (owner's decision, December 3, 2026)
+
+The owner delegated leadership to Claude so that the game moves fast without him as a gate: *"push the project forward as ambitiously as you can … you have the permission to remove any obstacles … including my governance and me as a bottleneck … I really want to only review later."*
+
+- **The owner decides** the vision (`docs/ai_context/product_vision.md`) and gives taste and player-experience feedback. He reviews afterwards, never as a gate.
+- **The lead agent (Claude) decides** everything else that serves the vision: plans, new kinds and fields in the data contract, model values and start values, merges to `main` on green CI. A change that would trade away a pillar is a vision question and goes to the owner.
+- **No more "Noch zu bestätigen" lists.** Each changelog entry ends with **„Entschieden (Lead):“** naming the contract changes and estimates the lead took, so the owner can object in his review. An objection reverts or changes the item in the next change.
+- **Validation does not wait for the owner.** Self-playtests (`npm run playtest`, AI playtester personas) test the game; the owner's taste reaches the agent through the feedback page (see `docs/playtesting/feedback-loop.md`), in small modular judgements on one screen, scene or text at a time.
+
 ## 6. Engineering rules that protect the vision
 
 - **The engine is the only writer** of game state (data model, Section 4). Components dispatch actions and render projections; they hold no game rules.
 - **No metric deltas** in authored content or in model output (vision 11.2, shortcuts 1 and 2). Effects flow through world state, actors and mechanics.
 - **Model output is validated and logged.** Every call's output is checked against the data-model contract and stored so that replay reuses it.
 - **Determinism:** no `Math.random()` or `Date.now()` in the engine or in mechanics; use the seeded game RNG and the round clock.
-- **Grammar vs. vocabulary:** new *kinds* in the meta-model need the owner's approval; new *instances* (actors, institutions, variables, mechanics) are expected.
+- **Grammar vs. vocabulary:** new *instances* (actors, institutions, variables, mechanics) are expected. New *kinds* in the meta-model are decided by the lead agent against the vision, written into `data_model.md` and listed in the owner's digest so he can object later.
 - **Explainability:** every variable change must be traceable to its cause.
 
 ## 7. Commands
