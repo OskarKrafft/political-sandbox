@@ -55,3 +55,4 @@ legacy_game
 docs/playtesting/notes/**/*.webm
 docs/playtesting/notes/**/*.m4a
 docs/playtesting/notes/**/*.ogg
+/playtest-output

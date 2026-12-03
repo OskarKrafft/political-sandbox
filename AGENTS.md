@@ -10,11 +10,12 @@ A round-based, AI-native political sandbox: any idea a player can articulate can
 
 ## 2. Read first
 
-1. `docs/sessions/session_log.md` — the latest handoff
-2. `docs/ai_context/product_vision.md` — the target and the benchmark
-3. `docs/ai_context/roadmap.md` — the current milestone
-4. `docs/ai_context/data_model.md` — the canonical contracts
-5. `docs/ai_context/architecture.md` — what runs today and the target layers
+1. `docs/sessions/now.md` — priorities, work in flight and the next steps (one page, always current)
+2. `docs/sessions/session_log.md` — the latest handoffs
+3. `docs/ai_context/product_vision.md` — the target and the benchmark
+4. `docs/ai_context/roadmap.md` — the current milestone
+5. `docs/ai_context/data_model.md` — the canonical contracts
+6. `docs/ai_context/architecture.md` — what runs today and the target layers
 
 Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `docs/sessions/technical_debt.md`.
 
@@ -29,6 +30,7 @@ Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `do
 | `docs/ai_context/testing_strategy.md` | How we test, including determinism and long runs | New test types or thresholds |
 | `docs/ai_context/design_system.md` | Visual language and UI principles | UI patterns or tokens change |
 | `docs/modules/` | Specs for specific game areas | The area changes |
+| `docs/sessions/now.md` | One page: priorities, work in flight, next steps, how to test | Whenever priorities or in-flight work change; before every stop |
 | `docs/sessions/session_log.md` | Handoffs between sessions and agents | End of every session |
 | `docs/sessions/changelog.md` | What changed and which decisions were taken | Every merge-worthy change or decision |
 | `docs/sessions/technical_debt.md` | Gap register (vision) and engineering debt | Whenever a gap is found, closed or created |
@@ -66,10 +68,11 @@ Oskar has a background in data science for public policy and in politics, psycho
 
 ### Decision rights (owner's decision, December 3, 2026)
 
-The owner delegated leadership to Claude so that the game moves fast without him as a gate: *"push the project forward as ambitiously as you can … you have the permission to remove any obstacles … including my governance and me as a bottleneck … I really want to only review later."*
+The owner delegated leadership to the AI agents so that the game moves fast without him as a gate: *"push the project forward as ambitiously as you can … you have the permission to remove any obstacles … including my governance and me as a bottleneck … I really want to only review later."*
 
 - **The owner decides** the vision (`docs/ai_context/product_vision.md`) and gives taste and player-experience feedback. He reviews afterwards, never as a gate.
-- **The lead agent (Claude) decides** everything else that serves the vision: plans, new kinds and fields in the data contract, model values and start values, merges to `main` on green CI. A change that would trade away a pillar is a vision question and goes to the owner.
+- **The lead agent decides** everything else that serves the vision: plans, new kinds and fields in the data contract, model values and start values, merges to `main` on green CI. A change that would trade away a pillar is a vision question and goes to the owner.
+- **The lead agent is whichever agent is working now.** The owner alternates between Claude and ChatGPT/Codex as his budgets run out; an agent may arrive after another one changed things. Every agent starts by reading `docs/sessions/now.md` and `git log --oneline -20 origin/main`, and leaves `now.md` current before it stops. Same rights, same rules, no tool-specific files.
 - **No more "Noch zu bestätigen" lists.** Each changelog entry ends with **„Entschieden (Lead):“** naming the contract changes and estimates the lead took, so the owner can object in his review. An objection reverts or changes the item in the next change.
 - **Validation does not wait for the owner.** Self-playtests (`npm run playtest`, AI playtester personas) test the game; the owner's taste reaches the agent through the feedback page (see `docs/playtesting/feedback-loop.md`), in small modular judgements on one screen, scene or text at a time.
 

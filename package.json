@@ -15,7 +15,8 @@
     "test:e2e:report": "playwright show-report",
     "eval": "vitest run --config vitest.eval.config.ts",
     "eval:live": "EVAL_LIVE=1 NODE_USE_ENV_PROXY=1 vitest run --config vitest.eval.config.ts",
-    "feedback:report": "node scripts/feedback-report.mjs"
+    "feedback:report": "node scripts/feedback-report.mjs",
+    "playtest": "vitest run --config vitest.playtest.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
