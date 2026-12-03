@@ -34,7 +34,7 @@ Five personas (Lena 17, Katrin 46 budget expert, Murat 29 impatient, Gisela 68, 
 5. **Nobody reached the campaign.** In 122 actions no persona left the idea mode, Jonas (who wanted to lead a party in opposition) included; the second way in sits below the fold.
 - **What carries:** the own idea taken seriously and turned into a real draft, talks with named people as moves, Katrin found the blocking points (coalition committee, Art. 79 GG) plausible.
 - **Status:** 1, 2 (a progress bar while the idea is read), 3 (numbers folded behind „123“), 4 and 5 were addressed on `main` the same night (`fc23f64`, `f1a3c82`). Still open: the plain-sentence reason, "Zustimmung bei … % des Vorhabens", the Game Master's silent turn. Second run on `main` with these fixes ([digest](../playtesting/personas/2026-12-04_0052/digest.md), 124 actions):
-  - Taps on greyed buttons: 18 → 2. The dead fast-forward is gone as a theme.
+  - Taps without any effect (greyed or dead buttons): 21 → 3. The dead fast-forward is gone as a theme.
   - **Waiting is now theme 1 for all five personas:** every persona sat 25–45 s at least once (reading the idea, then "Der Game Master entscheidet, was die anderen tun …"), Jonas spent 20 of 32 actions waiting. The progress bar explains the wait but does not shorten it. Next: let the world answer first and the models fill in behind (the Game Master's turn must not block the next screen), and a faster default model for the reading.
   - Rule-smith text leaks to the player: Lena saw "keine vorhandene Regel/Variable für Autobahn-Tempolimits" and an empty rule (Tempolimit 130 example).
   - "Would return" 4–6/10 (was 6 for all): within the noise of a model's self-report, not a regression signal on its own.
