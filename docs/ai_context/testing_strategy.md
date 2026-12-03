@@ -20,7 +20,11 @@ npm run test:e2e       # builds, starts its own server, fresh browser storage
 npm run test:e2e:report
 npm run eval           # the Game Master on recorded answers
 npm run eval:live      # the Game Master on the real model (costs calls)
+npm run playtest       # self-play: every party, long runs (pacing, stability, speed)
+npm run bench          # month-turn benchmark (CI job `perf`): p50 < 800 ms, p95 < 1200 ms
 ```
+
+**Performance.** `npm run bench` plays SPD and Greens for twelve months with the advisers and fails when a month turn is slower than its budget; CI runs it on every push and writes the table to the job summary. Self-play records a **fingerprint** of each run (a hash of every month's world): a change meant only to make the game faster must leave every fingerprint unchanged — compare `selfPlay(...).fingerprint` before and after.
 
 Browser tests block API calls and never seed or bypass game state. Failure screenshots and traces land in `playwright-report/`.
 

@@ -36,6 +36,21 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: '1'
 
+  # A month's turn must stay fast (playtest/perf.playtest.ts): fails when the
+  # advisers' forecasts slow down again; the numbers go to the job summary.
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Month-turn benchmark
+        run: npm run bench
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30

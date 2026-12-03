@@ -251,8 +251,11 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(government.world?.meta.round).toBe(2);
 
   await test.step('Play a card from the menu, end the month, read its report: the procedure decides, the world computes the consequences', async () => {
-    // The advisers suggest moves with reasons and a forecast.
+    // The advisers suggest moves with reasons and a forecast, computed in a Web Worker (the screen's thread stays free).
     await expect(page.getByRole('listitem', { name: /^Empfehlung: / }).first()).toBeVisible();
+    // (The bundler starts it from a blob URL; the game starts no other worker.)
+    expect(page.workers()).toHaveLength(1);
+    expect(await page.workers()[0].evaluate(() => typeof self.onmessage)).toBe('function');
     const action = page.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' });
     await expect(action).toContainText('Einspruchsgesetz');
     await action.getByRole('button', { name: 'Prognose für Mindestlohn-Paket einbringen' }).click();
