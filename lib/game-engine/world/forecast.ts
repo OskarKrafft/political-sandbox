@@ -73,12 +73,35 @@ function run(world: World, rounds: number, pins?: (PersonsEntry | null)[]): { wo
 /** The branch without acts that alternatives are measured against, with the other actors' initiatives it pinned. */
 export interface ForecastBaseline { world: World; pins: (PersonsEntry | null)[]; rounds: number }
 
+/*
+ * Worlds are immutable values, so a forecast of the same world is the same
+ * forecast: kept per world object (the advisers, the assessment and the
+ * advisers' panel ask again and again for the month the player is in).
+ */
+const baselines = new WeakMap<World, Map<number, ForecastBaseline>>();
+const alternatives = new WeakMap<ForecastBaseline, Map<string, ForecastItem[]>>();
+
 export function forecastBaseline(world: World, rounds = FORECAST_ROUNDS): ForecastBaseline {
-  return { ...run(forkForForecast(world), rounds), rounds };
+  let byRounds = baselines.get(world);
+  if (!byRounds) { byRounds = new Map(); baselines.set(world, byRounds); }
+  let baseline = byRounds.get(rounds);
+  if (!baseline) { baseline = { ...run(forkForForecast(world), rounds), rounds }; byRounds.set(rounds, baseline); }
+  return baseline;
 }
 
 /** One alternative against a baseline of the same world. */
 export function forecastAgainst(world: World, actor: Party, acts: ActorAct[], baseline: ForecastBaseline): ForecastItem[] {
+  let cache = alternatives.get(baseline);
+  if (!cache) { cache = new Map(); alternatives.set(baseline, cache); }
+  const key = `${actor}|${JSON.stringify(acts)}`;
+  const known = cache.get(key);
+  if (known) return known.map(item => ({ ...item }));
+  const items = forecastFresh(world, actor, acts, baseline);
+  cache.set(key, items);
+  return items.map(item => ({ ...item }));
+}
+
+function forecastFresh(world: World, actor: Party, acts: ActorAct[], baseline: ForecastBaseline): ForecastItem[] {
   const { world: outcome } = run(applyActs(forkForForecast(world), actor, acts, { id: 'forecast', title: 'Prognose' }).world, baseline.rounds, baseline.pins);
   return metrics(world).map(metric => ({ metric: metric.id, label: metric.label, unit: metric.unit, threshold: metric.threshold, delta: outcome.variables[metric.id] - baseline.world.variables[metric.id] }));
 }

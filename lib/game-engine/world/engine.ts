@@ -838,8 +838,10 @@ export interface StepOptions { recordHistory?: boolean }
 /** Advances the world by one month: runs every mechanic in phase order. */
 export function stepWorld(world: World, options: StepOptions = {}): World {
   // History, trace and log only grow; copy them shallowly instead of deep-cloning.
-  const { history, trace: previousTrace, log, ...rest } = world;
-  const next: World = { ...structuredClone(rest), history, trace: previousTrace, log: [...log] };
+  // Variable definitions are immutable values: shared, so the definition cache
+  // (keyed by the object) survives the step; code that adds one replaces the object.
+  const { history, trace: previousTrace, log, variableDefinitions, ...rest } = world;
+  const next: World = { ...structuredClone(rest), variableDefinitions, history, trace: previousTrace, log: [...log] };
   next.meta.round += 1;
   const trace: Record<string, MetricExplanation> = {};
   for (const mechanic of mechanicsOf(next)) runMechanic(next, mechanic, trace);

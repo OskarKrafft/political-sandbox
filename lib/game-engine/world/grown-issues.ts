@@ -99,7 +99,10 @@ export function addIssue(world: World, grown: GrownIssue): void {
   };
 
   // Saves from before new issues lack the attention family.
-  world.variableDefinitions['attention.*'] ??= { id: 'attention.*', label: 'Aufmerksamkeit für ein neues Thema', unit: 'Anteil', min: 0, max: 1, kind: 'state', derivedBy: 'agenda', provenance: 'scenario' };
+  // Definitions are shared between successive worlds (stepWorld does not clone them): replace, never mutate.
+  if (!world.variableDefinitions['attention.*']) {
+    world.variableDefinitions = { ...world.variableDefinitions, 'attention.*': { id: 'attention.*', label: 'Aufmerksamkeit für ein neues Thema', unit: 'Anteil', min: 0, max: 1, kind: 'state', derivedBy: 'agenda', provenance: 'scenario' } };
+  }
   const issue: IssueDefinition = {
     id: grown.id, label: grown.label, lowPole: grown.lowPole, highPole: grown.highPole, problemLabel: grown.problemLabel,
     cluster: grown.cluster, ministry: grown.ministry, problemTrend: grown.trend, level: 'national', provenance: 'generated',
