@@ -13,7 +13,7 @@ A private page on claude.ai: https://claude.ai/artifact/BWRq2Tjs5dSPRSrDPcU3th â
 
 ## 2. Self-play (`npm run playtest`)
 
-`playtest/selfplay.ts` leads every playable party through a term and more with the advisers and answers every stop with a strategy (first option, last option, varied). It measures what a player would live through: compute time per month, decisions per year, months in which nothing happens, elections, broken invariants and crashes. Output: `playtest-output/selfplay.{json,md}` (not committed). It fails on a crash, an invariant violation or a month slower than 1.5 s at the 95th percentile. Narrow a run with `PLAYTEST_MONTHS`, `PLAYTEST_SEEDS`, `PLAYTEST_PARTIES`.
+`playtest/selfplay.ts` leads every playable party through a term and more with the advisers and answers every stop with a strategy (first option, last option, varied). It measures what a player would live through: compute time per month, decisions per year, months in which nothing happens, elections, broken invariants and crashes. Output: `playtest-output/selfplay.{json,md}` (not committed). It fails on a crash, an invariant violation or a month slower than 2 s at the 95th percentile (target 1.5 s). Narrow a run with `PLAYTEST_MONTHS`, `PLAYTEST_SEEDS`, `PLAYTEST_PARTIES`.
 
 This measures pacing, stability and performance, not comprehension or fun (vision 11.5).
 

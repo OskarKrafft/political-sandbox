@@ -18,10 +18,20 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 - In opposition (Greens) the player meets **no political decisions** in 24 months: only 3 stops a year. Opposition is empty as a game.
 - As the SPD: about 5–6 decisions a year, budget situations dominate.
 
-## Waiting for the owner's ballot
+## The owner's ballot answers (December 3)
 
-The first nine cards (December 3): the idea as the main entrance, du or Sie, model values in words, faces and quotes for persons, the election-night scene, the mandate screen, the idea mode's routes and debrief, ministers speaking against their own government.
+- **The idea as the main entrance:** Ja. The start page asks first what the player would change; the campaign is the second way.
+- **Du or Sie:** Du.
+- **Model values in decisions:** in words ("fest entschlossen"), numbers only on tap.
+- **Faces and voices** (portraits, short AI-written quotes marked as fiction): Ja.
+- **Election-night scene with countdown:** Ja, more scenes with this mood.
+- **Mandate screen in minute two:** Nein, "Überfordernd als Spieler".
+- **Idea mode's three routes:** Nein (not clear at a glance what to do).
+- **Idea mode's debrief:** Nein (could not read the screenshot; show phone shots).
+- **Ministers speaking against their own government:** allowed, with a noticeable price in coalition and party.
+- He wants to give feedback by voice, not typing: the ballot takes voice memos (uploaded audio, transcribed by the lead).
 
 ## In flight
 
-- Branch `claude/lead-and-feedback-loop`: decision rights, self-play, tours, this page.
+- Branch `claude/lead-and-feedback-loop` (Claude, main thread): decision rights, self-play, tours, this page; forecast cache and shared definitions (step 40 → 31 ms); **AI-led budgets** drafted on the coalition's seat-weighted line and moving towards the partner after each failure (before: an AI government never passed a budget); **opposition situations** (`oppositionBillDilemma`, `governmentBillToVote`): a government bill in the Bundestag asks the opposition player how to vote and fight. Parallel threads on opposition and performance: build on these, do not redo them.
+- Known: AI coalition partners block each other's initiatives in the coalition committee almost always (self-play, 24 months as the Greens): a government that passes only budgets.

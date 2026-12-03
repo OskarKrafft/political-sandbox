@@ -327,6 +327,55 @@ export function partnerInitiativeDilemma(world: World, proposal: Proposal): Camp
   };
 }
 
+/**
+ * A government bill comes to the vote in the Bundestag while the player's
+ * party is in opposition (G39, December 3, 2026): self-play found that an
+ * opposition player met no political decision in two years. The situation is
+ * built from the bill the government itself chose, for any party; the vote is
+ * computed as for every bill (the party's line counts with its seats), and the
+ * reactions flow through the media, the governing parties' memory and the
+ * player's own wings.
+ */
+export function oppositionBillDilemma(world: World, proposal: Proposal): CampaignDilemma {
+  const author = proposal.author;
+  const name = world.actors[author]?.displayName ?? author;
+  const chancellor = world.meta.chancellorParty ?? author;
+  const change = proposal.changes[0];
+  const institution = change ? world.institutions[change.institution] : undefined;
+  const issue = institution?.issue;
+  const issues = issue ? [issue] : 'best_record' as const;
+  const what = change && change.kind === 'set_parameter'
+    ? describeBill(world, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value }) : proposal.title;
+  const governing = world.meta.governingParties as string[];
+  const seats = (party: string) => world.variables[`seats.${party}`] ?? 0;
+  const total = Object.keys(world.variables).filter(id => id.startsWith('seats.')).reduce((sum, id) => sum + world.variables[id], 0);
+  const own = governing.reduce((sum, party) => sum + seats(party), 0);
+  const majority = total > 0 && own > total / 2
+    ? 'Die Koalition hat ihre eigene Mehrheit: Ihre Stimmen entscheiden nicht, aber Ihr Auftritt prägt, wie das Land darüber redet.'
+    : 'Die Koalition hat keine eigene Mehrheit: Es kommt auf die Opposition an.';
+  const line = (vote: 'yes' | 'no' | 'free'): ActorAct => ({ kind: 'line', proposal: proposal.id, vote });
+  const choices: DilemmaChoice[] = [
+    { id: 'oppose', title: 'Dagegen – und laut', description: 'Nein im Bundestag, dazu eine scharfe Rede und Druck in den Talkshows: Sie stellen die Regierung zur Rede.', acts: [
+      line('no'),
+      { kind: 'communicate', issues, stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
+      { kind: 'interact', target: chancellor, interaction: 'public_conflict', size: 1, ...(issue ? { issue } : {}) },
+    ] },
+    { id: 'support', title: 'Zustimmen – aus Überzeugung', description: 'Ja im Bundestag: Sie tragen mit, was Sie für richtig halten, und zeigen sich verlässlich.', acts: [
+      line('yes'),
+      { kind: 'interact', target: chancellor, interaction: 'cooperation', size: 1, ...(issue ? { issue } : {}) },
+      { kind: 'communicate', issues, stance: 'policy', frame: 'unity', intensity: 'low', channel: 'press', subject: 'self' },
+    ] },
+    { id: 'free', title: 'Abstimmung freigeben', description: 'Jede Abgeordnete entscheidet selbst. Das schont die Flügel, wirkt aber unentschlossen.', acts: [
+      line('free'),
+      { kind: 'communicate', issues, stance: 'platform', frame: 'listening', intensity: 'low', channel: 'party', subject: 'self' },
+    ] },
+  ];
+  return {
+    id: `opposition:${proposal.id}`, title: `${subjectName(name)} ${verbFor(name, 'stellt', 'stellen')} „${proposal.title}“ zur Abstimmung`,
+    description: `${what}. ${majority}`, trigger: { kind: 'initiative', actor: author as 'CDU', item: proposal.id }, choices,
+  };
+}
+
 export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntries([
   ...CAMPAIGN_DILEMMAS.map(dilemma => [dilemma.id, dilemma] as const),
   ...PARTNER_AGENDA.map(item => [`initiative:${item.id}`, initiativeDilemma(item)] as const),
@@ -335,6 +384,10 @@ export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntrie
 /** The situation a pending dilemma stands for: authored, a partner initiative, or the budget draft built from its stored numbers. */
 export function dilemmaFor(pending: PendingDilemma, world: World | null | undefined): CampaignDilemma | null {
   if (isBudgetDilemma(pending)) return world && pending.params ? budgetDilemma(world, pending.params as unknown as BudgetParams) : null;
+  if (pending.dilemmaId.startsWith('opposition:proposal:')) {
+    const proposal = world?.proposals?.find(entry => `opposition:${entry.id}` === pending.dilemmaId);
+    return world && proposal ? oppositionBillDilemma(world, proposal) : null;
+  }
   if (pending.dilemmaId.startsWith('initiative:proposal:')) {
     const proposal = world?.proposals?.find(entry => `initiative:${entry.id}` === pending.dilemmaId);
     return world && proposal ? partnerInitiativeDilemma(world, proposal) : null;

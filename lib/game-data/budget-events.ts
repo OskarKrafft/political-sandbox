@@ -189,12 +189,36 @@ export const isBudgetDilemma = (pending: Pick<PendingDilemma, 'dilemmaId'>): boo
 export function governmentBudgetActs(world: World, params: BudgetParams, author: string): ActorAct[] {
   const gap = roundUp(params.gap);
   if (gap <= 0) return propose(params, [], '', author);
-  const line = world.actors[author]?.preferences.ideal.budget_taxes ?? 0.5;
-  if (line < 0.45) return propose(params, [cuts(gap)], 'Kürzungen', author);
+  return propose(params, ...budgetMix(world, gap, coalitionBudgetLine(world, params, author)), author);
+}
+
+/**
+ * The line the finance ministry drafts on (December 3, 2026). Self-play found
+ * an AI-led government that never passed a budget: the ministry drafted on its
+ * own party's line alone, and the partner blocked the same draft year after
+ * year. A ministry drafts for its coalition: the governing parties' lines
+ * weighted by seats, and after each failed draft for the same year it moves
+ * halfway towards the partner furthest from it — the price of getting a budget.
+ */
+export function coalitionBudgetLine(world: World, params: Pick<BudgetParams, 'year'>, author: string): number {
+  const governing = world.meta.governingParties as string[];
+  const lineOf = (party: string) => world.actors[party]?.preferences.ideal.budget_taxes ?? 0.5;
+  const seats = (party: string) => Math.max(1, world.variables[`seats.${party}`] ?? 1);
+  const total = governing.reduce((sum, party) => sum + seats(party), 0);
+  let line = governing.length ? governing.reduce((sum, party) => sum + lineOf(party) * seats(party), 0) / total : lineOf(author);
+  const failed = (world.proposals ?? []).filter(proposal => proposal.status === 'failed' && proposal.title.includes(String(params.year))
+    && proposal.changes.some(change => change.institution === 'budget_law')).length;
+  const furthest = governing.reduce((far, party) => Math.abs(lineOf(party) - line) > Math.abs(far - line) ? lineOf(party) : far, line);
+  for (let attempt = 0; attempt < failed; attempt++) line += (furthest - line) / 2;
+  return line;
+}
+
+function budgetMix(world: World, gap: number, line: number): [WorldChange[], string] {
+  if (line < 0.45) return [[cuts(gap)], 'Kürzungen'];
   if (line > 0.6) {
     const all = revenuePackage(world, gap);
-    return propose(params, [...(all.raised < gap ? [cuts(gap - all.raised)] : []), ...all.changes], 'Steuererhöhungen', author);
+    return [[...(all.raised < gap ? [cuts(gap - all.raised)] : []), ...all.changes], 'Steuererhöhungen'];
   }
   const half = revenuePackage(world, gap / 2);
-  return propose(params, [cuts(gap - half.raised), ...half.changes], 'Konsolidierung', author);
+  return [[cuts(gap - half.raised), ...half.changes], 'Konsolidierung'];
 }

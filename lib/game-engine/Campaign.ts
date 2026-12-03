@@ -97,6 +97,25 @@ export function awaitingAnswer(world: World, decisions: CampaignDecision[]): Pro
     && !decisions.some(decision => decision.dilemmaId === `initiative:${proposal.id}`)) ?? null;
 }
 
+/**
+ * In opposition: the government's bill that the Bundestag decides next and on
+ * which the player has no line yet — the most consequential first (by the
+ * issue's pressure). Its situation asks how the party votes and fights.
+ */
+export function governmentBillToVote(world: World, decisions: CampaignDecision[]): Proposal | null {
+  const player = world.meta.player;
+  const governing = world.meta.governingParties as string[];
+  if (governing.includes(player)) return null;
+  const candidates = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && governing.includes(proposal.author)
+    && world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind === 'bundestag' && !proposal.lines?.[player]
+    && !decisions.some(decision => decision.dilemmaId === `opposition:${proposal.id}`));
+  const pressure = (proposal: Proposal) => {
+    const issue = world.institutions[proposal.changes[0]?.institution ?? '']?.issue;
+    return issue && world.issues[issue] ? issuePressure(world, issue) : 0;
+  };
+  return candidates.sort((a, b) => pressure(b) - pressure(a) || a.id.localeCompare(b.id))[0] ?? null;
+}
+
 /** The finance ministry drafts next year's budget from June; a failed draft can be tried again after this many months. */
 export const BUDGET_SEASON_START = 6;
 export const BUDGET_RETRY = 3;
@@ -233,7 +252,10 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
 
   if (round - lastDecisionRound(decisions, () => true) < SITUATION_GAP) return null;
 
-  if (!governs) return null;
+  if (!governs) {
+    const bill = governmentBillToVote(world, decisions);
+    return bill ? make(`opposition:${bill.id}`) : null;
+  }
   const pressured = CAMPAIGN_DILEMMAS
     .filter(dilemma => dilemma.trigger.kind === 'issue' && fits(dilemma.id))
     .map(dilemma => ({ dilemma, issue: (dilemma.trigger as { issue: string }).issue }))
