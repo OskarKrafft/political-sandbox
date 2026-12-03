@@ -325,7 +325,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('button', { name: 'Pressemitteilung veröffentlichen spielen' }).click();
     await expect(page.getByRole('dialog', { name: 'Press Office / Pressestelle' })).toBeVisible();
     await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
-    expect(await savedGame(page)).toEqual(beforeModule);
+    // The Game Master's background answers may land meanwhile; the cancelled module itself changes nothing.
+    const afterModule = await savedGame(page);
+    expect({ ...afterModule, world: withoutGameMaster(afterModule.world) }).toEqual({ ...beforeModule, world: withoutGameMaster(beforeModule.world) });
   });
 
   await test.step('Put the team to work between the cards: an appearance and a reshuffle', async () => {
@@ -488,7 +490,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const resumed = await savedGame(page);
     expect(resumed.gameId).toBe(playing.gameId);
     expect(resumed.round.number).toBe(playing.round.number);
-    expect(resumed.world!.log.length).toBe(playing.world!.log.length);
+    // Everything played is kept; a Game Master answer in the background may land between reading `playing` and leaving.
+    expect(withoutGameMaster(resumed.world)!.log).toEqual(withoutGameMaster(playing.world)!.log);
   });
 
   // Only the stubbed goal translation and Game Master, which the player used, went to the API.
