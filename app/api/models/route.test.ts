@@ -22,7 +22,7 @@ describe('GET /api/models', () => {
     const { GET } = await import('./route');
     const data = await (await GET()).json();
     expect(data).toMatchObject({ available: true, chat: ['gpt-5', 'o3', 'gpt-4.1'], speech: ['gpt-4o-mini-transcribe', 'whisper-1'] });
-    expect(data.defaults).toMatchObject({ model: 'gpt-5-mini', effort: 'low', timeoutMs: 300_000 });
+    expect(data.defaults).toMatchObject({ model: 'gpt-5.4-mini', effort: 'low', timeoutMs: 300_000 });
   });
 
   it('says when no key is set, and when the list cannot be read', async () => {
