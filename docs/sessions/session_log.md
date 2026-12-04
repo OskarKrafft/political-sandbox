@@ -325,7 +325,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Next Step**: Selin's remaining wishes: more direct opposition tools early, visible coalition conflict.
 
 ## Session 74: Opposition From the First Month (December 4, 2026)
-**Status**: ACTIVE
+**Status**: COMPLETED
 **Goal**: Selin's wishes: direct opposition tools early, visible coalition conflict.
 ### Work Log
 *   `opposition-cards.ts`: wedge motion, Aktuelle Stunde and offer to the junior partner as world-computed cards in the parliament's deck (`menuDecks`, `findCard(id, world)`).
@@ -334,5 +334,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Context Handoff
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
 *   **Current State**: Vitest 718, lint, types, any-party e2e green.
-*   Quick check 11: advisers never forecast the opposition cards; harness could not operate a select → both fixed.
-*   **Next Step**: quick Selin check on the merged build.
+*   Quick check 11: advisers never forecast the opposition cards; harness could not operate a select → both fixed (PR #17).
+*   Quick check 12: 7/10, she played the offer to the SPD and saw its effect in the month report.
+*   **Next Step**: the opposition's moves as big buttons at „Dein Zug“; a shorter way from election night to the first move; a visible chain from levers to a coalition break.
