@@ -11,8 +11,17 @@
  * model, its thinking effort and the waiting time per role in the game
  * ("KI-Einstellungen", `lib/modules/ai-settings.ts`); a request carries the
  * choice and this module validates it.
+ *
+ * Cost (December 4): every call names a `prompt_cache_key` per task (OpenAI
+ * routes calls with the same key together, which is what caching needs).
+ * Measured: cached input stays at zero for our calls, because the Game
+ * Master's requests share only their system prompt and differ after it; the
+ * cost lever is the size of the request, not the cache. `MODEL_USAGE_LOG` (a
+ * file path, set by the persona playtest) appends each call's token usage as
+ * one JSON line, so a run can count what the Game Master cost it.
  */
 
+import { appendFileSync } from 'node:fs';
 import OpenAI from 'openai';
 import { NextResponse } from 'next/server';
 import { failureText, readRateLimit, type ModelCheck, type ModelFailure } from '@/lib/modules/model-status';
@@ -77,6 +86,15 @@ export interface ModelCall {
   effort?: Effort;
   /** How long the call may take, as the client asked (bounded). */
   timeoutMs?: number;
+  /** The task (`gm-interpret`, `goals` …): the prompt cache key, so calls with the same system prompt share its cache. */
+  task?: string;
+}
+
+/** Appends one call's usage to `MODEL_USAGE_LOG` when it is set (persona playtests); never fails the call. */
+function logUsage(task: string | undefined, model: string, usage: unknown) {
+  const path = process.env.MODEL_USAGE_LOG?.trim();
+  if (!path || !usage) return;
+  try { appendFileSync(path, `${JSON.stringify({ task: task ?? 'model', model, usage })}\n`); } catch { /* the log is a convenience */ }
 }
 
 export interface ModelAnswer {
@@ -101,9 +119,11 @@ export async function callModel(call: ModelCall): Promise<ModelAnswer> {
     const completion = await client.chat.completions.create({
       model,
       messages: [{ role: 'system', content: call.system }, { role: 'user', content: call.user }],
+      prompt_cache_key: call.task ?? 'model',
       ...(call.json !== false && optional ? { response_format: { type: 'json_object' as const } } : {}),
       ...(effort && optional ? { reasoning_effort: effort } : {}),
     });
+    logUsage(call.task, model, completion.usage);
     return completion.choices[0]?.message?.content ?? '';
   };
   const run = async () => {

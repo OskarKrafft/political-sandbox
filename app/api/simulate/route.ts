@@ -62,7 +62,7 @@ export async function POST(request: Request) {
         // Run media simulations in parallel
         const mediaResults = await Promise.all(
             tasks.map(async (task) => {
-                const answer = await callModel({ system: task.system, user: `Here is the press release:\n\n${pressRelease}`, json: false, model: selectedModel, effort: options.effort, timeoutMs: options.timeoutMs });
+                const answer = await callModel({ system: task.system, user: `Here is the press release:\n\n${pressRelease}`, json: false, model: selectedModel, effort: options.effort, timeoutMs: options.timeoutMs, task: `press-${task.key}` });
                 return { key: task.key, content: answer.raw };
             })
         );
@@ -91,6 +91,7 @@ export async function POST(request: Request) {
             model: selectedModel,
             effort: options.effort,
             timeoutMs: options.timeoutMs,
+            task: 'press-analyst',
         });
 
         const analystContent = analyst.raw || '{}';

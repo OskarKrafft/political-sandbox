@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PERSONAS, selectPersonas } from './personas.mjs';
 import {
   DigestSchema, ReportSchema, StepSchema, digestPrompt, fallbackDigest, parseAnswer, renderDigest, renderGallery,
-  stepPrompt, stepSeconds, systemPrompt,
+  stepPrompt, stepSeconds, systemPrompt, usageCost, fmtDollars,
 } from './agent.mjs';
 
 const lena = PERSONAS.find(p => p.id === 'lena')!;
@@ -124,5 +124,25 @@ describe('reports', () => {
     const html = renderGallery(run);
     expect(html).toContain('<img loading="lazy" src="lena/01.jpg"');
     expect(html).not.toContain('<script');
+  });
+
+  describe('cost', () => {
+    it('prices a call from its usage, cached input at a tenth', () => {
+      const usage = { prompt_tokens: 2000, prompt_tokens_details: { cached_tokens: 1024 }, completion_tokens: 300 };
+      expect(usageCost('gpt-5.4-mini', usage)).toBeCloseTo((976 * 0.75 + 1024 * 0.075 + 300 * 4.5) / 1e6, 10);
+      expect(usageCost('gpt-5.4-nano', usage)).toBeLessThan(usageCost('gpt-5.4-mini', usage));
+      // A dated snapshot is priced like its family, an unknown model like the default, never as free.
+      expect(usageCost('gpt-5.4-mini-2026-03-17', usage)).toBe(usageCost('gpt-5.4-mini', usage));
+      expect(usageCost('some-new-model', usage)).toBe(usageCost('gpt-5.4-mini', usage));
+      expect(usageCost('gpt-5.4-mini', undefined)).toBe(0);
+      expect(fmtDollars(0.4249)).toBe('0,42 $');
+    });
+
+    it('shows the run\'s cost in the digest', () => {
+      const run = { meta: { date: '2026-12-04', commit: 'abc1234', model: 'gpt-5.4-mini (low)', seed: 42, liveGameMaster: true, viewport: { width: 390, height: 844 }, cost: { personas: 0.31, gameMaster: 0.12, budget: 1.5 } }, sessions: [{ ...session, cost: 0.05 }], digest: { themes: [], strengths: [] } };
+      const md = renderDigest(run);
+      expect(md).toContain('Kosten: 0,43 $ (Personas 0,31 $, Game Master 0,12 $) · Limit 1,50 $');
+      expect(md).toContain('| 0,05 $ |');
+    });
   });
 });

@@ -231,6 +231,20 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: Vitest, lint and types green; changelog, data model 2.10, G48 and now.md updated.
 *   **Next Step**: persona run with Selin to check whether opposition play now holds; the AfD's thinner game.
 
+## Session 69: Cutting the OpenAI Bill (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Find what spent ~6.3 M tokens since December 2 and cut cost without losing quality.
+### Work Log
+*   Persona runs were the driver (nine runs overnight, ~3.4 M tokens in the published digests) plus the Game Master each run triggers (~half again).
+*   The screenshot goes to the persona model at phone size (~430 tokens instead of ~1,600): −35 % per step.
+*   Cost per call priced (`usageCost`), shown per persona and per run in the digest; the server logs the Game Master's usage (`MODEL_USAGE_LOG`); `PERSONA_BUDGET_USD` (default 1.50) caps a run.
+*   `prompt_cache_key` per task; measured that caching gives 0 cached tokens for our calls (shared system prompt only), so no prompt reshuffle.
+*   Cost rules for every agent in now.md.
+### Context Handoff
+*   **Branch**: `claude/project-thread-lzbakw` → PR to `main`.
+*   **Current State**: Vitest, lint and types green; two 8-step runs measured (mini $0.06, nano $0.04 with Game Master).
+*   **Next Step**: shrink the Game Master's requests (interpret ~10 k, persons ~6 k input tokens per call) if its share stays large in the digests' cost lines.
+
 ## Session 67: Opposition Persona Run and the AfD Behind the Firewall (December 4, 2026)
 **Status**: COMPLETED
 **Goal**: Run Selin (opposition) and Jonas on the new opposition assignments, fix what they find, and give the AfD a livelier opposition within the firewall.
