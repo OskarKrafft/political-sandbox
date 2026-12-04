@@ -1,5 +1,12 @@
 # Changelog
 
+## Der Rundgang endet bei der wartenden Lage (4. Dez. 2026)
+
+- **Warum:** Schnellcheck mit Selin (28 Schritte, 0,11 $, [Digest](../playtesting/personas/2026-12-04_1103/digest.md), 6/10 statt 5/10): „Zur Entscheidung“ trug, sie kam aus dem Rundgang zur ersten Lage, stimmte mit der Linken für die Vermögensteuer und baute danach einen eigenen Entwurf. Aber der letzte Schritt des Rundgangs hieß „Monat beenden – Fertig? Dann beende den Monat“, während dort schon „Zur Entscheidung“ stand und die erste Lage wartete; Selin wollte den Monat nicht beenden und blieb am Hinweis hängen.
+- **Gebaut:** Wartet schon eine Entscheidung, heißt der letzte Schritt „Zur Entscheidung“ und nennt die Lage; „Los geht’s“ (und jedes Schließen) führt zu ihrer Karte.
+- **Tests:** Rundgang mit wartender Lage. Vitest, Lint, Typen grün.
+- **Entschieden (Lead):** keine Vertragsänderung.
+
 ## „Warum?“ erklärt schon den ersten Monat (4. Dez. 2026)
 
 - **Warum:** Im Persona-Lauf 8 war Selin im zweiten Monat in „Warum?“ und las nur „Die erste Erklärung erscheint nach dem nächsten Monat“. Sie nannte das eine Sackgasse. Der erste Schritt nach einem Start (oder einer neuen Regierung) hat keine früheren Terme zum Vergleichen, darum blieb seine Erklärung leer.

@@ -673,8 +673,11 @@ export const GameDashboard = () => {
       {welcomed && <ResumeRecap state={state} />}
       <CockpitTour open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}
         opposition={!!world && !world.meta.governingParties.includes(world.meta.player)}
+        decision={waitingDecision(state)}
         onClose={() => {
           setTourDone(true); setTourAsked(false);
+          // A decision already waits (the opposition's first situation): the tour ends at its card (persona run 9).
+          if (pendingDecision) goToDecision();
           // The tour has said what the first lesson says: it does not repeat it.
           if (!useUiPreferences.getState().lessonsSeen.includes('move')) useUiPreferences.getState().dismissLesson('move', lessonMonth(state));
         }} />

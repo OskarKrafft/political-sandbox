@@ -289,3 +289,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
 *   **Current State**: Vitest 700, lint, types green.
 *   **Next Step**: model-free work for the opposition (court challenge, constructive vote of no confidence as moves); Selin again within the model-cost budget.
+
+## Session 71: The Tour Ends at the Waiting Situation (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Quick persona check (Selin, $0.11) of the decision-first fixes; fix what it finds.
+### Work Log
+*   Selin 6/10: reached the first situation via „Zur Entscheidung“; the tour's last step still said „Monat beenden“ → names the waiting situation and ends at its card.
+*   Measured that a court challenge would rarely arise in opposition (1 in 18 self-play games): not built.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest, lint, types green; digest in `docs/playtesting/personas/2026-12-04_1103/`.
+*   **Next Step**: show right after a vote what it set off in the coalition (Selin's remaining wish).
