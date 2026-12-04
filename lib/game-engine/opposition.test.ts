@@ -315,3 +315,40 @@ describe('the AfD in opposition: behind every firewall (December 2026)', () => {
     checkInvariants(state.world!);
   }, 120_000);
 });
+
+describe('the firewall as the player\'s assumption (December 2026)', () => {
+  const afdWith = (option: string, settings: Record<string, number> = {}): GameState => {
+    const state = loop.formOpposition(openingState(createInitialState(), 'AFD', 42));
+    const world = state.world!;
+    return { ...state, world: { ...world, settings: { ...(world.settings ?? {}), ...settings }, assumptions: { ...world.assumptions, firewall: { ...world.assumptions.firewall, current: option } } } };
+  };
+  const tableAndVote = (state: GameState): World => {
+    const wedge = findFirewallWedge(state.world!)!;
+    const pending = { instanceId: 'fw', dilemmaId: `firewall:${wedge.institution}:${wedge.parameter}`, round: state.round.number, params: { value: wedge.value } };
+    let next = loop.resolveDilemma({ ...state, campaign: { ...state.campaign, pendingDilemma: pending } }, 'fw', 'motion');
+    for (let month = 0; month < 3; month++) next = loop.advanceRound(next);
+    return next.world!;
+  };
+  const scene = (world: World) => {
+    const entry = world.log.find(item => item.id.startsWith('wedge-vote:'));
+    return entry && 'title' in entry ? entry.title : '';
+  };
+
+  it('holds by default and is a contested assumption the player can change', () => {
+    const world = afdWith('holds').world!;
+    expect(world.assumptions.firewall.defaultOption).toBe('holds');
+    expect(world.assumptions.firewall.options.map(option => option.id)).toEqual(['holds', 'bends', 'gone']);
+    expect(scene(tableAndVote(afdWith('holds')))).toMatch(/^Brandmauer hält/);
+  });
+
+  it('without a firewall, the Union still votes with its coalition — and the scene says so', () => {
+    expect(scene(tableAndVote(afdWith('gone')))).toMatch(/^Koalitionsdisziplin: Die CDU\/CSU stimmt gegen die eigene Forderung/);
+  });
+
+  it('when the rule matters more than the coalition and nothing holds the Union back, it takes the votes: told as a broken firewall', () => {
+    const world = tableAndVote(afdWith('gone', { 'parties.breakRanks': -5 }));
+    expect(scene(world)).toMatch(/^Brandmauer gebrochen: Die CDU\/CSU stimmt mit der AfD/);
+    expect(world.narratives.some(story => story.id.startsWith('firewall:') && story.subject === 'CDU' && story.title.startsWith('Brandmauer gebrochen'))).toBe(true);
+    checkInvariants(world);
+  });
+});

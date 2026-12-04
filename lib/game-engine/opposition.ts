@@ -79,7 +79,7 @@ export function findWedge(world: World): Wedge | null {
   const junior = world.actors[pressed.junior];
   const chancellor = world.actors[pressed.chancellor];
   if (!self || !junior || !chancellor || (world.variables[`seats.${player}`] ?? 0) <= 0) return null;
-  if ((junior.traits[`cooperation_${player}`] ?? 1) <= 0) return null;
+  if (refusesCooperation(world, pressed.junior, player)) return null;
   const weight = model(world).legislation.policyWeight;
   const stake = model(world).parties.disciplineStake;
   let best: Wedge | null = null;
@@ -133,12 +133,14 @@ export function wedgeDue(world: World, decisions: CampaignDecision[]): boolean {
   return world.meta.round - Math.max(lastRound(decisions, 'wedge:'), lastRound(decisions, 'firewall:')) >= WEDGE_COOLDOWN;
 }
 
-/** Whether every party of the government refuses to work with the player's party (its firewall, a model value). */
+/**
+ * Whether the government's junior partner has declared a firewall against the
+ * player's party (trait `cooperation_<party>` 0). Whether it holds in a vote
+ * is the assumption `firewall`; the firewall motion is there either way.
+ */
 export function behindFirewall(world: World): boolean {
   const pressed = pressedCoalition(world);
-  if (!pressed) return false;
-  const player = world.meta.player;
-  return refusesCooperation(world, pressed.junior, player) && refusesCooperation(world, pressed.chancellor, player);
+  return !!pressed && (world.actors[pressed.junior]?.traits[`cooperation_${world.meta.player}`] ?? 1) <= 0;
 }
 
 /**
@@ -147,8 +149,9 @@ export function behindFirewall(world: World): boolean {
  * chancellor's party wants too, but its junior partner rejects. The
  * chancellor's party will not pass it with the player's votes (its firewall
  * holds, by model value), so it votes against its own demand — and the
- * dispute puts the issue on the agenda. Null unless the player stands behind
- * every government party's firewall.
+ * dispute puts the issue on the agenda. Null unless the junior partner refuses the
+ * player's party (if the chancellor's party does not, the assumption
+ * `firewall` lets it take the votes when the rule matters enough).
  */
 export function findFirewallWedge(world: World): Wedge | null {
   const pressed = pressedCoalition(world);

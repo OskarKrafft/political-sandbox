@@ -474,7 +474,7 @@ function wedgeScene(ctx: MechanicContext, world: World, proposal: Proposal, reco
   if (!pair || !votes) return;
   const junior = pair.partner;
   const chancellor = pair.counterpart;
-  if (refusesCooperation(world, junior, proposal.author) && refusesCooperation(world, chancellor, proposal.author)) {
+  if ((world.actors[junior]?.traits[`cooperation_${proposal.author}`] ?? 1) <= 0) {
     firewallScene(ctx, world, proposal, record, chancellor);
     return;
   }
@@ -511,7 +511,8 @@ function wedgeScene(ctx: MechanicContext, world: World, proposal: Proposal, reco
  */
 function firewallScene(ctx: MechanicContext, world: World, proposal: Proposal, record: StageRecord, chancellor: string): void {
   const votes = record.votes;
-  if (!votes || votes.byActor[chancellor]?.vote !== 'no') return;
+  const vote = votes?.byActor[chancellor]?.vote;
+  if (!votes || (vote !== 'no' && vote !== 'yes')) return;
   const impact = changeImpact(world, proposal.changes);
   const wants = model(world).legislation.policyWeight * policyGain(world, world.actors[chancellor], impact) >= model(world).parties.disciplineStake;
   const name = (party: string) => world.actors[party]?.displayName ?? party;
@@ -519,26 +520,40 @@ function firewallScene(ctx: MechanicContext, world: World, proposal: Proposal, r
   const tally = `${votes.yes} zu ${votes.no}`;
   const round = world.meta.round;
   const id = `wedge-vote:${proposal.id}:${record.stage}`;
+  const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
+  const stance = issue ? Math.min(1, Math.max(0, (world.variables[`policy.${issue}`] ?? 0.5) + (impact.course[issue] ?? 0))) : null;
+  const press = (title: string, intensity: number, tone: (agreement: number) => number) => {
+    const story = `firewall:${proposal.id}:${round}`;
+    ctx.setNarratives([...ctx.world.narratives, {
+      id: story, round, title, issue, subject: chancellor, frame: 'conflict', stance, channel: 'press', intensity, sourceLogId: story,
+      tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => {
+        const agreement = issue && stance !== null ? 1 - 2 * Math.abs((outlet.preferences.ideal[issue] ?? 0.5) - stance) : 0;
+        return [outlet.id, Math.max(-1, Math.min(1, tone(agreement)))];
+      })),
+    }]);
+  };
+  if (vote === 'yes') {
+    // The firewall bent (the player's assumption): the chancellor's party took the votes; its partner remembers (coalitionStrain).
+    const title = `Brandmauer gebrochen: ${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} mit ${withArticle(own, 'dative')}`;
+    ctx.appendLog({ id, round, kind: 'decision', actor: chancellor, tone: 'positive', title, description: `„${proposal.title}“ ${record.passed ? 'ist angenommen' : 'scheitert trotzdem'} (${tally}). Der Koalitionspartner nimmt es übel, und über die Brandmauer wird laut gestritten.` });
+    press(title, 0.45, agreement => -0.45 + 0.3 * agreement);
+    return;
+  }
   if (!wants) {
     ctx.appendLog({ id, round, kind: 'decision', actor: chancellor, title: `Die Brandmauer steht: „${proposal.title}“ scheitert`, description: `Alle anderen Fraktionen stimmen gegen den Antrag ${withArticle(own, 'genitive')} (${tally}).`, tone: 'neutral' });
     return;
   }
+  // Held by the firewall, or (where the player's assumption lets it bend) by the coalition's discipline.
+  const firewall = refusesCooperation(world, chancellor, proposal.author);
+  const partner = world.meta.governingParties.find(party => party !== chancellor && world.actors[party]?.kind === 'party');
   ctx.appendLog({
     id, round, kind: 'decision', actor: chancellor, tone: 'positive',
-    title: `Brandmauer hält: ${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} gegen die eigene Forderung`,
-    description: `„${proposal.title}“ scheitert (${tally}). Inhaltlich ${verbFor(name(chancellor), 'will', 'wollen')} ${withArticle(name(chancellor), 'nominative')} dasselbe – aber nicht mit den Stimmen ${withArticle(own, 'genitive')}. Darüber wird gestritten, und das Thema bleibt oben.`,
+    title: `${firewall ? 'Brandmauer hält' : 'Koalitionsdisziplin'}: ${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} gegen die eigene Forderung`,
+    description: firewall
+      ? `„${proposal.title}“ scheitert (${tally}). Inhaltlich ${verbFor(name(chancellor), 'will', 'wollen')} ${withArticle(name(chancellor), 'nominative')} dasselbe – aber nicht mit den Stimmen ${withArticle(own, 'genitive')}. Darüber wird gestritten, und das Thema bleibt oben.`
+      : `„${proposal.title}“ scheitert (${tally}). Inhaltlich ${verbFor(name(chancellor), 'will', 'wollen')} ${withArticle(name(chancellor), 'nominative')} dasselbe – der Frieden mit ${partner ? withArticle(name(partner), 'dative') : 'dem Koalitionspartner'} ist ${verbFor(name(chancellor), 'ihr', 'ihnen')} wichtiger. Das Thema bleibt oben.`,
   });
-  const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-  const stance = issue ? Math.min(1, Math.max(0, (world.variables[`policy.${issue}`] ?? 0.5) + (impact.course[issue] ?? 0))) : null;
-  const story = `firewall:${proposal.id}:${round}`;
-  ctx.setNarratives([...ctx.world.narratives, {
-    id: story, round, title: `${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} gegen die eigene Forderung: ${proposal.title}`,
-    issue, subject: chancellor, frame: 'conflict', stance, channel: 'press', intensity: 0.25, sourceLogId: story,
-    tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => {
-      const agreement = issue && stance !== null ? 1 - 2 * Math.abs((outlet.preferences.ideal[issue] ?? 0.5) - stance) : 0;
-      return [outlet.id, Math.max(-1, Math.min(1, -0.1 - 0.3 * agreement))];
-    })),
-  }]);
+  press(`${subjectName(name(chancellor))} ${verbFor(name(chancellor), 'stimmt', 'stimmen')} gegen die eigene Forderung: ${proposal.title}`, 0.25, agreement => -0.1 - 0.3 * agreement);
 }
 
 function coalitionStrain(world: World, proposal: Proposal, votes: Record<string, { vote: string }>, remember: (actor: string, entry: Omit<MemoryEntry, 'id' | 'round'>) => unknown): void {

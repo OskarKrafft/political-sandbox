@@ -846,12 +846,29 @@ export function memberStateStance(world: World, state: Actor, impact: ChangeImpa
 }
 
 /**
- * A firewall: a party that votes for nothing another party moves (a political
- * norm, adjustable as the trait `cooperation_<party>`; 0 = never). It binds
- * the party's leadership too: no line, free vote or dissent gets around it.
+ * How far a party goes along with another party's motions (trait
+ * `cooperation_<party>`, 1 = by content alone). A firewall (trait 0) holds as
+ * the player's contested assumption `firewall` says (December 2026): never by
+ * default, with part of the party's interest if it bends, by content if there
+ * is none. Worlds without the assumption keep the firewall.
  */
-export function refusesCooperation(world: World, party: string, author: string): boolean {
-  return party !== author && (world.actors[party]?.traits[`cooperation_${author}`] ?? 1) <= 0;
+export function cooperationWith(world: Pick<World, 'actors' | 'assumptions'>, party: string, author: string): number {
+  const trait = world.actors[party]?.traits[`cooperation_${author}`] ?? 1;
+  if (trait > 0) return trait;
+  const assumption = world.assumptions?.firewall;
+  if (!assumption) return 0;
+  const option = assumption.options.find(candidate => candidate.id === assumption.current) ?? assumption.options.find(candidate => candidate.id === assumption.defaultOption);
+  return Math.max(0, option?.value ?? 0);
+}
+
+/**
+ * A firewall: a party that votes for nothing another party moves (a political
+ * norm, adjustable as the trait `cooperation_<party>`; 0 = never, and the
+ * assumption `firewall` says whether it bends). It binds the party's
+ * leadership too: no line, free vote or dissent gets around it.
+ */
+export function refusesCooperation(world: Pick<World, 'actors' | 'assumptions'>, party: string, author: string): boolean {
+  return party !== author && cooperationWith(world, party, author) <= 0;
 }
 
 /** "der Linken", "den Grünen", "dem BSW", "der AfD": a party after "mit". */
@@ -883,7 +900,7 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
   if (proposal && proposal.author === party) return { vote: 'yes', weight: 0, reason: 'eigener Antrag' };
   if (proposal && refusesCooperation(world, party, proposal.author)) return { vote: 'no', weight: 0, reason: `keine Zusammenarbeit mit ${partyDative(world, proposal.author)}` };
   if (line === 'yes' || line === 'no') return { vote: line, weight: 0, reason: line === 'yes' ? 'Entscheidung der Parteiführung: Zustimmung' : 'Entscheidung der Parteiführung: Ablehnung' };
-  const cooperation = proposal ? world.actors[party]?.traits[`cooperation_${proposal.author}`] ?? 1 : 1;
+  const cooperation = proposal ? cooperationWith(world, party, proposal.author) : 1;
   if (!governing) return oppositionStance(world, party, impact, get, 0, lobby, judgements, proposal?.author ?? null);
   // A coalition bill: the governing parties carry it. A motion from the opposition: the coalition rejects it together, unless a
   // governing party wants it so much that it votes with the opposition (M3, third slice).

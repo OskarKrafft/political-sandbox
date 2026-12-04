@@ -14,7 +14,7 @@ import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { applyActs, makeNarrative } from './engine';
-import { changeImpact, judgeProposal, ruleRequired, scaleChanges } from './legislation';
+import { changeImpact, judgeProposal, refusesCooperation, ruleRequired, scaleChanges } from './legislation';
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
@@ -27,7 +27,7 @@ import { rivals, shiftRelation } from './relations';
  * the AfD and the Linke, and every other party with the AfD).
  */
 function excludedFrom(world: World, player: Party): Set<string> {
-  const refuses = (party: string, other: string) => (world.actors[party]?.traits[`cooperation_${other}`] ?? 1) === 0;
+  const refuses = (party: string, other: string) => refusesCooperation(world, party, other);
   return new Set(partyIds(world).filter(party => party !== player && (refuses(player, party) || refuses(party, player))));
 }
 

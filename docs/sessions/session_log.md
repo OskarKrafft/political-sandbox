@@ -243,3 +243,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: Vitest 694, lint and types green; changelog, data model, G48, now.md updated; digest in `docs/playtesting/personas/2026-12-04_0911/`.
 *   **Next Step**: Selin again after the dialog fix; court challenge and constructive vote of no confidence as opposition moves.
 
+## Session 68: The Firewall as a Setting, and No Dead Button While a Decision Waits (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Run Selin again, fix what she finds, and make the firewall a player setting.
+### Work Log
+*   Persona run 7: Selin stuck in the bill workshop behind a pending decision → `decisionFirst` text for every blocked move, „Zur Entscheidung“ in the workshop; placeholder „zum Beispiel: …“.
+*   Assumption `firewall` (holds / bends / gone) read through `cooperationWith`; firewall scene tells holds, coalition discipline or broken.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest, lint and types green; changelog, data model 2.5, G48, now.md updated; digest in `docs/playtesting/personas/2026-12-04_0934/`.
+*   **Next Step**: Selin again; court challenge and constructive vote of no confidence as opposition moves.

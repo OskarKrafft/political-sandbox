@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/lib/utils';
 import { FilePen, Plus, RotateCcw, Scale, X } from 'lucide-react';
 import { BargainFinder } from './BargainFinder';
+import { scrollToDecision } from './scroll-to-decision';
 
 const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const bn = (value: number) => `${value > 0.05 ? '+' : value < -0.05 ? '−' : '±'}${de(Math.abs(value))} Mrd. €`;
@@ -67,6 +68,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
     return formatForecast(forecastAlternatives(world, world.meta.player, [billActs(world, deferred)])[0]);
   }, [world, deferred, preview]);
   const blocked = billBlockReason(state, draft);
+  const opposition = !!world && !(world.meta.governingParties as string[]).includes(world.meta.player);
 
   if (!world) return null;
 
@@ -114,7 +116,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                   <div className="absolute inset-y-0 left-0 bg-foreground/30" style={{ width: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%` }} />
                   {preview.cost > 0 && <div className={cn('absolute inset-y-0', preview.cost > preview.capacity.free ? 'bg-warning' : 'bg-primary')} style={{ left: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%`, width: `${Math.min(100, preview.cost / Math.max(1, preview.capacity.total.value) * 100)}%` }} />}
                 </div>
-                <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} Sie hängt von deinen Ministerien und der Stabilität der Koalition ab{level === 'simple' ? '.' : `: ${Math.round(preview.capacity.total.base)} × ${formatFactors(preview.capacity.total.factors)}.`}</p>
+                <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} {opposition ? 'In der Opposition entwirft deine Fraktion die Anträge, ohne Ministerien' : 'Sie hängt von deinen Ministerien und der Stabilität der Koalition ab'}{level === 'simple' ? '.' : `: ${Math.round(preview.capacity.total.base)} × ${formatFactors(preview.capacity.total.factors)}.`}</p>
               </div>
             )}
             <div className="flex flex-wrap items-end gap-2">
@@ -283,7 +285,10 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
           <p className="text-xs text-muted-foreground">{blocked ?? 'Der Entwurf geht in das Verfahren, das die geänderten Regeln verlangen. Die Akteure entscheiden jede Stufe nach der Lage, die dann herrscht.'}</p>
           <div className="flex gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={!selected.length && !title}>Verwerfen</Button>
-            <Button type="button" size="sm" disabled={!!blocked} onClick={() => { onIntroduce(draft); reset(); onOpenChange(false); }}>Gesetzentwurf einbringen</Button>
+            {state.campaign.pendingDilemma
+              // A waiting decision blocks the bill: lead there and keep the draft, instead of a button that cannot be sent.
+              ? <Button type="button" size="sm" onClick={() => { onOpenChange(false); scrollToDecision(); }}>Zur Entscheidung</Button>
+              : <Button type="button" size="sm" disabled={!!blocked} onClick={() => { onIntroduce(draft); reset(); onOpenChange(false); }}>Gesetzentwurf einbringen</Button>}
           </div>
         </div>
       </DialogContent>

@@ -61,7 +61,8 @@ import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
 import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
 import { teamBlockReason } from '@/lib/game-engine/GameLoop';
-import { dilemmaFor } from '@/lib/game-data/campaign-events';
+import { decisionFirst, waitingDecision } from '@/lib/game-engine/decision-first';
+import { scrollToDecision } from '@/components/game/scroll-to-decision';
 import type { AssignmentTask } from '@/lib/types/world';
 import { GameMasterPanel } from '@/components/game/GameMasterPanel';
 import { gameMasterAvailable, narrate } from '@/lib/game-master-client';
@@ -312,7 +313,7 @@ export const GameDashboard = () => {
   const playedEvent = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
   const unavailable = world?.procedures ? workshopBlockReason(state) : 'In diesem älteren Spielstand nicht verfügbar.';
   const free = world?.procedures ? capacity(world) : null;
-  const endMonthReason = pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : judging ? 'Der Game Master wägt ab: rote Linien und was die Personen tun …' : null;
+  const endMonthReason = pendingDecision ? decisionFirst(state) : judging ? 'Der Game Master wägt ab: rote Linien und was die Personen tun …' : null;
   // What only the player may decide comes first: then the advisers wait (lib/game-engine/delegation.ts).
   const delegateReason = !world ? 'In diesem älteren Spielstand nicht verfügbar.' : endMonthReason ?? stopBefore(state)?.text ?? null;
   // At the simple level the advisers lead the move and the full menu waits behind one line (vision 9.1: decisions
@@ -430,7 +431,7 @@ export const GameDashboard = () => {
                 {pendingDecision && <div id="decision-dilemma" className="scroll-mt-28"><DilemmaPanel state={state} onChoose={resolveDilemma} /></div>}
                 {world?.procedures && desk.motions > 0 && (
                   <div id="decision-motions" className="scroll-mt-28">
-                    <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? 'Zuerst die politische Entscheidung treffen.' : null} />
+                    <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? decisionFirst(state) : null} />
                   </div>
                 )}
                 {world?.people?.contest && <div id="decision-contest" className="scroll-mt-28"><ContestCard world={world} onBack={backContest} blocked={teamBlocked} /></div>}
@@ -648,11 +649,10 @@ export const GameDashboard = () => {
       {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
       {world?.people && (
         <AssignmentDialog key={`assignment:${assignment.key}`} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
-          decision={state.campaign.pendingDilemma ? dilemmaFor(state.campaign.pendingDilemma, world)?.title ?? 'die offene Entscheidung' : null}
+          decision={waitingDecision(state)}
           onGoToDecision={() => {
             setAssignment(current => ({ ...current, open: false }));
-            // After the dialog has closed: the decision card is where the month waits.
-            window.setTimeout(() => document.getElementById('decision-dilemma')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+            scrollToDecision();
           }}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}
