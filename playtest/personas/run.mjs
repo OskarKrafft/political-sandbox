@@ -17,7 +17,15 @@
  * every persona's actions, for a quick run), PERSONA_PARALLEL (default 3),
  * PERSONA_SEED (default 42), PERSONA_BASE_URL (play a running server instead
  * of starting `next start` on port 3200), PERSONA_BUILD=1 (build first even
- * if a build exists), PLAYWRIGHT_CHROMIUM_EXECUTABLE. The key: OPENAI_API_KEY
+ * if a build exists), PERSONA_BUDGET_USD (default 1.50: the whole run's cost
+ * cap, personas plus the Game Master the run triggers; personas stop at the
+ * next step once it is spent, 0 = no cap), PLAYWRIGHT_CHROMIUM_EXECUTABLE.
+ *
+ * Cost (December 4, measured with gpt-5.4-mini): ~0.3 ct per persona step
+ * (~2,300 input and ~170 output tokens) since the screenshot goes to the model
+ * at phone size (~430 tokens instead of ~1,600 at 2×), plus about as much
+ * again for the Game Master the run triggers. Every run ends with its cost
+ * (digest, console); now.md has the estimate per run. The key: OPENAI_API_KEY
  * or `.env.local`; the server gets it too, so the Game Master is live.
  */
 import { chromium } from 'playwright';
@@ -29,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { PERSONAS, selectPersonas } from './personas.mjs';
 import {
   StepSchema, ReportSchema, DigestSchema, parseAnswer, systemPrompt, stepPrompt, reportPrompt, digestPrompt,
-  fallbackDigest, renderDigest, renderGallery, stepSeconds,
+  fallbackDigest, renderDigest, renderGallery, stepSeconds, usageCost, fmtDollars,
 } from './agent.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -53,6 +61,7 @@ const EFFORT = env.PERSONA_EFFORT?.trim() || 'low';
 const SEED = Number(env.PERSONA_SEED ?? 42);
 const PARALLEL = Math.max(1, Number(env.PERSONA_PARALLEL ?? 3));
 const STEP_CAP = env.PERSONA_STEPS ? Number(env.PERSONA_STEPS) : undefined;
+const BUDGET = Math.max(0, Number(env.PERSONA_BUDGET_USD ?? 1.5) || 0);
 const VIEWPORT = { width: 390, height: 844 };
 const personas = selectPersonas(env.PERSONAS, PERSONAS).map(p => (STEP_CAP ? { ...p, maxSteps: Math.min(p.maxSteps, STEP_CAP) } : p));
 
@@ -64,6 +73,8 @@ const renderFrom = process.argv.find(arg => arg.startsWith('--render='))?.slice(
 const outDir = renderFrom ? resolve(renderFrom) : join(root, 'playtest-output', 'personas', stamp);
 mkdirSync(outDir, { recursive: true });
 const callsLog = join(outDir, 'calls.jsonl');
+// The server the run starts logs the usage of every Game Master call here (MODEL_USAGE_LOG, lib/server/model.ts).
+const gmUsageLog = join(outDir, 'gm-usage.jsonl');
 let commit = 'unbekannt';
 try { commit = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim(); } catch { /* not a checkout */ }
 
@@ -71,20 +82,32 @@ try { commit = execSync('git rev-parse --short HEAD', { cwd: root }).toString().
 
 const client = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 180_000, maxRetries: 2 });
 let effortRefused = false;
+let personaSpent = 0;
+
+/** What the Game Master calls of this run cost so far (only when the run started the server itself). */
+function gameMasterSpent() {
+  if (!existsSync(gmUsageLog)) return 0;
+  return readFileSync(gmUsageLog, 'utf8').split('\n').filter(Boolean).reduce((sum, line) => {
+    try { const entry = JSON.parse(line); return sum + usageCost(entry.model, entry.usage); } catch { return sum; }
+  }, 0);
+}
+const spent = () => personaSpent + gameMasterSpent();
 
 /** One JSON call, validated against `schema`; one more try that names what was wrong. Logged with its raw answer. */
 async function ask({ persona, step, kind, system, user, image, schema }) {
   const messages = [
     { role: 'system', content: system },
+    // At phone size (390×844 css px) the screenshot costs ~430 tokens; at 2× it cost ~1,600 and showed the model nothing the text does not say.
     { role: 'user', content: image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image}`, detail: 'high' } }] : user },
   ];
   let tokens = 0;
+  let cost = 0;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const started = Date.now();
     let raw = '';
     let usage;
     try {
-      const request = { model: MODEL, messages, response_format: { type: 'json_object' }, ...(effortRefused ? {} : { reasoning_effort: EFFORT }) };
+      const request = { model: MODEL, messages, response_format: { type: 'json_object' }, prompt_cache_key: `persona-${persona}-${kind}`, ...(effortRefused ? {} : { reasoning_effort: EFFORT }) };
       let completion;
       try {
         completion = await client.chat.completions.create(request);
@@ -97,17 +120,20 @@ async function ask({ persona, step, kind, system, user, image, schema }) {
       raw = completion.choices[0]?.message?.content ?? '';
       usage = completion.usage;
       tokens += usage?.total_tokens ?? 0;
+      const callCost = usageCost(MODEL, usage);
+      cost += callCost;
+      personaSpent += callCost;
     } catch (error) {
       appendFileSync(callsLog, `${JSON.stringify({ persona, step, kind, attempt, ms: Date.now() - started, error: String(error?.message ?? error).slice(0, 400) })}\n`);
-      if (attempt === 2) return { ok: false, error: String(error?.message ?? error), tokens };
+      if (attempt === 2) return { ok: false, error: String(error?.message ?? error), tokens, cost };
       continue;
     }
     const parsed = parseAnswer(raw, schema);
     appendFileSync(callsLog, `${JSON.stringify({ persona, step, kind, attempt, model: MODEL, ms: Date.now() - started, usage, user: user.slice(0, 4000), raw, valid: parsed.ok, error: parsed.ok ? undefined : parsed.error })}\n`);
-    if (parsed.ok) return { ok: true, value: parsed.value, tokens };
+    if (parsed.ok) return { ok: true, value: parsed.value, tokens, cost };
     messages.push({ role: 'assistant', content: raw }, { role: 'user', content: `Deine Antwort passt nicht zum Format: ${parsed.error}. Antworte noch einmal, nur mit dem JSON-Objekt.` });
   }
-  return { ok: false, error: 'zweimal ungültig', tokens };
+  return { ok: false, error: 'zweimal ungültig', tokens, cost };
 }
 
 // ---------- the server ----------
@@ -121,7 +147,7 @@ async function startServer() {
   }
   const port = Number(env.PERSONA_PORT ?? 3200);
   server = spawn(join(root, 'node_modules', '.bin', 'next'), ['start', '-H', '127.0.0.1', '-p', String(port)], {
-    cwd: root, env: { ...env, NEXT_TELEMETRY_DISABLED: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: root, env: { ...env, NEXT_TELEMETRY_DISABLED: '1', MODEL_USAGE_LOG: gmUsageLog }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   server.stderr.on('data', chunk => appendFileSync(join(outDir, 'server.log'), chunk));
   server.stdout.on('data', chunk => appendFileSync(join(outDir, 'server.log'), chunk));
@@ -262,7 +288,7 @@ async function play(browser, base, persona) {
   page.on('console', msg => { if (msg.type() === 'error') errors.console.push(msg.text().split('\n')[0]); });
   page.on('response', response => { if (response.status() >= 500) errors.http.push(`${response.status()} ${new URL(response.url()).pathname}`); });
 
-  const session = { persona, steps: [], playedSec: 0, tokens: 0, ended: 'maxSteps', errors };
+  const session = { persona, steps: [], playedSec: 0, tokens: 0, cost: 0, ended: 'maxSteps', errors };
   const log = text => console.log(`[${persona.id}] ${text}`);
   try {
     await page.goto(`${base}/de?seed=${SEED}`, { timeout: 60_000 });
@@ -271,17 +297,24 @@ async function play(browser, base, persona) {
     let failures = 0;
     let invalid = 0;
     for (let n = 1; n <= persona.maxSteps; n++) {
+      if (BUDGET && spent() >= BUDGET) {
+        log(`Kostenlimit erreicht (${fmtDollars(spent())} von ${fmtDollars(BUDGET)}): diese Persona hört hier auf.`);
+        session.ended = 'budget';
+        break;
+      }
       const observation = await page.evaluate(readScreen);
       const name = String(n).padStart(2, '0');
-      const shot = await page.screenshot({ type: 'jpeg', quality: 72 });
-      writeFileSync(join(dir, `${name}.jpg`), shot);
-      await page.screenshot({ type: 'jpeg', quality: 70, scale: 'css', path: join(dir, `${name}-s.jpg`) });
+      // The full-resolution shot is for people (gallery); the model gets the phone-size one.
+      writeFileSync(join(dir, `${name}.jpg`), await page.screenshot({ type: 'jpeg', quality: 72 }));
+      const shot = await page.screenshot({ type: 'jpeg', quality: 70, scale: 'css' });
+      writeFileSync(join(dir, `${name}-s.jpg`), shot);
       const answer = await ask({
         persona: persona.id, step: n, kind: 'step', system: systemPrompt(persona),
         user: stepPrompt({ persona, step: n, playedSec: session.playedSec, observation, history: session.steps, lastResult }),
         image: shot.toString('base64'), schema: StepSchema,
       });
       session.tokens += answer.tokens;
+      session.cost += answer.cost;
       if (!answer.ok) {
         log(`Schritt ${n}: keine gültige Antwort (${answer.error})`);
         if (++invalid >= 2) { session.ended = 'error'; session.failure = answer.error; break; }
@@ -321,6 +354,7 @@ async function play(browser, base, persona) {
     const { system, user } = reportPrompt(persona, session);
     const report = await ask({ persona: persona.id, step: 0, kind: 'report', system, user, schema: ReportSchema });
     session.tokens += report.tokens;
+    session.cost += report.cost;
     if (report.ok) session.report = report.value; else session.failure ??= `Bericht: ${report.error}`;
   }
   writeFileSync(join(dir, 'session.json'), JSON.stringify(session, null, 2));
@@ -334,7 +368,7 @@ async function playAll() {
   const base = await startServer();
   let liveGameMaster = false;
   try { const models = await (await fetch(`${base}/api/models`)).json(); liveGameMaster = !!models.available; } catch { /* unknown */ }
-  console.log(`Personas: ${personas.map(p => p.id).join(', ')} · Modell ${MODEL} (${EFFORT}) · ${base} · Game Master ${liveGameMaster ? 'live' : 'ohne Modell'}`);
+  console.log(`Personas: ${personas.map(p => p.id).join(', ')} · Modell ${MODEL} (${EFFORT}) · ${base} · Game Master ${liveGameMaster ? 'live' : 'ohne Modell'} · Kostenlimit ${BUDGET ? fmtDollars(BUDGET) : 'keins'}`);
   const executablePath = env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?.trim() || undefined;
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
   const queue = [...personas];
@@ -354,6 +388,10 @@ async function main() {
   const prompt = digestPrompt(sessions);
   const clustered = await ask({ persona: '*', step: 0, kind: 'digest', ...prompt, schema: DigestSchema });
   const digest = clustered.ok ? clustered.value : fallbackDigest(sessions);
+  if (!renderFrom) {
+    meta.cost = { personas: personaSpent, gameMaster: gameMasterSpent(), gameMasterLogged: !env.PERSONA_BASE_URL, budget: BUDGET || undefined };
+    console.log(`Kosten: ${fmtDollars(meta.cost.personas + meta.cost.gameMaster)} (Personas ${fmtDollars(meta.cost.personas)}, Game Master ${fmtDollars(meta.cost.gameMaster)})`);
+  }
   const run = { meta, sessions, digest, digestByModel: clustered.ok };
   writeFileSync(join(outDir, 'run.json'), JSON.stringify(run, null, 2));
   writeFileSync(join(outDir, 'digest.md'), renderDigest(run));

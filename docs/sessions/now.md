@@ -11,6 +11,24 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 - Hosted on Vercel (owner's account, Hobby plan): latest `main` at https://political-sandbox-git-main-oskar-kraffts-projects.vercel.app/de (branch alias, follows every push). The link the owner first shared (`…-cvnseybmb-…`) is pinned to one old deployment: never use it for feedback. Branch previews: `political-sandbox-git-<branch-slug>-oskar-kraffts-projects.vercel.app`. Model routes need `OPENAI_API_KEY` in the Vercel project; keep Vercel Authentication on so the key is not open to the world. `maxDuration` must stay ≤ 300 on Hobby.
 - Ballot cards take an optional `link` (https) that shows a „Live ausprobieren“ button: point it at the screen the card asks about.
 
+## Model cost — read before any persona run (December 4)
+
+The owner's OpenAI bill passed $10 in two days (~6.3 M tokens, almost all uncached input): nine persona runs in one night plus the Game Master each run drives. Per run, measured with `gpt-5.4-mini`:
+
+| What | Cost |
+|---|---|
+| One persona step (~2,300 input + ~170 output tokens; the screenshot goes at phone size since December 4, before ~3,700 tokens) | ~0.25 ct |
+| Quick check: 1–2 personas, `PERSONA_STEPS=15` | ~$0.10–0.20 |
+| Full run: six personas, ~160 steps, Game Master included | ~$0.80–1.00 |
+
+Rules for every agent:
+1. **Quick check first.** To verify a fix, run only the personas it concerns: `PERSONAS=selin PERSONA_STEPS=15 npm run playtest:personas`.
+2. **At most one full run per experience change**, never the same build twice, never runs in a loop or overnight without a new change. One thread runs personas at a time.
+3. **About $3 a day across all threads.** Every run prints its cost and writes it into the digest (personas and Game Master apart); add it to the comparison table. `PERSONA_BUDGET_USD` (default 1.50) stops a run's personas once spent; raise it only on purpose.
+4. A smoke run that only checks the runner may set `GM_MODEL=gpt-5.4-nano PERSONA_MODEL=gpt-5.4-nano` (~4× cheaper); its findings are noisier (measured: nano Lena tapped „Durchspielen“ before typing her idea), so never use it for a digest that steers work.
+5. CI and the tests never call OpenAI (no key in CI; `npm run eval:live` is opt-in).
+6. Prompt caching does not help here (measured: calls that share only a system prompt get 0 cached tokens); the lever is the size of a request and the number of runs.
+
 ## Priorities
 
 1. **Feel over breadth.** The simulation is deep (maturity level 4–5); the experience reads like a policy tool. Next work goes into the first ten minutes, language, characters and pacing, not new world systems.

@@ -13,6 +13,8 @@ import { readAiOptions, type Effort } from '@/lib/modules/ai-settings';
 export const maxDuration = 300;
 
 interface Job {
+  /** The task's name: the prompt cache key (`gm-<name>`) and the usage log's label. */
+  name: string;
   requested?: string;
   /** The thinking effort when neither the player nor GM_REASONING chose one. */
   effort?: Effort;
@@ -32,7 +34,7 @@ function jobFor(body: unknown): Job | null {
   if (interpret.success) {
     const request = interpret.data;
     return {
-      requested: request.model, system: gmInterpretSystemPrompt(), user: gmInterpretUserPrompt(request.text, request.vocabulary),
+      name: 'interpret', requested: request.model, system: gmInterpretSystemPrompt(), user: gmInterpretUserPrompt(request.text, request.vocabulary),
       parse: json => { const reading = parseGmReading(json, request.vocabulary); return reading ? { reading } : null; },
     };
   }
@@ -40,7 +42,7 @@ function jobFor(body: unknown): Job | null {
   if (judge.success) {
     const request = judge.data;
     return {
-      requested: request.model, system: gmJudgeSystemPrompt(), user: gmJudgeUserPrompt(request),
+      name: 'judge', requested: request.model, system: gmJudgeSystemPrompt(), user: gmJudgeUserPrompt(request),
       parse: json => { const judgements = parseGmJudgements(json, request); return judgements ? { judgements } : null; },
     };
   }
@@ -50,7 +52,7 @@ function jobFor(body: unknown): Job | null {
     return {
       // The persons' turn blocks the next month: minimal effort answers in ~3 s instead of ~5 s
       // with the same contract (measured December 4; the run waits on it after every fork).
-      requested: request.model, effort: 'minimal', system: gmPersonsSystemPrompt(), user: gmPersonsUserPrompt(request),
+      name: 'persons', requested: request.model, effort: 'minimal', system: gmPersonsSystemPrompt(), user: gmPersonsUserPrompt(request),
       parse: json => { const answer = parseGmPersons(json, request); return answer ? { ...answer } : null; },
     };
   }
@@ -58,7 +60,7 @@ function jobFor(body: unknown): Job | null {
   if (extend.success) {
     const request = extend.data;
     return {
-      requested: request.model, system: gmExtendSystemPrompt(), user: gmExtendUserPrompt(request),
+      name: 'extend', requested: request.model, system: gmExtendSystemPrompt(), user: gmExtendUserPrompt(request),
       parse: json => { const result = parseRuleDraft(json, request); return result ? { ...result } : null; },
       // A draft that does not make a rule of this world gets one more try, told why (owner's first live run).
       repair: parsed => (!parsed ? ruleRepairPrompt('Die Antwort war kein lesbares JSON-Objekt.') : typeof parsed.invalid === 'string' ? ruleRepairPrompt(parsed.invalid)
@@ -72,7 +74,7 @@ function jobFor(body: unknown): Job | null {
   if (narrate.success) {
     const request = narrate.data;
     return {
-      requested: request.model, system: gmNarrateSystemPrompt(), user: gmNarrateUserPrompt(request),
+      name: 'narrate', requested: request.model, system: gmNarrateSystemPrompt(), user: gmNarrateUserPrompt(request),
       parse: json => { const narration = parseGmNarration(json, request); return narration ? { narration } : null; },
     };
   }
@@ -106,7 +108,7 @@ export async function POST(request: Request) {
   const model = modelName(options.model ?? job.requested);
   try {
     const ask = async (user: string) => {
-      const answer = await callModel({ system: job.system, user, model, effort: options.effort ?? (process.env.GM_REASONING?.trim() ? undefined : job.effort), timeoutMs: options.timeoutMs });
+      const answer = await callModel({ system: job.system, user, model, effort: options.effort ?? (process.env.GM_REASONING?.trim() ? undefined : job.effort), timeoutMs: options.timeoutMs, task: `gm-${job.name}` });
       let json: unknown = null;
       try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
       // The effort is part of the request (another effort is another request) and of the logged provenance.

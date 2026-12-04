@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const { text, vocabulary, role, model } = parsed.data;
 
   try {
-    const answer = await callModel({ system: goalSystemPrompt(role), user: goalUserPrompt(text, vocabulary), model: modelName(options.model ?? model), effort: options.effort, timeoutMs: options.timeoutMs });
+    const answer = await callModel({ system: goalSystemPrompt(role), user: goalUserPrompt(text, vocabulary), model: modelName(options.model ?? model), effort: options.effort, timeoutMs: options.timeoutMs, task: `goals-${role}` });
     let json: unknown = null;
     try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
     const translation = parseGoalTranslation(json, vocabulary);
