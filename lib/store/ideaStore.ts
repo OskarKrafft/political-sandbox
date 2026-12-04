@@ -15,6 +15,39 @@ import { chooseSeed } from './gameStore';
 
 const loop = new GameLoop();
 
+/**
+ * The Game Master's turn for a month, asked as soon as the month before is on
+ * screen, so that its answer is usually there when the autopilot moves on
+ * (persona playtest, Dec 4: every persona waited 25–45 s on "Der Game Master
+ * entscheidet …"). Answers are kept as recorders and applied in arrival order,
+ * as before; only when the month is due does the run wait, and at most
+ * GM_WAIT_MS: then the rules decide (as without a model) and later answers are
+ * dropped, never applied to another month.
+ */
+type Recorder = (state: GameState) => GameState;
+interface GameMasterTurn { recorders: Recorder[]; done: Promise<void>; closed: boolean }
+const turns = new WeakMap<object, GameMasterTurn>();
+const GM_WAIT_MS = 20_000;
+
+function gameMasterTurn(world: NonNullable<GameState['world']>): GameMasterTurn {
+  const known = turns.get(world);
+  if (known) return known;
+  const turn: GameMasterTurn = { recorders: [], done: Promise.resolve(), closed: false };
+  const keep = (recorder: Recorder) => { if (!turn.closed) turn.recorders.push(recorder); };
+  turn.done = Promise.all([
+    judgeDueBills(world, (proposalId, lines, ruleFirmness, provenance) => keep(state => loop.recordJudgements(state, proposalId, lines, ruleFirmness, provenance))),
+    decidePersons(world, (choices, convictions, provenance, parties) => keep(state => loop.recordPersons(state, choices, convictions, provenance, parties))),
+  ]).then(() => undefined, () => undefined);
+  turns.set(world, turn);
+  return turn;
+}
+
+/** Asks the Game Master about the month ahead while the player reads this one. */
+function prefetchTurn(run: IdeaRun): void {
+  // A fork ahead changes the world before the month runs: asking now would pay for an answer nobody uses.
+  if (run.outcome === 'running' && !run.fork && run.state.world && gameMasterAvailable() && !nextFork(run)) gameMasterTurn(run.state.world);
+}
+
 export type IdeaPhase = 'idea' | 'routes' | 'play' | 'debrief';
 
 export interface IdeaReading {
@@ -158,6 +191,7 @@ export const useIdeaStore = create<IdeaStore>()(
         const wasRoute = run.fork.kind === 'route';
         const next = choose(run, optionId);
         set({ run: next, ...(wasRoute ? { phase: 'play' as IdeaPhase } : {}), ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
+        prefetchTurn(next);
         if (next.outcome !== 'running') void narrateEnd(next);
       },
 
@@ -168,21 +202,23 @@ export const useIdeaStore = create<IdeaStore>()(
         if (fork) { set({ run: { ...start, fork } }); return; }
         let run = start;
         if (gameMasterAvailable() && run.state.world) {
-          set({ busy: 'Der Game Master entscheidet, was die anderen tun …' });
-          const world = run.state.world;
-          try {
-            await Promise.all([
-              judgeDueBills(world, (proposalId, lines, ruleFirmness, provenance) => { run = { ...run, state: loop.recordJudgements(run.state, proposalId, lines, ruleFirmness, provenance) }; }),
-              decidePersons(world, (choices, convictions, provenance, parties) => { run = { ...run, state: loop.recordPersons(run.state, choices, convictions, provenance, parties) }; }),
-            ]);
-          } catch {
-            // Without an answer the rules decide, as in the full game.
-          }
+          const turn = gameMasterTurn(run.state.world);
+          let settled = false;
+          void turn.done.then(() => { settled = true; });
+          await Promise.resolve();
+          if (!settled) set({ busy: 'Der Game Master entscheidet, was die anderen tun …' });
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          // Without an answer in time the rules decide, as in the full game.
+          await Promise.race([turn.done, new Promise<void>(resolve => { timer = setTimeout(resolve, GM_WAIT_MS); })]);
+          clearTimeout(timer);
+          turn.closed = true;
+          for (const record of turn.recorders) run = { ...run, state: record(run.state) };
         }
         // The player may have reset or closed the mode while the model answered.
         if (!sameRun(get().run, start)) { set({ busy: null }); return; }
         const next = stepMonth(run);
         set({ run: next, busy: null, ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
+        prefetchTurn(next);
         void narrateMonth(next).then(() => (next.outcome !== 'running' ? narrateEnd(next) : undefined));
       },
 
