@@ -113,6 +113,11 @@ describe('the wedge motion', () => {
     expect(decided.status).not.toBe('pending');
     const strain = [...after.actors.SPD.memory, ...after.actors.CDU.memory].filter(entry => entry.round >= world.meta.round && (entry.from === 'CDU' || entry.from === 'SPD'));
     expect(strain.length).toBeGreaterThan(0);
+    // The vote is told as a scene: did the partner fold or break ranks?
+    const scene = after.log.find(entry => entry.id.startsWith(`wedge-vote:${motion!.id}:`));
+    expect(scene?.kind).toBe('decision');
+    expect(scene && 'title' in scene ? scene.title : '').toMatch(/Koalitionszwang|Wechselnde Mehrheit|Die Koalition steht/);
+    expect(state.events.some(event => event.id === scene!.id)).toBe(true);
   });
 });
 
