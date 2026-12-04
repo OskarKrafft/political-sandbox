@@ -70,6 +70,9 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
 
     // The full mandate is one click away; first come the two decisions that shape the talks (vision 11.5, criterion 1).
     const [detail, setDetail] = useState(false);
+    // Owner's ballot (c06, Dec 3): the mandate in minute two was "überfordernd". First comes the delegation's proposal,
+    // one tap to accept; the two decisions and the full mandate are for those who want them.
+    const [custom, setCustom] = useState(false);
 
     // State 3: Negotiators 
     const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>(defaults.leadNegotiators);
@@ -133,6 +136,15 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
     };
 
     const isValid = ministryPriority.length >= 3 && isBudgetValid;
+    const start = () => isValid && onStartNegotiation({
+        ministryPriority,
+        clusterPositions: Object.fromEntries(
+            POLICY_CLUSTERS.map(c => [c, { ambition: policies[c].value, guideline: policies[c].guideline }])
+        ) as Record<PolicyCluster, { ambition: number; guideline: string }>,
+        leadNegotiators: negotiators,
+        generalStrategy,
+        stance,
+    });
 
     const partnerLabel = partyName(situation, situation.partner);
     // The promises on the table: the 2025 campaign promises of the SPD and the Union, otherwise the parties' red lines (their promises in the world).
@@ -147,12 +159,22 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
             <SceneHead
                 kicker="Vor den Gesprächen"
                 title="Dein Mandat für die Delegation"
-                lead={`Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.`}
+                lead={custom || detail ? `Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.` : `Deine Delegation hat einen Vorschlag. Passt er, geht es los: Gespräche mit ${partnerLabel}.`}
             />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
                 <div className="space-y-6">
-                    {!detail && (
+                    {!custom && !detail && (
+                        <section aria-labelledby="mandate-proposal" className="animate-fade-in rounded-[28px] border-2 border-party-spd/60 bg-card p-6 sm:p-8">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Der Vorschlag deiner Delegation</p>
+                            <h2 id="mandate-proposal" className="mt-2 font-display text-2xl font-semibold leading-snug sm:text-3xl">Wir bestehen auf dem Ressort {ministryPriority[0]} und verhandeln {stance <= 25 ? 'hart für deine Prioritäten' : stance >= 75 ? 'so, dass die Basis mitgeht' : 'ausgewogen'}.</h2>
+                            <p className="mt-3 text-base text-muted-foreground">Den Rest holen wir nach Gewicht: {ministryPriority.slice(1, 3).join(', ')} und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}. Am Ende stimmen deine Mitglieder ab.</p>
+                            <div className="mt-6 flex flex-wrap gap-3">
+                                <Button size="lg" variant="outline" className="h-12" onClick={() => setCustom(true)}>Selbst festlegen</Button>
+                            </div>
+                        </section>
+                    )}
+                    {custom && !detail && (
                         <>
                             <section aria-labelledby="mandate-first" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
                                 <StepTitle id="mandate-first" number={1} title="Das Ressort, auf das du bestehst" hint="Alles andere verhandelt deine Delegation; dieses eine gibt sie nicht her." />
@@ -291,15 +313,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                     <div className="flex items-center gap-4">
                         {!isValid && <span className="hidden text-xs text-destructive sm:inline">{!isBudgetValid ? 'Politisches Kapital überschritten' : 'Mindestens 3 Ministerien wählen'}</span>}
                         <Button size="lg" className="group h-11 gap-1" disabled={!isValid}
-                            onClick={() => isValid && onStartNegotiation({
-                                ministryPriority,
-                                clusterPositions: Object.fromEntries(
-                                    POLICY_CLUSTERS.map(c => [c, { ambition: policies[c].value, guideline: policies[c].guideline }])
-                                ) as Record<PolicyCluster, { ambition: number; guideline: string }>,
-                                leadNegotiators: negotiators,
-                                generalStrategy,
-                                stance,
-                            })}>
+                            onClick={start}>
                             Verhandlungen starten<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                         </Button>
                     </div>

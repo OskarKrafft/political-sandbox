@@ -8,7 +8,7 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 
 ## Live
 
-- Hosted on Vercel (owner's account, Hobby plan, December 3): https://political-sandbox-cvnseybmb-oskar-kraffts-projects.vercel.app/de (a deployment URL; Vercel builds `main` and branch previews). Model routes need `OPENAI_API_KEY` in the Vercel project; keep Vercel Authentication on so the key is not open to the world. `maxDuration` must stay ≤ 300 on Hobby.
+- Hosted on Vercel (owner's account, Hobby plan): latest `main` at https://political-sandbox-git-main-oskar-kraffts-projects.vercel.app/de (branch alias, follows every push). The link the owner first shared (`…-cvnseybmb-…`) is pinned to one old deployment: never use it for feedback. Branch previews: `political-sandbox-git-<branch-slug>-oskar-kraffts-projects.vercel.app`. Model routes need `OPENAI_API_KEY` in the Vercel project; keep Vercel Authentication on so the key is not open to the world. `maxDuration` must stay ≤ 300 on Hobby.
 - Ballot cards take an optional `link` (https) that shows a „Live ausprobieren“ button: point it at the screen the card asks about.
 
 ## Priorities
@@ -63,11 +63,17 @@ Run 4 (December 4, after switching the default model to `gpt-5.4-mini` and askin
 - **Idea mode's three routes:** Nein (not clear at a glance what to do).
 - **Idea mode's debrief:** Nein (could not read the screenshot; show phone shots).
 - **Ministers speaking against their own government:** allowed, with a noticeable price in coalition and party.
+- **Worte statt Zahlen live (c10):** Nein, but he judged the old pinned deployment ("deployment has failed apparently"); retired, ask again on the live link.
+- **Price of a deal (c11):** "Wie im Vorschlag, Zahlen auf Antippen" — built (December 4).
 - He wants to give feedback by voice, not typing: the ballot takes voice memos (uploaded audio, transcribed by the lead).
 
-## Persona playtest fixes (December 3)
+## Experience pass on the phone (December 3–4, on `main`)
 
-On `claude/words-first`: model values in words with numbers on tap (`lib/text/model-numbers.ts`, folded by `GlossaryText`), "Deine Entscheidung wartet ↓" instead of a dead fast-forward, a progress bar while an idea is read, a clear jump to the campaign on the start page. Du everywhere is on `main` (fc23f64).
+- Du everywhere; model values in words with numbers on tap (`lib/text/model-numbers.ts`, folded by `GlossaryText`; `parameterChangeWords` for a deal's prices); glossary terms open on a tap.
+- Idea mode: plain routes („Wie willst du es versuchen?“, „Trägt heute“), the debrief opens with a stamp and three big numbers, failure in one sentence (`failureSentence`), quiet months folded and passed in 350 ms, the model's gap notes behind a tap.
+- Campaign: a clear jump from the start page; the mandate opens with the delegation's one-sentence proposal („Selbst festlegen“ for the rest); quotes as speech bubbles marked „Erfundenes Zitat · Spiel“.
+- Ballot: cards c12–c14 (mandate, routes, debrief, phone shots, live link) wait for the owner.
+- Next for experience: faces and quotes in the campaign feed and on election night; the wedge's outcome as a scene; a persona run as an opposition player.
 
 ## In flight
 

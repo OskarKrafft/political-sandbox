@@ -12,6 +12,7 @@
  * months and the model calls.
  */
 
+import { withoutNumbers } from '@/lib/text/model-numbers';
 import type { GameState } from '../types/game-state';
 import type { ActorVote, AssignmentTask, GmReading, PartyLine, Proposal, StageRecord, World, WorldChange } from '../types/world';
 import { GameLoop } from './GameLoop';
@@ -27,7 +28,7 @@ import { describeChanges, talkPreview, talkPrice } from './world/people';
 import { motionView, pendingMotions } from './motions';
 import { suggestedTalk } from './team';
 import { PARTY_COLORS, partyDisplayName } from '../types/enums';
-import { partyGenitive } from './world/parties';
+import { partyGenitive, describeBillWords } from './world/parties';
 import { formatDistribution } from './world/distribution';
 import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
@@ -297,6 +298,26 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
   };
 }
 
+/**
+ * Why a bill failed, in one sentence a newcomer reads at once (persona run 3,
+ * Dec 4: "state the reason for failure in one sentence"): where it stopped, who
+ * said no and the one thing that made them. The full votes stay in the record.
+ */
+export function failureSentence(world: World, bill: Proposal): string {
+  const failed = bill.record.find(record => !record.passed);
+  if (!failed) return '';
+  const stage = world.procedures?.[bill.procedure]?.stages[failed.stage];
+  const blockers = Object.entries(failed.votes?.byActor ?? {}).filter(([, vote]) => vote.vote !== 'yes').sort((a, b) => b[1].weight - a[1].weight);
+  const [actor, vote] = blockers[0] ?? [];
+  if (!actor || !vote) return `Gescheitert ${atStage(stage)}: Es fehlte die Mehrheit.`;
+  const name = world.actors[actor]?.displayName ?? actor;
+  const others = blockers.length > 1 ? ` (und ${blockers.length - 1} ${blockers.length - 1 === 1 ? 'weitere' : 'weitere'})` : '';
+  const reason = withoutNumbers(vote.reason ?? '');
+  const line = reason.match(/^Rote Linie: (.+?)(?: ·.*)?$/)?.[1];
+  const why = line ? `„${line.replace(/\s*\(.*\)$/, '')}“ ist für sie eine rote Linie` : reason ? reason.charAt(0).toLowerCase() + reason.slice(1) : 'sie stimmt dagegen';
+  return `Gescheitert ${atStage(stage)}: ${name}${others} sagt Nein, denn ${why}.`;
+}
+
 /** After a defeat: start again with a package, smaller, or stop and look at what happened. */
 function failedFork(run: IdeaRun, bill: Proposal): IdeaFork {
   const world = run.state.world!;
@@ -310,7 +331,7 @@ function failedFork(run: IdeaRun, bill: Proposal): IdeaFork {
   return {
     id: `failed:${bill.id}`, kind: 'failed', round: run.state.round.number,
     title: `Gescheitert ${atStage(stage)}`,
-    body: `${bill.record.at(-1)?.note ?? ''} Ein neuer Entwurf zur selben Regel ist jetzt möglich.`,
+    body: `${failureSentence(world, bill) || (bill.record.at(-1)?.note ?? '')} Ein neuer Entwurf zur selben Regel ist jetzt möglich.`,
     routes,
     options,
   };
@@ -604,11 +625,14 @@ export function debrief(run: IdeaRun): IdeaDebrief {
   const today = bill ? previewActs(world, world.meta.player, [{ kind: 'propose', changes: bill.changes, title: bill.title }])[0] : undefined;
   const lead = bill?.status === 'enacted'
     ? `„${bill.title}“ ist Gesetz${bill.changes.length > 1 ? ` – ${bill.changes.length} Regeln ändern sich` : ''}.`
+    : bill?.status === 'failed' && failureSentence(world, bill) ? failureSentence(world, bill)
     : bill && today ? `„${bill.title}“: ${formatPreview(today, true)}.`
     : bill ? `„${bill.title}“ ist nicht durchgekommen.`
     : 'Die Idee wurde nicht eingebracht.';
   const before = run.baseline.world ?? world;
-  const changes = bill?.status === 'enacted' ? bill.changes.map(change => describeChanges(before, [change])) : [];
+  // The idea itself with its numbers (they are the player's policy); a bargain's prices in words, the numbers on tap (owner's ballot, Dec 3 2026).
+  const own = new Set(run.changes.map(change => `${change.institution}.${change.parameter}`));
+  const changes = bill?.status === 'enacted' ? bill.changes.map(change => (change.kind === 'set_parameter' && !own.has(`${change.institution}.${change.parameter}`) ? describeBillWords(before, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value }) : describeChanges(before, [change]))) : [];
   return { title, lead, changes, path, effects, lessons, conditions, decisions: run.decisions, months };
 }
 

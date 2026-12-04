@@ -8,6 +8,9 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
   it('asks for the ministry to insist on and the line, and leaves the rest to the delegation', () => {
     const start = vi.fn();
     renderWithI18n(<NegotiationPrepView onStartNegotiation={start} onBack={vi.fn()} />);
+    // The delegation's proposal comes first (owner's ballot c06); the two decisions are one tap away.
+    expect(screen.getByRole('heading', { name: /^Wir bestehen auf dem Ressort Finanzen und verhandeln/ })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Selbst festlegen' }));
     // Two decisions with their stakes, no form.
     const first = screen.getByRole('radiogroup', { name: 'Das Ressort, auf das du bestehst' });
     expect(within(first).getByRole('radio', { name: /^Finanzen/ })).toHaveAttribute('aria-checked', 'true');
@@ -28,6 +31,7 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
 
   it('opens the full mandate on request, and folds it again', () => {
     renderWithI18n(<NegotiationPrepView onStartNegotiation={vi.fn()} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Selbst festlegen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mandat im Detail anpassen' }));
     expect(screen.getAllByRole('slider')).toHaveLength(5);
     expect(screen.getByRole('button', { name: 'Finanzen höher priorisieren' })).toBeDisabled();

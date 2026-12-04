@@ -13,6 +13,20 @@
   - **Persona Selin** in `playtest/personas/personas.mjs`.
 - **Tests:** Szene im Spaltantragstest (sie erscheint als Ereignis), das Menü in der Opposition, der Rundgang endet bei einem Tipp daneben; Vitest, Lint, Typen grün.
 - **Entschieden (Lead):** `MenuEntry.governmentOnly` (eine Projektion, kein Weltzustand); die Szene als `decision`-Eintrag im Logbuch (`wedge-vote:<Antrag>:<Stufe>`, Ton positiv, wenn der Partner zuckt oder ausschert); neutrale Kartentexte. Die Anforderungen und Partner der Karten bleiben die der SPD (G39).
+## Fürs Handy: klare Wege, eine Bilanz mit Stempel, ein leichter Koalitionsstart (4. Dez. 2026)
+
+- **Warum:** Geschmackstest des Eigentümers: die drei Wege im Ideenmodus „nicht klar“ (c07), die Bilanz auf dem Handy unlesbar (c08), das Mandat in Minute zwei „überfordernd“ (c06), Gesichter und kurze KI-Zitate ja (c04), der Preis eines Deals „wie im Vorschlag, Zahlen auf Antippen“ (c11).
+- **Gebaut:**
+  - **Wege:** „Wie willst du es versuchen?“ mit einem Satz, was jetzt passiert; jeder Weg sagt in Worten, was er bedeutet („Deine Idee, so wie sie ist“, „Ein Tausch: …“), der Weg, der heute trägt, ist markiert. Die Rechtsgrundlage steht einen Tipp tiefer.
+  - **Bilanz:** beginnt oben mit einem Stempel (Beschlossen / Gescheitert / Offen), drei großen Zahlen und den Knöpfen; der Rest folgt darunter.
+  - **Preise in Worten:** `parameterChangeWords` („Restriktivität deutlich höher“, „Anteil am BIP verdoppelt“, „Monatspreis auf null“), die Zahlen auf Antippen. Die eigene Idee behält ihre Zahlen, sie sind ihre Politik.
+  - **Koalitionsstart:** zuerst der Vorschlag der Delegation in einem Satz mit „So verhandeln“; die zwei Entscheidungen und das volle Mandat hinter „Selbst festlegen“.
+  - **Zitate:** Stimmen mit Zitat erscheinen als Sprechblase mit Gesicht, markiert als „Erfundenes Zitat · Spiel“.
+  - **Live-Link:** Der Geschmackstest zeigt auf `political-sandbox-git-main-…vercel.app` (folgt `main`); der zuerst geteilte Link war eine feste, alte Bereitstellung.
+- **Entschieden (Lead):** Wortstufen für Regeländerungen (Anteil an der Spanne < 10 % „etwas“, < 30 % „deutlich“, sonst „viel“; Verhältnisse für verdoppelt/halbiert – Schätzung); der Vorschlag der Delegation nutzt das bestehende Standardmandat.
+  - **Funde der dritten Personas-Runde:** Ein Scheitern steht in einem Satz da („Gescheitert im Koalitionsausschuss: CDU/CSU sagt Nein, denn … ist für sie eine rote Linie.“, `failureSentence`); ruhige Monate falten sich zu einer Zeile („März – Mai 2025: ruhig“) und laufen in 350 ms statt 1,5 s durch; Fachbegriffe erklären sich auch auf Antippen (vorher nur bei Hover); die Lücken-Notizen des Modells stehen einen Tipp tiefer.
+- **Noch offen:** Gesichter auch in Kampagnen-Feed und Wahlabend; Zitate ohne KI-Verbindung (heute nur mit Game Master).
+
 ## Die KI antwortet in Sekunden: schnelleres Standardmodell, der Game Master fragt vorab (4. Dez. 2026)
 
 - **Warum:** Drei Persona-Läufe am 4. Dezember: Warten auf die KI war am Ende das einzige Thema, das alle fünf Personas trafen (Idee lesen ~40 s, ein Zug des Game Masters ~30 s); Murat und Gisela gaben deswegen auf.

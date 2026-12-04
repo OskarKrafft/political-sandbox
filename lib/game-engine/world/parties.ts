@@ -28,7 +28,7 @@ import { model } from './settings';
 import { coalitionPair } from './formation';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
 import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, policyGain, powerStake, procedureFor } from './legislation';
-import { parameterChangeText } from './changes';
+import { parameterChangeText, parameterChangeWords } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
 import { loggedPersons } from './gm-records';
@@ -130,6 +130,14 @@ export function describeBill(world: World, action: Extract<PartyAction, { kind: 
   const definition = institution?.parameterDefinitions[action.parameter];
   if (!institution || !definition) return `${action.institution}.${action.parameter}`;
   return `${institution.label}: ${parameterChangeText(definition.label, definition.unit, institution.parameters[action.parameter], action.value)}`;
+}
+
+/** describeBill in words, the numbers on tap: "Verteidigungsausgaben: Anteil am BIP fast verdoppelt (2,1 → 4,1 %)". */
+export function describeBillWords(world: World, action: Extract<PartyAction, { kind: 'bill' }>): string {
+  const institution = world.institutions[action.institution];
+  const definition = institution?.parameterDefinitions[action.parameter];
+  if (!institution || !definition) return describeBill(world, action);
+  return `${institution.label}: ${parameterChangeWords(definition.label, definition.unit, institution.parameters[action.parameter], action.value, definition.min, definition.max)}`;
 }
 
 /** The title a party's bill carries in the procedures. */
