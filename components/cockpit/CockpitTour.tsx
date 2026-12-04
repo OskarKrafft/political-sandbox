@@ -39,23 +39,20 @@ const STEPS: TourStep[] = [
 ];
 
 /**
- * In opposition, three steps (persona run 8: six steps before the first
+ * In opposition, two steps (persona run 8: six steps before the first
  * political move were too many for a player who came to press the
- * government). The dossiers and the situation column explain themselves when
- * opened; the gauges, the move and the month's end are what the first month needs.
+ * government; run 12: still too long a way in). The move now carries the
+ * coalition's gauges itself („Druck auf die Koalition“), so the tour shows the
+ * move and the month's end.
  */
 const OPPOSITION_STEPS: TourStep[] = [
   {
-    target: 'kpis', title: 'Deine Anzeigen',
-    text: 'Deine Umfrage, deine Parteibasis – und wie fest die Regierung hält. Je wackliger sie ist, desto besser für dich. Tipp auf eine Anzeige, und sie erklärt sich.',
-  },
-  {
     target: 'move', title: 'Dein Zug',
-    text: 'Die Regierung hat die Mehrheit; du suchst die Risse. Einmal im Monat spielst du eine Karte oder stellst einen Antrag, dein Team spricht mit anderen Fraktionen und fragt die Regierung aus. Bald kommen Lagen, in denen du entscheidest, wo du sie packst.',
+    text: 'Die Regierung hat die Mehrheit; du suchst die Risse. Unter „Druck auf die Koalition“ liegen deine Züge: ein Antrag, der die Koalition spaltet, eine Debatte, ein Angebot an den Juniorpartner. Darüber siehst du, wie nah die Koalition am Bruch ist.',
   },
   {
     target: 'end', title: 'Monat beenden',
-    text: 'Fertig? Dann beende den Monat. Die Welt rechnet weiter, und die Bilanz zeigt, was dein Druck bewirkt hat.',
+    text: 'Einen Zug pro Monat, dann beendest du ihn. Die Welt rechnet weiter, und die Bilanz zeigt unter „Streit in der Koalition“, was dein Druck bewirkt hat.',
   },
 ];
 

@@ -46,6 +46,7 @@ import type { ComponentType } from 'react';
 import { MonthBriefing } from '@/components/game/MonthBriefing';
 import { Lesson } from '@/components/game/Lesson';
 import { lessonMonth } from '@/lib/game-engine/onboarding';
+import { OppositionMoves } from '@/components/game/OppositionMoves';
 import { AdviserPanel } from '@/components/game/AdviserPanel';
 import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
@@ -504,6 +505,9 @@ export const GameDashboard = () => {
                       </ul>
                     </div>
                   )}
+
+                  {/* In opposition, the opposition's own moves first, with the chain they press on (persona run 12). */}
+                  {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} />}
 
                   {level === 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 

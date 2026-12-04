@@ -39,13 +39,12 @@ describe('the cockpit tour', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('takes three steps in opposition: the gauges, the move, the end of the month (persona run 8)', async () => {
+  it('takes two steps in opposition: the move with its pressure on the coalition, the end of the month (persona runs 8 and 12)', async () => {
     page();
     render(<CockpitTour open opposition onClose={vi.fn()} />);
-    expect(await screen.findByRole('dialog', { name: 'Deine Anzeigen' })).toHaveTextContent('Rundgang · 1 von 3');
-    expect(screen.getByRole('dialog')).toHaveTextContent('wie fest die Regierung hält');
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-    expect(screen.getByRole('dialog', { name: 'Dein Zug' })).toHaveTextContent('du suchst die Risse');
+    expect(await screen.findByRole('dialog', { name: 'Dein Zug' })).toHaveTextContent('Rundgang · 1 von 2');
+    expect(screen.getByRole('dialog')).toHaveTextContent('du suchst die Risse');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Druck auf die Koalition');
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(screen.getByRole('dialog', { name: 'Monat beenden' })).toBeInTheDocument();
   });
@@ -54,8 +53,7 @@ describe('the cockpit tour', () => {
     page();
     const onClose = vi.fn();
     render(<CockpitTour open opposition decision="Die Linke beantragt: Vermögensteuer" onClose={onClose} />);
-    await screen.findByRole('dialog', { name: 'Deine Anzeigen' });
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    await screen.findByRole('dialog', { name: 'Dein Zug' });
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(screen.getByRole('dialog', { name: 'Zur Entscheidung' })).toHaveTextContent('Eine Lage wartet schon auf dich: „Die Linke beantragt: Vermögensteuer“');
     fireEvent.click(screen.getByRole('button', { name: 'Los geht’s' }));

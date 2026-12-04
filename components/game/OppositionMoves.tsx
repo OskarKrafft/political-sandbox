@@ -1,0 +1,111 @@
+"use client";
+
+import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
+import type { ActionCard, GameState } from '@/lib/types/game-state';
+import { oppositionCards, LEVER, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { getCardBlockReason } from '@/lib/game-engine/action-availability';
+import { breakChain, type BreakChain } from '@/lib/game-engine/opposition';
+import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
+import { cn } from '@/lib/utils';
+
+type MoveId = (typeof OPPOSITION_CARD_IDS)[number];
+const ICON: Record<MoveId, typeof Split> = { 'opposition-wedge': Split, 'opposition-debate': Megaphone, 'opposition-offer': Handshake };
+const LEVERS = new Set<string>(Object.values(LEVER));
+
+
+/**
+ * The opposition's own moves as big buttons at the top of the month's move
+ * (persona run 12: "konkrete Oppositionszüge als große Buttons", "Koalitionsbruch
+ * als mögliche Kette deutlicher vorbereiten"), with the chain they press on:
+ * what weighs on the junior partner → its satisfaction → the coalition's
+ * stability → below the partner's threshold the coalition breaks. Everything
+ * here is a projection (opposition-cards.ts, `breakChain`); playing a move is
+ * the same `onPlay` as anywhere else.
+ */
+export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (card: ActionCard) => void }) {
+  const world = state.world;
+  const cards = oppositionCards(world);
+  const chain = world ? breakChain(world) : null;
+  const pending = !!state.campaign.pendingDilemma;
+  if (!world || (!cards.length && !chain)) return null;
+  return (
+    <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
+      <div>
+        <h3 id="opposition-moves-title" className="font-display text-base font-semibold">Druck auf die Koalition</h3>
+        {chain && <ChainView world={world} chain={chain} />}
+      </div>
+      {cards.length > 0 && state.actionPlayed && <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Im nächsten Monat stehen dir diese Züge wieder offen.</p>}
+      {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
+      {cards.length > 0 && !state.actionPlayed && (
+        <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">
+          {cards.map(card => {
+            // A decision that waits closes every card for the same reason: said once above, not on each.
+            const reason = pending ? null : getCardBlockReason(state, card);
+            const closed = pending || !!reason;
+            const Icon = ICON[card.id as MoveId] ?? Split;
+            const lever = card.preview.find(line => LEVERS.has(line));
+            const facts = card.preview.filter(line => !LEVERS.has(line));
+            return (
+              <li key={card.id}>
+                <button type="button" onClick={() => onPlay(card)} disabled={closed} aria-label={`Spielen: ${card.name}`}
+                  className={cn('flex w-full items-center gap-3 rounded-xl border-2 bg-card p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                    closed ? 'cursor-not-allowed border-border opacity-60' : 'border-primary/40 hover:border-primary')}>
+                  <Icon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold leading-snug">{card.name}</span>
+                    {facts.length > 0 && <span className="mt-0.5 block text-xs text-muted-foreground">{facts.join(' · ')}</span>}
+                    {lever && <span className="mt-1 block text-xs font-medium text-primary">{lever}</span>}
+                    {reason && <span className="mt-1 block text-xs text-muted-foreground">{reason}</span>}
+                  </span>
+                  {!closed && <ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ChainView({ world, chain }: { world: NonNullable<GameState['world']>; chain: BreakChain }) {
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const junior = name(chain.junior);
+  const chancellor = name(chain.chancellor);
+  return (
+    <ol className="mt-2 space-y-2.5 text-sm" aria-label="Der Weg zum Koalitionsbruch">
+      <li>
+        <span className="text-muted-foreground">Was {withArticle(junior, 'accusative')} gerade stört: </span>
+        {chain.pressing.length ? chain.pressing.map(entry => entry.label).join(', ') : `noch nichts – ${verbFor(junior, 'sie ist', 'sie sind')} mit der Koalition im Reinen`}.
+      </li>
+      <li>
+        <Gauge label={`${junior} zufrieden`} value={chain.satisfaction} mark={chain.conciliateBelow}
+          note={`Unter ${Math.round(chain.conciliateBelow)} kommt ${withArticle(chancellor, 'nominative')} ${withArticle(junior, 'dative')} im Koalitionsausschuss entgegen.`} />
+      </li>
+      <li>
+        <Gauge label="Die Koalition hält" value={chain.stability} mark={chain.exit} danger
+          note={chain.closed
+            ? `So kurz vor der Wahl steigt niemand mehr aus (letzte ${chain.exitHorizon} Monate).`
+            : `Unter ${Math.round(chain.exit)} steigt ${withArticle(junior, 'nominative')} aus: Die Regierung verliert ihre Mehrheit, es gibt Neuwahlen.`} />
+      </li>
+    </ol>
+  );
+}
+
+/** A 0–100 bar with the threshold where something happens. */
+function Gauge({ label, value, mark, note, danger = false }: { label: string; value: number; mark: number; note: string; danger?: boolean }) {
+  const clamp = (x: number) => Math.max(0, Math.min(100, x));
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-medium">{label}</span>
+        <span className="tabular-nums text-muted-foreground">{Math.round(value)} von 100</span>
+      </div>
+      <div className="relative mt-1 h-2 rounded-full bg-muted" role="img" aria-label={`${label}: ${Math.round(value)} von 100, Schwelle ${Math.round(mark)}`}>
+        <div className={cn('h-2 rounded-full', danger && value < mark + 10 ? 'bg-success' : 'bg-primary/60')} style={{ width: `${clamp(value)}%` }} />
+        <div className="absolute -top-1 h-4 w-0.5 bg-foreground/70" style={{ left: `${clamp(mark)}%` }} aria-hidden="true" />
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}

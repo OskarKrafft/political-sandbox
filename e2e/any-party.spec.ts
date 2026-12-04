@@ -37,10 +37,9 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   // The first situation waits first (another party's motion: not the coalition partner's initiative).
   await expect(page.getByText(/^Jetzt entscheiden · Antrag einer anderen Partei$/)).toBeVisible();
   await page.getByRole('button', { name: 'Wählen: Ablehnen', exact: true }).click();
-  const more = page.getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ });
-  if (await more.isVisible().catch(() => false)) await more.click();
-  const wedge = page.getByRole('listitem', { name: /^Aktion: Spaltantrag: / });
-  await expect(wedge).toBeVisible();
-  await wedge.getByRole('button', { name: /^Spaltantrag: .* spielen$/ }).click();
+  // Then the moves wait as big buttons under „Druck auf die Koalition“, with the chain to a break (persona run 12).
+  const pressure = page.getByRole('region', { name: 'Druck auf die Koalition' });
+  await expect(pressure.getByRole('list', { name: 'Der Weg zum Koalitionsbruch' })).toContainText('steigt die SPD aus');
+  await pressure.getByRole('button', { name: /^Spielen: Spaltantrag: / }).click();
   await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Antrag gestellt:');
 });
