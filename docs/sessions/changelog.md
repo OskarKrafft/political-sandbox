@@ -1,5 +1,12 @@
 # Changelog
 
+## Die Berater zählen von deiner Seite aus (4. Dez. 2026)
+
+- **Warum:** Die Berater einer Oppositionspartei werteten eine steigende Zustimmung zur Regierung und eine stabilere Koalition als eigenen Gewinn (fest +0,3 und +0,15 für jede Rolle). Ein Zug, der der Regierung half, rutschte dadurch in ihren Empfehlungen nach oben; die Chips zeigten seit gestern schon „Ablehnung der Regierung“, die Rangfolge aber nicht.
+- **Gebaut:** Die Gewichte der Prognose hängen an der Rolle. In der Regierung bleibt alles, wie es war. In der Opposition zählen „Ablehnung der Regierung“ (0,3), „Druck auf die Koalition“ (0,15) und „Unmut“ des Juniorpartners (0,1); die eigene Umfrage (1) und die Parteibasis (0,2) führen in jeder Rolle. Ein Ziel auf eine dieser Größen gewichtet sie 2,5-fach in die Richtung, die das Ziel will: Wer als Opposition die Regierung stützen will („Zustimmung ≥ 50“), dessen Berater wollen das auch. Das Modell bleibt offen; die Absicht setzt der Spieler.
+- **Tests:** Gewichte in Regierung und Opposition, ein Angebot an die SPD zählt in der Opposition als Gewinn, ein Ziel dreht das Vorzeichen. Selbstspiel: SPD (Regierung) unverändert, Grüne und AfD (Opposition) spielen jetzt anders (Fingerabdrücke b49e3cd7, e556643f statt cd2dbfb7, 4231836a; Saat 3, 18 Monate), alle 24 Selbstspiel-Ziele und das Leistungsbudget halten. Vitest 711, Lint, Typen grün.
+- **Entschieden (Lead):** Gewichte der Opposition 0,3 / 0,15 / 0,1 (Spiegel der Regierungsgewichte, Schätzung); Ziele auf eine Variable kehren das Vorzeichen ihrer Prognose-Größen um (betrifft auch eine Regierung mit einem Ziel „Zustimmung ≤ …“, bisher falsch herum gewichtet). Schuld „The advisers' weights in opposition“ geschlossen.
+
 ## Was dein Zug auslöst: gleich nach der Entscheidung (4. Dez. 2026)
 
 - **Warum:** Selins größter Wunsch im Schnellcheck 9: „Nach Abstimmung oder Antrag direkt zeigen, was der Zug auslöst: welche Seite nervös wird, wer umschwenkt und was in der Koalition kippt.“ Bisher verschwand die Karte nach der Wahl, das Abstimmungsergebnis kam erst einen Monat später ohne Namen („150 Ja, 480 Nein“), und die Prognose der Berater zeigte in der Opposition nichts über die Regierung, dafür die Zustimmung zur Regierung als eigenen Gewinn.

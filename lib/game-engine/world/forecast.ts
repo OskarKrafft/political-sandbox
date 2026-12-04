@@ -38,8 +38,8 @@ interface ForecastMetric {
 /**
  * In opposition, what a move does to the government (persona run 9: "wer wird
  * nervös, was kippt in der Koalition"): the coalition's cohesion and the
- * junior partner's satisfaction, inverted as pressure and unrest. Their own
- * ids keep them out of the advisers' forecast weights.
+ * junior partner's satisfaction, inverted as pressure and unrest. The
+ * advisers weigh these ids in opposition (`adviserWeights` in briefing.ts).
  */
 function oppositionMetrics(world: World): ForecastMetric[] {
   const player = world.meta.player;
@@ -54,12 +54,17 @@ function oppositionMetrics(world: World): ForecastMetric[] {
   ];
 }
 
+/** Each forecast item's source variable and sign, by item id: `delta = sign × Δvariable`. */
+export function forecastSources(world: World): Record<string, { variable: string; sign: 1 | -1 }> {
+  return Object.fromEntries(metrics(world).map(metric => [metric.id, { variable: metric.variable ?? metric.id, sign: metric.sign ?? 1 }]));
+}
+
 function metrics(world: World): ForecastMetric[] {
   const player = world.meta.player;
   const partner = world.meta.partner;
   const opposition = oppositionMetrics(world);
   const list: ForecastMetric[] = [
-    // In opposition the government's approval is shown inverted (below); the item stays for the advisers' weights.
+    // In opposition the government's approval is shown and weighed inverted (below); the raw item stays hidden.
     { id: 'gov.approval', label: 'Zustimmung', ...(opposition.length ? { threshold: Number.POSITIVE_INFINITY } : {}) },
     { id: `poll.${player}`, label: `${world.actors[player]?.displayName ?? player}-Umfrage` },
     { id: `members.${player}`, label: 'Parteibasis' },

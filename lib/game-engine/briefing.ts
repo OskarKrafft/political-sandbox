@@ -32,7 +32,7 @@ import { billBlockReason, capacity, draftableInstitutions, draftChanges, monthLa
 import { upcomingLandElections } from './world/laender';
 import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, measureRef, measureValue } from './goals';
 import { calendarMonth, calendarYear } from './world/fiscal';
-import { forecastAlternatives, formatForecast, type ForecastItem } from './world/forecast';
+import { forecastAlternatives, forecastSources, formatForecast, type ForecastItem } from './world/forecast';
 import { latestExplanation } from './world/explain';
 import { asSentence, atStage, changeImpact, formatPreview, landTolerance, previewActs, previewProcedure, remainingMonths } from './world/legislation';
 import { mediaRules } from './world/broadcasting';
@@ -590,12 +590,42 @@ function goalAlignment(world: World, condition: GoalCondition, changes: WorldCha
   return 0;
 }
 
-const FORECAST_WEIGHTS = (world: World): Record<string, number> => ({
-  'gov.approval': 0.3,
-  [`poll.${world.meta.player}`]: 1,
-  [`members.${world.meta.player}`]: 0.2,
-  'coalition.stability': 0.15,
-});
+/**
+ * What the advisers count as a gain, by forecast item. The party's own poll
+ * leads in every role. In government the government's approval and the
+ * coalition's cohesion are the party's own capital; in opposition they are
+ * the rival's, so the advisers count their inverses instead (the items
+ * `opposition.*`, already signed so that "up" is good for the player): the
+ * vote-seeking opposition's interest, mirrored. A party that wants to prop the
+ * government up states that as a goal, which re-weights these items.
+ */
+function forecastWeights(world: World): Record<string, number> {
+  const player = world.meta.player;
+  const own = { [`poll.${player}`]: 1, [`members.${player}`]: 0.2 };
+  if ((world.meta.governingParties as string[]).includes(player)) return { ...own, 'gov.approval': 0.3, 'coalition.stability': 0.15 };
+  const sources = forecastSources(world);
+  const unrest = Object.keys(sources).filter(id => id.startsWith('opposition.unrest.'));
+  return { ...own, 'opposition.disapproval': 0.3, 'opposition.pressure': 0.15, ...Object.fromEntries(unrest.map(id => [id, 0.1])) };
+}
+
+/**
+ * The advisers' weights with the player's goals on top: an item whose variable a goal
+ * measures counts 2.5 times as much, in the direction the goal wants (a goal
+ * `gov.approval >= …` makes even an opposition party's advisers want the
+ * government to gain).
+ */
+export function adviserWeights(world: World, conditions: { condition: GoalCondition }[]): Record<string, number> {
+  const weights = forecastWeights(world);
+  const sources = forecastSources(world);
+  for (const { condition } of conditions) {
+    if (condition.measure.kind !== 'variable') continue;
+    const wants = condition.op === '>=' ? 1 : -1;
+    for (const [id, source] of Object.entries(sources)) {
+      if (source.variable === condition.measure.variable && weights[id] !== undefined) weights[id] = 2.5 * Math.abs(weights[id]) * source.sign * wants;
+    }
+  }
+  return weights;
+}
 
 /**
  * The advisers' suggestions for this month: actions that serve the player's
@@ -659,10 +689,7 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
   // Forecasts only for the most promising cards (each forecast steps the world six months).
   const cards = candidates.filter(candidate => candidate.kind === 'card').sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, 4);
   if (cards.length) {
-    const weights = FORECAST_WEIGHTS(world);
-    for (const { condition } of conditions) {
-      if (condition.measure.kind === 'variable' && weights[condition.measure.variable] !== undefined) weights[condition.measure.variable] *= 2.5;
-    }
+    const weights = adviserWeights(world, conditions);
     const forecasts = forecastAlternatives(world, world.meta.player, cards.map(candidate => candidate.acts ?? []));
     cards.forEach((candidate, index) => {
       const items: ForecastItem[] = forecasts[index];

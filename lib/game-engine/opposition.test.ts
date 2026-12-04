@@ -16,6 +16,8 @@ import { assignmentBlockReason } from './world/people';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
 import { forecastAlternatives, formatForecast } from './world/forecast';
+import { adviserWeights } from './briefing';
+import { governmentState } from './test-helpers';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -382,5 +384,37 @@ describe('what a move sets off, right after the decision (persona run 9)', () =>
     for (let month = 0; month < 3; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
     const vote = state.world!.log.find(entry => entry.kind === 'decision' && /Antrag der Linken/.test(entry.title) && /Bundestag/.test(entry.title));
     expect(vote && 'description' in vote ? vote.description : '').toMatch(/Dafür: [^.]*Grüne[^.]*Die Linke[^.]*\. Dagegen: [^.]*CDU\/CSU/);
+  });
+});
+
+describe('the advisers count from the player\'s side (December 2026)', () => {
+  const value = (weights: Record<string, number>, items: { metric: string; delta: number }[]) => items.reduce((sum, item) => sum + (weights[item.metric] ?? 0) * item.delta, 0);
+
+  it('in government, the government\'s approval and the coalition\'s cohesion count as gains', () => {
+    const weights = adviserWeights(governmentState(4, 4).world!, []);
+    expect(weights['gov.approval']).toBeGreaterThan(0);
+    expect(weights['coalition.stability']).toBeGreaterThan(0);
+    expect(Object.keys(weights).some(id => id.startsWith('opposition.'))).toBe(false);
+  });
+
+  it('in opposition, they count the government\'s losses instead, so pressing the coalition scores as a gain', () => {
+    const world = opposition().world!;
+    const weights = adviserWeights(world, []);
+    expect(weights['gov.approval']).toBeUndefined();
+    expect(weights['coalition.stability']).toBeUndefined();
+    expect(weights['opposition.disapproval']).toBeGreaterThan(0);
+    expect(weights['opposition.pressure']).toBeGreaterThan(0);
+    expect(weights['opposition.unrest.SPD']).toBeGreaterThan(0);
+    const [court] = forecastAlternatives(world, 'GRUNE', [[{ kind: 'interact', target: 'SPD', interaction: 'cooperation', size: 2 }]]);
+    const pressing = court.filter(item => item.metric.startsWith('opposition.') && item.metric !== 'opposition.disapproval');
+    expect(value(weights, pressing)).toBeGreaterThan(0);
+  });
+
+  it('a goal on the government\'s approval turns the opposition\'s count around: the player decides, not the model', () => {
+    const world = opposition().world!;
+    const prop = adviserWeights(world, [{ condition: { measure: { kind: 'variable', variable: 'gov.approval' }, op: '>=', target: 50 } }]);
+    const topple = adviserWeights(world, [{ condition: { measure: { kind: 'variable', variable: 'gov.approval' }, op: '<=', target: 20 } }]);
+    expect(prop['opposition.disapproval']).toBeLessThan(0);
+    expect(topple['opposition.disapproval']).toBeGreaterThan(adviserWeights(world, [])['opposition.disapproval']);
   });
 });
