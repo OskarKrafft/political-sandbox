@@ -26,13 +26,14 @@ const issueOf = (world: World, changes: WorldChange[]): string | undefined => wo
 const line = (proposal: string, vote: PartyLine): ActorAct => ({ kind: 'line', proposal, vote });
 const withIssue = (issue: string | undefined) => (issue ? { issue } : {});
 
-/** "Die Jusos und die Parlamentarische Linke sind dagegen." — the player's wings that lose by a change. */
+/** "Dagegen in der eigenen Partei: Jusos und Parlamentarische Linke." — the player's wings that lose by a change. */
 function wingsAgainst(world: World, changes: WorldChange[]): string {
   const impact = changeImpact(world, changes);
   const weight = model(world).legislation.policyWeight;
   const against = wingsOf(world, world.meta.player as Party).filter(wing => weight * policyGain(world, wing, impact) < -model(world).parties.wingStake).map(wing => wing.displayName);
   if (!against.length) return '';
-  return ` In der eigenen Partei ${against.length > 1 ? 'sind' : 'ist'} ${against.join(' und ')} dagegen.`;
+  // Wing names take different articles ("die Jusos", "das Lager um …"): named after a colon instead.
+  return ` Dagegen in der eigenen Partei: ${against.join(' und ')}.`;
 }
 
 /**
@@ -73,6 +74,47 @@ export function wedgeDilemma(world: World, pending: PendingDilemma): CampaignDil
     id: pending.dilemmaId, title: `Ein Keil in die Koalition: ${institution.label}`,
     description: `${what}. ${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das auch, ${withArticle(chancellor, 'nominative')} nicht. Ein Antrag zwingt die Koalition zur Abstimmung.${wingsAgainst(world, changes)}`,
     trigger: issue ? { kind: 'issue', issue } : { kind: 'initiative', actor: pressed.junior as 'CDU', item: `${institutionId}.${parameter}` }, choices,
+  };
+}
+
+/**
+ * The firewall motion (Brandmauer-Antrag): for a party every government party
+ * refuses. The rule is one the chancellor's party demands itself and its
+ * junior partner rejects; tabled, the chancellor's party votes against its own
+ * demand rather than pass it with the player's votes (the firewall, a model
+ * value) — and the dispute puts the issue on the agenda.
+ */
+export function firewallDilemma(world: World, pending: PendingDilemma): CampaignDilemma | null {
+  const [, institutionId, parameter] = pending.dilemmaId.split(':');
+  const value = pending.params?.value;
+  const institution = world.institutions[institutionId];
+  const pressed = pressedCoalition(world);
+  if (!institution || value === undefined || !pressed || !institution.parameterDefinitions[parameter]) return null;
+  const own = name(world, world.meta.player);
+  const junior = name(world, pressed.junior);
+  const chancellor = name(world, pressed.chancellor);
+  const changes: WorldChange[] = [{ kind: 'set_parameter', institution: institutionId, parameter, value }];
+  const issue = institution.issue;
+  const what = describeBill(world, { kind: 'bill', institution: institutionId, parameter, value });
+  const title = `Antrag ${withArticle(own, 'genitive')}: ${institution.label}`;
+  const issues = issue ? [issue] : [];
+  const choices: DilemmaChoice[] = [
+    { id: 'motion', title: 'Den Antrag stellen', description: `Der Bundestag stimmt ab. ${subjectName(chancellor)} ${verbFor(chancellor, 'muss', 'müssen')} gegen die eigene Forderung stimmen – oder mit deinen Stimmen ${withArticle(junior, 'accusative')} brüskieren. Über die Brandmauer wird gestritten, über das Thema auch.`, acts: [
+      { kind: 'propose', changes, title },
+      { kind: 'communicate', issues, stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+    ] },
+    { id: 'social', title: 'Kein Antrag: in den sozialen Medien vorführen', description: `Du zeigst, dass ${withArticle(chancellor, 'nominative')} ${verbFor(chancellor, 'fordert', 'fordern')}, was sie nicht ${verbFor(chancellor, 'beschließt', 'beschließen')}, und rufst deine Leute auf. Keine Abstimmung, dafür Reichweite.`, acts: [
+      { kind: 'communicate', issues, stance: 'platform', frame: 'mobilisation', intensity: 'high', channel: 'social' },
+      { kind: 'mobilise', intensity: 'medium' },
+    ] },
+    { id: 'campaign', title: 'Die Regierung im Fernsehen zur Rede stellen', description: 'Kein Antrag: Du stellst den Kurs der Regierung zu diesem Thema öffentlich in Frage.', acts: [
+      { kind: 'communicate', issues, stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
+    ] },
+  ];
+  return {
+    id: pending.dilemmaId, title: `${subjectName(chancellor)} beim Wort nehmen: ${institution.label}`,
+    description: `${what}. ${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst, ${withArticle(junior, 'nominative')} nicht. Mit dir stimmt niemand – aber ein Antrag zwingt ${withArticle(chancellor, 'accusative')}, Farbe zu bekennen.${wingsAgainst(world, changes)} Ob die Brandmauer hält, ist eine Annahme des Weltmodells, die du im Dossier „Lage & Akteure“ einstellst.`,
+    trigger: issue ? { kind: 'issue', issue } : { kind: 'initiative', actor: pressed.chancellor as 'CDU', item: `${institutionId}.${parameter}` }, choices,
   };
 }
 

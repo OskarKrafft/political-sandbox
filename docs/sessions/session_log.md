@@ -231,3 +231,25 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: Vitest, lint and types green; changelog, data model 2.10, G48 and now.md updated.
 *   **Next Step**: persona run with Selin to check whether opposition play now holds; the AfD's thinner game.
 
+## Session 67: Opposition Persona Run and the AfD Behind the Firewall (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Run Selin (opposition) and Jonas on the new opposition assignments, fix what they find, and give the AfD a livelier opposition within the firewall.
+### Work Log
+*   Persona run 6: Selin stuck on a disabled „Auftrag erteilen“ while the month-2 situation waited → the dialog names the decision and offers „Zur Entscheidung“.
+*   Firewall motions (`firewall:` family) for a party behind every government firewall; scene and press story about the chancellor's party. AfD 5 → 8 situations in two years.
+*   Persona publish no longer overwrites another run's digest.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest 694, lint and types green; changelog, data model, G48, now.md updated; digest in `docs/playtesting/personas/2026-12-04_0911/`.
+*   **Next Step**: Selin again after the dialog fix; court challenge and constructive vote of no confidence as opposition moves.
+
+## Session 68: The Firewall as a Setting, and No Dead Button While a Decision Waits (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Run Selin again, fix what she finds, and make the firewall a player setting.
+### Work Log
+*   Persona run 7: Selin stuck in the bill workshop behind a pending decision → `decisionFirst` text for every blocked move, „Zur Entscheidung“ in the workshop; placeholder „zum Beispiel: …“.
+*   Assumption `firewall` (holds / bends / gone) read through `cooperationWith`; firewall scene tells holds, coalition discipline or broken.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest, lint and types green; changelog, data model 2.5, G48, now.md updated; digest in `docs/playtesting/personas/2026-12-04_0934/`.
+*   **Next Step**: Selin again; court challenge and constructive vote of no confidence as opposition moves.

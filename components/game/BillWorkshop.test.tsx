@@ -41,6 +41,20 @@ describe('the bill workshop', () => {
     expect(close).toHaveBeenCalledWith(false);
   });
 
+  it('leads to a waiting decision instead of offering a button that cannot be sent', () => {
+    vi.useFakeTimers();
+    const state = governmentState(4);
+    const waiting = { ...state, campaign: { ...state.campaign, pendingDilemma: { instanceId: 'x', dilemmaId: 'x', round: 4 } } };
+    const close = vi.fn();
+    renderWithI18n(<BillWorkshop state={waiting} open onOpenChange={close} onIntroduce={vi.fn()} />);
+    expect(screen.getByText(/^Erst entscheidest du: „.+“ – die Karte steht oben im Monat\.$/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gesetzentwurf einbringen' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Zur Entscheidung' }));
+    expect(close).toHaveBeenCalledWith(false);
+    vi.runAllTimers();
+    vi.useRealTimers();
+  });
+
   it('warns when a tax cut takes more from the Länder than their debt brake lets them borrow', () => {
     renderWithI18n(<BillWorkshop state={governmentState(4)} open onOpenChange={vi.fn()} onIntroduce={vi.fn()} />);
     const preview = screen.getByRole('region', { name: 'Vorschau des Entwurfs' });

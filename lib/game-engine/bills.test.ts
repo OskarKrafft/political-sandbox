@@ -97,7 +97,7 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     expect(billBlockReason(wage, treaty)).toMatch(/^Zu wenig Gestaltungskraft: Der Entwurf bindet \d+, frei sind \d+ von \d+ – 2 laufende Verfahren binden den Rest\.$/);
     expect(loop.introduceBill(wage, treaty)).toBe(wage);
     // Nothing while a decision waits, no second bill on the same rule.
-    expect(billBlockReason({ ...state, campaign: { ...state.campaign, pendingDilemma: { instanceId: 'x', dilemmaId: 'x', round: 4 } } }, wealthTax)).toBe('Zuerst die politische Entscheidung treffen.');
+    expect(billBlockReason({ ...state, campaign: { ...state.campaign, pendingDilemma: { instanceId: 'x', dilemmaId: 'x', round: 4 } } }, wealthTax)).toMatch(/^Erst entscheidest du: „.+“ – die Karte steht oben im Monat\.$/);
     expect(billBlockReason(introduced, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 2 }] })).toBe('„Gesetz zur Änderung: Vermögensteuer“ ändert diese Regel bereits und ist noch im Verfahren.');
     // The Union blocks it in the coalition committee; the lobbies had already campaigned.
     const decided = month(introduced);

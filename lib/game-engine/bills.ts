@@ -29,6 +29,7 @@ import { clamp } from './world/math';
 import { calendarYear, monthLabel } from './world/fiscal';
 import { agendaCapacity, billCost, type Capacity } from './world/situation';
 import { promisesAt } from './world/promises';
+import { decisionFirst } from './decision-first';
 
 /** The annual budget law belongs to the summer budget situation; it is not drafted by hand. */
 const BUDGET_CYCLE = new Set(['budget_law']);
@@ -162,7 +163,7 @@ export function workshopBlockReason(state: GameState): string | null {
   if (!state.world?.procedures) return 'In diesem älteren Spielstand nicht verfügbar.';
   if (state.campaign.result) return 'Die Kampagne ist beendet.';
   if (forming(state)) return 'Erst wird eine Regierung gebildet.';
-  if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
+  if (state.campaign.pendingDilemma) return decisionFirst(state);
   return null;
 }
 

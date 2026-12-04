@@ -24,7 +24,7 @@ import { chromium } from 'playwright';
 import OpenAI from 'openai';
 import { spawn, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, copyFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PERSONAS, selectPersonas } from './personas.mjs';
 import {
@@ -362,7 +362,9 @@ async function main() {
   if (args.has('--publish') || env.PERSONA_PUBLISH === '1') {
     // One folder per day; a second run that day gets its time too, so earlier digests stay comparable.
     const byDay = join(root, 'docs', 'playtesting', 'personas', meta.date);
-    const docs = renderFrom || !existsSync(byDay) ? byDay : join(root, 'docs', 'playtesting', 'personas', meta.stamp);
+    // A run rendered again goes back to its own folder; it never overwrites another run's digest.
+    const byStamp = join(root, 'docs', 'playtesting', 'personas', renderFrom ? basename(outDir) : meta.stamp);
+    const docs = renderFrom && existsSync(byStamp) ? byStamp : !existsSync(byDay) ? byDay : byStamp;
     mkdirSync(docs, { recursive: true });
     // Only the screenshots the digest cites, at phone size (css pixels).
     const cited = new Set([

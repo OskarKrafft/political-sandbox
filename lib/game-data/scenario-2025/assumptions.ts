@@ -141,6 +141,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // December 2026 (opposition as a full role): whether a firewall bends is contested; the player decides, not the model.
+      id: 'firewall',
+      question: 'Hält die Brandmauer? Stimmen Parteien Anträgen einer Partei zu, mit der sie die Zusammenarbeit ausschließen?',
+      usedBy: ['parties', 'legislation'],
+      defaultOption: 'holds',
+      options: [
+        { id: 'holds', label: 'Sie hält', value: 0, rationale: 'Wer die Zusammenarbeit ausschließt, stimmt keinem Antrag dieser Partei zu – auch nicht einem, dessen Inhalt er selbst will. So erklärten es die Parteien 2025.', sources: ['Unvereinbarkeitsbeschluss des CDU-Bundesparteitags vom Dezember 2018 (gegen AfD und Linke)'] },
+        { id: 'bends', label: 'Sie bröckelt', value: 0.4, rationale: 'Ist ein Anliegen wichtig genug, nimmt eine Partei die Stimmen in Kauf – und den Streit mit ihrem Koalitionspartner und der Öffentlichkeit. Mit dem halben Gewicht ihres Interesses.', sources: ['29. Januar 2025: Ein Entschließungsantrag der Union zur Migration erhält im Bundestag mit Stimmen der AfD eine Mehrheit', 'Autorenschätzung'] },
+        { id: 'gone', label: 'Es gibt keine', value: 1, rationale: 'Jede Partei stimmt nach dem Inhalt ab, egal wer den Antrag stellt.', sources: ['Gedankenexperiment'] },
+      ],
+    },
+    {
       // Level 5 (October 27): a contested reading of the constitution decides whether the court guards the rule for changing it.
       id: 'eternity_scope',
       question: 'Schützt die Ewigkeitsklausel (Art. 79 Abs. 3 GG) auch die Zweidrittelmehrheit für Grundgesetzänderungen?',
