@@ -61,6 +61,7 @@ import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
 import { AssignmentDialog } from '@/components/game/team/AssignmentDialog';
 import { teamBlockReason } from '@/lib/game-engine/GameLoop';
+import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import type { AssignmentTask } from '@/lib/types/world';
 import { GameMasterPanel } from '@/components/game/GameMasterPanel';
 import { gameMasterAvailable, narrate } from '@/lib/game-master-client';
@@ -647,6 +648,12 @@ export const GameDashboard = () => {
       {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
       {world?.people && (
         <AssignmentDialog key={`assignment:${assignment.key}`} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
+          decision={state.campaign.pendingDilemma ? dilemmaFor(state.campaign.pendingDilemma, world)?.title ?? 'die offene Entscheidung' : null}
+          onGoToDecision={() => {
+            setAssignment(current => ({ ...current, open: false }));
+            // After the dialog has closed: the decision card is where the month waits.
+            window.setTimeout(() => document.getElementById('decision-dilemma')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+          }}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}
       <WelcomeDialog open={!welcomed} opposition={!!world && !world.meta.governingParties.includes(world.meta.player)} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />

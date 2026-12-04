@@ -37,7 +37,7 @@ const selectClass = 'w-full rounded-md border border-input bg-background px-2.5 
  * before committing – what it is expected to do. A talk's answer comes at
  * once, with the decider's price; accepting it amends the bill.
  */
-export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign, onAmend, blocked }: {
+export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign, onAmend, blocked, decision, onGoToDecision }: {
   world: World;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -46,6 +46,9 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   onAmend: (proposal: string, actor: string, person: string, scale: number) => void;
   /** Why the team cannot act at all now. */
   blocked?: string | null;
+  /** The political decision that waits first (its title): the dialog points there instead of offering a form that cannot be sent. */
+  decision?: string | null;
+  onGoToDecision?: () => void;
 }) {
   const holders = useMemo(() => teamOnDuty(world), [world]);
   const firstFree = holders.find(entry => entry.free > 0)?.person?.id ?? holders[0]?.person?.id ?? '';
@@ -151,7 +154,19 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
           <DialogDescription>Jede Person in einem Amt hat einige Aufträge pro Monat. Wie gut einer gelingt, hängt von ihrem Profil ab.</DialogDescription>
         </DialogHeader>
 
-        {result ? (
+        {blocked && !result ? (
+          // Nothing can be sent now: no form with a dead button, but where to go instead (persona Selin tapped it fifteen times).
+          <section aria-label="Team gerade nicht verfügbar" className="space-y-4" role="status">
+            <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-1">
+              <p className="text-sm font-medium">{decision ? `Erst entscheidest du: „${decision}“` : blocked}</p>
+              {decision && <p className="text-sm text-muted-foreground">Danach hat dein Team in diesem Monat wieder freie Hand – die Aufträge bleiben dir.</p>}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Schließen</Button>
+              {decision && onGoToDecision && <Button onClick={onGoToDecision}>Zur Entscheidung</Button>}
+            </div>
+          </section>
+        ) : result ? (
           <section aria-label="Ergebnis des Auftrags" className="space-y-4">
             <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status">
               <ToneIcon tone={result.tone} className="mt-0.5" />

@@ -13,6 +13,9 @@ import { ContestCard } from './ContestCard';
 import { backContest } from '@/lib/game-engine/world/people';
 import { briefing } from '@/lib/game-engine/briefing';
 import { CabinetSelectionView } from '@/components/modules/coalition/CabinetSelectionView';
+import { GameLoop } from '@/lib/game-engine/GameLoop';
+import { openingState } from '@/lib/game-engine/government';
+import { createInitialState } from '@/lib/game-engine/GameState';
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
 const withRailBill = (): World => applyActs(governmentState(2, 4).world!, 'SPD', [{ kind: 'propose', changes: [set('rail_investment', 'bnPerYear', 15)] }], { id: 'rail', title: 'Schienenoffensive' }).world;
@@ -168,5 +171,31 @@ describe('the team on screen (data model 2.10)', () => {
     renderWithI18n(<TeamPanel world={world} onAppoint={vi.fn()} blocked={null} />);
     expect(screen.getByLabelText('Beziehungen: Hubertus Heil')).toHaveTextContent('Rivalität mit Aylin Demir');
     expect(screen.getAllByText(/^Laufbahn: /).some(line => /bis heute/.test(line.textContent ?? ''))).toBe(true);
+  });
+});
+
+describe('the assignment dialog in opposition and while a decision waits (December 2026)', () => {
+  const oppositionWorld = (): World => {
+    const loop = new GameLoop();
+    return loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42)).world!;
+  };
+
+  it('offers talks with another group and a parliamentary question, not ministry work', () => {
+    renderWithI18n(<AssignmentDialog world={oppositionWorld()} open onOpenChange={() => undefined} onAssign={() => undefined} onAmend={() => undefined} />);
+    expect(screen.getByLabelText('Gespräch mit einer anderen Fraktion')).toBeInTheDocument();
+    expect(screen.getByLabelText('Kleine Anfrage')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ressortarbeit')).toBeNull();
+    // The junior partner first.
+    expect(within(screen.getByLabelText('Fraktion')).getAllByRole('option')[0].textContent).toMatch(/SPD – Juniorpartner/);
+  });
+
+  it('points to the waiting decision instead of a button that cannot be sent', () => {
+    const go = vi.fn();
+    renderWithI18n(<AssignmentDialog world={oppositionWorld()} open onOpenChange={() => undefined} onAssign={() => undefined} onAmend={() => undefined}
+      blocked="Zuerst die politische Entscheidung treffen." decision="Ein Antrag der Linken" onGoToDecision={go} />);
+    expect(screen.getByText('Erst entscheidest du: „Ein Antrag der Linken“')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Auftrag erteilen' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Zur Entscheidung' }));
+    expect(go).toHaveBeenCalled();
   });
 });

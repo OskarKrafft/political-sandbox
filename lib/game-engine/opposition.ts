@@ -82,44 +82,101 @@ export function findWedge(world: World): Wedge | null {
   if ((junior.traits[`cooperation_${player}`] ?? 1) <= 0) return null;
   const weight = model(world).legislation.policyWeight;
   const stake = model(world).parties.disciplineStake;
-  const keys = (proposal: Proposal) => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`);
-  // Not a rule still in a procedure, nor one the player's party tabled recently (the same motion again wears out).
-  const retry = model(world).parties.retryCooldown;
-  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending'
-    || (proposal.author === player && world.meta.round - proposal.createdRound < retry)).flatMap(keys));
   let best: Wedge | null = null;
   let bestScore = 0;
-  for (const institution of Object.values(world.institutions)) {
-    if (!institution.amendment || !OPPOSITION_PROCEDURES.has(institution.amendment) || institution.amendment === 'constitutional_amendment') continue;
-    if (!world.procedures[institution.amendment]) continue;
-    for (const parameter of Object.keys(institution.parameterDefinitions)) {
-      const key = `${institution.id}.${parameter}`;
-      if (EXCLUDED_PARAMETERS.has(key) || pending.has(key)) continue;
-      for (const value of candidateValues(institution, parameter)) {
-        const changes: WorldChange[] = [{ kind: 'set_parameter', institution: institution.id, parameter, value }];
-        const impact = changeImpact(world, changes);
-        const playerGain = weight * policyGain(world, self, impact);
-        if (playerGain <= 0) continue;
-        const juniorGain = weight * policyGain(world, junior, impact);
-        if (juniorGain < stake) continue;
-        const chancellorGain = weight * policyGain(world, chancellor, impact);
-        if (chancellorGain >= 0) continue;
-        const score = juniorGain + 0.5 * playerGain;
-        if (score > bestScore) {
-          bestScore = score;
-          best = { institution: institution.id, parameter, value, junior: pressed.junior, chancellor: pressed.chancellor, playerGain, juniorGain, chancellorGain };
-        }
-      }
+  for (const candidate of wedgeCandidates(world)) {
+    const changes: WorldChange[] = [{ kind: 'set_parameter', ...candidate }];
+    const impact = changeImpact(world, changes);
+    const playerGain = weight * policyGain(world, self, impact);
+    if (playerGain <= 0) continue;
+    const juniorGain = weight * policyGain(world, junior, impact);
+    if (juniorGain < stake) continue;
+    const chancellorGain = weight * policyGain(world, chancellor, impact);
+    if (chancellorGain >= 0) continue;
+    const score = juniorGain + 0.5 * playerGain;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { ...candidate, junior: pressed.junior, chancellor: pressed.chancellor, playerGain, juniorGain, chancellorGain };
     }
   }
   return best;
 }
 
-/** A wedge situation is due: in opposition, no own motion pending, the last wedge long enough ago. */
+/**
+ * The rules an opposition motion could set: by simple law (no constitutional
+ * amendment), not in a procedure now, not one the player's party tabled
+ * recently (the same motion again wears out).
+ */
+function wedgeCandidates(world: World): { institution: string; parameter: string; value: number }[] {
+  const player = world.meta.player;
+  const keys = (proposal: Proposal) => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`);
+  const retry = model(world).parties.retryCooldown;
+  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending'
+    || (proposal.author === player && world.meta.round - proposal.createdRound < retry)).flatMap(keys));
+  const candidates: { institution: string; parameter: string; value: number }[] = [];
+  for (const institution of Object.values(world.institutions)) {
+    if (!institution.amendment || !OPPOSITION_PROCEDURES.has(institution.amendment) || institution.amendment === 'constitutional_amendment') continue;
+    if (!world.procedures?.[institution.amendment]) continue;
+    for (const parameter of Object.keys(institution.parameterDefinitions)) {
+      const key = `${institution.id}.${parameter}`;
+      if (EXCLUDED_PARAMETERS.has(key) || pending.has(key)) continue;
+      for (const value of candidateValues(institution, parameter)) candidates.push({ institution: institution.id, parameter, value });
+    }
+  }
+  return candidates;
+}
+
+/** A wedge situation is due: in opposition, no own motion pending, the last wedge (of either kind) long enough ago. */
 export function wedgeDue(world: World, decisions: CampaignDecision[]): boolean {
   if (!pressedCoalition(world)) return false;
   if ((world.proposals ?? []).some(proposal => proposal.status === 'pending' && proposal.author === world.meta.player)) return false;
-  return world.meta.round - lastRound(decisions, 'wedge:') >= WEDGE_COOLDOWN;
+  return world.meta.round - Math.max(lastRound(decisions, 'wedge:'), lastRound(decisions, 'firewall:')) >= WEDGE_COOLDOWN;
+}
+
+/** Whether every party of the government refuses to work with the player's party (its firewall, a model value). */
+export function behindFirewall(world: World): boolean {
+  const pressed = pressedCoalition(world);
+  if (!pressed) return false;
+  const player = world.meta.player;
+  return refusesCooperation(world, pressed.junior, player) && refusesCooperation(world, pressed.chancellor, player);
+}
+
+/**
+ * The firewall motion (Brandmauer-Antrag; December 2026, for a party every
+ * government party refuses): a rule the player's party wants and the
+ * chancellor's party wants too, but its junior partner rejects. The
+ * chancellor's party will not pass it with the player's votes (its firewall
+ * holds, by model value), so it votes against its own demand — and the
+ * dispute puts the issue on the agenda. Null unless the player stands behind
+ * every government party's firewall.
+ */
+export function findFirewallWedge(world: World): Wedge | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed || !world.procedures || !behindFirewall(world)) return null;
+  const player = world.meta.player;
+  const self = world.actors[player];
+  const junior = world.actors[pressed.junior];
+  const chancellor = world.actors[pressed.chancellor];
+  if (!self || !junior || !chancellor || (world.variables[`seats.${player}`] ?? 0) <= 0) return null;
+  const weight = model(world).legislation.policyWeight;
+  const stake = model(world).parties.disciplineStake;
+  let best: Wedge | null = null;
+  let bestScore = 0;
+  for (const candidate of wedgeCandidates(world)) {
+    const impact = changeImpact(world, [{ kind: 'set_parameter', institution: candidate.institution, parameter: candidate.parameter, value: candidate.value }]);
+    const playerGain = weight * policyGain(world, self, impact);
+    if (playerGain <= 0) continue;
+    const chancellorGain = weight * policyGain(world, chancellor, impact);
+    if (chancellorGain < stake) continue;
+    const juniorGain = weight * policyGain(world, junior, impact);
+    if (juniorGain >= 0) continue;
+    const score = chancellorGain + 0.5 * playerGain;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { ...candidate, junior: pressed.junior, chancellor: pressed.chancellor, playerGain, juniorGain, chancellorGain };
+    }
+  }
+  return best;
 }
 
 /** The Länder in whose governments a party sits, with their Bundesrat votes. */

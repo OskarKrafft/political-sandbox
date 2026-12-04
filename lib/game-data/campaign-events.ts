@@ -3,7 +3,7 @@ import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
 import { describeBill } from '../game-engine/world/parties';
 import { subjectName, verbFor } from '../game-engine/world/party-names';
 import { budgetDilemma, isBudgetDilemma, type BudgetParams } from './budget-events';
-import { allianceDilemma, bundesratDilemma, generalDebateDilemma, governmentCrisisDilemma, wedgeDilemma } from './opposition-events';
+import { allianceDilemma, bundesratDilemma, firewallDilemma, generalDebateDilemma, governmentCrisisDilemma, wedgeDilemma } from './opposition-events';
 import { playerDecides } from '../game-engine/opposition';
 
 /*
@@ -388,6 +388,7 @@ export function dilemmaFor(pending: PendingDilemma, world: World | null | undefi
   if (isBudgetDilemma(pending)) return world && pending.params ? budgetDilemma(world, pending.params as unknown as BudgetParams) : null;
   // The opposition's situations (December 2026): built from the world for any party.
   if (world && pending.dilemmaId.startsWith('wedge:')) return wedgeDilemma(world, pending);
+  if (world && pending.dilemmaId.startsWith('firewall:')) return firewallDilemma(world, pending);
   if (world && pending.dilemmaId.startsWith('general-debate:')) return generalDebateDilemma(world, pending);
   if (world && pending.dilemmaId.startsWith('government-crisis:')) return governmentCrisisDilemma(world, pending);
   if (pending.dilemmaId.startsWith('bundesrat:')) {

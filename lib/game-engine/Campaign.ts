@@ -5,7 +5,7 @@ import { CAMPAIGN_DILEMMAS } from '../game-data/campaign-events';
 import { BUDGET_DRAFT, BUDGET_PARTNER, type BudgetParams } from '../game-data/budget-events';
 import { calendarMonth, calendarYear, monthsToNextBudgetYear, projectBudget } from './world/fiscal';
 import { evaluateGoal } from './goals';
-import { allianceMotion, bundesratLeverage, findWedge, generalDebateDue, governmentCrisis, wedgeDue } from './opposition';
+import { allianceMotion, bundesratLeverage, findFirewallWedge, findWedge, generalDebateDue, governmentCrisis, wedgeDue } from './opposition';
 
 /** The end of the first term (the 2025 scenario's election); later terms end at the world's next election. */
 export const CAMPAIGN_END_ROUND = 56;
@@ -275,8 +275,12 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
     if (bill) return make(`opposition:${bill.id}`);
     const motion = allianceMotion(world, decisions);
     if (motion) return make(`alliance:${motion.id}`);
-    const wedge = wedgeDue(world, decisions) ? findWedge(world) : null;
-    return wedge ? { ...make(`wedge:${wedge.institution}:${wedge.parameter}`), params: { value: wedge.value } } : null;
+    const due = wedgeDue(world, decisions);
+    const wedge = due ? findWedge(world) : null;
+    if (wedge) return { ...make(`wedge:${wedge.institution}:${wedge.parameter}`), params: { value: wedge.value } };
+    // Behind every government party's firewall: the chancellor's party taken at its word (December 2026).
+    const firewall = due ? findFirewallWedge(world) : null;
+    return firewall ? { ...make(`firewall:${firewall.institution}:${firewall.parameter}`), params: { value: firewall.value } } : null;
   }
   const pressured = CAMPAIGN_DILEMMAS
     .filter(dilemma => dilemma.trigger.kind === 'issue' && fits(dilemma.id))

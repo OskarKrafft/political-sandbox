@@ -1,5 +1,16 @@
 # Changelog
 
+## Persona-Lauf in der Opposition: Weg zur Entscheidung statt toter Knopf; die AfD nimmt die Union beim Wort (4. Dez. 2026)
+
+- **Warum:** Selin (Grüne, Opposition) fand im neuen Lauf den Hebel sofort („den Juniorpartner weichklopfen“), tippte dann aber fünfzehnmal auf ein graues „Auftrag erteilen“: Im zweiten Monat wartete die erste Lage, und der Dialog sagte nur „Zuerst die politische Entscheidung treffen“. Und die AfD hatte das dünnste Oppositionsspiel (fünf Lagen in zwei Jahren), weil jede Brandmauer Spaltanträge und Bündnisse ausschließt.
+- **Gebaut:**
+  - **Team-Dialog:** Wartet eine Entscheidung, nennt er sie („Erst entscheidest du: „…““) und bietet „Zur Entscheidung“ an, das zur Karte scrollt; kein Formular mit totem Knopf mehr.
+  - **Brandmauer-Antrag** (`firewall:<Regel>`): für eine Partei, mit der keine Regierungspartei zusammenarbeitet. Eine Regel, die die Kanzlerpartei selbst fordert und ihr Partner ablehnt; gestellt, stimmt die Union gegen die eigene Forderung. Erzählt als Szene („Brandmauer hält: Die CDU/CSU stimmt gegen die eigene Forderung“) und als Pressegeschichte über die Union im Konfliktrahmen. Alternativen: in den sozialen Medien vorführen (mit Mobilisierung) oder die Regierung im Fernsehen zur Rede stellen. AfD: 5 → 8 Lagen in zwei Jahren, die erste im zweiten Monat.
+  - **Flügel in Texten:** „Dagegen in der eigenen Partei: Lager um …“ statt „ist Lager um … dagegen“.
+  - **Persona-Digest:** Ein erneut gerenderter Lauf überschreibt nicht mehr den Digest eines anderen Laufs am selben Tag.
+- **Tests:** Brandmauer-Antrag gefunden (nur hinter jeder Brandmauer), Abstimmung mit Szene und Pressegeschichte, zwei Jahre AfD mit mindestens sieben Lagen; der Dialog in der Opposition (Fraktion, Anfrage, keine Ressortarbeit) und bei wartender Entscheidung. Vitest 694, Lint, Typen grün.
+- **Entschieden (Lead):** neue Lagenfamilie `firewall:` (keine neue Art; teilt die Abkühlzeit der Spaltanträge); die Brandmauer bleibt absolut (Modellwert `cooperation_<Partei>` = 0): Ob sie bröckeln kann, ist eine umstrittene Annahme und gehört in eine Spielereinstellung, nicht ins Modell. Töne der Pressegeschichte: −0,1 − 0,3 × Zustimmung des Mediums zur Regel.
+
 ## Das Team der Opposition arbeitet: Gespräche mit anderen Fraktionen, Kleine Anfragen, die erste Lage im zweiten Monat (4. Dez. 2026)
 
 - **Warum:** Im Persona-Lauf als Oppositionsspielerin nannte Selin die Team-Aufträge „tote Hebel“: Der Fraktionsvorsitz hatte nichts zu tun (Gespräche brauchten einen eigenen Entwurf, Ressortarbeit gibt es nicht, die Mitglieder waren schon mobilisiert). Und keine Persona erreichte Monat 3, in dem die erste Lage der Opposition kam. Vision 4.2 (Opposition als volle Rolle), Säule 5 (Politik als Management).
