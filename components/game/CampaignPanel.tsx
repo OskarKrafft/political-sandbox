@@ -76,7 +76,10 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     }));
   }, [world, dilemma]);
   if (!dilemma || !pending) return null;
-  const kind = dilemma.trigger.kind === 'initiative' ? 'Initiative des Koalitionspartners' : dilemma.trigger.kind === 'budget' ? 'Haushaltsaufstellung' : 'Politische Entscheidung';
+  // An initiative is the partner's only while the player governs; in opposition it is another party's motion or bill (quick check 10).
+  const initiator = dilemma.trigger.kind === 'initiative' ? dilemma.trigger.actor : null;
+  const initiative = initiator && world ? (world.meta.governingParties.includes(world.meta.player) ? 'Initiative des Koalitionspartners' : /^(wedge|firewall):/.test(pending?.dilemmaId ?? '') ? 'Dein Antrag' : world.meta.governingParties.includes(initiator) ? 'Vorhaben der Regierung' : 'Antrag einer anderen Partei') : 'Initiative des Koalitionspartners';
+  const kind = dilemma.trigger.kind === 'initiative' ? initiative : dilemma.trigger.kind === 'budget' ? 'Haushaltsaufstellung' : 'Politische Entscheidung';
   // The month's lead (design: one decision in focus with its stakes, as in the design canvas).
   return <section className="rounded-2xl border-2 bg-card p-5 shadow-sm sm:p-7" style={{ borderColor: 'var(--color-majority)' }} aria-labelledby="dilemma-title">
     <div className="flex flex-wrap items-baseline justify-between gap-2">

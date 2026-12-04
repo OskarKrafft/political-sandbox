@@ -12,9 +12,9 @@
 
 import type { GameState } from '../types/game-state';
 import type { ActorAct, AssignmentTask, GoalCondition, IssueId, Proposal, World } from '../types/world';
-import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
+import type { ActionDeckId } from '../game-data/action-cards';
 import type { ActionCard } from '../types/game-state';
-import { getCardBlockReason } from './action-availability';
+import { getCardBlockReason, menuDecks } from './action-availability';
 import { evaluateGoal, goalVocabulary, measureRef, measureValue, formatMeasureValue } from './goals';
 import { monthsUntilElection, playerGoverns } from './Campaign';
 import { atStage, previewProcedure } from './world/legislation';
@@ -77,7 +77,7 @@ function recentPace(world: World, id: string, months = 3): number | null {
 /** The cards the player could play this month, with their acts. */
 function playableCards(state: GameState): { card: ActionCard; deck: ActionDeckId; acts: ActorAct[] }[] {
   if (state.actionPlayed || state.campaign.pendingDilemma || state.campaign.result) return [];
-  return (Object.entries(ACTION_DECKS) as [ActionDeckId, ActionCard[]][]).flatMap(([deck, cards]) => cards
+  return (Object.entries(menuDecks(state.world)) as [ActionDeckId, ActionCard[]][]).flatMap(([deck, cards]) => cards
     .filter(card => card.execution.kind === 'immediate' && !getCardBlockReason(state, card))
     .map(card => ({ card, deck, acts: card.execution.kind === 'immediate' ? card.execution.outcome.acts : [] })));
 }

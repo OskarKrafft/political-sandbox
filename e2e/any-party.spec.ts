@@ -31,4 +31,16 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   if (await welcome.isVisible().catch(() => false)) await welcome.getByRole('button').first().click();
   await expect(page.getByRole('banner')).toContainText('Grüne in Umfragen');
   await expect(page.getByRole('banner')).toContainText('in der Opposition');
+  // The opposition's own moves are open from the first month (persona run 10): a wedge motion, computed from the world.
+  const tour = page.getByRole('button', { name: 'Überspringen' });
+  if (await tour.isVisible().catch(() => false)) await tour.click();
+  // The first situation waits first (another party's motion: not the coalition partner's initiative).
+  await expect(page.getByText(/^Jetzt entscheiden · Antrag einer anderen Partei$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Wählen: Ablehnen', exact: true }).click();
+  const more = page.getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ });
+  if (await more.isVisible().catch(() => false)) await more.click();
+  const wedge = page.getByRole('listitem', { name: /^Aktion: Spaltantrag: / });
+  await expect(wedge).toBeVisible();
+  await wedge.getByRole('button', { name: /^Spaltantrag: .* spielen$/ }).click();
+  await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Antrag gestellt:');
 });

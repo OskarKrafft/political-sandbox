@@ -16,7 +16,8 @@ import { assignmentBlockReason } from './world/people';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
 import { forecastAlternatives, formatForecast } from './world/forecast';
-import { adviserWeights } from './briefing';
+import { adviserWeights, monthReport } from './briefing';
+import { findCard } from './action-availability';
 import { lineOutlook } from './motions';
 import { governmentState } from './test-helpers';
 
@@ -30,6 +31,7 @@ import { governmentState } from './test-helpers';
  */
 
 const loop = new GameLoop();
+const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
 const opposition = (seed = 42): GameState => loop.formOpposition(openingState(createInitialState(), 'GRUNE', seed));
 
 /** Two years in opposition: each situation answered with its first choice, every other month left to run. */
@@ -420,5 +422,65 @@ describe('the advisers count from the player\'s side (December 2026)', () => {
     const topple = adviserWeights(world, [{ condition: { measure: { kind: 'variable', variable: 'gov.approval' }, op: '<=', target: 20 } }]);
     expect(prop['opposition.disapproval']).toBeLessThan(0);
     expect(topple['opposition.disapproval']).toBeGreaterThan(adviserWeights(world, [])['opposition.disapproval']);
+  });
+});
+
+describe('the opposition\'s own moves from the first month (persona run 10)', () => {
+  const ids = (state: GameState) => actionMenu(state).government.map(entry => entry.card.id);
+
+  it('opens the parliament\'s deck with a wedge motion, a debate and an offer to the junior partner, computed from the world', () => {
+    const state = opposition();
+    const menu = actionMenu(state).government;
+    expect(menu.slice(0, 3).map(entry => entry.card.id)).toEqual(['opposition-wedge', 'opposition-debate', 'opposition-offer']);
+    for (const entry of menu.slice(0, 3)) expect(entry.blocked).toBeNull();
+    expect(menu[0].card.name).toBe(`Spaltantrag: ${state.world!.institutions[findWedge(state.world!)!.institution].label}`);
+    expect(menu[2].card.name).toBe('Gesprächsangebot an die SPD');
+  });
+
+  it('the wedge motion splits the coalition over the months that follow, and the month report shows the quarrel', () => {
+    let base = opposition();
+    let state = loop.resolveAction(base, findCard('opposition-wedge', base.world)!);
+    const motion = state.world!.proposals!.find(proposal => proposal.author === 'GRUNE' && proposal.status === 'pending')!;
+    expect(motion).toBeDefined();
+    const quarrels: string[] = [];
+    for (let month = 0; month < 4; month++) {
+      state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+      base = loop.advanceRound({ ...base, campaign: { ...base.campaign, pendingDilemma: null } });
+      quarrels.push(...monthReport(state)!.coalition.map(line => line.text));
+      checkInvariants(state.world!);
+    }
+    expect(state.world!.proposals!.find(proposal => proposal.id === motion.id)!.status).toBe('failed');
+    expect(state.world!.variables['coalition.stability']).toBeLessThan(base.world!.variables['coalition.stability'] - 1);
+    expect(state.world!.variables['satisfaction.SPD']).toBeLessThan(base.world!.variables['satisfaction.SPD'] - 1);
+    expect(quarrels.some(text => text.startsWith('Koalitionszwang: Die SPD stimmt gegen den eigenen Wunsch'))).toBe(true);
+    expect(quarrels.some(text => /^Die Koalition bröckelt: Stabilität −/.test(text))).toBe(true);
+  });
+
+  it('the debate and the offer wait out the card cooldown like any card', () => {
+    const state = loop.resolveAction(opposition(), findCard('opposition-debate', opposition().world)!);
+    const later = month({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    expect(actionMenu(later).government.find(entry => entry.card.id === 'opposition-debate')!.blocked).toMatch(/wieder verfügbar/);
+  });
+
+  it('behind every firewall the AfD takes the chancellor\'s party at its word; nobody takes its offer', () => {
+    const state = loop.formOpposition(openingState(createInitialState(), 'AFD', 42));
+    expect(ids(state).slice(0, 2)).toEqual(['opposition-wedge', 'opposition-debate']);
+    expect(ids(state)).not.toContain('opposition-offer');
+    expect(actionMenu(state).government[0].card.name).toMatch(/^Beim Wort nehmen: /);
+  });
+
+  it('a government has none of them, and the cards need the world they are computed from', () => {
+    const government = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+    expect(findCard('opposition-debate')).toBeNull();
+    expect(findCard('opposition-debate', government.world)).not.toBeNull();
+    const governing = governmentState(4, 4);
+    expect(ids(governing).some(id => id.startsWith('opposition-'))).toBe(false);
+    expect(monthReport(month(governing))!.coalition).toEqual([]);
+  });
+
+  it('shows the junior partner\'s mood in the cockpit, a fall as good news', () => {
+    const kpi = cockpitKpis(opposition()).find(entry => entry.id === 'satisfaction.SPD')!;
+    expect(kpi.label).toBe('SPD zufrieden');
+    expect(kpi.inverse).toBe(true);
   });
 });

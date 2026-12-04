@@ -19,14 +19,15 @@
  */
 
 import { withArticle } from './world/party-names';
+import { pressedCoalition } from './opposition';
 import { assignmentTitle, contestView, freeAssignments, suggestedTalk, teamWarnings } from './team';
 import type { ActionCard, GameState } from '../types/game-state';
 import type { ActorAct, PartyLine, Proposal, World, WorldChange } from '../types/world';
 import { isOppositionMotion } from './world/parties';
 import type { Goal, GoalCondition } from '../types/world';
-import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
+import type { ActionDeckId } from '../game-data/action-cards';
 import { dilemmaFor } from '../game-data/campaign-events';
-import { getCardBlockReason } from './action-availability';
+import { getCardBlockReason, menuDecks } from './action-availability';
 import { BUDGET_SEASON_START, forming, issuePressure, monthsUntilElection, playerGoverns, termNumber } from './Campaign';
 import { billBlockReason, capacity, draftableInstitutions, draftChanges, monthLabel, pendingPhrase, type BillDraft } from './bills';
 import { upcomingLandElections } from './world/laender';
@@ -84,6 +85,14 @@ export interface MonthReport {
   /** What the other parties did on their own (M3, third slice): motions, initiatives, campaigns. */
   parties: ReportLine[];
   partiesBy: 'model' | 'rules' | null;
+  /**
+   * In opposition: the government's quarrels in one place (persona run 10:
+   * "Koalitionsbruch, Fraktionszwang und parteiinterne Spannungen" were
+   * invisible) — its cohesion and the junior partner's mood with their causes,
+   * votes against a coalition member's own wish, and its figures breaking
+   * ranks. Tone from the player's side: a quarrel is good news. Empty in government.
+   */
+  coalition: ReportLine[];
 }
 
 const HEADLINES = (world: World) => [
@@ -153,7 +162,9 @@ export function nextMoves(stage: string, note: string): string {
 
 function numberLines(world: World, round: number): ReportLine[] {
   const lines: ReportLine[] = [];
-  for (const headline of HEADLINES(world)) {
+  // In opposition the government's cohesion is reported with its quarrels (coalitionLines).
+  const pressed = pressedCoalition(world);
+  for (const headline of HEADLINES(world).filter(entry => !(pressed && entry.metric === 'coalition.stability'))) {
     const explanation = latestExplanation(world, headline.metric);
     if (!explanation || explanation.round !== round) continue;
     const delta = explanation.after - explanation.before;
@@ -176,6 +187,48 @@ function numberLines(world: World, round: number): ReportLine[] {
   }
   return lines;
 }
+
+/** A person's or party's act that shows the government divided: against its own party's line, its leadership or its own wish. */
+const QUARREL = /gegen die Linie|kritisiert die Führung|stimmen (für|gegen) „|^Koalitionszwang/;
+
+function coalitionLines(world: World, round: number): ReportLine[] {
+  const pressed = pressedCoalition(world);
+  if (!pressed) return [];
+  const governing = world.meta.governingParties as string[];
+  const lines: ReportLine[] = [];
+  const explanation = latestExplanation(world, 'coalition.stability');
+  if (explanation && explanation.round === round && Math.abs(explanation.after - explanation.before) >= 0.3) {
+    const delta = explanation.after - explanation.before;
+    const drivers = [...explanation.drivers].filter(driver => Math.sign(driver.value) === Math.sign(delta) && Math.abs(driver.value) >= 0.05)
+      .sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 2);
+    lines.push({
+      tone: delta < 0 ? 'positive' : 'negative',
+      text: `${delta < 0 ? 'Die Koalition bröckelt' : 'Die Koalition rückt zusammen'}: Stabilität ${signed(delta)}`,
+      detail: `Jetzt ${Math.round(explanation.after)} von 100${drivers.length ? `. Vor allem: ${drivers.map(driver => `${driver.label} (${signed(driver.value)})`).join(', ')}` : ''}.`,
+    });
+  }
+  const junior = world.actors[pressed.junior]?.displayName ?? pressed.junior;
+  const mood = world.history[`satisfaction.${pressed.junior}`];
+  if (mood && mood.length >= 2 && Math.abs(mood.at(-1)! - mood.at(-2)!) >= 1) {
+    const delta = mood.at(-1)! - mood.at(-2)!;
+    const exit = world.actors[pressed.junior]?.traits.exitThreshold;
+    lines.push({
+      tone: delta < 0 ? 'positive' : 'negative',
+      text: `${capitalised(withArticle(junior, 'nominative'))} ${delta < 0 ? 'wird unzufriedener' : 'ist zufriedener'}: ${signed(delta, 0)}`,
+      detail: `Jetzt ${Math.round(mood.at(-1)!)} von 100${exit !== undefined ? `; fällt die Stabilität der Koalition unter ${Math.round(exit)}, steigt ${withArticle(junior, 'nominative')} aus` : ''}.`,
+    });
+  }
+  for (const entry of world.log) {
+    if (entry.kind !== 'decision' || entry.round !== round) continue;
+    const governingActor = entry.actor !== undefined && governing.includes(entry.actor);
+    if (entry.title.startsWith('Koalitionszwang') || (entry.id.startsWith('person:') && governingActor && QUARREL.test(`${entry.title} ${entry.description}`))) {
+      lines.push({ tone: 'positive', text: entry.title, detail: entry.description });
+    }
+  }
+  return lines;
+}
+
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** What persons did on their own in the month (their own party's first); tone from the player's view. */
 function personLines(world: World, round: number): ReportLine[] {
@@ -270,7 +323,9 @@ export function monthReport(state: GameState): MonthReport | null {
   const world = state.world;
   if (!world || world.meta.round <= world.meta.startRound) return null;
   const round = world.meta.round;
-  const persons = personLines(world, round);
+  const coalition = coalitionLines(world, round);
+  const shown = new Set(coalition.map(line => line.text));
+  const persons = personLines(world, round).filter(line => !shown.has(line.text));
   const parties = partyLines(world, round);
   const logged = loggedPersons(world, round - 1);
   return {
@@ -279,7 +334,7 @@ export function monthReport(state: GameState): MonthReport | null {
     decisions: decisionsIn(state, state.round.number - 1),
     laws: lawLines(world, round),
     numbers: numberLines(world, round),
-    events: eventLines(world, round),
+    events: eventLines(world, round).filter(line => !shown.has(line.text)),
     goals: goalLines(state),
     inForce: inForceLines(world, round),
     team: (world.people?.assignments ?? []).filter(entry => entry.round === round - 1).map(entry => ({
@@ -289,6 +344,7 @@ export function monthReport(state: GameState): MonthReport | null {
     personsBy: persons.length ? (logged ? 'model' : 'rules') : null,
     parties,
     partiesBy: parties.length ? (logged?.parties ? 'model' : 'rules') : null,
+    coalition,
   };
 }
 
@@ -644,7 +700,7 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
   const candidates: Candidate[] = [];
 
   if (!state.actionPlayed && !state.campaign.pendingDilemma) {
-    for (const [deck, cards] of Object.entries(ACTION_DECKS) as [ActionDeckId, ActionCard[]][]) {
+    for (const [deck, cards] of Object.entries(menuDecks(world)) as [ActionDeckId, ActionCard[]][]) {
       for (const card of cards) {
         if (card.execution.kind !== 'immediate' || getCardBlockReason(state, card)) continue;
         const acts = card.execution.outcome.acts;

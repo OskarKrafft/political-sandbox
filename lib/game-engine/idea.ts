@@ -387,7 +387,7 @@ export function optionBlock(run: IdeaRun, option: IdeaOption): string | null {
   const action = option.action;
   if (action.kind === 'introduce') return billBlockReason(state, action.draft);
   if (action.kind === 'card') {
-    const card = findCard(action.card);
+    const card = findCard(action.card, state.world);
     return !card ? 'Diese Aktion gibt es nicht.' : state.actionPlayed ? 'Die Aktion dieses Monats ist schon gespielt.' : getCardBlockReason(state, card);
   }
   if (action.kind === 'assign' || action.kind === 'talk' || action.kind === 'amend') {
@@ -451,7 +451,7 @@ export function choose(run: IdeaRun, optionId: string): IdeaRun {
     next.state = loop.setLine(run.state, action.proposal, action.vote);
     next.feed = [...run.feed, { kind: 'step', round, text: `Die SPD-Linie: ${option.label}.`, tone: 'neutral' }];
   } else if (action.kind === 'card') {
-    const card = findCard(action.card);
+    const card = findCard(action.card, run.state.world);
     if (card) next.state = loop.resolveAction(run.state, card);
     const event = next.state.events.at(-1);
     next.feed = [...run.feed, { kind: 'step', round, text: event && event !== run.state.events.at(-1) ? `${event.title}: ${event.description}` : option.label, tone: 'neutral' }];

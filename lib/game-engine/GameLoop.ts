@@ -137,7 +137,7 @@ export class GameLoop {
    */
   resolveAction(state: GameState, action: ActionCard, moduleOutcome?: ActionOutcome): GameState {
     // From the hand (older saves) or straight from the action menu.
-    const heldAction = state.hand.find(card => card.id === action.id) ?? findCard(action.id);
+    const heldAction = state.hand.find(card => card.id === action.id) ?? findCard(action.id, state.world);
     if (state.actionPlayed || !heldAction || getCardBlockReason(state, heldAction) || !state.world) return state;
     const outcome = heldAction.execution.kind === 'immediate' ? heldAction.execution.outcome : moduleOutcome;
     if (!outcome) return state;

@@ -3,6 +3,7 @@
 import { useMemo, useRef } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import { monthReport, type MonthReport } from '@/lib/game-engine/briefing';
+import { pressedCoalition } from '@/lib/game-engine/opposition';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -57,6 +58,8 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
     // What the player decided comes first, so the numbers below read as their consequences (vision 9.1: feedback).
     { title: 'Deine Entscheidungen', lines: report.decisions ?? [], empty: 'Diesen Monat hast du nichts entschieden; die Welt hat ohne dich weitergemacht.' },
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
+    // In opposition: the government's quarrels in one place (persona run 10).
+    { title: 'Streit in der Koalition', lines: report.coalition ?? [], empty: pressedCoalition(state.world) ? 'Die Koalition hält diesen Monat still.' : null },
     { title: 'Warum sich die Zahlen bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Parteibasis und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null },
     { title: 'Dein Team', lines: report.team, empty: null },
@@ -89,7 +92,7 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
             <section key={section.title} aria-label={section.title} className="rise-in" style={{ ['--i' as string]: kpis.length + 1 + index }}>
               <h3 className="font-display text-sm font-semibold mb-2">{section.title}</h3>
               {section.note && <p className="text-xs text-muted-foreground -mt-1 mb-2">{section.note}</p>}
-              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Deine Entscheidungen', 'Gesetzgebung', 'Dein Team', 'Personen', 'Parteien'].includes(section.title)} />
+              <ReportList lines={section.lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || ['Deine Entscheidungen', 'Gesetzgebung', 'Streit in der Koalition', 'Dein Team', 'Personen', 'Parteien'].includes(section.title)} />
             </section>
           ))}
           {ahead.length > 0 && onAction && (
