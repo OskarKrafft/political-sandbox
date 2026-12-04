@@ -173,3 +173,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-ox9xqk` (merged to main via PR)
 *   **Current State**: Default model switched; check that `GM_MODEL` on Vercel does not pin the old model.
 *   **Next Step**: The content themes from run 4 in now.md.
+
+## Session 64: Experience Pass for the Phone (Dec 3–4, 2026)
+**Status**: COMPLETED
+**Goal**: Act on the owner's ballot answers and the persona runs: du, words before numbers, a lighter first minute, readable idea mode on a phone.
+### Work Log
+*   Du everywhere; `numbers()` markers folded by `GlossaryText`; red lines and a deal's prices in words; terms explained on tap.
+*   Idea mode: plain routes, debrief with a stamp, one-sentence failure reason, quiet months folded, gap notes behind a tap.
+*   Campaign: start-page jump, the mandate as one proposal, quotes as speech bubbles. Live link fixed (`…-git-main-…`), ballot cards c12–c14.
+### Context Handoff
+*   **Branch**: `claude/faces`, merged to `main` (77183ff) on green CI.
+*   **Current State**: all tests green (677 Vitest, 7 e2e); owner's answers to c12–c14 pending on the ballot page.
+*   **Next Step**: read the ballot; faces on election night and in the campaign feed; the wedge's outcome as a scene.
+
