@@ -35,7 +35,6 @@ const QUICK_CHOICES = (proposed: Ministry[], priority: Ministry[]) => {
     if (!names.includes(priority[0])) names.unshift(priority[0]);
     return names.map(name => OFFICES.find(office => office.ministry === name)).filter((office): office is (typeof OFFICES)[number] => !!office);
 };
-const FIRST_CHOICES = (priority: Ministry[]) => OFFICES.filter(office => office.weight >= 50 || priority.includes(office.ministry));
 
 interface NegotiationPrepViewProps {
     onStartNegotiation: (data: NegotiationPrepData) => void;

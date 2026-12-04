@@ -59,6 +59,13 @@ const OPPOSITION_STEPS: TourStep[] = [
   },
 ];
 
+/**
+ * The tour that starts by itself: three steps (the gauges, the move, the end of the month). Persona run 8
+ * (December 4): five of six personas named the six-step tour before the first move as what slowed them most.
+ * The full tour stays one tap away („Rundgang starten“ in the rules).
+ */
+const SHORT = new Set(['kpis', 'move', 'end']);
+
 const PAD = 8;
 const CARD_WIDTH = 360;
 
@@ -75,10 +82,11 @@ function targetOf(name: string): HTMLElement | null {
  * month, each with two or three sentences. Skippable at every step, shown once
  * per browser, restartable from "Spielregeln". Nothing in the world depends on it.
  */
-export function CockpitTour({ open, onClose, opposition = false, decision = null }: {
+export function CockpitTour({ open, onClose, opposition = false, short = false, decision = null }: {
   open: boolean;
   onClose: () => void;
   opposition?: boolean;
+  short?: boolean;
   /** A decision that already waits: the last step points to it instead of the end of the month (persona run 9). */
   decision?: string | null;
 }) {
@@ -90,9 +98,9 @@ export function CockpitTour({ open, onClose, opposition = false, decision = null
 
   useEffect(() => {
     if (!open) return;
-    const frame = requestAnimationFrame(() => { setSteps((opposition ? OPPOSITION_STEPS : STEPS).filter(step => targetOf(step.target))); setIndex(0); });
+    const frame = requestAnimationFrame(() => { setSteps((opposition ? OPPOSITION_STEPS : STEPS).filter(step => (!short || SHORT.has(step.target)) && targetOf(step.target))); setIndex(0); });
     return () => cancelAnimationFrame(frame);
-  }, [open, opposition]);
+  }, [open, opposition, short]);
 
   const shown = steps[index];
   // Memoised: the effects below follow the step by identity.

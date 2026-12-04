@@ -221,10 +221,10 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(welcome).toContainText('Monat beenden');
     await welcome.getByRole('button', { name: 'Spielen mit Detailstufe Fortgeschritten' }).click();
     await expect(welcome).toHaveCount(0);
-    // The cockpit tour (October 28): six steps from the gauges to the end of the month, each pointing at its element.
+    // The cockpit tour starts with three steps (persona run 8: six were too many before the first move); the full one is in the rules.
     const tour = page.getByRole('dialog', { name: 'Deine Anzeigen' });
-    await expect(tour).toContainText('Rundgang · 1 von 6');
-    for (const title of ['Was diesen Monat ansteht', 'Dein Zug', 'Die Dossiers', 'Die Lage auf einen Blick', 'Monat beenden']) {
+    await expect(tour).toContainText('Rundgang · 1 von 3');
+    for (const title of ['Dein Zug', 'Monat beenden']) {
       await page.getByRole('button', { name: 'Weiter', exact: true }).click();
       await expect(page.getByRole('dialog', { name: title })).toBeVisible();
     }
