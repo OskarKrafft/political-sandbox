@@ -672,6 +672,7 @@ export const GameDashboard = () => {
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
       {welcomed && <ResumeRecap state={state} />}
       <CockpitTour open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}
+        opposition={!!world && !world.meta.governingParties.includes(world.meta.player)}
         onClose={() => {
           setTourDone(true); setTourAsked(false);
           // The tour has said what the first lesson says: it does not repeat it.
