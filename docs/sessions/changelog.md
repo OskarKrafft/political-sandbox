@@ -1,5 +1,16 @@
 # Changelog
 
+## Was dein Zug auslöst: gleich nach der Entscheidung (4. Dez. 2026)
+
+- **Warum:** Selins größter Wunsch im Schnellcheck 9: „Nach Abstimmung oder Antrag direkt zeigen, was der Zug auslöst: welche Seite nervös wird, wer umschwenkt und was in der Koalition kippt.“ Bisher verschwand die Karte nach der Wahl, das Abstimmungsergebnis kam erst einen Monat später ohne Namen („150 Ja, 480 Nein“), und die Prognose der Berater zeigte in der Opposition nichts über die Regierung, dafür die Zustimmung zur Regierung als eigenen Gewinn.
+- **Gebaut:**
+  - **Karte „Was das auslöst“** gleich nach der Entscheidung, bis der Monat endet: die Abstimmung nach heutigem Stand (wer dafür, wer dagegen) und die Prognose der Berater.
+  - **Prognose in der Opposition:** „Druck auf die Koalition“ (die gesunkene Stabilität) und „Unmut der SPD“ (die gesunkene Zufriedenheit des Juniorpartners), dazu „Ablehnung der Regierung“ statt „Zustimmung“. Ein Plus ist ein Gewinn für die Opposition. Beispiel Spaltantrag Deutschlandticket: „Druck auf die Koalition +2,2 · Unmut der SPD +1,6“; mit einem Angebot an die SPD +5,9 und +4,1.
+  - **Abstimmungen nennen die Fraktionen:** „150 Ja, 480 Nein … Dafür: Grüne, Die Linke, SSW. Dagegen: SPD, CDU/CSU, AfD.“
+  - **Grammatik:** „Linie der Grünen“ statt „Linie der Grüne“; die Umfrage-Chips tragen den Parteinamen („Grüne-Umfrage“ statt „GRUNE-Umfrage“).
+- **Tests:** Prognose der Opposition (Druck und Unmut als Gewinn, Zustimmung nur invertiert), Fraktionen in der Abstimmung, die Karte nach der Entscheidung bis Monatsende. Selbstspiel-Fingerabdrücke unverändert (SPD, Grüne, AfD; 18 Monate). Vitest 708, Lint, Typen grün.
+- **Entschieden (Lead):** Prognose-Größen `opposition.disapproval`, `opposition.pressure`, `opposition.unrest.<Partei>` (invertierte Anzeige, nicht in den Gewichten der Berater); die Gewichte der Berater in der Opposition bleiben vorerst (neue Schuld im Register).
+
 ## Der Rundgang endet bei der wartenden Lage (4. Dez. 2026)
 
 - **Warum:** Schnellcheck mit Selin (28 Schritte, 0,11 $, [Digest](../playtesting/personas/2026-12-04_1103/digest.md), 6/10 statt 5/10): „Zur Entscheidung“ trug, sie kam aus dem Rundgang zur ersten Lage, stimmte mit der Linken für die Vermögensteuer und baute danach einen eigenen Entwurf. Aber der letzte Schritt des Rundgangs hieß „Monat beenden – Fertig? Dann beende den Monat“, während dort schon „Zur Entscheidung“ stand und die erste Lage wartete; Selin wollte den Monat nicht beenden und blieb am Hinweis hängen.

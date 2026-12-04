@@ -568,6 +568,24 @@ export function reviewApplicant(world: World, revert: ChangeImpact, get: Getter 
 }
 
 /**
+ * Who voted how, by group (persona run 9: after a vote the player wants to see
+ * who stood where): " Dafür: Die Linke, Grüne. Dagegen: CDU/CSU, SPD, AfD."
+ * A group with a free vote counts where its members went.
+ */
+function groupsByVote(world: World, byActor: Record<ActorId, ActorVote>): string {
+  const groups: Record<'yes' | 'no' | 'abstain', string[]> = { yes: [], no: [], abstain: [] };
+  for (const [key, vote] of Object.entries(byActor)) {
+    if (key.startsWith('dissent:') || vote.weight <= 0) continue;
+    const party = key.startsWith('free:') ? key.split(':')[1] : key;
+    const label = world.actors[party]?.displayName ?? party;
+    const list = groups[vote.vote as 'yes' | 'no' | 'abstain'];
+    if (list && !list.includes(label)) list.push(label);
+  }
+  const parts = [['Dafür', groups.yes], ['Dagegen', groups.no], ['Enthaltung', groups.abstain]] as const;
+  return parts.filter(([, names]) => names.length).map(([label, names]) => ` ${label}: ${names.join(', ')}.`).join('');
+}
+
+/**
  * Cases that arise this month: an enacted rule that violates a review rule is
  * brought before the court by an applicant who wants it voided (abstract
  * review), or — if it affects individuals — referred by a court (concrete
@@ -1212,7 +1230,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const passed = counts.yes >= required;
     return {
       ...base, passed,
-      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ` (${shareWords(stage.share)} der Mitglieder)` : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.`,
+      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ` (${shareWords(stage.share)} der Mitglieder)` : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.${groupsByVote(world, byActor)}`,
       votes: { byActor, ...counts, required, total },
     };
   }

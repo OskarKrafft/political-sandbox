@@ -44,7 +44,7 @@ describe('campaign decisions and review', () => {
     expect(within(choice).getByText(/Beraterprognose/)).toBeInTheDocument();
     expect(within(choice).queryByText(/In 2 Monaten/)).toBeNull();
     fireEvent.click(choice);
-    expect(choose).toHaveBeenCalledWith('first-hundred-days:4', 'listen');
+    expect(choose).toHaveBeenCalledWith('first-hundred-days:4', 'listen', expect.objectContaining({ choiceTitle: 'Mitgliederforen im ganzen Land starten', round: 4 }));
   });
 
   it('presents a partner initiative as such', () => {
@@ -103,7 +103,7 @@ describe('campaign decisions and review', () => {
     const emergency = screen.getByRole('button', { name: 'Wählen: Eine Notlage erklären' });
     expect(within(emergency).getByText(/^Haushaltsgesetz mit Notlagenbeschluss: scheitert nach heutigem Stand im Koalitionsausschuss/)).toBeInTheDocument();
     fireEvent.click(balanced);
-    expect(choose).toHaveBeenCalledWith(pending.instanceId, 'balanced');
+    expect(choose).toHaveBeenCalledWith(pending.instanceId, 'balanced', expect.objectContaining({ choiceTitle: 'Ausgewogen konsolidieren' }));
   });
 
   it('previews the procedure a choice would start and how it would fare today', () => {

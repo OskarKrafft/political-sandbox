@@ -43,12 +43,23 @@ export function implementationQueue(world: World): ImplementationItem[] {
   return items.sort((a, b) => a.fullRound - b.fullRound);
 }
 
+/** What a choice sets off, as the panel showed it when the player chose (persona run 9: "was mein Zug auslöst"). */
+export interface DecidedView {
+  round: number;
+  title: string;
+  choiceTitle: string;
+  /** The votes as the rules see them today ("Bundestag: scheitert – …"). */
+  outlook: string[];
+  /** The advisers' forecast chips, with pressure on the government in opposition. */
+  estimate: string[];
+}
+
 /**
  * A political decision waiting for the player (a calendar situation, a
  * crisis, the partner's initiative, the annual budget): what each choice
  * does, the procedure it starts and the adviser forecast.
  */
-export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: (instanceId: string, choiceId: string) => void }) {
+export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: (instanceId: string, choiceId: string, decided?: DecidedView) => void }) {
   const pending = state.campaign.pendingDilemma;
   const world = state.world;
   const dilemma = useMemo(() => pending ? dilemmaFor(pending, world) : null, [pending, world]);
@@ -73,7 +84,10 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     <h2 id="dilemma-title" className="mt-2 font-display text-[clamp(1.6rem,3vw,2.3rem)] font-bold leading-tight">{dilemma.title}</h2>
     <p className="mt-3 max-w-3xl text-base leading-relaxed text-foreground/80">{dilemma.description}</p>
     <div className="mt-5 grid gap-3 xl:grid-cols-3">
-      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id)} className="lift group flex flex-col items-start rounded-xl border-2 border-border bg-background p-4 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
+      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id, choiceViews ? {
+        round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
+        outlook: choiceViews[index].procedure.map(preview => formatPreview(preview)), estimate: choiceViews[index].estimate,
+      } : undefined)} className="lift group flex flex-col items-start rounded-xl border-2 border-border bg-background p-4 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
         <h3 className="flex items-start gap-2 font-semibold"><span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted font-numeric text-xs group-hover:bg-primary group-hover:text-primary-foreground" aria-hidden="true">{index + 1}</span>{choice.title}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
         {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
@@ -142,5 +156,21 @@ export function GameRules({ state }: { state: GameState }) {
       <ul className="grid md:grid-cols-2 gap-2">{state.cabinet.map(member => <li key={member.ministry}><span className="text-foreground">{member.ministry}</span>: {NAMES.get(member.politicianId) ?? member.politicianId}</li>)}</ul>
       <p className="text-xs">In diesem älteren Spielstand wirken einzelne Ministerinnen und Minister nicht auf die Welt.</p>
     </>}
+  </section>;
+}
+
+/**
+ * Right after a decision: what it sets off (persona run 9). The vote as the
+ * rules see it today and the advisers' forecast, until the month ends; the
+ * month report then tells what happened.
+ */
+export function DecidedCard({ decided }: { decided: DecidedView }) {
+  return <section className="rounded-2xl border bg-card p-5 shadow-sm" aria-label="Was deine Entscheidung auslöst">
+    <p className="text-sm font-semibold text-muted-foreground">Entschieden · {decided.title}</p>
+    <h2 className="mt-1 font-display text-xl font-semibold">{decided.choiceTitle}</h2>
+    <h3 className="mt-3 text-sm font-semibold">Was das auslöst</h3>
+    {decided.outlook.length > 0 && <ul className="mt-1 space-y-1 text-sm text-muted-foreground">{decided.outlook.map(line => <li key={line}>{line}</li>)}</ul>}
+    <ForecastChips items={decided.estimate} className="mt-3" />
+    <p className="mt-3 text-xs text-muted-foreground">Was wirklich geschieht, entscheiden die Akteure im Lauf des Monats; die Monatsbilanz zeigt es.</p>
   </section>;
 }

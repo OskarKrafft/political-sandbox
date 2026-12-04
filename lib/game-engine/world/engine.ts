@@ -28,6 +28,7 @@ import { seedState } from './rng';
 import { createPeople } from './people-model';
 import { normaliseShares } from './elections';
 import { coalitionPair } from './formation';
+import { withArticle } from './party-names';
 
 export interface ScenarioDefinition {
   id: string;
@@ -759,7 +760,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
         }
         proposal.lines = { ...(proposal.lines ?? {}), [actor]: act.vote };
         next.proposals = next.proposals!.map((entry, position) => (position === index ? proposal : entry));
-        facts.push(`Linie der ${next.actors[actor]?.displayName ?? actor} zu „${proposal.title}“: ${LINE_LABELS[act.vote]}${act.scale !== undefined && act.scale < 1 ? ` (auf ${Math.round(act.scale * 100)} % abgeschwächt)` : ''}`);
+        facts.push(`Linie ${withArticle(next.actors[actor]?.displayName ?? actor, 'genitive')} zu „${proposal.title}“: ${LINE_LABELS[act.vote]}${act.scale !== undefined && act.scale < 1 ? ` (auf ${Math.round(act.scale * 100)} % abgeschwächt)` : ''}`);
       }
     } else if (act.kind === 'mobilise') {
       const id = `mobilisation.${actor}`;
