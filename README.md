@@ -25,8 +25,8 @@ Der Game Master, die Pressemitteilungs-Karte und die Übersetzung eigener Ziele 
 
 ```text
 OPENAI_API_KEY=...
-# optional: Modell für alle KI-Funktionen (Standard gpt-5-mini)
-GM_MODEL=gpt-5-mini
+# optional: Modell für alle KI-Funktionen (Standard gpt-5.4-mini)
+GM_MODEL=gpt-5.4-mini
 # optional: Denkaufwand von Reasoning-Modellen (minimal, low, medium, high; Standard low)
 GM_REASONING=low
 # optional: Zeitlimit pro KI-Aufruf in Millisekunden (Standard 300000, also fünf Minuten)

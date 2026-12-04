@@ -43,7 +43,7 @@ describe('POST /api/goals', () => {
     expect(data).toMatchObject({
       ok: true, summary: 'SPD mindestens 20 %',
       conditions: [{ measure: { kind: 'variable', variable: 'poll.SPD' }, op: '>=', target: 20 }],
-      interpretation: { model: 'gpt-5-mini', raw },
+      interpretation: { model: 'gpt-5.4-mini', raw },
     });
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('poll.SPD');
   });

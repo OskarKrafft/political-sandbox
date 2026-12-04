@@ -5,7 +5,7 @@
  * a silent "not reachable" (owner, October 14).
  *
  * Settings in `.env.local`: `OPENAI_API_KEY` (required), `GM_MODEL` (default
- * gpt-5-mini), `GM_REASONING` (thinking effort of reasoning models, default
+ * gpt-5.4-mini since December 4: the idea's reading in ~3 s instead of ~55 s), `GM_REASONING` (thinking effort of reasoning models, default
  * low: the Game Master's large requests otherwise take minutes),
  * `GM_TIMEOUT_MS` (default 300 000). Since October 28 the player can choose a
  * model, its thinking effort and the waiting time per role in the game
@@ -18,7 +18,7 @@ import { NextResponse } from 'next/server';
 import { failureText, readRateLimit, type ModelCheck, type ModelFailure } from '@/lib/modules/model-status';
 import { CHAT_MODEL_PATTERN, EFFORTS, MAX_TIMEOUT_MS, MIN_TIMEOUT_MS, reasoningModel, type AiRequestOptions, type Effort } from '@/lib/modules/ai-settings';
 
-export const DEFAULT_MODEL = 'gpt-5-mini';
+export const DEFAULT_MODEL = 'gpt-5.4-mini';
 const MODEL_PATTERN = CHAT_MODEL_PATTERN;
 
 export class ModelError extends Error {
