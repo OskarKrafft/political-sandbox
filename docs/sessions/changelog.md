@@ -11,6 +11,7 @@
   - **Zitate:** Stimmen mit Zitat erscheinen als Sprechblase mit Gesicht, markiert als „Erfundenes Zitat · Spiel“.
   - **Live-Link:** Der Geschmackstest zeigt auf `political-sandbox-git-main-…vercel.app` (folgt `main`); der zuerst geteilte Link war eine feste, alte Bereitstellung.
 - **Entschieden (Lead):** Wortstufen für Regeländerungen (Anteil an der Spanne < 10 % „etwas“, < 30 % „deutlich“, sonst „viel“; Verhältnisse für verdoppelt/halbiert – Schätzung); der Vorschlag der Delegation nutzt das bestehende Standardmandat.
+  - **Funde der dritten Personas-Runde:** Ein Scheitern steht in einem Satz da („Gescheitert im Koalitionsausschuss: CDU/CSU sagt Nein, denn … ist für sie eine rote Linie.“, `failureSentence`); ruhige Monate falten sich zu einer Zeile („März – Mai 2025: ruhig“) und laufen in 350 ms statt 1,5 s durch; Fachbegriffe erklären sich auch auf Antippen (vorher nur bei Hover); die Lücken-Notizen des Modells stehen einen Tipp tiefer.
 - **Noch offen:** Gesichter auch in Kampagnen-Feed und Wahlabend; Zitate ohne KI-Verbindung (heute nur mit Game Master).
 
 ## Opposition als volle Rolle: eine Regierung, die man unter Druck setzen kann (4. Dez. 2026)
