@@ -182,7 +182,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
             ))}
           </ol>
           <div className="flex justify-end">
-            <Button size="lg" disabled={goals.length === 0 || invalid} onClick={() => onConfirm(goals)}>Regierungsarbeit beginnen</Button>
+            <Button size="lg" disabled={goals.length === 0 || invalid} onClick={() => onConfirm(goals)}>{governs ? 'Regierungsarbeit beginnen' : 'Oppositionsarbeit beginnen'}</Button>
           </div>
         </section>
       </div>

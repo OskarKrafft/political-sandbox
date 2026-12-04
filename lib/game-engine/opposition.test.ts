@@ -10,6 +10,7 @@ import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
 import { findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
 import { wedgeDilemma } from '../game-data/opposition-events';
+import { actionMenu } from './action-availability';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -155,5 +156,16 @@ describe('the cockpit from the opposition\'s side', () => {
     // A falling government approval lifts the opposition's month.
     const verdict = monthVerdict([{ ...approval, delta: -6 }]);
     expect(verdict.tone).not.toBe('bad');
+  });
+});
+
+describe('the action menu in opposition', () => {
+  it('folds away what only a government can start and keeps what an opposition can play', () => {
+    const menu = actionMenu(opposition());
+    const entries = Object.values(menu).flat();
+    expect(entries.some(entry => entry.governmentOnly)).toBe(true);
+    expect(entries.some(entry => !entry.governmentOnly && !entry.blocked)).toBe(true);
+    // Each folded card is closed for a reason a player can read.
+    for (const entry of entries.filter(item => item.governmentOnly)) expect(entry.blocked).toBeTruthy();
   });
 });

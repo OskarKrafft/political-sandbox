@@ -185,7 +185,9 @@
     "draw": "Draw a card",
     "government": {
       "label": "Government Affairs",
-      "description": "Legislative actions, policy proposals, and Bundestag votes"
+      "description": "Legislative actions, policy proposals, and Bundestag votes",
+      "oppositionLabel": "Parliament",
+      "oppositionDescription": "Motions and votes in the Bundestag – in opposition"
     },
     "party": {
       "label": "Party Affairs",
@@ -198,6 +200,7 @@
     "economy": {
       "label": "Economic Policy",
       "description": "Budget decisions, trade negotiations, and reforms"
-    }
+    },
+    "governmentOnly": "{count} plans only a government can start"
   }
 }

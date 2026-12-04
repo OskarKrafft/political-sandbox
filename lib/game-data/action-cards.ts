@@ -6,7 +6,7 @@ export type ActionDeckId = 'government' | 'party' | 'media' | 'economy';
 /**
  * Recurring action cards of the 2025 scenario.
  *
- * A card is a view onto acts of the SPD in the world: parameter changes,
+ * A card is a view onto acts of the player's party in the world (texts party-neutral since December 2026; the requirements and partners stay the SPD's, G39): parameter changes,
  * messages and interactions. It never says how approval or polls move; the
  * world's mechanics compute that, and the dashboard shows an adviser
  * forecast. `preview` lists what the card does, not what it achieves.
@@ -18,7 +18,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Mindestlohn-Paket einbringen',
       category: 'legislative',
       policyField: 'arbeits_sozialpolitik',
-      description: 'Die SPD bringt eine Anhebung des Mindestlohns ein und wirbt offensiv dafür.',
+      description: 'Deine Partei bringt eine Anhebung des Mindestlohns ein und wirbt offensiv dafür.',
       preview: ['Mindestlohn +1 €/h', 'Botschaft: Arbeit & Löhne'],
       execution: {
         kind: 'immediate',
@@ -27,7 +27,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
             { kind: 'propose', title: 'Gesetz zur Erhöhung des Mindestlohns', changes: [{ kind: 'adjust_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', by: 1 }] },
             { kind: 'communicate', issues: ['labour'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
           ],
-          event: { title: 'SPD legt Mindestlohn-Paket vor', description: 'Die SPD will die Lohnuntergrenze anheben. Erst muss die Union im Koalitionsausschuss zustimmen, dann Bundestag und Bundesrat.', type: 'opportunity', policyField: 'arbeits_sozialpolitik' },
+          event: { title: 'Mindestlohn-Paket vorgelegt', description: 'Die Lohnuntergrenze soll steigen. Es entscheiden Bundestag und Bundesrat – in einer Koalition zuerst der Koalitionsausschuss.', type: 'opportunity', policyField: 'arbeits_sozialpolitik' },
         },
       },
     },
@@ -45,7 +45,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
             { kind: 'propose', title: 'Infrastruktur-Investitionsgesetz', changes: [{ kind: 'adjust_parameter', institution: 'infrastructure_fund', parameter: 'bnPerYear', by: 15 }] },
             { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 2, issue: 'infrastructure' },
           ],
-          event: { title: 'SPD wirbt für ein gemeinsames Infrastruktur-Paket', description: 'Zieht die Union mit, fließen zusätzliche Investitionen nach dem Beschluss mit Verzögerung in Baustellen; die Finanzierung belastet künftige Haushalte.', type: 'opportunity', policyField: 'verkehr_infrastruktur' },
+          event: { title: 'Werben für ein gemeinsames Infrastruktur-Paket', description: 'Zieht die Union mit, fließen zusätzliche Investitionen nach dem Beschluss mit Verzögerung in Baustellen; die Finanzierung belastet künftige Haushalte.', type: 'opportunity', policyField: 'verkehr_infrastruktur' },
         },
       },
     },
@@ -64,7 +64,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
             { kind: 'propose', title: 'Gesetz zur Änderung des Grundgesetzes (Investitionsregel)', changes: [{ kind: 'set_parameter', institution: 'debt_brake', parameter: 'investmentShare', value: 0.5 }] },
             { kind: 'communicate', issues: ['budget_taxes', 'infrastructure'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
           ],
-          event: { title: 'SPD will die Schuldenbremse reformieren', description: 'Eine Grundgesetzänderung braucht zwei Drittel im Bundestag und im Bundesrat – ohne Teile der Opposition geht es nicht.', type: 'opportunity', policyField: 'finanzpolitik' },
+          event: { title: 'Vorstoß: die Schuldenbremse reformieren', description: 'Eine Grundgesetzänderung braucht zwei Drittel im Bundestag und im Bundesrat – ohne Teile der Opposition geht es nicht.', type: 'opportunity', policyField: 'finanzpolitik' },
         },
       },
     },
@@ -81,7 +81,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
         kind: 'immediate',
         outcome: {
           acts: [{ kind: 'communicate', issues: ['labour', 'pensions_social', 'housing'], stance: 0.9, frame: 'profile', intensity: 'high', channel: 'party' }],
-          event: { title: 'Parteitag fordert sichtbares SPD-Profil', description: 'Die Rede schärft das Profil der Partei und erhöht die Erwartungen an die Regierungsarbeit.', type: 'neutral' },
+          event: { title: 'Parteitag fordert ein sichtbares Profil', description: 'Die Rede schärft das Profil der Partei und erhöht die Erwartungen an die Regierungsarbeit.', type: 'neutral' },
         },
       },
     },
@@ -95,7 +95,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
         kind: 'immediate',
         outcome: {
           acts: [{ kind: 'interact', target: 'wings', interaction: 'consultation', size: 2 }],
-          event: { title: 'SPD-Spitze vermittelt zwischen Parteiflügeln', description: 'Die internen Lager verabreden gemeinsame Leitplanken für die nächsten Regierungsmonate.', type: 'opportunity' },
+          event: { title: 'Parteispitze vermittelt zwischen den Flügeln', description: 'Die internen Lager verabreden gemeinsame Leitplanken für die nächsten Monate.', type: 'opportunity' },
         },
       },
     },
@@ -105,13 +105,13 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'media-tv-interview',
       name: 'Fernsehinterview geben',
       category: 'media',
-      description: 'Ein vorbereiteter Auftritt stellt das stärkste Ergebnis der SPD in der Regierung heraus — wie stark es ist, entscheidet deine Bilanz.',
+      description: 'Ein vorbereiteter Auftritt stellt dein stärkstes Ergebnis heraus — wie stark es ist, entscheidet deine Bilanz.',
       preview: ['Botschaft: deine beste Bilanz', 'Kanal: Fernsehen'],
       execution: {
         kind: 'immediate',
         outcome: {
           acts: [{ kind: 'communicate', issues: 'best_record', stance: 'platform', frame: 'achievement', intensity: 'medium', channel: 'tv' }],
-          event: { title: 'Auftritt im Abendprogramm', description: 'Die SPD wirbt mit ihrer Regierungsbilanz.', type: 'opportunity' },
+          event: { title: 'Auftritt im Abendprogramm', description: 'Deine Partei wirbt mit ihrer Bilanz.', type: 'opportunity' },
         },
       },
     },
@@ -165,7 +165,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Öffentliches Investitionsversprechen',
       category: 'economic',
       policyField: 'finanzpolitik',
-      description: 'Die SPD kündigt zusätzliche Zukunftsinvestitionen an, bevor die Finanzierung mit der Union geklärt ist.',
+      description: 'Du kündigst zusätzliche Zukunftsinvestitionen an, bevor die Finanzierung mit der Union geklärt ist.',
       preview: ['Versprechen: Infrastruktur, Haushalt', 'Alleingang gegenüber der Union'],
       execution: {
         kind: 'immediate',
@@ -174,7 +174,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
             { kind: 'communicate', issues: ['infrastructure', 'budget_taxes'], stance: 0.85, frame: 'promise', intensity: 'medium', channel: 'press' },
             { kind: 'interact', target: 'CDU', interaction: 'unilateral', size: 1, issue: 'budget_taxes' },
           ],
-          event: { title: 'SPD verspricht zusätzliche Zukunftsinvestitionen', description: 'Die Ankündigung setzt den Koalitionspartner unter Zugzwang.', type: 'neutral', policyField: 'finanzpolitik' },
+          event: { title: 'Zusätzliche Zukunftsinvestitionen versprochen', description: 'Die Ankündigung setzt den Koalitionspartner unter Zugzwang.', type: 'neutral', policyField: 'finanzpolitik' },
         },
       },
     },
@@ -194,7 +194,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
             { kind: 'propose', title: 'Initiative zur Änderung von Art. 127 AEUV (Doppelmandat der EZB)', changes: [{ kind: 'set_parameter', institution: 'ecb_mandate', parameter: 'outputWeight', value: 1 }] },
             { kind: 'communicate', issues: ['money', 'labour'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
           ],
-          event: { title: 'SPD will das Mandat der EZB erweitern', description: 'Eine Änderung der EU-Verträge braucht alle 27 Mitgliedstaaten und in Deutschland zwei Drittel in Bundestag und Bundesrat. Schon die Ankündigung bewegt die Märkte.', type: 'neutral', policyField: 'finanzpolitik' },
+          event: { title: 'Vorstoß: das Mandat der EZB erweitern', description: 'Eine Änderung der EU-Verträge braucht alle 27 Mitgliedstaaten und in Deutschland zwei Drittel in Bundestag und Bundesrat. Schon die Ankündigung bewegt die Märkte.', type: 'neutral', policyField: 'finanzpolitik' },
         },
       },
     },
@@ -213,7 +213,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
             { kind: 'propose', title: 'Initiative zur Änderung von Art. 130 AEUV und Art. 88 GG (Weisungsrecht gegenüber der EZB)', changes: [{ kind: 'set_parameter', institution: 'ecb_mandate', parameter: 'independence', value: 0.5 }] },
             { kind: 'communicate', issues: ['money'], stance: 0.8, frame: 'conflict', intensity: 'high', channel: 'press' },
           ],
-          event: { title: 'SPD will die Unabhängigkeit der EZB beschneiden', description: 'Eine Vertragsänderung nach Art. 48 EUV braucht alle Mitgliedstaaten, dazu eine Änderung von Art. 88 GG. Anleger, Bundesbank und Partner reagieren schon auf die Ankündigung.', type: 'neutral', policyField: 'finanzpolitik' },
+          event: { title: 'Vorstoß: die Unabhängigkeit der EZB beschneiden', description: 'Eine Vertragsänderung nach Art. 48 EUV braucht alle Mitgliedstaaten, dazu eine Änderung von Art. 88 GG. Anleger, Bundesbank und Partner reagieren schon auf die Ankündigung.', type: 'neutral', policyField: 'finanzpolitik' },
         },
       },
     },

@@ -35,6 +35,9 @@ export function ActionMenu({ state, onPlay }: { state: GameState; onPlay: (card:
   const t = useTranslations('ActionDecks');
   const menu = useMemo(() => actionMenu(state), [state]);
   const [deck, setDeck] = useState<ActionDeckId>('government');
+  // In opposition the first deck is the parliament's, and what only a government can start is folded away (persona playtest, December 4).
+  const opposition = !!state.world && !state.world.meta.governingParties.includes(state.world.meta.player);
+  const label = (id: ActionDeckId, key: 'label' | 'description') => (opposition && id === 'government' ? t(`government.${key === 'label' ? 'oppositionLabel' : 'oppositionDescription'}`) : t(`${id}.${key}`));
   return (
     <Tabs value={deck} onValueChange={value => setDeck(value as ActionDeckId)} aria-label="Aktionen">
       <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-muted/60 p-1">
@@ -42,7 +45,7 @@ export function ActionMenu({ state, onPlay }: { state: GameState; onPlay: (card:
           const open = menu[id].filter(entry => !entry.blocked).length;
           return (
             <TabsTrigger key={id} value={id} className="gap-1.5">
-              <Icon className="w-4 h-4" aria-hidden="true" />{t(`${id}.label`)}
+              <Icon className="w-4 h-4" aria-hidden="true" />{label(id, 'label')}
               <span className="text-xs text-muted-foreground tabular-nums" aria-label={`${open} verfügbar`}>{open}</span>
             </TabsTrigger>
           );
@@ -50,10 +53,18 @@ export function ActionMenu({ state, onPlay }: { state: GameState; onPlay: (card:
       </TabsList>
       {DECKS.map(({ id }) => (
         <TabsContent key={id} value={id} className="mt-3">
-          <p className="text-xs text-muted-foreground mb-3">{t(`${id}.description`)}</p>
+          <p className="text-xs text-muted-foreground mb-3">{label(id, 'description')}</p>
           {deck === id && <ul className="divide-y divide-border rounded-xl border border-border bg-background">
-            {menu[id].map(entry => <ActionRow key={entry.card.id} entry={entry} state={state} onPlay={onPlay} />)}
+            {menu[id].filter(entry => !entry.governmentOnly).map(entry => <ActionRow key={entry.card.id} entry={entry} state={state} onPlay={onPlay} />)}
           </ul>}
+          {deck === id && menu[id].some(entry => entry.governmentOnly) && (
+            <details className="mt-3 rounded-xl border border-border bg-background">
+              <summary className="cursor-pointer px-4 py-3 text-sm text-muted-foreground">{t('governmentOnly', { count: menu[id].filter(entry => entry.governmentOnly).length })}</summary>
+              <ul className="divide-y divide-border border-t border-border">
+                {menu[id].filter(entry => entry.governmentOnly).map(entry => <ActionRow key={entry.card.id} entry={entry} state={state} onPlay={onPlay} />)}
+              </ul>
+            </details>
+          )}
         </TabsContent>
       ))}
     </Tabs>

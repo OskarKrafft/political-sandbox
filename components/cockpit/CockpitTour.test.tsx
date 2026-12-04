@@ -47,4 +47,13 @@ describe('the cockpit tour', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it('ends when the player taps beside the card, instead of swallowing the tap (persona playtest, December 4)', async () => {
+    page();
+    const onClose = vi.fn();
+    const { container } = render(<CockpitTour open onClose={onClose} />);
+    await screen.findByRole('dialog', { name: 'Deine Anzeigen' });
+    fireEvent.click(container.querySelector('.fixed.inset-0 > .absolute.inset-0')!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

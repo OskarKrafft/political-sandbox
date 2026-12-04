@@ -185,7 +185,9 @@
     "draw": "Karte ziehen",
     "government": {
       "label": "Regierungsgeschäfte",
-      "description": "Gesetzesinitiativen, Anträge und Abstimmungen im Bundestag"
+      "description": "Gesetzesinitiativen, Anträge und Abstimmungen im Bundestag",
+      "oppositionLabel": "Parlament",
+      "oppositionDescription": "Anträge und Abstimmungen im Bundestag – als Opposition"
     },
     "party": {
       "label": "Parteiinternes",
@@ -198,6 +200,7 @@
     "economy": {
       "label": "Wirtschaftspolitik",
       "description": "Haushaltsfragen, Handelsabkommen und Reformen"
-    }
+    },
+    "governmentOnly": "{count} Vorhaben nur für die Regierung"
   }
 }
