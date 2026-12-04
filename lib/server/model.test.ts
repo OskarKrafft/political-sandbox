@@ -17,12 +17,12 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
   });
 
   it('picks the model from the request, the configuration or the default, and keeps reasoning models quick', () => {
-    expect(modelName()).toBe('gpt-5-mini');
+    expect(modelName()).toBe('gpt-5.4-mini');
     process.env.GM_MODEL = 'gpt-4.1-mini';
     expect(modelName()).toBe('gpt-4.1-mini');
     expect(modelName('gpt-5')).toBe('gpt-5');
     expect(modelName('rm -rf /')).toBe('gpt-4.1-mini');
-    expect(reasoningEffort('gpt-5-mini')).toBe('low');
+    expect(reasoningEffort('gpt-5.4-mini')).toBe('low');
     expect(reasoningEffort('gpt-4o')).toBeUndefined();
     process.env.GM_REASONING = 'minimal';
     expect(reasoningEffort('o3')).toBe('minimal');
@@ -44,8 +44,8 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
   it('asks for JSON with low reasoning effort, and asks again without optional parameters a model rejects', async () => {
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"a":1}' } }] });
     const answer = await callModel({ system: 's', user: 'u' });
-    expect(answer).toMatchObject({ raw: '{"a":1}', model: 'gpt-5-mini' });
-    expect(mockCreate).toHaveBeenLastCalledWith(expect.objectContaining({ model: 'gpt-5-mini', response_format: { type: 'json_object' }, reasoning_effort: 'low' }));
+    expect(answer).toMatchObject({ raw: '{"a":1}', model: 'gpt-5.4-mini' });
+    expect(mockCreate).toHaveBeenLastCalledWith(expect.objectContaining({ model: 'gpt-5.4-mini', response_format: { type: 'json_object' }, reasoning_effort: 'low' }));
 
     mockCreate.mockRejectedValueOnce(error("Unsupported parameter: 'reasoning_effort'", { status: 400 }));
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"b":2}' } }] });
@@ -66,9 +66,9 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
   });
 
   // Owner, October 15: "warum funktioniert meine ai verbindung nicht?" – the game said only "too many requests".
-  const RPM = 'Rate limit reached for gpt-5-mini in organization org-AbC123 on requests per min (RPM): Limit 3, Used 3, Requested 1. Please try again in 20ms. Visit https://platform.openai.com/account/rate-limits to learn more. You can increase your rate limit by adding a payment method to your account at https://platform.openai.com/account/billing.';
-  const TOO_LARGE = 'Request too large for gpt-5-mini in organization org-AbC123 on tokens per min (TPM): Limit 30000, Requested 45000. The input or output tokens must be reduced in order to run successfully.';
-  const DAILY = 'Rate limit reached for gpt-5-mini in organization org-AbC123 on requests per day (RPD): Limit 200, Used 200, Requested 1. Please try again in 7m12s.';
+  const RPM = 'Rate limit reached for gpt-5.4-mini in organization org-AbC123 on requests per min (RPM): Limit 3, Used 3, Requested 1. Please try again in 20ms. Visit https://platform.openai.com/account/rate-limits to learn more. You can increase your rate limit by adding a payment method to your account at https://platform.openai.com/account/billing.';
+  const TOO_LARGE = 'Request too large for gpt-5.4-mini in organization org-AbC123 on tokens per min (TPM): Limit 30000, Requested 45000. The input or output tokens must be reduced in order to run successfully.';
+  const DAILY = 'Rate limit reached for gpt-5.4-mini in organization org-AbC123 on requests per day (RPD): Limit 200, Used 200, Requested 1. Please try again in 7m12s.';
 
   it('waits once for a per-minute limit as OpenAI asks, and does not wait where waiting cannot help', async () => {
     mockCreate.mockRejectedValueOnce(error(RPM, { status: 429, code: 'rate_limit_exceeded' }));

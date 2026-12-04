@@ -1,5 +1,13 @@
 # Changelog
 
+## Die KI antwortet in Sekunden: schnelleres Standardmodell, der Game Master fragt vorab (4. Dez. 2026)
+
+- **Warum:** Drei Persona-Läufe am 4. Dezember: Warten auf die KI war am Ende das einzige Thema, das alle fünf Personas trafen (Idee lesen ~40 s, ein Zug des Game Masters ~30 s); Murat und Gisela gaben deswegen auf.
+- **Gemessen** (dieselbe Anfrage „Bus und Bahn für Schüler und Azubis kostenlos“, 38 KB): `gpt-5-mini` low 55 s, minimal 15 s; `gpt-4.1-mini` 9 s; `gpt-5.4-nano` low 5 s; **`gpt-5.4-mini` low 3 s**. Mit `gpt-5.4-mini` bestehen alle 14 Fälle der Live-Eval (`npm run eval:live`, 2–14 s je Fall); die Lesart nennt ehrlicher, was die Welt nur annähert (`approximate`, Lücken).
+- **Gebaut:** Standardmodell `gpt-5.4-mini` für alle KI-Rollen (`DEFAULT_MODEL`); wer in den KI-Einstellungen ein Modell gewählt hat, behält es. Im Ideenmodus fragt das Spiel den Game Master nach dem nächsten Monat, sobald der Monat davor auf dem Schirm ist (übernommen aus dem Erfahrungs-Thread, `401efa7`): nicht vor einer Weggabelung, höchstens 20 s Warten, späte Antworten verfallen statt einen anderen Monat zu treffen. Test: `lib/store/ideaStore.test.ts` (scheitert ohne das Vorab-Fragen).
+- **Nicht gebaut:** eine Sofort-Einschätzung der Welt vor der Lesart und gestreamter Text – bei ~3 s lohnt sich weder ein zweiter Zwischenbildschirm noch das Streaming eines validierten JSON-Vertrags. Wieder prüfen, falls ein Lauf erneut lange Wartezeiten zeigt.
+- **Entschieden (Lead):** `gpt-5.4-mini` als Standard (ein `GM_MODEL` beim Hosting überschreibt ihn – auf Vercel prüfen); 20 s Höchstwartezeit für den Zug des Game Masters im Ideenmodus (Schätzung).
+
 ## Opposition als volle Rolle: eine Regierung, die man unter Druck setzen kann (4. Dez. 2026)
 
 - **Warum:** Das Self-Play vom 3. Dezember: Wer in der Opposition spielte, traf in zwei Jahren kaum eine politische Entscheidung (die Grünen: drei Halte im Jahr, keiner davon politisch). Und es gab nichts, wogegen die Opposition hätte arbeiten können: Eine Regierung ohne die Spielerpartei hatte keine Stimmung, keine Koalitionsstabilität, keinen Bruch – sie konnte nicht fallen. Vision 4.2: Opposition ist eine volle Rolle.
