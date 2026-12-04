@@ -344,8 +344,9 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Work Log
 *   `OppositionMoves` („Druck auf die Koalition“) at the top of „Dein Zug“: the three cards as big buttons with their lever (`LEVER`), above them `breakChain` (opposition.ts) — what weighs on the junior partner, its satisfaction and the conciliation line, the stability and the exit line.
 *   Shorter way in: election night skippable from the countdown, a sticky start button in the goal setup, a two-step opposition tour.
+*   Quick check 13 (Selin, $0.11): 5/10; the big buttons work (wedge played at once), but her own pending motion blocked a workshop draft on the same rule without her understanding it → the clash is named on the rule with „Regel herausnehmen“.
 ### Context Handoff
-*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
-*   **Current State**: Vitest 726, lint, types, any-party / private-alpha / accessibility e2e green.
-*   **Next Step**: quick check 13 (Selin): does she find the buttons and read the chain?
+*   **Branch**: `claude/project-thread-xf16kp` → PR #19.
+*   **Current State**: Vitest 727, lint, types, any-party / private-alpha / accessibility e2e green.
+*   **Next Step**: right after an opposition move, show what it sets off in the coalition (the pending vote and the Koalitionszwang to come).
 

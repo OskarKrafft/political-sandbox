@@ -167,7 +167,7 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     const answered = withWords({ ...run, fork }, reading);
     const option = answered.fork!.options.find(entry => entry.id === 'gm:0');
     expect(option?.label).toContain('Gesetzentwurf');
-    expect(optionBlock(answered, option!)).toMatch(/ändert diese Regel bereits/);
+    expect(optionBlock(answered, option!)).toMatch(/ändert diese Regel schon und ist im Verfahren/);
     expect(answered.fork!.words).toEqual({ summary: 'Du willst nachlegen.', gaps: ['Ein Volksentscheid auf Bundesebene'] });
   });
 });

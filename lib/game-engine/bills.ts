@@ -19,10 +19,10 @@
  */
 
 import { climateImpact, type ClimateImpact } from './world/emissions';
-import type { ActorAct, Institution, ParameterDefinition, RedLineJudgement, World, WorldChange } from '../types/world';
+import type { ActorAct, Institution, ParameterDefinition, Proposal, RedLineJudgement, World, WorldChange } from '../types/world';
 import type { GameState } from '../types/game-state';
 import { forming } from './Campaign';
-import { changeImpact, governmentOnlyReason, previewActs, procedureFor, procedureParts, type ProcedurePreview } from './world/legislation';
+import { changeImpact, governmentOnlyReason, previewActs, procedureFor, procedureParts, stagePhrase, type ProcedurePreview } from './world/legislation';
 import { fiscalImpact, type FiscalImpact } from './world/fiscal';
 import { campaignStances, type CampaignStance } from './world/distribution';
 import { clamp } from './world/math';
@@ -167,6 +167,28 @@ export function workshopBlockReason(state: GameState): string | null {
   return null;
 }
 
+/**
+ * A bill in the procedure that already changes this rule (one parameter, or any
+ * of the institution's): only the player's own and the coalition's bills
+ * clash; an opposition motion on the same rule does not stop the government's bill.
+ */
+export function pendingClash(world: World, institution: string, parameter?: string): Proposal | null {
+  return (world.proposals ?? []).find(proposal => proposal.status === 'pending'
+    && (proposal.author === world.meta.player || (world.meta.governingParties as string[]).includes(proposal.author))
+    && proposal.changes.some(other => other.institution === institution && (parameter === undefined || other.parameter === parameter))) ?? null;
+}
+
+/**
+ * Why a clashing rule blocks the draft, with the way out (quick check 13: the
+ * player had just tabled a wedge motion on the rule and did not see that it
+ * was her own motion that blocked the draft).
+ */
+export function clashText(world: World, clash: Proposal): string {
+  const own = clash.author === world.meta.player;
+  const governing = (world.meta.governingParties as string[]).includes(world.meta.player);
+  return `${own ? (governing ? 'Dein Gesetzentwurf' : 'Dein Antrag') : 'Der Entwurf'} „${clash.title}“ ändert diese Regel schon und ist im Verfahren; die nächste Entscheidung fällt ${stagePhrase(world, clash)}. Bis dahin geht kein zweiter Entwurf auf dieselbe Regel: Nimm sie aus dem Entwurf oder wähl eine andere.`;
+}
+
 /** Why the player cannot introduce this draft now, or null. */
 export function billBlockReason(state: GameState, draft: BillDraft): string | null {
   const general = workshopBlockReason(state);
@@ -180,12 +202,9 @@ export function billBlockReason(state: GameState, draft: BillDraft): string | nu
   // In opposition the SPD tables motions; regulations, budgets and treaty initiatives are the government's.
   const governmentOnly = governmentOnlyReason(world, world.meta.player, procedureFor(world, changes)?.id);
   if (governmentOnly) return governmentOnly;
-  // Only the coalition's own bills clash; an opposition motion on the same rule does not stop the government's bill.
-  const pending = (world.proposals ?? []).filter(proposal => proposal.status === 'pending'
-    && (proposal.author === world.meta.player || (world.meta.governingParties as string[]).includes(proposal.author)));
   for (const change of changes) {
-    const clash = pending.find(proposal => proposal.changes.some(other => other.institution === change.institution && other.parameter === change.parameter));
-    if (clash) return `„${clash.title}“ ändert diese Regel bereits und ist noch im Verfahren.`;
+    const clash = pendingClash(world, change.institution, change.parameter);
+    if (clash) return clashText(world, clash);
   }
   // An emergency credit only counts for its year: a supplementary budget that could not pass in time would achieve nothing (review R2).
   const timing = billTiming(world, changes);
