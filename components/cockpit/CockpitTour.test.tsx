@@ -39,6 +39,17 @@ describe('the cockpit tour', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('takes three steps in opposition: the gauges, the move, the end of the month (persona run 8)', async () => {
+    page();
+    render(<CockpitTour open opposition onClose={vi.fn()} />);
+    expect(await screen.findByRole('dialog', { name: 'Deine Anzeigen' })).toHaveTextContent('Rundgang · 1 von 3');
+    expect(screen.getByRole('dialog')).toHaveTextContent('wie fest die Regierung hält');
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('dialog', { name: 'Dein Zug' })).toHaveTextContent('du suchst die Risse');
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('dialog', { name: 'Monat beenden' })).toBeInTheDocument();
+  });
+
   it('can be skipped at once or closed with Escape', async () => {
     page();
     const onClose = vi.fn();

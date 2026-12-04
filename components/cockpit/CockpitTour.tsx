@@ -38,6 +38,27 @@ const STEPS: TourStep[] = [
   },
 ];
 
+/**
+ * In opposition, three steps (persona run 8: six steps before the first
+ * political move were too many for a player who came to press the
+ * government). The dossiers and the situation column explain themselves when
+ * opened; the gauges, the move and the month's end are what the first month needs.
+ */
+const OPPOSITION_STEPS: TourStep[] = [
+  {
+    target: 'kpis', title: 'Deine Anzeigen',
+    text: 'Deine Umfrage, deine Parteibasis – und wie fest die Regierung hält. Je wackliger sie ist, desto besser für dich. Tipp auf eine Anzeige, und sie erklärt sich.',
+  },
+  {
+    target: 'move', title: 'Dein Zug',
+    text: 'Die Regierung hat die Mehrheit; du suchst die Risse. Einmal im Monat spielst du eine Karte oder stellst einen Antrag, dein Team spricht mit anderen Fraktionen und fragt die Regierung aus. Bald kommen Lagen, in denen du entscheidest, wo du sie packst.',
+  },
+  {
+    target: 'end', title: 'Monat beenden',
+    text: 'Fertig? Dann beende den Monat. Die Welt rechnet weiter, und die Bilanz zeigt, was dein Druck bewirkt hat.',
+  },
+];
+
 const PAD = 8;
 const CARD_WIDTH = 360;
 
@@ -54,7 +75,7 @@ function targetOf(name: string): HTMLElement | null {
  * month, each with two or three sentences. Skippable at every step, shown once
  * per browser, restartable from "Spielregeln". Nothing in the world depends on it.
  */
-export function CockpitTour({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CockpitTour({ open, onClose, opposition = false }: { open: boolean; onClose: () => void; opposition?: boolean }) {
   const [steps, setSteps] = useState<TourStep[]>([]);
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<DOMRect | null>(null);
@@ -63,9 +84,9 @@ export function CockpitTour({ open, onClose }: { open: boolean; onClose: () => v
 
   useEffect(() => {
     if (!open) return;
-    const frame = requestAnimationFrame(() => { setSteps(STEPS.filter(step => targetOf(step.target))); setIndex(0); });
+    const frame = requestAnimationFrame(() => { setSteps((opposition ? OPPOSITION_STEPS : STEPS).filter(step => targetOf(step.target))); setIndex(0); });
     return () => cancelAnimationFrame(frame);
-  }, [open]);
+  }, [open, opposition]);
 
   const step = steps[index];
   const measure = useCallback(() => {

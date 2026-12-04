@@ -267,3 +267,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
 *   **Current State**: Vitest, lint and types green; changelog, data model 2.5, G48, now.md updated; digest in `docs/playtesting/personas/2026-12-04_0934/`.
 *   **Next Step**: Selin again; court challenge and constructive vote of no confidence as opposition moves.
+
+## Session 69: The Month's Button Leads to the Waiting Decision (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Persona run 8 with Selin on the merged firewall/decision-first build; fix what she finds.
+### Work Log
+*   Run 8: greyed „Monat beenden“ in another dossier while the month-2 situation waited → „Zur Entscheidung ↑“ switches to the month and scrolls to the card (header, phone bar, month end; team dialog and workshop too).
+*   The tour in opposition: three steps instead of six, in the opposition's words.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest, lint and types green; digest in `docs/playtesting/personas/2026-12-04_0957/`.
+*   **Next Step**: Selin again; the empty „Warum?“ dossier in the first months.
