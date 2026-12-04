@@ -54,11 +54,15 @@ export const gmVocabularySchema = z.object({
     skills: text(200), fields: text(300), wing: text(160).optional(),
     /** Whether ministry work is possible now (an implementation runs in the ministry). */
     ministry: z.boolean().optional(),
+    /** Whether the person can file a parliamentary question (the opposition's group chair). */
+    inquiry: z.boolean().optional(),
   })).max(120),
   offices: z.array(z.object({ ref: text(160), label: text(200), holder: text(160).optional() })).max(60),
   bills: z.array(z.object({ ref: text(160), title: text(300), stage: text(160), deciders: z.array(z.object({ ref: text(160), name: text(160) })).max(40) })).max(40),
   issues: z.array(z.object({ ref: text(160), label: text(160) })).max(60),
   bases: z.array(z.object({ ref: text(160), label: text(160) })).max(20),
+  /** In opposition: the other parliamentary groups the team can talk to (December 2026). */
+  groups: z.array(z.object({ ref: text(160), label: text(200) })).max(20).optional(),
   /**
    * The law as the world holds it (M3, fourth slice): the procedures with
    * their stages and legal basis, and for each rule the procedure its change
@@ -94,7 +98,7 @@ const moveSchema = z.object({
   ref: z.string().optional(),
   text: z.string().max(1_500).optional(),
   person: z.string().optional(),
-  task: z.enum(['talk', 'appearance', 'base', 'ministry']).optional(),
+  task: z.enum(['talk', 'appearance', 'base', 'ministry', 'group', 'inquiry']).optional(),
   bill: z.string().optional(),
   actor: z.string().optional(),
   issue: z.string().optional(),
@@ -113,7 +117,7 @@ const interpretAnswerSchema = z.object({
   note: z.string().max(800).default(''),
 });
 
-const TASK_KINDS = new Set(['talk', 'appearance', 'base', 'ministry']);
+const TASK_KINDS = new Set(['talk', 'appearance', 'base', 'ministry', 'group', 'inquiry']);
 type Loose = Record<string, unknown>;
 const isObject = (value: unknown): value is Loose => !!value && typeof value === 'object' && !Array.isArray(value);
 const cut = (value: unknown, max: number): unknown => (typeof value === 'string' ? value.slice(0, max) : value);
@@ -214,6 +218,7 @@ export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReadin
   const bills = new Map(vocabulary.bills.map(bill => [bill.ref, bill]));
   const issues = new Set(vocabulary.issues.map(issue => issue.ref));
   const bases = new Set(vocabulary.bases.map(base => base.ref));
+  const groups = new Set((vocabulary.groups ?? []).map(group => group.ref));
   const moves: GmMove[] = [];
   let dropped = 0;
   let clamped = false;
@@ -249,7 +254,7 @@ export function parseGmReading(raw: unknown, vocabulary: GmVocabulary): GmReadin
       moves.push({ kind: 'card', card: strip(card.ref, 'card')!, rationale, ...(card.press && move.text?.trim() ? { text: move.text.trim() } : {}) });
     } else if (move.type === 'assignment') {
       const person = move.person ? persons.get(move.person) : undefined;
-      const task = person ? assignmentTask(move, bills, issues, bases) : null;
+      const task = person ? assignmentTask(move, bills, issues, bases, groups, !!person.inquiry) : null;
       if (!person || !task) { dropped++; continue; }
       moves.push({ kind: 'assignment', person: strip(person.ref, 'person')!, task, rationale });
     } else {
@@ -313,6 +318,7 @@ function resolveAnchors(anchors: string[], vocabulary: GmVocabulary): string[] {
 
 function assignmentTask(
   move: z.infer<typeof moveSchema>, bills: Map<string, GmVocabulary['bills'][number]>, issues: Set<string>, bases: Set<string>,
+  groups: Set<string> = new Set(), inquiry = false,
 ): AssignmentTask | null {
   if (move.task === 'talk') {
     const bill = move.bill ? bills.get(move.bill) : undefined;
@@ -325,6 +331,11 @@ function assignmentTask(
     return { kind: 'base', target: move.target === 'members' ? 'members' : strip(move.target, 'wing')! };
   }
   if (move.task === 'ministry') return { kind: 'ministry' };
+  if (move.task === 'group') {
+    const ref = move.target ?? move.actor;
+    return ref && groups.has(ref) ? { kind: 'group', party: strip(ref, 'actor')! } : null;
+  }
+  if (move.task === 'inquiry') return inquiry && move.issue && issues.has(move.issue) ? { kind: 'inquiry', issue: strip(move.issue, 'issue')! } : null;
   return null;
 }
 
@@ -337,7 +348,7 @@ export function gmInterpretSystemPrompt(): string {
     'Mögliche Züge (verwende ausschließlich die Referenzen aus den Listen, erfinde keine):',
     '- "bill": ein Gesetzentwurf, der Parameter geltender Regeln setzt ("changes": [{"ref": "rule:…", "value": Zahl im angegebenen Bereich}]). Biete bis zu drei Wege an, wenn es eine echte Wahl gibt (z. B. "Ambitioniert", "Kompromiss", "Erster Schritt"), jeweils mit "label", kurzer Begründung ("rationale") und optional einem Titel im Stil deutscher Gesetzgebung.',
     '- "card": eine Aktion aus dem Aktionsmenü ("ref": "card:…"); sie ist die Hauptaktion des Monats. Für eine Pressemitteilung schreibe den Text in "text" (Deutsch, höchstens 600 Zeichen).',
-    '- "assignment": ein Auftrag an eine Person im Amt mit freien Aufträgen ("person": "person:…", "task"): "talk" (Gespräch über einen laufenden Entwurf mit einem seiner Entscheider: "bill": "bill:…", "actor": "actor:…"), "appearance" (Auftritt in den Medien zu einem Thema: "issue": "issue:…"), "base" (Basisarbeit: "target": "wing:…" oder "members"), "ministry" (Umsetzung im eigenen Ressort, nur für Ministerinnen und Minister).',
+    '- "assignment": ein Auftrag an eine Person im Amt mit freien Aufträgen ("person": "person:…", "task"): "talk" (Gespräch über einen laufenden Entwurf mit einem seiner Entscheider: "bill": "bill:…", "actor": "actor:…"), "appearance" (Auftritt in den Medien zu einem Thema: "issue": "issue:…"), "base" (Basisarbeit: "target": "wing:…" oder "members"), "ministry" (Umsetzung im eigenen Ressort, nur für Ministerinnen und Minister); in der Opposition außerdem "group" (Gespräch mit einer anderen Fraktion aus „Fraktionen“: "actor": "actor:…") und "inquiry" (Kleine Anfrage zu einem Thema, nur wo „Anfrage möglich“ steht: "issue": "issue:…").',
     '- "appointment": eine Umbesetzung ("office": "office:…", "person": "person:…"), nur wenn der Spieler Personalentscheidungen will.',
     'Regeln:',
     '- Jede politische Absicht ist zulässig. Bewerte sie nicht politisch und rate nicht ab; nenne Hürden sachlich.',
@@ -370,11 +381,12 @@ export function gmInterpretUserPrompt(intent: string, vocabulary: GmVocabulary):
     `Lage:\n${vocabulary.situation}`,
     section('Regeln (ref | Bedeutung | Einheit | Bereich | aktuell | Thema | Verfahren):', vocabulary.rules.map(rule => `${rule.ref} | ${rule.label} | ${rule.unit} | ${fmt(rule.min)}–${fmt(rule.max)} | aktuell ${fmt(rule.current)} | ${rule.issue} | ${rule.procedure}`)),
     section('Aktionsmenü (ref | Name | Bereich | Beschreibung | Status):', vocabulary.cards.map(card => `${card.ref} | ${card.name} | ${card.deck} | ${card.description} | ${card.blocked ? `gesperrt: ${card.blocked}` : 'frei'}${card.press ? ' | braucht Text' : ''}`)),
-    section('Personen (ref | Name | Amt | freie Aufträge | Stärken | Fachgebiete | Flügel):', vocabulary.persons.map(person => `${person.ref} | ${person.name} | ${person.office ? `${person.office} (${person.officeLabel ?? ''})` : 'ohne Amt'} | ${person.free}${person.ministry ? ', Ressortarbeit möglich' : ''} | ${person.skills} | ${person.fields} | ${person.wing ?? '–'}`)),
+    section('Personen (ref | Name | Amt | freie Aufträge | Stärken | Fachgebiete | Flügel):', vocabulary.persons.map(person => `${person.ref} | ${person.name} | ${person.office ? `${person.office} (${person.officeLabel ?? ''})` : 'ohne Amt'} | ${person.free}${person.ministry ? ', Ressortarbeit möglich' : ''}${person.inquiry ? ', Anfrage möglich' : ''} | ${person.skills} | ${person.fields} | ${person.wing ?? '–'}`)),
     section('Ämter (ref | Amt | Inhaber):', vocabulary.offices.map(office => `${office.ref} | ${office.label} | ${office.holder ?? 'unbesetzt'}`)),
     section('Laufende eigene Entwürfe (ref | Titel | nächste Entscheidung | Entscheider):', vocabulary.bills.map(bill => `${bill.ref} | ${bill.title} | ${bill.stage} | ${bill.deciders.map(decider => `${decider.ref} (${decider.name})`).join(', ') || '–'}`)),
     section('Themen (ref | Thema):', vocabulary.issues.map(issue => `${issue.ref} | ${issue.label}`)),
     section('Basisarbeit (ref | mit wem):', vocabulary.bases.map(base => `${base.ref} | ${base.label}`)),
+    ...(vocabulary.groups?.length ? [section('Fraktionen für Gespräche (ref | Fraktion):', vocabulary.groups.map(group => `${group.ref} | ${group.label}`))] : []),
     ...(vocabulary.procedures?.length ? [section('Recht – Verfahren (ref | Verfahren | Stufen | Rechtsgrundlage):', vocabulary.procedures.map(procedure => `${procedure.ref} | ${procedure.label} | ${procedure.stages} | ${procedure.basis}`))] : []),
     ...(vocabulary.laws?.length ? [section('Recht – Regeln (ref | Regel | Verfahren | Rechtsgrundlage | Karlsruhe prüft):', vocabulary.laws.map(law => `${law.ref} | ${law.label} | ${law.procedure} | ${law.basis ?? '–'} | ${law.review?.join('; ') || '–'}`))] : []),
     ...(vocabulary.world ? [`Was die Welt abbildet:\n${vocabulary.world}`] : []),

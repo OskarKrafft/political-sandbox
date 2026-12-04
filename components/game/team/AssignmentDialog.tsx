@@ -4,12 +4,13 @@ import { useMemo, useState } from 'react';
 import type { AssignmentTask, World } from '@/lib/types/world';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { assignmentBlockReason, describeChanges, implementationsInProgress, talkPreview } from '@/lib/game-engine/world/people';
+import { assignmentBlockReason, describeChanges, groupTalkOutcome, implementationsInProgress, inquiryOutcome, talkPreview } from '@/lib/game-engine/world/people';
 import { scaleChanges } from '@/lib/game-engine/world/legislation';
 import { skillLevel } from '@/lib/game-engine/world/people-core';
 import { model } from '@/lib/game-engine/world/settings';
 import { assignmentTitle, talkOptions, teamOnDuty } from '@/lib/game-engine/team';
-import { wingsOf } from '@/lib/game-engine/world/model';
+import { partyIds, wingsOf } from '@/lib/game-engine/world/model';
+import { pressedCoalition, sorestIssue } from '@/lib/game-engine/opposition';
 import { cn } from '@/lib/utils';
 import { ToneIcon } from '../ReportList';
 import { GlossaryText } from '../GlossaryText';
@@ -21,7 +22,13 @@ const KINDS: { kind: Kind; label: string; hint: string }[] = [
   { kind: 'appearance', label: 'Auftritt in den Medien', hint: 'Die Position deiner Partei zu einem Thema im Fernsehen vertreten.' },
   { kind: 'base', label: 'Basisarbeit', hint: 'Mit einem Parteiflügel sprechen oder die Mitglieder mobilisieren.' },
   { kind: 'ministry', label: 'Ressortarbeit', hint: 'Die Umsetzung beschlossener Regeln im eigenen Ministerium beschleunigen.' },
+  { kind: 'group', label: 'Gespräch mit einer anderen Fraktion', hint: 'Dem Juniorpartner der Regierung einen Ausweg anbieten – oder mit der übrigen Opposition zusammenrücken.' },
+  { kind: 'inquiry', label: 'Kleine Anfrage', hint: 'Die Fraktion fragt die Regierung zu einem Thema; ihre Antwort landet in der Presse. Stellt der Fraktionsvorsitz.' },
 ];
+
+/** What a government's team does and what an opposition's does. */
+const GOVERNMENT_ONLY = new Set<Kind>(['ministry']);
+const OPPOSITION_ONLY = new Set<Kind>(['group', 'inquiry']);
 
 const selectClass = 'w-full rounded-md border border-input bg-background px-2.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -47,15 +54,27 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
     .map(issue => ({ id: issue.id, label: issue.label, salience: world.variables[`salience.${issue.id}`] ?? 0 }))
     .sort((a, b) => b.salience - a.salience), [world]);
   const wings = useMemo(() => wingsOf(world, world.meta.player), [world]);
+  const opposition = !(world.meta.governingParties as string[]).includes(world.meta.player);
+  const kinds = KINDS.filter(entry => (opposition ? !GOVERNMENT_ONLY.has(entry.kind) : !OPPOSITION_ONLY.has(entry.kind)));
+  // The groups worth talking to: the government's junior partner first, then the rest by seats.
+  const groups = useMemo(() => {
+    const junior = pressedCoalition(world)?.junior;
+    return partyIds(world)
+      .filter(party => party !== world.meta.player && (world.variables[`seats.${party}`] ?? 0) > 0)
+      .sort((a, b) => Number(b === junior) - Number(a === junior) || (world.variables[`seats.${b}`] ?? 0) - (world.variables[`seats.${a}`] ?? 0))
+      .map(party => ({ id: party, label: `${world.actors[party]?.displayName ?? party}${party === junior ? ' – Juniorpartner der Regierung' : (world.meta.governingParties as string[]).includes(party) ? ' – führt die Regierung' : ''}` }));
+  }, [world]);
 
   const [personId, setPersonId] = useState(initial?.person ?? firstFree);
-  const [kind, setKind] = useState<Kind>(() => initial?.task?.kind ?? (talks.length ? 'talk'
+  const [kind, setKind] = useState<Kind>(() => initial?.task?.kind ?? (talks.length ? 'talk' : opposition ? 'group'
     : (world.people?.assignments ?? []).filter(done => done.round === world.meta.round && done.task.kind === 'appearance').length < model(world).people.appearancesPerMonth ? 'appearance' : 'base'));
   const [proposalId, setProposalId] = useState(initial?.task?.kind === 'talk' ? initial.task.proposal : talks[0]?.proposal.id ?? '');
   const option = talks.find(entry => entry.proposal.id === proposalId) ?? talks[0];
   const [actor, setActor] = useState(initial?.task?.kind === 'talk' ? initial.task.actor : option?.targets[0]?.actor ?? '');
   const [issue, setIssue] = useState(initial?.task?.kind === 'appearance' ? initial.task.issue : issues[0]?.id ?? '');
   const [baseTarget, setBaseTarget] = useState(initial?.task?.kind === 'base' ? initial.task.target : 'members');
+  const [groupParty, setGroupParty] = useState(initial?.task?.kind === 'group' ? initial.task.party : groups[0]?.id ?? '');
+  const [inquiryIssue, setInquiryIssue] = useState(initial?.task?.kind === 'inquiry' ? initial.task.issue : sorestIssue(world) ?? issues[0]?.id ?? '');
   const [submitted, setSubmitted] = useState<number | null>(null);
 
   const people = world.people!;
@@ -66,7 +85,9 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   const task = useMemo((): AssignmentTask | null => (kind === 'talk' ? (optionId && targetActor ? { kind: 'talk', proposal: optionId, actor: targetActor } : null)
     : kind === 'appearance' ? { kind: 'appearance', issue }
     : kind === 'base' ? { kind: 'base', target: baseTarget }
-    : { kind: 'ministry' }), [kind, optionId, targetActor, issue, baseTarget]);
+    : kind === 'group' ? (groupParty ? { kind: 'group', party: groupParty } : null)
+    : kind === 'inquiry' ? (inquiryIssue ? { kind: 'inquiry', issue: inquiryIssue } : null)
+    : { kind: 'ministry' }), [kind, optionId, targetActor, issue, baseTarget, groupParty, inquiryIssue]);
   const reason = blocked ?? (task && person ? assignmentBlockReason(world, personId, task) : 'Kein Entwurf, über den sich jetzt sprechen ließe.');
   const result = submitted !== null && people.assignments.length > submitted ? people.assignments.at(-1)! : null;
   const p = model(world).people;
@@ -100,6 +121,14 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
       if (task.target === 'members') return [{ tone: 'neutral' as const, text: `Mobilisierung ${organisation >= p.baseLarge ? 'stark' : organisation >= p.baseMedium ? 'spürbar' : 'gering'} (Organisation ${skillLevel(organisation)}).` }];
       const close = person.wing === task.target;
       return [{ tone: 'neutral' as const, text: `Ein Gespräch, das der Flügel ${close ? 'als Gespräch unter Vertrauten' : 'als Zeichen der Einbindung'} wahrnimmt (Organisation ${skillLevel(organisation)}).` }];
+    }
+    if (task.kind === 'group') {
+      const size = person.skills.negotiation >= p.baseMedium ? 2 : 1;
+      return [{ tone: 'neutral' as const, text: `${groupTalkOutcome(world, task.party, person.name, size)} (Verhandlung ${skillLevel(person.skills.negotiation)})` }];
+    }
+    if (task.kind === 'inquiry') {
+      const expertise = person.skills.expertise;
+      return [{ tone: 'neutral' as const, text: `${inquiryOutcome(world, task.issue, expertise >= p.appearanceHigh ? 'high' : expertise >= p.appearanceMedium ? 'medium' : 'low')} (Fachwissen ${skillLevel(expertise)})` }];
     }
     const office = entry?.offices.find(held => held.kind === 'minister');
     const running = office ? implementationsInProgress(world, office) : [];
@@ -158,12 +187,14 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
 
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium mb-1.5">Was?</legend>
-              {KINDS.map(entry => {
+              {kinds.map(entry => {
                 const disabled = entry.kind === 'talk' ? !talks.length
                   : entry.kind === 'ministry' ? !holders.find(candidate => candidate.person.id === personId)?.offices.some(office => office.kind === 'minister')
-                  : entry.kind === 'appearance' ? slotsLeft === 0 : false;
+                  : entry.kind === 'appearance' ? slotsLeft === 0
+                  : entry.kind === 'inquiry' ? !holders.find(candidate => candidate.person.id === personId)?.offices.some(office => office.kind === 'group_leader') : false;
                 const hint = entry.kind === 'talk' && !talks.length ? 'Gerade liegt kein eigener Entwurf vor, über den jemand noch entscheidet.'
                   : entry.kind === 'appearance' ? (slotsLeft === 0 ? 'Die Sendeplätze dieses Monats sind vergeben.' : `${entry.hint} Noch ${slotsLeft} von ${p.appearancesPerMonth} Sendeplätzen frei.`)
+                  : entry.kind === 'inquiry' && disabled ? 'Anfragen stellt der Fraktionsvorsitz: Wähle oben die Person im Fraktionsvorsitz.'
                   : entry.hint;
                 return (
                   <div key={entry.kind} className={cn('flex gap-3 rounded-lg border p-3', kind === entry.kind ? 'border-foreground/60 bg-muted/40' : 'border-border', disabled && 'opacity-50')}>
@@ -208,6 +239,23 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
                 <select className={selectClass} value={baseTarget} onChange={event => setBaseTarget(event.target.value)} aria-label="Basis">
                   <option value="members" disabled={membersCalled}>Mitglieder mobilisieren{membersCalled ? ' (diesen Monat schon geschehen)' : ''}</option>
                   {wings.map(wing => <option key={wing.id} value={wing.id}>{wing.displayName}</option>)}
+                </select>
+              </label>
+            )}
+
+            {kind === 'group' && (
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Mit welcher Fraktion?</span>
+                <select className={selectClass} value={groupParty} onChange={event => setGroupParty(event.target.value)} aria-label="Fraktion">
+                  {groups.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                </select>
+              </label>
+            )}
+            {kind === 'inquiry' && (
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Thema (vorgeschlagen: wo die Regierung am weitesten von euch weg ist)</span>
+                <select className={selectClass} value={inquiryIssue} onChange={event => setInquiryIssue(event.target.value)} aria-label="Thema der Anfrage">
+                  {issues.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
                 </select>
               </label>
             )}

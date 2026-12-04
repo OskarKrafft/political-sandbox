@@ -155,7 +155,20 @@ export type AssignmentTask =
   /** Work with a wing of the party, or mobilise the members. */
   | { kind: 'base'; target: ActorId | 'members' }
   /** Push the implementation of enacted rules in the ministry's fields. */
-  | { kind: 'ministry' };
+  | { kind: 'ministry' }
+  /**
+   * In opposition: talks with another party's parliamentary group. Courting
+   * the government's junior partner gives it a way out of its coalition
+   * (the coalition mechanic's `courted`); any other group remembers the
+   * cooperation (December 2026, opposition as a full role).
+   */
+  | { kind: 'group'; party: ActorId }
+  /**
+   * In opposition: a parliamentary question (Kleine Anfrage) the group files
+   * on an issue: the government has to answer, and the press reports its
+   * course on the issue critically (a conflict story about the government).
+   */
+  | { kind: 'inquiry'; issue: IssueId };
 
 export interface Assignment {
   id: string;

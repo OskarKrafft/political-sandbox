@@ -201,6 +201,11 @@ export function issuePressure(world: World, issue: string): number {
   return (world.variables[`salience.${issue}`] ?? 0) * (world.variables[`problem.${issue}`] ?? 0);
 }
 
+/** The round of a government's first situation (it settles in first). */
+export const FIRST_SITUATION_ROUND = 4;
+/** The round of an opposition's first situation: its second month. */
+export const FIRST_OPPOSITION_ROUND = 2;
+
 /** Situations that make sense in opposition (the rest are a government's: its coalition, its record, its response to a problem). */
 const OPPOSITION_SITUATIONS = new Set(['party-crisis', 'debate']);
 
@@ -224,11 +229,13 @@ export function calendarRound(world: World, authored: number): number {
  */
 export function nextDilemma(state: GameState): PendingDilemma | null {
   const world = state.world;
-  if (!state.coalition || !world || state.campaign.result || world.meta.formationPending || state.round.number < 4) return null;
+  if (!state.coalition || !world || state.campaign.result || world.meta.formationPending) return null;
   const round = state.round.number;
+  const governs = playerGoverns(world);
+  // A government first settles in; an opposition meets its first situation in its second month (persona run, December 2026: nobody reached month 3).
+  if (round < (governs ? FIRST_SITUATION_ROUND : FIRST_OPPOSITION_ROUND)) return null;
   const decisions = state.campaign.decisions;
   const make = (dilemmaId: string): PendingDilemma => ({ instanceId: `${dilemmaId}:${round}`, dilemmaId, round });
-  const governs = playerGoverns(world);
   // A situation written for another party's position does not arise (Level 5).
   const authored = new Map(CAMPAIGN_DILEMMAS.map(dilemma => [dilemma.id, dilemma.players]));
   const fits = (id: string) => (governs || OPPOSITION_SITUATIONS.has(id)) && (authored.get(id)?.includes(world.meta.player) ?? true);

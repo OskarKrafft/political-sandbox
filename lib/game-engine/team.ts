@@ -363,5 +363,7 @@ export function assignmentTitle(world: World, personId: string, task: Assignment
   if (task.kind === 'talk') return `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;
   if (task.kind === 'appearance') return `${name}: Auftritt zu ${world.issues[task.issue]?.label ?? task.issue}`;
   if (task.kind === 'base') return task.target === 'members' ? `${name}: Mitglieder mobilisieren` : `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
+  if (task.kind === 'group') return `${name}: Gespräch mit der Fraktion ${world.actors[task.party]?.displayName ?? task.party}`;
+  if (task.kind === 'inquiry') return `${name}: Kleine Anfrage zu ${world.issues[task.issue]?.label ?? task.issue}`;
   return `${name}: Umsetzung im Ressort beschleunigen`;
 }

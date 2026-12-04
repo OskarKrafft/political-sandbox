@@ -97,6 +97,8 @@ export function talkValue(world: World, person: Person, proposal: Proposal, acto
 export function taskOffice(world: World, personId: PersonId, task: AssignmentTask): Office | null {
   const held = world.people ? officesOf(world.people, personId) : [];
   if (task.kind === 'ministry') return held.find(office => office.kind === 'minister') ?? null;
+  // A parliamentary question is the group's: its chair files it.
+  if (task.kind === 'inquiry') return held.find(office => office.kind === 'group_leader') ?? null;
   return held.find(office => freeSlots(world, office) > 0) ?? held[0] ?? null;
 }
 
@@ -164,6 +166,21 @@ export function implementationsInProgress(world: World, office: Office): { insti
   });
 }
 
+/**
+ * Why the player's team cannot talk with this group this month, whoever
+ * goes: only in opposition, only a group in the Bundestag the party does not
+ * refuse (or that refuses it), once a month each.
+ */
+export function groupBlockReason(world: World, party: ActorId): string | null {
+  const player = world.meta.player;
+  if ((world.meta.governingParties as string[]).includes(player)) return 'Gespräche mit anderen Fraktionen führt die Opposition; in der Regierung verhandelst du im Koalitionsausschuss und über deine Entwürfe.';
+  const name = world.actors[party]?.displayName ?? party;
+  if (party === player || world.actors[party]?.kind !== 'party' || (world.variables[`seats.${party}`] ?? 0) <= 0) return 'Mit dieser Fraktion ist nichts zu besprechen.';
+  if (excludedFrom(world, player).has(party)) return `Mit ${name} redet ihr nicht: Eine der beiden Parteien schließt die Zusammenarbeit aus.`;
+  if ((world.people?.assignments ?? []).some(entry => entry.round === world.meta.round && entry.task.kind === 'group' && entry.task.party === party)) return `Mit ${name} hat dein Team diesen Monat schon gesprochen.`;
+  return null;
+}
+
 /** Why the player cannot give this assignment now, or null. */
 export function assignmentBlockReason(world: World, personId: PersonId, task: AssignmentTask): string | null {
   const people = world.people;
@@ -172,6 +189,11 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
   if (!person) return 'Unbekannte Person.';
   if (!officeOf(people, personId)) return `${person.name} hat kein Amt; Aufträge gib deinem Team in seinen Ämtern.`;
   if (task.kind === 'ministry' && !officesOf(people, personId).some(held => held.kind === 'minister')) return 'Ressortarbeit leisten nur Ministerinnen und Minister.';
+  const governing = (world.meta.governingParties as string[]).includes(world.meta.player);
+  if ((task.kind === 'group' || task.kind === 'inquiry') && governing) {
+    return task.kind === 'group' ? 'Gespräche mit anderen Fraktionen führt die Opposition; in der Regierung verhandelst du im Koalitionsausschuss und über deine Entwürfe.' : 'Anfragen stellt die Opposition; die Regierung beantwortet sie.';
+  }
+  if (task.kind === 'inquiry' && !officesOf(people, personId).some(held => held.kind === 'group_leader')) return 'Anfragen stellt die Fraktion: Das ist Sache des Fraktionsvorsitzes.';
   const office = taskOffice(world, personId, task)!;
   if (!freeSlots(world, office)) return `${person.name} hat diesen Monat keine freien Aufträge mehr${officesOf(people, personId).length > 1 ? ' – zwei Ämter, ein Kalender' : ''}.`;
   if (task.kind === 'talk') {
@@ -180,8 +202,13 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
     if (!talkTargets(world, proposal).some(target => target.actor === task.actor)) return `Mit ${world.actors[task.actor]?.displayName ?? task.actor} ist zu diesem Entwurf nichts zu entscheiden.`;
     if ((proposal.talks ?? []).some(talk => talk.actor === task.actor && talk.person === personId)) return `${person.name} hat dieses Gespräch schon geführt.`;
   }
-  if (task.kind === 'appearance' && !world.issues[task.issue]) return 'Unbekanntes Thema.';
+  if ((task.kind === 'appearance' || task.kind === 'inquiry') && !world.issues[task.issue]) return 'Unbekanntes Thema.';
   const thisMonth = people.assignments.filter(entry => entry.round === world.meta.round);
+  if (task.kind === 'group') {
+    const reason = groupBlockReason(world, task.party);
+    if (reason) return reason;
+  }
+  if (task.kind === 'inquiry' && thisMonth.some(entry => entry.task.kind === 'inquiry' && entry.task.issue === task.issue)) return 'Zu diesem Thema läuft diesen Monat schon eine Anfrage.';
   const p = model(world).people;
   if (task.kind === 'appearance' && thisMonth.filter(entry => entry.task.kind === 'appearance').length >= p.appearancesPerMonth) {
     return `Die Sendeplätze dieses Monats sind vergeben (${p.appearancesPerMonth} ${p.appearancesPerMonth === 1 ? 'Auftritt' : 'Auftritte'}); mehr Sendezeit bekommt die Partei nicht.`;
@@ -237,6 +264,14 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
       acts = [{ kind: 'interact', target: task.target, interaction: 'consultation', size }];
       title = `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
     }
+  } else if (task.kind === 'group') {
+    acts = [{ kind: 'interact', target: task.party, interaction: 'cooperation', size: original.skills.negotiation >= p.baseMedium ? 2 : 1 }];
+    title = `${name}: Gespräch mit der Fraktion ${world.actors[task.party]?.displayName ?? task.party}`;
+  } else if (task.kind === 'inquiry') {
+    // The government's own course on the issue is what the answer reveals; the press reports it as a dispute.
+    const expertise = original.skills.expertise;
+    acts = [{ kind: 'communicate', issues: [task.issue], stance: 'policy', frame: 'conflict', subject: 'government', channel: 'press', intensity: expertise >= p.appearanceHigh ? 'high' : expertise >= p.appearanceMedium ? 'medium' : 'low' }];
+    title = `${name}: Kleine Anfrage zu ${world.issues[task.issue].label}`;
   }
   const next = acts.length ? applyActs(world, player, acts, source(title)).world : structuredClone(world);
   const people = next.people!;
@@ -283,6 +318,17 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     tone = 'positive';
     growSkill(next, person, 'organisation');
     person.satisfaction = clampMood(person.satisfaction + 2);
+  } else if (task.kind === 'group') {
+    outcome = groupTalkOutcome(next, task.party, person.name, acts[0].kind === 'interact' ? acts[0].size : 1);
+    tone = 'positive';
+    growSkill(next, person, 'negotiation');
+    person.satisfaction = clampMood(person.satisfaction + 2);
+  } else if (task.kind === 'inquiry') {
+    const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
+    outcome = inquiryOutcome(next, task.issue, level);
+    tone = level === 'low' ? 'neutral' : 'positive';
+    growSkill(next, person, 'expertise');
+    person.satisfaction = clampMood(person.satisfaction + 2);
   } else {
     const p2 = model(next).people;
     const pushed: string[] = [];
@@ -306,6 +352,47 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
   people.assignments.push({ id: `assignment:${round}:${people.assignments.length}`, round, person: personId, office: office.id, task, outcome, tone, ...(price !== undefined ? { price } : {}) });
   next.log.push({ id: `assignment:${round}:${next.log.length}`, round, kind: 'assignment', person: personId, office: office.id, task });
   return next;
+}
+
+/** The government's junior partner while the player is in opposition (the coalition the opposition presses), or null. */
+function juniorPartner(world: World): string | null {
+  const governing = world.meta.governingParties as string[];
+  if (governing.includes(world.meta.player) || world.meta.coalitionEndedBy) return null;
+  const chancellor = world.meta.chancellorParty;
+  if (!chancellor || !governing.includes(chancellor)) return null;
+  return governing.filter(party => party !== chancellor)
+    .sort((a, b) => (world.variables[`seats.${b}`] ?? 0) - (world.variables[`seats.${a}`] ?? 0) || a.localeCompare(b))[0] ?? null;
+}
+
+/** What a talk with another group means, in words: for the junior partner a way out of its coalition, for anyone else a remembered cooperation. */
+export function groupTalkOutcome(world: World, party: string, person: string, size: number): string {
+  const name = world.actors[party]?.displayName ?? party;
+  const depth = size >= 2 ? ' – ausführlich, mit einem Angebot' : '';
+  if (juniorPartner(world) === party) {
+    const satisfaction = world.variables[`satisfaction.${party}`];
+    const stability = world.variables['coalition.stability'];
+    const exit = world.actors[party]?.traits.exitThreshold ?? 20;
+    const state = satisfaction !== undefined && stability !== undefined
+      ? ` Heute: Zufriedenheit ${Math.round(satisfaction)} von 100, die Regierung hält mit ${Math.round(stability)} (unter ${Math.round(exit)} geht ${name}).`
+      : '';
+    return `${person} spricht mit der Fraktion ${name}${depth}. Ein Weg aus der Koalition wird vorstellbar: Das zählt ab dem nächsten Monat in ${withArticle(name, 'genitive')} Zufriedenheit mit der Regierung.${state}`;
+  }
+  if ((world.meta.governingParties as string[]).includes(party)) {
+    return `${person} spricht mit der Fraktion ${name}${depth}. ${name} merkt es sich: Es zählt, wenn ihr einmal gemeinsam verhandelt.`;
+  }
+  return `${person} spricht mit der Fraktion ${name}${depth}. Die Opposition rückt zusammen; ${name} merkt es sich, falls ihr einmal gemeinsam regiert.`;
+}
+
+/** What a parliamentary question brings to light: the government's course on the issue against the player's party, and how loudly the press reports it. */
+export function inquiryOutcome(world: World, issue: string, level: 'low' | 'medium' | 'high'): string {
+  const definition = world.issues[issue];
+  const course = world.variables[`policy.${issue}`];
+  const ideal = world.actors[world.meta.player]?.preferences.ideal[issue];
+  const pole = (value: number) => (value >= 0.5 ? definition.highPole : definition.lowPole);
+  const gap = course !== undefined && ideal !== undefined
+    ? ` Ihr Kurs liegt näher an „${pole(course)}“${Math.abs(course - ideal) >= 0.1 ? `; deine Partei will weiter Richtung „${ideal > course ? definition.highPole : definition.lowPole}“` : ', kaum weg von deiner Linie'}.`
+    : '';
+  return `Die Bundesregierung muss zu ${definition.label} antworten.${gap} Die Presse greift die Antwort auf (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung).`;
 }
 
 /** Why the player cannot put this person into this office, or null. */
