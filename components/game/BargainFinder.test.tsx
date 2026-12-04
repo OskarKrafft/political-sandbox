@@ -22,7 +22,7 @@ describe('the grand bargain on screen', () => {
 
       const expected = findBargains(world, WEALTH_TAX);
       const region = screen.getByRole('region', { name: 'Tauschgeschäft' });
-      expect(region).toHaveTextContent('heute mit Puffer, das günstigste für Ihre Partei zuerst');
+      expect(region).toHaveTextContent('heute mit Puffer, das günstigste für deine Partei zuerst');
       const first = within(region).getByRole('listitem', { name: 'Paket 1' });
       const text = describeBargain(world, expected.bargains[0]);
       expect(first).toHaveTextContent(text.idea);

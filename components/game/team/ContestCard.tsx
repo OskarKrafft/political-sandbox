@@ -45,9 +45,9 @@ export function ContestCard({ world, onBack, blocked }: { world: World; onBack: 
         </ul>
       )}
       {decided ? (
-        <p className="flex items-start gap-2 text-sm"><ToneIcon tone="neutral" className="mt-0.5" />{backed ? `Sie stehen hinter ${backed.name}.` : 'Sie bleiben neutral.'} Der Parteitag entscheidet im {view.decides}.</p>
+        <p className="flex items-start gap-2 text-sm"><ToneIcon tone="neutral" className="mt-0.5" />{backed ? `Du stehst hinter ${backed.name}.` : 'Du bleibst neutral.'} Der Parteitag entscheidet im {view.decides}.</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-3" aria-label="Ihre Haltung">
+        <ul className="grid gap-2 sm:grid-cols-3" aria-label="Deine Haltung">
           {view.choices.map(choice => (
             <li key={choice.person ?? 'neutral'} className="rounded-lg border border-border bg-background p-3 flex flex-col gap-2">
               <Button size="sm" variant={choice.person ? 'default' : 'outline'} disabled={!!blocked} onClick={() => onBack(choice.person)}>{choice.label}</Button>

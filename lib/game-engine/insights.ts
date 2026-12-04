@@ -178,7 +178,7 @@ function goalInsights(state: GameState, cards: ReturnType<typeof playableCards>,
       insights.push({
         id: `goal:${goal.id}`, area: 'month', tone: 'warning', rank: 30, metric: undefined,
         title: `„${name}“: ${option.label.replace(/^[^:]*: /, '')} steht bei ${formatMeasureValue(option, value)}, Ziel ${formatMeasureValue(option, condition.target)}.`,
-        detail: 'Das ändert nur ein Gesetz. In der Gesetzeswerkstatt sehen Sie vor dem Einbringen, wer zustimmt und was es kostet.',
+        detail: 'Das ändert nur ein Gesetz. In der Gesetzeswerkstatt siehst du vor dem Einbringen, wer zustimmt und was es kostet.',
         actions: [{ kind: 'workshop', label: 'Gesetzentwurf schreiben' }],
       });
       continue;
@@ -352,7 +352,7 @@ function issueInsights(state: GameState, cards: ReturnType<typeof playableCards>
     insights.push({
       id: `issue:strength:${strength.issue}`, area: 'situation', tone: 'opportunity', rank: 50,
       title: `${label} gehört zu den Themen, die Wählern am wichtigsten sind – und dort traut man ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} mehr zu als ${withArticle(world.actors[strength.rival!]?.displayName ?? strength.rival!, 'dative')}.`,
-      detail: `Kompetenz ${de(strength.own, 2)} zu ${de(strength.rivalValue, 2)}. Eine Botschaft oder ein Gesetz auf diesem Thema zahlt doppelt: Es zählt viel, und es zahlt auf Ihr Konto.`,
+      detail: `Kompetenz ${de(strength.own, 2)} zu ${de(strength.rivalValue, 2)}. Eine Botschaft oder ein Gesetz auf diesem Thema zahlt doppelt: Es zählt viel, und es zahlt auf dein Konto.`,
       actions: [
         ...(card ? [{ kind: 'card' as const, card: card.card, deck: card.deck, label: `Spielen: ${card.card.name}` }] : []),
         { kind: 'intent', text: `… beim Thema ${label} einen eigenen Akzent setzen`, label: 'Den Game Master fragen' },
@@ -365,7 +365,7 @@ function issueInsights(state: GameState, cards: ReturnType<typeof playableCards>
     insights.push({
       id: `issue:weakness:${weakness.issue}`, area: 'situation', tone: 'warning', rank: 45,
       title: `${label} drängt – und dort ${verbFor(world.actors[weakness.rival!]?.displayName ?? weakness.rival!, 'liegt', 'liegen')} ${withArticle(world.actors[weakness.rival!]?.displayName ?? weakness.rival!, 'nominative')} in der Kompetenz klar vorn.`,
-      detail: `Kompetenz ${de(weakness.own, 2)} zu ${de(weakness.rivalValue, 2)}. Solange das Thema oben steht, zahlt es auf den Gegner ein; entweder Sie besetzen es mit einem eigenen Vorhaben, oder Sie lenken die Aufmerksamkeit auf Ihre Stärken.`,
+      detail: `Kompetenz ${de(weakness.own, 2)} zu ${de(weakness.rivalValue, 2)}. Solange das Thema oben steht, zahlt es auf den Gegner ein; entweder du besetzt es mit einem eigenen Vorhaben, oder du lenkst die Aufmerksamkeit auf deine Stärken.`,
       actions: [{ kind: 'intent', text: `… beim Thema ${label} Kompetenz zeigen`, label: 'Den Game Master fragen' }, { kind: 'area', view: 'situation', label: 'Lagebild ansehen' }],
     });
   }
@@ -386,7 +386,7 @@ function laenderInsights(state: GameState): Insight[] {
     insights.push({
       id: 'laender:elections', area: 'laender', tone: 'warning', rank: 35,
       title: `Bald wählen ${soon.length === 1 ? 'die Wählerinnen und Wähler in' : ''} ${names}.`,
-      detail: `Was dort entschieden wird, verschiebt den Bundesrat und gilt als Urteil über die Bundespolitik. Ihr bundesweiter Stand und ${playerGoverns(world) ? 'Ihre Regierungsbilanz' : 'Ihre Oppositionsarbeit'} wirken dort mit; ein Auftritt Ihrer Leute zu dem Thema, das im Land drängt, hilft.`,
+      detail: `Was dort entschieden wird, verschiebt den Bundesrat und gilt als Urteil über die Bundespolitik. Dein bundesweiter Stand und ${playerGoverns(world) ? 'deine Regierungsbilanz' : 'deine Oppositionsarbeit'} wirken dort mit; ein Auftritt deiner Leute zu dem Thema, das im Land drängt, hilft.`,
       actions: [{ kind: 'area', view: 'laender', label: 'Länder ansehen' }],
     });
   }
@@ -396,8 +396,8 @@ function laenderInsights(state: GameState): Insight[] {
       const swing = landsView(world).filter(land => land.bloc === 'mixed').sort((a, b) => b.votes - a.votes).slice(0, 3);
       insights.push({
         id: 'laender:bundesrat', area: 'laender', tone: 'warning', rank: 40,
-        title: `Im Bundesrat fehlen Ihnen ${blocs.majority - blocs.coalition} sichere Stimmen für Zustimmungsgesetze.`,
-        detail: `${blocs.coalition} von ${blocs.majority} nötigen Stimmen kommen aus Ländern, die nur Ihre Koalition regiert. Entscheidend sind Länder, in denen andere mitregieren${swing.length ? ` – die größten: ${swing.map(land => `${land.name} (${land.votes})`).join(', ')}` : ''}. Ein Zustimmungsgesetz braucht deren Interessen: Einnahmen der Länder, Kosten, Zuständigkeiten.`,
+        title: `Im Bundesrat fehlen dir ${blocs.majority - blocs.coalition} sichere Stimmen für Zustimmungsgesetze.`,
+        detail: `${blocs.coalition} von ${blocs.majority} nötigen Stimmen kommen aus Ländern, die nur deine Koalition regiert. Entscheidend sind Länder, in denen andere mitregieren${swing.length ? ` – die größten: ${swing.map(land => `${land.name} (${land.votes})`).join(', ')}` : ''}. Ein Zustimmungsgesetz braucht deren Interessen: Einnahmen der Länder, Kosten, Zuständigkeiten.`,
         visual: { kind: 'votes', yes: blocs.coalition, required: blocs.majority, total: blocs.total, body: 'Bundesrat' },
         actions: [{ kind: 'area', view: 'laender', label: 'Wie die Länder heute stimmen würden' }],
       });
@@ -437,7 +437,7 @@ export function leverFor(state: GameState, metric: string): Insight | null {
     title: best
       ? `Am meisten hebt diese Zahl in diesem Monat: ${best.card.name}.`
       : state.campaign.pendingDilemma ? 'Zuerst die politische Entscheidung dieses Monats; danach rechnet die Prognose, welche Karte diese Zahl am meisten hebt.'
-        : state.actionPlayed ? 'Ihr Zug für diesen Monat ist gespielt; die nächste Gelegenheit kommt mit dem neuen Monat.'
+        : state.actionPlayed ? 'Dein Zug für diesen Monat ist gespielt; die nächste Gelegenheit kommt mit dem neuen Monat.'
           : 'Keine Karte dieses Monats hebt diese Zahl spürbar – hier wirken Gesetze, Gespräche und die Lage.',
     detail: [
       behind ? `Dafür wirkte zuletzt am stärksten: ${behind}.` : '',

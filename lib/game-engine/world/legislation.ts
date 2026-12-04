@@ -9,6 +9,7 @@
  */
 
 import { verbFor, withArticle } from './party-names';
+import { deNumber } from './math';
 import type { Party } from '@/lib/types/enums';
 import type {
   Actor, RedLineJudgement, ActorId, ActorVote, DecisionRule, Institution, Procedure, ProcedureStage, Proposal, RedLine, ReviewRule, StageKind, StageRecord, Vote, World, WorldChange,
@@ -19,6 +20,7 @@ import { campaignStances, distributionImpact, type DistributionEntry } from './d
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
 import { dissentAt, personName, voicePressure } from './persons';
+import { firmnessWords, numbers } from '@/lib/text/model-numbers';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 import { courtAlignment, courtCaptured, powerJudgement, touchesPower, type PowerJudgement } from './power';
 
@@ -148,7 +150,7 @@ export function taxLimitExcess(world: World, actor: Actor, impact: ChangeImpact,
   const tolerated = limit.value / 100 * get('macro.gdp');
   if (revenue <= tolerated + 1e-9) return null;
   // The situation that set the tolerance is part of the reason (owner's rule: transparent where it shapes play).
-  const situation = limit.factors.length ? ` – ${formatFactors(limit.factors)}` : '';
+  const situation = limit.factors.length ? ` ${numbers(formatFactors(limit.factors))}` : '';
   return {
     reason: `Rote Linie: keine Steuererhöhung dieser Größenordnung (${fmtBn(revenue)} pro Jahr, toleriert ${fmtBn(tolerated)}${situation})`,
     overshoot: tolerated > 0 ? revenue / tolerated : Infinity,
@@ -165,8 +167,9 @@ export interface LineCrossing {
   cost: number;
 }
 
+/** " · wackelt (Festigkeit 0,6: Krise ×0,8 …)": words first, the model's numbers on tap (text/model-numbers). */
 const firmnessNote = (firmness: Situational) =>
-  firmness.factors.length ? ` · Festigkeit ${firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })} (${formatFactors(firmness.factors)})` : '';
+  firmness.factors.length ? ` · ${firmnessWords(firmness.value)} ${numbers(`Festigkeit ${firmness.value.toLocaleString('de-DE', { maximumFractionDigits: 2 })}: ${formatFactors(firmness.factors)}`)}` : '';
 
 /**
  * The red lines a bill crosses (on issues, on rules and the limit on tax
@@ -511,7 +514,7 @@ function agreementOn(world: World, impact: ChangeImpact) {
   return priority ? { ...priority, issue } : null;
 }
 
-const fmtBn = (value: number) => `${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mrd. €`;
+const fmtBn = (value: number) => `${deNumber(Math.abs(value))} Mrd. €`;
 
 
 // ------------------------------------------------------------------
@@ -991,19 +994,27 @@ export function conferenceScore(world: World, wingId: string, impact: ChangeImpa
  * in parliament or a Land government, a wing at the party conference. Null if
  * the actor has no say on this bill.
  */
-export function judgeProposal(world: World, proposal: Proposal, actor: string, extra = 0, scale = 1): ActorVote | null {
-  const changes = scale === 1 ? proposal.changes : scaleChanges(world, proposal.changes, scale);
-  const impact = changeImpact(world, changes);
+/**
+ * A caller that judges the same bill for several deciders while the world
+ * stands still can share the bill's impact and one getter: the fiscal impact
+ * (memoised per impact and getter) is then computed once, not per decider.
+ */
+export interface SharedJudgement { impact: ChangeImpact; get: Getter }
+export const sharedJudgement = (world: World, proposal: Pick<Proposal, 'changes'>): SharedJudgement => ({ impact: changeImpact(world, proposal.changes), get: direct(world) });
+
+export function judgeProposal(world: World, proposal: Proposal, actor: string, extra = 0, scale = 1, shared?: SharedJudgement): ActorVote | null {
+  const impact = shared && scale === 1 ? shared.impact : changeImpact(world, scale === 1 ? proposal.changes : scaleChanges(world, proposal.changes, scale));
+  const get = () => (shared && scale === 1 ? shared.get : direct(world));
   const added = (lobby: Lobby): Lobby => (extra ? { value: lobby.value + extra, reason: lobby.reason } : lobby);
   const target = world.actors[actor];
   if (!target) return null;
-  if (target.kind === 'wing') return conferenceStance(world, actor, impact, direct(world), added(pressure(world, proposal, actor)));
+  if (target.kind === 'wing') return conferenceStance(world, actor, impact, get(), added(pressure(world, proposal, actor)));
   if (target.kind !== 'party') return null;
   if (world.meta.governingParties.includes(actor as Party)) {
     if (actor === proposal.author || proposal.agreedBy.includes(actor as Party)) return null;
-    return coalitionStance(world, actor as Party, proposal.author, impact, direct(world), added(pressure(world, proposal, actor)), proposal.judgements);
+    return coalitionStance(world, actor as Party, proposal.author, impact, get(), added(pressure(world, proposal, actor)), proposal.judgements);
   }
-  return oppositionStance(world, actor as Party, impact, direct(world), 0, added(pressure(world, proposal, actor)), proposal.judgements);
+  return oppositionStance(world, actor as Party, impact, get(), 0, added(pressure(world, proposal, actor)), proposal.judgements);
 }
 
 /**

@@ -33,6 +33,18 @@ async function savedGame(page: Page): Promise<GameState> {
   });
 }
 
+/**
+ * With a Game Master available, the game asks it in the background at the start
+ * of every month which persons act (its answer is logged when it arrives). A
+ * test that compares saved games waits for that answer, or it races with it.
+ */
+async function personsAnswered(page: Page) {
+  await expect.poll(async () => {
+    const world = (await savedGame(page)).world!;
+    return world.log.some(entry => entry.kind === 'persons' && entry.round === world.meta.round);
+  }, { message: "the Game Master's background answer for this month" }).toBe(true);
+}
+
 // The talks are deterministic: the delegation and the partner are computed agents,
 // so a test knows the agreement a mandate leads to.
 function agreementFor(mandate: NegotiationPrepData) {
@@ -96,7 +108,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
       return route.fulfill({ json: {
         ok: true,
         reading: {
-          summary: 'Sie wollen große Vermögen wieder besteuern.', level: 'Zustimmungsgesetz', anchors: ['Art. 106 Abs. 2 Nr. 1 GG'],
+          summary: 'Du willst große Vermögen wieder besteuern.', level: 'Zustimmungsgesetz', anchors: ['Art. 106 Abs. 2 Nr. 1 GG'],
           moves: [{ kind: 'bill', label: 'Erster Schritt', rationale: 'Ein niedriger Satz mit hohem Freibetrag.', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: gmRate }] }],
           gaps: ['Eine einmalige Vermögensabgabe kennt die Welt noch nicht.'], note: '',
         },
@@ -123,7 +135,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   await test.step('Set a mandate and choose the recommended simulation', async () => {
     await prepareNegotiations(page);
     // The mandate opens with two decisions (the ministry to insist on, the line); the rest is delegated until opened.
-    await expect(page.getByRole('radiogroup', { name: 'Das Ressort, auf das Sie bestehen' }).getByRole('radio', { name: /^Finanzen/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radiogroup', { name: 'Das Ressort, auf das du bestehst' }).getByRole('radio', { name: /^Finanzen/ })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: 'Mandat im Detail anpassen' }).click();
     // The default mandate holds five ministries (Finance first); swap Environment for Justice.
     await expect(page.getByRole('button', { name: 'Finanzen höher priorisieren', exact: true })).toBeDisabled();
@@ -185,7 +197,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   });
 
   await test.step('Set own goals: one translated from free text, one suggestion', async () => {
-    await expect(page.getByRole('heading', { name: 'Ihre Ziele bis zur Wahl 2029' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deine Ziele bis zur Wahl 2029' })).toBeVisible();
     const begin = page.getByRole('button', { name: 'Regierungsarbeit beginnen' });
     await expect(begin).toBeDisabled();
     // The model is stubbed: the browser receives a translation exactly as the API route returns it.
@@ -204,14 +216,14 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(begin).toBeEnabled();
     await begin.click();
     // A newcomer chooses how much of the model to see; the world is the same in every level.
-    const welcome = page.getByRole('dialog', { name: 'Wie möchten Sie regieren?' });
+    const welcome = page.getByRole('dialog', { name: 'Wie möchtest du regieren?' });
     await expect(welcome).toContainText('Monat beenden');
     await welcome.getByRole('button', { name: 'Spielen mit Detailstufe Fortgeschritten' }).click();
     await expect(welcome).toHaveCount(0);
     // The cockpit tour (October 28): six steps from the gauges to the end of the month, each pointing at its element.
-    const tour = page.getByRole('dialog', { name: 'Ihre Anzeigen' });
+    const tour = page.getByRole('dialog', { name: 'Deine Anzeigen' });
     await expect(tour).toContainText('Rundgang · 1 von 6');
-    for (const title of ['Was diesen Monat ansteht', 'Ihr Zug', 'Die Dossiers', 'Die Lage auf einen Blick', 'Monat beenden']) {
+    for (const title of ['Was diesen Monat ansteht', 'Dein Zug', 'Die Dossiers', 'Die Lage auf einen Blick', 'Monat beenden']) {
       await page.getByRole('button', { name: 'Weiter', exact: true }).click();
       await expect(page.getByRole('dialog', { name: title })).toBeVisible();
     }
@@ -251,8 +263,11 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(government.world?.meta.round).toBe(2);
 
   await test.step('Play a card from the menu, end the month, read its report: the procedure decides, the world computes the consequences', async () => {
-    // The advisers suggest moves with reasons and a forecast.
+    // The advisers suggest moves with reasons and a forecast, computed in a Web Worker (the screen's thread stays free).
     await expect(page.getByRole('listitem', { name: /^Empfehlung: / }).first()).toBeVisible();
+    // (The bundler starts it from a blob URL; the game starts no other worker.)
+    expect(page.workers()).toHaveLength(1);
+    expect(await page.workers()[0].evaluate(() => typeof self.onmessage)).toBe('function');
     const action = page.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' });
     await expect(action).toContainText('Einspruchsgesetz');
     await action.getByRole('button', { name: 'Prognose für Mindestlohn-Paket einbringen' }).click();
@@ -269,7 +284,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('banner').getByRole('button', { name: 'Monat beenden' }).click();
     const report = page.getByRole('dialog', { name: 'Monatsbilanz März 2025' });
     await expect(report.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gesetz zur Erhöhung des Mindestlohns');
-    await expect(report.getByRole('region', { name: 'Ihre Ziele' })).toContainText('Wohnen muss wieder bezahlbar werden');
+    await expect(report.getByRole('region', { name: 'Deine Ziele' })).toContainText('Wohnen muss wieder bezahlbar werden');
     await report.getByRole('button', { name: 'Weiter in den April 2025' }).click();
     await expect(report).toHaveCount(0);
     await expect(page.getByRole('banner')).toContainText('April 2025');
@@ -295,7 +310,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(page.getByRole('region', { name: 'Warum hat sich das verändert?' })).toContainText('Runde 3');
     await page.getByRole('tab', { name: 'Lage & Akteure' }).click();
     await expect(page.getByRole('region', { name: 'Lagebild' })).toContainText('Drängendste Themen');
-    await page.getByRole('tab', { name: 'Ihr Monat' }).click();
+    await page.getByRole('tab', { name: 'Dein Monat' }).click();
     await expect(page.getByRole('listitem', { name: 'Aktion: Infrastruktur-Kompromiss schließen' })).toBeVisible();
   });
 
@@ -304,7 +319,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.reload();
     await expect(page.getByRole('region', { name: 'Lagevortrag' })).toContainText('Die ersten 100 Tage');
     // The welcome is not shown again; the chosen level is kept.
-    await expect(page.getByRole('dialog', { name: 'Wie möchten Sie regieren?' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Wie möchtest du regieren?' })).toHaveCount(0);
     expect(await savedGame(page)).toEqual(beforeReload);
     await expect(page.getByRole('listitem', { name: 'Aktion: Infrastruktur-Kompromiss schließen' })).toBeVisible();
     await page.getByRole('tab', { name: 'Chronik' }).click();
@@ -319,7 +334,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   });
 
   await test.step('Cancel a module without consuming a card or a round', async () => {
-    await page.getByRole('tab', { name: 'Ihr Monat' }).click();
+    await page.getByRole('tab', { name: 'Dein Monat' }).click();
     await page.getByRole('tab', { name: /Medien & Öffentlichkeit/ }).click();
     const beforeModule = await savedGame(page);
     await page.getByRole('button', { name: 'Pressemitteilung veröffentlichen spielen' }).click();
@@ -332,9 +347,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const before = await savedGame(page);
     const secretaryId = before.world!.people!.offices.general_secretary.holder!;
     const secretary = before.world!.people!.persons[secretaryId].name;
-    const moves = page.getByRole('region', { name: 'Aufträge an Ihr Team' });
+    const moves = page.getByRole('region', { name: 'Aufträge an dein Team' });
     await moves.getByRole('button', { name: `Auftrag an ${secretary}` }).click();
-    const dialog = page.getByRole('dialog', { name: 'Auftrag an Ihr Team' });
+    const dialog = page.getByRole('dialog', { name: 'Auftrag an dein Team' });
     await dialog.getByLabel('Auftritt in den Medien').check();
     await dialog.getByLabel('Thema', { exact: true }).selectOption('housing');
     await expect(dialog.getByRole('region', { name: 'Vorschau des Auftrags' })).toContainText('Wirkung');
@@ -359,7 +374,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   });
 
   await test.step('Draft a bill in the workshop: set an instrument, read the preview, introduce it', async () => {
-    await page.getByRole('tab', { name: 'Ihr Monat' }).click();
+    await page.getByRole('tab', { name: 'Dein Monat' }).click();
     await page.getByRole('button', { name: 'Gesetzentwurf schreiben' }).click();
     const workshop = page.getByRole('dialog', { name: 'Gesetzeswerkstatt' });
     await workshop.getByLabel('Regel hinzufügen').selectOption('rail_investment');
@@ -378,7 +393,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(page.getByRole('status', { name: 'Eingebracht' })).toContainText('Eingebracht: Gesetz zur Änderung: Schieneninvestitionen');
     await page.getByRole('tab', { name: 'Gesetzgebung' }).click();
     await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Gesetz zur Änderung: Schieneninvestitionen');
-    await page.getByRole('tab', { name: 'Ihr Monat' }).click();
+    await page.getByRole('tab', { name: 'Dein Monat' }).click();
     await page.getByRole('button', { name: 'Gesetzentwurf schreiben' }).click();
     await expect(workshop.getByRole('status', { name: 'Gestaltungskraft' })).toContainText('1 laufendes Verfahren bindet');
     await page.keyboard.press('Escape');
@@ -419,11 +434,11 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const crossings = draftCrossings(now, draftProposal(now, 'SPD', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: gmRate }], 'Entwurf')!);
     expect(crossings.find(crossing => crossing.actor === 'CDU')).toMatchObject({ softVote: 'no', matters: false });
     const before = gmRequests.length;
-    const gm = page.getByRole('region', { name: 'Ihre Büroleiterin' });
+    const gm = page.getByRole('region', { name: 'Deine Büroleiterin' });
     await gm.getByLabel('Ich möchte …').fill('die Vermögensteuer wieder einführen');
     await gm.getByRole('button', { name: 'Übersetzen' }).click();
-    const reading = gm.getByRole('article', { name: 'Lesart Ihrer Büroleiterin' });
-    await expect(reading).toContainText('Sie wollen große Vermögen wieder besteuern.');
+    const reading = gm.getByRole('article', { name: 'Lesart deiner Büroleiterin' });
+    await expect(reading).toContainText('Du willst große Vermögen wieder besteuern.');
     await expect(reading).toContainText('Was diese Welt noch nicht kennt');
     const route = reading.getByRole('listitem', { name: /Vorschlag 1: Gesetz zur Änderung: Vermögensteuer/ });
     await expect(route).toContainText('Zustimmungsgesetz');
@@ -449,7 +464,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(persons).toContainText('Wer handelt, hat der Game Master entschieden');
     await report.getByRole('button', { name: /^Weiter in den / }).click();
     // After the month the Game Master also narrates it (text only): the chief of staff speaks in the month.
-    expect(gmRequests.slice(before).map(entry => entry.task).sort()).toEqual(['interpret', 'judge', 'narrate', 'persons']);
+    // The new month's background question (persons) is awaited, so the count does not race with it.
+    await personsAnswered(page);
+    expect(gmRequests.slice(before).map(entry => entry.task).sort()).toEqual(['interpret', 'judge', 'narrate', 'persons', 'persons']);
     await expect(page.getByText('Wir sind gebraucht. Das ist mehr, als das Ergebnis verspricht.')).toBeVisible();
     expect(gmRequests.slice(before).find(entry => entry.task === 'judge')!.crossings).toEqual([expect.objectContaining({ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer' })]);
     const decided = await savedGame(page);
@@ -465,6 +482,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   });
 
   await test.step('Leave for the start page: the game in play is cleared, the library keeps it to continue (October 28)', async () => {
+    await personsAnswered(page);
     const playing = await savedGame(page);
     await page.getByRole('button', { name: 'Zur Startseite', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
@@ -483,12 +501,12 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(reset.events).toEqual([]);
     // Continue: the same game, at the same month, with its world.
     await page.getByRole('region', { name: 'Weiterspielen' }).getByRole('button', { name: 'Weiterspielen', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Wo Sie stehen' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wo du stehst' })).toBeVisible();
     await page.getByRole('button', { name: 'Weiterspielen', exact: true }).click();
     const resumed = await savedGame(page);
     expect(resumed.gameId).toBe(playing.gameId);
     expect(resumed.round.number).toBe(playing.round.number);
-    expect(resumed.world!.log.length).toBe(playing.world!.log.length);
+    expect(resumed.world!.log.length, JSON.stringify(resumed.world!.log.slice(playing.world!.log.length))).toBe(playing.world!.log.length);
   });
 
   // Only the stubbed goal translation and Game Master, which the player used, went to the API.
@@ -549,10 +567,10 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
   await page.getByRole('button', { name: 'Regierungsarbeit beginnen' }).click();
   await page.getByRole('button', { name: 'Spielen mit Detailstufe Fortgeschritten' }).click();
-  await page.getByRole('dialog', { name: 'Ihre Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click();
+  await page.getByRole('dialog', { name: 'Deine Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click();
   // Fifty-six months: the calendar turns without animation, as it does for players who ask for reduced motion.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.getByRole('region', { name: 'Lagevortrag' })).toContainText('Ihre Ziele');
+  await expect(page.getByRole('region', { name: 'Lagevortrag' })).toContainText('Deine Ziele');
   const endMonth = async () => {
     await page.getByRole('banner').getByRole('button', { name: 'Monat beenden' }).click();
     const report = page.getByRole('dialog', { name: /^Monatsbilanz / });
@@ -562,7 +580,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await test.step('The contract unlocks a reform; an introduced reform stays in its procedure', async () => {
     // The default mandate leaves the Environment Ministry to the Union: the climate fund stays locked.
     await expect(page.getByRole('button', { name: 'Sozialer Klimafonds spielen' })).toBeDisabled();
-    await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt das Ministerium Umwelt in Ihrer Hand');
+    await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt das Ministerium Umwelt in deiner Hand');
     await page.getByRole('button', { name: 'Bildungschancen-Gesetz spielen' }).click();
     expect((await savedGame(page)).discardedActionIds).toContain('reform-education');
     await expect(page.getByRole('status', { name: 'Eingebracht' })).toContainText('Bildungschancen-Gesetz');
@@ -605,7 +623,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   // The Länder and the Bundesrat on a map.
   await page.getByRole('tab', { name: 'Länder' }).click();
   await expect(page.getByRole('group', { name: 'Bundesrat nach Regierungen' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Ihr Monat' }).click();
+  await page.getByRole('tab', { name: 'Dein Monat' }).click();
 
   const labels: Record<ActionDeckId, string> = { government: 'Regierungsgeschäfte', party: 'Parteiinternes', media: 'Medien & Öffentlichkeit', economy: 'Wirtschaftspolitik' };
   // A cooperative strategy, chosen from the visible/saved game through real controls only.
@@ -653,8 +671,8 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await expect(page.getByRole('heading', { level: 1, name: /Prozent\.$/ })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Überspringen' }).click();
   await page.getByRole('button', { name: 'Zur Bilanz der Legislatur' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ihre Regierungsbilanz' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Bilanz Ihrer Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
+  await expect(page.getByRole('heading', { level: 1, name: 'Deine Regierungsbilanz' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Bilanz deiner Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
   await expect(page.getByRole('button', { name: /Wer regiert jetzt\?/ })).toBeVisible();
   // The player stops here; the night is not told again.
   await page.getByRole('button', { name: 'Das Spiel hier beenden' }).click();
@@ -674,7 +692,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bilanz der Legislatur');
   expect(ended.campaign.result!.goals).toHaveLength(2);
   expect(ended.campaign.result!.goals[1].met).toBe(true);
-  await expect(page.getByRole('region', { name: 'Bilanz Ihrer Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
+  await expect(page.getByRole('region', { name: 'Bilanz deiner Ziele' })).toContainText('Die Koalition hält bis zur Wahl.');
   await expect(page.getByRole('region', { name: 'Veränderte Regeln' })).toContainText('Startchancen- und Bildungsprogramm');
   await expect(page.getByRole('region', { name: 'Gesetzgebungsbilanz' })).toContainText('Bildungschancen-Gesetz');
   // Every summer the finance ministry drafted a budget; the coalition passed them through Bundestag and Bundesrat.

@@ -32,9 +32,9 @@ export function DetailLevelSwitch({ className }: { className?: string }) {
 }
 
 const LOOP = [
-  { title: 'Lage lesen', text: 'Jeder Monat beginnt mit dem Lagevortrag: was auf dem Tisch liegt, was Sie im Blick behalten sollten, wie es um Ihre Ziele steht.' },
-  { title: 'Ihren Zug machen', text: 'Eine Karte pro Monat aus dem Aktionsmenü – die Berater schlagen passende vor. Eigene Gesetzentwürfe kosten keinen Monat, binden aber Gestaltungskraft.' },
-  { title: 'Monat beenden', text: 'Die Welt rechnet weiter: Gremien entscheiden, Wählerinnen reagieren, die Union erinnert sich. Die Monatsbilanz zeigt, was Ihre Züge bewirkt haben.' },
+  { title: 'Lage lesen', text: 'Jeder Monat beginnt mit dem Lagevortrag: was auf dem Tisch liegt, was du im Blick behalten solltest, wie es um deine Ziele steht.' },
+  { title: 'Deinen Zug machen', text: 'Eine Karte pro Monat aus dem Aktionsmenü – die Berater schlagen passende vor. Eigene Gesetzentwürfe kosten keinen Monat, binden aber Gestaltungskraft.' },
+  { title: 'Monat beenden', text: 'Die Welt rechnet weiter: Gremien entscheiden, Wählerinnen reagieren, die Union erinnert sich. Die Monatsbilanz zeigt, was deine Züge bewirkt haben.' },
 ];
 
 /** Shown once at the start of government: how a month works, and how much detail the player wants. */
@@ -43,8 +43,8 @@ export function WelcomeDialog({ open, onChoose }: { open: boolean; onChoose: (le
     <Dialog open={open} onOpenChange={value => { if (!value) onChoose(useUiPreferences.getState().detailLevel); }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Wie möchten Sie regieren?</DialogTitle>
-          <DialogDescription>So läuft ein Monat. Die Detailstufe können Sie jederzeit oben ändern; die Welt rechnet in jeder Stufe gleich.</DialogDescription>
+          <DialogTitle className="font-display text-2xl">Wie möchtest du regieren?</DialogTitle>
+          <DialogDescription>So läuft ein Monat. Die Detailstufe kannst du jederzeit oben ändern; die Welt rechnet in jeder Stufe gleich.</DialogDescription>
         </DialogHeader>
         <ol className="grid sm:grid-cols-3 gap-3 my-2">
           {LOOP.map((step, index) => (

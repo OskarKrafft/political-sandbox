@@ -91,7 +91,7 @@ export function BargainFinder({ world, changes, judgements, onAdopt, adoptLabel 
     <section className="space-y-2 text-xs" aria-label="Tauschgeschäft">
       <p className="text-muted-foreground">
         {result.secure ? 'Braucht kein Tauschgeschäft: Der Entwurf trägt heute mit Puffer.'
-          : result.bargains.length ? `${result.bargains.length === 1 ? 'Ein Paket trägt' : `${result.bargains.length} Pakete tragen`} heute mit Puffer, das günstigste für Ihre Partei zuerst (${result.judged} Pakete geprüft):`
+          : result.bargains.length ? `${result.bargains.length === 1 ? 'Ein Paket trägt' : `${result.bargains.length} Pakete tragen`} heute mit Puffer, das günstigste für deine Partei zuerst (${result.judged} Pakete geprüft):`
           : list.length ? `Kein Paket trägt heute mit Puffer (${result.judged} geprüft). Am weitesten kommt:`
           : `Kein Paket kommt weiter (${result.judged} geprüft): Wer blockiert, will nichts, was diese Welt im Tausch anbieten kann.`}
       </p>

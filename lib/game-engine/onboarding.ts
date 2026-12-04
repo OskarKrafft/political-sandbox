@@ -32,32 +32,32 @@ interface Entry { lesson: Lesson; when: (state: GameState, played: number) => bo
 /** The lessons in order of importance; each waits until its situation arises. */
 const LESSONS: Entry[] = [
   {
-    lesson: { id: 'move', anchor: 'move', title: 'Ein Monat, ein Zug', text: 'Jeden Monat spielen Sie eine Karte. Vorschläge stehen hier im Zug, alle Aktionen darunter. Dann „Monat beenden“: Die Welt rechnet weiter, und ich berichte, was daraus geworden ist.' },
+    lesson: { id: 'move', anchor: 'move', title: 'Ein Monat, ein Zug', text: 'Jeden Monat spielst du eine Karte. Vorschläge stehen hier im Zug, alle Aktionen darunter. Dann „Monat beenden“: Die Welt rechnet weiter, und ich berichte, was daraus geworden ist.' },
     when: (state, played) => played === 0 && !state.actionPlayed && !state.campaign.pendingDilemma,
   },
   {
-    lesson: { id: 'decision', anchor: 'lead', title: 'Eine Entscheidung hält den Monat an', text: 'Oben wartet eine Entscheidung, die niemand für Sie trifft. Jede Möglichkeit sagt vorher, was sie kostet und wer sie Ihnen übelnimmt. Erst danach geht der Monat weiter.' },
+    lesson: { id: 'decision', anchor: 'lead', title: 'Eine Entscheidung hält den Monat an', text: 'Oben wartet eine Entscheidung, die niemand für dich trifft. Jede Möglichkeit sagt vorher, was sie kostet und wer sie dir übelnimmt. Erst danach geht der Monat weiter.' },
     when: state => !!state.campaign.pendingDilemma,
   },
   {
-    lesson: { id: 'motions', anchor: 'lead', title: 'Anträge der Opposition', text: 'Die Opposition stellt Anträge. Tun Sie nichts, stimmt Ihre Partei mit der Koalition. Stimmen Sie anders, freut das einen Flügel – und der Partner merkt es sich.' },
+    lesson: { id: 'motions', anchor: 'lead', title: 'Anträge der Opposition', text: 'Die Opposition stellt Anträge. Tust du nichts, stimmt deine Partei mit der Koalition. Stimmst du anders, freut das einen Flügel – und der Partner merkt es sich.' },
     when: state => !!state.world && pendingMotions(state.world).some(proposal => !motionView(state.world!, proposal).firewall),
   },
   {
-    lesson: { id: 'report', anchor: 'briefing', title: 'Was der Monat gebracht hat', text: 'Die Monatsbilanz zeigt, was Ihre Züge bewirkt haben und warum. Hier oben öffnen Sie sie wieder; unter „Warum?“ steht zu jeder Zahl, woher sie kommt.' },
+    lesson: { id: 'report', anchor: 'briefing', title: 'Was der Monat gebracht hat', text: 'Die Monatsbilanz zeigt, was deine Züge bewirkt haben und warum. Hier oben öffnest du sie wieder; unter „Warum?“ steht zu jeder Zahl, woher sie kommt.' },
     when: (_state, played) => played >= 1,
   },
   {
-    lesson: { id: 'team', anchor: 'team', title: 'Ihr Team ist Ihr Budget', text: 'Jede Person im Amt hat ein, zwei Aufträge im Monat: ein Gespräch mit denen, die über Ihren Entwurf entscheiden, ein Auftritt, Basisarbeit. Das kostet keinen Monat – aber Zeit, die sonst niemand hat.' },
+    lesson: { id: 'team', anchor: 'team', title: 'Dein Team ist dein Budget', text: 'Jede Person im Amt hat ein, zwei Aufträge im Monat: ein Gespräch mit denen, die über deinen Entwurf entscheiden, ein Auftritt, Basisarbeit. Das kostet keinen Monat – aber Zeit, die sonst niemand hat.' },
     when: (state, played) => played >= 1 && !!state.world?.people && freeAssignments(state.world) > 0,
   },
   {
-    lesson: { id: 'gm', anchor: 'gm', title: 'Sagen Sie mir, was Sie wollen', text: 'Sie müssen nicht aus der Liste wählen. Schreiben Sie „Ich möchte …“, und ich mache daraus Züge, die diese Welt kennt. Ob es durchkommt, entscheiden die anderen.' },
+    lesson: { id: 'gm', anchor: 'gm', title: 'Sag mir, was du willst', text: 'Du musst nicht aus der Liste wählen. Schreib „Ich möchte …“, und ich mache daraus Züge, die diese Welt kennt. Ob es durchkommt, entscheiden die anderen.' },
     when: (_state, played) => played >= 2,
   },
   // Situational: only when the world makes them matter (October 26).
   {
-    lesson: { id: 'shock', anchor: 'briefing', situational: true, title: 'Ein Schock, den niemand gespielt hat', text: 'Ein Handelsstreit oder ein Preisschock wirkt über Monate: auf Exporte, Preise, Arbeitsplätze, den Haushalt und die Umfragen. Unter „Haushalt“ sehen Sie, wie weit er schon abgeklungen ist.' },
+    lesson: { id: 'shock', anchor: 'briefing', situational: true, title: 'Ein Schock, den niemand gespielt hat', text: 'Ein Handelsstreit oder ein Preisschock wirkt über Monate: auf Exporte, Preise, Arbeitsplätze, den Haushalt und die Umfragen. Unter „Haushalt“ siehst du, wie weit er schon abgeklungen ist.' },
     when: state => !!state.world && (state.world.variables['trade.usTariff'] - (state.world.variables['reference.trade.usTariff'] ?? 0) >= 3 || state.world.variables['energy.price'] >= 110),
   },
   {
@@ -65,7 +65,7 @@ const LESSONS: Entry[] = [
     when: state => !!state.world && Math.max(state.world.variables['laender.stress'] ?? 0, state.world.variables['kommunen.stress'] ?? 0) >= 1,
   },
   {
-    lesson: { id: 'power', anchor: 'briefing', situational: true, title: 'Machtfragen', text: 'Wer die Regeln des Wettbewerbs zu den eigenen Gunsten ändern will – Wahlrecht, Richterwahl, Rundfunk –, bekommt Proteste und verliert Wählerinnen, die Normen hoch halten. Das gilt auch für Ihre Partei.' },
+    lesson: { id: 'power', anchor: 'briefing', situational: true, title: 'Machtfragen', text: 'Wer die Regeln des Wettbewerbs zu den eigenen Gunsten ändern will – Wahlrecht, Richterwahl, Rundfunk –, bekommt Proteste und verliert Wählerinnen, die Normen hoch halten. Das gilt auch für deine Partei.' },
     when: state => !!state.world && Object.keys(state.world.variables).some(id => id.startsWith('norms.') && state.world!.variables[id] >= 0.3),
   },
   {
@@ -73,19 +73,19 @@ const LESSONS: Entry[] = [
     when: state => (state.world?.proposals ?? []).some(proposal => proposal.status === 'pending' && (state.world!.procedures?.[proposal.procedure]?.stages ?? []).some(stage => stage.kind === 'commission')),
   },
   {
-    lesson: { id: 'workshop', anchor: 'workshop', title: 'Eigene Gesetze', text: 'In der Werkstatt schreiben Sie selbst: jeden Satz, jeden Betrag einer geltenden Regel. Bevor Sie einbringen, sehen Sie, wer zustimmt, was es kostet und wer gewinnt. Es kostet keinen Monat, aber Gestaltungskraft.' },
+    lesson: { id: 'workshop', anchor: 'workshop', title: 'Eigene Gesetze', text: 'In der Werkstatt schreibst du selbst: jeden Satz, jeden Betrag einer geltenden Regel. Bevor du einbringst, siehst du, wer zustimmt, was es kostet und wer gewinnt. Es kostet keinen Monat, aber Gestaltungskraft.' },
     when: (state, played) => played >= 3 && !!state.world?.procedures,
   },
   {
-    lesson: { id: 'delegate', anchor: 'end', title: 'Routine abgeben', text: 'Steht Ihre Linie, spielen die Berater ein paar Monate für Sie: die Karte, die sie empfehlen, Gespräche für Ihre Entwürfe. Sobald Sie gebraucht werden, geben sie zurück – mit einer Zusammenfassung.' },
+    lesson: { id: 'delegate', anchor: 'end', title: 'Routine abgeben', text: 'Steht deine Linie, spielen die Berater ein paar Monate für dich: die Karte, die sie empfehlen, Gespräche für deine Entwürfe. Sobald du gebraucht wirst, geben sie zurück – mit einer Zusammenfassung.' },
     when: (state, played) => played >= 3 && !state.campaign.pendingDilemma,
   },
   {
-    lesson: { id: 'goals', anchor: 'briefing', title: 'Woran Sie sich messen', text: 'Ihre Ziele stehen im Lagevortrag, mit dem heutigen Stand. Am Ende der Legislatur zählt, was davon erreicht ist – nicht, wie oft Sie recht hatten.' },
+    lesson: { id: 'goals', anchor: 'briefing', title: 'Woran du dich misst', text: 'Deine Ziele stehen im Lagevortrag, mit dem heutigen Stand. Am Ende der Legislatur zählt, was davon erreicht ist – nicht, wie oft du recht hattest.' },
     when: (state, played) => played >= 4 && !!state.world?.goals?.length,
   },
   {
-    lesson: { id: 'detail', anchor: 'move', title: 'Mehr sehen, wenn Sie wollen', text: 'Wer abstimmt und warum, welche Annahmen hinter einer Zahl stehen: Das zeigt die Detailstufe „Fortgeschritten“. Die Welt rechnet in jeder Stufe gleich.' },
+    lesson: { id: 'detail', anchor: 'move', title: 'Mehr sehen, wenn du willst', text: 'Wer abstimmt und warum, welche Annahmen hinter einer Zahl stehen: Das zeigt die Detailstufe „Fortgeschritten“. Die Welt rechnet in jeder Stufe gleich.' },
     when: (_state, played) => played >= 5,
   },
 ];

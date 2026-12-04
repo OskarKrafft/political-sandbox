@@ -98,7 +98,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
         <DialogHeader>
           <DialogTitle className="font-display text-xl flex items-center gap-2"><FilePen className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzeswerkstatt</DialogTitle>
           <DialogDescription>
-            Stellen Sie geltende Regeln selbst ein – Steuersätze, Programme, Verfassungs- und Vertragsregeln. Das Weltmodell zeigt vorher, welches Verfahren nötig ist, wie es heute ausginge und wen es trifft. Jeder Entwurf bindet Gestaltungskraft, solange er im Verfahren ist.
+            Stell geltende Regeln selbst ein – Steuersätze, Programme, Verfassungs- und Vertragsregeln. Das Weltmodell zeigt vorher, welches Verfahren nötig ist, wie es heute ausginge und wen es trifft. Jeder Entwurf bindet Gestaltungskraft, solange er im Verfahren ist.
           </DialogDescription>
         </DialogHeader>
 
@@ -114,7 +114,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                   <div className="absolute inset-y-0 left-0 bg-foreground/30" style={{ width: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%` }} />
                   {preview.cost > 0 && <div className={cn('absolute inset-y-0', preview.cost > preview.capacity.free ? 'bg-warning' : 'bg-primary')} style={{ left: `${Math.min(100, preview.capacity.bound / Math.max(1, preview.capacity.total.value) * 100)}%`, width: `${Math.min(100, preview.cost / Math.max(1, preview.capacity.total.value) * 100)}%` }} />}
                 </div>
-                <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} Sie hängt von Ihren Ministerien und der Stabilität der Koalition ab{level === 'simple' ? '.' : `: ${Math.round(preview.capacity.total.base)} × ${formatFactors(preview.capacity.total.factors)}.`}</p>
+                <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} Sie hängt von deinen Ministerien und der Stabilität der Koalition ab{level === 'simple' ? '.' : `: ${Math.round(preview.capacity.total.base)} × ${formatFactors(preview.capacity.total.factors)}.`}</p>
               </div>
             )}
             <div className="flex flex-wrap items-end gap-2">
@@ -138,7 +138,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
               </Button>
             </div>
 
-            {selected.length === 0 && <p className="text-sm text-muted-foreground">Wählen Sie eine oder mehrere Regeln. Ein Entwurf kann mehrere Regeln zugleich ändern – das strengste Verfahren gilt dann für alle.</p>}
+            {selected.length === 0 && <p className="text-sm text-muted-foreground">Wähl eine oder mehrere Regeln. Ein Entwurf kann mehrere Regeln zugleich ändern – das strengste Verfahren gilt dann für alle.</p>}
 
             {selected.map(id => {
               const institution = world.institutions[id];
@@ -236,8 +236,8 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                   </Section>
                 )}
                 {preview && preview.promises.length > 0 && (
-                  <Section title="Gegen Ihr eigenes Wort">
-                    {preview.promises.map(label => <p key={label} className="text-warning">Bricht Ihr Versprechen „{label}“ – Ihre Wählerinnen und Wähler merken es sich, mit der Zeit verblasst es.</p>)}
+                  <Section title="Gegen dein eigenes Wort">
+                    {preview.promises.map(label => <p key={label} className="text-warning">Bricht dein Versprechen „{label}“ – deine Wählerinnen und Wähler merken es sich, mit der Zeit verblasst es.</p>)}
                   </Section>
                 )}
                 {preview?.fiscal && (

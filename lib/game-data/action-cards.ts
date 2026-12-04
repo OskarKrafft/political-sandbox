@@ -105,8 +105,8 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       id: 'media-tv-interview',
       name: 'Fernsehinterview geben',
       category: 'media',
-      description: 'Ein vorbereiteter Auftritt stellt das stärkste Ergebnis der SPD in der Regierung heraus — wie stark es ist, entscheidet Ihre Bilanz.',
-      preview: ['Botschaft: Ihre beste Bilanz', 'Kanal: Fernsehen'],
+      description: 'Ein vorbereiteter Auftritt stellt das stärkste Ergebnis der SPD in der Regierung heraus — wie stark es ist, entscheidet deine Bilanz.',
+      preview: ['Botschaft: deine beste Bilanz', 'Kanal: Fernsehen'],
       execution: {
         kind: 'immediate',
         outcome: {
@@ -137,7 +137,7 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
       name: 'Pressemitteilung veröffentlichen',
       category: 'media',
       description: 'Eigene Botschaft formulieren; die KI liest Thema und Haltung, das Weltmodell berechnet das Echo.',
-      preview: ['Freier Text', 'Thema und Haltung aus Ihrem Text'],
+      preview: ['Freier Text', 'Thema und Haltung aus deinem Text'],
       execution: { kind: 'module', moduleId: 'press_release' },
     },
   ],

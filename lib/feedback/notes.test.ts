@@ -46,13 +46,13 @@ describe('playtest notes', () => {
 
   it('read as plain text to paste anywhere, oldest first, with their moment', () => {
     const text = notesAsText([
-      note('b', Date.UTC(2026, 9, 30, 10), { text: 'Zu viele Zahlen.', tags: ['Zäh'], audio: new Blob(['x']), context: { party: 'SPD', month: 'Mai 2025', screen: 'Cockpit: Ihr Monat', detail: 'simple', recent: ['Haushalt 2026'], url: '', seed: 42 } }),
+      note('b', Date.UTC(2026, 9, 30, 10), { text: 'Zu viele Zahlen.', tags: ['Zäh'], audio: new Blob(['x']), context: { party: 'SPD', month: 'Mai 2025', screen: 'Cockpit: dein Monat', detail: 'simple', recent: ['Haushalt 2026'], url: '', seed: 42 } }),
       note('a', Date.UTC(2026, 9, 30, 9), { text: '', tags: ['Verwirrend'], transcript: 'Was heißt Gestaltungskraft?', context: { screen: 'Regierungsbildung', recent: [], url: '' } }),
     ]);
     expect(text.split('\n')[0]).toBe('Playtest-Notizen (2)');
     expect(text.indexOf('Gestaltungskraft')).toBeLessThan(text.indexOf('Zu viele Zahlen'));
     expect(text).toMatch(/## 1\. .+ · Regierungsbildung · Verwirrend\nSprachnotiz: „Was heißt Gestaltungskraft\?“/);
-    expect(text).toMatch(/## 2\. .+ · SPD · Mai 2025 · Cockpit: Ihr Monat · simple · Zäh\nZu viele Zahlen\.\n\(Sprachnotiz ohne Transkript – nur in der Datei\)\nZuletzt im Spiel: Haushalt 2026\nSaat: 42/);
+    expect(text).toMatch(/## 2\. .+ · SPD · Mai 2025 · Cockpit: dein Monat · simple · Zäh\nZu viele Zahlen\.\n\(Sprachnotiz ohne Transkript – nur in der Datei\)\nZuletzt im Spiel: Haushalt 2026\nSaat: 42/);
   });
 
   it('stay in the library, the newest first, until deleted', async () => {

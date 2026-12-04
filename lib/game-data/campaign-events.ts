@@ -202,7 +202,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
   },
   {
     id: 'debate', title: 'Die letzte große Fernsehdebatte', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 53 },
-    description: 'Kurz vor der Wahl steht die Glaubwürdigkeit Ihrer Bilanz auf dem Prüfstand. Welches Signal setzen Sie?',
+    description: 'Kurz vor der Wahl steht die Glaubwürdigkeit deiner Bilanz auf dem Prüfstand. Welches Signal setzt du?',
     choices: [
       { id: 'social', title: 'Mit einem sozialen Aufbruch antreten', description: 'Ein klares soziales Profil.', acts: [
         { kind: 'communicate', issues: CORE, stance: 0.9, frame: 'profile', intensity: 'high', channel: 'tv' },
@@ -353,16 +353,16 @@ export function oppositionBillDilemma(world: World, proposal: Proposal): Campaig
   const total = Object.keys(world.variables).filter(id => id.startsWith('seats.')).reduce((sum, id) => sum + world.variables[id], 0);
   const own = governing.reduce((sum, party) => sum + seats(party), 0);
   const majority = total > 0 && own > total / 2
-    ? 'Die Koalition hat ihre eigene Mehrheit: Ihre Stimmen entscheiden nicht, aber Ihr Auftritt prägt, wie das Land darüber redet.'
+    ? 'Die Koalition hat ihre eigene Mehrheit: Deine Stimmen entscheiden nicht, aber dein Auftritt prägt, wie das Land darüber redet.'
     : 'Die Koalition hat keine eigene Mehrheit: Es kommt auf die Opposition an.';
   const line = (vote: 'yes' | 'no' | 'free'): ActorAct => ({ kind: 'line', proposal: proposal.id, vote });
   const choices: DilemmaChoice[] = [
-    { id: 'oppose', title: 'Dagegen – und laut', description: 'Nein im Bundestag, dazu eine scharfe Rede und Druck in den Talkshows: Sie stellen die Regierung zur Rede.', acts: [
+    { id: 'oppose', title: 'Dagegen – und laut', description: 'Nein im Bundestag, dazu eine scharfe Rede und Druck in den Talkshows: du stellst die Regierung zur Rede.', acts: [
       line('no'),
       { kind: 'communicate', issues, stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
       { kind: 'interact', target: chancellor, interaction: 'public_conflict', size: 1, ...(issue ? { issue } : {}) },
     ] },
-    { id: 'support', title: 'Zustimmen – aus Überzeugung', description: 'Ja im Bundestag: Sie tragen mit, was Sie für richtig halten, und zeigen sich verlässlich.', acts: [
+    { id: 'support', title: 'Zustimmen – aus Überzeugung', description: 'Ja im Bundestag: du trägst mit, was du für richtig hältst, und zeigst dich verlässlich.', acts: [
       line('yes'),
       { kind: 'interact', target: chancellor, interaction: 'cooperation', size: 1, ...(issue ? { issue } : {}) },
       { kind: 'communicate', issues, stance: 'policy', frame: 'unity', intensity: 'low', channel: 'press', subject: 'self' },

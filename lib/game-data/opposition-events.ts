@@ -57,7 +57,7 @@ export function wedgeDilemma(world: World, pending: PendingDilemma): CampaignDil
   const title = `Antrag ${withArticle(own, 'genitive')}: ${institution.label}`;
   const propose: ActorAct = { kind: 'propose', changes, title };
   const choices: DilemmaChoice[] = [
-    { id: 'motion', title: 'Den Antrag stellen', description: `Der Bundestag stimmt ab. ${subjectName(junior)} ${verbFor(junior, 'muss', 'müssen')} Farbe bekennen: gegen den eigenen Wunsch – oder mit Ihnen gegen ${withArticle(chancellor, 'accusative')}.`, acts: [
+    { id: 'motion', title: 'Den Antrag stellen', description: `Der Bundestag stimmt ab. ${subjectName(junior)} ${verbFor(junior, 'muss', 'müssen')} Farbe bekennen: gegen den eigenen Wunsch – oder mit dir gegen ${withArticle(chancellor, 'accusative')}.`, acts: [
       propose,
       { kind: 'communicate', issues: issue ? [issue] : [], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
     ] },
@@ -65,7 +65,7 @@ export function wedgeDilemma(world: World, pending: PendingDilemma): CampaignDil
       propose,
       { kind: 'interact', target: pressed.junior, interaction: 'cooperation', size: 1, ...withIssue(issue) },
     ] },
-    { id: 'campaign', title: 'Nur öffentlich Druck machen', description: 'Kein Antrag, keine Abstimmung: Sie stellen die Regierung im Fernsehen zur Rede. Das schont die Koalition – und Ihre Flügel.', acts: [
+    { id: 'campaign', title: 'Nur öffentlich Druck machen', description: 'Kein Antrag, keine Abstimmung: Du stellst die Regierung im Fernsehen zur Rede. Das schont die Koalition – und deine Flügel.', acts: [
       { kind: 'communicate', issues: issue ? [issue] : [], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
     ] },
   ];
@@ -87,20 +87,20 @@ export function bundesratDilemma(world: World, proposal: Proposal): CampaignDile
   const objection = stage?.rule === 'objection';
   const lands = landsOf(world, player).map(land => land.name);
   const earlier = proposal.lines?.[player];
-  const said = earlier === 'no' ? ' Im Bundestag haben Sie dagegen gestimmt.' : earlier === 'yes' ? ' Im Bundestag haben Sie zugestimmt.' : '';
+  const said = earlier === 'no' ? ' Im Bundestag hast du dagegen gestimmt.' : earlier === 'yes' ? ' Im Bundestag hast du zugestimmt.' : '';
   const choices: DilemmaChoice[] = [
-    { id: 'block', title: objection ? 'Einspruch einlegen' : 'Im Bundesrat blockieren', description: `Ihre Landesregierungen stimmen dagegen. ${subjectName(author)} ${verbFor(author, 'wird', 'werden')} sich das merken; wer den Entwurf will, nennt es Blockade.${objection ? ' Einen Einspruch kann der Bundestag mit absoluter Mehrheit zurückweisen.' : ''}`, acts: [
+    { id: 'block', title: objection ? 'Einspruch einlegen' : 'Im Bundesrat blockieren', description: `Deine Landesregierungen stimmen dagegen. ${subjectName(author)} ${verbFor(author, 'wird', 'werden')} sich das merken; wer den Entwurf will, nennt es Blockade.${objection ? ' Einen Einspruch kann der Bundestag mit absoluter Mehrheit zurückweisen.' : ''}`, acts: [
       line(proposal.id, 'no'),
       { kind: 'communicate', issues: issue ? [issue] : [], stance: 'platform', frame: 'accountability', intensity: 'medium', channel: 'press', subject: 'government' },
     ] },
-    { id: 'pass', title: 'Zustimmen lassen', description: 'Ihre Länder tragen den Entwurf mit: verlässlich und staatstragend – die Regierung bekommt ihren Erfolg.', acts: [
+    { id: 'pass', title: 'Zustimmen lassen', description: 'Deine Länder tragen den Entwurf mit: verlässlich und staatstragend – die Regierung bekommt ihren Erfolg.', acts: [
       line(proposal.id, 'yes'),
       { kind: 'interact', target: chancellor, interaction: 'cooperation', size: 1, ...withIssue(issue) },
     ] },
-    { id: 'free', title: 'Den Ländern überlassen', description: 'Jede Landesregierung entscheidet nach ihrem eigenen Interesse – auch Ihre Koalitionspartner in den Ländern.', acts: [line(proposal.id, 'free')] },
+    { id: 'free', title: 'Den Ländern überlassen', description: 'Jede Landesregierung entscheidet nach ihrem eigenen Interesse – auch deine Koalitionspartner in den Ländern.', acts: [line(proposal.id, 'free')] },
   ];
   return {
-    id: `bundesrat:${proposal.id}`, title: `Ihre Länder entscheiden: ${proposal.title}`,
+    id: `bundesrat:${proposal.id}`, title: `Deine Länder entscheiden: ${proposal.title}`,
     description: `${describeChanges(world, proposal.changes)}. Im Bundesrat kommt es auf die Länder an, in denen ${withArticle(own, 'nominative')} ${verbFor(own, 'mitregiert', 'mitregieren')} (${lands.join(', ')}): Mit ihnen kommt der Entwurf durch, ohne sie scheitert er.${said}${wingsAgainst(world, proposal.changes)}`,
     trigger: { kind: 'initiative', actor: proposal.author as 'CDU', item: proposal.id }, choices,
   };
@@ -111,16 +111,16 @@ export function allianceDilemma(world: World, proposal: Proposal, decides: boole
   const author = name(world, proposal.author);
   const issue = issueOf(world, proposal.changes);
   const choices: DilemmaChoice[] = [
-    { id: 'join', title: `Gemeinsam mit ${withArticle(author, 'dative')} zustimmen`, description: `Ein Ja und ein gemeinsamer Auftritt: Sie suchen Verbündete in der Opposition – ${withArticle(author, 'nominative')} ${verbFor(author, 'merkt', 'merken')} sich das.`, acts: [
+    { id: 'join', title: `Gemeinsam mit ${withArticle(author, 'dative')} zustimmen`, description: `Ein Ja und ein gemeinsamer Auftritt: Du suchst Verbündete in der Opposition – ${withArticle(author, 'nominative')} ${verbFor(author, 'merkt', 'merken')} sich das.`, acts: [
       line(proposal.id, 'yes'),
       { kind: 'interact', target: proposal.author, interaction: 'cooperation', size: 1, ...withIssue(issue) },
     ] },
-    { id: 'reject', title: 'Ablehnen', description: 'Ein Nein: Sie halten Abstand – wer in Ihrer Partei den Antrag wollte, merkt es sich.', acts: [line(proposal.id, 'no')] },
+    { id: 'reject', title: 'Ablehnen', description: 'Ein Nein: Du hältst Abstand – wer in deiner Partei den Antrag wollte, merkt es sich.', acts: [line(proposal.id, 'no')] },
     { id: 'free', title: 'Abstimmung freigeben', description: 'Jede Abgeordnete entscheidet selbst. Das schont die Flügel, wirkt aber unentschlossen.', acts: [line(proposal.id, 'free')] },
   ];
   return {
     id: `alliance:${proposal.id}`, title: `${subjectName(author)} ${verbFor(author, 'beantragt', 'beantragen')}: ${world.institutions[proposal.changes[0]?.institution ?? '']?.label ?? proposal.title}`,
-    description: `${describeChanges(world, proposal.changes)}. ${decides ? 'Ihre Stimmen entscheiden, ob der Antrag durchkommt.' : 'Die Regierung hat ohne Sie die Mehrheit; es geht um Haltung und Verbündete.'}${wingsAgainst(world, proposal.changes)}`,
+    description: `${describeChanges(world, proposal.changes)}. ${decides ? 'Deine Stimmen entscheiden, ob der Antrag durchkommt.' : 'Die Regierung hat ohne dich die Mehrheit; es geht um Haltung und Verbündete.'}${wingsAgainst(world, proposal.changes)}`,
     trigger: { kind: 'initiative', actor: proposal.author as 'CDU', item: proposal.id }, choices,
   };
 }
@@ -135,22 +135,22 @@ export function generalDebateDilemma(world: World, pending: PendingDilemma): Cam
   const own = ownIssues(world, player);
   const ownLabels = own.map(issue => world.issues[issue]?.label ?? issue);
   const choices: DilemmaChoice[] = [
-    { id: 'attack', title: 'Abrechnung mit der Regierung', description: `Eine scharfe Rede${soreLabel ? ` über ${soreLabel}` : ''}: Sie halten der Regierung ihre Bilanz vor. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellorName, 'dative')}.`, acts: [
+    { id: 'attack', title: 'Abrechnung mit der Regierung', description: `Eine scharfe Rede${soreLabel ? ` über ${soreLabel}` : ''}: Du hältst der Regierung ihre Bilanz vor. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellorName, 'dative')}.`, acts: [
       { kind: 'communicate', issues: sore ? [sore] : [], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
       { kind: 'interact', target: chancellor, interaction: 'public_conflict', size: 1, ...withIssue(sore ?? undefined) },
     ] },
-    { id: 'vision', title: 'Ein Gegenentwurf', description: `Sie sprechen über Ihr eigenes Programm${ownLabels.length ? `: ${ownLabels.join(' und ')}` : ''}. Weniger Angriff, mehr Profil – wer Sie wählen soll, will wissen, wofür.`, acts: [
+    { id: 'vision', title: 'Ein Gegenentwurf', description: `Du sprichst über dein eigenes Programm${ownLabels.length ? `: ${ownLabels.join(' und ')}` : ''}. Weniger Angriff, mehr Profil – wer dich wählen soll, will wissen, wofür.`, acts: [
       { kind: 'communicate', issues: own, stance: 'platform', frame: 'profile', intensity: 'high', channel: 'tv' },
     ] },
-    { id: 'offer', title: 'Ein Angebot zur Zusammenarbeit', description: `Sie bieten ${withArticle(chancellorName, 'dative')} Gespräche an${soreLabel ? ` über ${soreLabel}` : ''}: staatstragend, aber leise – die eigene Basis will Opposition sehen.`, acts: [
+    { id: 'offer', title: 'Ein Angebot zur Zusammenarbeit', description: `Du bietest ${withArticle(chancellorName, 'dative')} Gespräche an${soreLabel ? ` über ${soreLabel}` : ''}: staatstragend, aber leise – die eigene Basis will Opposition sehen.`, acts: [
       { kind: 'interact', target: chancellor, interaction: 'cooperation', size: 1, ...withIssue(sore ?? undefined) },
       { kind: 'communicate', issues: sore ? [sore] : [], stance: 'policy', frame: 'unity', intensity: 'medium', channel: 'tv' },
     ] },
   ];
   const year = pending.params?.year ?? calendarYear(world);
   return {
-    id: pending.dilemmaId, title: `Generaldebatte ${year}: Ihre Antwort auf die Regierung`,
-    description: `Haushaltswoche im Bundestag. Traditionell spricht die Opposition zuerst nach der Regierung.${soreLabel ? ` Am weitesten liegt der Regierungskurs bei ${soreLabel} von Ihrem entfernt.` : ''}`,
+    id: pending.dilemmaId, title: `Generaldebatte ${year}: deine Antwort auf die Regierung`,
+    description: `Haushaltswoche im Bundestag. Traditionell spricht die Opposition zuerst nach der Regierung.${soreLabel ? ` Am weitesten liegt der Regierungskurs bei ${soreLabel} von deinem entfernt.` : ''}`,
     trigger: { kind: 'calendar', round: pending.round }, choices,
   };
 }
@@ -165,7 +165,7 @@ export function governmentCrisisDilemma(world: World, pending: PendingDilemma): 
   const exit = Math.round(pending.params?.exit ?? world.actors[pressed.junior]?.traits.exitThreshold ?? 20);
   const juniorIssue = ownIssues(world, pressed.junior, 1)[0];
   const choices: DilemmaChoice[] = [
-    { id: 'elections', title: 'Neuwahlen fordern', description: 'Sie erklären die Regierung für gescheitert – laut, im Fernsehen. Das treibt den Streit, kann aber auch die Reihen der Koalition schließen.', acts: [
+    { id: 'elections', title: 'Neuwahlen fordern', description: 'Du erklärst die Regierung für gescheitert – laut, im Fernsehen. Das treibt den Streit, kann aber auch die Reihen der Koalition schließen.', acts: [
       { kind: 'communicate', issues: [], frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
       { kind: 'interact', target: pressed.chancellor, interaction: 'public_conflict', size: 1 },
     ] },
@@ -179,7 +179,7 @@ export function governmentCrisisDilemma(world: World, pending: PendingDilemma): 
   ];
   return {
     id: pending.dilemmaId, title: `Die Regierung wackelt: ${subjectName(junior)} ${verbFor(junior, 'hadert', 'hadern')} mit ${withArticle(chancellor, 'dative')}`,
-    description: `Zusammenhalt der Koalition: ${stability} von 100. Fällt er unter ${exit}, ${verbFor(junior, 'verlässt', 'verlassen')} ${withArticle(junior, 'nominative')} die Regierung – dann wird neu gewählt. Wie nutzen Sie den Moment?`,
+    description: `Zusammenhalt der Koalition: ${stability} von 100. Fällt er unter ${exit}, ${verbFor(junior, 'verlässt', 'verlassen')} ${withArticle(junior, 'nominative')} die Regierung – dann wird neu gewählt. Wie nutzt du den Moment?`,
     trigger: { kind: 'initiative', actor: pressed.junior as 'CDU', item: pending.instanceId }, choices,
   };
 }

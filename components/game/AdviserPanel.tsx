@@ -1,10 +1,11 @@
 "use client";
 
-import { useDeferredValue, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { FilePen, Handshake, Lightbulb, Play } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { BillDraft } from '@/lib/game-engine/bills';
-import { recommendations, type Recommendation } from '@/lib/game-engine/briefing';
+import type { Recommendation } from '@/lib/game-engine/briefing';
+import { adviceFor } from '@/lib/advisers-client';
 import { Button } from '@/components/ui/button';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { ForecastChips } from './ForecastChips';
@@ -25,23 +26,28 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
   onTalk?: (talk: NonNullable<Recommendation['talk']>) => void;
 }) {
   const level = useDetailLevel();
-  // Forecasts step the world for each candidate: the screen updates first, the advice follows.
-  const deferred = useDeferredValue(state);
-  const computed = useMemo(() => recommendations(deferred), [deferred]);
-  const advice: Recommendation[] | null = deferred === state ? computed : null;
+  // Forecasts step the world for each candidate (about thirty world steps): computed in a worker, the screen stays
+  // responsive and the advice follows when it is ready.
+  const [answer, setAnswer] = useState<{ state: GameState; advice: Recommendation[] } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void adviceFor(state).then(advice => { if (current) setAnswer({ state, advice }); });
+    return () => { current = false; };
+  }, [state]);
+  const advice: Recommendation[] | null = answer?.state === state ? answer.advice : null;
 
   return (
     <section aria-label="Empfehlungen der Berater" className="space-y-3">
-      <h3 className="font-display text-base font-semibold flex items-center gap-2"><Lightbulb className="w-4 h-4 text-german-gold" aria-hidden="true" />Ihre Beraterinnen und Berater empfehlen</h3>
+      <h3 className="font-display text-base font-semibold flex items-center gap-2"><Lightbulb className="w-4 h-4 text-german-gold" aria-hidden="true" />Deine Beraterinnen und Berater empfehlen</h3>
       {advice === null ? (
         <p className="text-sm text-muted-foreground" role="status">Die Berater rechnen die Möglichkeiten durch …</p>
       ) : advice.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{state.actionPlayed ? 'Ihr Monatszug steht. Für weitere Gesetzentwürfe haben die Berater gerade keinen Vorschlag.' : 'Keine Empfehlung für diesen Monat. Sie können den Monat beenden oder selbst etwas vorschlagen.'}</p>
+        <p className="text-sm text-muted-foreground">{state.actionPlayed ? 'Dein Monatszug steht. Für weitere Gesetzentwürfe haben die Berater gerade keinen Vorschlag.' : 'Keine Empfehlung für diesen Monat. Du kannst den Monat beenden oder selbst etwas vorschlagen.'}</p>
       ) : (
         <ol className="grid md:grid-cols-3 gap-3">
           {advice.map(entry => (
             <li key={entry.id} className="lift flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
-              <p className="text-xs font-medium text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf · kostet keinen Monatszug' : entry.kind === 'talk' ? 'Gespräch · ein Auftrag an Ihr Team' : 'Ihr Monatszug'}</p>
+              <p className="text-xs font-medium text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf · kostet keinen Monatszug' : entry.kind === 'talk' ? 'Gespräch · ein Auftrag an dein Team' : 'Dein Monatszug'}</p>
               <h4 className="font-semibold leading-snug mt-1">{entry.title}</h4>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                 {/* The chips below say what the forecast expects; a bare "hilft laut Prognose" would only repeat it vaguely. */}

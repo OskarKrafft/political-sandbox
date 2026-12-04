@@ -55,7 +55,7 @@ export function InvitationScene({ election, moods, onAccept, onBack }: {
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <Panel title="Probieren Sie es aus" label="Mehrheiten im Bundestag" className="p-4 sm:p-6">
+        <Panel title="Probier es aus" label="Mehrheiten im Bundestag" className="p-4 sm:p-6">
           <MajorityHemicycle parties={parties} majority={election.majorityThreshold} initialCoalition={['CDU', 'SPD']} />
           {ruledOut.length > 0 && (
             <p className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">
@@ -72,7 +72,7 @@ export function InvitationScene({ election, moods, onAccept, onBack }: {
                 <dd className="font-numeric text-2xl font-semibold">{seats[ctx.partner]} · {seats[ctx.player]}</dd>
               </div>
               <div className="rounded-xl bg-muted p-3">
-                <dt className="text-xs text-muted-foreground">Ihr Verhandlungsgewicht</dt>
+                <dt className="text-xs text-muted-foreground">Dein Verhandlungsgewicht</dt>
                 <dd className="font-numeric text-2xl font-semibold">{Math.round(ctx.weights.player * 100)} %</dd>
               </div>
             </dl>
@@ -80,7 +80,7 @@ export function InvitationScene({ election, moods, onAccept, onBack }: {
             <ul className="mt-1 flex flex-wrap gap-1.5">
               {priorities.map(issue => <li key={issue.id} className="rounded-full border border-border bg-background px-2.5 py-1 text-sm">{issue.label}</li>)}
             </ul>
-            <p className="mt-3 text-sm font-medium">Ihre roten Linien</p>
+            <p className="mt-3 text-sm font-medium">Deine roten Linien</p>
             <ul className="mt-1 space-y-1 text-sm">
               {(partner.redLines ?? []).map(line => (
                 <li key={line.label} className="flex gap-2"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm bg-nein" aria-hidden="true" />{line.label}</li>
@@ -88,7 +88,7 @@ export function InvitationScene({ election, moods, onAccept, onBack }: {
             </ul>
           </Panel>
 
-          <Panel title="Was Ihre Partei erwartet">
+          <Panel title="Was deine Partei erwartet">
             <ul className="space-y-2">
               {ctx.wings.map(wing => {
                 const mood = moods[wing.actor.id] ?? 50;

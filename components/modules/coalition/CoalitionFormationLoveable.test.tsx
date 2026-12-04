@@ -62,7 +62,7 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         expect(screen.getByRole('list', { name: 'Regierungsbildung' })).toHaveTextContent('WahlabendEinladungMandatVerhandlungVertragTeam');
         const chamber = screen.getByRole('region', { name: 'Mehrheiten im Bundestag' });
         expect(within(chamber).getByText(/CDU\/CSU \+ AfD \(360\)/)).toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'Was die CDU/CSU mitbringt' })).toHaveTextContent('Ihr Verhandlungsgewicht37 %');
+        expect(screen.getByRole('region', { name: 'Was die CDU/CSU mitbringt' })).toHaveTextContent('Dein Verhandlungsgewicht37 %');
     });
 
     it('handles interactions without crashing', () => {

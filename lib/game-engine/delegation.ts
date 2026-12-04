@@ -106,12 +106,12 @@ export function adviserMoves(state: GameState, policy: DelegationPolicy = DEFAUL
 export function stopBefore(state: GameState): DelegationStop | null {
   const world = state.world;
   if (!world || state.campaign.result) return { reason: 'end', text: 'Die Kampagne ist zu Ende.' };
-  if (world.meta.formationPending) return { reason: 'election', text: 'Gewählt ist: Jetzt wird eine Regierung gebildet, und darüber entscheiden Sie.' };
-  if (state.campaign.pendingDilemma) return { reason: 'decision', text: 'Eine politische Entscheidung wartet; die trifft niemand für Sie.' };
+  if (world.meta.formationPending) return { reason: 'election', text: 'Gewählt ist: Jetzt wird eine Regierung gebildet, und darüber entscheidest du.' };
+  if (state.campaign.pendingDilemma) return { reason: 'decision', text: 'Eine politische Entscheidung wartet; die trifft niemand für dich.' };
   const contest = world.people?.contest;
   if (contest && contest.backing === undefined) {
     const challenger = world.people!.persons[contest.challenger]?.name ?? contest.challenger;
-    return { reason: 'contest', text: `${challenger} kandidiert gegen den Parteivorsitz. Wie sich die Parteiführung stellt, entscheiden Sie.` };
+    return { reason: 'contest', text: `${challenger} kandidiert gegen den Parteivorsitz. Wie sich die Parteiführung stellt, entscheidest du.` };
   }
   return null;
 }
@@ -133,7 +133,7 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
   for (const proposal of world.proposals ?? []) {
     if (!governing || proposal.author !== player || proposal.status !== 'failed') continue;
     if (was.proposals?.find(entry => entry.id === proposal.id)?.status === 'pending') {
-      return { reason: 'bill', text: `„${proposal.title}“ ist gescheitert. Wie es weitergeht, entscheiden Sie.` };
+      return { reason: 'bill', text: `„${proposal.title}“ ist gescheitert. Wie es weitergeht, entscheidest du.` };
     }
   }
   for (const goal of world.goals ?? []) {
@@ -142,17 +142,17 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
     }
   }
   const shock = world.log.slice(was.log.length).find(entry => entry.kind === 'shock');
-  if (shock && shock.kind === 'shock') return { reason: 'crisis', text: `${shock.title}. Darauf antwortet die Regierung – mit Ihnen.` };
+  if (shock && shock.kind === 'shock') return { reason: 'crisis', text: `${shock.title}. Darauf antwortet die Regierung – mit dir.` };
   // In opposition the government's coalition is the one that wobbles — and its fall is the opposition's moment (December 2026).
   if (!governing) {
     const fell = world.log.slice(was.log.length).find(entry => entry.kind === 'decision' && entry.id.startsWith('decision:exit:'));
-    if (fell && fell.kind === 'decision') return { reason: 'coalition', text: `${fell.title}. Es wird neu gewählt – der Wahlkampf gehört Ihnen.` };
+    if (fell && fell.kind === 'decision') return { reason: 'coalition', text: `${fell.title}. Es wird neu gewählt – der Wahlkampf gehört dir.` };
   }
   const stabilityBefore = was.variables['coalition.stability'];
   const stability = world.variables['coalition.stability'];
   const watched = governing || pressedCoalition(world) !== null;
   if (watched && stability !== undefined && stabilityBefore !== undefined && (stability < COALITION_DANGER && stabilityBefore >= COALITION_DANGER || stabilityBefore - stability >= COALITION_FALL)) {
-    return { reason: 'coalition', text: governing ? `Die Koalition wackelt: Stabilität ${Math.round(stability)} von 100.` : `Die Regierung wackelt: Zusammenhalt ${Math.round(stability)} von 100. Ihre Chance – wie nutzen Sie sie?` };
+    return { reason: 'coalition', text: governing ? `Die Koalition wackelt: Stabilität ${Math.round(stability)} von 100.` : `Die Regierung wackelt: Zusammenhalt ${Math.round(stability)} von 100. Deine Chance – wie nutzt du sie?` };
   }
   const threshold = world.actors[player]?.traits.leadershipThreshold ?? 20;
   const members = world.variables[`members.${player}`];
@@ -163,7 +163,7 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
   const months = monthsToElection(world);
   const monthsBefore = monthsToElection(was);
   if (months !== null && monthsBefore !== null && months <= ELECTION_SIGHT && monthsBefore > ELECTION_SIGHT) {
-    return { reason: 'election', text: `Noch ${months} Monate bis zur Wahl. Der Wahlkampf gehört Ihnen.` };
+    return { reason: 'election', text: `Noch ${months} Monate bis zur Wahl. Der Wahlkampf gehört dir.` };
   }
   return null;
 }

@@ -6,8 +6,8 @@ import { InsightList } from './Insights';
 
 const finding = (overrides: Partial<Insight> = {}): Insight => ({
   id: 'laender:bundesrat', area: 'laender', tone: 'warning', rank: 40,
-  title: 'Im Bundesrat fehlen Ihnen 13 sichere Stimmen für Zustimmungsgesetze.',
-  detail: '22 von 35 nötigen Stimmen kommen aus Ländern, die nur Ihre Koalition regiert.',
+  title: 'Im Bundesrat fehlen dir 13 sichere Stimmen für Zustimmungsgesetze.',
+  detail: '22 von 35 nötigen Stimmen kommen aus Ländern, die nur deine Koalition regiert.',
   visual: { kind: 'votes', yes: 22, required: 35, total: 69, body: 'Bundesrat' },
   actions: [{ kind: 'workshop', label: 'Gesetzentwurf schreiben' }, { kind: 'area', view: 'laender', label: 'Wie die Länder heute stimmen würden' }],
   ...overrides,
@@ -17,7 +17,7 @@ describe('the situation assessment on screen', () => {
   it('says each finding with tone in words, draws it, and hands its moves to the game', () => {
     const onAction = vi.fn();
     renderWithI18n(<InsightList items={[finding()]} onAction={onAction} />);
-    const item = screen.getByRole('listitem', { name: 'Handlungsbedarf: Im Bundesrat fehlen Ihnen 13 sichere Stimmen für Zustimmungsgesetze.' });
+    const item = screen.getByRole('listitem', { name: 'Handlungsbedarf: Im Bundesrat fehlen dir 13 sichere Stimmen für Zustimmungsgesetze.' });
     expect(within(item).getByRole('img', { name: 'Bundesrat: 22 Stimmen dafür, 35 nötig, von 69' })).toBeInTheDocument();
     expect(item).toHaveTextContent('es fehlen 13');
     fireEvent.click(within(item).getByRole('button', { name: 'Gesetzentwurf schreiben' }));

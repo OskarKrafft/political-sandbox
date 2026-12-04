@@ -27,9 +27,14 @@ export interface DelegationIo {
   stopped: () => boolean;
   /** After each month: the months played so far. */
   onMonth?: (months: DelegatedMonth[]) => void;
+  /**
+   * Computes the advisers' moves elsewhere (the screen: in a Web Worker, see
+   * `advisers-client`); the same answer as `adviserMoves`. Absent: on this thread.
+   */
+  moves?: (state: GameState, policy: DelegationPolicy) => Promise<ReturnType<typeof adviserMoves>>;
 }
 
-export const STOPPED_BY_PLAYER: DelegationStop = { reason: 'player', text: 'Sie haben die Berater angehalten.' };
+export const STOPPED_BY_PLAYER: DelegationStop = { reason: 'player', text: 'Du hast die Berater angehalten.' };
 
 /** Lets the screen draw before the next month is computed. */
 const breathe = () => new Promise<void>(resolve => setTimeout(resolve, 0));
@@ -42,7 +47,10 @@ export async function runDelegation(io: DelegationIo, limit: number, policy: Del
     stop = stopBefore(io.state()) ?? (io.stopped() ? STOPPED_BY_PLAYER : null);
     if (stop) break;
     await breathe();
-    const { state: moved, moves } = adviserMoves(io.state(), policy);
+    const asked = io.state();
+    let { state: moved, moves } = io.moves ? await io.moves(asked, policy) : adviserMoves(asked, policy);
+    // Something landed in the game while the advisers computed elsewhere: decide on the game as it is now.
+    if (io.state() !== asked) ({ state: moved, moves } = adviserMoves(io.state(), policy));
     if (moved !== io.state()) io.adopt(moved);
     await io.settle();
     const before = io.state();

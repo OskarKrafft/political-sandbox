@@ -55,6 +55,19 @@ export interface SelfPlayResult {
   governing: boolean[];
   ended: string | null;
   errors: string[];
+  /**
+   * A hash of every month's world (variables, meta, log length): two builds
+   * that play the same game produce the same fingerprint, so a performance
+   * change can prove it left the simulation untouched.
+   */
+  fingerprint: string;
+}
+
+/** FNV-1a over a string, folded into the running hash. */
+function fold(hash: number, text: string): number {
+  let h = hash >>> 0;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h;
 }
 
 const loop = new GameLoop();
@@ -125,8 +138,9 @@ function resolveStop(state: GameState, strategy: Strategy, rand: () => number, s
 export function selfPlay(config: SelfPlayConfig): SelfPlayResult {
   const rand = botRng(config.seed * 7919 + config.party.length);
   const result: SelfPlayResult = {
-    config, monthsPlayed: 0, monthMs: [], stops: [], emptyMonths: 0, dilemmas: {}, elections: [], poll: [], governing: [], ended: null, errors: [],
+    config, monthsPlayed: 0, monthMs: [], stops: [], emptyMonths: 0, dilemmas: {}, elections: [], poll: [], governing: [], ended: null, errors: [], fingerprint: '',
   };
+  let hash = 0x811c9dc5;
   let state: GameState;
   try {
     state = openGame(config.party, config.seed);
@@ -163,6 +177,7 @@ export function selfPlay(config: SelfPlayConfig): SelfPlayResult {
       }
       result.poll.push(Math.round((world.variables[`poll.${world.meta.player}`] ?? 0) * 10) / 10);
       result.governing.push((world.meta.governingParties as string[]).includes(world.meta.player));
+      hash = fold(hash, JSON.stringify([world.meta, world.variables, world.log.length, (world.proposals ?? []).map(p => [p.id, p.status, p.stage]), after.campaign.pendingDilemma ?? null]));
       result.monthsPlayed++;
       state = after;
     } catch (error) {
@@ -171,6 +186,7 @@ export function selfPlay(config: SelfPlayConfig): SelfPlayResult {
     }
   }
   result.ended = state.campaign.result?.reason ?? null;
+  result.fingerprint = hash.toString(16).padStart(8, '0');
   return result;
 }
 

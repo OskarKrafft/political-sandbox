@@ -114,7 +114,7 @@ function NewNote({ onSaved }: { onSaved: () => void }) {
     <form className="space-y-3" onSubmit={event => { event.preventDefault(); void save(); }}>
       <p className="text-xs text-muted-foreground">Moment: {[context.month, context.screen].filter(Boolean).join(' · ')}{context.party ? ` · ${context.party}` : ''}</p>
       <textarea value={text} onChange={event => setText(event.target.value)} rows={4} autoFocus aria-label="Notiz"
-        placeholder="Was fällt Ihnen gerade auf? Was haben Sie erwartet, was ist passiert?"
+        placeholder="Was fällt dir gerade auf? Was hast du erwartet, was ist passiert?"
         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Art des Moments">
         {NOTE_TAGS.map(tag => (
@@ -189,7 +189,7 @@ function NoteList({ notes, onChange }: { notes: PlaytestNote[]; onChange: () => 
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      setMessage({ ok: true, text: `${made.name} (${megabytes(made.size)}) ist erstellt und sollte in Ihren Downloads liegen. Falls nicht: „Datei speichern“.` });
+      setMessage({ ok: true, text: `${made.name} (${megabytes(made.size)}) ist erstellt und sollte in deinen Downloads liegen. Falls nicht: „Datei speichern“.` });
     } catch (error) {
       setMessage({ ok: false, text: `Der Export ist fehlgeschlagen (${(error as Error)?.message ?? 'unbekannter Fehler'}). Ohne Aufnahmen oder Spielstände erneut versuchen – oder die Notizen als Text kopieren.` });
     } finally {
@@ -273,7 +273,7 @@ export function PlaytestNotes() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Playtest-Notiz</DialogTitle>
-            <DialogDescription>Ein Gedanke im Moment – geschrieben oder gesprochen. Die Notiz merkt sich, wo Sie im Spiel stehen.</DialogDescription>
+            <DialogDescription>Ein Gedanke im Moment – geschrieben oder gesprochen. Die Notiz merkt sich, wo du im Spiel stehst.</DialogDescription>
           </DialogHeader>
           <div className="flex gap-1 rounded-lg bg-muted/60 p-1 text-sm" role="tablist" aria-label="Notizen">
             <button type="button" role="tab" aria-selected={tab === 'new'} onClick={() => setTab('new')} className={cn('flex-1 rounded-md px-2 py-1', tab === 'new' && 'bg-card shadow-sm')}>Neue Notiz</button>

@@ -13,28 +13,28 @@ interface TourStep {
 
 const STEPS: TourStep[] = [
   {
-    target: 'kpis', title: 'Ihre Anzeigen',
-    text: 'Hier sehen Sie, wie es Ihnen geht: Umfrage, Zustimmung zur Regierung, Ihre Parteibasis und – in einer Koalition – wie fest sie hält und wie zufrieden Ihr Partner ist. Der Balken zeigt, wo es gefährlich wird. Tippen Sie auf eine Anzeige, und sie erklärt sich.',
+    target: 'kpis', title: 'Deine Anzeigen',
+    text: 'Hier siehst du, wie es dir geht: Umfrage, Zustimmung zur Regierung, deine Parteibasis und – in einer Koalition – wie fest sie hält und wie zufrieden dein Partner ist. Der Balken zeigt, wo es gefährlich wird. Tipp auf eine Anzeige, und sie erklärt sich.',
   },
   {
     target: 'agenda', title: 'Was diesen Monat ansteht',
-    text: 'Jeden Monat liegen hier Ihre Entscheidungen. Wo „Standard gilt“ steht, entscheidet Ihre Partei ohne Sie vernünftig – Sie können eingreifen, müssen aber nicht. Was „offen“ ist, wartet auf Sie.',
+    text: 'Jeden Monat liegen hier deine Entscheidungen. Wo „Standard gilt“ steht, entscheidet deine Partei ohne dich vernünftig – du kannst eingreifen, musst aber nicht. Was „offen“ ist, wartet auf dich.',
   },
   {
-    target: 'move', title: 'Ihr Zug',
-    text: 'Einmal im Monat setzen Sie einen Akzent: eine Karte, die Ihre Berater vorschlagen, oder ein eigener Vorschlag in Ihren Worten. Ob er durchkommt, entscheiden der Partner, der Bundestag und der Bundesrat – jeder nach eigenen Interessen.',
+    target: 'move', title: 'Dein Zug',
+    text: 'Einmal im Monat setzt du einen Akzent: eine Karte, die deine Berater vorschlagen, oder ein eigener Vorschlag in deinen Worten. Ob er durchkommt, entscheiden der Partner, der Bundestag und der Bundesrat – jeder nach eigenen Interessen.',
   },
   {
     target: 'areas', title: 'Die Dossiers',
-    text: 'In dieser Leiste liegt die Tiefe, wenn Sie sie wollen: Gesetzgebung, Team, Haushalt, die Länder – und „Warum?“, das jede Bewegung einer Zahl auf ihre Ursachen zurückführt.',
+    text: 'In dieser Leiste liegt die Tiefe, wenn du sie willst: Gesetzgebung, Team, Haushalt, die Länder – und „Warum?“, das jede Bewegung einer Zahl auf ihre Ursachen zurückführt.',
   },
   {
     target: 'glance', title: 'Die Lage auf einen Blick',
-    text: 'Immer im Blick: die Umfragen aller Parteien, der Bundesrat mit den Ländern und Ihr Team. Gold sind die Länder, deren Stimmen Ihnen im Bundesrat sicher sind.',
+    text: 'Immer im Blick: die Umfragen aller Parteien, der Bundesrat mit den Ländern und dein Team. Gold sind die Länder, deren Stimmen dir im Bundesrat sicher sind.',
   },
   {
     target: 'end', title: 'Monat beenden',
-    text: 'Fertig? Dann beenden Sie den Monat. Die Welt rechnet weiter, und die Monatsbilanz zeigt, was Ihre Züge bewirkt haben – und warum.',
+    text: 'Fertig? Dann beende den Monat. Die Welt rechnet weiter, und die Monatsbilanz zeigt, was deine Züge bewirkt haben – und warum.',
   },
 ];
 

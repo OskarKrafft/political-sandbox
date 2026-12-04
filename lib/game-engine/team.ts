@@ -172,7 +172,7 @@ export function teamWarnings(world: World): TeamWarning[] {
   const due = people.incompatibility;
   const statute = due && people.persons[due.person] && people.offices[due.office]
     ? [{ tone: 'warning' as const, text: `${people.persons[due.person].name} muss ein Amt abgeben`,
-      detail: `Die Satzung trennt Parteivorsitz und ${people.offices[due.office].kind === 'minister' ? 'Regierungsamt' : 'Fraktionsvorsitz'}. Bis ${monthLabel(world, due.deadline)} ${due.deadline <= world.meta.round + 1 ? '(nächster Monat) ' : ''}besetzen Sie das ${officeTitle(people.offices[due.office])} neu – sonst fällt es frei.` }]
+      detail: `Die Satzung trennt Parteivorsitz und ${people.offices[due.office].kind === 'minister' ? 'Regierungsamt' : 'Fraktionsvorsitz'}. Bis ${monthLabel(world, due.deadline)} ${due.deadline <= world.meta.round + 1 ? '(nächster Monat) ' : ''}besetzt du das ${officeTitle(people.offices[due.office])} neu – sonst fällt es frei.` }]
     : [];
   return [...statute, ...risks.map(({ tone, text, detail }) => ({ tone, text, detail })), ...unhappy];
 }
@@ -192,7 +192,7 @@ export function personRisks(world: World): (TeamWarning & { person?: string })[]
     if (office.holder) continue;
     risks.push({
       rank: RISK_ORDER.vacant, tone: 'warning', text: `Unbesetzt: ${officeTitle(office)}`,
-      detail: office.kind === 'minister' ? 'Das Ressort führen nur die Beamten; das schwächt, was Ihre Regierung tragen kann. Neu besetzen über „Umbesetzen“.' : 'Neu besetzen über „Umbesetzen“.',
+      detail: office.kind === 'minister' ? 'Das Ressort führen nur die Beamten; das schwächt, was deine Regierung tragen kann. Neu besetzen über „Umbesetzen“.' : 'Neu besetzen über „Umbesetzen“.',
     });
   }
   const options = personOptions(world, world.meta.round + 1);

@@ -40,11 +40,11 @@ export function monthDecisions(state: GameState): MonthDecision[] {
   const pending = state.campaign.pendingDilemma;
   if (pending && world) {
     const dilemma = dilemmaFor(pending, world);
-    decisions.push({ kind: 'dilemma', anchor: 'decision-dilemma', title: dilemma?.title ?? 'Politische Entscheidung', status: 'open', note: 'Der Monat geht erst weiter, wenn Sie einen Kurs gewählt haben.', blocking: true });
+    decisions.push({ kind: 'dilemma', anchor: 'decision-dilemma', title: dilemma?.title ?? 'Politische Entscheidung', status: 'open', note: 'Der Monat geht erst weiter, wenn du einen Kurs gewählt hast.', blocking: true });
   } else {
     const taken = state.campaign.decisions.filter(decision => decision.round === state.round.number).at(-1);
     // Decided: the dilemma's panel has gone, so the line links nowhere.
-    if (taken) decisions.push({ kind: 'dilemma', anchor: '', title: taken.title, status: 'decided', note: `Ihr Kurs: ${taken.choiceTitle}`, blocking: false });
+    if (taken) decisions.push({ kind: 'dilemma', anchor: '', title: taken.title, status: 'decided', note: `Dein Kurs: ${taken.choiceTitle}`, blocking: false });
   }
 
   if (world?.procedures) {
@@ -56,7 +56,7 @@ export function monthDecisions(state: GameState): MonthDecision[] {
       const title = views.length === 1 ? views[0].proposal.title : `${views.length} Abstimmungen`;
       decisions.push(set.length === views.length
         ? { kind: 'motions', anchor: 'decision-motions', title, status: 'decided', note: set.map(view => `${view.proposal.title}: ${LINE_TEXT[view.line!]}`).join(' · '), blocking: false }
-        : { kind: 'motions', anchor: 'decision-motions', title, status: 'default', note: governs ? 'Ohne Entscheidung lehnt Ihre Partei mit der Koalition ab.' : 'Ohne Entscheidung stimmt Ihre Partei nach eigener Linie.', blocking: false });
+        : { kind: 'motions', anchor: 'decision-motions', title, status: 'default', note: governs ? 'Ohne Entscheidung lehnt deine Partei mit der Koalition ab.' : 'Ohne Entscheidung stimmt deine Partei nach eigener Linie.', blocking: false });
     }
   }
 
@@ -65,14 +65,14 @@ export function monthDecisions(state: GameState): MonthDecision[] {
     const name = (id: string) => world.people!.persons[id]?.name ?? id;
     const decides = monthLabel(world, contest.decides);
     decisions.push(contest.backing !== undefined
-      ? { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'decided', note: contest.backing ? `Sie stehen hinter ${name(contest.backing)}; der Parteitag entscheidet im ${decides}.` : `Sie bleiben neutral; der Parteitag entscheidet im ${decides}.`, blocking: false }
-      : { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'default', note: `Ohne Entscheidung bleiben Sie neutral; der Parteitag entscheidet im ${decides}.`, blocking: false });
+      ? { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'decided', note: contest.backing ? `Du stehst hinter ${name(contest.backing)}; der Parteitag entscheidet im ${decides}.` : `Du bleibst neutral; der Parteitag entscheidet im ${decides}.`, blocking: false }
+      : { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'default', note: `Ohne Entscheidung bleibst du neutral; der Parteitag entscheidet im ${decides}.`, blocking: false });
   }
 
   const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
   decisions.push(state.actionPlayed
-    ? { kind: 'move', anchor: 'decision-move', title: 'Ihr Zug', status: 'decided', note: played ? `Gespielt: ${played.title}` : 'Ihre Karte für diesen Monat ist gespielt.', blocking: false }
-    : { kind: 'move', anchor: 'decision-move', title: 'Ihr Zug', status: 'open', note: pending ? 'Nach der politischen Entscheidung: eine Karte, ein Gesetzentwurf oder Ihr eigener Vorschlag.' : 'Eine Karte, ein Gesetzentwurf oder Ihr eigener Vorschlag; ohne Karte vergeht der Monat trotzdem.', blocking: false });
+    ? { kind: 'move', anchor: 'decision-move', title: 'Dein Zug', status: 'decided', note: played ? `Gespielt: ${played.title}` : 'Deine Karte für diesen Monat ist gespielt.', blocking: false }
+    : { kind: 'move', anchor: 'decision-move', title: 'Dein Zug', status: 'open', note: pending ? 'Nach der politischen Entscheidung: eine Karte, ein Gesetzentwurf oder dein eigener Vorschlag.' : 'Eine Karte, ein Gesetzentwurf oder dein eigener Vorschlag; ohne Karte vergeht der Monat trotzdem.', blocking: false });
   return decisions;
 }
 

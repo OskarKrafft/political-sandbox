@@ -1,5 +1,6 @@
 "use client";
 
+import { GlossaryText } from './GlossaryText';
 import { useMemo } from 'react';
 import { CheckCircle2, Circle, CircleDot } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
@@ -29,9 +30,9 @@ export function MonthAgenda({ state, month }: { state: GameState; month: string 
     target.querySelector<HTMLElement>('button:not([disabled]), [href], input, textarea')?.focus({ preventScroll: true });
   };
   return (
-    <nav aria-label="Ihre Entscheidungen" data-tour="agenda" className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+    <nav aria-label="Deine Entscheidungen" data-tour="agenda" className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">Ihre Entscheidungen im {month}</h2>
+        <h2 className="font-display text-lg font-semibold">Deine Entscheidungen im {month}</h2>
         <span className="text-xs text-muted-foreground tabular-nums">{decided} von {decisions.length} entschieden</span>
       </div>
       <ol className="mt-3 space-y-1">
@@ -43,7 +44,7 @@ export function MonthAgenda({ state, month }: { state: GameState; month: string 
               <status.Icon className={cn('mt-0.5 h-4 w-4 shrink-0', status.className)} aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="text-sm font-medium">{decision.title}</span>
-                <span className="block text-xs text-muted-foreground">{decision.note}</span>
+                <span className="block text-xs text-muted-foreground"><GlossaryText text={decision.note} /></span>
               </span>
               <span className={cn('shrink-0 text-xs', decision.status === 'open' ? 'font-medium text-warning' : 'text-muted-foreground')}>{decision.blocking ? 'offen – hält den Monat an' : status.label}</span>
             </>

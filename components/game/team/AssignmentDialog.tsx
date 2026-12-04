@@ -17,8 +17,8 @@ import { GlossaryText } from '../GlossaryText';
 type Kind = AssignmentTask['kind'];
 
 const KINDS: { kind: Kind; label: string; hint: string }[] = [
-  { kind: 'talk', label: 'Gespräch über einen Entwurf', hint: 'Mit jemandem, der über einen Ihrer Entwürfe entscheidet: Es zählt bei dieser Entscheidung, und Sie erfahren den Preis.' },
-  { kind: 'appearance', label: 'Auftritt in den Medien', hint: 'Die Position Ihrer Partei zu einem Thema im Fernsehen vertreten.' },
+  { kind: 'talk', label: 'Gespräch über einen Entwurf', hint: 'Mit jemandem, der über einen deiner Entwürfe entscheidet: Es zählt bei dieser Entscheidung, und du erfährst den Preis.' },
+  { kind: 'appearance', label: 'Auftritt in den Medien', hint: 'Die Position deiner Partei zu einem Thema im Fernsehen vertreten.' },
   { kind: 'base', label: 'Basisarbeit', hint: 'Mit einem Parteiflügel sprechen oder die Mitglieder mobilisieren.' },
   { kind: 'ministry', label: 'Ressortarbeit', hint: 'Die Umsetzung beschlossener Regeln im eigenen Ministerium beschleunigen.' },
 ];
@@ -118,7 +118,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
     <Dialog open={open} onOpenChange={next => { if (!next) setSubmitted(null); onOpenChange(next); }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-xl">Auftrag an Ihr Team</DialogTitle>
+          <DialogTitle className="font-display text-xl">Auftrag an dein Team</DialogTitle>
           <DialogDescription>Jede Person in einem Amt hat einige Aufträge pro Monat. Wie gut einer gelingt, hängt von ihrem Profil ab.</DialogDescription>
         </DialogHeader>
 

@@ -1,6 +1,8 @@
 "use client";
 
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { splitNumbers } from '@/lib/text/model-numbers';
+import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { GLOSSARY } from '@/lib/game-data/glossary';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -10,8 +12,28 @@ const TEXT = new Map(GLOSSARY.map(entry => [entry.term, entry.text]));
 /**
  * Text with its political terms explained on hover and keyboard focus: each
  * known term (the first time it appears) becomes a focusable explanation.
+ * Model numbers (text/model-numbers) stay folded behind a tap, open from the
+ * expert level on.
  */
 export function GlossaryText({ text }: { text: string }) {
+  const level = useDetailLevel();
+  const parts = splitNumbers(text);
+  if (parts.length === 1 && parts[0].kind === 'text') return <Terms text={text} />;
+  return <>{parts.map((part, index) => part.kind === 'text' ? <Terms key={index} text={part.text} /> : <Numbers key={index} text={part.text} open={level === 'expert'} />)}</>;
+}
+
+/** A model's numbers behind a small tap target: words first, numbers when asked. */
+function Numbers({ text, open: initiallyOpen }: { text: string; open: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  if (open) return <span className="text-muted-foreground"> ({text})</span>;
+  return (
+    <button type="button" onClick={() => setOpen(true)} aria-label={`Zahlen zeigen: ${text}`} title="Zahlen zeigen" className="ml-1 inline-flex items-center rounded-full border border-border px-1.5 text-[0.7em] leading-4 text-muted-foreground align-middle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+      123
+    </button>
+  );
+}
+
+function Terms({ text }: { text: string }) {
   const parts = text.split(PATTERN);
   if (parts.length === 1) return <>{text}</>;
   const seen = new Set<string>();

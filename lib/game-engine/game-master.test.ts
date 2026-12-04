@@ -25,6 +25,9 @@ const crisis = (world: World): World => ({ ...world, log: [...world.log, { id: '
 const judged = (factor: number, extra: Partial<RedLineJudgement> = {}): RedLineJudgement[] => [{ actor: 'CDU', line: WEALTH, factor, reason: 'Test', round: 4, ruleFirmness: 1, model: 'test', ...extra }];
 const PROVENANCE = { model: 'test-model', hash: 'abcd1234', raw: '{}' };
 
+/** Engine text with its model-number markers (text/model-numbers) removed. */
+const plainText = (text: string) => text.replace(/\u2060/g, '');
+
 describe('the Game Master\'s vocabulary', () => {
   const state = governmentState(4, 4);
   const vocabulary = gmVocabulary(state);
@@ -89,7 +92,7 @@ describe('moves in the live game', () => {
     expect(bill).toMatchObject({ kindLabel: 'Gesetzentwurf', title: 'Gesetz zur Änderung: Vermögensteuer', block: null, draft: { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] } });
     expect(resolveMove(state, { kind: 'bill', label: 'x', rationale: '', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0 }] }).block).toBe('Der Entwurf ändert noch nichts an den geltenden Regeln.');
     const played = { ...state, actionPlayed: true };
-    expect(resolveMove(played, { kind: 'card', card: 'media-tv-interview', rationale: '' })).toMatchObject({ title: 'Fernsehinterview geben', block: 'Diesen Monat haben Sie schon eine Karte gespielt.' });
+    expect(resolveMove(played, { kind: 'card', card: 'media-tv-interview', rationale: '' })).toMatchObject({ title: 'Fernsehinterview geben', block: 'Diesen Monat hast du schon eine Karte gespielt.' });
     expect(resolveMove(state, { kind: 'card', card: 'invented', rationale: '' }).block).toBe('Diese Aktion gibt es nicht mehr.');
     expect(resolveMove(state, { kind: 'assignment', person: 'spd-wiese', task: { kind: 'appearance', issue: 'labour' }, rationale: '' }).block).toMatch(/hat kein Amt/);
     expect(resolveMove(state, { kind: 'assignment', person: 'spd-pistorius', task: { kind: 'appearance', issue: 'security_defence' }, rationale: '' }))
@@ -144,7 +147,7 @@ describe('the Game Master as judge of red lines', () => {
     // Judged soft (the Union can save face), the line no longer outweighs what the agreement and the climate give.
     const soft = cdu(world, judged(0.25));
     expect(soft.vote).toBe('yes');
-    expect(soft.reason).toMatch(/Festigkeit 0,\d+ \(Lücke unter der Schuldenbremse ×0,\d+ · Einschätzung des Game Masters ×0,25\)/);
+    expect(plainText(soft.reason)).toMatch(/ \(Festigkeit 0,\d+: Lücke unter der Schuldenbremse ×0,\d+ · Einschätzung des Game Masters ×0,25\)/);
     // Judged firm, it stays a no; a factor beyond the bounds is held at them.
     expect(cdu(world, judged(2)).vote).toBe('no');
     expect(cdu(world, judged(0.01)).reason).toContain('Einschätzung des Game Masters ×0,25');

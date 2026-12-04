@@ -13,7 +13,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
     : route.fulfill({ status: 503, json: { error: 'no_model' } }));
   await page.route('**/api/goals', route => route.fulfill({ status: 503, json: { error: 'no_model' } }));
   await page.goto('/de?seed=42');
-  await page.getByRole('radiogroup', { name: 'Ihre Partei' }).getByRole('radio', { name: /Grüne/ }).click();
+  await page.getByRole('radiogroup', { name: 'Deine Partei' }).getByRole('radio', { name: /Grüne/ }).click();
   await expect(page.getByText(/jetzt nicht gebraucht/)).toBeVisible();
   await page.getByRole('button', { name: 'Mit dem Wahlabend beginnen' }).first().click();
   // With reduced motion the night opens on its result; otherwise skip to it.
@@ -22,7 +22,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   const skip = page.getByRole('button', { name: 'Überspringen', exact: true });
   if (await skip.isVisible().catch(() => false)) await skip.click();
   await page.getByRole('button', { name: 'Wer regiert jetzt?' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne Sie');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne dich');
   await expect(page.getByText(/Die Grünen werden nicht gebraucht/)).toBeVisible();
   await page.getByRole('button', { name: 'In die Opposition gehen' }).click();
   await page.getByRole('button', { name: /^Vorschlag übernehmen: Die Grünen werden bei der Wahl 2029 deutlich stärker\./ }).click();

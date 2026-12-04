@@ -1,5 +1,8 @@
 "use client";
 
+import { GlossaryText } from '@/components/game/GlossaryText';
+import { withoutNumbers } from '@/lib/text/model-numbers';
+
 import { useId, useState } from 'react';
 import type { LandBloc, LandView } from '@/lib/game-engine/laender-view';
 import { GERMANY_VIEWBOX, LAND_SHAPES } from '@/lib/game-data/geo/laender';
@@ -27,7 +30,7 @@ function fillOf(land: LandView | undefined, mode: MapMode, pattern: string): str
 export function landSentence(land: LandView, mode: MapMode): string {
   if (mode === 'result') return `${land.name}: ${land.result ? `${land.result.label} vorn` : 'kein Ergebnis'}`;
   const base = `${land.name}: ${land.votes} Stimmen, ${governmentWords(land)}`;
-  if (mode === 'vote') return `${base} – ${land.vote ? VOTE_WORD[land.vote] : 'keine Stimme'}${land.reason ? ` (${land.reason})` : ''}`;
+  if (mode === 'vote') return `${base} – ${land.vote ? VOTE_WORD[land.vote] : 'keine Stimme'}${land.reason ? ` (${withoutNumbers(land.reason)})` : ''}`;
   if (mode === 'bloc') return `${base} – ${BLOC_WORD[land.bloc]}`;
   return base;
 }
@@ -108,7 +111,7 @@ export function GermanyMap({ lands, mode, label, numbers = true, className, lege
         {shown && mode === 'result' ? (
           <span><strong>{shown.name}</strong> · {shown.result ? `${shown.result.label} vorn` : 'kein Ergebnis'}</span>
         ) : shown ? (
-          <span><strong>{shown.name}</strong> · {shown.votes} Stimmen · {governmentWords(shown)}{mode === 'vote' && shown.vote && <> · <strong className={shown.vote === 'yes' ? 'text-ja' : shown.vote === 'no' ? 'text-nein' : ''}>{VOTE_WORD[shown.vote]}</strong>{shown.reason && <span className="block text-muted-foreground">{shown.reason}</span>}</>}{mode === 'bloc' && <span className="block text-muted-foreground">{BLOC_WORD[shown.bloc]}</span>}</span>
+          <span><strong>{shown.name}</strong> · {shown.votes} Stimmen · {governmentWords(shown)}{mode === 'vote' && shown.vote && <> · <strong className={shown.vote === 'yes' ? 'text-ja' : shown.vote === 'no' ? 'text-nein' : ''}>{VOTE_WORD[shown.vote]}</strong>{shown.reason && <span className="block text-muted-foreground"><GlossaryText text={shown.reason} /></span>}</>}{mode === 'bloc' && <span className="block text-muted-foreground">{BLOC_WORD[shown.bloc]}</span>}</span>
         ) : legend ? <Legend lands={lands} mode={mode} /> : <span className="text-muted-foreground">Ein Land antippen oder mit Tab wählen.</span>}
       </figcaption>
     </figure>

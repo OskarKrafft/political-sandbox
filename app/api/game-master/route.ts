@@ -9,7 +9,8 @@ import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseR
 import { readAiOptions } from '@/lib/modules/ai-settings';
 
 /** A slow model may think for minutes (the player chooses how long it may take, up to 15; October 28). */
-export const maxDuration = 900;
+// Vercel caps functions at 300 s on the Hobby plan (December 2026); locally `next start` ignores this.
+export const maxDuration = 300;
 
 interface Job {
   requested?: string;
