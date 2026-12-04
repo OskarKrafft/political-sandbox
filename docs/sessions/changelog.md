@@ -4,7 +4,7 @@
 
 - **Warum:** Die Bilanz war ein Ende: Wer eine Idee durchgespielt hatte, sah keinen nächsten Schritt außer „Neu beginnen“. Vision 3 (ein Spiel, das man wieder öffnet) und die Persona-Läufe (Lena und Katrin hörten auf, sobald sie ihre Antwort hatten).
 - **Gebaut:** Unter der Bilanz „Noch eine Idee?“ mit drei anderen Beispielen und „Eigene Idee schreiben“ (ein Tipp startet die nächste Runde); „Ergebnis teilen“ teilt Stempel, Idee und Grund in einem Satz (Teilen-Menü des Handys, sonst Zwischenablage). Am Wahlabend ruft der Herausforderer mit Porträt statt Initialen an.
-- **Entschieden (Lead):** Der geteilte Text nennt das Spiel und markiert das Ergebnis als Spiel, ohne Link (die Bereitstellung ist geschützt).
+- **Entschieden (Lead):** Der geteilte Text nennt das Spiel und hängt den Link der Seite an (auf der geschützten Vercel-Bereitstellung öffnet er nur für Eingeloggte).
 
 ## Fürs Handy: klare Wege, eine Bilanz mit Stempel, ein leichter Koalitionsstart (4. Dez. 2026)
 
