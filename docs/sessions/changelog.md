@@ -6,7 +6,6 @@
 - **Gebaut:** Im ersten Monat erklären Zustimmung, Umfrage, Parteibasis und Stabilität ihre Bewegung mit einem Treiber: „Erster Monat: Die Meinung bewegt sich zum Stand, den die Lage nahelegt“ (die ganze Änderung, mit Zielwert). Ab dem zweiten Monat stehen wieder die Ursachen da. Vor dem ersten Monat sagt das Dossier, was dort stehen wird.
 - **Tests:** Erklärung im ersten Monat (Summe der Treiber = Änderung), ab Monat zwei wieder Ursachen. Selbstspiel-Fingerabdrücke unverändert (SPD und Grüne, 12 Monate). Vitest 700, Lint, Typen grün.
 - **Entschieden (Lead):** Treiber-Id `start` in `MetricExplanation.drivers` (nur Erklärung, kein Weltzustand).
-- **Kosten:** Persona-Läufe sind pausiert, bis ein Budget für die Modellkosten steht (Hinweis des Eigentümers, 4. Dez.); geprüft wird ohne Modell.
 
 ## „Zur Entscheidung“ statt eines grauen „Monat beenden“; ein kürzerer Rundgang in der Opposition (4. Dez. 2026)
 
