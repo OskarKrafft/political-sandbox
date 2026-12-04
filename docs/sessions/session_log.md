@@ -159,9 +159,24 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 *   **Branch**: `claude/project-thread-xf16kp`, merged to `main` on green CI.
 *   **Current State**: opposition 3.3–5 decisions a year; AI governments can fall; calibration values are estimates (changelog, G48).
-*   **Next Step**: see Session 63.
+*   **Next Step**: a persona playtest as an opposition player; tell the wedge's outcome as a scene; the AfD's thin opposition game; court challenge and constructive vote of no confidence as moves.
 
-## Session 63: Opposition Playable From the Start Page (Dec 4, 2026)
+## Session 63: AI Answers in Seconds (Dec 4, 2026)
+**Status**: COMPLETED
+**Goal**: Cut the 30–40 s AI waits the personas hit on every run (idea reading and Game Master turns).
+### Work Log
+*   Measured the same 38 KB reading request across models: `gpt-5-mini` low 55 s, `gpt-5.4-mini` low 3 s (14/14 live evals). `DEFAULT_MODEL` is now `gpt-5.4-mini`.
+*   Idea mode asks the Game Master for the next turn while the player reads (prefetch from the experience thread's 401efa7, with a store test); the turn waits at most 20 s.
+*   Persona run 4: longest wait 40–45 s → 10 s, wait actions 55 → 22. The top themes are now content (the blocker in one sentence, quiet months, jargon).
+*   Instant world read before the reading and streaming were not built: at ~3 s they do not pay off (changelog).
+### Context Handoff
+*   **Branch**: `claude/project-thread-ox9xqk` (merged to main via PR)
+*   **Current State**: Default model switched; check that `GM_MODEL` on Vercel does not pin the old model.
+*   **Next Step**: The content themes from run 4 in now.md.
+
+*   **Next Step**: see Session 64.
+
+## Session 64: Opposition Playable From the Start Page (Dec 4, 2026)
 **Status**: COMPLETED
 **Agent**: Claude
 **Goal**: The coordinator's go after PR 4: a persona test as an opposition player, the wedge's outcome as a scene, a ballot card.

@@ -64,7 +64,7 @@ describe('POST /api/game-master', () => {
     // An invalid choice is not trusted: the server's default answers.
     mockCreate.mockClear();
     await POST(request({ task: 'interpret', text: 'Ich möchte eine Vermögensteuer', vocabulary: VOCABULARY, model: 'not a model', effort: 'max' }));
-    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-5-mini', reasoning_effort: 'low' }));
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-5.4-mini', reasoning_effort: 'low' }));
     // The connection test can try the chosen model.
     const check = await (await GET(new NextRequest('http://localhost/api/game-master?check=1&model=gpt-5&effort=medium'))).json();
     expect(check).toMatchObject({ ok: true, model: 'gpt-5', effort: 'medium' });
@@ -84,7 +84,7 @@ describe('POST /api/game-master', () => {
     expect(data).toMatchObject({
       ok: true,
       reading: { summary: 'Eine Vermögensteuer von 1 %', moves: [{ kind: 'bill', label: 'Ambitioniert', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] }] },
-      provenance: { model: 'gpt-5-mini', hash: expect.stringMatching(/^[0-9a-f]{8}$/), raw },
+      provenance: { model: 'gpt-5.4-mini', hash: expect.stringMatching(/^[0-9a-f]{8}$/), raw },
     });
     const call = mockCreate.mock.calls[0][0];
     expect(call.response_format).toEqual({ type: 'json_object' });
@@ -96,13 +96,13 @@ describe('POST /api/game-master', () => {
   it('judges red lines within the bounds', async () => {
     mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ judgements: [{ actor: 'CDU', line: 'Keine Vermögensteuer', factor: 9, reason: 'Kernversprechen.' }] }) } }] });
     const data = await (await POST(request(JUDGE))).json();
-    expect(data).toMatchObject({ ok: true, judgements: [{ actor: 'CDU', line: 'Keine Vermögensteuer', factor: 2, reason: 'Kernversprechen.' }], provenance: { model: 'gpt-5-mini' } });
+    expect(data).toMatchObject({ ok: true, judgements: [{ actor: 'CDU', line: 'Keine Vermögensteuer', factor: 2, reason: 'Kernversprechen.' }], provenance: { model: 'gpt-5.4-mini' } });
   });
 
   it('lets the persons choose among the offered actions (G29)', async () => {
     mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }, { person: 'csu-soeder', ref: 'defect:AFD', reason: 'erfunden' }] }) } }] });
     const data = await (await POST(request(PERSONS))).json();
-    expect(data).toMatchObject({ ok: true, choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }], convictions: {}, provenance: { model: 'gpt-5-mini' } });
+    expect(data).toMatchObject({ ok: true, choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }], convictions: {}, provenance: { model: 'gpt-5.4-mini' } });
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('statement:proposal:2:0:against');
   });
 
@@ -123,7 +123,7 @@ describe('POST /api/game-master', () => {
       routes: [{ label: 'Verbot', values: { strictness: 1 } }], uncertainty: 'Umstritten.', sources: [],
     }) } }] });
     const data = await (await POST(request(EXTEND))).json();
-    expect(data).toMatchObject({ ok: true, draft: { id: 'gen_chatbot_verbot', procedure: 'federal_law', issue: 'economy_industry', routes: [{ label: 'Verbot', values: { strictness: 1 } }] }, provenance: { model: 'gpt-5-mini' } });
+    expect(data).toMatchObject({ ok: true, draft: { id: 'gen_chatbot_verbot', procedure: 'federal_law', issue: 'economy_industry', routes: [{ label: 'Verbot', values: { strictness: 1 } }] }, provenance: { model: 'gpt-5.4-mini' } });
     expect(mockCreate.mock.calls[0][0].messages[0].content).toContain('Regelschmied');
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('Was der Welt dafür fehlt: Keine Regel für KI.');
     // A draft that makes no rule of this world gets one more try, told why (owner's live run: "nicht lesbar").
@@ -149,7 +149,7 @@ describe('POST /api/game-master', () => {
       headlines: [{ outlet: 'BILD', text: 'STEUER-HAMMER GESTOPPT!' }, { outlet: 'Spiegel', text: 'Erfunden' }, { outlet: 'FAZ', text: 'SPD verliert 4 Punkte' }],
     }) } }] });
     const data = await (await POST(request(NARRATE))).json();
-    expect(data).toMatchObject({ ok: true, narration: { aside: 'Die Union sagt nicht Nein. Sie sagt: so nicht.', headlines: [{ outlet: 'BILD', text: 'STEUER-HAMMER GESTOPPT!' }] }, provenance: { model: 'gpt-5-mini' } });
+    expect(data).toMatchObject({ ok: true, narration: { aside: 'Die Union sagt nicht Nein. Sie sagt: so nicht.', headlines: [{ outlet: 'BILD', text: 'STEUER-HAMMER GESTOPPT!' }] }, provenance: { model: 'gpt-5.4-mini' } });
     expect(data.narration.dropped[0]).toContain('(4)');
     expect(mockCreate.mock.calls[0][0].messages[0].content).toContain('Büroleiterin');
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('Koalitionsausschuss: Gesetz zur Änderung: Vermögensteuer: abgelehnt');
@@ -173,7 +173,7 @@ describe('POST /api/game-master', () => {
   it('tests the connection on request with one tiny call and reports what works', async () => {
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"ok": true}' } }] });
     const ok = await (await GET(new NextRequest('http://localhost/api/game-master?check=1'))).json();
-    expect(ok).toMatchObject({ available: true, ok: true, model: 'gpt-5-mini', ms: expect.any(Number) });
+    expect(ok).toMatchObject({ available: true, ok: true, model: 'gpt-5.4-mini', ms: expect.any(Number) });
     mockCreate.mockRejectedValueOnce(Object.assign(new Error('The model `gpt-9` does not exist'), { status: 404 }));
     const missing = await (await GET(new NextRequest('http://localhost/api/game-master?check=1'))).json();
     expect(missing).toMatchObject({ available: true, ok: false, error: 'model', message: expect.stringContaining('In den KI-Einstellungen ein anderes wählen') });
