@@ -111,7 +111,7 @@
     "closingCta": "Start with the election result",
     "footer": "Mehrheiten – campaign alpha. Real parties and people appear as at the start of 2025; what they do in the game is fiction.",
     "ideaHint": "Or bring a single idea: the game plays it through the whole world.",
-    "startOpposition": "Start with election night",
+    "startOpposition": "Into opposition: start with election night",
     "partyLabel": "Your party",
     "parties": {
       "SPD": {
@@ -124,11 +124,11 @@
       },
       "GRUNE": {
         "name": "Greens",
-        "situation": "In government until now, no longer needed: opposition, Bundesrat and the Länder."
+        "situation": "In government until now, no longer needed: drive a wedge into the coalition, use your Länder in the Bundesrat, make the government wobble."
       },
       "LINKE": {
         "name": "Die Linke",
-        "situation": "Into opposition with a tailwind: motions, alliances, pressure from the left."
+        "situation": "Into opposition with a tailwind: motions that make the SPD show its colours, alliances, pressure from the left."
       },
       "AFD": {
         "name": "AfD",
@@ -146,7 +146,7 @@
     "ideaPlaceholder": "For example: I want to lower the voting age to 16.",
     "ideaSubmit": "Play it through",
     "ideaExamples": "Or try one of these:",
-    "campaignJump": "Rather lead a whole party: election night, coalition, four years",
+    "campaignJump": "Rather lead a whole party – govern, or drive the government before you",
     "pathTitle": "What your idea will meet",
     "path": {
       "coalition": {
