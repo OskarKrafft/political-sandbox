@@ -1,6 +1,6 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 3, 2026, Claude**.
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 4, 2026, Claude**.
 
 ## Direction (owner, December 3, 2026)
 
@@ -14,7 +14,7 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 ## Priorities
 
 1. **Feel over breadth.** The simulation is deep (maturity level 4–5); the experience reads like a policy tool. Next work goes into the first ten minutes, language, characters and pacing, not new world systems.
-2. **Self-testing.** Self-play for every party; screenshot tours; next: AI playtester personas with the live Game Master.
+2. **Self-testing.** Self-play for every party; screenshot tours; AI playtester personas on a phone with the live Game Master (`npm run playtest:personas`, [first digest](../playtesting/personas/2026-12-04/digest.md)). Run the personas after every experience change and compare the themes.
 3. **Performance.** Done for now (December 3): a month turn ~0.4 s in Node (was ~1.0–1.3 s), the advisers compute in a Web Worker so the screen never freezes, `npm run bench` guards it in CI. A speed-up must keep self-play fingerprints identical.
 
 ## Findings from the first self-play (December 3)
@@ -22,6 +22,22 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 - A month costs 1.3–1.5 s (p50) because `adviserMoves` → `recommendations` forecasts cards; the world step itself is ~50 ms.
 - In opposition (Greens) the player meets **no political decisions** in 24 months: only 3 stops a year. Opposition is empty as a game.
 - As the SPD: about 5–6 decisions a year, budget situations dominate.
+
+## Findings from the first persona playtest (December 4)
+
+Five personas (Lena 17, Katrin 46 budget expert, Murat 29 impatient, Gisela 68, Jonas 23 strategy gamer), 122 actions on a 390 px phone, live Game Master, build `c78ede5`. Every persona: "would return" 6/10. [Digest with screenshots](../playtesting/personas/2026-12-04/digest.md). Themes and what the lead checked on the screenshots:
+
+1. **The greyed "Bis zur nächsten Entscheidung" is tapped again and again.** While a decision card waits, the big button at the bottom stays visible and disabled; three of five personas tapped it 4–7 times without effect ("dieser Weiter-Knopf macht mich grad wahnsinnig"), and three tapped the greyed "Idee lesen lassen" while the idea was being read. Fix: replace it with "Erst entscheiden ↑" that scrolls to the card, or hide it.
+2. **Waiting without progress.** Reading an idea takes ~25 s with the default model ("Die Regierung wird gebildet, und Ihre Büroleiterin liest Ihre Idee …"), the Game Master's turn again; a third of all actions were waits or had no visible effect. Fix: show the steps as they happen (the world's reading first, the model's text after), a faster default for the reading, never a silent spinner.
+3. **Why it fails is too technical.** The decision card shows model values as numbers ("Rote Linie · Festigkeit 0,85 (Lücke unter der Schuldenbremse ×0,85)") — against the ballot answer "in words". Gisela and Lena want one plain sentence: who blocks, why, what would change it. The talk options say "Danach: Zustimmung bei 100 % des Vorhabens" (how much of the draft survives); Lena read it as 100 % approval and was surprised when the draft failed anyway.
+4. **The idea mode says "Sie".** The start page says du, the idea mode switches at once ("Bringen Sie eine Idee mit", "Ihre Büroleiterin"). Part of "du im ganzen Spiel".
+5. **Nobody reached the campaign.** In 122 actions no persona left the idea mode, Jonas (who wanted to lead a party in opposition) included; the second way in sits below the fold.
+- **What carries:** the own idea taken seriously and turned into a real draft, talks with named people as moves, Katrin found the blocking points (coalition committee, Art. 79 GG) plausible.
+- **Status:** 1, 2 (a progress bar while the idea is read), 3 (numbers folded behind „123“), 4 and 5 were addressed on `main` the same night (`fc23f64`, `f1a3c82`). Still open: the plain-sentence reason, "Zustimmung bei … % des Vorhabens", the Game Master's silent turn. Second run on `main` with these fixes ([digest](../playtesting/personas/2026-12-04_0052/digest.md), 124 actions):
+  - Taps without any effect (greyed or dead buttons): 21 → 3. The dead fast-forward is gone as a theme.
+  - **Waiting is now theme 1 for all five personas:** every persona sat 25–45 s at least once (reading the idea, then "Der Game Master entscheidet, was die anderen tun …"), Jonas spent 20 of 32 actions waiting. The progress bar explains the wait but does not shorten it. Next: let the world answer first and the models fill in behind (the Game Master's turn must not block the next screen), and a faster default model for the reading.
+  - Rule-smith text leaks to the player: Lena saw "keine vorhandene Regel/Variable für Autobahn-Tempolimits" and an empty rule (Tempolimit 130 example).
+  - "Would return" 4–6/10 (was 6 for all): within the noise of a model's self-report, not a regression signal on its own.
 
 ## The owner's ballot answers (December 3)
 
@@ -43,4 +59,5 @@ On `claude/words-first`: model values in words with numbers on tap (`lib/text/mo
 ## In flight
 
 - Branch `claude/lead-and-feedback-loop` (Claude, main thread): decision rights, self-play, tours, this page; forecast cache and shared definitions (step 40 → 31 ms); **AI-led budgets** drafted on the coalition's seat-weighted line and moving towards the partner after each failure (before: an AI government never passed a budget); **opposition situations** (`oppositionBillDilemma`, `governmentBillToVote`): a government bill in the Bundestag asks the opposition player how to vote and fight. Parallel threads on opposition and performance: build on these, do not redo them.
+- Branch `claude/project-thread-ox9xqk`: AI playtester personas (`playtest/personas/`), merged with their first digest.
 - Known: AI coalition partners block each other's initiatives in the coalition committee almost always (self-play, 24 months as the Greens): a government that passes only budgets.
