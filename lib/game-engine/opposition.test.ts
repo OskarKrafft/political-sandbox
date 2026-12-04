@@ -8,8 +8,8 @@ import { dilemmaFor } from '../game-data/campaign-events';
 import { coalitionPair } from './world/formation';
 import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
-import { findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
-import { wedgeDilemma } from '../game-data/opposition-events';
+import { behindFirewall, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
+import { firewallDilemma, wedgeDilemma } from '../game-data/opposition-events';
 import { actionMenu } from './action-availability';
 import { previewActs } from './world/legislation';
 import { assignmentBlockReason } from './world/people';
@@ -261,4 +261,57 @@ describe('the team in opposition (December 2026: persona Selin called its assign
     expect(vocabulary.groups?.some(group => group.ref === 'actor:AFD')).toBe(false);
     expect(vocabulary.persons.some(person => person.inquiry)).toBe(true);
   });
+});
+
+describe('the AfD in opposition: behind every firewall (December 2026)', () => {
+  const afd = (seed = 42): GameState => loop.formOpposition(openingState(createInitialState(), 'AFD', seed));
+
+  it('finds a firewall motion: a rule the chancellor\'s party demands itself and its partner rejects', () => {
+    const world = afd().world!;
+    expect(behindFirewall(world)).toBe(true);
+    expect(findWedge(world)).toBeNull();
+    const wedge = findFirewallWedge(world)!;
+    expect(wedge.playerGain).toBeGreaterThan(0);
+    expect(wedge.chancellorGain).toBeGreaterThan(0);
+    expect(wedge.juniorGain).toBeLessThan(0);
+    // A party the government talks to gets the ordinary wedge, not this one.
+    expect(findFirewallWedge(opposition().world!)).toBeNull();
+  });
+
+  it('tabled, the Union votes against its own demand: told as a scene and a press story about the Union', () => {
+    let state = afd();
+    const world = state.world!;
+    const wedge = findFirewallWedge(world)!;
+    const pending = { instanceId: 'firewall-test', dilemmaId: `firewall:${wedge.institution}:${wedge.parameter}`, round: state.round.number, params: { value: wedge.value } };
+    const dilemma = firewallDilemma(world, pending)!;
+    expect(dilemma.title).toMatch(/beim Wort nehmen/);
+    state = loop.resolveDilemma({ ...state, campaign: { ...state.campaign, pendingDilemma: pending } }, 'firewall-test', 'motion');
+    const motion = state.world!.proposals!.find(proposal => proposal.author === 'AFD')!;
+    for (let month = 0; month < 3; month++) state = loop.advanceRound(state);
+    const after = state.world!;
+    expect(after.proposals!.find(proposal => proposal.id === motion.id)!.status).toBe('failed');
+    const scene = after.log.find(entry => entry.id.startsWith(`wedge-vote:${motion.id}:`));
+    expect(scene && 'title' in scene ? scene.title : '').toMatch(/Brandmauer hält: Die CDU\/CSU stimmt gegen die eigene Forderung/);
+    expect(after.narratives.some(story => story.id.startsWith(`firewall:${motion.id}:`) && story.subject === 'CDU' && story.frame === 'conflict')).toBe(true);
+    checkInvariants(after);
+  });
+
+  it('meets as many situations as any other opposition in two years', () => {
+    let state = afd();
+    const ids: string[] = [];
+    for (let month = 0; month < 24 && !state.campaign.result; month++) {
+      const pending = state.campaign.pendingDilemma;
+      if (pending) {
+        ids.push(pending.dilemmaId);
+        state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
+      }
+      if (state.world!.people?.contest && state.world!.people.contest.backing === undefined) state = loop.backContest(state, null);
+      if (state.world!.meta.formationPending) state = loop.formOpposition(state);
+      state = loop.advanceRound(state);
+    }
+    // Before: five in two years (no wedge, no alliance, no Länder).
+    expect(ids.length).toBeGreaterThanOrEqual(7);
+    expect(ids.some(id => id.startsWith('firewall:'))).toBe(true);
+    checkInvariants(state.world!);
+  }, 120_000);
 });
