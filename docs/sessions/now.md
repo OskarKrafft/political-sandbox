@@ -48,6 +48,7 @@ Five personas (Lena 17, Katrin 46 budget expert, Murat 29 impatient, Gisela 68, 
 | [3](../playtesting/personas/2026-12-04_0356/digest.md) | `1169e54` (worker, narrator) | 96 | 1 | 3/5 | 5.8 | 40 s reading the idea, ~30 s per fast-forward |
 | [4](../playtesting/personas/2026-12-04_0422/digest.md) | `gpt-5.4-mini` default, GM asked ahead | 113 | 3 | 2/5 | 5.6 | 10 s (waits 55 → 22) |
 | [5](../playtesting/personas/2026-12-04_0532/digest.md) | `360c485` (words first, next idea, share) | 120 | 5 | 1/5 | 6.2 | GM turn ~20 s (25 waits) |
+| [8](../playtesting/personas/2026-12-04_1017/digest.md) | `6745044` (ballot c12/c13, faster GM turn; six personas with Selin) | 158 | 10 | 3/6 | 6.5 | waits 19; theme 1 now the cockpit tour before the first move |
 
 Run 3: Lena and Katrin stopped early because they had their answer ("nicht einfach nur weil Politik halt nein sagt, sondern wegen Geld und Regeln"); Murat quit at a spinner ("auf so 'nem Lade-Kringel warten"); Gisela waited six actions after "Bis zur nächsten Entscheidung" with nothing visible, gave up on her first idea and typed her own only at action 20. **Waiting on the models is the one theme left for all five**: the Web Worker made the month cheap, but the idea's reading (~40 s) and the Game Master's turn (~30 s) still block the next screen. Next: the world's answer first (the rules know within a second whether the idea touches the coalition, the Bundesrat or the Basic Law — show that), the model's reading and the Game Master filling in behind, and a faster default model for the reading.
 
