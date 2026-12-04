@@ -62,6 +62,16 @@ function finishDrivers(drivers: Driver[], total: number): Driver[] {
     .map(driver => ({ id: driver.id, value: Math.round(driver.value * 1000) / 1000 }));
 }
 
+/**
+ * The first month after a start (or a new government) has no previous terms
+ * to compare with: the whole change is the opinion moving towards the level
+ * the situation implies. Said as one driver instead of an empty "Warum?"
+ * (persona run 8, December 2026).
+ */
+function startDrivers(total: number): Driver[] {
+  return finishDrivers([{ id: 'start', label: 'Erster Monat: Die Meinung bewegt sich zum Stand, den die Lage nahelegt', value: total }], total);
+}
+
 const clock: MechanicDefinition = {
   id: 'clock', label: 'Zeit im Amt', phase: 5, reads: [], writes: ['months.inOffice'], assumptions: [],
   run(ctx) { ctx.set('months.inOffice', ctx.world.meta.round - (ctx.world.meta.governmentSince ?? ctx.world.meta.startRound)); },
@@ -667,6 +677,8 @@ const opinion: MechanicDefinition = {
         value: 100 * inertia * segments.reduce((sum, segment, k) => sum + segment.weight * (sigmoid(zPrev[k]) - approvalPrev[k]), 0),
       });
       ctx.explain({ metric: 'gov.approval', label: 'Zustimmung zur Regierung', before: approvalBefore, after: approvalAfter, target: approvalTarget, drivers: finishDrivers(drivers, approvalAfter - approvalBefore) });
+    } else {
+      ctx.explain({ metric: 'gov.approval', label: 'Zustimmung zur Regierung', before: approvalBefore, after: approvalAfter, target: approvalTarget, drivers: startDrivers(approvalAfter - approvalBefore) });
     }
 
     // --- Party support ---
@@ -721,6 +733,9 @@ const opinion: MechanicDefinition = {
       drivers.push({ id: 'catch_up', label: 'Nachwirkung früherer Entwicklungen', value: inertia * (previous['p:target'][0] - pollsBefore[player]) });
       const after = get(`poll.${player}`);
       ctx.explain({ metric: `poll.${player}`, label: `${player}-Umfrage`, before: pollsBefore[player], after, target: targets[playerIndex], drivers: finishDrivers(drivers, after - pollsBefore[player]) });
+    } else if (playerIndex >= 0) {
+      const after = get(`poll.${player}`);
+      ctx.explain({ metric: `poll.${player}`, label: `${player}-Umfrage`, before: pollsBefore[player], after, target: targets[playerIndex], drivers: startDrivers(after - pollsBefore[player]) });
     }
     ctx.setTermCache('opinion', cache);
   },
@@ -803,9 +818,7 @@ const party: MechanicDefinition = {
     });
     ctx.set(`members.${player}`, membersAfter);
     ctx.setTermCache('party', cache);
-    if (previous) {
-      ctx.explain({ metric: `members.${player}`, label: 'Parteibasis', before: membersBefore, after: membersAfter, target: membersAfter, drivers: finishDrivers(Object.values(drivers), membersAfter - membersBefore) });
-    }
+    ctx.explain({ metric: `members.${player}`, label: 'Parteibasis', before: membersBefore, after: membersAfter, target: membersAfter, drivers: previous ? finishDrivers(Object.values(drivers), membersAfter - membersBefore) : startDrivers(membersAfter - membersBefore) });
   },
 };
 
@@ -916,6 +929,8 @@ const coalition: MechanicDefinition = {
       if (own) drivers.push({ id: 'members', label: 'Rückhalt in der eigenen Partei', value: stabilitySlope * model(ctx.world).stabilityMembersWeight / 50 * (members - previous.members[0]) });
       drivers.push({ id: 'catch_up', label: 'Nachwirkung früherer Entwicklungen', value: stabilityInertia * (100 * sigmoid(previous.zs[0]) - stabilityBefore) });
       ctx.explain({ metric: 'coalition.stability', label: 'Koalitionsstabilität', before: stabilityBefore, after: stability, target: 100 * sigmoid(zStability), drivers: finishDrivers(drivers, stability - stabilityBefore) });
+    } else {
+      ctx.explain({ metric: 'coalition.stability', label: 'Koalitionsstabilität', before: stabilityBefore, after: stability, target: 100 * sigmoid(zStability), drivers: startDrivers(stability - stabilityBefore) });
     }
 
     // A government the player does not belong to manages itself: when the partner grows unhappy, the chancellor's party

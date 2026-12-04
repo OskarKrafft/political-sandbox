@@ -50,6 +50,18 @@ describe('the cockpit tour', () => {
     expect(screen.getByRole('dialog', { name: 'Monat beenden' })).toBeInTheDocument();
   });
 
+  it('ends at a decision that already waits instead of the end of the month (persona run 9)', async () => {
+    page();
+    const onClose = vi.fn();
+    render(<CockpitTour open opposition decision="Die Linke beantragt: Vermögensteuer" onClose={onClose} />);
+    await screen.findByRole('dialog', { name: 'Deine Anzeigen' });
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('dialog', { name: 'Zur Entscheidung' })).toHaveTextContent('Eine Lage wartet schon auf dich: „Die Linke beantragt: Vermögensteuer“');
+    fireEvent.click(screen.getByRole('button', { name: 'Los geht’s' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('can be skipped at once or closed with Escape', async () => {
     page();
     const onClose = vi.fn();

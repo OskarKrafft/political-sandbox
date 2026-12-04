@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { prefersReducedMotion } from '@/lib/motion';
 
@@ -82,7 +82,14 @@ function targetOf(name: string): HTMLElement | null {
  * month, each with two or three sentences. Skippable at every step, shown once
  * per browser, restartable from "Spielregeln". Nothing in the world depends on it.
  */
-export function CockpitTour({ open, onClose, opposition = false, short = false }: { open: boolean; onClose: () => void; opposition?: boolean; short?: boolean }) {
+export function CockpitTour({ open, onClose, opposition = false, short = false, decision = null }: {
+  open: boolean;
+  onClose: () => void;
+  opposition?: boolean;
+  short?: boolean;
+  /** A decision that already waits: the last step points to it instead of the end of the month (persona run 9). */
+  decision?: string | null;
+}) {
   const [steps, setSteps] = useState<TourStep[]>([]);
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<DOMRect | null>(null);
@@ -95,7 +102,11 @@ export function CockpitTour({ open, onClose, opposition = false, short = false }
     return () => cancelAnimationFrame(frame);
   }, [open, opposition, short]);
 
-  const step = steps[index];
+  const shown = steps[index];
+  // Memoised: the effects below follow the step by identity.
+  const step = useMemo(() => shown?.target === 'end' && decision
+    ? { ...shown, title: 'Zur Entscheidung', text: `Eine Lage wartet schon auf dich: „${decision}“. Dieser Knopf führt zu ihr; ist sie entschieden, beendest du hier den Monat.` }
+    : shown, [shown, decision]);
   const measure = useCallback(() => {
     const element = step ? targetOf(step.target) : null;
     setBox(element ? element.getBoundingClientRect() : null);

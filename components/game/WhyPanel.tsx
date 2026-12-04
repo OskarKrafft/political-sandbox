@@ -107,7 +107,7 @@ export function WhyPanel({ world, findings = [], lever, onAction }: {
         </div>
       </div>
       {!explanation
-        ? <p className="text-sm text-muted-foreground mt-3">Die erste Erklärung erscheint nach dem nächsten Monat.</p>
+        ? <p className="text-sm text-muted-foreground mt-3">Nach dem ersten Monat steht hier, warum sich jede Zahl bewegt hat.</p>
         : <div className="mt-4 space-y-3">
           <p className="text-sm">
             Runde {explanation.round}: {explanation.before.toLocaleString('de-DE', { maximumFractionDigits: 1 })} → <strong>{explanation.after.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</strong> ({format(explanation.after - explanation.before)})

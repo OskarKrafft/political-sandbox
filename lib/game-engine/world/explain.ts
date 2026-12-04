@@ -56,6 +56,7 @@ const GENERAL: Record<string, string> = {
   media: 'Medienecho',
   attrition: 'Abnutzung im Amt',
   catch_up: 'Nachwirkung früherer Entwicklungen',
+  start: 'Erster Monat: Die Meinung bewegt sich zum Stand, den die Lage nahelegt',
   interaction: 'Wechselwirkungen',
   retro: 'Regierungsbilanz',
   ruling: 'Abnutzung im Amt',
