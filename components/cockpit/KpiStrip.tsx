@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, LineChart } from 'lucide-react';
-import type { Kpi, KpiTone } from '@/lib/game-engine/cockpit';
+import { goodChange, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
 import type { Insight, InsightAction } from '@/lib/game-engine/insights';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useChangeFlash, useCountUp } from '@/lib/motion';
@@ -57,7 +57,7 @@ function KpiTile({ kpi, onWhy, onPolls, finding, onAction }: { kpi: Kpi; onWhy?:
           <span className="block truncate text-[11px] font-medium text-muted-foreground">{kpi.label}</span>
           <span className="flex items-baseline gap-1.5">
             <span className="whitespace-nowrap font-numeric text-lg font-semibold leading-tight">{fmt(shown, kpi.digits)}{kpi.unit}</span>
-            {delta !== null && <span className={cn('font-numeric text-[11px] font-semibold', delta > 0 ? 'text-success' : 'text-destructive')}>{delta > 0 ? '▲' : '▼'}{fmt(Math.abs(delta), kpi.digits)}</span>}
+            {delta !== null && <span className={cn('font-numeric text-[11px] font-semibold', goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>{delta > 0 ? '▲' : '▼'}{fmt(Math.abs(delta), kpi.digits)}</span>}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
             <Meter kpi={kpi} className="w-12 shrink-0" />
@@ -80,7 +80,7 @@ function KpiTile({ kpi, onWhy, onPolls, finding, onAction }: { kpi: Kpi; onWhy?:
           {kpi.meter.danger && <p className="rounded-lg bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">{kpi.meter.danger.text} Heute {fmt(kpi.value - kpi.meter.danger.at, 0)} Punkte darüber.</p>}
           {kpi.meter.reference && <p className="text-xs text-muted-foreground">Strich: {kpi.meter.reference.label}</p>}
           <div className="flex items-center justify-between gap-3 text-xs">
-            <span className="text-muted-foreground">Zum Vormonat: <strong className={cn('font-numeric', delta === null ? 'text-foreground' : delta > 0 ? 'text-success' : 'text-destructive')}>{delta === null ? '±0' : `${delta > 0 ? '+' : '−'}${fmt(Math.abs(delta), kpi.digits)}`}</strong></span>
+            <span className="text-muted-foreground">Zum Vormonat: <strong className={cn('font-numeric', delta === null ? 'text-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>{delta === null ? '±0' : `${delta > 0 ? '+' : '−'}${fmt(Math.abs(delta), kpi.digits)}`}</strong></span>
             {kpi.trend && <Sparkline values={kpi.trend} width={110} height={26} className="text-primary" />}
           </div>
           <p className="text-xs text-muted-foreground">{kpi.drivers}</p>

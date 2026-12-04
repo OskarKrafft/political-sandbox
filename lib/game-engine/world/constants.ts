@@ -491,6 +491,19 @@ export const MODEL = {
     partnerTension: 1.5,
     /** A wing that gains at least this much from an opposition motion remembers it when the SPD votes it down (decision units). */
     wingStake: 0.15,
+    /**
+     * How much an offer from outside the government unsettles a coalition partner (an outside option, logit units per
+     * remembered cooperation, December 2026: opposition as a full role). Estimate of the lead, adjustable.
+     */
+    courtingWeight: 0.8,
+    /** A governing party remembers a vote against an opposition motion it wanted (coalition discipline) from this gain on (decision units). */
+    disciplineStake: 0.6,
+    /** In a government without the player: the chancellor's party comes towards an unhappy partner below this satisfaction (0–100). */
+    conciliateBelow: 45,
+    /** … at most once in this many months. */
+    conciliateCooldown: 4,
+    /** A partner in a government without the player does not leave in the last months before a regular election (the election comes anyway). */
+    exitHorizon: 6,
   },
   /**
    * Trade, the exchange rate and energy prices (L6, G8; October 26): estimates in the spirit of small open-economy

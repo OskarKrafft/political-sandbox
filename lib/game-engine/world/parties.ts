@@ -26,17 +26,23 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
-import { changeImpact, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, policyGain, powerStake, procedureFor } from './legislation';
+import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, policyGain, powerStake, procedureFor } from './legislation';
 import { parameterChangeText } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
 import { loggedPersons } from './gm-records';
 
 /** Rules an opposition party can move by a motion in the Bundestag; the partner also by the government's own regulation. */
-const OPPOSITION_PROCEDURES = new Set(['federal_law', 'consent_law', 'constitutional_amendment']);
+export const OPPOSITION_PROCEDURES = new Set(['federal_law', 'consent_law', 'constitutional_amendment']);
 const PARTNER_PROCEDURES = new Set([...OPPOSITION_PROCEDURES, 'executive']);
+/** How many of its most wanted bills a governing party weighs against its partners' verdict (without the player). */
+const ANTICIPATED_BILLS = 12;
+/** Months between two meetings of the coalition committee of a government without the player, where its parties choose their initiatives. */
+const AGENDA_RHYTHM = 3;
+/** A partner that loses more than this by a bill (decision units, before the coalition climate and the agreement) would block it anyway. */
+const PLAIN_LOSS = 1;
 /** Set by the budget cycle or set automatically, never by a party's bill. */
-const EXCLUDED_PARAMETERS = new Set(['budget_law.enactedForYear', 'emergency_borrowing.validForYear', 'emergency_borrowing.amountBn']);
+export const EXCLUDED_PARAMETERS = new Set(['budget_law.enactedForYear', 'emergency_borrowing.validForYear', 'emergency_borrowing.amountBn']);
 
 export interface PartyOption {
   /** Stable reference for a model's choice ("bill:wealth_tax.ratePct=1", "campaign:migration"). */
@@ -107,7 +113,7 @@ function stepOf(definition: ParameterDefinition): number {
 const snap = (value: number, step: number) => Math.round(value / step) * step;
 
 /** Values a party might ask for: a quarter or half of the range either way (rounded to the grid), or the switch flipped. */
-function candidateValues(institution: Institution, parameter: string): number[] {
+export function candidateValues(institution: Institution, parameter: string): number[] {
   const definition = institution.parameterDefinitions[parameter];
   const current = institution.parameters[parameter];
   if (definition.unit === '0/1') return [current >= 0.5 ? 0 : 1];
@@ -172,12 +178,15 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
     const governing = isGoverning(world, party.id);
     const partners = governing ? world.meta.governingParties.filter(other => other !== party.id).map(other => world.actors[other]).filter(Boolean) : [];
     const seats = world.variables[`seats.${party.id}`] ?? 0;
+    const anticipates = governing && !isGoverning(world, player);
 
     // Bills: the opposition's motions need seats; the partner's initiatives wait for the government to settle in.
-    const rested = round - lastAct(world, party.id, 'bill') >= p.billCooldown;
+    // A government without the player reviews its agenda when its coalition committee meets (every few months), not every month.
+    const rested = round - lastAct(world, party.id, 'bill') >= p.billCooldown && (!anticipates || (round - (world.meta.governmentSince ?? 0)) % AGENDA_RHYTHM === 0);
     const allowed = governing ? PARTNER_PROCEDURES : OPPOSITION_PROCEDURES;
     if (rested && seats > 0 && (!governing || round - (world.meta.governmentSince ?? 0) >= p.initiativeStart)) {
       const bills: PartyOption[] = [];
+      const screened: { action: Extract<PartyAction, { kind: 'bill' }>; motive: number; key: string; impact: ReturnType<typeof changeImpact> }[] = [];
       const recent = tried(party.id);
       for (const institution of Object.values(world.institutions)) {
         // A treaty of the Länder is open to a party with a Land government, in the federal government or not (L7).
@@ -202,10 +211,34 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
               if (wedge > 0 && policyGain(world, partner, impact) < 0) motive += p.wedgeWeight * wedge;
             }
             // A governing party wants bills its coalition partners can carry (the SPD while it governs).
-            if (governing) for (const other of partners) motive += 0.3 * Math.min(0, weight * policyGain(world, other, impact) + powerStake(world, other.id, impact, party.id).value);
-            if (!best || motive > best.motive) best = { ref: `bill:${key}=${value}`, action, label: `${partyBillTitle(world, party.id, action)} – ${describeBill(world, action)}`, motive };
+            let partnerGain = Infinity;
+            if (governing) for (const other of partners) {
+              const otherGain = weight * policyGain(world, other, impact) + powerStake(world, other.id, impact, party.id).value;
+              partnerGain = Math.min(partnerGain, otherGain);
+              motive += 0.3 * Math.min(0, otherGain);
+            }
+            // A bill a partner plainly loses by is not worth judging further: the committee would block it.
+            if (anticipates) { if (partnerGain > -PLAIN_LOSS) screened.push({ action, motive, key, impact }); }
+            else if (!best || motive > best.motive) best = { ref: `bill:${key}=${value}`, action, label: `${partyBillTitle(world, party.id, action)} – ${describeBill(world, action)}`, motive };
           }
           if (best) bills.push(best);
+        }
+      }
+      // In a government the player does not belong to, a party anticipates its partners' verdict in the coalition
+      // committee (Level 5): it does not table what they would block — a coalition that blocks itself every month
+      // is no government (self-play, December 2026). With the player as partner it tables, and the player answers.
+      // The verdict is costly, so the strongest motives are judged first, the best per rule, until three are found
+      // (a party weighs its dozen most wanted bills, not every rule in force).
+      if (anticipates) {
+        const taken = new Set<string>();
+        let judged = 0;
+        for (const { action, motive, key, impact } of screened.sort((a, b) => b.motive - a.motive || a.key.localeCompare(b.key) || a.action.value - b.action.value)) {
+          if (bills.length >= 3 || judged >= ANTICIPATED_BILLS) break;
+          if (taken.has(key)) continue;
+          judged++;
+          if (partners.some(other => coalitionAssessment(world, other.id as Party, party.id, impact).score < 0)) continue;
+          taken.add(key);
+          bills.push({ ref: `bill:${key}=${action.value}`, action, label: `${partyBillTitle(world, party.id, action)} – ${describeBill(world, action)}`, motive });
         }
       }
       options.push(...bills.sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, 3));
@@ -391,6 +424,10 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
     }
     return;
   }
+  if (record.kind === 'bundestag' && !isGoverning(world, proposal.author) && !isGoverning(world, player)) {
+    coalitionStrain(world, proposal, votes, remember);
+    return;
+  }
   if (record.kind !== 'bundestag' || isGoverning(world, proposal.author) || proposal.author === player) return;
   const author = world.actors[proposal.author]?.displayName ?? proposal.author;
   const free = Object.entries(votes).filter(([actor]) => actor.startsWith(`free:${player}:`));
@@ -404,5 +441,40 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
     }
   } else if (spdYes && partner && partnerNo) {
     remember(partner, { from: player, kind: 'unilateral', size: free.length ? 1 : 2, note: free.length ? `${subjectName(playerName(world))} ${verbFor(playerName(world), 'gibt', 'geben')} die Abstimmung über „${proposal.title}“ frei` : `Wechselnde Mehrheit: ${subjectName(playerName(world))} ${verbFor(playerName(world), 'stimmt', 'stimmen')} mit der Opposition für „${proposal.title}“` });
+  }
+}
+
+/**
+ * What an opposition motion leaves in a government the player does not belong
+ * to (December 2026: opposition as a full role, vision 4.2): a governing party
+ * that wanted the motion but voted it down with its coalition holds the
+ * discipline against the partners who would not have it; one that voted with
+ * the opposition is held to account by the partners it left alone. Both are
+ * memories, and the coalition mechanic reads them as the partners' dealings.
+ */
+function coalitionStrain(world: World, proposal: Proposal, votes: Record<string, { vote: string }>, remember: (actor: string, entry: Omit<MemoryEntry, 'id' | 'round'>) => unknown): void {
+  const governing = (world.meta.governingParties as string[]).filter(party => world.actors[party]?.kind === 'party');
+  if (governing.length < 2) return;
+  const impact = changeImpact(world, proposal.changes);
+  const weight = model(world).legislation.policyWeight;
+  const stake = model(world).parties.disciplineStake;
+  const author = world.actors[proposal.author]?.displayName ?? proposal.author;
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  for (const party of governing) {
+    const vote = votes[party]?.vote;
+    const others = governing.filter(other => other !== party);
+    if (vote === 'yes') {
+      for (const other of others.filter(other => votes[other]?.vote === 'no')) {
+        remember(other, { from: party, kind: 'unilateral', size: 2, note: `Wechselnde Mehrheit: ${subjectName(name(party))} ${verbFor(name(party), 'stimmt', 'stimmen')} mit der Opposition für „${proposal.title}“` });
+      }
+    } else if (vote === 'no' && (world.actors[party]?.traits[`cooperation_${proposal.author}`] ?? 1) > 0) {
+      const gain = weight * policyGain(world, world.actors[party], impact);
+      if (gain < stake) continue;
+      // Bound by those partners who would not have it.
+      const binding = others.filter(other => votes[other]?.vote !== 'yes' && weight * policyGain(world, world.actors[other], impact) < 0);
+      for (const other of binding) {
+        remember(party, { from: other, kind: 'unilateral', size: 1, note: `Koalitionszwang: ${subjectName(name(party))} ${verbFor(name(party), 'stimmt', 'stimmen')} gegen „${proposal.title}“ (${author}), weil ${withArticle(name(other), 'nominative')} nicht ${verbFor(name(other), 'will', 'wollen')}` });
+      }
+    }
   }
 }

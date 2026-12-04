@@ -20,7 +20,7 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 ## Findings from the first self-play (December 3)
 
 - A month costs 1.3–1.5 s (p50) because `adviserMoves` → `recommendations` forecasts cards; the world step itself is ~50 ms.
-- In opposition (Greens) the player meets **no political decisions** in 24 months: only 3 stops a year. Opposition is empty as a game.
+- In opposition (Greens) the player meets **no political decisions** in 24 months: only 3 stops a year. Opposition is empty as a game. **Addressed December 4** (opposition as a full role, below): 3.3–5.0 decisions a year in opposition (48 months, Greens, Linke, AfD), and the government the opposition presses can fall.
 - As the SPD: about 5–6 decisions a year, budget situations dominate.
 
 ## Findings from the first persona playtest (December 4)
@@ -70,4 +70,5 @@ On `claude/words-first`: model values in words with numbers on tap (`lib/text/mo
 
 - Branch `claude/lead-and-feedback-loop` (Claude, main thread): decision rights, self-play, tours, this page; forecast cache and shared definitions (step 40 → 31 ms); **AI-led budgets** drafted on the coalition's seat-weighted line and moving towards the partner after each failure (before: an AI government never passed a budget); **opposition situations** (`oppositionBillDilemma`, `governmentBillToVote`): a government bill in the Bundestag asks the opposition player how to vote and fight. Parallel threads on opposition and performance: build on these, do not redo them.
 - Branch `claude/project-thread-ox9xqk`: AI playtester personas (`playtest/personas/`), merged with their first digest.
-- Known: AI coalition partners block each other's initiatives in the coalition committee almost always (self-play, 24 months as the Greens): a government that passes only budgets.
+- **Opposition as a full role** (branch `claude/project-thread-xf16kp`, merged December 4): a government without the player is a coalition with a mood of its own (`coalitionPair`; offers from outside, the coalition committee conceding, Koalitionszwang) that breaks into an early election below the partner's exit line; AI governments only table what their partner accepts (no more self-blocking); five situations found in the world for any party (`lib/game-engine/opposition.ts`: wedge motion, Bundesrat, alliance, general debate in September, government in crisis); the cockpit reads a weak government as good news („Regierung hält“, `Kpi.inverse`). Self-play 48 months: Greens 4.5–5.0, Linke 4.5–5.0, AfD 3.3–3.8 decisions a year; in three of four Greens runs the Union–SPD government fell and the Greens governed after the election. Gaps in G48.
+- Next for the opposition: the felt experience — a persona run as an opposition player (Jonas wanted exactly that), the wedge's outcome told as a scene (did the SPD fold?), the AfD's thinner game (every firewall excludes wedges), a court challenge and the constructive vote of no confidence as moves.

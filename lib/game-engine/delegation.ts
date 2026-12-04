@@ -24,6 +24,7 @@ import { evaluateGoal } from './goals';
 import { monthsToElection } from './world/situation';
 import { assignmentBlockReason } from './world/people';
 import { assignmentTitle, suggestedTalk } from './team';
+import { pressedCoalition } from './opposition';
 
 const loop = new GameLoop();
 
@@ -142,10 +143,16 @@ export function stopAfter(before: GameState, after: GameState, start: GameState 
   }
   const shock = world.log.slice(was.log.length).find(entry => entry.kind === 'shock');
   if (shock && shock.kind === 'shock') return { reason: 'crisis', text: `${shock.title}. Darauf antwortet die Regierung – mit dir.` };
+  // In opposition the government's coalition is the one that wobbles — and its fall is the opposition's moment (December 2026).
+  if (!governing) {
+    const fell = world.log.slice(was.log.length).find(entry => entry.kind === 'decision' && entry.id.startsWith('decision:exit:'));
+    if (fell && fell.kind === 'decision') return { reason: 'coalition', text: `${fell.title}. Es wird neu gewählt – der Wahlkampf gehört dir.` };
+  }
   const stabilityBefore = was.variables['coalition.stability'];
   const stability = world.variables['coalition.stability'];
-  if (stability !== undefined && stabilityBefore !== undefined && (stability < COALITION_DANGER && stabilityBefore >= COALITION_DANGER || stabilityBefore - stability >= COALITION_FALL)) {
-    return { reason: 'coalition', text: `Die Koalition wackelt: Stabilität ${Math.round(stability)} von 100.` };
+  const watched = governing || pressedCoalition(world) !== null;
+  if (watched && stability !== undefined && stabilityBefore !== undefined && (stability < COALITION_DANGER && stabilityBefore >= COALITION_DANGER || stabilityBefore - stability >= COALITION_FALL)) {
+    return { reason: 'coalition', text: governing ? `Die Koalition wackelt: Stabilität ${Math.round(stability)} von 100.` : `Die Regierung wackelt: Zusammenhalt ${Math.round(stability)} von 100. Deine Chance – wie nutzt du sie?` };
   }
   const threshold = world.actors[player]?.traits.leadershipThreshold ?? 20;
   const members = world.variables[`members.${player}`];
@@ -194,8 +201,9 @@ export function digest(before: GameState, after: GameState, months: DelegatedMon
     { id: `poll.${player}`, label: `${world.actors[player]?.displayName ?? player} in Umfragen`, unit: ' %' },
     { id: 'gov.approval', label: 'Zustimmung zur Regierung', unit: '' },
     { id: `members.${player}`, label: 'Parteibasis', unit: '' },
-    // In opposition the coalition is the others' (several terms).
-    ...((world.meta.governingParties as string[]).includes(player) ? [{ id: 'coalition.stability', label: 'Koalition', unit: '' }] : []),
+    // In opposition the coalition is the others': the digest shows how firmly it holds (December 2026).
+    ...((world.meta.governingParties as string[]).includes(player) ? [{ id: 'coalition.stability', label: 'Koalition', unit: '' }]
+      : pressedCoalition(world) ? [{ id: 'coalition.stability', label: 'Regierung hält', unit: '' }] : []),
   ].filter(entry => was.variables[entry.id] !== undefined && world.variables[entry.id] !== undefined)
     .map(entry => ({ label: entry.label, unit: entry.unit, before: Math.round(was.variables[entry.id] * 10) / 10, after: Math.round(world.variables[entry.id] * 10) / 10 }));
   return { months, stop, numbers };

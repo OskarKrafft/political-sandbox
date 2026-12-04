@@ -27,6 +27,7 @@ import {
 import { seedState } from './rng';
 import { createPeople } from './people-model';
 import { normaliseShares } from './elections';
+import { coalitionPair } from './formation';
 
 export interface ScenarioDefinition {
   id: string;
@@ -75,7 +76,8 @@ export type { WorldStart };
 /** Headline variables recorded every month for charts and trends. */
 export function headlineVariables(world: World): string[] {
   const player = world.meta.player;
-  const partner = world.meta.partner;
+  // The player's partner, or in opposition the government's junior partner (the coalition the opposition presses).
+  const partner = coalitionPair(world)?.partner ?? world.meta.partner;
   return [
     'gov.approval', `members.${player}`, 'coalition.stability',
     ...(partner ? [`satisfaction.${partner}`, `trust.${partner}`] : []),
