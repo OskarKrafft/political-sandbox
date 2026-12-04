@@ -159,4 +159,24 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 *   **Branch**: `claude/project-thread-xf16kp`, merged to `main` on green CI.
 *   **Current State**: opposition 3.3–5 decisions a year; AI governments can fall; calibration values are estimates (changelog, G48).
-*   **Next Step**: a persona playtest as an opposition player; tell the wedge's outcome as a scene; the AfD's thin opposition game; court challenge and constructive vote of no confidence as moves.
+*   **Next Step**: see Session 63.
+
+## Session 63: Opposition Playable From the Start Page (Dec 4, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: The coordinator's go after PR 4: a persona test as an opposition player, the wedge's outcome as a scene, a ballot card.
+
+### Work Log
+
+*   The wedge vote as a scene (`wedgeScene` in `world/parties.ts`).
+*   New persona Selin (`playtest/personas/personas.mjs`); three runs with Jonas. Fixes from them: the start page names the opposition, the tour card stays on screen and a tap beside it ends the tour, opposition wording in the welcome dialog and the goals, the action menu's „Parlament“ deck with government-only plans folded away (`MenuEntry.governmentOnly`), party-neutral card texts.
+*   Digest of run 3 published to `docs/playtesting/personas/2026-12-04_0424/`; findings in now.md.
+
+### Verification
+
+*   tsc, lint clean; affected suites green (140 tests); PR CI.
+
+### Context Handoff
+
+*   **Branch**: `claude/project-thread-xf16kp` (second PR after #4).
+*   **Next Step**: team assignments for an opposition (talks with another group, an Anfrage); the first opposition situation in month 2; then a persona run that reaches month 4.

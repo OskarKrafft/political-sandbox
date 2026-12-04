@@ -1,5 +1,18 @@
 # Changelog
 
+## Opposition spielbar machen: Szene zum Spaltantrag, Einstieg nach dem Persona-Test (4. Dez. 2026)
+
+- **Warum:** Nach dem Merge der Opposition als volle Rolle (PR 4) spielte eine neue Persona, Selin (34, Grüne im Stadtrat, will „die Regierung vor sich hertreiben“), zusammen mit Jonas auf dem Handy. Lauf 1: Beide fanden den Weg in die Opposition nicht – die Startseite nannte sie nirgends; Selin landete im Ideenmodus, in dem man mitregiert. Lauf 2 (nach geänderter Startseite): Selin kam in die Opposition, blieb aber im Rundgang hängen (die Karte rutschte auf dem Handy unter ein hohes Feld, der Hintergrund schluckte jeden Tipp), wurde gefragt „Wie möchtest du regieren?“, bestätigte ihre Ziele mit „Regierungsarbeit beginnen“ und fand im ersten Stapel „Regierungsgeschäfte“ nur Reformen aus dem Koalitionsvertrag und Karten, die von der SPD sprachen.
+- **Gebaut:**
+  - **Der Spaltantrag als Szene:** Stimmt der Bundestag über deinen Antrag ab, erzählt eine Meldung, was geschah – „Koalitionszwang: Die SPD stimmt gegen den eigenen Wunsch“ (mit dem Ergebnis und dem, der die Reihen schließt), „Wechselnde Mehrheit: Die SPD stimmt mit den Grünen“ oder „Die Koalition steht“. Erzählt wird nur, was Abstimmung und Koalitionsmechanik entschieden haben.
+  - **Startseite:** „Lieber eine ganze Partei führen – regieren oder die Regierung vor dir hertreiben“; der Knopf heißt „In die Opposition: mit dem Wahlabend beginnen“; Grüne und Linke nennen ihre Hebel (Keil in die Koalition, Länder im Bundesrat, Anträge, bei denen die SPD Farbe bekennen muss).
+  - **Rundgang:** Die Karte bleibt immer ganz auf dem Bildschirm; ein Tipp daneben beendet den Rundgang, statt ins Leere zu gehen.
+  - **In der Opposition:** „Wie möchtest du Opposition machen?“ mit eigenem Monatsablauf, „Oppositionsarbeit beginnen“, der erste Stapel heißt „Parlament“, und was nur eine Regierung beginnen kann, liegt eingeklappt darunter („6 Vorhaben nur für die Regierung“). Spielbares steht oben.
+  - **Karten parteineutral:** „Deine Partei bringt eine Anhebung des Mindestlohns ein“ statt „Die SPD …“; die Meldungen der Karten ohne Parteinamen.
+  - **Persona Selin** in `playtest/personas/personas.mjs`.
+- **Tests:** Szene im Spaltantragstest (sie erscheint als Ereignis), das Menü in der Opposition, der Rundgang endet bei einem Tipp daneben; Vitest, Lint, Typen grün.
+- **Entschieden (Lead):** `MenuEntry.governmentOnly` (eine Projektion, kein Weltzustand); die Szene als `decision`-Eintrag im Logbuch (`wedge-vote:<Antrag>:<Stufe>`, Ton positiv, wenn der Partner zuckt oder ausschert); neutrale Kartentexte. Die Anforderungen und Partner der Karten bleiben die der SPD (G39).
+
 ## Opposition als volle Rolle: eine Regierung, die man unter Druck setzen kann (4. Dez. 2026)
 
 - **Warum:** Das Self-Play vom 3. Dezember: Wer in der Opposition spielte, traf in zwei Jahren kaum eine politische Entscheidung (die Grünen: drei Halte im Jahr, keiner davon politisch). Und es gab nichts, wogegen die Opposition hätte arbeiten können: Eine Regierung ohne die Spielerpartei hatte keine Stimmung, keine Koalitionsstabilität, keinen Bruch – sie konnte nicht fallen. Vision 4.2: Opposition ist eine volle Rolle.
