@@ -10,6 +10,8 @@ import { pendingMotions } from './motions';
 import { freeSlots } from './world/people-core';
 import { ELECTION_2025 } from '../game-data/election-2025';
 import { calendarYear } from './world/fiscal';
+import { pressedCoalition } from './opposition';
+import { withArticle } from './world/party-names';
 
 export type KpiTone = 'good' | 'ok' | 'warn' | 'bad';
 
@@ -34,7 +36,12 @@ export interface Kpi {
   meter: { min: number; max: number; danger?: { at: number; text: string }; reference?: { at: number; label: string } };
   /** What moves the number, in one sentence. */
   drivers: string;
+  /** A fall is good news for the player (in opposition: the government's numbers). The screen colours the change by it. */
+  inverse?: boolean;
 }
+
+/** Whether a change of a key number is good for the player: up, unless the number is the other side's. */
+export const goodChange = (kpi: Pick<Kpi, 'inverse'>, delta: number): boolean => (kpi.inverse ? delta < 0 : delta > 0);
 
 const TREND_FROM = 3;
 
@@ -71,6 +78,13 @@ export function cockpitKpis(state: GameState): Kpi[] {
   const electionShare = lastElection?.shares[player] ?? ELECTION_2025.results[player]?.percentage ?? null;
   const electionYear = lastElection && world ? calendarYear(world, lastElection.round) : 2025;
   const revolt = world?.actors[player]?.traits.leadershipThreshold ?? 20;
+  // In opposition: the government the player presses (its junior partner and its line), if it is a coalition.
+  const opposition = !!world && !world.meta.governingParties.includes(player);
+  const pressed = world && world.variables['coalition.stability'] !== undefined ? pressedCoalition(world) : null;
+  const pressedJunior = pressed ? world?.actors[pressed.junior]?.displayName ?? pressed.junior : '';
+  const pressedJuniorGenitive = pressed ? withArticle(pressedJunior, 'genitive') : '';
+  const pressedNames = pressed ? `${world?.actors[pressed.chancellor]?.displayName ?? pressed.chancellor} und ${pressedJunior}` : '';
+  const pressedExit = pressed ? world?.actors[pressed.junior]?.traits.exitThreshold ?? 20 : 20;
   const exit = partner ? world?.actors[partner]?.traits.exitThreshold ?? 20 : 20;
   return [
     entry(`poll.${player}`, `${playerName} in Umfragen`, state.polls[player as keyof typeof state.polls] ?? null, ' %', 1, 'Zweitstimmen in den Umfragen des Spiels.', value => {
@@ -84,9 +98,13 @@ export function cockpitKpis(state: GameState): Kpi[] {
       };
     }),
     entry('gov.approval', 'Zustimmung zur Regierung', state.publicApproval, '', 0, 'Wie zufrieden die Bevölkerung mit der Regierung ist (0–100).', value => ({
-      status: band(value, [[60, 'stark', 'good'], [45, 'solide', 'good'], [35, 'mäßig', 'ok'], [25, 'schwach', 'warn'], [-Infinity, 'im Keller', 'bad']]),
+      // In opposition the government's standing is the other side's: a weak government is the opposition's chance.
+      status: opposition
+        ? band(value, [[60, 'stark', 'bad'], [45, 'solide', 'warn'], [35, 'mäßig', 'ok'], [25, 'schwach', 'good'], [-Infinity, 'im Keller', 'good']])
+        : band(value, [[60, 'stark', 'good'], [45, 'solide', 'good'], [35, 'mäßig', 'ok'], [25, 'schwach', 'warn'], [-Infinity, 'im Keller', 'bad']]),
       meter: { min: 0, max: 100 },
       drivers: 'Folgt den Problemen im Land, der Wirtschaft, den Haushalten im Geldbeutel und dem Bild, das die Regierung abgibt.',
+      ...(opposition ? { inverse: true } : {}),
     })),
     entry(`members.${player}`, 'Parteibasis', state.memberApproval, '', 0, 'Wie zufrieden die eigenen Mitglieder mit der Führung sind (0–100).', value => ({
       status: value <= revolt + 10 ? { word: 'Aufstand droht', tone: 'bad' } : band(value, [[65, 'geschlossen', 'good'], [50, 'zufrieden', 'good'], [38, 'unruhig', 'warn'], [-Infinity, 'rebellisch', 'bad']]),
@@ -98,6 +116,13 @@ export function cockpitKpis(state: GameState): Kpi[] {
       status: value < exit + 10 ? { word: 'vor dem Bruch', tone: 'bad' } : band(value, [[70, 'stabil', 'good'], [52, 'hält', 'ok'], [-Infinity, 'wackelt', 'warn']]),
       meter: { min: 0, max: 100, danger: { at: exit, text: `Unter ${exit} verlässt ${partnerName ?? 'der Partner'} die Koalition; dann gibt es Neuwahlen.` } },
       drivers: 'Hängt an der Laune des Partners, an Streit über Entwürfe und rote Linien und am Rückhalt in beiden Parteien.',
+    })) : null,
+    // In opposition: the government's cohesion — the opposition's lever (December 2026, vision 4.2).
+    pressed && world ? entry('coalition.stability', 'Regierung hält', null, '', 0, `Wie fest die Koalition aus ${pressedNames} zusammensteht (0–100).`, value => ({
+      status: value < pressedExit + 10 ? { word: 'vor dem Bruch', tone: 'good' } : band(value, [[70, 'fest', 'bad'], [52, 'hält', 'warn'], [-Infinity, 'wackelt', 'ok']]),
+      meter: { min: 0, max: 100, danger: { at: pressedExit, text: `Unter ${pressedExit} verlässt ${pressedJunior} die Regierung; dann wird neu gewählt.` } },
+      drivers: `Hängt an der Laune ${pressedJuniorGenitive}: am Kurs der Regierung, an ihren Umfragen, an Koalitionszwang bei Oppositionsanträgen, an Streit und an Angeboten von außen.`,
+      inverse: true,
     })) : null,
     partner ? entry(`satisfaction.${partner}`, `${partnerName} zufrieden`, null, '', 0, 'Wie zufrieden der Koalitionspartner mit der Zusammenarbeit ist (0–100).', value => ({
       status: band(value, [[65, 'zufrieden', 'good'], [50, 'geht so', 'ok'], [35, 'verärgert', 'warn'], [-Infinity, 'auf Konfrontation', 'bad']]),
@@ -126,7 +151,7 @@ export interface MonthVerdict {
 export function monthVerdict(kpis: Kpi[]): MonthVerdict {
   const scaled = kpis.filter(kpi => kpi.delta !== null).map(kpi => {
     const key = Object.keys(VERDICT_SCALE).find(prefix => kpi.id.startsWith(prefix)) ?? 'gov.approval';
-    return { kpi, step: Math.max(-2, Math.min(2, kpi.delta! / VERDICT_SCALE[key])) };
+    return { kpi, step: Math.max(-2, Math.min(2, (kpi.inverse ? -1 : 1) * kpi.delta! / VERDICT_SCALE[key])) };
   });
   const total = scaled.reduce((sum, entry) => sum + entry.step, 0);
   const ups = scaled.filter(entry => entry.step >= 0.25).length;

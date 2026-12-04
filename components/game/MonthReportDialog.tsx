@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { ReportList } from './ReportList';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
-import { cockpitKpis, monthVerdict, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
+import { cockpitKpis, goodChange, monthVerdict, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
 import { useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { Insight, InsightAction } from '@/lib/game-engine/insights';
@@ -29,7 +29,7 @@ function NumberTile({ kpi, index }: { kpi: Kpi; index: number }) {
       <p className="truncate text-[11px] font-medium text-muted-foreground">{kpi.label}</p>
       <p className="flex items-baseline gap-1.5">
         <span className="font-numeric text-2xl font-semibold leading-tight">{fmt(shown, kpi.digits)}{kpi.unit}</span>
-        <span className={cn('font-numeric text-xs font-semibold', delta === null ? 'text-muted-foreground' : delta > 0 ? 'text-success' : 'text-destructive')}>
+        <span className={cn('font-numeric text-xs font-semibold', delta === null ? 'text-muted-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>
           {delta === null ? '±0' : `${delta > 0 ? '▲' : '▼'}${fmt(Math.abs(delta), kpi.digits)}`}
         </span>
       </p>

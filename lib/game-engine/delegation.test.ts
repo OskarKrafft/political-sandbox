@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
 import { ACTION_DECKS } from '../game-data/action-cards';
+import { dilemmaFor } from '../game-data/campaign-events';
 import { GameLoop } from './GameLoop';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
@@ -126,8 +127,20 @@ describe('delegation: the advisers play the routine, the player keeps the judgem
     let state = loop.advanceRound(governmentState(55, 42));
     state = loop.formOpposition(state);
     state = { ...state, world: setGoals(state.world!, goalSuggestions(state.world!).slice(0, 3), state.round.number) };
-    const run = delegate(state, 12);
-    expect(run.digest.stop.reason).not.toBe('bill');
+    // In opposition the player meets decisions (December 2026): answer each with its first choice and let the advisers go on.
+    let months = 0;
+    let run = delegate(state, 12);
+    for (let guard = 0; guard < 20 && months < 12; guard++) {
+      expect(run.digest.stop.reason).not.toBe('bill');
+      months += run.digest.months.length;
+      let next = run.state;
+      const pending = next.campaign.pendingDilemma;
+      if (pending) next = loop.resolveDilemma(next, pending.instanceId, dilemmaFor(pending, next.world)!.choices[0].id);
+      const contest = next.world!.people?.contest;
+      if (contest && contest.backing === undefined) next = loop.backContest(next, null);
+      if (months >= 12) { run = { ...run, state: next }; break; }
+      run = delegate(next, 12 - months);
+    }
     // The opposition's motions were tabled and failed; the advisers carried on.
     const motions = (run.state.world!.proposals ?? []).filter(proposal => proposal.author === 'SPD' && proposal.createdRound > state.world!.meta.round - 1);
     expect(motions.some(proposal => proposal.status === 'failed')).toBe(true);

@@ -82,8 +82,11 @@ export function findWedge(world: World): Wedge | null {
   if ((junior.traits[`cooperation_${player}`] ?? 1) <= 0) return null;
   const weight = model(world).legislation.policyWeight;
   const stake = model(world).parties.disciplineStake;
-  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending')
-    .flatMap(proposal => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`)));
+  const keys = (proposal: Proposal) => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`);
+  // Not a rule still in a procedure, nor one the player's party tabled recently (the same motion again wears out).
+  const retry = model(world).parties.retryCooldown;
+  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending'
+    || (proposal.author === player && world.meta.round - proposal.createdRound < retry)).flatMap(keys));
   let best: Wedge | null = null;
   let bestScore = 0;
   for (const institution of Object.values(world.institutions)) {
@@ -169,6 +172,8 @@ export function allianceMotion(world: World, decisions: CampaignDecision[]): Pro
 /** The general debate of the budget week falls in this month and the player's party has not spoken in it yet. */
 export function generalDebateDue(world: World, decisions: CampaignDecision[]): number | null {
   if (governs(world) || calendarMonth(world.meta.round) !== GENERAL_DEBATE_MONTH || world.meta.formationPending) return null;
+  // A government that has just taken office has no budget before the Bundestag yet (an election in September).
+  if (world.meta.governmentSince !== undefined && world.meta.round - world.meta.governmentSince < 2) return null;
   const year = calendarYear(world);
   return decided(decisions, `general-debate:${year}`) ? null : year;
 }

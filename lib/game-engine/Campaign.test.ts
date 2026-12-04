@@ -40,7 +40,10 @@ describe('campaign rules', () => {
     const opposition = loop.formOpposition(elected);
     expect(opposition.coalition?.playerRole).toBe('opposition');
     expect(opposition.agreement).toBeNull();
-    expect(loop.advanceRound(opposition).round.number).toBe(57);
+    // In opposition a decision may wait first (December 2026: another party's motion, a Bundesrat vote); then the months run.
+    const pending = opposition.campaign.pendingDilemma;
+    const answered = pending ? loop.resolveDilemma(opposition, pending.instanceId, dilemmaFor(pending, opposition.world)!.choices[0].id) : opposition;
+    expect(loop.advanceRound(answered).round.number).toBe(57);
   });
 
   it('requires a pending choice before passing or playing a card', () => {
