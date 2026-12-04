@@ -6,6 +6,7 @@ import { openingWorld } from './world/start';
 import { formationEntry, formationPlan, formWithoutPlayer, governmentFromTalks, governmentOf, talksFor } from './formation';
 import { GameLoop } from './GameLoop';
 import { openingState } from './government';
+import { dilemmaFor } from '../game-data/campaign-events';
 import { negotiationContext, runDelegation, toAgreement } from './negotiation';
 import { defaultMandateFor } from '../game-data/scenario-2025/negotiation';
 import { applyFormation } from './world/formation';
@@ -121,10 +122,20 @@ describe('the opening for a party other than the SPD (Level 5)', () => {
     let state = loop.formOpposition(opened);
     expect(state.coalition?.playerRole).toBe('opposition');
     expect(state.world!.meta.governingParties).toEqual(['CDU', 'SPD']);
-    for (let month = 0; month < 3; month++) state = loop.advanceRound(state);
+    // The opposition meets its first situation in its second month (December 2026); each is answered.
+    const seen: string[] = [];
+    for (let month = 0; month < 3; month++) {
+      const pending = state.campaign.pendingDilemma;
+      if (pending) {
+        seen.push(pending.dilemmaId);
+        state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
+      }
+      state = loop.advanceRound(state);
+    }
     expect(state.round.number).toBe(4);
+    expect(seen.length).toBeGreaterThan(0);
     // Situations written for the SPD's position do not arise for the Greens.
-    expect(state.campaign.pendingDilemma?.dilemmaId).not.toBe('first-hundred-days');
+    expect([...seen, state.campaign.pendingDilemma?.dilemmaId]).not.toContain('first-hundred-days');
   }, 60_000);
 
   it('governs as the Union after its talks with the SPD: Merz chancellor, the SPD the partner', () => {

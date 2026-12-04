@@ -12,6 +12,9 @@ import { findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './op
 import { wedgeDilemma } from '../game-data/opposition-events';
 import { actionMenu } from './action-availability';
 import { previewActs } from './world/legislation';
+import { assignmentBlockReason } from './world/people';
+import { adviserMoves } from './delegation';
+import { gmVocabulary } from './game-master';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -177,5 +180,85 @@ describe('the preview of an opposition motion', () => {
     const wedge = findWedge(world)!;
     const [preview] = previewActs(world, 'GRUNE', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: wedge.institution, parameter: wedge.parameter, value: wedge.value }] }]);
     expect(preview.failsAt ?? '').not.toMatch(/Koalitionsausschuss/);
+  });
+});
+
+describe('the team in opposition (December 2026: persona Selin called its assignments dead levers)', () => {
+  const holderOf = (world: World, kind: string) => Object.values(world.people!.offices).find(office => office.kind === kind && office.holder)!.holder!;
+
+  it('meets its first situation in its second month', () => {
+    let state = opposition();
+    expect(state.campaign.pendingDilemma).toBeNull();
+    state = loop.advanceRound(state);
+    expect(state.round.number).toBe(2);
+    expect(state.campaign.pendingDilemma).not.toBeNull();
+  });
+
+  it('courts the junior partner: the SPD remembers the offer and its mood in the coalition falls, without a story of a united government', () => {
+    const state = opposition();
+    const world = state.world!;
+    const chair = holderOf(world, 'group_leader');
+    const courted = loop.assignTask(state, chair, { kind: 'group', party: 'SPD' });
+    expect(courted).not.toBe(state);
+    const after = courted.world!;
+    expect(after.actors.SPD.memory.some(entry => entry.from === 'GRUNE' && entry.kind === 'cooperation')).toBe(true);
+    expect(after.narratives.length).toBe(world.narratives.length);
+    expect(after.people!.assignments.at(-1)!.outcome).toMatch(/Weg aus der Koalition/);
+    // The coalition mechanic reads the offer as a way out: the partner is less satisfied than without it.
+    const control = stepWorld(world);
+    const next = stepWorld(after);
+    expect(next.variables['satisfaction.SPD']).toBeLessThan(control.variables['satisfaction.SPD']);
+    checkInvariants(next);
+    // Once a month per group.
+    expect(assignmentBlockReason(after, holderOf(after, 'party_chair'), { kind: 'group', party: 'SPD' })).toMatch(/schon gesprochen/);
+  });
+
+  it('wears out when repeated: a year of monthly offers unsettles the partner but does not topple the government alone', () => {
+    const year = (court: boolean) => {
+      let state = opposition();
+      for (let month = 0; month < 12; month++) {
+        const pending = state.campaign.pendingDilemma;
+        if (pending) state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
+        if (court) state = loop.assignTask(state, holderOf(state.world!, 'group_leader'), { kind: 'group', party: 'SPD' });
+        state = loop.advanceRound(state);
+      }
+      return state.world!;
+    };
+    const quiet = year(false);
+    const courted = year(true);
+    expect(courted.variables['satisfaction.SPD']).toBeLessThan(quiet.variables['satisfaction.SPD'] - 5);
+    expect(courted.meta.coalitionEndedBy ?? null).toBeNull();
+    checkInvariants(courted);
+  }, 60_000);
+
+  it('talks only where no firewall stands and only in opposition', () => {
+    const world = opposition().world!;
+    expect(assignmentBlockReason(world, holderOf(world, 'group_leader'), { kind: 'group', party: 'AFD' })).toMatch(/schließt die Zusammenarbeit aus/);
+    const governing: World = { ...world, meta: { ...world.meta, governingParties: ['GRUNE', 'CDU'] } };
+    expect(assignmentBlockReason(governing, holderOf(world, 'group_leader'), { kind: 'group', party: 'SPD' })).toMatch(/führt die Opposition/);
+    expect(assignmentBlockReason(governing, holderOf(world, 'group_leader'), { kind: 'inquiry', issue: sorestIssue(world)! })).toMatch(/stellt die Opposition/);
+  });
+
+  it('files a parliamentary question: the group chair asks, the press reports the government\'s course as a dispute', () => {
+    const state = opposition();
+    const world = state.world!;
+    const issue = sorestIssue(world)!;
+    expect(assignmentBlockReason(world, holderOf(world, 'general_secretary'), { kind: 'inquiry', issue })).toMatch(/Fraktionsvorsitz/);
+    const chair = holderOf(world, 'group_leader');
+    const asked = loop.assignTask(state, chair, { kind: 'inquiry', issue });
+    const story = asked.world!.narratives.at(-1)!;
+    expect(story).toMatchObject({ subject: 'government', issue, frame: 'conflict', stance: world.variables[`policy.${issue}`] });
+    expect(asked.world!.people!.assignments.at(-1)!.outcome).toMatch(/Bundesregierung muss zu .* antworten/);
+    expect(assignmentBlockReason(asked.world!, chair, { kind: 'inquiry', issue })).toMatch(/schon eine Anfrage/);
+  });
+
+  it('is played by the advisers too (a question on the sorest issue), and offered to the Game Master', () => {
+    const state = opposition();
+    const { moves } = adviserMoves(state);
+    expect(moves.some(move => move.includes('Kleine Anfrage'))).toBe(true);
+    const vocabulary = gmVocabulary(state);
+    expect(vocabulary.groups?.some(group => group.ref === 'actor:SPD')).toBe(true);
+    expect(vocabulary.groups?.some(group => group.ref === 'actor:AFD')).toBe(false);
+    expect(vocabulary.persons.some(person => person.inquiry)).toBe(true);
   });
 });

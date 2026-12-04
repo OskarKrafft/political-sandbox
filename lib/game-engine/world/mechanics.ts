@@ -876,7 +876,8 @@ const coalition: MechanicDefinition = {
       if (entry.kind !== 'cooperation' || entry.from === counterpart || (world.meta.governingParties as string[]).includes(entry.from)) continue;
       courted += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife);
     }
-    groups.courted = -model(ctx.world).parties.courtingWeight * courted;
+    // Offers wear out: a party courted every month learns that talk is all the opposition has (saturating, December 2026).
+    groups.courted = -model(ctx.world).parties.courtingWeight * Math.tanh(courted);
     const pollStart = ctx.get(`reference.poll.${partner}`);
     groups.poll = (actor.traits.pollSensitivity ?? 0) * (ctx.get(`poll.${partner}`) - pollStart) / pollStart;
     groups.rivalry = -(actor.traits.rivalryAversion ?? 0) * (contrast - ctx.get('reference.contrast.partner'));

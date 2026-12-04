@@ -218,3 +218,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: all on `main` (`bb801d4`).
 *   **Current State**: green CI; now.md has run 5 in the comparison table.
 *   **Next Step**: faces and quotes in the campaign feed; the Game Master's turn after a bill is tabled (~20 s in run 5); read the owner's ballot answers c12–c14.
+
+## Session 66: The Opposition's Team at Work (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Give the team real work in opposition (talks with another group, Kleine Anfragen) and bring the opposition's first situation to month 2.
+### Work Log
+*   Two new assignment kinds `group` and `inquiry`, only in opposition, through existing acts (cooperation interaction; a conflict story about the government with its own course); dialog, Game Master contract, advisers.
+*   Self-play showed monthly courting toppled the government alone in ten months: `courted` now saturates (tanh).
+*   First opposition situation in round 2 (`FIRST_OPPOSITION_ROUND`).
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest, lint and types green; changelog, data model 2.10, G48 and now.md updated.
+*   **Next Step**: persona run with Selin to check whether opposition play now holds; the AfD's thinner game.
+

@@ -27,6 +27,30 @@ const VOCABULARY: GmVocabulary = {
 };
 
 describe('the Game Master interpreter contract', () => {
+  it('in opposition, takes talks with another group and parliamentary questions, only where the vocabulary allows them', () => {
+    const opposition: GmVocabulary = {
+      ...VOCABULARY,
+      persons: [{ ref: 'person:droege', name: 'Katharina Dröge', office: 'office:group_leader', officeLabel: 'Fraktionsvorsitz', free: 2, skills: 'Verhandlung stark', fields: 'Wirtschaft', inquiry: true }, VOCABULARY.persons[1]],
+      groups: [{ ref: 'actor:SPD', label: 'SPD (Juniorpartner der Regierung)' }],
+    };
+    const reading = parseGmReading({
+      understood: true, summary: 'Die Regierung unter Druck setzen.', level: 'Parlamentsarbeit', anchors: [],
+      moves: [
+        { type: 'assignment', person: 'person:droege', task: 'group', actor: 'actor:SPD', rationale: 'Der SPD einen Ausweg zeigen' },
+        { type: 'assignment', person: 'person:droege', task: 'inquiry', issue: 'issue:defence', rationale: 'Nachfragen' },
+        { type: 'assignment', person: 'person:droege', task: 'group', actor: 'actor:AFD', rationale: 'nicht in der Liste' },
+        { type: 'assignment', person: 'person:talent-1', task: 'inquiry', issue: 'issue:defence', rationale: 'darf keine Anfrage stellen' },
+      ],
+      gaps: [], note: '',
+    }, opposition)!;
+    expect(reading.moves).toEqual([
+      { kind: 'assignment', person: 'droege', task: { kind: 'group', party: 'SPD' }, rationale: 'Der SPD einen Ausweg zeigen' },
+      { kind: 'assignment', person: 'droege', task: { kind: 'inquiry', issue: 'defence' }, rationale: 'Nachfragen' },
+    ]);
+    expect(gmInterpretUserPrompt('Druck machen', opposition)).toContain('actor:SPD | SPD (Juniorpartner der Regierung)');
+    expect(gmInterpretUserPrompt('Druck machen', opposition)).toContain('Anfrage möglich');
+  });
+
   it('turns an answer into moves of every kind, with references stripped to the world\'s ids', () => {
     const reading = parseGmReading({
       understood: true, summary: 'Du willst eine Vermögensteuer.', level: 'Bundesgesetz', anchors: ['Art. 106 Abs. 2 GG'],
