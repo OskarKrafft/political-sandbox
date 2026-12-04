@@ -1,5 +1,16 @@
 # Changelog
 
+## Weniger OpenAI-Kosten: Personas sehen den Bildschirm in Handygröße, jeder Lauf nennt seine Kosten und hat ein Limit (4. Dez. 2026)
+
+- **Warum:** Der Eigentümer zahlte seit dem 2. Dezember über 10 $ (~6,3 Mio. Tokens, fast nur ungecachter Input). Treiber: neun Persona-Läufe in einer Nacht (~3,4 Mio. Tokens laut Digests) und der Game Master, den jeder Lauf live aufruft.
+- **Gebaut:**
+  - **Screenshot in Handygröße** (390×844 statt 780×1688) an das Persona-Modell: ~430 statt ~1.600 Tokens pro Schritt, Schritt ~2.450 statt ~3.700 Tokens. Der Text des Bildschirms und die Bedienelemente gehen wie bisher mit; die Galerie behält die scharfe Fassung.
+  - **Kosten sichtbar:** `usageCost` (Listenpreise gpt-5.4-mini/-nano/-5.4), Kosten pro Persona und pro Lauf im Digest (Personas und Game Master getrennt); der Server schreibt bei `MODEL_USAGE_LOG` jede Modellnutzung als JSON-Zeile.
+  - **Limit:** `PERSONA_BUDGET_USD` (Standard 1,50 $) beendet die Personas eines Laufs, sobald es erreicht ist (Ende „Kostenlimit“).
+  - **`prompt_cache_key`** pro Aufgabe (`gm-interpret`, `goals-…`, `press-…`). Gemessen: Aufrufe, die nur den Systemprompt teilen, bekommen 0 gecachte Tokens; Caching ist hier kein Hebel.
+  - **Regeln in now.md:** erst Schnellcheck mit 1–2 Personas, höchstens ein voller Lauf pro Änderung, etwa 3 $ pro Tag über alle Threads.
+- **Entschieden (Lead):** Limit 1,50 $ pro Lauf, Tagesrahmen ~3 $ (Schätzungen); Persona-Modell bleibt `gpt-5.4-mini` (nano gemessen: billiger, aber unzuverlässigere Befunde).
+
 ## „Zur Entscheidung“ statt eines grauen „Monat beenden“; ein kürzerer Rundgang in der Opposition (4. Dez. 2026)
 
 - **Warum:** Persona-Lauf 8 (Selin, Grüne, Opposition, Build `6f235b0`, [Digest](../playtesting/personas/2026-12-04_0957/digest.md)): Im zweiten Monat wartete die erste Lage („Die Linke beantragt: Vermögensteuer“), Selin war im Dossier „Länder“ und tippte viermal auf ein graues „Monat beenden“. Daneben stand „Erst entscheidest du: … – die Karte steht oben im Monat“, aber sie war gar nicht im Monat, und kein Knopf führte hin (5/10, Abbruchgrund). Derselbe Befund wie im ersten Persona-Lauf.

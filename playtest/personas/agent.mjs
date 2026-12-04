@@ -113,6 +113,30 @@ export function systemPrompt(persona) {
   ].join('\n');
 }
 
+/**
+ * Prices in US dollars per million tokens (OpenAI list prices, checked December 4, 2026):
+ * input, cached input, output (reasoning tokens are billed as output). An unknown model is
+ * priced like gpt-5.4-mini so that the budget never reads as free.
+ */
+export const PRICES = {
+  'gpt-5.4-mini': { input: 0.75, cached: 0.075, output: 4.5 },
+  'gpt-5.4-nano': { input: 0.2, cached: 0.02, output: 1.25 },
+  'gpt-5.4': { input: 2.5, cached: 0.25, output: 15 },
+};
+
+/** What one call cost in US dollars, from the API's `usage` (chat completions shape). */
+export function usageCost(model, usage) {
+  if (!usage) return 0;
+  const price = PRICES[model] ?? PRICES[Object.keys(PRICES).find(name => model?.startsWith(`${name}-`)) ?? 'gpt-5.4-mini'];
+  const input = usage.prompt_tokens ?? 0;
+  const cached = Math.min(input, usage.prompt_tokens_details?.cached_tokens ?? 0);
+  const output = usage.completion_tokens ?? 0;
+  return ((input - cached) * price.input + cached * price.cached + output * price.output) / 1_000_000;
+}
+
+/** Dollars as German text: „0,42 $“. */
+export const fmtDollars = value => `${(value ?? 0).toFixed(2).replace('.', ',')} $`;
+
 const fmtMinutes = seconds => `${(seconds / 60).toFixed(1).replace('.', ',')} min`;
 
 /** Where an element sits relative to what the player sees. */
@@ -195,6 +219,7 @@ export const ENDINGS = {
   maxSteps: 'die Zahl der Aktionen war erreicht',
   stuck: 'mehrere Aktionen hintereinander gingen nicht',
   error: 'ein Fehler im Testlauf',
+  budget: 'das Kostenlimit des Testlaufs war erreicht',
 };
 
 /** The request to cluster everyone's findings into themes for the backlog. */
@@ -236,7 +261,7 @@ export const unquote = text => String(text ?? '').trim().replace(/^[„“"'‚�
 
 const KIND_LABEL = { verwirrt: 'Verwirrt', gelangweilt: 'Gelangweilt', begeistert: 'Begeistert', festgefahren: 'Festgefahren', fehler: 'Fehler', wunsch: 'Wunsch' };
 const SEVERITY_LABEL = ['', 'klein', 'deutlich', 'Abbruchgrund'];
-const ENDING_SHORT = { quit: 'aufgehört', maxSteps: 'Limit', stuck: 'festgefahren', error: 'Testfehler' };
+const ENDING_SHORT = { quit: 'aufgehört', maxSteps: 'Limit', stuck: 'festgefahren', error: 'Testfehler', budget: 'Kostenlimit' };
 
 /** The whole run as Markdown: the table, the themes, each persona, technical errors, lines for now.md. */
 export function renderDigest(run, { thumbs = false } = {}) {
@@ -256,11 +281,15 @@ export function renderDigest(run, { thumbs = false } = {}) {
   const out = [];
   out.push(`# KI-Playtest mit Personas – ${meta.date}`, '');
   out.push(`Build \`${meta.commit}\` · Persona-Modell \`${meta.model}\` · Seed ${meta.seed} · Game Master ${meta.liveGameMaster ? 'live' : 'ohne Modell'} · ${meta.viewport.width}×${meta.viewport.height} (Handy)`, '');
+  if (meta.cost) {
+    const { personas: p = 0, gameMaster: gm = 0, budget } = meta.cost;
+    out.push(`Kosten: ${fmtDollars(p + gm)} (Personas ${fmtDollars(p)}, Game Master ${meta.cost.gameMasterLogged === false ? 'nicht gemessen' : fmtDollars(gm)})${budget ? ` · Limit ${fmtDollars(budget)}` : ''}`, '');
+  }
   out.push('> Simulierte Spieler, kein beobachteter Playtest (Vision 11.5, Lücke G47): Die Personas finden Reibung – Wortlaut, Sackgassen, Wartezeiten, Fachsprache. Ob Menschen das Spiel verstehen und mögen, zeigen nur Menschen.', '');
   out.push('## Auf einen Blick', '');
-  out.push('| Persona | Aktionen | Spielzeit | Ende | Wiederkommen | Ziel erreicht | Modell-Tokens |', '|---|---|---|---|---|---|---|');
+  out.push('| Persona | Aktionen | Spielzeit | Ende | Wiederkommen | Ziel erreicht | Modell-Tokens | Kosten |', '|---|---|---|---|---|---|---|---|');
   for (const s of sessions) {
-    out.push(`| ${s.persona.name} | ${s.steps.length} | ${fmtMinutes(s.playedSec)} | ${ENDING_SHORT[s.ended] ?? s.ended} | ${s.report ? `${s.report.wouldReturn}/10` : '–'} | ${s.report ? (s.report.goalReached ? 'ja' : 'nein') : '–'} | ${(s.tokens ?? 0).toLocaleString('de-DE')} |`);
+    out.push(`| ${s.persona.name} | ${s.steps.length} | ${fmtMinutes(s.playedSec)} | ${ENDING_SHORT[s.ended] ?? s.ended} | ${s.report ? `${s.report.wouldReturn}/10` : '–'} | ${s.report ? (s.report.goalReached ? 'ja' : 'nein') : '–'} | ${(s.tokens ?? 0).toLocaleString('de-DE')} | ${s.cost === undefined ? '–' : fmtDollars(s.cost)} |`);
   }
   out.push('');
   out.push('## Die wichtigsten Befunde', '');

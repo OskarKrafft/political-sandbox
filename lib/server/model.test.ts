@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { callModel, classify, modelName, rateLimitWait, reasoningEffort, timeoutMs } from './model';
 import { failureText, readRateLimit } from '@/lib/modules/model-status';
@@ -51,6 +54,21 @@ describe('the one way the server calls a model (owner: "make sure this is an AI-
     mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{"b":2}' } }] });
     expect((await callModel({ system: 's', user: 'u', model: 'gpt-5-nano' })).raw).toBe('{"b":2}');
     expect(mockCreate.mock.calls.at(-1)![0]).not.toHaveProperty('reasoning_effort');
+  });
+
+  it('names a prompt cache key per task and logs the usage when a playtest asks for it (cost, December 4)', async () => {
+    const usage = { prompt_tokens: 3000, prompt_tokens_details: { cached_tokens: 2048 }, completion_tokens: 200 };
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{}' } }], usage });
+    await callModel({ system: 's', user: 'u' });
+    expect(mockCreate).toHaveBeenLastCalledWith(expect.objectContaining({ prompt_cache_key: 'model' }));
+
+    const log = join(mkdtempSync(join(tmpdir(), 'usage-')), 'usage.jsonl');
+    process.env.MODEL_USAGE_LOG = log;
+    mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: '{}' } }], usage });
+    await callModel({ system: 's', user: 'u', task: 'gm-persons' });
+    delete process.env.MODEL_USAGE_LOG;
+    expect(mockCreate).toHaveBeenLastCalledWith(expect.objectContaining({ prompt_cache_key: 'gm-persons' }));
+    expect(JSON.parse(readFileSync(log, 'utf8').trim())).toEqual({ task: 'gm-persons', model: 'gpt-5.4-mini', usage });
   });
 
   it('names every failure so the game can say what to fix', async () => {
