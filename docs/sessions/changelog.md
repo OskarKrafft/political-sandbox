@@ -1,5 +1,14 @@
 # Changelog
 
+## Die Berater empfehlen die Oppositionszüge, und die Testspielerin kann Listen bedienen (4. Dez. 2026)
+
+- **Warum:** Schnellcheck 11 mit Selin (28 Schritte, 0,09 $, [Digest](../playtesting/personas/2026-12-04_1301/digest.md), 5/10): Die Berater empfahlen „Social-Media-Kampagne“ und „Fernsehinterview“, nicht die neuen Oppositionszüge. Zwei Gründe: Ein Antrag, der im Bundestag scheitert, zählte als Risiko (−1), obwohl das in der Opposition die Regel ist. Und nur die vier besten Karten bekommen eine Prognose; bei Gleichstand entschied das Alphabet, die Oppositionskarten kamen nie dran. Danach tippte Selin neunmal auf die Auswahlliste „Regel wählen …“ der Werkstatt, ohne dass etwas geschah. Das lag am Testaufbau: Die Testspielerin konnte eine native Auswahlliste nicht bedienen, ein Handy öffnet dafür seine eigene Auswahl.
+- **Gebaut:**
+  - **Berater:** In der Opposition ist ein scheiternder Antrag kein Risiko mehr, der Hinweis bleibt stehen. Bei Gleichstand werden die eigenen Züge der Rolle zuerst geprognostiziert. Grüne im ersten Monat: „Gesprächsangebot an die SPD“ (Druck auf die Koalition +3,7, Unmut der SPD +2,7), „Spaltantrag: Deutschlandticket“, „Aktuelle Stunde: Klima & Energie“.
+  - **Testspielerin:** Sie sieht die Optionen einer Auswahlliste und wählt eine davon. Ein Tippen auf die Liste nennt die Optionen.
+- **Tests:** Empfehlungen in der Opposition, Optionen im Schritt-Prompt. Selbstspiel: SPD unverändert, die Opposition spielt jetzt öfter die eigenen Züge; alle 24 Selbstspiel-Ziele und das Leistungsbudget halten. Vitest 720, Lint, Typen grün.
+- **Entschieden (Lead):** keine Vertragsänderung. Die Strafe für einen scheiternden Antrag gilt nur in der Regierung. Bei Gleichstand gehen die Oppositionskarten vor.
+
 ## Opposition vom ersten Monat an, und der Streit der Koalition auf einen Blick (4. Dez. 2026)
 
 - **Warum:** Selins übrige Wünsche aus Schnellcheck 10: früher direkte Werkzeuge der Opposition („Anträge, Debattenzuspitzung … mit klar erkennbaren Effekten“) und sichtbarer Streit in der Koalition („Koalitionsbruch, Fraktionszwang und parteiinterne Spannungen“). Bisher kamen Spaltantrag und Angebot an den Juniorpartner nur als Lagen (im Selbstspiel der Spaltantrag erst in Monat 7), und im Parlamentsdeck lagen Regierungskarten. Der Streit stand verstreut in „Ereignisse“ und „Personen“, zwischen Lobbykampagnen.

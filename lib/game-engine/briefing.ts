@@ -26,6 +26,7 @@ import type { ActorAct, PartyLine, Proposal, World, WorldChange } from '../types
 import { isOppositionMotion } from './world/parties';
 import type { Goal, GoalCondition } from '../types/world';
 import type { ActionDeckId } from '../game-data/action-cards';
+import { OPPOSITION_CARD_IDS } from '../game-data/opposition-cards';
 import { dilemmaFor } from '../game-data/campaign-events';
 import { getCardBlockReason, menuDecks } from './action-availability';
 import { BUDGET_SEASON_START, forming, issuePressure, monthsUntilElection, playerGoverns, termNumber } from './Campaign';
@@ -698,6 +699,7 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
     return value === null || (condition.op === '>=' ? value < condition.target - 1e-9 : value > condition.target + 1e-9);
   }).map(condition => ({ goal, condition })));
   const candidates: Candidate[] = [];
+  const governing = (world.meta.governingParties as string[]).includes(world.meta.player);
 
   if (!state.actionPlayed && !state.campaign.pendingDilemma) {
     for (const [deck, cards] of Object.entries(menuDecks(world)) as [ActionDeckId, ActionCard[]][]) {
@@ -714,7 +716,8 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
         }
         let risk: string | undefined;
         for (const preview of previewActs(world, world.meta.player, acts)) {
-          if (preview.passes) { score += 1; reasons.push(`${preview.procedure}: heute mehrheitsfähig`); } else { score -= 1; risk = formatPreview(preview, true); }
+          // In opposition a motion that fails is the rule, not a risk: what it does is force the government to vote (quick check 11).
+          if (preview.passes) { score += 1; reasons.push(`${preview.procedure}: heute mehrheitsfähig`); } else { if (governing) score -= 1; risk = formatPreview(preview, true); }
         }
         candidates.push({ kind: 'card', id: card.id, title: card.name, reasons: [...new Set(reasons)], risk, forecast: [], card, deck, score, acts });
       }
@@ -743,7 +746,9 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
   }
 
   // Forecasts only for the most promising cards (each forecast steps the world six months).
-  const cards = candidates.filter(candidate => candidate.kind === 'card').sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, 4);
+  // On a tie the role's own moves are weighed first (in opposition: the cards computed for it; quick check 11 found them never forecast).
+  const own = (candidate: Candidate) => Number(OPPOSITION_CARD_IDS.includes(candidate.id as (typeof OPPOSITION_CARD_IDS)[number]));
+  const cards = candidates.filter(candidate => candidate.kind === 'card').sort((a, b) => b.score - a.score || own(b) - own(a) || a.id.localeCompare(b.id)).slice(0, 4);
   if (cards.length) {
     const weights = adviserWeights(world, conditions);
     const forecasts = forecastAlternatives(world, world.meta.player, cards.map(candidate => candidate.acts ?? []));

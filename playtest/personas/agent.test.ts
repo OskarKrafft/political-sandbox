@@ -92,6 +92,15 @@ describe('prompts', () => {
     expect(text).toContain('1,5 min');
   });
 
+  it('show a list with its options, to be chosen with type (a phone opens its own picker)', () => {
+    const text = stepPrompt({
+      persona: lena, step: 2, playedSec: 30, lastResult: null, history: [],
+      observation: { title: 'Mehrheiten', path: '/de', text: 'Gesetzeswerkstatt', words: 1, loading: false, scrollPct: 0, pages: 1,
+        elements: [{ id: 1, role: 'auswahl', name: 'Regel wählen …', place: 'visible', disabled: false, value: 'Regel wählen …', options: ['Gesetzlicher Mindestlohn', 'Vermögensteuer'] }] },
+    });
+    expect(text).toContain('[1] auswahl „Regel wählen …“ – sichtbar, Inhalt: „Regel wählen …“, Optionen: „Gesetzlicher Mindestlohn“, „Vermögensteuer“ (wählen: type mit dem Text einer Option)');
+  });
+
   it('cluster findings across personas', () => {
     const { user } = digestPrompt([session]);
     expect(user).toContain('#1 verwirrt/2: „Koalitionsausschuss“ verstehe ich nicht');

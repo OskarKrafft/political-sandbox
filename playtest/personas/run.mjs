@@ -194,16 +194,19 @@ function readScreen() {
     if (!r) continue;
     const role = el.getAttribute('role') || (el.tagName === 'INPUT' ? (['checkbox', 'radio', 'range'].includes(el.type) ? el.type : 'textfeld') : TAG_ROLE[el.tagName]) || el.tagName.toLowerCase();
     const place = r.bottom <= 0 ? 'above' : r.top >= H ? 'below' : 'visible';
-    const value = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type !== 'checkbox' && el.type !== 'radio' ? clean(el.value).slice(0, 80) : '';
+    const value = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.type !== 'checkbox' && el.type !== 'radio' ? clean(el.value).slice(0, 80)
+      : el.tagName === 'SELECT' ? clean(el.selectedOptions[0]?.text ?? '').slice(0, 80) : '';
+    // A phone opens its own picker for a list; the agent sees the options instead (persona run 11 tapped a closed list nine times).
+    const options = el.tagName === 'SELECT' ? [...el.options].filter(option => option.value !== '').map(option => clean(option.text).slice(0, 60)).slice(0, 40) : undefined;
     const checked = el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true' || el.checked;
-    found.push({ el, role: checked ? `${role} (gewählt)` : role, name: nameOf(el), place, disabled: el.disabled || el.getAttribute('aria-disabled') === 'true', value, top: r.top });
+    found.push({ el, role: checked ? `${role} (gewählt)` : role, name: el.tagName === 'SELECT' ? clean(el.getAttribute('aria-label') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.innerText) || el.options[0]?.text || '').slice(0, 100) || '(ohne Beschriftung)' : nameOf(el), place, disabled: el.disabled || el.getAttribute('aria-disabled') === 'true', value, options, top: r.top });
   }
   const visible = found.filter(f => f.place === 'visible');
   const below = found.filter(f => f.place === 'below').slice(0, 20);
   const above = found.filter(f => f.place === 'above').slice(-8);
   const elements = [...visible, ...below, ...above].slice(0, 70).map((f, i) => {
     f.el.setAttribute('data-pt', String(i + 1));
-    return { id: i + 1, role: f.role, name: f.name, place: f.place, disabled: f.disabled, value: f.value };
+    return { id: i + 1, role: f.role, name: f.name, place: f.place, disabled: f.disabled, value: f.value, ...(f.options ? { options: f.options } : {}) };
   });
   // The text on the screen, in reading order.
   const parts = [];
@@ -248,8 +251,19 @@ async function act(page, action, before) {
   if (action.type === 'click' && element.disabled) return { result: 'reagiert nicht (der Knopf ist ausgegraut)', failed: false, waited: 0 };
   try {
     switch (action.type) {
-      case 'click': await target.click({ timeout: 6000 }); break;
+      case 'click':
+        // A list opens the phone's picker: the options are in the element list; one is chosen with type.
+        if (element.options) return { result: `Auswahlliste offen: ${element.options.join(' · ')} – wähle mit type und dem Text einer Option`, failed: false, waited: 0 };
+        await target.click({ timeout: 6000 });
+        break;
       case 'type':
+        if (element.options) {
+          const wanted = String(action.text ?? '').trim().toLowerCase();
+          const label = element.options.find(option => option.toLowerCase() === wanted) ?? element.options.find(option => option.toLowerCase().includes(wanted));
+          if (!label) return { result: `keine Option „${action.text}“ in dieser Liste`, failed: true, waited: 0 };
+          await target.selectOption({ label }, { timeout: 6000 });
+          break;
+        }
         await target.fill(action.text, { timeout: 6000 });
         if (action.submit) await target.press('Enter');
         break;

@@ -334,4 +334,5 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Context Handoff
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
 *   **Current State**: Vitest 718, lint, types, any-party e2e green.
+*   Quick check 11: advisers never forecast the opposition cards; harness could not operate a select → both fixed.
 *   **Next Step**: quick Selin check on the merged build.
