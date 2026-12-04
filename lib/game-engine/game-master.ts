@@ -31,12 +31,13 @@ import { teamBlockReason } from './GameLoop';
 import { assignmentTitle, strengths } from './team';
 import { changeImpact, decideStage, isCourtCase, judgeProposal, lineCrossings, TAX_LIMIT_LINE } from './world/legislation';
 import { freeSlots, officeOf, officesOf, officesTitle, officeTitle } from './world/people-core';
-import { appointmentBlockReason, assignmentBlockReason, describeChanges, talkTargets } from './world/people';
+import { appointmentBlockReason, assignmentBlockReason, describeChanges, groupBlockReason, talkTargets } from './world/people';
 import { budgetGapShare, formatFactors, judgementFor, monthsToElection, recentCrisis } from './world/situation';
 import { euDeficit, hasEuRules } from './world/eu-fiscal';
 import { CLIMATE_LAW, hasEmissions } from './world/emissions';
 import { model } from './world/settings';
-import { wingsOf } from './world/model';
+import { partyIds, wingsOf } from './world/model';
+import { pressedCoalition, sorestIssue } from './opposition';
 import { directGetter } from './world/fiscal';
 import { judgementKey, loggedPersons } from './world/gm-records';
 import { baseActor, limitOf, personIdeal, personOptions, personsLimits, salientIssues, talentsWithoutConvictions, type PersonOption } from './world/persons';
@@ -91,6 +92,7 @@ export function gmVocabulary(state: GameState): GmVocabulary {
     ...(entry.card.execution.kind === 'module' && entry.card.execution.moduleId === 'press_release' ? { press: true } : {}),
   }));
   const people = world.people;
+  const inquiryIssue = sorestIssue(world) ?? Object.keys(world.issues)[0];
   const persons = people ? Object.values(people.persons).map(person => {
     const office = officeOf(people, person.id);
     return {
@@ -98,6 +100,7 @@ export function gmVocabulary(state: GameState): GmVocabulary {
       ...(office ? { office: `office:${office.id}`, officeLabel: officesTitle(people, person.id) } : {}),
       free: officesOf(people, person.id).reduce((sum, held) => sum + freeSlots(world, held), 0),
       ...(!assignmentBlockReason(world, person.id, { kind: 'ministry' }) ? { ministry: true } : {}),
+      ...(inquiryIssue && !assignmentBlockReason(world, person.id, { kind: 'inquiry', issue: inquiryIssue }) ? { inquiry: true } : {}),
       skills: strengths(person).join(' · '),
       fields: person.fields.map(field => POLICY_CLUSTER_DISPLAY_NAMES[field] ?? field).join(', '),
       ...(person.wing ? { wing: world.actors[person.wing]?.displayName ?? person.wing } : {}),
@@ -115,7 +118,11 @@ export function gmVocabulary(state: GameState): GmVocabulary {
     }));
   const issues = Object.values(world.issues).map(issue => ({ ref: `issue:${issue.id}`, label: issue.label }));
   const bases = [...wingsOf(world, world.meta.player).map(wing => ({ ref: `wing:${wing.id}`, label: wing.displayName })), { ref: 'members', label: 'Mitglieder' }];
-  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases, ...gmLaw(world) };
+  // In opposition: the groups the team can talk to (December 2026); a person who could talk to none is not offered.
+  const junior = pressedCoalition(world)?.junior;
+  const groups = people ? partyIds(world).filter(party => !groupBlockReason(world, party))
+    .map(party => ({ ref: `actor:${party}`, label: `${world.actors[party]?.displayName ?? party}${party === junior ? ' (Juniorpartner der Regierung)' : ''}` })) : [];
+  return { situation: gmSituation(state), rules, cards, persons, offices, bills, issues, bases, ...(groups.length ? { groups } : {}), ...gmLaw(world) };
 }
 
 /**

@@ -671,6 +671,16 @@ function resolveStance(world: World, actor: Party, issue: string, stance: Stance
   return clamp(stance);
 }
 
+/**
+ * An opposition party courting a governing party other than the chancellor's
+ * (its junior partner) is no story of a united government: it offers the
+ * partner a way out (December 2026, opposition as a full role).
+ */
+function courtsJunior(world: World, actor: string, target: string): boolean {
+  const governing = world.meta.governingParties as string[];
+  return !governing.includes(actor) && governing.includes(target) && !!world.meta.chancellorParty && target !== world.meta.chancellorParty;
+}
+
 export function makeNarrative(world: World, base: Omit<Narrative, 'tones'>): Narrative {
   const tones = Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)]));
   return { ...base, tones };
@@ -732,7 +742,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
           id: `${logId}:conflict`, round, title: source.title, issue: act.issue ?? null, subject: 'government', frame: 'conflict',
           stance: null, channel: 'press', intensity: 0.2 * act.size, sourceLogId: logId,
         }));
-      } else if (act.interaction === 'cooperation' && act.target !== 'wings') {
+      } else if (act.interaction === 'cooperation' && act.target !== 'wings' && !courtsJunior(next, actor, act.target)) {
         next.narratives.push(makeNarrative(next, {
           id: `${logId}:unity`, round, title: source.title, issue: act.issue ?? null, subject: 'government', frame: 'unity',
           stance: null, channel: 'press', intensity: 0.1 * act.size, sourceLogId: logId,

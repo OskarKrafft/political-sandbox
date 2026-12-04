@@ -24,7 +24,7 @@ import { evaluateGoal } from './goals';
 import { monthsToElection } from './world/situation';
 import { assignmentBlockReason } from './world/people';
 import { assignmentTitle, suggestedTalk } from './team';
-import { pressedCoalition } from './opposition';
+import { pressedCoalition, sorestIssue } from './opposition';
 
 const loop = new GameLoop();
 
@@ -96,6 +96,17 @@ export function adviserMoves(state: GameState, policy: DelegationPolicy = DEFAUL
     const next = assignmentBlockReason(current.world!, talk.person.id, task) ? current : loop.assignTask(current, talk.person.id, task);
     if (next !== current) {
       moves.push(`${assignmentTitle(current.world!, talk.person.id, task)} zu „${talk.proposal.title}“`);
+      current = next;
+    }
+  }
+  // In opposition the group chair files a parliamentary question where the government lies furthest from the party.
+  const sore = current.world && !current.campaign.pendingDilemma && pressedCoalition(current.world) ? sorestIssue(current.world) : null;
+  const chair = sore ? Object.values(current.world!.people?.offices ?? {}).find(office => office.kind === 'group_leader' && office.holder)?.holder : null;
+  if (sore && chair) {
+    const task: AssignmentTask = { kind: 'inquiry', issue: sore };
+    const next = assignmentBlockReason(current.world!, chair, task) ? current : loop.assignTask(current, chair, task);
+    if (next !== current) {
+      moves.push(assignmentTitle(current.world!, chair, task));
       current = next;
     }
   }
