@@ -135,7 +135,8 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Context Handoff
 
 *   **Branch**: `claude/project-thread-ox9xqk`, merged to `main`.
-*   **Next Step**: fix the top themes in `now.md` (the greyed next button, visible progress while models work, plain-language reasons, du in the idea mode, the campaign entrance), then run `npm run playtest:personas -- --publish` again and compare.
+*   **Runs**: three persona runs (December 4) compared in `now.md`; taps without effect 21 → 1 after the fixes on `main`, waiting on the models (idea reading ~40 s, Game Master ~30 s) is the theme left for all five.
+*   **Next Step**: show the world's answer before the model's (the reading and the Game Master must not block the next screen), then run `npm run playtest:personas -- --publish` again and compare.
 
 
 ## Session 62: Opposition as a Full Role (Dec 4, 2026)
