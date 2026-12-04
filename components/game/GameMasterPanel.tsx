@@ -165,7 +165,7 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <Textarea
             id="gm-intent" value={text} onChange={event => setText(event.target.value)} rows={2} maxLength={1_400}
-            placeholder="… die Mietpreisbremse verschärfen und dafür in den Medien werben"
+            placeholder="zum Beispiel: die Mietpreisbremse verschärfen und dafür in den Medien werben"
             onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event); }}
             className="min-h-[3.25rem] flex-1 resize-y bg-background"
             aria-describedby="gm-hint"

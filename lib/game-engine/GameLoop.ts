@@ -21,6 +21,7 @@ import type { AssignmentTask, GmProvenance, GmReading, IssueId, PartyChoice, Par
 import { lineBlockReason } from './motions';
 import { recordIntent, recordJudgements, recordPersons, type JudgedLine } from './world/gm-records';
 import { extendWorld } from './world/extensions';
+import { decisionFirst } from './decision-first';
 
 /** What the Game Master adds to a bill: the player's idea and its judgements of red lines on the draft. */
 export interface BillFromGameMaster {
@@ -33,7 +34,7 @@ export function teamBlockReason(state: GameState): string | null {
   if (!state.world?.people) return 'In diesem älteren Spielstand nicht verfügbar.';
   if (state.campaign.result) return 'Die Kampagne ist beendet.';
   if (forming(state)) return 'Erst wird eine Regierung gebildet.';
-  if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
+  if (state.campaign.pendingDilemma) return decisionFirst(state);
   return null;
 }
 

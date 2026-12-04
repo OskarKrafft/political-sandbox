@@ -1,5 +1,16 @@
 # Changelog
 
+## Die Brandmauer als Annahme des Spielers; jede gesperrte Handlung nennt die wartende Entscheidung (4. Dez. 2026)
+
+- **Warum:** Persona-Lauf 7 (Selin, Grüne, Opposition, Build `ec3d933`, [Digest](../playtesting/personas/2026-12-04_0934/digest.md)): Der Team-Dialog führte jetzt zur Entscheidung, aber Selin kam über die Büroleiterin („Übersetzen“) in die Gesetzeswerkstatt, baute einen Vermögensteuerantrag und stand vor einem grauen „Gesetzentwurf einbringen“ mit „Zuerst die politische Entscheidung treffen.“ – sie legte das Handy weg (5/10). Vorher tippte sie zweimal auf ein graues „Übersetzen“, weil sie den Platzhalter im leeren Feld für ihren Text hielt. Und ob die Brandmauer hält, war im Modell fest verdrahtet, obwohl es eine umstrittene Annahme ist (das Weltmodell ist ideologisch offen).
+- **Gebaut:**
+  - **Eine Entscheidung wartet – jede Sperre sagt welche:** Werkstatt, Karten, Team, Anträge und „Monat beenden“ sagen „Erst entscheidest du: „<Titel>“ – die Karte steht oben im Monat.“ (`decisionFirst`). In der Werkstatt ersetzt „Zur Entscheidung“ den toten Knopf: Sie schließt, scrollt zur Karte und behält den Entwurf.
+  - **Werkstatt in der Opposition:** „In der Opposition entwirft deine Fraktion die Anträge, ohne Ministerien“ statt „Sie hängt von deinen Ministerien … ab“.
+  - **Platzhalter der Büroleiterin:** „zum Beispiel: die Mietpreisbremse …“ statt „… die Mietpreisbremse …“, das wie eingetippter Text aussah.
+  - **„Hält die Brandmauer?“** als Annahme im Dossier „Lage & Akteure“: *Sie hält* (Standard, Unvereinbarkeitsbeschluss der CDU 2018), *Sie bröckelt* (Bereitschaft 0,4; Entschließungsantrag vom 29. Januar 2025), *Es gibt keine* (Gedankenexperiment). Eine erklärte Brandmauer (`cooperation_<Partei>` = 0) gilt mit dem Wert der Annahme; Abstimmungsverhalten, Spaltanträge, Bündnisse und Gespräche lesen ihn. Der Brandmauer-Antrag bleibt eine Lage der AfD, solange die Union die Zusammenarbeit erklärt ausschließt; seine Szene erzählt, was geschieht: „Brandmauer hält“, „Koalitionsdisziplin: … stimmt gegen die eigene Forderung“ (die Brandmauer ist weg, aber der Partner hält die Union) oder „Brandmauer gebrochen: … stimmt mit der AfD“ mit Pressegeschichte und Streit um die Brandmauer.
+- **Tests:** die drei Fälle der Annahme in einem Spaltantrag der AfD; Block-Text der Werkstatt; „Zur Entscheidung“ in der Werkstatt. Vitest 698, Lint, Typen grün.
+- **Entschieden (Lead):** neue Annahme `firewall` (Optionen `holds` 0, `bends` 0,4, `gone` 1; die Werte sind die Bereitschaft zur Zusammenarbeit, Autorenschätzung) – keine neue Art, eine Instanz von 2.5; `cooperationWith(world, party, author)` als einziger Leser einer Kooperationsbereitschaft; Text `decisionFirst` für jede Sperre durch eine wartende Entscheidung. Lücke in G48 angepasst.
+
 ## Persona-Lauf in der Opposition: Weg zur Entscheidung statt toter Knopf; die AfD nimmt die Union beim Wort (4. Dez. 2026)
 
 - **Warum:** Selin (Grüne, Opposition) fand im neuen Lauf den Hebel sofort („den Juniorpartner weichklopfen“), tippte dann aber fünfzehnmal auf ein graues „Auftrag erteilen“: Im zweiten Monat wartete die erste Lage, und der Dialog sagte nur „Zuerst die politische Entscheidung treffen“. Und die AfD hatte das dünnste Oppositionsspiel (fünf Lagen in zwei Jahren), weil jede Brandmauer Spaltanträge und Bündnisse ausschließt.

@@ -113,7 +113,7 @@ export function firewallDilemma(world: World, pending: PendingDilemma): Campaign
   ];
   return {
     id: pending.dilemmaId, title: `${subjectName(chancellor)} beim Wort nehmen: ${institution.label}`,
-    description: `${what}. ${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst, ${withArticle(junior, 'nominative')} nicht. Mit dir stimmt niemand – aber ein Antrag zwingt ${withArticle(chancellor, 'accusative')}, Farbe zu bekennen.${wingsAgainst(world, changes)}`,
+    description: `${what}. ${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst, ${withArticle(junior, 'nominative')} nicht. Mit dir stimmt niemand – aber ein Antrag zwingt ${withArticle(chancellor, 'accusative')}, Farbe zu bekennen.${wingsAgainst(world, changes)} Ob die Brandmauer hält, ist eine Annahme des Weltmodells, die du im Dossier „Lage & Akteure“ einstellst.`,
     trigger: issue ? { kind: 'issue', issue } : { kind: 'initiative', actor: pressed.chancellor as 'CDU', item: `${institutionId}.${parameter}` }, choices,
   };
 }

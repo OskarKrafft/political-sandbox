@@ -4,6 +4,7 @@ import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
 import type { Proposal } from '../types/world';
 import { forming } from './Campaign';
 import { decidedRound, governmentOnlyReason, procedureFor, proposalsFromSource, stageLabel, stagePhrase } from './world/legislation';
+import { decisionFirst } from './decision-first';
 
 export const HAND_LIMIT = 5;
 export const CARD_COOLDOWN = 4;
@@ -11,7 +12,7 @@ export const CARD_COOLDOWN = 4;
 export function getCardBlockReason(state: GameState, card: ActionCard): string | null {
   if (state.campaign.result) return 'Die Kampagne ist beendet.';
   if (forming(state)) return 'Erst wird eine Regierung gebildet.';
-  if (state.campaign.pendingDilemma) return 'Zuerst die politische Entscheidung treffen.';
+  if (state.campaign.pendingDilemma) return decisionFirst(state);
   // Saves from before a rule existed cannot propose changes to it.
   const proposed = card.execution.kind === 'immediate' ? card.execution.outcome.acts.flatMap(act => act.kind === 'propose' ? act.changes : []) : [];
   if (state.world && proposed.some(change => !state.world!.institutions[change.institution])) return 'In diesem älteren Spielstand nicht verfügbar.';
