@@ -6,7 +6,7 @@ import {
   parseGmJudgements, parseGmNarration, parseGmPersons, parseGmReading, RAW_LIMIT, requestHash,
 } from '@/lib/modules/game-master';
 import { gmExtendRequestSchema, gmExtendSystemPrompt, gmExtendUserPrompt, parseRuleDraft, ruleReconsiderPrompt, ruleRepairPrompt } from '@/lib/modules/rule-smith';
-import { readAiOptions } from '@/lib/modules/ai-settings';
+import { readAiOptions, type Effort } from '@/lib/modules/ai-settings';
 
 /** A slow model may think for minutes (the player chooses how long it may take, up to 15; October 28). */
 // Vercel caps functions at 300 s on the Hobby plan (December 2026); locally `next start` ignores this.
@@ -14,6 +14,8 @@ export const maxDuration = 300;
 
 interface Job {
   requested?: string;
+  /** The thinking effort when neither the player nor GM_REASONING chose one. */
+  effort?: Effort;
   system: string;
   user: string;
   /** The validated answer as the response's fields, or null when it is unreadable. */
@@ -46,7 +48,9 @@ function jobFor(body: unknown): Job | null {
   if (persons.success) {
     const request = persons.data;
     return {
-      requested: request.model, system: gmPersonsSystemPrompt(), user: gmPersonsUserPrompt(request),
+      // The persons' turn blocks the next month: minimal effort answers in ~3 s instead of ~5 s
+      // with the same contract (measured December 4; the run waits on it after every fork).
+      requested: request.model, effort: 'minimal', system: gmPersonsSystemPrompt(), user: gmPersonsUserPrompt(request),
       parse: json => { const answer = parseGmPersons(json, request); return answer ? { ...answer } : null; },
     };
   }
@@ -102,7 +106,7 @@ export async function POST(request: Request) {
   const model = modelName(options.model ?? job.requested);
   try {
     const ask = async (user: string) => {
-      const answer = await callModel({ system: job.system, user, model, effort: options.effort, timeoutMs: options.timeoutMs });
+      const answer = await callModel({ system: job.system, user, model, effort: options.effort ?? (process.env.GM_REASONING?.trim() ? undefined : job.effort), timeoutMs: options.timeoutMs });
       let json: unknown = null;
       try { json = JSON.parse(answer.raw || '{}'); } catch { json = null; }
       // The effort is part of the request (another effort is another request) and of the logged provenance.

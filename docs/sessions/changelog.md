@@ -8,6 +8,15 @@
 - **Tests:** Vitest (aus der Gesetzgebung zurück zur Entscheidung; Rundgang der Opposition), E2E (Kopfzeile führt zur Karte). Vitest, Lint, Typen grün.
 - **Entschieden (Lead):** keine Vertragsänderung; der Knopf des Monats ist bei wartender Entscheidung ein Weg, keine Sperre; der Rundgang der Opposition lässt Dossiers und Lagespalte aus.
 
+## Geschmackstest c12–c14 umgesetzt, der Zug des Game Masters schneller (4. Dez. 2026)
+
+- **Warum:** Antworten des Eigentümers am 4. Dezember: Bilanz mit Stempel ja (c14); Mandat als ein Satz nein, „iwas dazwischen wäre gut“ (c12); Wege nein, „kann ich nicht sehen, sollte besser aussehen“ (c13). Und die Wartezeit nach dem Einbringen (Persona-Lauf 5, Murat).
+- **Gebaut:**
+  - **Mandat in der Mitte:** Unter dem Satz der Delegation stehen die zwei Entscheidungen direkt als Knöpfe (das Ressort aus den ersten vier der Delegation, wie hart verhandelt wird); der Satz folgt der Wahl. Das volle Mandat bleibt hinter „Mandat im Detail anpassen“. Der Zwischenschritt „Selbst festlegen“ entfällt.
+  - **Wege:** Oben steht die Idee in den eigenen Worten, die Lesart der Büroleiterin als kurzer Absatz (drei Zeilen, „ganz lesen“), die Gesetzesänderung, Rechtsgrundlage und Notiz einen Tipp tiefer. Jeder Weg trägt sein Urteil als farbiges Band oben, der empfohlene Weg steht zuerst, der Knopf ist auf dem Handy breit. Vorher füllte die Lesart als Überschrift den ganzen ersten Bildschirm.
+  - **Game Master:** Der Zug der Personen fragt das Modell mit minimalem Nachdenken (gemessen: ~3 s statt 3–6 s, gleicher Vertrag); die Höchstwartezeit im Ideenmodus sinkt von 20 auf 10 s.
+- **Entschieden (Lead):** Standard-Denkaufwand je Aufgabe (`Job.effort`, Personen: minimal), überschrieben von der Wahl des Spielers oder `GM_REASONING`; 10 s Höchstwartezeit (Schätzung).
+
 ## Die Brandmauer als Annahme des Spielers; jede gesperrte Handlung nennt die wartende Entscheidung (4. Dez. 2026)
 
 - **Warum:** Persona-Lauf 7 (Selin, Grüne, Opposition, Build `ec3d933`, [Digest](../playtesting/personas/2026-12-04_0934/digest.md)): Der Team-Dialog führte jetzt zur Entscheidung, aber Selin kam über die Büroleiterin („Übersetzen“) in die Gesetzeswerkstatt, baute einen Vermögensteuerantrag und stand vor einem grauen „Gesetzentwurf einbringen“ mit „Zuerst die politische Entscheidung treffen.“ – sie legte das Handy weg (5/10). Vorher tippte sie zweimal auf ein graues „Übersetzen“, weil sie den Platzhalter im leeren Feld für ihren Text hielt. Und ob die Brandmauer hält, war im Modell fest verdrahtet, obwohl es eine umstrittene Annahme ist (das Weltmodell ist ideologisch offen).

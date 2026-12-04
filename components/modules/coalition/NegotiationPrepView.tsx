@@ -29,6 +29,12 @@ const POLICY_CLUSTERS: PolicyCluster[] = [
 const AVAILABLE_MINISTRIES = OFFICES;
 
 /** The ministries worth insisting on: the heavy ones and those already in the mandate. */
+/** Under the proposal: the delegation's own first four (a stable order) and the one insisted on; the full list is in the detailed mandate. */
+const QUICK_CHOICES = (proposed: Ministry[], priority: Ministry[]) => {
+    const names = proposed.slice(0, 4);
+    if (!names.includes(priority[0])) names.unshift(priority[0]);
+    return names.map(name => OFFICES.find(office => office.ministry === name)).filter((office): office is (typeof OFFICES)[number] => !!office);
+};
 const FIRST_CHOICES = (priority: Ministry[]) => OFFICES.filter(office => office.weight >= 50 || priority.includes(office.ministry));
 
 interface NegotiationPrepViewProps {
@@ -70,9 +76,8 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
 
     // The full mandate is one click away; first come the two decisions that shape the talks (vision 11.5, criterion 1).
     const [detail, setDetail] = useState(false);
-    // Owner's ballot (c06, Dec 3): the mandate in minute two was "überfordernd". First comes the delegation's proposal,
-    // one tap to accept; the two decisions and the full mandate are for those who want them.
-    const [custom, setCustom] = useState(false);
+    // Owner's ballot (c06, Dec 3): the mandate in minute two was "überfordernd"; (c12, Dec 4) a sentence alone too little.
+    // First comes the delegation's proposal with the two decisions as chips; the full mandate is for those who want it.
 
     // State 3: Negotiators 
     const [negotiators, setNegotiators] = useState<Record<PolicyCluster, string>>(defaults.leadNegotiators);
@@ -159,46 +164,48 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
             <SceneHead
                 kicker="Vor den Gesprächen"
                 title="Dein Mandat für die Delegation"
-                lead={custom || detail ? `Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.` : `Deine Delegation hat einen Vorschlag. Passt er, geht es los: Gespräche mit ${partnerLabel}.`}
+                lead={detail ? `Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.` : `Deine Delegation hat einen Vorschlag. Passt er, geht es los: Gespräche mit ${partnerLabel}.`}
             />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
                 <div className="space-y-6">
-                    {!custom && !detail && (
+                    {!detail && (
                         <section aria-labelledby="mandate-proposal" className="animate-fade-in rounded-[28px] border-2 border-party-spd/60 bg-card p-6 sm:p-8">
                             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Der Vorschlag deiner Delegation</p>
                             <h2 id="mandate-proposal" className="mt-2 font-display text-2xl font-semibold leading-snug sm:text-3xl">Wir bestehen auf dem Ressort {ministryPriority[0]} und verhandeln {stance <= 25 ? 'hart für deine Prioritäten' : stance >= 75 ? 'so, dass die Basis mitgeht' : 'ausgewogen'}.</h2>
-                            <p className="mt-3 text-base text-muted-foreground">Den Rest holen wir nach Gewicht: {ministryPriority.slice(1, 3).join(', ')} und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}. Am Ende stimmen deine Mitglieder ab.</p>
-                            <div className="mt-6 flex flex-wrap gap-3">
-                                <Button size="lg" variant="outline" className="h-12" onClick={() => setCustom(true)}>Selbst festlegen</Button>
-                            </div>
-                        </section>
-                    )}
-                    {custom && !detail && (
-                        <>
-                            <section aria-labelledby="mandate-first" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                                <StepTitle id="mandate-first" number={1} title="Das Ressort, auf das du bestehst" hint="Alles andere verhandelt deine Delegation; dieses eine gibt sie nicht her." />
-                                <div role="radiogroup" aria-labelledby="mandate-first" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                                    {FIRST_CHOICES(ministryPriority).map(office => {
-                                        const chosen = ministryPriority[0] === office.ministry;
-                                        return (
-                                            <button key={office.ministry} type="button" role="radio" aria-checked={chosen} onClick={() => handleInsist(office.ministry)}
-                                                className={cn('rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary', chosen ? 'border-party-spd bg-party-spd/10' : 'border-border bg-background hover:border-party-spd/50')}>
-                                                <span className="block font-semibold">{office.ministry}</span>
-                                                <span className="block text-xs text-muted-foreground">{office.description}{office.weight >= 75 ? ' · großes Gewicht' : ''}</span>
-                                            </button>
-                                        );
-                                    })}
+                            {/* Owner's ballot (c12, Dec 4): one sentence alone was too little, the full mandate too much — „iwas dazwischen“.
+                                The two decisions that shape the talks sit right under the sentence as chips; the sentence follows them. */}
+                            <div className="mt-5 space-y-4">
+                                <div>
+                                    <p id="mandate-first" className="mb-2 text-sm font-medium">Das Ressort, auf das du bestehst</p>
+                                    <div role="radiogroup" aria-labelledby="mandate-first" className="flex flex-wrap gap-2">
+                                        {QUICK_CHOICES(defaults.ministryPriority, ministryPriority).map(office => {
+                                            const chosen = ministryPriority[0] === office.ministry;
+                                            return (
+                                                <button key={office.ministry} type="button" role="radio" aria-checked={chosen} onClick={() => handleInsist(office.ministry)}
+                                                    className={cn('min-h-11 rounded-full border-2 px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary', chosen ? 'border-party-spd bg-party-spd/10 font-semibold' : 'border-border bg-background hover:border-party-spd/50')}>
+                                                    {office.ministry}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <p className="mt-2 text-sm text-muted-foreground">{OFFICES.find(office => office.ministry === ministryPriority[0])?.description}</p>
                                 </div>
-                            </section>
-                            <NegotiatingLine value={stance} onChange={setStance} number={2} />
-                            <section aria-label="Der Rest des Mandats" className="rounded-2xl border border-dashed border-border bg-card/60 p-5 sm:p-6">
-                                <p className="text-sm">
-                                    <span className="font-semibold">Den Rest verhandelt deine Delegation:</span> weitere Ressorts in dieser Reihenfolge – {ministryPriority.slice(1).join(', ')} – und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}.
-                                </p>
-                                <Button variant="outline" size="sm" className="mt-3" aria-expanded={false} onClick={() => setDetail(true)}>Mandat im Detail anpassen</Button>
-                            </section>
-                        </>
+                                <div>
+                                    <p id="negotiating-line-chips" className="mb-2 text-sm font-medium">Wie hart verhandelt wird</p>
+                                    <div role="radiogroup" aria-labelledby="negotiating-line-chips" className="grid grid-cols-3 gap-2">
+                                        {NEGOTIATING_LINES.map(line => (
+                                            <button key={line.value} type="button" role="radio" aria-checked={line.value === stance} onClick={() => setStance(line.value)}
+                                                className={cn('min-h-11 rounded-xl border-2 px-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary', line.value === stance ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:text-foreground')}>
+                                                {line.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            <p className="mt-5 text-sm text-muted-foreground">Den Rest holt deine Delegation nach Gewicht: {ministryPriority.slice(1, 3).join(', ')} und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}. Am Ende stimmen deine Mitglieder ab.</p>
+                            <Button variant="outline" size="sm" className="mt-3" aria-expanded={false} onClick={() => setDetail(true)}>Mandat im Detail anpassen</Button>
+                        </section>
                     )}
                     {detail && (
                     <>
@@ -334,7 +341,7 @@ function StepTitle({ id, number, title, hint }: { id: string; number: number; ti
     );
 }
 
-const NEGOTIATING_LINES = [
+const NEGOTIATING_LINES: { value: number; label: string; hint: string }[] = [
     { value: 0, label: 'Mandat durchsetzen', hint: 'Die Delegation holt das Maximum für deine Prioritäten heraus, auch wenn die Basis murrt.' },
     { value: 50, label: 'Ausgewogen', hint: 'Die Delegation wägt deine Prioritäten gegen die Zustimmung der Flügel ab.' },
     { value: 100, label: 'Basis mitnehmen', hint: 'Die Delegation achtet vor allem darauf, dass die Flügel den Vertrag mittragen, auch auf Kosten deiner Prioritäten.' },
