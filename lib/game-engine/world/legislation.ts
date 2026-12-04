@@ -1326,7 +1326,8 @@ export function draftProposal(world: World, author: ActorId, changes: WorldChang
     .filter(entry => world.actors[entry.group])
     .map(entry => ({ actor: entry.group, stance: entry.stance, strength: entry.strength ?? world.actors[entry.group].weight, round }));
   return {
-    id: `draft:${round}`, title, author, changes, procedure: procedure.id, stage: 0, stageStartedRound: round,
+    // An opposition motion starts in the Bundestag, not in the coalition committee (as `firstStageFor` places a tabled one).
+    id: `draft:${round}`, title, author, changes, procedure: procedure.id, stage: firstStageFor(world, author, procedure), stageStartedRound: round,
     status: 'pending', createdRound: round, sourceLogId: '', agreedBy: [...new Set([author, ...agreedBy])], record: [],
     ...(campaigns.length ? { campaigns } : {}),
   };

@@ -199,7 +199,7 @@ describe('GameStore', () => {
         const after = useGameStore.getState().state;
         expect(after.round.number).toBe(2);
         // The card's own acts count, not the forged ones.
-        expect(after.events.find(event => event.sourceActionId === action.id)?.title).toBe('Parteitag fordert sichtbares SPD-Profil');
+        expect(after.events.find(event => event.sourceActionId === action.id)?.title).toBe('Parteitag fordert ein sichtbares Profil');
         // One card per month: a second one is rejected and changes nothing.
         store.playAction(ACTION_DECKS.media[0]);
         expect(useGameStore.getState().state).toBe(after);

@@ -58,6 +58,7 @@ export function CockpitTour({ open, onClose }: { open: boolean; onClose: () => v
   const [steps, setSteps] = useState<TourStep[]>([]);
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<DOMRect | null>(null);
+  const [cardHeight, setCardHeight] = useState(240);
   const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,6 +71,7 @@ export function CockpitTour({ open, onClose }: { open: boolean; onClose: () => v
   const measure = useCallback(() => {
     const element = step ? targetOf(step.target) : null;
     setBox(element ? element.getBoundingClientRect() : null);
+    if (card.current) setCardHeight(card.current.offsetHeight);
   }, [step]);
 
   // Bring the step's element into view, then follow it while the page settles, scrolls or resizes.
@@ -97,9 +99,10 @@ export function CockpitTour({ open, onClose }: { open: boolean; onClose: () => v
   // The card sits below the spotlight where there is room, else above it, else inside the screen's lower half.
   const below = box ? box.bottom + PAD + 12 : viewport.height / 2;
   const above = box ? box.top - PAD - 12 : viewport.height / 2;
-  const placeBelow = !box || viewport.height - below > 230 || above < 230;
-  const top = placeBelow ? Math.min(below, viewport.height - 240) : undefined;
-  const bottom = placeBelow ? undefined : viewport.height - above;
+  const placeBelow = !box || viewport.height - below > cardHeight || above < cardHeight;
+  // Always fully on screen, whatever the spotlight's size (a persona on a phone lost the card under a tall panel, December 4).
+  const top = placeBelow ? Math.max(16, Math.min(below, viewport.height - cardHeight - 16)) : undefined;
+  const bottom = placeBelow ? undefined : Math.max(16, Math.min(viewport.height - above, viewport.height - cardHeight - 16));
   const left = Math.max(16, Math.min((box ? box.left : 16), viewport.width - width - 16));
 
   return (
@@ -109,7 +112,8 @@ export function CockpitTour({ open, onClose }: { open: boolean; onClose: () => v
       if (event.key === 'ArrowLeft') setIndex(current => Math.max(0, current - 1));
     }}>
       {/* The page stays visible but not clickable; the spotlight cuts it out around the step's element. */}
-      <div className="absolute inset-0" aria-hidden="true" />
+      {/* A tap beside the card ends the tour instead of doing nothing (personas tapped the page behind it and got stuck). */}
+      <div className="absolute inset-0" aria-hidden="true" onClick={onClose} />
       {box && (
         <div aria-hidden="true" className="tour-spotlight pointer-events-none fixed rounded-xl"
           style={{ top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} />

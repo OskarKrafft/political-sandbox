@@ -15,7 +15,7 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   await page.goto('/de?seed=42');
   await page.getByRole('radiogroup', { name: 'Deine Partei' }).getByRole('radio', { name: /Grüne/ }).click();
   await expect(page.getByText(/jetzt nicht gebraucht/)).toBeVisible();
-  await page.getByRole('button', { name: 'Mit dem Wahlabend beginnen' }).first().click();
+  await page.getByRole('button', { name: 'In die Opposition: mit dem Wahlabend beginnen' }).first().click();
   // With reduced motion the night opens on its result; otherwise skip to it.
   const toNumbers = page.getByRole('button', { name: 'Zu den Zahlen', exact: true });
   if (await toNumbers.isVisible().catch(() => false)) await toNumbers.click();

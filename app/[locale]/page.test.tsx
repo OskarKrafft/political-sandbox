@@ -86,8 +86,8 @@ describe('Landing Page UI', () => {
         const choice = screen.getByRole('radiogroup', { name: 'Your party' });
         expect(within(choice).getByRole('radio', { name: /SPD/ })).toHaveAttribute('aria-checked', 'true');
         fireEvent.click(within(choice).getByRole('radio', { name: /Greens/ }));
-        expect(screen.getByText(/no longer needed: opposition/)).toBeDefined();
-        fireEvent.click(screen.getByRole('button', { name: 'Start with election night' }));
+        expect(screen.getByText(/no longer needed: drive a wedge into the coalition/)).toBeDefined();
+        fireEvent.click(screen.getByRole('button', { name: 'Into opposition: start with election night' }));
         expect(mockStartGame).toHaveBeenLastCalledWith('GRUNE');
     });
 

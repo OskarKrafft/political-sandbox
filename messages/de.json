@@ -111,7 +111,7 @@
     "closingCta": "Mit dem Wahlergebnis beginnen",
     "footer": "Mehrheiten – Kampagnen-Alpha. Reale Parteien und Personen erscheinen wie zu Beginn 2025; was sie im Spiel tun, ist Fiktion.",
     "ideaHint": "Oder mit einer einzigen Idee kommen: Das Spiel spielt sie in der ganzen Welt durch.",
-    "startOpposition": "Mit dem Wahlabend beginnen",
+    "startOpposition": "In die Opposition: mit dem Wahlabend beginnen",
     "partyLabel": "Deine Partei",
     "parties": {
       "SPD": {
@@ -124,11 +124,11 @@
       },
       "GRUNE": {
         "name": "Grüne",
-        "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Opposition, Bundesrat und Länder."
+        "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Treib einen Keil in die Koalition, nutz deine Länder im Bundesrat, bring die Regierung ins Wanken."
       },
       "LINKE": {
         "name": "Die Linke",
-        "situation": "Mit Rückenwind in die Opposition: Anträge, Bündnisse, Druck von links."
+        "situation": "Mit Rückenwind in die Opposition: Anträge, bei denen die SPD Farbe bekennen muss, Bündnisse, Druck von links."
       },
       "AFD": {
         "name": "AfD",
@@ -146,7 +146,7 @@
     "ideaPlaceholder": "Zum Beispiel: Ich will das Wahlalter auf 16 senken.",
     "ideaSubmit": "Durchspielen",
     "ideaExamples": "Oder probier eine davon:",
-    "campaignJump": "Lieber eine ganze Partei führen: Wahlabend, Koalition, vier Jahre",
+    "campaignJump": "Lieber eine ganze Partei führen – regieren oder die Regierung vor dir hertreiben",
     "pathTitle": "Was deiner Idee begegnet",
     "path": {
       "coalition": {
@@ -185,7 +185,9 @@
     "draw": "Karte ziehen",
     "government": {
       "label": "Regierungsgeschäfte",
-      "description": "Gesetzesinitiativen, Anträge und Abstimmungen im Bundestag"
+      "description": "Gesetzesinitiativen, Anträge und Abstimmungen im Bundestag",
+      "oppositionLabel": "Parlament",
+      "oppositionDescription": "Anträge und Abstimmungen im Bundestag – als Opposition"
     },
     "party": {
       "label": "Parteiinternes",
@@ -198,6 +200,7 @@
     "economy": {
       "label": "Wirtschaftspolitik",
       "description": "Haushaltsfragen, Handelsabkommen und Reformen"
-    }
+    },
+    "governmentOnly": "{count} Vorhaben nur für die Regierung"
   }
 }

@@ -649,7 +649,7 @@ export const GameDashboard = () => {
         <AssignmentDialog key={`assignment:${assignment.key}`} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}
-      <WelcomeDialog open={!welcomed} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
+      <WelcomeDialog open={!welcomed} opposition={!!world && !world.meta.governingParties.includes(world.meta.player)} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
       {welcomed && <ResumeRecap state={state} />}
       <CockpitTour open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}

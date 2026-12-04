@@ -275,7 +275,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await action.getByRole('button', { name: 'Prognose für Mindestlohn-Paket einbringen' }).click();
     await expect(action).toContainText('Beraterprognose');
     await action.getByRole('button', { name: 'Mindestlohn-Paket einbringen spielen' }).click();
-    await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('SPD legt Mindestlohn-Paket vor');
+    await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Mindestlohn-Paket vorgelegt');
     await expect(page.getByRole('status', { name: 'Eingebracht' })).toContainText('Eingebracht: Gesetz zur Erhöhung des Mindestlohns');
     // Playing the card does not end the month: the player ends it when ready.
     const playedState = await savedGame(page);
@@ -325,7 +325,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(await savedGame(page)).toEqual(beforeReload);
     await expect(page.getByRole('listitem', { name: 'Aktion: Infrastruktur-Kompromiss schließen' })).toBeVisible();
     await page.getByRole('tab', { name: 'Chronik' }).click();
-    await expect(page.getByRole('heading', { name: 'SPD legt Mindestlohn-Paket vor' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mindestlohn-Paket vorgelegt' })).toBeVisible();
     // The player's poll in the header opens the history of all parties.
     // The player's poll explains itself and opens the history of all parties.
     await page.getByRole('banner').getByRole('button', { name: /SPD in Umfragen/ }).click();
