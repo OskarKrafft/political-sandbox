@@ -1,5 +1,13 @@
 # Changelog
 
+## „Warum?“ erklärt schon den ersten Monat (4. Dez. 2026)
+
+- **Warum:** Im Persona-Lauf 8 war Selin im zweiten Monat in „Warum?“ und las nur „Die erste Erklärung erscheint nach dem nächsten Monat“. Sie nannte das eine Sackgasse. Der erste Schritt nach einem Start (oder einer neuen Regierung) hat keine früheren Terme zum Vergleichen, darum blieb seine Erklärung leer.
+- **Gebaut:** Im ersten Monat erklären Zustimmung, Umfrage, Parteibasis und Stabilität ihre Bewegung mit einem Treiber: „Erster Monat: Die Meinung bewegt sich zum Stand, den die Lage nahelegt“ (die ganze Änderung, mit Zielwert). Ab dem zweiten Monat stehen wieder die Ursachen da. Vor dem ersten Monat sagt das Dossier, was dort stehen wird.
+- **Tests:** Erklärung im ersten Monat (Summe der Treiber = Änderung), ab Monat zwei wieder Ursachen. Selbstspiel-Fingerabdrücke unverändert (SPD und Grüne, 12 Monate). Vitest 700, Lint, Typen grün.
+- **Entschieden (Lead):** Treiber-Id `start` in `MetricExplanation.drivers` (nur Erklärung, kein Weltzustand).
+- **Kosten:** Persona-Läufe sind pausiert, bis ein Budget für die Modellkosten steht (Hinweis des Eigentümers, 4. Dez.); geprüft wird ohne Modell.
+
 ## „Zur Entscheidung“ statt eines grauen „Monat beenden“; ein kürzerer Rundgang in der Opposition (4. Dez. 2026)
 
 - **Warum:** Persona-Lauf 8 (Selin, Grüne, Opposition, Build `6f235b0`, [Digest](../playtesting/personas/2026-12-04_0957/digest.md)): Im zweiten Monat wartete die erste Lage („Die Linke beantragt: Vermögensteuer“), Selin war im Dossier „Länder“ und tippte viermal auf ein graues „Monat beenden“. Daneben stand „Erst entscheidest du: … – die Karte steht oben im Monat“, aber sie war gar nicht im Monat, und kein Knopf führte hin (5/10, Abbruchgrund). Derselbe Befund wie im ersten Persona-Lauf.

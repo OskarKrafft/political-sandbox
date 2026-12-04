@@ -191,4 +191,19 @@ describe('forecasts and explanations', () => {
       for (const driver of explanation.drivers) expect(driver.label).not.toMatch(/^[a-z_]+(:[a-z_]+)?$/);
     }
   });
+
+  it('explains the first month too, as the move towards the level the situation implies (persona run 8: an empty "Warum?")', () => {
+    const w = steps(world(), 1);
+    for (const metric of ['gov.approval', 'poll.SPD', 'members.SPD', 'coalition.stability']) {
+      const explanation = latestExplanation(w, metric)!;
+      expect(explanation).not.toBeNull();
+      expect(explanation.round).toBe(w.meta.round);
+      const total = explanation.drivers.reduce((sum, driver) => sum + driver.value, 0);
+      expect(Math.abs(total - (explanation.after - explanation.before))).toBeLessThan(0.08);
+      for (const driver of explanation.drivers) expect(driver.label).toMatch(/^Erster Monat/);
+    }
+    // From the second month on, the drivers are the causes again.
+    const next = steps(w, 1);
+    expect(latestExplanation(next, 'poll.SPD')!.drivers.some(driver => driver.id === 'start')).toBe(false);
+  });
 });

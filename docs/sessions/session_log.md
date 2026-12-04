@@ -264,3 +264,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
 *   **Current State**: Vitest, lint and types green; digest in `docs/playtesting/personas/2026-12-04_0957/`.
 *   **Next Step**: Selin again; the empty „Warum?“ dossier in the first months.
+
+## Session 70: „Warum?“ in the First Month; Persona Runs Paused (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Fill the empty „Warum?“ of the first month (persona run 8) without model calls.
+### Work Log
+*   The opinion, party and coalition mechanics explain the first step after a start with one driver `start` (the whole change); self-play fingerprints unchanged.
+*   Persona runs paused on the owner's cost note until a budget exists.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest 700, lint, types green.
+*   **Next Step**: model-free work for the opposition (court challenge, constructive vote of no confidence as moves); Selin again once budgets allow.
