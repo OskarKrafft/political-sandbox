@@ -1,5 +1,18 @@
 # Changelog
 
+## Fürs Handy: klare Wege, eine Bilanz mit Stempel, ein leichter Koalitionsstart (4. Dez. 2026)
+
+- **Warum:** Geschmackstest des Eigentümers: die drei Wege im Ideenmodus „nicht klar“ (c07), die Bilanz auf dem Handy unlesbar (c08), das Mandat in Minute zwei „überfordernd“ (c06), Gesichter und kurze KI-Zitate ja (c04), der Preis eines Deals „wie im Vorschlag, Zahlen auf Antippen“ (c11).
+- **Gebaut:**
+  - **Wege:** „Wie willst du es versuchen?“ mit einem Satz, was jetzt passiert; jeder Weg sagt in Worten, was er bedeutet („Deine Idee, so wie sie ist“, „Ein Tausch: …“), der Weg, der heute trägt, ist markiert. Die Rechtsgrundlage steht einen Tipp tiefer.
+  - **Bilanz:** beginnt oben mit einem Stempel (Beschlossen / Gescheitert / Offen), drei großen Zahlen und den Knöpfen; der Rest folgt darunter.
+  - **Preise in Worten:** `parameterChangeWords` („Restriktivität deutlich höher“, „Anteil am BIP verdoppelt“, „Monatspreis auf null“), die Zahlen auf Antippen. Die eigene Idee behält ihre Zahlen, sie sind ihre Politik.
+  - **Koalitionsstart:** zuerst der Vorschlag der Delegation in einem Satz mit „So verhandeln“; die zwei Entscheidungen und das volle Mandat hinter „Selbst festlegen“.
+  - **Zitate:** Stimmen mit Zitat erscheinen als Sprechblase mit Gesicht, markiert als „Erfundenes Zitat · Spiel“.
+  - **Live-Link:** Der Geschmackstest zeigt auf `political-sandbox-git-main-…vercel.app` (folgt `main`); der zuerst geteilte Link war eine feste, alte Bereitstellung.
+- **Entschieden (Lead):** Wortstufen für Regeländerungen (Anteil an der Spanne < 10 % „etwas“, < 30 % „deutlich“, sonst „viel“; Verhältnisse für verdoppelt/halbiert – Schätzung); der Vorschlag der Delegation nutzt das bestehende Standardmandat.
+- **Noch offen:** Gesichter auch in Kampagnen-Feed und Wahlabend; Zitate ohne KI-Verbindung (heute nur mit Game Master).
+
 ## Ein Monat in 0,4 statt 1 Sekunde, und der Bildschirm friert nicht mehr ein (3. Dez. 2026)
 
 - **Warum:** Das erste Self-Play maß 1,0–1,5 s je Monat, fast alles in den Prognosen der Berater (eine Grundlinie und die vier besten Karten, je sechs Monate: etwa 30 Weltschritte je Monat). Auf dem Bildschirm rechnete das auf dem Hauptthread: Nach jedem Monat und in jedem delegierten Monat stand die Oberfläche still.

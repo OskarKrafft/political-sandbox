@@ -1,6 +1,6 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 3, 2026, Claude**.
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 4, 2026, Claude**.
 
 ## Direction (owner, December 3, 2026)
 
@@ -34,6 +34,8 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 - **Idea mode's three routes:** Nein (not clear at a glance what to do).
 - **Idea mode's debrief:** Nein (could not read the screenshot; show phone shots).
 - **Ministers speaking against their own government:** allowed, with a noticeable price in coalition and party.
+- **Worte statt Zahlen live (c10):** Nein, but he judged the old pinned deployment ("deployment has failed apparently"); retired, ask again on the live link.
+- **Price of a deal (c11):** "Wie im Vorschlag, Zahlen auf Antippen" — built (December 4).
 - He wants to give feedback by voice, not typing: the ballot takes voice memos (uploaded audio, transcribed by the lead).
 
 ## Persona playtest fixes (December 3)
