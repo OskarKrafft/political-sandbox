@@ -1,10 +1,11 @@
 "use client";
 
-import { useDeferredValue, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { FilePen, Handshake, Lightbulb, Play } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import type { BillDraft } from '@/lib/game-engine/bills';
-import { recommendations, type Recommendation } from '@/lib/game-engine/briefing';
+import type { Recommendation } from '@/lib/game-engine/briefing';
+import { adviceFor } from '@/lib/advisers-client';
 import { Button } from '@/components/ui/button';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { ForecastChips } from './ForecastChips';
@@ -25,10 +26,15 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
   onTalk?: (talk: NonNullable<Recommendation['talk']>) => void;
 }) {
   const level = useDetailLevel();
-  // Forecasts step the world for each candidate: the screen updates first, the advice follows.
-  const deferred = useDeferredValue(state);
-  const computed = useMemo(() => recommendations(deferred), [deferred]);
-  const advice: Recommendation[] | null = deferred === state ? computed : null;
+  // Forecasts step the world for each candidate (about thirty world steps): computed in a worker, the screen stays
+  // responsive and the advice follows when it is ready.
+  const [answer, setAnswer] = useState<{ state: GameState; advice: Recommendation[] } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void adviceFor(state).then(advice => { if (current) setAnswer({ state, advice }); });
+    return () => { current = false; };
+  }, [state]);
+  const advice: Recommendation[] | null = answer?.state === state ? answer.advice : null;
 
   return (
     <section aria-label="Empfehlungen der Berater" className="space-y-3">

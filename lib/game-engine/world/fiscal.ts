@@ -139,6 +139,7 @@ export interface DebtBrakeAllowance {
   total: number;
 }
 
+/** Reads no institution but `debt_brake` and `emergency_borrowing` (fiscalImpact's shadow worlds rely on it). */
 export function debtBrakeAllowance(world: World, get: Getter, lines: Record<string, number>, gdp: number, outputGap: number, year: number): DebtBrakeAllowance {
   const rule = world.institutions.debt_brake?.effective;
   const definitions = world.fiscal?.lines ?? [];
@@ -398,7 +399,13 @@ export function fiscalImpact(world: World, parameters: { institution: string; pa
   const year = Math.max(calendarYear(world), changed.emergency_borrowing?.validForYear ?? 0);
   const outputGap = get('macro.outputGap');
   const allowanceUnder = (values: (institution: Institution) => Record<string, number>, lines: Record<string, number>) => {
-    const shadow = { ...world, institutions: Object.fromEntries(Object.entries(world.institutions).map(([id, institution]) => [id, { ...institution, effective: values(institution) }])) };
+    // debtBrakeAllowance reads only these two institutions: shadow them, not all of them.
+    const institutions = { ...world.institutions };
+    for (const id of ['debt_brake', 'emergency_borrowing']) {
+      const institution = world.institutions[id];
+      if (institution) institutions[id] = { ...institution, effective: values(institution) };
+    }
+    const shadow = { ...world, institutions };
     const allowance = debtBrakeAllowance(shadow, get, lines, gdp, outputGap, year);
     return allowance.inForce ? allowance.total : Number.POSITIVE_INFINITY;
   };

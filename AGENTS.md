@@ -96,6 +96,7 @@ npm run test:run       # Vitest
 npm run test:coverage
 npm run build
 npm run test:e2e       # Playwright on a production build (port 3100)
+npm run bench          # month-turn benchmark (also a CI job); a speed-up must keep self-play fingerprints identical
 npm run feedback:report -- <notes.json>   # exported playtest notes → docs/playtesting/notes/<date>/bericht.md
 npm run playtest:personas -- --publish   # AI playtester personas play on a phone viewport → docs/playtesting/personas/<date>/digest.md (needs a key)
 ```

@@ -38,5 +38,11 @@ export const useNarrationStore = create<NarrationStore>()(
   ),
 );
 
-/** The key of a world's month: its seed, its round and how much has happened. */
-export const narrationKey = (world: { meta: { seed: number; round: number }; log: unknown[] }): string => `${world.meta.seed}:${world.meta.round}:${world.log.length}`;
+/**
+ * The key of a world's month: its seed, its round and how much had happened
+ * before the month began. What happens within the month (a card played, the
+ * Game Master's background answer on who acts) must not change it, or the
+ * narrator's line for the month vanishes as soon as the month moves on.
+ */
+export const narrationKey = (world: { meta: { seed: number; round: number }; log: { round: number }[] }): string =>
+  `${world.meta.seed}:${world.meta.round}:${world.log.filter(entry => entry.round < world.meta.round).length}`;

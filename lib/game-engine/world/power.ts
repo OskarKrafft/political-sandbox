@@ -25,6 +25,7 @@
  */
 
 import { withArticle } from './party-names';
+import { deNumber } from './math';
 import type { Actor, Narrative, Proposal, World } from '@/lib/types/world';
 import type { MechanicDefinition } from './context';
 import type { ChangeImpact } from './legislation';
@@ -230,7 +231,7 @@ export interface PowerJudgement {
 }
 
 const NONE: PowerJudgement = { value: 0, own: 0, reason: '' };
-const pp = (value: number) => `${value > 0 ? '+' : '−'}${Math.abs(value).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Prozentpunkte der Sitze`;
+const pp = (value: number) => `${value > 0 ? '+' : '−'}${deNumber(Math.abs(value))} Prozentpunkte der Sitze`;
 
 /** What a party gains from a change of the rules of competition (decision units): seats and the court, anticipating Karlsruhe. */
 function gainOf(world: World, party: string, impact: Pick<ChangeImpact, 'parameters'>, get: Getter, voided: boolean): { gain: number; seats: number; court: number; media: number; veto: number } {

@@ -16,7 +16,8 @@
     "eval": "vitest run --config vitest.eval.config.ts",
     "eval:live": "EVAL_LIVE=1 NODE_USE_ENV_PROXY=1 vitest run --config vitest.eval.config.ts",
     "feedback:report": "node scripts/feedback-report.mjs",
-    "playtest": "vitest run --config vitest.playtest.config.ts",
+    "playtest": "vitest run --config vitest.playtest.config.ts selfplay",
+    "bench": "vitest run --config vitest.playtest.config.ts perf",
     "playtest:personas": "node playtest/personas/run.mjs"
   },
   "dependencies": {

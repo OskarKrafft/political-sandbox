@@ -33,6 +33,18 @@ async function savedGame(page: Page): Promise<GameState> {
   });
 }
 
+/**
+ * With a Game Master available, the game asks it in the background at the start
+ * of every month which persons act (its answer is logged when it arrives). A
+ * test that compares saved games waits for that answer, or it races with it.
+ */
+async function personsAnswered(page: Page) {
+  await expect.poll(async () => {
+    const world = (await savedGame(page)).world!;
+    return world.log.some(entry => entry.kind === 'persons' && entry.round === world.meta.round);
+  }, { message: "the Game Master's background answer for this month" }).toBe(true);
+}
+
 // The talks are deterministic: the delegation and the partner are computed agents,
 // so a test knows the agreement a mandate leads to.
 function agreementFor(mandate: NegotiationPrepData) {
@@ -251,8 +263,11 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(government.world?.meta.round).toBe(2);
 
   await test.step('Play a card from the menu, end the month, read its report: the procedure decides, the world computes the consequences', async () => {
-    // The advisers suggest moves with reasons and a forecast.
+    // The advisers suggest moves with reasons and a forecast, computed in a Web Worker (the screen's thread stays free).
     await expect(page.getByRole('listitem', { name: /^Empfehlung: / }).first()).toBeVisible();
+    // (The bundler starts it from a blob URL; the game starts no other worker.)
+    expect(page.workers()).toHaveLength(1);
+    expect(await page.workers()[0].evaluate(() => typeof self.onmessage)).toBe('function');
     const action = page.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' });
     await expect(action).toContainText('Einspruchsgesetz');
     await action.getByRole('button', { name: 'Prognose für Mindestlohn-Paket einbringen' }).click();
@@ -325,9 +340,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('button', { name: 'Pressemitteilung veröffentlichen spielen' }).click();
     await expect(page.getByRole('dialog', { name: 'Press Office / Pressestelle' })).toBeVisible();
     await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
-    // The Game Master's background answers may land meanwhile; the cancelled module itself changes nothing.
-    const afterModule = await savedGame(page);
-    expect({ ...afterModule, world: withoutGameMaster(afterModule.world) }).toEqual({ ...beforeModule, world: withoutGameMaster(beforeModule.world) });
+    expect(await savedGame(page)).toEqual(beforeModule);
   });
 
   await test.step('Put the team to work between the cards: an appearance and a reshuffle', async () => {
@@ -451,7 +464,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(persons).toContainText('Wer handelt, hat der Game Master entschieden');
     await report.getByRole('button', { name: /^Weiter in den / }).click();
     // After the month the Game Master also narrates it (text only): the chief of staff speaks in the month.
-    expect(gmRequests.slice(before).map(entry => entry.task).sort()).toEqual(['interpret', 'judge', 'narrate', 'persons']);
+    // The new month's background question (persons) is awaited, so the count does not race with it.
+    await personsAnswered(page);
+    expect(gmRequests.slice(before).map(entry => entry.task).sort()).toEqual(['interpret', 'judge', 'narrate', 'persons', 'persons']);
     await expect(page.getByText('Wir sind gebraucht. Das ist mehr, als das Ergebnis verspricht.')).toBeVisible();
     expect(gmRequests.slice(before).find(entry => entry.task === 'judge')!.crossings).toEqual([expect.objectContaining({ actor: 'CDU', line: 'Keine Wiedereinführung der Vermögensteuer' })]);
     const decided = await savedGame(page);
@@ -467,6 +482,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   });
 
   await test.step('Leave for the start page: the game in play is cleared, the library keeps it to continue (October 28)', async () => {
+    await personsAnswered(page);
     const playing = await savedGame(page);
     await page.getByRole('button', { name: 'Zur Startseite', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
@@ -490,8 +506,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const resumed = await savedGame(page);
     expect(resumed.gameId).toBe(playing.gameId);
     expect(resumed.round.number).toBe(playing.round.number);
-    // Everything played is kept; a Game Master answer in the background may land between reading `playing` and leaving.
-    expect(withoutGameMaster(resumed.world)!.log).toEqual(withoutGameMaster(playing.world)!.log);
+    expect(resumed.world!.log.length, JSON.stringify(resumed.world!.log.slice(playing.world!.log.length))).toBe(playing.world!.log.length);
   });
 
   // Only the stubbed goal translation and Game Master, which the player used, went to the API.

@@ -78,6 +78,7 @@ import { narrationKey, useNarrationStore } from '@/lib/store/narrationStore';
 import { DelegationDialog, type RunAdvisers } from '@/components/game/DelegationDialog';
 import { stopBefore } from '@/lib/game-engine/delegation';
 import { runDelegation } from '@/lib/delegation-run';
+import { movesFor } from '@/lib/advisers-client';
 
 /** How long the calendar takes to turn at the end of a month (the world computes meanwhile). */
 const MONTH_TURN_MS = 1_150;
@@ -195,6 +196,7 @@ export const GameDashboard = () => {
         settle: () => (useGameStore.getState().state.world && gameMasterAvailable() ? gmMonth.settle() : Promise.resolve()),
         stopped,
         onMonth,
+        moves: movesFor,
       }, limit, policy);
     } finally {
       setDelegating(false);

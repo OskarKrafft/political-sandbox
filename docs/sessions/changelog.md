@@ -1,5 +1,18 @@
 # Changelog
 
+## Ein Monat in 0,4 statt 1 Sekunde, und der Bildschirm friert nicht mehr ein (3. Dez. 2026)
+
+- **Warum:** Das erste Self-Play maß 1,0–1,5 s je Monat, fast alles in den Prognosen der Berater (eine Grundlinie und die vier besten Karten, je sechs Monate: etwa 30 Weltschritte je Monat). Auf dem Bildschirm rechnete das auf dem Hauptthread: Nach jedem Monat und in jedem delegierten Monat stand die Oberfläche still.
+- **Gebaut:**
+  - **Weniger doppelte Arbeit im Weltschritt**, ohne eine Regel zu ändern: Jedes Mitglied einer Partei beurteilte die Linie seiner Partei zu jedem Gesetz neu (eine volle Haushalts- und Machtprüfung) – jetzt einmal je Partei und Gesetz, mit gemeinsamer Wirkung, sodass auch die Haushaltswirkung nur einmal gerechnet wird; die Sitzverteilung nach Sainte-Laguë für dieselben Umfragen wird erinnert (rein in ihren Argumenten); die Haushaltswirkung spiegelt nur die zwei Institutionen, die die Schuldenbremse liest, statt aller; `applyActs` kopiert die Variablendefinitionen nicht mehr (jeder Prognosezweig begann sonst mit leerem Cache) und die Variablen flach; Zahlen in Begründungen nutzen einen gemeinsamen Formatierer statt je Aufruf eines neuen.
+  - **Fingerprint im Self-Play:** ein Hash jeder Monatswelt. Vorher und nachher identisch für SPD (Seed 42), Grüne (7), CDU (42) je 24 Monate und AfD (7) 12 Monate – das Spiel ist dasselbe, nur schneller: Median je Monat 993 → ~420 ms (SPD), 843 → 373 ms (Grüne).
+  - **Berater im Web Worker** (`lib/advisers-client.ts`, `lib/workers/advisers.worker.ts`): Die Empfehlungen im Cockpit und die Züge der delegierten Monate rechnet ein Worker mit denselben Engine-Funktionen auf einer Kopie des Spiels; ohne Worker (Tests, alter Browser, Fehler) rechnet der Hauptthread wie bisher. Landet während der Rechnung etwas im Spiel (eine Antwort des Game Masters), entscheiden die Berater neu auf dem Spiel, wie es dann ist.
+  - **Leistungsbremse in CI:** `npm run bench` (eigener Job `perf`) spielt SPD und Grüne je zwölf Monate und scheitert über 800 ms im Median oder 1200 ms im 95. Perzentil je Monat; die Tabelle steht in der Job-Zusammenfassung.
+  - **Nebenbei gefunden:** Die Zeile der Stabschefin zum Monat verschwand, sobald im Monat etwas geschah (eine Karte, die Hintergrundantwort des Game Masters), weil ihr Schlüssel die Länge des Logbuchs enthielt; jetzt zählt nur, was vor dem Monat geschah. Dasselbe Rennen machte einen Playwright-Test auf `main` seit Oktober wackelig (40 gegen 41 Einträge); der Test wartet jetzt auf die Hintergrundantwort, statt mit ihr zu wetteifern (8 von 8 Läufen unter Last grün).
+- **Tests:** Delegation mit Beratern „anderswo“ (eine strukturierte Kopie hinein, wie im Worker) erreicht dieselbe Welt wie die Engine; landet etwas während der Rechnung, zählt das Spiel von jetzt; Fingerprints wie oben; Vitest, Lint, Typen, Build und Playwright grün.
+- **Noch offen:** Aktionsmenü, Werkstatt, Entscheidungen und die Kartensuche der Lagebeurteilung prognostizieren noch auf dem Hauptthread (auf Anfrage, ein bis drei Zweige); ein Prognoseschritt klont weiter Institutionen, Akteure und Personen und baut die Erklärspur, die keine Prognose liest (siehe Engineering debt, „Forecast cost“).
+- **Entschieden (Lead):** `SelfPlayResult.fingerprint`; die optionale Teilung `SharedJudgement` für `judgeProposal`; `DelegationIo.moves`; die Budgets des Benchmarks (800/1200 ms).
+
 ## Du im ganzen Spiel, Modellwerte in Worten, Funde der Testpersonen (3. Dez. 2026)
 
 - **Warum:** Geschmackstest des Eigentümers: „Du“ statt „Sie“; Modellwerte „in Worten, Zahlen erst auf Antippen“ (gezeigt war „CDU/CSU blockiert: … · Festigkeit 0,85 (Lücke unter der Schuldenbremse ×0,85)“).

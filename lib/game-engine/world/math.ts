@@ -31,3 +31,16 @@ export function normalise(weights: Record<string, number>, keys: string[]): Reco
 export const decayFactor = (halfLifeMonths: number): number => Math.pow(0.5, 1 / Math.max(0.25, halfLifeMonths));
 
 export const round1 = (value: number): number => Math.round(value * 10) / 10;
+
+/*
+ * German number text with at most `digits` decimals: the same as
+ * `value.toLocaleString('de-DE', { maximumFractionDigits: digits })`, which
+ * builds a new formatter on every call (slow in the hot paths that write
+ * reasons for every decider in every forecast branch).
+ */
+const deFormats = new Map<number, Intl.NumberFormat>();
+export function deNumber(value: number, digits = 1): string {
+  let format = deFormats.get(digits);
+  if (!format) { format = new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits }); deFormats.set(digits, format); }
+  return format.format(value);
+}
