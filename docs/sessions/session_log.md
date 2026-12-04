@@ -138,3 +138,38 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Runs**: three persona runs (December 4) compared in `now.md`; taps without effect 21 → 1 after the fixes on `main`, waiting on the models (idea reading ~40 s, Game Master ~30 s) is the theme left for all five.
 *   **Next Step**: show the world's answer before the model's (the reading and the Game Master must not block the next screen), then run `npm run playtest:personas -- --publish` again and compare.
 
+
+## Session 62: Opposition as a Full Role (Dec 4, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Self-play found an opposition player met almost no decision in two years. Make opposition meaningful, fun and instructive: motions, Bundesrat leverage, media pressure, coalition-breaking pressure — built on the lead's `oppositionBillDilemma`, not redone.
+
+### Work Log
+
+*   The government the opposition presses is a coalition with a mood of its own: `coalitionPair` (`world/formation.ts`), the coalition mechanic for a pair without the player (grudges both ways, `courted`, the coalition committee conceding, no exit in the last six months), satisfaction and stability defined at formation.
+*   AI governments no longer block themselves: anticipation screens a governing party's bills with the partner's own assessment, every 3 months (also kept the month at ~0.3 s).
+*   Koalitionszwang (`coalitionStrain` in `voteConsequences`); five situations in `lib/game-engine/opposition.ts` / `lib/game-data/opposition-events.ts`; `nextDilemma` and `dilemmaFor` wired; cockpit, month verdict, insights and delegation stops from the opposition's side (`Kpi.inverse`).
+*   Tests: `lib/game-engine/opposition.test.ts` (10), Campaign and delegation tests adjusted. Docs: data model (Section 2.2), changelog, G48, now.md.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest 664 in 114 files (before merging `main`'s personas); `npm run bench` green; self-play 48 months for five parties × 2 seeds × 2 strategies without errors (p95 ≤ 511 ms).
+
+### Context Handoff
+
+*   **Branch**: `claude/project-thread-xf16kp`, merged to `main` on green CI.
+*   **Current State**: opposition 3.3–5 decisions a year; AI governments can fall; calibration values are estimates (changelog, G48).
+*   **Next Step**: a persona playtest as an opposition player; tell the wedge's outcome as a scene; the AfD's thin opposition game; court challenge and constructive vote of no confidence as moves.
+
+## Session 63: AI Answers in Seconds (Dec 4, 2026)
+**Status**: COMPLETED
+**Goal**: Cut the 30–40 s AI waits the personas hit on every run (idea reading and Game Master turns).
+### Work Log
+*   Measured the same 38 KB reading request across models: `gpt-5-mini` low 55 s, `gpt-5.4-mini` low 3 s (14/14 live evals). `DEFAULT_MODEL` is now `gpt-5.4-mini`.
+*   Idea mode asks the Game Master for the next turn while the player reads (prefetch from the experience thread's 401efa7, with a store test); the turn waits at most 20 s.
+*   Persona run 4: longest wait 40–45 s → 10 s, wait actions 55 → 22. The top themes are now content (the blocker in one sentence, quiet months, jargon).
+*   Instant world read before the reading and streaming were not built: at ~3 s they do not pay off (changelog).
+### Context Handoff
+*   **Branch**: `claude/project-thread-ox9xqk` (merged to main via PR)
+*   **Current State**: Default model switched; check that `GM_MODEL` on Vercel does not pin the old model.
+*   **Next Step**: The content themes from run 4 in now.md.

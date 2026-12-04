@@ -4,7 +4,7 @@
  * member approval, coalition stability) are written only here.
  */
 
-import { subjectName, verbFor } from './party-names';
+import { subjectName, verbFor, withArticle } from './party-names';
 import type { Driver, Narrative, ProcedureStage, Proposal, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
@@ -36,6 +36,7 @@ import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
+import { coalitionPair } from './formation';
 
 /**
  * The assumptions rules the world grew bring with them (M4, second slice):
@@ -817,13 +818,17 @@ const coalition: MechanicDefinition = {
   id: 'coalition', label: 'Koalitionspartner und Stabilität', phase: 100,
   reads: ['policy.*', 'stance.*', 'poll.*', 'members.*', 'reference.*', 'calibration.*', 'macro.*', 'budget.*'],
   writes: ['satisfaction.*', 'trust.*', 'coalition.stability'],
-  assumptions: ['opinion_inertia'], capabilities: ['trace', 'termCache', 'meta', 'log'],
+  assumptions: ['opinion_inertia'], capabilities: ['trace', 'termCache', 'meta', 'log', 'memory'],
   run(ctx) {
     const world = ctx.world;
-    const partner = world.meta.partner;
     const player = world.meta.player;
-    if (!partner || world.meta.coalitionEndedBy) return;
+    // The player's coalition, or in opposition the government's: its junior partner judges the chancellor's party (vision 4.2).
+    const pair = coalitionPair(world);
+    if (!pair || world.variables[`satisfaction.${pair.partner}`] === undefined || world.variables['coalition.stability'] === undefined) return;
+    const { partner, counterpart } = pair;
+    const own = counterpart === player;
     const actor = world.actors[partner];
+    if (!actor) return;
     const issues = issueIds(world);
     const previous = world.termCache.coalition;
     const inertia = Math.min(0.8, ctx.assumption('opinion_inertia') * model(ctx.world).partnerInertiaFactor);
@@ -843,19 +848,35 @@ const coalition: MechanicDefinition = {
         gain *= (actor.traits.lossAversion ?? 1) * legitimacy;
       }
       groups[`pol:${issue}`] = model(ctx.world).partnerPolicyWeight * gain;
-      contrast += weight * Math.abs(ctx.get(`stance.${player}.${issue}`) - ideal);
+      contrast += weight * Math.abs(ctx.get(`stance.${counterpart}.${issue}`) - ideal);
     }
     // A crossed line rankles as firmly as the party holds it now (softer after a crisis or under a budget gap).
     const crossed = (actor.redLines ?? []).filter(line => beyondRedLine(line, redLineValue(world, line, id => ctx.get(id))));
     // The Game Master's judgement of the line on the law that crossed it, if it judged one, holds here too.
     groups.redlines = -(actor.traits.redLinePenalty ?? 1) * crossed.reduce((sum, line) => sum + redLineFirmness(world, line, id => ctx.get(id), consentedCrossing(world, partner, line),
       judgementFor(crossingLaw(world, line)?.judgements, partner, line.label)).value, 0);
+    const halfLife = model(ctx.world).memoryHalfLife;
     let memory = 0;
     for (const entry of actor.memory) {
-      if (entry.from !== player) continue;
-      memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, model(ctx.world).memoryHalfLife) * (actor.reactions?.[entry.kind] ?? 0);
+      if (entry.from !== counterpart) continue;
+      memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife) * (actor.reactions?.[entry.kind] ?? 0);
+    }
+    // Between two parties the player does not lead, the grudges run both ways: what the chancellor's party holds against its partner counts too.
+    if (!own) {
+      const senior = world.actors[counterpart];
+      for (const entry of senior?.memory ?? []) {
+        if (entry.from !== partner) continue;
+        memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife) * (senior.reactions?.[entry.kind] ?? 0);
+      }
     }
     groups.memory = memory;
+    // An outside option: parties outside the government that court the partner make staying less necessary (opposition as a full role, vision 4.2).
+    let courted = 0;
+    for (const entry of actor.memory) {
+      if (entry.kind !== 'cooperation' || entry.from === counterpart || (world.meta.governingParties as string[]).includes(entry.from)) continue;
+      courted += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife);
+    }
+    groups.courted = -model(ctx.world).parties.courtingWeight * courted;
     const pollStart = ctx.get(`reference.poll.${partner}`);
     groups.poll = (actor.traits.pollSensitivity ?? 0) * (ctx.get(`poll.${partner}`) - pollStart) / pollStart;
     groups.rivalry = -(actor.traits.rivalryAversion ?? 0) * (contrast - ctx.get('reference.contrast.partner'));
@@ -865,7 +886,8 @@ const coalition: MechanicDefinition = {
     ctx.set(`satisfaction.${partner}`, satisfaction);
     ctx.set(`trust.${partner}`, 50 + 50 * Math.tanh(memory * 1.5));
 
-    const members = ctx.get(`members.${player}`);
+    // The members count for the player's own coalition; the other parties' members are not modelled (neutral).
+    const members = own ? ctx.get(`members.${player}`) : 50;
     const zStability = ctx.get('calibration.stability')
       + model(ctx.world).stabilityPartnerWeight * (satisfaction - 50) / 50
       + model(ctx.world).stabilityMembersWeight * (members - 50) / 50;
@@ -886,23 +908,50 @@ const coalition: MechanicDefinition = {
       for (const issue of issues) {
         drivers.push({ id: `pol:${issue}`, label: `${world.issues[issue].label}: Kurs aus Sicht des Partners`, value: perSatisfaction * satisfactionScale * (groups[`pol:${issue}`] - (previous[`pol:${issue}`]?.[0] ?? 0)) });
       }
-      for (const [key, label] of [['redlines', 'Rote Linien des Partners'], ['memory', 'Umgang miteinander'], ['poll', 'Umfragelage des Partners'], ['rivalry', 'Eigene Profilierung gegen den Partner']] as const) {
+      for (const [key, label] of [['redlines', 'Rote Linien des Partners'], ['memory', 'Umgang miteinander'], ['courted', 'Angebote der Opposition'], ['poll', 'Umfragelage des Partners'], ['rivalry', own ? 'Eigene Profilierung gegen den Partner' : 'Profilierung der Kanzlerpartei gegen den Partner']] as const) {
         drivers.push({ id: key, label, value: perSatisfaction * satisfactionScale * (groups[key] - (previous[key]?.[0] ?? 0)) });
       }
       drivers.push({ id: 'partner_catch_up', label: 'Nachwirkung beim Partner', value: perSatisfaction * inertia * (100 * sigmoid(previous.z[0]) - satisfactionBefore) });
-      drivers.push({ id: 'members', label: 'Rückhalt in der eigenen Partei', value: stabilitySlope * model(ctx.world).stabilityMembersWeight / 50 * (members - previous.members[0]) });
+      if (own) drivers.push({ id: 'members', label: 'Rückhalt in der eigenen Partei', value: stabilitySlope * model(ctx.world).stabilityMembersWeight / 50 * (members - previous.members[0]) });
       drivers.push({ id: 'catch_up', label: 'Nachwirkung früherer Entwicklungen', value: stabilityInertia * (100 * sigmoid(previous.zs[0]) - stabilityBefore) });
       ctx.explain({ metric: 'coalition.stability', label: 'Koalitionsstabilität', before: stabilityBefore, after: stability, target: 100 * sigmoid(zStability), drivers: finishDrivers(drivers, stability - stabilityBefore) });
     }
 
-    if (stability < (actor.traits.exitThreshold ?? 0)) {
+    // A government the player does not belong to manages itself: when the partner grows unhappy, the chancellor's party
+    // comes towards it in the coalition committee — the same act a player has (interact: concession), never a number.
+    const p = model(ctx.world).parties;
+    if (!own && satisfaction < p.conciliateBelow && stability >= (actor.traits.exitThreshold ?? 0)) {
+      const senior = world.actors[counterpart];
+      const last = actor.memory.filter(entry => entry.from === counterpart && entry.kind === 'concession').reduce((latest, entry) => Math.max(latest, entry.round), -Infinity);
+      if (senior && world.meta.round - last >= p.conciliateCooldown) {
+        const id = `conciliate:${counterpart}:${world.meta.round}`;
+        // A deeper crisis brings a bigger package (a night in the coalition committee).
+        const size = satisfaction < p.conciliateBelow - 10 ? 2 : 1;
+        ctx.remember(partner, { id, round: world.meta.round, from: counterpart, kind: 'concession', size, note: `Koalitionsausschuss: ${subjectName(senior.displayName)} ${verbFor(senior.displayName, 'kommt', 'kommen')} ${withArticle(actor.displayName, 'dative')} entgegen` });
+        ctx.appendLog({
+          id, round: world.meta.round, kind: 'decision', actor: counterpart,
+          title: `Koalitionsausschuss: ${subjectName(senior.displayName)} ${verbFor(senior.displayName, 'kommt', 'kommen')} ${withArticle(actor.displayName, 'dative')} entgegen`,
+          description: `Die Unzufriedenheit ${withArticle(actor.displayName, 'genitive')} wächst (${Math.round(satisfaction)} von 100). Die Kanzlerpartei sucht den Ausgleich, um die Koalition zu halten.`,
+          tone: 'negative',
+        });
+      }
+    }
+
+    // Between two other parties, nobody leaves in the last months of the term: the regular election comes anyway.
+    const regular = world.meta.electionRound;
+    const waits = !own && regular !== undefined && regular - world.meta.round <= p.exitHorizon;
+    if (stability < (actor.traits.exitThreshold ?? 0) && !waits) {
       // The government loses its majority: the vote of confidence fails and the Bundestag is dissolved (Art. 68 GG).
       const early = world.meta.round + EARLY_ELECTION_MONTHS;
       ctx.endCoalition(partner, early);
+      const seniorName = world.actors[counterpart]?.displayName ?? counterpart;
       ctx.appendLog({
         id: `decision:exit:${world.meta.round}`, round: world.meta.round, kind: 'decision', actor: partner,
-        title: `${actor.displayName} beendet die Koalition`,
-        description: `Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt. ${subjectName(world.actors[player]?.displayName ?? player)} ${verbFor(world.actors[player]?.displayName ?? player, 'regiert', 'regieren')} bis zur vorgezogenen Neuwahl allein ohne Mehrheit; gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`,
+        title: own ? `${actor.displayName} beendet die Koalition` : `${actor.displayName} ${verbFor(actor.displayName, 'verlässt', 'verlassen')} die Regierung`,
+        description: own
+          ? `Die Koalitionsstabilität ist unter die Schwelle gefallen, bei der der Partner das Bündnis verlässt. ${subjectName(seniorName)} ${verbFor(seniorName, 'regiert', 'regieren')} bis zur vorgezogenen Neuwahl allein ohne Mehrheit; gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`
+          : `Die Koalition ist zerbrochen: Die Stabilität fiel unter die Schwelle, bei der ${withArticle(actor.displayName, 'nominative')} das Bündnis ${verbFor(actor.displayName, 'verlässt', 'verlassen')}. ${subjectName(seniorName)} ${verbFor(seniorName, 'regiert', 'regieren')} ohne Mehrheit weiter; die Vertrauensfrage scheitert, gewählt wird im ${monthLabel(world, world.meta.electionRound ?? early)}.`,
+        ...(own ? {} : { tone: 'positive' as const }),
       });
     }
   },
