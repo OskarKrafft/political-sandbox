@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '../types/game-state';
+import type { World } from '../types/world';
+import { createInitialState } from './GameState';
+import { GameLoop } from './GameLoop';
+import { openingState } from './government';
+import { dilemmaFor } from '../game-data/campaign-events';
+import { coalitionPair } from './world/formation';
+import { stepWorld, checkInvariants } from './world/engine';
+import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
+import { findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
+import { wedgeDilemma } from '../game-data/opposition-events';
+
+/*
+ * Opposition as a full role (vision 4.2; December 2026). Self-play found an
+ * opposition party met almost no decision in two years. These tests hold the
+ * opposition's levers to the world: the government the opposition presses is
+ * a coalition with a mood of its own, a wedge motion strains it through the
+ * coalition mechanic, a government can fall, and the situations arise from
+ * the state of the world for whichever party the player leads.
+ */
+
+const loop = new GameLoop();
+const opposition = (seed = 42): GameState => loop.formOpposition(openingState(createInitialState(), 'GRUNE', seed));
+
+/** Two years in opposition: each situation answered with its first choice, every other month left to run. */
+function twoYears(seed: number): { state: GameState; ids: string[] } {
+  let state = opposition(seed);
+  const ids: string[] = [];
+  for (let month = 0; month < 24 && !state.campaign.result; month++) {
+    const pending = state.campaign.pendingDilemma;
+    if (pending) {
+      const dilemma = dilemmaFor(pending, state.world)!;
+      expect(dilemma.choices.length).toBeGreaterThan(1);
+      ids.push(dilemma.id);
+      state = loop.resolveDilemma(state, pending.instanceId, dilemma.choices[0].id);
+    }
+    if (state.world!.people?.contest && state.world!.people.contest.backing === undefined) state = loop.backContest(state, null);
+    if (state.world!.meta.formationPending) state = loop.formOpposition(state);
+    state = loop.advanceRound(state);
+  }
+  return { state, ids };
+}
+
+describe('the government the opposition presses', () => {
+  it('is a coalition with a mood of its own: the SPD the junior partner, the Union the chancellor\'s party', () => {
+    const world = opposition().world!;
+    expect(pressedCoalition(world)).toEqual({ junior: 'SPD', chancellor: 'CDU' });
+    expect(coalitionPair(world)).toEqual({ partner: 'SPD', counterpart: 'CDU' });
+    expect(world.variables['satisfaction.SPD']).toBeGreaterThan(0);
+    expect(world.variables['coalition.stability']).toBeGreaterThan(0);
+    checkInvariants(world);
+  });
+
+  it('has no pressed coalition while the player governs (the Greens on election day, still in the caretaker government)', () => {
+    const opened = openingState(createInitialState(), 'GRUNE', 42);
+    expect(pressedCoalition(opened.world!)).toBeNull();
+  });
+
+  it('lets the partner leave and calls an early election when its stability breaks', () => {
+    const world = opposition().world!;
+    const broken: World = { ...world, variables: { ...world.variables, 'satisfaction.SPD': 2, 'coalition.stability': 1 } };
+    const next = stepWorld(broken);
+    expect(next.meta.coalitionEndedBy).toBe('SPD');
+    expect(next.meta.electionRound).toBeLessThan(world.meta.electionRound!);
+    expect(next.log.some(entry => entry.kind === 'decision' && entry.title.includes('verlässt die Regierung'))).toBe(true);
+    // A fallen government presses no one.
+    expect(pressedCoalition(next)).toBeNull();
+  });
+
+  it('meets an unhappy partner in the coalition committee: the chancellor\'s party concedes, by an act, not a number', () => {
+    const world = opposition().world!;
+    const unhappy: World = { ...world, variables: { ...world.variables, 'satisfaction.SPD': 25 } };
+    const next = stepWorld(unhappy);
+    expect(next.actors.SPD.memory.some(entry => entry.from === 'CDU' && entry.kind === 'concession')).toBe(true);
+    expect(next.log.some(entry => entry.id.startsWith('conciliate:CDU:'))).toBe(true);
+  });
+
+  it('reports a government in crisis near the partner\'s exit line', () => {
+    const world = opposition().world!;
+    expect(governmentCrisis(world, [])).toBeNull();
+    const shaky: World = { ...world, variables: { ...world.variables, 'coalition.stability': (world.actors.SPD.traits.exitThreshold ?? 20) + 5 } };
+    expect(governmentCrisis(shaky, [])).not.toBeNull();
+    // Answered recently: not again before the cooldown.
+    expect(governmentCrisis(shaky, [{ instanceId: 'x', dilemmaId: 'government-crisis:1', choiceId: 'a', round: shaky.meta.round, title: '', choiceTitle: '' }])).toBeNull();
+  });
+});
+
+describe('the wedge motion', () => {
+  it('is a rule the player and the junior partner want and the chancellor\'s party rejects', () => {
+    const world = opposition().world!;
+    const wedge = findWedge(world);
+    expect(wedge).not.toBeNull();
+    expect(wedge!.playerGain).toBeGreaterThan(0);
+    expect(wedge!.juniorGain).toBeGreaterThan(0);
+    expect(wedge!.chancellorGain).toBeLessThan(0);
+  });
+
+  it('tabled, goes before the Bundestag and makes the partner choose between its wish and its coalition', () => {
+    let state = opposition();
+    const world = state.world!;
+    const wedge = findWedge(world)!;
+    const pending = { instanceId: 'wedge-test', dilemmaId: `wedge:${wedge.institution}:${wedge.parameter}`, round: state.round.number, params: { value: wedge.value } };
+    const dilemma = wedgeDilemma(world, pending)!;
+    expect(dilemma.choices.map(choice => choice.id)).toContain('motion');
+    state = loop.resolveDilemma({ ...state, campaign: { ...state.campaign, pendingDilemma: pending } }, 'wedge-test', 'motion');
+    const motion = state.world!.proposals!.find(proposal => proposal.author === 'GRUNE');
+    expect(motion?.changes[0]).toMatchObject({ institution: wedge.institution, parameter: wedge.parameter, value: wedge.value });
+    // A month on, the Bundestag has voted; the SPD remembers either the coalition's discipline or its break with it.
+    for (let month = 0; month < 3; month++) state = loop.advanceRound(state);
+    const after = state.world!;
+    const decided = after.proposals!.find(proposal => proposal.id === motion!.id)!;
+    expect(decided.status).not.toBe('pending');
+    const strain = [...after.actors.SPD.memory, ...after.actors.CDU.memory].filter(entry => entry.round >= world.meta.round && (entry.from === 'CDU' || entry.from === 'SPD'));
+    expect(strain.length).toBeGreaterThan(0);
+  });
+});
+
+describe('two years in opposition', () => {
+  it('bring the player real decisions, built from the world, and replay exactly', () => {
+    const run = twoYears(42);
+    // Self-play before December 2026: about one decision a year in opposition.
+    expect(run.ids.length).toBeGreaterThanOrEqual(6);
+    const families = new Set(run.ids.map(id => id.split(':')[0]));
+    expect(families.size).toBeGreaterThanOrEqual(3);
+    expect([...families].some(family => ['wedge', 'bundesrat', 'alliance', 'general-debate', 'government-crisis', 'opposition'].includes(family))).toBe(true);
+    checkInvariants(run.state.world!);
+    const again = twoYears(42);
+    expect(again.ids).toEqual(run.ids);
+    expect(again.state.world!.variables).toEqual(run.state.world!.variables);
+  }, 120_000);
+
+  it('finds the issue where the government lies furthest from the player\'s party', () => {
+    const world = opposition().world!;
+    const issue = sorestIssue(world);
+    expect(issue).not.toBeNull();
+    expect(world.issues[issue!]).toBeDefined();
+  });
+});
+
+describe('the cockpit from the opposition\'s side', () => {
+  it('reads a weaker government as good news and shows how firmly it holds', () => {
+    const state = opposition();
+    const kpis = cockpitKpis(state);
+    const approval = kpis.find(kpi => kpi.id === 'gov.approval')!;
+    expect(approval.inverse).toBe(true);
+    expect(goodChange(approval, -3)).toBe(true);
+    const holds = kpis.find(kpi => kpi.label === 'Regierung hält');
+    expect(holds?.inverse).toBe(true);
+    // A falling government approval lifts the opposition's month.
+    const verdict = monthVerdict([{ ...approval, delta: -6 }]);
+    expect(verdict.tone).not.toBe('bad');
+  });
+});

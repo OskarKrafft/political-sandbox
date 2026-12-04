@@ -56,7 +56,7 @@ function Term({ term, explanation }: { term: string; explanation: string }) {
   return (
     <Tooltip delayDuration={200} open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
-        <span tabIndex={0} onClick={event => { event.preventDefault(); event.stopPropagation(); setOpen(value => !value); }} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setOpen(value => !value); } }}
+        <span tabIndex={0} onClick={() => setOpen(value => !value)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setOpen(value => !value); } }}
           className="cursor-help underline decoration-dotted decoration-muted-foreground/60 underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary rounded-sm">{term}</span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs text-xs leading-relaxed">{explanation}</TooltipContent>

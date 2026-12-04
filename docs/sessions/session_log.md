@@ -138,3 +138,25 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Runs**: three persona runs (December 4) compared in `now.md`; taps without effect 21 → 1 after the fixes on `main`, waiting on the models (idea reading ~40 s, Game Master ~30 s) is the theme left for all five.
 *   **Next Step**: show the world's answer before the model's (the reading and the Game Master must not block the next screen), then run `npm run playtest:personas -- --publish` again and compare.
 
+
+## Session 62: Opposition as a Full Role (Dec 4, 2026)
+**Status**: COMPLETED
+**Agent**: Claude
+**Goal**: Self-play found an opposition player met almost no decision in two years. Make opposition meaningful, fun and instructive: motions, Bundesrat leverage, media pressure, coalition-breaking pressure — built on the lead's `oppositionBillDilemma`, not redone.
+
+### Work Log
+
+*   The government the opposition presses is a coalition with a mood of its own: `coalitionPair` (`world/formation.ts`), the coalition mechanic for a pair without the player (grudges both ways, `courted`, the coalition committee conceding, no exit in the last six months), satisfaction and stability defined at formation.
+*   AI governments no longer block themselves: anticipation screens a governing party's bills with the partner's own assessment, every 3 months (also kept the month at ~0.3 s).
+*   Koalitionszwang (`coalitionStrain` in `voteConsequences`); five situations in `lib/game-engine/opposition.ts` / `lib/game-data/opposition-events.ts`; `nextDilemma` and `dilemmaFor` wired; cockpit, month verdict, insights and delegation stops from the opposition's side (`Kpi.inverse`).
+*   Tests: `lib/game-engine/opposition.test.ts` (10), Campaign and delegation tests adjusted. Docs: data model (Section 2.2), changelog, G48, now.md.
+
+### Verification
+
+*   `npx tsc --noEmit`, lint clean; Vitest 664 in 114 files (before merging `main`'s personas); `npm run bench` green; self-play 48 months for five parties × 2 seeds × 2 strategies without errors (p95 ≤ 511 ms).
+
+### Context Handoff
+
+*   **Branch**: `claude/project-thread-xf16kp`, merged to `main` on green CI.
+*   **Current State**: opposition 3.3–5 decisions a year; AI governments can fall; calibration values are estimates (changelog, G48).
+*   **Next Step**: a persona playtest as an opposition player; tell the wedge's outcome as a scene; the AfD's thin opposition game; court challenge and constructive vote of no confidence as moves.
