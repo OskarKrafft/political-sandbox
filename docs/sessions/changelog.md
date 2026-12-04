@@ -1,5 +1,11 @@
 # Changelog
 
+## Die Wege als Spielkarten (4. Dez. 2026)
+
+- **Warum:** Geschmackstest c16: Die Wege waren immer noch „nein“, und auf die Frage, was stört, antwortete der Eigentümer „alles“: zu viel Text, zu weit unten, nicht schön, und unklar, was ein Weg überhaupt ist.
+- **Gebaut:** Die Wege stehen ganz oben, darüber nur eine Zeile mit der eigenen Idee und ein Satz, was ein Weg ist („pur, als halber Schritt oder als Tausch“). Jede Karte trägt ein Symbol, einen kurzen Namen (Pur, Halber Schritt, Tausch), eine Zeile, das Urteil der Welt und den Knopf; alles andere liegt hinter „Was das heißt“. Die Lesart der Büroleiterin folgt unter den Wegen.
+- **Entschieden (Lead):** die kurzen Namen und Symbole der Wege.
+
 ## „Zur Entscheidung“ statt eines grauen „Monat beenden“; ein kürzerer Rundgang in der Opposition (4. Dez. 2026)
 
 - **Warum:** Persona-Lauf 8 (Selin, Grüne, Opposition, Build `6f235b0`, [Digest](../playtesting/personas/2026-12-04_0957/digest.md)): Im zweiten Monat wartete die erste Lage („Die Linke beantragt: Vermögensteuer“), Selin war im Dossier „Länder“ und tippte viermal auf ein graues „Monat beenden“. Daneben stand „Erst entscheidest du: … – die Karte steht oben im Monat“, aber sie war gar nicht im Monat, und kein Knopf führte hin (5/10, Abbruchgrund). Derselbe Befund wie im ersten Persona-Lauf.
