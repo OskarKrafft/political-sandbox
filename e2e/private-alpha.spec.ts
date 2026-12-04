@@ -600,8 +600,11 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await endMonth();
   let state = await savedGame(page);
   expect(state.round.number).toBe(4);
-  // A decision waits: the month cannot end and no action can be played until it is taken.
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Monat beenden' })).toBeDisabled();
+  // A decision waits: the month cannot end and no action can be played until it is taken; the month's button leads to it.
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Monat beenden' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Gesetzgebung' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Zur Entscheidung' }).click();
+  await expect(page.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'Alle Aktionen' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeVisible();

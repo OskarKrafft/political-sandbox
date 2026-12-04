@@ -30,7 +30,7 @@ import type { Party } from '@/lib/types/enums';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
 import { PressReleaseModule } from '@/components/game/PressReleaseModule';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUp } from 'lucide-react';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 import { pressReleaseActs } from '@/lib/modules/press-interpretation';
 import { LegislationPanel } from '@/components/game/LegislationPanel';
@@ -322,6 +322,12 @@ export const GameDashboard = () => {
   const menuOpen = level === 'simple' ? menuShownRound === state.round.number : !state.actionPlayed || menuShownRound === state.round.number;
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
+  /** The waiting decision's card sits in the month: switch there from any area, then scroll to it (persona run 8). */
+  const goToDecision = () => { setView('month'); scrollToDecision(); };
+  // While a decision waits, the month's button leads to it instead of standing greyed (persona runs 1 and 8).
+  const decisionButton = (className: string) => (
+    <Button data-tour="end" onClick={goToDecision} className={className}>Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
+  );
   const openWorkshop = (draft?: BillDraft) => { setWorkshopDraft(draft ?? null); setWorkshopKey(key => key + 1); setWorkshopOpen(true); };
   /** A move a finding points to: the same doors the rest of the screen opens. */
   const act = (action: InsightAction) => {
@@ -378,9 +384,11 @@ export const GameDashboard = () => {
               <Home className="w-4 h-4" />
             </Button>
             {judging && <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={() => skipWait.current?.()} title="Antworten, die noch unterwegs sind, verfallen; für diesen Monat entscheiden die Regeln.">Nicht länger warten</Button>}
-            <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="hidden md:inline-flex gap-2">
-              {judging ? `Game Master wägt ab … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Button>
+            {pendingDecision && !judging ? decisionButton('hidden md:inline-flex gap-2') : (
+              <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="hidden md:inline-flex gap-2">
+                {judging ? `Game Master wägt ab … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -389,9 +397,11 @@ export const GameDashboard = () => {
       <div className="md:hidden fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t border-border bg-card/95 px-4 py-2.5 backdrop-blur-lg">
         <span className="min-w-0 text-xs text-muted-foreground">{endMonthReason ?? `${formattedDate} · Monat ${state.round.number}`}</span>
         {judging && <Button variant="outline" size="sm" className="shrink-0" onClick={() => skipWait.current?.()}>Nicht warten</Button>}
-        <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} className="shrink-0 gap-2">
-          {judging ? `Game Master … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </Button>
+        {pendingDecision && !judging ? decisionButton('shrink-0 gap-2') : (
+          <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} className="shrink-0 gap-2">
+            {judging ? `Game Master … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Button>
+        )}
       </div>
 
       {/* One main landmark for the cockpit's content (accessibility, vision 9.1): headlines, the areas and the month. */}
@@ -540,9 +550,11 @@ export const GameDashboard = () => {
                     )}
                     {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
                     <span role="status" className="text-xs text-muted-foreground">{gmBusy && !endMonthReason ? 'Der Game Master wägt im Hintergrund ab.' : ''}</span>
-                    <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
-                      {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Button>
+                    {pendingDecision && !judging
+                      ? <Button onClick={goToDecision} className="gap-2">Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
+                      : <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
+                          {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </Button>}
                   </div>
                 </section>
 
@@ -643,7 +655,7 @@ export const GameDashboard = () => {
         </DialogContent>
       </Dialog>
 
-      <BillWorkshop key={`workshop:${workshopKey}`} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} />
+      <BillWorkshop key={`workshop:${workshopKey}`} state={state} open={workshopOpen} onOpenChange={setWorkshopOpen} onIntroduce={handleIntroduce} initialDraft={workshopDraft ?? undefined} onGoToDecision={goToDecision} />
       {turning && <MonthTurn from={turning.from} to={turning.to} />}
       <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} next={findings} onAction={act} />
       {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
@@ -652,7 +664,7 @@ export const GameDashboard = () => {
           decision={waitingDecision(state)}
           onGoToDecision={() => {
             setAssignment(current => ({ ...current, open: false }));
-            scrollToDecision();
+            goToDecision();
           }}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}

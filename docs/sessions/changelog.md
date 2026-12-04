@@ -1,5 +1,12 @@
 # Changelog
 
+## „Zur Entscheidung“ statt eines grauen „Monat beenden“ (4. Dez. 2026)
+
+- **Warum:** Persona-Lauf 8 (Selin, Grüne, Opposition, Build `6f235b0`, [Digest](../playtesting/personas/2026-12-04_0957/digest.md)): Im zweiten Monat wartete die erste Lage („Die Linke beantragt: Vermögensteuer“), Selin war im Dossier „Länder“ und tippte viermal auf ein graues „Monat beenden“. Daneben stand „Erst entscheidest du: … – die Karte steht oben im Monat“, aber sie war gar nicht im Monat, und kein Knopf führte hin (5/10, Abbruchgrund). Derselbe Befund wie im ersten Persona-Lauf.
+- **Gebaut:** Wartet eine Entscheidung, heißt der Knopf des Monats (Kopfzeile, Leiste am Daumen, Ende des Monats) „Zur Entscheidung ↑“: Er wechselt aus jedem Dossier in den Monat und scrollt zur Karte. Team-Dialog und Werkstatt führen genauso dorthin, auch wenn sie aus einem anderen Dossier geöffnet wurden.
+- **Tests:** Vitest (aus der Gesetzgebung zurück zur Entscheidung), E2E (Kopfzeile führt zur Karte). Vitest, Lint, Typen grün.
+- **Entschieden (Lead):** keine Vertragsänderung; der Knopf des Monats ist bei wartender Entscheidung ein Weg, keine Sperre.
+
 ## Die Brandmauer als Annahme des Spielers; jede gesperrte Handlung nennt die wartende Entscheidung (4. Dez. 2026)
 
 - **Warum:** Persona-Lauf 7 (Selin, Grüne, Opposition, Build `ec3d933`, [Digest](../playtesting/personas/2026-12-04_0934/digest.md)): Der Team-Dialog führte jetzt zur Entscheidung, aber Selin kam über die Büroleiterin („Übersetzen“) in die Gesetzeswerkstatt, baute einen Vermögensteuerantrag und stand vor einem grauen „Gesetzentwurf einbringen“ mit „Zuerst die politische Entscheidung treffen.“ – sie legte das Handy weg (5/10). Vorher tippte sie zweimal auf ein graues „Übersetzen“, weil sie den Platzhalter im leeren Feld für ihren Text hielt. Und ob die Brandmauer hält, war im Modell fest verdrahtet, obwohl es eine umstrittene Annahme ist (das Weltmodell ist ideologisch offen).
