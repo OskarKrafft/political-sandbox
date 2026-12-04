@@ -106,6 +106,8 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     run = choose(run, 'proceed');
     run = autopilot(run);
     expect(run.fork?.kind).toBe('failed');
+    // The reason in one sentence (persona run 3): where, who, why.
+    expect(run.fork?.body).toMatch(/^Gescheitert im Koalitionsausschuss: CDU\/CSU sagt Nein, denn „Keine Wiedereinführung der Vermögensteuer“ ist für sie eine rote Linie\./);
     const asked = monthNarration(run)!;
     expect(asked.ask).toMatchObject({ occasion: 'month', idea: 'Ich möchte die Vermögensteuer wieder einführen.', headlines: true });
     expect(asked.ask.facts.some(fact => fact.startsWith('Koalitionsausschuss: ') && fact.includes('abgelehnt'))).toBe(true);
