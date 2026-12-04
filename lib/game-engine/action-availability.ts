@@ -77,6 +77,8 @@ export interface MenuEntry {
   waiting: boolean;
   /** For one-off reforms: where they stand. */
   reform?: ReformStatus;
+  /** In opposition: closed because only a government can do it (the menu folds these away). */
+  governmentOnly?: boolean;
 }
 
 /**
@@ -87,14 +89,25 @@ export interface MenuEntry {
 export function actionMenu(state: GameState): Record<ActionDeckId, MenuEntry[]> {
   const menu = {} as Record<ActionDeckId, MenuEntry[]>;
   for (const [deck, cards] of Object.entries(ACTION_DECKS) as [ActionDeckId, ActionCard[]][]) {
+    const opposition = !!state.world && !state.world.meta.governingParties.includes(state.world.meta.player);
     menu[deck] = cards.map(card => {
       const reason = getCardBlockReason(state, card);
       const waiting = !reason && state.actionPlayed;
       const blocked = reason ?? (waiting ? 'Diesen Monat hast du schon eine Karte gespielt.' : null);
-      return { card, deck, blocked, waiting, ...(card.once ? { reform: reformStatus(state, card) } : {}) };
+      const governmentOnly = opposition && !!reason && governmentOnlyCard(state, card);
+      return { card, deck, blocked, waiting, ...(card.once ? { reform: reformStatus(state, card) } : {}), ...(governmentOnly ? { governmentOnly } : {}) };
     });
   }
   return menu;
+}
+
+/** Whether only a government can play the card: it needs a ministry, or its bill takes a procedure the opposition cannot start. */
+function governmentOnlyCard(state: GameState, card: ActionCard): boolean {
+  const world = state.world;
+  if (!world) return false;
+  if (card.requirement) return true;
+  return (card.execution.kind === 'immediate' ? card.execution.outcome.acts : [])
+    .some(act => act.kind === 'propose' && !!governmentOnlyReason(world, world.meta.player, procedureFor(world, act.changes)?.id));
 }
 
 /** A card of the decks by id (the menu plays cards without drawing them first). */

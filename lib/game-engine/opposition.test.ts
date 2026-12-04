@@ -10,6 +10,8 @@ import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
 import { findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
 import { wedgeDilemma } from '../game-data/opposition-events';
+import { actionMenu } from './action-availability';
+import { previewActs } from './world/legislation';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -113,6 +115,11 @@ describe('the wedge motion', () => {
     expect(decided.status).not.toBe('pending');
     const strain = [...after.actors.SPD.memory, ...after.actors.CDU.memory].filter(entry => entry.round >= world.meta.round && (entry.from === 'CDU' || entry.from === 'SPD'));
     expect(strain.length).toBeGreaterThan(0);
+    // The vote is told as a scene: did the partner fold or break ranks?
+    const scene = after.log.find(entry => entry.id.startsWith(`wedge-vote:${motion!.id}:`));
+    expect(scene?.kind).toBe('decision');
+    expect(scene && 'title' in scene ? scene.title : '').toMatch(/Koalitionszwang|Wechselnde Mehrheit|Die Koalition steht/);
+    expect(state.events.some(event => event.id === scene!.id)).toBe(true);
   });
 });
 
@@ -150,5 +157,25 @@ describe('the cockpit from the opposition\'s side', () => {
     // A falling government approval lifts the opposition's month.
     const verdict = monthVerdict([{ ...approval, delta: -6 }]);
     expect(verdict.tone).not.toBe('bad');
+  });
+});
+
+describe('the action menu in opposition', () => {
+  it('folds away what only a government can start and keeps what an opposition can play', () => {
+    const menu = actionMenu(opposition());
+    const entries = Object.values(menu).flat();
+    expect(entries.some(entry => entry.governmentOnly)).toBe(true);
+    expect(entries.some(entry => !entry.governmentOnly && !entry.blocked)).toBe(true);
+    // Each folded card is closed for a reason a player can read.
+    for (const entry of entries.filter(item => item.governmentOnly)) expect(entry.blocked).toBeTruthy();
+  });
+});
+
+describe('the preview of an opposition motion', () => {
+  it('starts in the Bundestag, not in the coalition committee the opposition does not sit in', () => {
+    const world = opposition().world!;
+    const wedge = findWedge(world)!;
+    const [preview] = previewActs(world, 'GRUNE', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: wedge.institution, parameter: wedge.parameter, value: wedge.value }] }]);
+    expect(preview.failsAt ?? '').not.toMatch(/Koalitionsausschuss/);
   });
 });

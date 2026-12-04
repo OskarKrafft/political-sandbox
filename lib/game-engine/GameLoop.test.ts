@@ -88,7 +88,7 @@ describe('GameLoop', () => {
     const forged: ActionCard = { ...held, execution: { kind: 'immediate', outcome: { acts: [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 3 }] }], event: { title: 'Forged', description: '', type: 'neutral' } } } };
     const resolved = gameLoop.resolveAction({ ...state, hand: [held] }, forged);
     expect(resolved.world!.institutions.wealth_tax.parameters.ratePct).toBe(0);
-    expect(resolved.events.at(-1)!.title).toBe('SPD-Spitze vermittelt zwischen Parteiflügeln');
+    expect(resolved.events.at(-1)!.title).toBe('Parteispitze vermittelt zwischen den Flügeln');
   });
 
   it('plays a card from the action menu without drawing it, ignores unknown cards and needs a world to act in', () => {

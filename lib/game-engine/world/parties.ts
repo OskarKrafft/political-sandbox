@@ -25,6 +25,7 @@ import type {
 } from '@/lib/types/world';
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
+import { coalitionPair } from './formation';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
 import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, policyGain, powerStake, procedureFor } from './legislation';
 import { parameterChangeText, parameterChangeWords } from './changes';
@@ -434,6 +435,7 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
   }
   if (record.kind === 'bundestag' && !isGoverning(world, proposal.author) && !isGoverning(world, player)) {
     coalitionStrain(world, proposal, votes, remember);
+    if (proposal.author === player) wedgeScene(ctx, world, proposal, record);
     return;
   }
   if (record.kind !== 'bundestag' || isGoverning(world, proposal.author) || proposal.author === player) return;
@@ -460,6 +462,41 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
  * the opposition is held to account by the partners it left alone. Both are
  * memories, and the coalition mechanic reads them as the partners' dealings.
  */
+/**
+ * The vote on the opposition player's motion told as a scene (December 2026):
+ * did the government's junior partner fold to its coalition or vote with the
+ * opposition? Only narration of what the votes and the coalition mechanic
+ * already decided; it sets nothing.
+ */
+function wedgeScene(ctx: MechanicContext, world: World, proposal: Proposal, record: StageRecord): void {
+  const pair = coalitionPair(world);
+  const votes = record.votes;
+  if (!pair || !votes) return;
+  const junior = pair.partner;
+  const chancellor = pair.counterpart;
+  const juniorVote = votes.byActor[junior]?.vote;
+  if (juniorVote !== 'yes' && juniorVote !== 'no') return;
+  const impact = changeImpact(world, proposal.changes);
+  const wants = model(world).legislation.policyWeight * policyGain(world, world.actors[junior], impact) >= model(world).parties.disciplineStake;
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  const leader = Object.values(world.people?.figures ?? {}).find(person => person.party === junior && person.leads)?.name;
+  const tally = `${votes.yes} zu ${votes.no}`;
+  const own = name(world.meta.player);
+  let title: string;
+  let description: string;
+  if (juniorVote === 'yes') {
+    title = `Wechselnde Mehrheit: ${subjectName(name(junior))} ${verbFor(name(junior), 'stimmt', 'stimmen')} mit ${withArticle(own, 'dative')}`;
+    description = `„${proposal.title}“ ${record.passed ? 'ist angenommen' : 'scheitert trotzdem'} (${tally}). ${subjectName(name(junior))} ${verbFor(name(junior), 'hat', 'haben')} gegen ${withArticle(name(chancellor), 'accusative')} gestimmt – im Koalitionsausschuss wird es laut.`;
+  } else if (wants) {
+    title = `Koalitionszwang: ${subjectName(name(junior))} ${verbFor(name(junior), 'stimmt', 'stimmen')} gegen den eigenen Wunsch`;
+    description = `„${proposal.title}“ scheitert (${tally}). In der Fraktion ${withArticle(name(junior), 'genitive')} hätten viele zugestimmt${leader ? `; ${leader} hält die Reihen geschlossen` : ''} – ${withArticle(name(chancellor), 'nominative')} wollte es nicht. Das bleibt hängen.`;
+  } else {
+    title = `Die Koalition steht: „${proposal.title}“ scheitert`;
+    description = `${subjectName(name(junior))} ${verbFor(name(junior), 'stimmt', 'stimmen')} mit ${withArticle(name(chancellor), 'dative')} dagegen (${tally}) – der Antrag hat die Koalition nicht gespalten.`;
+  }
+  ctx.appendLog({ id: `wedge-vote:${proposal.id}:${record.stage}`, round: world.meta.round, kind: 'decision', actor: junior, title, description, tone: juniorVote === 'yes' || wants ? 'positive' : 'neutral' });
+}
+
 function coalitionStrain(world: World, proposal: Proposal, votes: Record<string, { vote: string }>, remember: (actor: string, entry: Omit<MemoryEntry, 'id' | 'round'>) => unknown): void {
   const governing = (world.meta.governingParties as string[]).filter(party => world.actors[party]?.kind === 'party');
   if (governing.length < 2) return;

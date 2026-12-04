@@ -31,23 +31,27 @@ export function DetailLevelSwitch({ className }: { className?: string }) {
   );
 }
 
-const LOOP = [
+const loop = (opposition: boolean) => [
   { title: 'Lage lesen', text: 'Jeder Monat beginnt mit dem Lagevortrag: was auf dem Tisch liegt, was du im Blick behalten solltest, wie es um deine Ziele steht.' },
-  { title: 'Deinen Zug machen', text: 'Eine Karte pro Monat aus dem Aktionsmenü – die Berater schlagen passende vor. Eigene Gesetzentwürfe kosten keinen Monat, binden aber Gestaltungskraft.' },
-  { title: 'Monat beenden', text: 'Die Welt rechnet weiter: Gremien entscheiden, Wählerinnen reagieren, die Union erinnert sich. Die Monatsbilanz zeigt, was deine Züge bewirkt haben.' },
+  opposition
+    ? { title: 'Deinen Zug machen', text: 'Ein Antrag, der die Koalition spaltet, ein Auftritt, ein Bündnis – die Berater schlagen passende Züge vor. Eigene Anträge kosten keinen Monat, binden aber Gestaltungskraft.' }
+    : { title: 'Deinen Zug machen', text: 'Eine Karte pro Monat aus dem Aktionsmenü – die Berater schlagen passende vor. Eigene Gesetzentwürfe kosten keinen Monat, binden aber Gestaltungskraft.' },
+  opposition
+    ? { title: 'Monat beenden', text: 'Die Welt rechnet weiter: Der Bundestag stimmt ab, Wählerinnen reagieren, in der Koalition knirscht es – oder sie hält. Die Monatsbilanz zeigt, was deine Züge bewirkt haben.' }
+    : { title: 'Monat beenden', text: 'Die Welt rechnet weiter: Gremien entscheiden, Wählerinnen reagieren, dein Partner erinnert sich. Die Monatsbilanz zeigt, was deine Züge bewirkt haben.' },
 ];
 
-/** Shown once at the start of government: how a month works, and how much detail the player wants. */
-export function WelcomeDialog({ open, onChoose }: { open: boolean; onChoose: (level: DetailLevel) => void }) {
+/** Shown once at the start of a term (in government or in opposition): how a month works, and how much detail the player wants. */
+export function WelcomeDialog({ open, onChoose, opposition = false }: { open: boolean; onChoose: (level: DetailLevel) => void; opposition?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={value => { if (!value) onChoose(useUiPreferences.getState().detailLevel); }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Wie möchtest du regieren?</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{opposition ? 'Wie möchtest du Opposition machen?' : 'Wie möchtest du regieren?'}</DialogTitle>
           <DialogDescription>So läuft ein Monat. Die Detailstufe kannst du jederzeit oben ändern; die Welt rechnet in jeder Stufe gleich.</DialogDescription>
         </DialogHeader>
         <ol className="grid sm:grid-cols-3 gap-3 my-2">
-          {LOOP.map((step, index) => (
+          {loop(opposition).map((step, index) => (
             <li key={step.title} className="rounded-lg bg-muted/50 p-3">
               <p className="text-xs text-muted-foreground tabular-nums">Schritt {index + 1}</p>
               <p className="font-semibold text-sm mt-0.5">{step.title}</p>
