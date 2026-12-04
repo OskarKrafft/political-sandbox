@@ -1,5 +1,6 @@
 "use client";
 
+import { Portrait } from '@/components/people/Portrait';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { landStory, nightStory, type ElectionNight as Night, type NightVoice } from '@/lib/game-engine/election';
@@ -371,7 +372,8 @@ function Call({ answer }: { answer: Answer }) {
         <div className={cn('w-[250px] rounded-[38px] px-6 pb-8 pt-7 text-white shadow-2xl ring-1 ring-white/10', !answer && 'animate-phone-ring')} style={{ background: '#111826' }}
           role="img" aria-label={`${answer === 'take' ? 'Im Gespräch mit' : answer === 'party' ? 'Verpasster Anruf von' : 'Eingehender Anruf von'} ${CALLER.name}, ${CALLER.role}`}>
           <p className="text-center text-xs text-white/70">{answer === 'take' ? 'Im Gespräch' : answer === 'party' ? 'Verpasster Anruf' : 'Eingehender Anruf'}</p>
-          <div className="mx-auto mt-7 flex h-20 w-20 items-center justify-center rounded-full bg-white/10 font-display text-2xl font-bold">{CALLER.initials}</div>
+          {/* The caller's portrait: a licensed photo once `portraits.json` lists one, else the monogram. */}
+          <div className="mt-7 flex justify-center"><Portrait person={{ id: 'cdu-merz', name: CALLER.name, party: 'CDU', real: true }} size="xl" /></div>
           <p className="mt-4 text-center font-display text-xl font-semibold">{CALLER.name}</p>
           <p className="text-center text-xs text-white/70">{CALLER.role}</p>
           <div className="mt-14 flex justify-around text-xs text-white/80" aria-hidden="true">
