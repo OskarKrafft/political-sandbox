@@ -51,6 +51,25 @@ describe('the opposition\'s motions on screen (M3, third slice)', () => {
     expect(line).toHaveTextContent('Die SPD stimmt keinem Antrag der AfD zu – auch nicht in freier Abstimmung');
   });
 
+  it('shows a line already set as set, not asked again, and reopens it on request (persona run 10)', () => {
+    const base = withMotion();
+    const motion = base.proposals!.find(proposal => proposal.author === 'GRUNE')!;
+    const world: World = { ...base, proposals: base.proposals!.map(proposal => proposal.id === motion.id ? { ...proposal, lines: { ...(proposal.lines ?? {}), SPD: 'yes' } } : proposal) };
+    const onLine = vi.fn();
+    renderWithI18n(<MotionsCard world={world} onLine={onLine} blocked={null} />);
+    expect(screen.queryByRole('article', { name: motion.title })).toBeNull();
+    expect(screen.queryByText(/Jetzt entscheiden/)).toBeNull();
+    expect(screen.queryByText(/Ohne deine Entscheidung/)).toBeNull();
+    const set = within(screen.getByRole('list', { name: 'Linien der SPD, schon entschieden' })).getByRole('listitem');
+    const view = motionView(world, world.proposals!.find(proposal => proposal.id === motion.id)!);
+    expect(set).toHaveTextContent(`Deine Linie: Zustimmen (wechselnde Mehrheit). Abstimmung ${view.decides}, heute ${view.options[1].outcome}.`);
+    fireEvent.click(within(set).getByRole('button', { name: 'Linie ändern' }));
+    const options = within(screen.getByRole('article', { name: motion.title })).getByRole('list', { name: `Linie der SPD zu ${motion.title}` });
+    expect(within(options).getByRole('button', { name: 'Zustimmen (wechselnde Mehrheit)' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(options).getByRole('button', { name: 'Mit der Koalition ablehnen' }));
+    expect(onLine).toHaveBeenCalledWith(motion.id, 'no');
+  });
+
   it('shows nothing without motions, and no choices while blocked', () => {
     const { container, unmount } = renderWithI18n(<MotionsCard world={governmentState(2, 4).world!} onLine={vi.fn()} blocked={null} />);
     expect(container).toBeEmptyDOMElement();

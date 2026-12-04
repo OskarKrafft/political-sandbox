@@ -649,7 +649,8 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
       const motion = motions.first();
       freed = await motion.getAttribute('aria-label');
       await motion.getByRole('button', { name: 'Abstimmung freigeben' }).click();
-      await expect(motion.getByRole('button', { name: 'Abstimmung freigeben' })).toHaveAttribute('aria-pressed', 'true');
+      // A line once set is shown as set, not asked again (persona run 10).
+      await expect(page.getByRole('list', { name: 'Linien der SPD, schon entschieden' }).getByRole('listitem').filter({ hasText: freed! })).toContainText('Deine Linie: Abstimmung freigeben.');
       state = await savedGame(page);
     }
     const decks: ActionDeckId[] = state.memberApproval < 45 ? ['party', 'government', 'economy', 'media']

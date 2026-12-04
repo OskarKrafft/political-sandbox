@@ -1,7 +1,7 @@
 "use client";
 
 import { subjectName, verbFor, withArticle } from '@/lib/game-engine/world/party-names';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { PartyLine, World } from '@/lib/types/world';
 import { motionView, pendingMotions } from '@/lib/game-engine/motions';
@@ -27,12 +27,17 @@ const CARD: Record<PartyLine, { background: string; border?: string }> = {
 export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: (proposalId: string, vote: PartyLine) => void; blocked: string | null }) {
   const level = useDetailLevel();
   const id = useId();
+  // A line the player already set (here or in a decision) is shown as set, not asked again (persona run 10); it can be reopened.
+  const [reopened, setReopened] = useState<string[]>([]);
   const all = pendingMotions(world).map(proposal => motionView(world, proposal));
   if (!all.length) return null;
   // A motion the SPD rejects anyway (a firewall) offers no choice: one line, not a ballot (vision 9.1: decisions, not noise).
   const motions = all.filter(view => !view.firewall);
   const settled = all.filter(view => view.firewall);
-  const choice = motions.length > 0;
+  const isSet = (view: (typeof all)[number]) => view.line !== undefined && !reopened.includes(view.proposal.id);
+  const open = motions.filter(view => !isSet(view));
+  const set = motions.filter(isSet);
+  const choice = open.length > 0;
   // In opposition the SPD votes on the government's bills too, and without a decision by its own judgement (several terms).
   const opposition = !world.meta.governingParties.includes(world.meta.player);
   // The player's party in a sentence (Level 5: any party).
@@ -46,9 +51,9 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
     <section aria-label={title} className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold" style={choice ? { color: 'var(--color-majority-ink)' } : undefined}>{choice ? 'Jetzt entscheiden · ' : ''}<GlossaryText text={title} /></p>
-        <span className="text-xs text-muted-foreground">{opposition ? `Ohne deine Entscheidung ${verb('stimmt', 'stimmen')} ${ownNominative} nach eigener Linie.` : `Ohne deine Entscheidung ${verb('lehnt', 'lehnen')} ${ownNominative} mit der Koalition ab.`}</span>
+        {choice && <span className="text-xs text-muted-foreground">{opposition ? `Ohne deine Entscheidung ${verb('stimmt', 'stimmen')} ${ownNominative} nach eigener Linie.` : `Ohne deine Entscheidung ${verb('lehnt', 'lehnen')} ${ownNominative} mit der Koalition ab.`}</span>}
       </div>
-      {motions.map((view, at) => {
+      {open.map((view, at) => {
         const proposal = view.proposal;
         const current = view.line ?? view.standing;
         const lead = at === 0;
@@ -95,8 +100,27 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
           </article>
         );
       })}
+      {set.length > 0 && (
+        <ul className={cn('space-y-3 text-sm', open.length > 0 && 'border-t border-border pt-4')} aria-label={`Linien ${withArticle(own, 'genitive')}, schon entschieden`}>
+          {set.map(view => {
+            const option = view.options.find(entry => entry.vote === view.line)!;
+            return (
+              <li key={view.proposal.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <span className="flex min-w-0 items-start gap-2.5">
+                  <span className="mt-0.5 h-5 w-3.5 shrink-0 rounded-[2px]" style={{ background: CARD[option.vote].background, border: CARD[option.vote].border ? `1.5px solid ${CARD[option.vote].border}` : undefined }} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{view.proposal.title}</span>
+                    <span className="block text-muted-foreground">Deine Linie: {option.label}. {view.chamber === 'bundesrat' ? 'Bundesrat' : 'Abstimmung'} {view.decides}, heute {option.outcome}.</span>
+                  </span>
+                </span>
+                {!blocked && <button type="button" className="text-sm font-medium text-primary underline-offset-2 hover:underline" onClick={() => setReopened(ids => [...ids, view.proposal.id])}>Linie ändern</button>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {settled.length > 0 && (
-        <ul className={cn('space-y-1.5 text-sm', choice && 'border-t border-border pt-4')} aria-label="Anträge ohne Wahl">
+        <ul className={cn('space-y-1.5 text-sm', (choice || set.length > 0) && 'border-t border-border pt-4')} aria-label="Anträge ohne Wahl">
           {settled.map(view => (
             <li key={view.proposal.id} className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-medium">{view.proposal.title}</span>

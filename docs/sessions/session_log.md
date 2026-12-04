@@ -317,8 +317,9 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 **Goal**: Close the debt "advisers' weights in opposition", then a quick Selin check.
 ### Work Log
 *   `adviserWeights` (`briefing.ts`): role-dependent forecast weights; goals re-weight items by variable and direction (`forecastSources` in `forecast.ts`).
-*   Self-play: SPD unchanged, opposition fingerprints changed as intended; all 24 self-play targets and perf hold.
+*   Self-play: SPD unchanged, opposition fingerprints changed as intended; all 24 self-play targets and perf hold (PR #14).
+*   Quick check 10 (Selin, $0.11): 7/10. A set line was asked again and the decided card showed no vote → set lines compact with „Linie ändern“, vote outlook by group on line-setting decisions.
 ### Context Handoff
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
-*   **Current State**: Vitest 711, lint, types green.
-*   **Next Step**: quick Selin check (28 steps, ~$0.11) on the merged build.
+*   **Current State**: Vitest 712, lint, types, affected e2e green.
+*   **Next Step**: Selin's remaining wishes: more direct opposition tools early, visible coalition conflict.

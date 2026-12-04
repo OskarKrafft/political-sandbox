@@ -1,5 +1,14 @@
 # Changelog
 
+## Eine gesetzte Linie bleibt gesetzt, und die Abstimmung steht gleich da (4. Dez. 2026)
+
+- **Warum:** Schnellcheck 10 mit Selin (28 Schritte, 0,11 $, [Digest](../playtesting/personas/2026-12-04_1211/digest.md), 7/10 statt 6/10, Ziel erreicht): Sie stimmte „Gemeinsam mit der Linken“ für deren Vermögensteuer-Antrag. Gleich darunter fragte die Abstimmungskarte unter „Jetzt entscheiden“ noch einmal „Wie stimmen die Grünen?“, und sie wechselte auf „Ablehnen“. Die Karte „Was das auslöst“ sagte nur „Kaum messbare Wirkung erwartet“, obwohl die Abstimmung selbst die Folge war.
+- **Gebaut:**
+  - Eine schon gesetzte Linie (in einer Entscheidung oder auf der Karte) steht als „Deine Linie: Zustimmen. Abstimmung im Mai 2025, heute abgelehnt (150 Ja, 480 Nein).“ da. „Linie ändern“ öffnet die Stimmkarten wieder. „Jetzt entscheiden“ steht nur noch über offenen Abstimmungen.
+  - Eine Entscheidung, die eine Linie setzt, zeigt bei der Wahl und auf der Karte danach die Abstimmung nach heutigem Stand mit den Fraktionen: „Abstimmung im Mai 2025: heute abgelehnt (150 Ja, 480 Nein). Dafür: Grüne, Die Linke, SSW. Dagegen: …“.
+- **Tests:** gesetzte Linie kompakt und wieder zu öffnen, Abstimmungsausblick vor dem Beitritt, e2e (freigegebene Abstimmung erscheint als gesetzte Linie). Selbstspiel unberührt (nur Anzeige). Vitest 712, Lint, Typen grün.
+- **Entschieden (Lead):** keine Vertragsänderung; `groupsByVote` exportiert, `lineOutlook` (motions.ts) als Projektion.
+
 ## Die Berater zählen von deiner Seite aus (4. Dez. 2026)
 
 - **Warum:** Die Berater einer Oppositionspartei werteten eine steigende Zustimmung zur Regierung und eine stabilere Koalition als eigenen Gewinn (fest +0,3 und +0,15 für jede Rolle). Ein Zug, der der Regierung half, rutschte dadurch in ihren Empfehlungen nach oben; die Chips zeigten seit gestern schon „Ablehnung der Regierung“, die Rangfolge aber nicht.
