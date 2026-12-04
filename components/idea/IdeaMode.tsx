@@ -312,7 +312,9 @@ function PlayPhase({ run }: { run: IdeaRun }) {
   // The autopilot: one month at a time, paced so the story can be read; faster until the next decision on request.
   useEffect(() => {
     if (!running || busy || paused) return;
-    const timer = setTimeout(() => void advance(), fast ? 60 : 1500);
+    // A month in which nothing happened to the idea passes quickly (persona run 3: skip quiet months).
+    const quietMonth = run.feed.at(-1)?.kind === 'month';
+    const timer = setTimeout(() => void advance(), fast ? 60 : quietMonth ? 350 : 1500);
     return () => clearTimeout(timer);
   }, [running, busy, paused, fast, advance, run]);
 
@@ -421,13 +423,30 @@ function Compare({ label, value, base, unit = '', digits = 0 }: { label: string;
 type PressFeedItem = Extract<IdeaFeedItem, { kind: 'press' }>;
 
 /** Consecutive headlines become one press review. */
+/**
+ * Press items grouped, and quiet months folded: consecutive months in which
+ * nothing happened to the idea read as one line, "März – Mai 2025: ruhig"
+ * (persona run 3, Dec 4: "let players skip quiet months").
+ */
 function groupPress(feed: IdeaFeedItem[]): (IdeaFeedItem | PressFeedItem[])[] {
   const entries: (IdeaFeedItem | PressFeedItem[])[] = [];
-  for (const item of feed) {
+  let quiet: { round: number; first: string; last: string } | null = null;
+  feed.forEach((item, index) => {
+    // A month followed straight by the next month had nothing to show.
+    if (item.kind === 'month' && feed[index + 1]?.kind === 'month') {
+      quiet = quiet ? { ...quiet, last: item.label } : { round: item.round, first: item.label, last: item.label };
+      return;
+    }
+    if (quiet) {
+      const sameYear = quiet.first.slice(-4) === quiet.last.slice(-4);
+      const label = quiet.first === quiet.last ? `${quiet.first}: ruhig` : `${sameYear ? quiet.first.replace(/ \d{4}$/, '') : quiet.first} – ${quiet.last}: ruhig`;
+      entries.push({ kind: 'month', round: quiet.round, label });
+      quiet = null;
+    }
     const last = entries.at(-1);
     if (item.kind === 'press' && Array.isArray(last)) last.push(item);
     else entries.push(item.kind === 'press' ? [item] : item);
-  }
+  });
   return entries;
 }
 
