@@ -114,6 +114,21 @@ export const PERSONAS = [
     wpm: 260,
     readShare: 0.4,
   },
+  {
+    id: 'selin',
+    name: 'Selin, 34, Oppositionspolitikerin',
+    age: 34,
+    who: 'Selin sitzt für die Grünen im Stadtrat von Leipzig und arbeitet als Projektleiterin bei einer Stiftung. Sie spielt abends auf dem Handy, nachdem ihr eine Freundin geschrieben hat: „Da kannst du endlich mal die Regierung vor dir hertreiben.“',
+    knows: 'Kennt Oppositionsarbeit aus der Praxis: Anträge, Anfragen, Bündnisse, Presse. Weiß, wie Koalitionen unter Druck geraten, und hat wenig Geduld mit Spielen, in denen nur die Regierung etwas tut.',
+    wants: 'Sie will mit einer Oppositionspartei spielen (Grüne oder Linke) und erleben, ob sie die Regierung unter Druck setzen kann: Anträge, die die Koalition spalten, Bundesrat, Debatten, vielleicht ein Koalitionsbruch. Bleibt, wenn ihre Züge sichtbar etwas in der Regierung bewegen.',
+    reads: 'Liest Situationen und Auswahlmöglichkeiten genau, überspringt Zahlenwände. Achtet darauf, was nach einer Entscheidung tatsächlich passiert.',
+    quitsWhen: 'Wenn sie monatelang nur zuschaut, wenn ihre Entscheidungen folgenlos bleiben oder wenn das Spiel so tut, als regiere sie.',
+    entry: 'campaign',
+    maxSteps: 36,
+    patienceMinutes: 20,
+    wpm: 240,
+    readShare: 0.6,
+  },
 ];
 
 /** The personas named in `PERSONAS=a,b` (all when empty); unknown names are an error. */
