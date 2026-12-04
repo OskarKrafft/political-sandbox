@@ -16,7 +16,7 @@ import { assignmentBlockReason } from './world/people';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
 import { forecastAlternatives, formatForecast } from './world/forecast';
-import { adviserWeights, monthReport } from './briefing';
+import { adviserWeights, monthReport, recommendations } from './briefing';
 import { findCard } from './action-availability';
 import { lineOutlook } from './motions';
 import { governmentState } from './test-helpers';
@@ -476,6 +476,15 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     const governing = governmentState(4, 4);
     expect(ids(governing).some(id => id.startsWith('opposition-'))).toBe(false);
     expect(monthReport(month(governing))!.coalition).toEqual([]);
+  });
+
+  it('the advisers weigh them: a motion that fails is no risk in opposition, and the role\'s own moves are forecast first (quick check 11)', () => {
+    const state = opposition();
+    const advice = recommendations({ ...state, campaign: { ...state.campaign, pendingDilemma: null } }, 3);
+    expect(advice.filter(entry => entry.id.startsWith('opposition-')).length).toBeGreaterThanOrEqual(2);
+    const wedge = advice.find(entry => entry.id === 'opposition-wedge')!;
+    expect(wedge.promising).toBe(true);
+    expect(wedge.forecast.some(chip => chip.startsWith('Druck auf die Koalition +'))).toBe(true);
   });
 
   it('shows the junior partner\'s mood in the cockpit, a fall as good news', () => {

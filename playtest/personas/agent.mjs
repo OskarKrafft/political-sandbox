@@ -146,7 +146,7 @@ const placeLabel = el => (el.place === 'visible' ? 'sichtbar' : el.place === 'be
 export function stepPrompt({ persona, step, playedSec, observation, history, lastResult }) {
   const recent = history.slice(-8).map(h => `#${h.n} ${h.feeling}: ${h.thought} → ${describeAction(h.action, h.elementName)}${h.result ? ` (${h.result})` : ''}`);
   const elements = observation.elements.map(el =>
-    `[${el.id}] ${el.role} „${el.name}“ – ${placeLabel(el)}${el.disabled ? ', deaktiviert' : ''}${el.value ? `, Inhalt: „${el.value}“` : ''}`);
+    `[${el.id}] ${el.role} „${el.name}“ – ${placeLabel(el)}${el.disabled ? ', deaktiviert' : ''}${el.value ? `, Inhalt: „${el.value}“` : ''}${el.options ? `, Optionen: ${el.options.map(option => `„${option}“`).join(', ')} (wählen: type mit dem Text einer Option)` : ''}`);
   return [
     `Aktion ${step} von höchstens ${persona.maxSteps}. Gespielte Zeit: etwa ${fmtMinutes(playedSec)} (deine Geduld: ${persona.patienceMinutes} min).`,
     recent.length ? `Bisher:\n${recent.join('\n')}` : 'Du hast das Spiel gerade geöffnet.',
