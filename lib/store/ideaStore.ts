@@ -150,7 +150,9 @@ export const useIdeaStore = create<IdeaStore>()(
       submitIdea: async (text, preset) => {
         const words = text.trim();
         if (!words || get().busy) return;
-        set({ busy: 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …', problem: null, unruled: null });
+        // A new idea starts on the idea screen: an earlier run's debrief must not show while this one is read
+        // (persona run 5: from the start page, an example opened the old „Abgebrochen“ debrief).
+        set({ ...INITIAL, open: true, busy: 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …' });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));
         let state: GameState = quickGovernment(chooseSeed());

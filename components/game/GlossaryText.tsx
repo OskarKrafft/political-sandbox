@@ -22,13 +22,14 @@ export function GlossaryText({ text }: { text: string }) {
   return <>{parts.map((part, index) => part.kind === 'text' ? <Terms key={index} text={part.text} /> : <Numbers key={index} text={part.text} open={level === 'expert'} />)}</>;
 }
 
-/** A model's numbers behind a small tap target: words first, numbers when asked. */
+/** A model's numbers behind a small tap target: words first, numbers when asked. The label is a question, not
+ * a number: a "123" pill read as a broken value (persona run 5, December 4). */
 function Numbers({ text, open: initiallyOpen }: { text: string; open: boolean }) {
   const [open, setOpen] = useState(initiallyOpen);
   if (open) return <span className="text-muted-foreground"> ({text})</span>;
   return (
     <button type="button" onClick={() => setOpen(true)} aria-label={`Zahlen zeigen: ${text}`} title="Zahlen zeigen" className="ml-1 inline-flex items-center rounded-full border border-border px-1.5 text-[0.7em] leading-4 text-muted-foreground align-middle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
-      123
+      wie viel?
     </button>
   );
 }

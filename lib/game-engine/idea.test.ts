@@ -171,3 +171,13 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(answered.fork!.words).toEqual({ summary: 'Du willst nachlegen.', gaps: ['Ein Volksentscheid auf Bundesebene'] });
   });
 });
+
+describe('reasonWords', () => {
+  it('turns a coalition reason list into a short clause, reasons against only', async () => {
+    const { reasonWords } = await import('./idea');
+    expect(reasonWords('gegen ihre Linie, Druck von Wirtschaftsverbände, Stimmen aus den eigenen Reihen (dagegen: Friedrich Merz) · greift in ihr Vertragsfeld ein'))
+      .toBe('der Inhalt passt nicht zu ihr, Druck von außen (Wirtschaftsverbände) und Friedrich Merz ist dagegen');
+    expect(reasonWords('inhaltlich vertretbar, hilft, die Schuldenbremse einzuhalten, angespanntes Koalitionsklima')).toBe('das Koalitionsklima ist angespannt');
+    expect(reasonWords('')).toBe('');
+  });
+});

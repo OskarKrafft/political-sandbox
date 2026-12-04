@@ -314,8 +314,52 @@ export function failureSentence(world: World, bill: Proposal): string {
   const others = blockers.length > 1 ? ` (und ${blockers.length - 1} ${blockers.length - 1 === 1 ? 'weitere' : 'weitere'})` : '';
   const reason = withoutNumbers(vote.reason ?? '');
   const line = reason.match(/^Rote Linie: (.+?)(?: ·.*)?$/)?.[1];
-  const why = line ? `„${line.replace(/\s*\(.*\)$/, '')}“ ist für sie eine rote Linie` : reason ? reason.charAt(0).toLowerCase() + reason.slice(1) : 'sie stimmt dagegen';
-  return `Gescheitert ${atStage(stage)}: ${name}${others} sagt Nein, denn ${why}.`;
+  if (line) return `Gescheitert ${atStage(stage)}: ${name}${others} sagt Nein, denn „${line.replace(/\s*\(.*\)$/, '')}“ ist für sie eine rote Linie.`;
+  const why = reasonWords(reason);
+  return `Gescheitert ${atStage(stage)}: ${name}${others} sagt Nein${why ? ` – ${why}` : ''}.`;
+}
+
+/** Reasons that speak for a bill: they do not explain a no. */
+const FOR_REASONS = /^(inhaltlich vertretbar|gutes Koalitionsklima|frühere Zugeständnisse|hilft, die Schuldenbremse einzuhalten|stärkt die Schuldenbremse|Notlage anerkannt|im Koalitionsvertrag vereinbart|Rückenwind von .+|dafür: .+)$/;
+
+/**
+ * A decider's reason list (`gegen ihre Linie, Druck von …, Stimmen aus den eigenen
+ * Reihen (dagegen: …) · greift in ihr Vertragsfeld ein`) as a short clause a
+ * player reads at once: the reasons against, in words, at most three (persona run 5, December 4).
+ */
+export function reasonWords(reason: string): string {
+  const parts: string[] = [];
+  let depth = 0, current = '';
+  const text = reason.replace('hilft, die Schuldenbremse', 'hilft\u0000 die Schuldenbremse');
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '(') depth++;
+    if (char === ')') depth = Math.max(0, depth - 1);
+    const separator = depth === 0 && (text.startsWith(', ', index) || text.startsWith('; ', index) || text.startsWith(' · ', index));
+    if (separator) { parts.push(current); current = ''; index += text.startsWith(' · ', index) ? 2 : 1; continue; }
+    current += char;
+  }
+  parts.push(current);
+  const words = parts.map(part => part.replace('\u0000', ',').trim()).filter(Boolean).flatMap(part => {
+    const voices = part.match(/^Stimmen aus den eigenen Reihen \((.+)\)$/);
+    if (voices) {
+      const against = voices[1].match(/dagegen: ([^;]+)/)?.[1]?.split(', ') ?? [];
+      return against.length ? [`${against.join(' und ')} ${against.length === 1 ? 'ist' : 'sind'} dagegen`] : [];
+    }
+    if (FOR_REASONS.test(part)) return [];
+    if (part === 'gegen ihre Linie') return ['der Inhalt passt nicht zu ihr'];
+    if (part === 'greift in ihr Vertragsfeld ein') return ['laut Koalitionsvertrag ist das ihr Feld'];
+    if (part.startsWith('geht über den Koalitionsvertrag hinaus')) return ['es geht über den Koalitionsvertrag hinaus'];
+    if (part.startsWith('nicht gegenfinanziert')) return ['das Geld dafür fehlt im Haushalt'];
+    if (part === 'lockert die Schuldenbremse') return ['es lockert die Schuldenbremse'];
+    if (part === 'keine außergewöhnliche Notlage erkennbar') return ['sie sieht keine Notlage'];
+    if (part === 'angespanntes Koalitionsklima') return ['das Koalitionsklima ist angespannt'];
+    if (part === 'offene Rechnungen') return ['es gibt offene Rechnungen'];
+    const pressure = part.match(/^Druck von (.+)$/);
+    if (pressure) return [`Druck von außen (${pressure[1]})`];
+    return [part.charAt(0).toLowerCase() + part.slice(1)];
+  }).slice(0, 3);
+  return words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} und ${words.at(-1)}`;
 }
 
 /** After a defeat: start again with a package, smaller, or stop and look at what happened. */
