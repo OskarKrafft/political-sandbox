@@ -17,6 +17,7 @@ import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
 import { forecastAlternatives, formatForecast } from './world/forecast';
 import { adviserWeights } from './briefing';
+import { lineOutlook } from './motions';
 import { governmentState } from './test-helpers';
 
 /*
@@ -379,6 +380,9 @@ describe('what a move sets off, right after the decision (persona run 9)', () =>
     for (let month = 0; month < 6 && !state.campaign.pendingDilemma?.dilemmaId.startsWith('alliance:'); month++) state = loop.advanceRound(state);
     const pending = state.campaign.pendingDilemma!;
     expect(pending.dilemmaId).toMatch(/^alliance:/);
+    // Before the choice: what joining means for the vote, by group (persona run 10).
+    const join = dilemmaFor(pending, state.world)!.choices.find(choice => choice.id === 'join')!;
+    expect(lineOutlook(state.world!, join.acts)).toEqual([expect.stringMatching(/^Abstimmung (im \w+ \d{4}|Ende dieses Monats): heute (abgelehnt|angenommen) \(\d+ Ja, \d+ Nein[^)]*\)\. Dafür: [^.]*Grüne[^.]*Die Linke/)]);
     state = loop.resolveDilemma(state, pending.instanceId, 'join');
     expect(state.events.at(-1)!.facts![0]).toMatch(/^Linie der Grünen zu/);
     for (let month = 0; month < 3; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });

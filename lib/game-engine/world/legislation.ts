@@ -572,7 +572,8 @@ export function reviewApplicant(world: World, revert: ChangeImpact, get: Getter 
  * who stood where): " Dafür: Die Linke, Grüne. Dagegen: CDU/CSU, SPD, AfD."
  * A group with a free vote counts where its members went.
  */
-function groupsByVote(world: World, byActor: Record<ActorId, ActorVote>): string {
+/** " Dafür: …. Dagegen: …." – the groups by their vote (a party voting freely counts where its members vote). */
+export function groupsByVote(world: World, byActor: Record<ActorId, ActorVote>): string {
   const groups: Record<'yes' | 'no' | 'abstain', string[]> = { yes: [], no: [], abstain: [] };
   for (const [key, vote] of Object.entries(byActor)) {
     if (key.startsWith('dissent:') || vote.weight <= 0) continue;

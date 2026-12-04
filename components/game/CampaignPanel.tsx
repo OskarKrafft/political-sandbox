@@ -5,6 +5,7 @@ import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs, proceduresToday } from '@/lib/game-engine/world/legislation';
+import { lineOutlook } from '@/lib/game-engine/motions';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
@@ -70,6 +71,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     return dilemma.choices.map((choice, index) => ({
       facts: describeActs(world, player, choice.acts),
       procedure: previewActs(world, player, choice.acts),
+      votes: lineOutlook(world, choice.acts),
       estimate: formatForecast(forecasts[index]),
     }));
   }, [world, dilemma]);
@@ -86,11 +88,12 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     <div className="mt-5 grid gap-3 xl:grid-cols-3">
       {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id, choiceViews ? {
         round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
-        outlook: choiceViews[index].procedure.map(preview => formatPreview(preview)), estimate: choiceViews[index].estimate,
+        outlook: [...choiceViews[index].votes, ...choiceViews[index].procedure.map(preview => formatPreview(preview))], estimate: choiceViews[index].estimate,
       } : undefined)} className="lift group flex flex-col items-start rounded-xl border-2 border-border bg-background p-4 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
         <h3 className="flex items-start gap-2 font-semibold"><span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted font-numeric text-xs group-hover:bg-primary group-hover:text-primary-foreground" aria-hidden="true">{index + 1}</span>{choice.title}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
         {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
+        {choiceViews && choiceViews[index].votes.map(vote => <p key={vote} className="mt-2 text-xs text-muted-foreground">{vote}</p>)}
         {choiceViews && choiceViews[index].procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
           <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}>{formatPreview(preview)}</p>
           {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}

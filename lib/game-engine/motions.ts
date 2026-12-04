@@ -10,9 +10,9 @@
 
 import { subjectName, verbFor, withArticle } from './world/party-names';
 import type { Party } from '../types/enums';
-import type { PartyLine, Proposal, StageRecord, World } from '../types/world';
+import type { ActorAct, PartyLine, Proposal, StageRecord, World } from '../types/world';
 import { monthLabel } from './bills';
-import { changeImpact, decideStage, isCourtCase, partyDative, policyGain, refusesCooperation } from './world/legislation';
+import { changeImpact, decideStage, groupsByVote, isCourtCase, partyDative, policyGain, refusesCooperation } from './world/legislation';
 import { describeChanges } from './world/people';
 import { isOppositionMotion, partyAccusative } from './world/parties';
 import { model } from './world/settings';
@@ -192,4 +192,26 @@ export function lineBlockReason(world: World, proposalId: string, vote: PartyLin
   }
   if ((proposal.lines?.[world.meta.player] ?? 'no') === vote && proposal.lines?.[world.meta.player] !== undefined) return 'Diese Linie gilt bereits.';
   return null;
+}
+
+/**
+ * What a line set in a decision means for the vote it binds, as it would go
+ * today: "Abstimmung im Mai 2025: heute abgelehnt (150 Ja, 480 Nein). Dafür:
+ * Grüne, Die Linke. Dagegen: …" (persona run 10: after joining a motion the
+ * card said only "Kaum messbare Wirkung erwartet").
+ */
+export function lineOutlook(world: World, acts: ActorAct[]): string[] {
+  const player = world.meta.player;
+  return acts.flatMap(act => {
+    if (act.kind !== 'line' || act.scale !== undefined) return [];
+    const proposal = world.proposals?.find(entry => entry.id === act.proposal && entry.status === 'pending');
+    const stage = proposal && world.procedures?.[proposal.procedure]?.stages[proposal.stage];
+    if (!proposal || !stage || (stage.kind !== 'bundestag' && stage.kind !== 'bundesrat')) return [];
+    const record = decideStage(world, { ...proposal, lines: { ...(proposal.lines ?? {}), [player]: act.vote } });
+    const due = Math.max(world.meta.round + 1, proposal.stageStartedRound + stage.months);
+    const when = due <= world.meta.round + 1 ? 'Ende dieses Monats' : `im ${monthLabel(world, due)}`;
+    const groups = stage.kind === 'bundestag' && record.votes?.byActor ? groupsByVote(world, record.votes.byActor) : '';
+    const outcome = stage.kind === 'bundesrat' ? (record.passed ? 'angenommen' : 'gescheitert') : tallyText(record);
+    return [`${stage.kind === 'bundesrat' ? 'Bundesrat' : 'Abstimmung'} ${when}: heute ${outcome}.${groups}`];
+  });
 }
