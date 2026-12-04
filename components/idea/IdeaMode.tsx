@@ -432,8 +432,17 @@ function FeedItem({ item }: { item: IdeaFeedItem }) {
   if (item.kind === 'person') {
     return (
       <li className={cn(base, 'flex gap-3')}>
-        <Portrait person={{ id: item.id, name: item.name, party: item.partyId, real: item.real ?? true }} size="md" />
-        <p className="text-sm"><strong>{item.name}</strong> <span className="text-muted-foreground">({item.party})</span> {item.text}{item.note && <span className="block text-muted-foreground">„{item.note}“</span>}</p>
+        <Portrait person={{ id: item.id, name: item.name, party: item.partyId, real: item.real ?? true }} size={item.note ? 'lg' : 'md'} className="shrink-0" />
+        <div className="min-w-0 space-y-1.5">
+          <p className="text-sm"><strong>{item.name}</strong> <span className="text-muted-foreground">({item.party})</span> {item.text}</p>
+          {/* Owner's ballot (c04): faces and short AI-written quotes, marked as fiction. */}
+          {item.note && (
+            <figure className="rounded-2xl rounded-tl-sm border-l-4 bg-muted px-3 py-2" style={{ borderLeftColor: item.color }}>
+              <blockquote className="font-display text-base leading-snug">„{item.note}“</blockquote>
+              <figcaption className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">Erfundenes Zitat · Spiel</figcaption>
+            </figure>
+          )}
+        </div>
       </li>
     );
   }

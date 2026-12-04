@@ -8,7 +8,7 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 
 ## Live
 
-- Hosted on Vercel (owner's account, Hobby plan, December 3): https://political-sandbox-cvnseybmb-oskar-kraffts-projects.vercel.app/de (a deployment URL; Vercel builds `main` and branch previews). Model routes need `OPENAI_API_KEY` in the Vercel project; keep Vercel Authentication on so the key is not open to the world. `maxDuration` must stay ≤ 300 on Hobby.
+- Hosted on Vercel (owner's account, Hobby plan): latest `main` at https://political-sandbox-git-main-oskar-kraffts-projects.vercel.app/de (branch alias, follows every push). The link the owner first shared (`…-cvnseybmb-…`) is pinned to one old deployment: never use it for feedback. Branch previews: `political-sandbox-git-<branch-slug>-oskar-kraffts-projects.vercel.app`. Model routes need `OPENAI_API_KEY` in the Vercel project; keep Vercel Authentication on so the key is not open to the world. `maxDuration` must stay ≤ 300 on Hobby.
 - Ballot cards take an optional `link` (https) that shows a „Live ausprobieren“ button: point it at the screen the card asks about.
 
 ## Priorities
