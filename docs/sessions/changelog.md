@@ -14,6 +14,12 @@
 - **Tests:** Vitest (aus der Gesetzgebung zurück zur Entscheidung; Rundgang der Opposition), E2E (Kopfzeile führt zur Karte). Vitest, Lint, Typen grün.
 - **Entschieden (Lead):** keine Vertragsänderung; der Knopf des Monats ist bei wartender Entscheidung ein Weg, keine Sperre; der Rundgang der Opposition lässt Dossiers und Lagespalte aus.
 
+## Der Rundgang durchs Cockpit startet mit drei Schritten (4. Dez. 2026)
+
+- **Warum:** Persona-Lauf 8 (Build `6745044`, sechs Personas): Wiederkommen 6,5 im Schnitt, Ziel erreicht 3 von 6 (Lauf 5: 1 von 5). Das stärkste Thema für fünf von sechs: Vor dem ersten Zug im Cockpit stehen die Wahl der Detailstufe und ein Rundgang mit sechs Schritten.
+- **Gebaut:** Der Rundgang, der von selbst startet, zeigt nur noch die Anzeigen, deinen Zug und „Monat beenden“. Der volle Rundgang mit Dossiers, Agenda und Lage bleibt unter „Rundgang starten“.
+- **Entschieden (Lead):** drei Schritte im Einstiegs-Rundgang.
+
 ## Geschmackstest c12–c14 umgesetzt, der Zug des Game Masters schneller (4. Dez. 2026)
 
 - **Warum:** Antworten des Eigentümers am 4. Dezember: Bilanz mit Stempel ja (c14); Mandat als ein Satz nein, „iwas dazwischen wäre gut“ (c12); Wege nein, „kann ich nicht sehen, sollte besser aussehen“ (c13). Und die Wartezeit nach dem Einbringen (Persona-Lauf 5, Murat).

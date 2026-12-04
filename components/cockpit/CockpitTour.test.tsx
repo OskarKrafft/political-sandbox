@@ -67,4 +67,14 @@ describe('the cockpit tour', () => {
     fireEvent.click(container.querySelector('.fixed.inset-0 > .absolute.inset-0')!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('starts by itself with three steps: the gauges, the move, the end of the month (persona run 8)', async () => {
+    page();
+    render(<CockpitTour open short onClose={vi.fn()} />);
+    expect(await screen.findByRole('dialog', { name: 'Deine Anzeigen' })).toHaveTextContent('Rundgang · 1 von 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('dialog', { name: 'Dein Zug' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    expect(screen.getByRole('dialog', { name: 'Monat beenden' })).toBeInTheDocument();
+  });
 });

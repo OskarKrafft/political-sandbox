@@ -671,7 +671,7 @@ export const GameDashboard = () => {
       <WelcomeDialog open={!welcomed} opposition={!!world && !world.meta.governingParties.includes(world.meta.player)} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
       {welcomed && <ResumeRecap state={state} />}
-      <CockpitTour open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}
+      <CockpitTour short={!tourAsked} open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}
         opposition={!!world && !world.meta.governingParties.includes(world.meta.player)}
         onClose={() => {
           setTourDone(true); setTourAsked(false);
