@@ -1,0 +1,206 @@
+/**
+ * Opposition as a full role (vision 4.2; December 2026, self-play: an
+ * opposition player met almost no decision in two years). The situations an
+ * opposition party meets are found in the world, for any party, never
+ * authored per party:
+ *
+ * - a **wedge**: a rule the player's party wants, the government's junior
+ *   partner wants too and the chancellor's party does not — tabled as a
+ *   motion, it makes the partner choose between its own wish and its
+ *   coalition (the coalition mechanic remembers either);
+ * - the **Bundesrat**: a government bill whose fate the Länder the player's
+ *   party co-governs decide;
+ * - an **alliance**: another opposition party's motion on which the player's
+ *   votes or wings matter;
+ * - the **general debate** in the budget week (every September);
+ * - a **government in crisis**: the coalition's stability near the line at
+ *   which the partner leaves.
+ *
+ * What follows from a choice is computed by the world: votes by the parties'
+ * motives and the procedures, coalition strain by the coalition mechanic,
+ * public effects through narratives. Nothing here sets a number.
+ */
+
+import type { Party } from '../types/enums';
+import type { CampaignDecision } from '../types/campaign';
+import type { Proposal, World, WorldChange } from '../types/world';
+import { coalitionPair } from './world/formation';
+import { changeImpact, decideStage, isCourtCase, policyGain, refusesCooperation } from './world/legislation';
+import { candidateValues, EXCLUDED_PARAMETERS, OPPOSITION_PROCEDURES } from './world/parties';
+import { model } from './world/settings';
+import { issueIds, wingsOf } from './world/model';
+import { calendarMonth, calendarYear } from './world/fiscal';
+
+/** Months between two wedge situations. */
+export const WEDGE_COOLDOWN = 6;
+/** Months between two situations about a government in crisis. */
+export const CRISIS_COOLDOWN = 8;
+/** The government is in crisis this far above the partner's exit line (stability points). */
+export const CRISIS_BAND = 15;
+/** The budget week with the general debate (Haushaltswoche). */
+export const GENERAL_DEBATE_MONTH = 9;
+
+const governs = (world: World): boolean => (world.meta.governingParties as string[]).includes(world.meta.player);
+const lastRound = (decisions: CampaignDecision[], prefix: string): number =>
+  decisions.filter(decision => decision.dilemmaId.startsWith(prefix)).reduce((last, decision) => Math.max(last, decision.round), -Infinity);
+const decided = (decisions: CampaignDecision[], id: string): boolean => decisions.some(decision => decision.dilemmaId === id);
+const stageKind = (world: World, proposal: Proposal) => world.procedures?.[proposal.procedure]?.stages[proposal.stage]?.kind;
+
+/** The government the opposition presses: its junior partner and the chancellor's party (null while the player governs, or for one party alone). */
+export function pressedCoalition(world: World): { junior: Party; chancellor: Party } | null {
+  if (governs(world)) return null;
+  const pair = coalitionPair(world);
+  return pair ? { junior: pair.partner, chancellor: pair.counterpart } : null;
+}
+
+export interface Wedge {
+  institution: string;
+  parameter: string;
+  value: number;
+  junior: Party;
+  chancellor: Party;
+  /** Decision units: how much each side gains from the rule (negative: loses). */
+  playerGain: number;
+  juniorGain: number;
+  chancellorGain: number;
+}
+
+/**
+ * The motion that would split the government most: a rule the player's party
+ * wants, that the junior partner wants enough to resent voting it down, and
+ * that the chancellor's party rejects. Null if there is none, or if the junior
+ * partner would not touch a motion of the player's party (its firewall).
+ */
+export function findWedge(world: World): Wedge | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed || !world.procedures) return null;
+  const player = world.meta.player;
+  const self = world.actors[player];
+  const junior = world.actors[pressed.junior];
+  const chancellor = world.actors[pressed.chancellor];
+  if (!self || !junior || !chancellor || (world.variables[`seats.${player}`] ?? 0) <= 0) return null;
+  if ((junior.traits[`cooperation_${player}`] ?? 1) <= 0) return null;
+  const weight = model(world).legislation.policyWeight;
+  const stake = model(world).parties.disciplineStake;
+  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending')
+    .flatMap(proposal => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`)));
+  let best: Wedge | null = null;
+  let bestScore = 0;
+  for (const institution of Object.values(world.institutions)) {
+    if (!institution.amendment || !OPPOSITION_PROCEDURES.has(institution.amendment) || institution.amendment === 'constitutional_amendment') continue;
+    if (!world.procedures[institution.amendment]) continue;
+    for (const parameter of Object.keys(institution.parameterDefinitions)) {
+      const key = `${institution.id}.${parameter}`;
+      if (EXCLUDED_PARAMETERS.has(key) || pending.has(key)) continue;
+      for (const value of candidateValues(institution, parameter)) {
+        const changes: WorldChange[] = [{ kind: 'set_parameter', institution: institution.id, parameter, value }];
+        const impact = changeImpact(world, changes);
+        const playerGain = weight * policyGain(world, self, impact);
+        if (playerGain <= 0) continue;
+        const juniorGain = weight * policyGain(world, junior, impact);
+        if (juniorGain < stake) continue;
+        const chancellorGain = weight * policyGain(world, chancellor, impact);
+        if (chancellorGain >= 0) continue;
+        const score = juniorGain + 0.5 * playerGain;
+        if (score > bestScore) {
+          bestScore = score;
+          best = { institution: institution.id, parameter, value, junior: pressed.junior, chancellor: pressed.chancellor, playerGain, juniorGain, chancellorGain };
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/** A wedge situation is due: in opposition, no own motion pending, the last wedge long enough ago. */
+export function wedgeDue(world: World, decisions: CampaignDecision[]): boolean {
+  if (!pressedCoalition(world)) return false;
+  if ((world.proposals ?? []).some(proposal => proposal.status === 'pending' && proposal.author === world.meta.player)) return false;
+  return world.meta.round - lastRound(decisions, 'wedge:') >= WEDGE_COOLDOWN;
+}
+
+/** The Länder in whose governments a party sits, with their Bundesrat votes. */
+export const landsOf = (world: World, party: string) => Object.values(world.actors)
+  .filter(actor => actor.kind === 'land_government' && (actor.government ?? []).includes(party as Party))
+  .map(actor => ({ id: actor.id, name: actor.displayName, votes: actor.weight }));
+
+/** Whether the player's line decides a bill at its current stage: with a yes it passes, with a no it fails (or the other way round). */
+export function playerDecides(world: World, proposal: Proposal): boolean {
+  const player = world.meta.player;
+  const yes = decideStage(world, { ...proposal, lines: { ...(proposal.lines ?? {}), [player]: 'yes' } }).passed;
+  const no = decideStage(world, { ...proposal, lines: { ...(proposal.lines ?? {}), [player]: 'no' } }).passed;
+  return yes !== no;
+}
+
+/**
+ * A government bill in the Bundesrat whose fate the Länder the player's party
+ * co-governs decide, not yet answered. The most consequential first (the
+ * oldest bill).
+ */
+export function bundesratLeverage(world: World, decisions: CampaignDecision[]): Proposal | null {
+  if (governs(world) || landsOf(world, world.meta.player).length === 0) return null;
+  const governing = world.meta.governingParties as string[];
+  return (world.proposals ?? []).find(proposal => proposal.status === 'pending' && governing.includes(proposal.author)
+    && stageKind(world, proposal) === 'bundesrat' && !decided(decisions, `bundesrat:${proposal.id}`) && playerDecides(world, proposal)) ?? null;
+}
+
+/**
+ * Another opposition party's motion before the Bundestag on which the
+ * player's party has no line yet and that matters: its votes decide, or one
+ * of its wings wants it. Never a party the player's party refuses to work
+ * with (its firewall, a model value).
+ */
+export function allianceMotion(world: World, decisions: CampaignDecision[]): Proposal | null {
+  if (governs(world)) return null;
+  const player = world.meta.player;
+  const governing = world.meta.governingParties as string[];
+  const weight = model(world).legislation.policyWeight;
+  const stake = model(world).parties.wingStake;
+  const wings = wingsOf(world, player as Party);
+  return (world.proposals ?? []).find(proposal => {
+    if (proposal.status !== 'pending' || proposal.author === player || governing.includes(proposal.author) || world.actors[proposal.author]?.kind !== 'party') return false;
+    if (isCourtCase(world, proposal) || stageKind(world, proposal) !== 'bundestag' || proposal.lines?.[player] || decided(decisions, `alliance:${proposal.id}`)) return false;
+    if (refusesCooperation(world, player, proposal.author)) return false;
+    const impact = changeImpact(world, proposal.changes);
+    return playerDecides(world, proposal) || wings.some(wing => weight * policyGain(world, wing, impact) >= stake);
+  }) ?? null;
+}
+
+/** The general debate of the budget week falls in this month and the player's party has not spoken in it yet. */
+export function generalDebateDue(world: World, decisions: CampaignDecision[]): number | null {
+  if (governs(world) || calendarMonth(world.meta.round) !== GENERAL_DEBATE_MONTH || world.meta.formationPending) return null;
+  const year = calendarYear(world);
+  return decided(decisions, `general-debate:${year}`) ? null : year;
+}
+
+/** Where the government's course lies furthest from the player's party, weighted by what it cares about and how pressing the issue is. */
+export function sorestIssue(world: World): string | null {
+  const self = world.actors[world.meta.player];
+  if (!self) return null;
+  let best: string | null = null;
+  let score = 0;
+  for (const issue of issueIds(world)) {
+    const ideal = self.preferences.ideal[issue];
+    const course = world.variables[`policy.${issue}`];
+    if (ideal === undefined || course === undefined) continue;
+    const value = (self.preferences.salience[issue] ?? 1) * Math.abs(ideal - course) * (1 + (world.variables[`problem.${issue}`] ?? 0));
+    if (value > score) { score = value; best = issue; }
+  }
+  return best;
+}
+
+/** The issues a party cares about most (its salience), at most `count`. */
+export function ownIssues(world: World, party: string, count = 2): string[] {
+  const salience = world.actors[party]?.preferences.salience ?? {};
+  return issueIds(world).filter(issue => salience[issue] !== undefined).sort((a, b) => (salience[b] ?? 0) - (salience[a] ?? 0) || a.localeCompare(b)).slice(0, count);
+}
+
+/** The government's coalition is near breaking and the opposition has not answered that in a while. */
+export function governmentCrisis(world: World, decisions: CampaignDecision[]): { stability: number; exit: number } | null {
+  const pressed = pressedCoalition(world);
+  const stability = world.variables['coalition.stability'];
+  if (!pressed || stability === undefined || world.variables[`satisfaction.${pressed.junior}`] === undefined) return null;
+  const exit = world.actors[pressed.junior]?.traits.exitThreshold ?? 20;
+  if (stability >= exit + CRISIS_BAND || world.meta.round - lastRound(decisions, 'government-crisis') < CRISIS_COOLDOWN) return null;
+  return { stability, exit };
+}

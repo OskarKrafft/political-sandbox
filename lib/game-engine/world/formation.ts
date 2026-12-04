@@ -31,6 +31,26 @@ export const FRESH_STABILITY = 60;
 
 const define = (world: World, id: string, value: number) => { world.variables[id] = value; };
 
+/**
+ * The coalition the coalition mechanic watches (vision 4.2: opposition is a
+ * full role): while the player governs, the player's partner and the player;
+ * in opposition, the government's largest junior partner and the chancellor's
+ * party — the coalition the opposition presses. Null for a government of one
+ * party, or one that has broken.
+ */
+export function coalitionPair(world: Pick<World, 'meta' | 'variables'>): { partner: Party; counterpart: Party } | null {
+  const meta = world.meta;
+  if (meta.coalitionEndedBy) return null;
+  const player = meta.player;
+  const governing = meta.governingParties as Party[];
+  if (governing.includes(player)) return meta.partner ? { partner: meta.partner, counterpart: player } : null;
+  const chancellor = meta.chancellorParty ?? null;
+  if (!chancellor || !governing.includes(chancellor)) return null;
+  const junior = governing.filter(party => party !== chancellor)
+    .sort((a, b) => (world.variables[`seats.${b}`] ?? 0) - (world.variables[`seats.${a}`] ?? 0) || a.localeCompare(b))[0];
+  return junior ? { partner: junior, counterpart: chancellor } : null;
+}
+
 /** The player's coalition partner in a government: the largest other governing party. */
 export function partnerIn(world: Pick<World, 'meta' | 'variables'>, partners: Party[]): Party | null {
   const player = world.meta.player;
@@ -62,11 +82,14 @@ export function applyFormation(world: World, entry: FormationEntry): World {
   // What is measured "since the government took office" starts here.
   for (const issue of issueIds(next)) define(next, `reference.course.${issue}`, next.variables[`policy.${issue}`]);
   for (const party of partyIds(next)) define(next, `reference.poll.${party}`, Math.max(0.1, next.variables[`poll.${party}`] ?? 0));
-  // How far the player's party stands from an actor's ideal, by the actor's salience (as at the start of the world).
+  // The coalition the mechanic watches: the player's, or in opposition the government's (its junior partner and the chancellor's party).
+  const pair = coalitionPair(next);
+  const counterpart = pair?.counterpart ?? player;
+  // How far the counterpart stands from an actor's ideal, by the actor's salience (as at the start of the world).
   const contrastWith = (ideal: Record<string, number>, salience: Record<string, number>) => {
     const issues = issueIds(next);
     const total = issues.reduce((sum, issue) => sum + (salience[issue] ?? 0), 0) || 1;
-    return issues.reduce((sum, issue) => sum + (salience[issue] ?? 0) / total * Math.abs(next.variables[`stance.${player}.${issue}`] - (ideal[issue] ?? 0.5)), 0);
+    return issues.reduce((sum, issue) => sum + (salience[issue] ?? 0) / total * Math.abs((next.variables[`stance.${counterpart}.${issue}`] ?? 0.5) - (ideal[issue] ?? 0.5)), 0);
   };
   for (const wing of wingsOf(next, player)) {
     const contrast = partner ? issueIds(next).reduce((sum, issue) => {
@@ -79,15 +102,17 @@ export function applyFormation(world: World, entry: FormationEntry): World {
   // The partner and the coalition's stability start where the agreement puts them; old grudges count from there.
   delete next.termCache.coalition;
   delete next.termCache.party;
-  if (partner) {
-    const actor = next.actors[partner];
+  if (pair && next.actors[pair.partner]) {
+    const watched = pair.partner;
+    const actor = next.actors[watched];
     const satisfaction = clamp(entry.targets?.partnerSatisfaction ?? FAIR_PARTNER_SATISFACTION, 30, 85);
     define(next, 'reference.contrast.partner', contrastWith(actor.preferences.ideal, actor.preferences.salience));
-    define(next, `satisfaction.${partner}`, satisfaction);
-    if (next.variables[`trust.${partner}`] === undefined) define(next, `trust.${partner}`, 50);
+    define(next, `satisfaction.${watched}`, satisfaction);
+    if (next.variables[`trust.${watched}`] === undefined) define(next, `trust.${watched}`, 50);
     define(next, 'calibration.partner', logit(satisfaction / 100));
     const stability = clamp(entry.targets?.stability ?? FRESH_STABILITY, 5, 95);
-    const members = next.variables[`members.${player}`] ?? 50;
+    // The members count for the player's own coalition; the other parties' members are not modelled (neutral).
+    const members = counterpart === player ? next.variables[`members.${player}`] ?? 50 : 50;
     define(next, 'coalition.stability', stability);
     define(next, 'calibration.stability', logit(stability / 100) - model(next).stabilityPartnerWeight * (satisfaction - 50) / 50 - model(next).stabilityMembersWeight * (members - 50) / 50);
   }

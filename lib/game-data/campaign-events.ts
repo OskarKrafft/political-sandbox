@@ -3,6 +3,8 @@ import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
 import { describeBill } from '../game-engine/world/parties';
 import { subjectName, verbFor } from '../game-engine/world/party-names';
 import { budgetDilemma, isBudgetDilemma, type BudgetParams } from './budget-events';
+import { allianceDilemma, bundesratDilemma, generalDebateDilemma, governmentCrisisDilemma, wedgeDilemma } from './opposition-events';
+import { playerDecides } from '../game-engine/opposition';
 
 /*
  * Political situations of the 2025 scenario.
@@ -384,6 +386,18 @@ export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntrie
 /** The situation a pending dilemma stands for: authored, a partner initiative, or the budget draft built from its stored numbers. */
 export function dilemmaFor(pending: PendingDilemma, world: World | null | undefined): CampaignDilemma | null {
   if (isBudgetDilemma(pending)) return world && pending.params ? budgetDilemma(world, pending.params as unknown as BudgetParams) : null;
+  // The opposition's situations (December 2026): built from the world for any party.
+  if (world && pending.dilemmaId.startsWith('wedge:')) return wedgeDilemma(world, pending);
+  if (world && pending.dilemmaId.startsWith('general-debate:')) return generalDebateDilemma(world, pending);
+  if (world && pending.dilemmaId.startsWith('government-crisis:')) return governmentCrisisDilemma(world, pending);
+  if (pending.dilemmaId.startsWith('bundesrat:')) {
+    const proposal = world?.proposals?.find(entry => `bundesrat:${entry.id}` === pending.dilemmaId);
+    return world && proposal ? bundesratDilemma(world, proposal) : null;
+  }
+  if (pending.dilemmaId.startsWith('alliance:')) {
+    const proposal = world?.proposals?.find(entry => `alliance:${entry.id}` === pending.dilemmaId);
+    return world && proposal ? allianceDilemma(world, proposal, playerDecides(world, proposal)) : null;
+  }
   if (pending.dilemmaId.startsWith('opposition:proposal:')) {
     const proposal = world?.proposals?.find(entry => `opposition:${entry.id}` === pending.dilemmaId);
     return world && proposal ? oppositionBillDilemma(world, proposal) : null;

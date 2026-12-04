@@ -5,6 +5,7 @@ import { CAMPAIGN_DILEMMAS } from '../game-data/campaign-events';
 import { BUDGET_DRAFT, BUDGET_PARTNER, type BudgetParams } from '../game-data/budget-events';
 import { calendarMonth, calendarYear, monthsToNextBudgetYear, projectBudget } from './world/fiscal';
 import { evaluateGoal } from './goals';
+import { allianceMotion, bundesratLeverage, findWedge, generalDebateDue, governmentCrisis, wedgeDue } from './opposition';
 
 /** The end of the first term (the 2025 scenario's election); later terms end at the world's next election. */
 export const CAMPAIGN_END_ROUND = 56;
@@ -250,11 +251,25 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
   const initiative = awaitingAnswer(world, decisions);
   if (initiative) return make(`initiative:${initiative.id}`);
 
+  // The opposition's calendar and its crises (December 2026: opposition as a full role, vision 4.2).
+  if (!governs) {
+    const year = generalDebateDue(world, decisions);
+    if (year !== null) return { ...make(`general-debate:${year}`), params: { year } };
+    const crisis = governmentCrisis(world, decisions);
+    if (crisis) return { ...make(`government-crisis:${round}`), params: { stability: Math.round(crisis.stability * 10) / 10, exit: crisis.exit } };
+  }
+
   if (round - lastDecisionRound(decisions, () => true) < SITUATION_GAP) return null;
 
   if (!governs) {
+    const lands = bundesratLeverage(world, decisions);
+    if (lands) return make(`bundesrat:${lands.id}`);
     const bill = governmentBillToVote(world, decisions);
-    return bill ? make(`opposition:${bill.id}`) : null;
+    if (bill) return make(`opposition:${bill.id}`);
+    const motion = allianceMotion(world, decisions);
+    if (motion) return make(`alliance:${motion.id}`);
+    const wedge = wedgeDue(world, decisions) ? findWedge(world) : null;
+    return wedge ? { ...make(`wedge:${wedge.institution}:${wedge.parameter}`), params: { value: wedge.value } } : null;
   }
   const pressured = CAMPAIGN_DILEMMAS
     .filter(dilemma => dilemma.trigger.kind === 'issue' && fits(dilemma.id))
