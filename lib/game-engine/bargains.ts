@@ -25,7 +25,7 @@ import {
   changeImpact, conferenceScore, draftProposal, fiscalJudgement, judgeMargin, landsInterest, lineCrossings, oppositionAssessment, policyGain,
   previewActs, previewEveryStage, procedureFor, procedureParts, pressure, refusesCooperation, scaleChanges, withProcedure, type ChangeImpact, type LineCrossing, type ProcedurePreview,
 } from './world/legislation';
-import { describeBill, partyGenitive } from './world/parties';
+import { describeBill, describeBillWords, partyGenitive } from './world/parties';
 import { actorsOfKind, wingsOf, type Getter } from './world/model';
 import { directGetter } from './world/fiscal';
 import { model } from './world/settings';
@@ -540,7 +540,9 @@ export function describeBargain(world: World, bargain: Bargain): BargainText {
   for (const ask of bargain.asks) {
     const who = `${forWhom(world, ask.party)} ${AT[ask.at]}`;
     const group = groups.find(entry => entry.who === who);
-    if (group) group.items.push(ask.label); else groups.push({ who, items: [ask.label] });
+    // The price in words, its numbers on tap (owner's ballot, Dec 3 2026: "Wie im Vorschlag, Zahlen auf Antippen").
+    const item = describeBillWords(world, { kind: 'bill', institution: ask.change.institution, parameter: ask.change.parameter, value: ask.change.value });
+    if (group) group.items.push(item); else groups.push({ who, items: [item] });
   }
   const { cost } = bargain;
   const own = world.actors[world.meta.player]?.displayName ?? world.meta.player;

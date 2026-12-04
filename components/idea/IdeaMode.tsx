@@ -213,7 +213,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
                         {route.prices?.map(group => (
                           <div key={group.who}>
                             <p className="text-muted-foreground">Der Preis {group.who}:</p>
-                            <ul className="list-disc pl-5">{group.items.map(item => <li key={item}>{item}</li>)}</ul>
+                            <ul className="list-disc pl-5">{group.items.map(item => <li key={item}><GlossaryText text={item} /></li>)}</ul>
                           </div>
                         ))}
                         {route.details && route.details.length > 0 && (

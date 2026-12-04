@@ -25,7 +25,7 @@ function BargainCard({ world, bargain, index, onAdopt, adoptLabel, blockOf }: {
       {text.groups.map(group => (
         <div key={group.who} className="text-xs">
           <p className="text-muted-foreground">Der Preis {group.who}:</p>
-          <ul className="list-disc pl-5">{group.items.map(item => <li key={item}>{item}</li>)}</ul>
+          <ul className="list-disc pl-5">{group.items.map(item => <li key={item}><GlossaryText text={item} /></li>)}</ul>
         </div>
       ))}
       <div className="text-xs space-y-0.5">
