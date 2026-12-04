@@ -37,6 +37,13 @@
 - **Entschieden (Lead):** Wortstufen der Festigkeit (≥1,4 unverrückbar, ≥0,9 hält fest daran, ≥0,6 wackelt, ≥0,35 lässt mit sich reden, darunter hält kaum noch daran fest – Schätzung); die Markierung als Textkonvention statt eines neuen Felds im Vertrag, damit Erklärungen weiter einfache Zeichenketten bleiben.
 - **Noch offen:** Weitere Zahlen in Erklärungen (Gestaltungskraft, Zustimmung, Prognosen) auf dasselbe Muster umstellen.
 
+## KI-Playtester: fünf Personas spielen auf dem Handy (4. Dez. 2026)
+
+- **Warum:** Der Eigentümer gibt Geschmack, nicht Testzeit; die Selbsttests maßen Tempo und Stabilität, aber nicht, wo Menschen hängen bleiben. Die Personas testen die ersten zehn Minuten im echten Browser mit dem live Game Master – so oft, wie sich die Oberfläche ändert.
+- **Gebaut:** `npm run playtest:personas` (`playtest/personas/`): Lena (17), Dr. Katrin Weiß (46, Haushalt), Murat (29, ungeduldig), Gisela (68), Jonas (23, Strategiespieler) spielen auf 390×844 px gegen einen Produktions-Build. Jede Runde sieht ein Modell Screenshot, sichtbaren Text und nummerierte Bedienelemente (sichtbar / unterhalb / oberhalb) und antwortet als Persona mit Gefühl, Befund und einer Aktion; danach ein Bericht je Persona und Themen für das Backlog. Ausgabe: `digest.md`, eine Handy-Galerie aller Schritte, `run.json`, jeder Modellaufruf mit Rohantwort (`calls.jsonl`); `--publish` legt Digest und zitierte Screenshots unter `docs/playtesting/personas/<Datum>/` ab, `--render=<Lauf>` fasst einen Lauf neu zusammen.
+- **Erster Lauf** (Build `c78ede5`, 122 Aktionen, ~0,45 Mio. Tokens, 10 min): der ausgegraute „Bis zur nächsten Entscheidung“, ~25 s Warten beim Lesen der Idee, Modellwerte als Zahlen in der Entscheidungskarte, „Sie“ im Ideenmodus, niemand fand die Kampagne. Details in `now.md` und im [Digest](../playtesting/personas/2026-12-04/digest.md).
+- **Entschieden (Lead):** Persona-Modell `gpt-5.4-mini` mit niedrigem Denkaufwand (2–3 s je Aktion; `PERSONA_MODEL`); fünf Personas und ihre Geduld (Schritte, Minuten, Lesetempo) sind Schätzungen des Leads; die Spielzeit ist geschätzt (Lesetempo × gelesener Anteil + 4 s + echte Wartezeit); die Personas laufen nicht in CI (Kosten, Schlüssel), nur ihre Verträge (`agent.test.ts`); Lücke G47.
+
 ## Die Idee zuerst, Selbsttests, Haushalte und Opposition (3. Dez. 2026)
 
 - **Warum:** Der Eigentümer im Geschmackstest am 3. Dezember: die eigene Idee als Haupteingang (Ja), „du“ statt „Sie“, das Mandat in Minute zwei „überfordernd“. Die Selbsttests desselben Tages: Eine KI-geführte Regierung beschloss nie einen Haushalt, und wer in der Opposition spielte, traf in zwei Jahren keine politische Entscheidung; ein Monat kostete 1,3 s.
