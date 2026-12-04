@@ -586,8 +586,9 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
       <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
       <div className="flex flex-wrap gap-3">
         <Button size="lg" onClick={() => onContinue(run.state)}>In dieser Welt weiterregieren</Button>
-        <Button size="lg" variant="outline" onClick={reset}>Eine andere Idee</Button>
+        <ShareResult text={`Ich habe in „Mehrheiten“ durchgespielt: ${run.text} Ergebnis: ${result.title}. ${result.lead}`} />
       </div>
+      <NextIdeas current={run.text} onReset={reset} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Mit deiner Idee und ohne">
           <dl className="space-y-3 text-sm">
@@ -643,6 +644,52 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
         </ol>
       </details>
     </main>
+  );
+}
+
+/**
+ * The next idea, one tap away (retention: a finished run should lead into the
+ * next one, not to a dead end). Other examples start at once; the field opens
+ * for the player's own.
+ */
+function NextIdeas({ current, onReset }: { current: string; onReset: () => void }) {
+  const submitIdea = useIdeaStore(store => store.submitIdea);
+  const others = EXAMPLES.filter(example => example.text !== current && (!example.needsModel || gameMasterAvailable())).slice(0, 3);
+  const start = (text: string, changes: WorldChange[]) => { onReset(); void submitIdea(text, changes.length ? changes : undefined); };
+  return (
+    <section aria-labelledby="next-idea" className="rounded-2xl border border-border bg-card p-5">
+      <h2 id="next-idea" className="font-display text-lg font-semibold">Noch eine Idee?</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Dieselbe Welt, ein neuer Versuch. Tipp eine an oder schreib deine eigene.</p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {others.map(example => (
+          <li key={example.label}>
+            <button type="button" onClick={() => start(example.text, example.changes)} className="rounded-full border border-border bg-background px-3.5 py-1.5 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-primary">{example.label}</button>
+          </li>
+        ))}
+        <li><button type="button" onClick={onReset} className="rounded-full border-2 border-foreground/80 px-3.5 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">Eigene Idee schreiben</button></li>
+      </ul>
+    </section>
+  );
+}
+
+/** The result as a short text to send to a friend: the system's share sheet where there is one, else the clipboard. */
+function ShareResult({ text }: { text: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const share = async () => {
+    const url = typeof window !== 'undefined' ? window.location.origin : '';
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) { await navigator.share({ title: 'Mehrheiten', text, url }); return; }
+      await navigator.clipboard.writeText(`${text} ${url}`.trim());
+      setState('copied');
+    } catch (error) {
+      // The player closed the share sheet: nothing to report.
+      if ((error as Error)?.name !== 'AbortError') setState('failed');
+    }
+  };
+  return (
+    <Button size="lg" variant="outline" onClick={() => void share()} aria-live="polite">
+      {state === 'copied' ? 'Kopiert – jetzt einfügen' : state === 'failed' ? 'Teilen ging nicht' : 'Ergebnis teilen'}
+    </Button>
   );
 }
 
