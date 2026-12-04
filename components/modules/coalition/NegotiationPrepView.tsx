@@ -159,7 +159,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
             <SceneHead
                 kicker="Vor den Gesprächen"
                 title="Dein Mandat für die Delegation"
-                lead={`Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.`}
+                lead={custom || detail ? `Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.` : `Deine Delegation hat einen Vorschlag. Passt er, geht es los: Gespräche mit ${partnerLabel}.`}
             />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -170,7 +170,6 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                             <h2 id="mandate-proposal" className="mt-2 font-display text-2xl font-semibold leading-snug sm:text-3xl">Wir bestehen auf dem Ressort {ministryPriority[0]} und verhandeln {stance <= 25 ? 'hart für deine Prioritäten' : stance >= 75 ? 'so, dass die Basis mitgeht' : 'ausgewogen'}.</h2>
                             <p className="mt-3 text-base text-muted-foreground">Den Rest holen wir nach Gewicht: {ministryPriority.slice(1, 3).join(', ')} und {profileWords(POLICY_CLUSTERS.map(cluster => [POLICY_CLUSTER_DISPLAY_NAMES[cluster], policies[cluster].value]))}. Am Ende stimmen deine Mitglieder ab.</p>
                             <div className="mt-6 flex flex-wrap gap-3">
-                                <Button size="lg" className="h-12 gap-1" disabled={!isValid} onClick={start}>So verhandeln<ChevronRight className="h-5 w-5" aria-hidden="true" /></Button>
                                 <Button size="lg" variant="outline" className="h-12" onClick={() => setCustom(true)}>Selbst festlegen</Button>
                             </div>
                         </section>
