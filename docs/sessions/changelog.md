@@ -9,6 +9,7 @@
   - **Rundgang:** Die Karte bleibt immer ganz auf dem Bildschirm; ein Tipp daneben beendet den Rundgang, statt ins Leere zu gehen.
   - **In der Opposition:** „Wie möchtest du Opposition machen?“ mit eigenem Monatsablauf, „Oppositionsarbeit beginnen“, der erste Stapel heißt „Parlament“, und was nur eine Regierung beginnen kann, liegt eingeklappt darunter („6 Vorhaben nur für die Regierung“). Spielbares steht oben.
   - **Karten parteineutral:** „Deine Partei bringt eine Anhebung des Mindestlohns ein“ statt „Die SPD …“; die Meldungen der Karten ohne Parteinamen.
+  - **Vorschau eines Oppositionsantrags:** Sie begann im Koalitionsausschuss („scheitert nach heutigem Stand im Koalitionsausschuss – CDU/CSU blockiert“), obwohl ein Antrag der Opposition direkt in den Bundestag geht (`draftProposal` setzt die erste Stufe jetzt wie `firstStageFor`).
   - **Persona Selin** in `playtest/personas/personas.mjs`.
 - **Tests:** Szene im Spaltantragstest (sie erscheint als Ereignis), das Menü in der Opposition, der Rundgang endet bei einem Tipp daneben; Vitest, Lint, Typen grün.
 - **Entschieden (Lead):** `MenuEntry.governmentOnly` (eine Projektion, kein Weltzustand); die Szene als `decision`-Eintrag im Logbuch (`wedge-vote:<Antrag>:<Stufe>`, Ton positiv, wenn der Partner zuckt oder ausschert); neutrale Kartentexte. Die Anforderungen und Partner der Karten bleiben die der SPD (G39).

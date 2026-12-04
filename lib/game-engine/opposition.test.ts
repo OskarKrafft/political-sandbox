@@ -11,6 +11,7 @@ import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
 import { findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
 import { wedgeDilemma } from '../game-data/opposition-events';
 import { actionMenu } from './action-availability';
+import { previewActs } from './world/legislation';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -167,5 +168,14 @@ describe('the action menu in opposition', () => {
     expect(entries.some(entry => !entry.governmentOnly && !entry.blocked)).toBe(true);
     // Each folded card is closed for a reason a player can read.
     for (const entry of entries.filter(item => item.governmentOnly)) expect(entry.blocked).toBeTruthy();
+  });
+});
+
+describe('the preview of an opposition motion', () => {
+  it('starts in the Bundestag, not in the coalition committee the opposition does not sit in', () => {
+    const world = opposition().world!;
+    const wedge = findWedge(world)!;
+    const [preview] = previewActs(world, 'GRUNE', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: wedge.institution, parameter: wedge.parameter, value: wedge.value }] }]);
+    expect(preview.failsAt ?? '').not.toMatch(/Koalitionsausschuss/);
   });
 });
