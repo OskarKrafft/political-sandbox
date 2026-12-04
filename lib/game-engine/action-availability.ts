@@ -1,7 +1,8 @@
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import type { ActionCard, GameState } from '../types/game-state';
 import { POLICY_CLUSTER_DISPLAY_NAMES } from '../types/enums';
-import type { Proposal } from '../types/world';
+import type { Proposal, World } from '../types/world';
+import { oppositionCards } from '../game-data/opposition-cards';
 import { forming } from './Campaign';
 import { decidedRound, governmentOnlyReason, procedureFor, proposalsFromSource, stageLabel, stagePhrase } from './world/legislation';
 import { decisionFirst } from './decision-first';
@@ -89,7 +90,7 @@ export interface MenuEntry {
  */
 export function actionMenu(state: GameState): Record<ActionDeckId, MenuEntry[]> {
   const menu = {} as Record<ActionDeckId, MenuEntry[]>;
-  for (const [deck, cards] of Object.entries(ACTION_DECKS) as [ActionDeckId, ActionCard[]][]) {
+  for (const [deck, cards] of Object.entries(menuDecks(state.world)) as [ActionDeckId, ActionCard[]][]) {
     const opposition = !!state.world && !state.world.meta.governingParties.includes(state.world.meta.player);
     menu[deck] = cards.map(card => {
       const reason = getCardBlockReason(state, card);
@@ -111,9 +112,19 @@ function governmentOnlyCard(state: GameState, card: ActionCard): boolean {
     .some(act => act.kind === 'propose' && !!governmentOnlyReason(world, world.meta.player, procedureFor(world, act.changes)?.id));
 }
 
-/** A card of the decks by id (the menu plays cards without drawing them first). */
-export function findCard(id: string): ActionCard | null {
-  for (const cards of Object.values(ACTION_DECKS)) {
+/**
+ * The decks as the player sees them in this world: in opposition the
+ * parliament's deck opens with the opposition's own moves, computed from the
+ * world (persona run 10: tools from the first month).
+ */
+export function menuDecks(world: World | null | undefined): Record<ActionDeckId, ActionCard[]> {
+  const opposition = oppositionCards(world);
+  return opposition.length ? { ...ACTION_DECKS, government: [...opposition, ...ACTION_DECKS.government] } : ACTION_DECKS;
+}
+
+/** A card of the decks by id (the menu plays cards without drawing them first); the opposition's cards need the world they are computed from. */
+export function findCard(id: string, world?: World | null): ActionCard | null {
+  for (const cards of Object.values(menuDecks(world))) {
     const card = cards.find(entry => entry.id === id);
     if (card) return card;
   }

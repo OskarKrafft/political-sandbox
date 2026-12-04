@@ -755,7 +755,7 @@ export const personsMechanic: MechanicDefinition = {
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.2) }));
         person.lastAct = round;
         person.history.push({ round, text: `Abweichende Stimme: „${proposal.title}“`, tone: 'negative' });
-        log(title, `Du brichst mit der Linie der Fraktion.${why}`, person.party === player ? 'negative' : 'neutral');
+        log(title, `${person.party === player ? 'Sie stimmen gegen deine Linie.' : 'Gegen die Linie der eigenen Fraktion.'}${why}`, person.party === player ? 'negative' : 'neutral');
       } else if (action.kind === 'leadership') {
         person.lastAct = round;
         const criticise = action.stance === 'criticise';

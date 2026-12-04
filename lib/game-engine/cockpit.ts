@@ -124,6 +124,13 @@ export function cockpitKpis(state: GameState): Kpi[] {
       drivers: `Hängt an der Laune ${pressedJuniorGenitive}: am Kurs der Regierung, an ihren Umfragen, an Koalitionszwang bei Oppositionsanträgen, an Streit und an Angeboten von außen.`,
       inverse: true,
     })) : null,
+    // In opposition: the junior partner's mood, which decides whether it stays (persona run 10: coalition conflict visible).
+    pressed && world && world.variables[`satisfaction.${pressed.junior}`] !== undefined ? entry(`satisfaction.${pressed.junior}`, `${pressedJunior} zufrieden`, null, '', 0, `Wie zufrieden ${withArticle(pressedJunior, 'nominative')} mit der eigenen Koalition ist (0–100).`, value => ({
+      status: band(value, [[65, 'zufrieden', 'bad'], [50, 'geht so', 'warn'], [35, 'verärgert', 'ok'], [-Infinity, 'auf Konfrontation', 'good']]),
+      meter: { min: 0, max: 100 },
+      drivers: `Fällt, wenn ${withArticle(pressedJunior, 'nominative')} gegen den eigenen Wunsch stimmen muss, wenn die Regierung von ihren Zielen abweicht und wenn draußen jemand Angebote macht; mit ihr sinkt die Stabilität der Koalition.`,
+      inverse: true,
+    })) : null,
     partner ? entry(`satisfaction.${partner}`, `${partnerName} zufrieden`, null, '', 0, 'Wie zufrieden der Koalitionspartner mit der Zusammenarbeit ist (0–100).', value => ({
       status: band(value, [[65, 'zufrieden', 'good'], [50, 'geht so', 'ok'], [35, 'verärgert', 'warn'], [-Infinity, 'auf Konfrontation', 'bad']]),
       meter: { min: 0, max: 100 },

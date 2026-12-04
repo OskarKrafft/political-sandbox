@@ -1,0 +1,81 @@
+import type { ActionCard } from '../types/game-state';
+import type { ActorAct, World } from '../types/world';
+import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
+import { refusesCooperation } from '../game-engine/world/legislation';
+import { findFirewallWedge, findWedge, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
+import { firewallDilemma, wedgeDilemma } from './opposition-events';
+
+/**
+ * The opposition's own moves, from the first month (persona run 10, December
+ * 2026: Selin wanted "Anträge, Debattenzuspitzung … mit klar erkennbaren
+ * Effekten" early, not only when a situation arises). Each card is computed
+ * from the world as it stands, never authored per party: the motion that
+ * would split the government most (the wedge the situations use), a debate on
+ * the issue where the government's course lies furthest from the player's,
+ * and an offer to the junior partner. They are ordinary cards (one per month,
+ * then the card cooldown); what follows is the world's: votes by motives and
+ * procedures, coalition strain by the coalition mechanic, public effects
+ * through narratives. Nothing here sets a number.
+ */
+export const OPPOSITION_CARD_IDS = ['opposition-wedge', 'opposition-debate', 'opposition-offer'] as const;
+
+const name = (world: World, party: string) => world.actors[party]?.displayName ?? party;
+
+export function oppositionCards(world: World | null | undefined): ActionCard[] {
+  if (!world || (world.meta.governingParties as string[]).includes(world.meta.player)) return [];
+  const pressed = pressedCoalition(world);
+  const cards: ActionCard[] = [];
+  const card = (id: (typeof OPPOSITION_CARD_IDS)[number], cardName: string, description: string, preview: string[], acts: ActorAct[], event: { title: string; description: string }, category: ActionCard['category']): ActionCard => ({
+    id, name: cardName, category, description, preview,
+    execution: { kind: 'immediate', outcome: { acts, event: { ...event, type: 'opportunity' } } },
+  });
+
+  // The motion that splits the government (or, behind every firewall, takes the chancellor's party at its word).
+  if (pressed) {
+    const wedge = findWedge(world);
+    const firewall = wedge ? null : findFirewallWedge(world);
+    const found = wedge ?? firewall;
+    if (found) {
+      const kind = wedge ? 'wedge' : 'firewall';
+      const pending = { instanceId: `card:${kind}`, dilemmaId: `${kind}:${found.institution}:${found.parameter}`, round: world.meta.round, params: { value: found.value } };
+      const dilemma = wedge ? wedgeDilemma(world, pending) : firewallDilemma(world, pending);
+      const motion = dilemma?.choices.find(choice => choice.id === 'motion');
+      const label = world.institutions[found.institution]?.label ?? found.institution;
+      if (dilemma && motion) {
+        const junior = name(world, pressed.junior);
+        const chancellor = name(world, pressed.chancellor);
+        cards.push(card('opposition-wedge', wedge ? `Spaltantrag: ${label}` : `Beim Wort nehmen: ${label}`, dilemma.description, [
+          wedge ? `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das, ${withArticle(chancellor, 'nominative')} nicht` : `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst`,
+          'Antrag im Bundestag',
+        ], motion.acts, { title: `Antrag gestellt: ${label}`, description: motion.description }, 'legislative'));
+      }
+    }
+  }
+
+  // A debate on the government's weakest point (Aktuelle Stunde).
+  const sore = sorestIssue(world);
+  if (sore && pressed) {
+    const label = world.issues[sore]?.label ?? sore;
+    const chancellor = name(world, pressed.chancellor);
+    cards.push(card('opposition-debate', `Aktuelle Stunde: ${label}`, `Du setzt eine Debatte im Bundestag an und stellst die Regierung zur Rede: Bei ${label} liegt ihr Kurs am weitesten von deinem entfernt. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellor, 'dative')}.`, [
+      `Thema: ${label}`, `Streit mit ${withArticle(chancellor, 'dative')}`,
+    ], [
+      { kind: 'communicate', issues: [sore], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
+      { kind: 'interact', target: pressed.chancellor, interaction: 'public_conflict', size: 1, issue: sore },
+    ], { title: `Aktuelle Stunde: ${label}`, description: 'Die Opposition stellt die Regierung im Bundestag zur Rede.' }, 'media'));
+  }
+
+  // An offer to the junior partner: who finds partners outside leans less on its coalition.
+  if (pressed && !refusesCooperation(world, pressed.junior, world.meta.player)) {
+    const junior = name(world, pressed.junior);
+    const chancellor = name(world, pressed.chancellor);
+    const issue = ownIssues(world, pressed.junior, 1)[0];
+    const label = issue ? world.issues[issue]?.label ?? issue : null;
+    cards.push(card('opposition-offer', `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, `Vertrauliche Gespräche${label ? ` über ${label}` : ''}: ${subjectName(junior)} ${verbFor(junior, 'sieht', 'sehen')}, dass es auch ohne ${withArticle(chancellor, 'accusative')} ginge. ${subjectName(chancellor)} ${verbFor(chancellor, 'wird', 'werden')} das bemerken – und deine Basis auch.`, [
+      `Partner: ${junior}`, ...(label ? [`Thema: ${label}`] : []),
+    ], [
+      { kind: 'interact', target: pressed.junior, interaction: 'cooperation', size: 1, ...(issue ? { issue } : {}) },
+    ], { title: `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, description: `Die Opposition sucht das Gespräch mit ${withArticle(junior, 'dative')}.` }, 'coalition'));
+  }
+  return cards;
+}

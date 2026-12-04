@@ -323,3 +323,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
 *   **Current State**: Vitest 712, lint, types, affected e2e green.
 *   **Next Step**: Selin's remaining wishes: more direct opposition tools early, visible coalition conflict.
+
+## Session 74: Opposition From the First Month (December 4, 2026)
+**Status**: ACTIVE
+**Goal**: Selin's wishes: direct opposition tools early, visible coalition conflict.
+### Work Log
+*   `opposition-cards.ts`: wedge motion, Aktuelle Stunde and offer to the junior partner as world-computed cards in the parliament's deck (`menuDecks`, `findCard(id, world)`).
+*   Month report `coalition` section „Streit in der Koalition“; cockpit KPI for the junior partner's mood; dissent and initiative labels fixed.
+*   Self-play: SPD unchanged; opposition fingerprints changed (the advisers play the new cards).
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest 718, lint, types, any-party e2e green.
+*   **Next Step**: quick Selin check on the merged build.

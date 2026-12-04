@@ -230,7 +230,7 @@ export function resolveMove(state: GameState, move: GmMove): ResolvedMove {
     return { ...base, draft, title: move.title || (changes.length ? billTitle(world, changes) : 'Gesetzentwurf'), block: world.procedures ? billBlockReason(state, draft) : 'In diesem älteren Spielstand nicht verfügbar.' };
   }
   if (move.kind === 'card') {
-    const card = findCard(move.card);
+    const card = findCard(move.card, world);
     if (!card) return { ...base, title: move.card, block: 'Diese Aktion gibt es nicht mehr.' };
     return { ...base, title: card.name, block: getCardBlockReason(state, card) ?? (state.actionPlayed ? 'Diesen Monat hast du schon eine Karte gespielt.' : null) };
   }

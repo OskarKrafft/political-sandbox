@@ -424,7 +424,7 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
 function CardMove({ state, move, block, done, handlers, onTaken }: {
   state: GameState; move: Extract<GmMove, { kind: 'card' }>; block: string | null; done: boolean; handlers: GameMasterHandlers; onTaken: () => void;
 }) {
-  const card = findCard(move.card);
+  const card = findCard(move.card, state.world);
   if (!card) return null;
   if (done) return <Done text={state.actionPlayed ? 'Gespielt – was daraus wird, zeigt die Monatsbilanz.' : 'Geöffnet.'} />;
   const press = card.execution.kind === 'module';
