@@ -245,6 +245,6 @@ export const useIdeaStore = create<IdeaStore>()(
 );
 
 function noBill(reading: GmReading): string {
-  const gaps = reading.gaps?.length ? ` Was diese Welt noch nicht kennt: ${reading.gaps.join('; ')}.` : '';
+  const gaps = reading.gaps?.length ? ' Dafür kennt diese Welt noch keine Regel.' : '';
   return `Der Game Master hat daraus keinen Gesetzentwurf gemacht: „${reading.summary}“.${gaps} Der Ideen-Modus spielt Gesetze durch; versuch es mit einer Regel, die sich ändern lässt, oder wähl ein Beispiel.`;
 }

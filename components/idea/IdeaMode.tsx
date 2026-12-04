@@ -116,7 +116,8 @@ function IdeaInput() {
               <div className="rounded-2xl border border-border bg-card p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deine Büroleiterin</p>
                 <p className="mt-1">{reading.summary}</p>
-                {reading.gaps.length > 0 && <p className="mt-2 text-sm text-muted-foreground">Was diese Welt noch nicht kennt: {reading.gaps.join('; ')}</p>}
+                {/* Persona run 2 (Dec 4): the model's gap notes ("Regel/Variable", "Actor-Refs") read as a broken screen. Plain words first, the notes one tap deeper. */}
+                {reading.gaps.length > 0 && <GapNote gaps={reading.gaps} />}
               </div>
               <GrowWorld world={unruled.state.world!} intent={unruled.text} gap={unruled.gap} onGrow={growIdea} adoptLabel="Aufnehmen und durchspielen" />
             </div>
@@ -155,6 +156,16 @@ function Panel({ title, children, className, labelledBy }: { title?: string; chi
       {title && <h2 className="mb-3 text-base font-semibold">{title}</h2>}
       {children}
     </section>
+  );
+}
+
+/** What the world does not know yet, in plain words; the model's notes for those who want them. */
+function GapNote({ gaps }: { gaps: string[] }) {
+  return (
+    <details className="mt-2 text-sm text-muted-foreground">
+      <summary className="cursor-pointer hover:text-foreground">Dafür kennt diese Welt noch keine Regel. Das Grundsatzreferat entwirft sie.</summary>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5">{gaps.map(gap => <li key={gap}>{gap}</li>)}</ul>
+    </details>
   );
 }
 
@@ -487,7 +498,7 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
       <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none">{fork.title}</h3>
       <p className="text-sm"><GlossaryText text={fork.body} /></p>
       {fork.words && (
-        <p className="rounded-lg border border-border bg-card p-3 text-sm"><Sparkles className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Was diese Welt noch nicht kennt: {fork.words.gaps.join('; ')}</span>}</p>
+        <p className="rounded-lg border border-border bg-card p-3 text-sm"><Sparkles className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Dafür kennt diese Welt noch keine Regel; das Spiel rechnet mit dem Nächstliegenden.</span>}</p>
       )}
       <div className="grid gap-2">
         {fork.options.map(option => {
