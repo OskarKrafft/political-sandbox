@@ -13,6 +13,12 @@
   - **Persona Selin** in `playtest/personas/personas.mjs`.
 - **Tests:** Szene im Spaltantragstest (sie erscheint als Ereignis), das Menü in der Opposition, der Rundgang endet bei einem Tipp daneben; Vitest, Lint, Typen grün.
 - **Entschieden (Lead):** `MenuEntry.governmentOnly` (eine Projektion, kein Weltzustand); die Szene als `decision`-Eintrag im Logbuch (`wedge-vote:<Antrag>:<Stufe>`, Ton positiv, wenn der Partner zuckt oder ausschert); neutrale Kartentexte. Die Anforderungen und Partner der Karten bleiben die der SPD (G39).
+## Nach der Bilanz geht es weiter: die nächste Idee, ein Ergebnis zum Teilen, ein Gesicht am Wahlabend (4. Dez. 2026)
+
+- **Warum:** Die Bilanz war ein Ende: Wer eine Idee durchgespielt hatte, sah keinen nächsten Schritt außer „Neu beginnen“. Vision 3 (ein Spiel, das man wieder öffnet) und die Persona-Läufe (Lena und Katrin hörten auf, sobald sie ihre Antwort hatten).
+- **Gebaut:** Unter der Bilanz „Noch eine Idee?“ mit drei anderen Beispielen und „Eigene Idee schreiben“ (ein Tipp startet die nächste Runde); „Ergebnis teilen“ teilt Stempel, Idee und Grund in einem Satz (Teilen-Menü des Handys, sonst Zwischenablage). Am Wahlabend ruft der Herausforderer mit Porträt statt Initialen an.
+- **Entschieden (Lead):** Der geteilte Text nennt das Spiel und hängt den Link der Seite an (auf der geschützten Vercel-Bereitstellung öffnet er nur für Eingeloggte).
+
 ## Fürs Handy: klare Wege, eine Bilanz mit Stempel, ein leichter Koalitionsstart (4. Dez. 2026)
 
 - **Warum:** Geschmackstest des Eigentümers: die drei Wege im Ideenmodus „nicht klar“ (c07), die Bilanz auf dem Handy unlesbar (c08), das Mandat in Minute zwei „überfordernd“ (c06), Gesichter und kurze KI-Zitate ja (c04), der Preis eines Deals „wie im Vorschlag, Zahlen auf Antippen“ (c11).
