@@ -54,4 +54,15 @@ describe('the idea mode asks the Game Master ahead', () => {
     expect(asked.slice(before).filter(entry => entry.task === 'persons' || entry.task === 'judge')).toEqual([]);
     expect(useIdeaStore.getState().busy).toBeNull();
   }, 60_000);
+
+  it('a new idea leaves the last run behind at once: no old debrief while it is read', async () => {
+    const example = IDEA_EXAMPLES.find(e => e.changes.length)!;
+    await useIdeaStore.getState().submitIdea(example.text, example.changes);
+    useIdeaStore.setState({ phase: 'debrief' });
+    const pending = useIdeaStore.getState().submitIdea(example.text, example.changes);
+    expect(useIdeaStore.getState().phase).toBe('idea');
+    expect(useIdeaStore.getState().run).toBeNull();
+    await pending;
+    expect(useIdeaStore.getState().phase).toBe('routes');
+  }, 60_000);
 });

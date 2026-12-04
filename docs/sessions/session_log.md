@@ -207,3 +207,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 
 *   **Branch**: `claude/project-thread-xf16kp` (second PR after #4).
 *   **Next Step**: team assignments for an opposition (talks with another group, an Anfrage); the first opposition situation in month 2; then a persona run that reaches month 4.
+
+## Session 65: Retention hooks and persona run 5 (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Keep going overnight on the first minutes and retention; measure with personas.
+### Work Log
+*   After the debrief: „Noch eine Idee?“ (three examples plus „Eigene Idee schreiben“) and „Ergebnis teilen“; the election-night caller has a portrait (`360c485`).
+*   Persona run 5 on that build: "would return" 6.2 (best so far). Fixed what it found (`bb801d4`): numbers button „wie viel?“ instead of „123“, `reasonWords` for a no without a red line, the stamp follows the failure sentence, a new idea clears the previous run at once.
+### Context Handoff
+*   **Branch**: all on `main` (`bb801d4`).
+*   **Current State**: green CI; now.md has run 5 in the comparison table.
+*   **Next Step**: faces and quotes in the campaign feed; the Game Master's turn after a bill is tabled (~20 s in run 5); read the owner's ballot answers c12–c14.
