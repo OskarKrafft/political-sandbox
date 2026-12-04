@@ -9,6 +9,7 @@ import type { ActorAct, LogEntry, World } from '@/lib/types/world';
 import { applyActs, forkForForecast, stepWorld } from './engine';
 import { ruleChoices } from './persons';
 import { rulePartyChoices } from './parties';
+import { withArticle } from './party-names';
 
 /** Long enough for a federal law to pass its procedure (about five months) and start to work. */
 export const FORECAST_ROUNDS = 6;
@@ -23,16 +24,50 @@ export interface ForecastItem {
   threshold?: number;
 }
 
-function metrics(world: World): { id: string; label: string; unit?: string; threshold?: number }[] {
+interface ForecastMetric {
+  id: string;
+  label: string;
+  unit?: string;
+  threshold?: number;
+  /** The world variable it reads (default: the id). */
+  variable?: string;
+  /** −1: shown inverted, so that "+" reads as a gain for the player (an opposition presses the government). */
+  sign?: 1 | -1;
+}
+
+/**
+ * In opposition, what a move does to the government (persona run 9: "wer wird
+ * nervös, was kippt in der Koalition"): the coalition's cohesion and the
+ * junior partner's satisfaction, inverted as pressure and unrest. Their own
+ * ids keep them out of the advisers' forecast weights.
+ */
+function oppositionMetrics(world: World): ForecastMetric[] {
+  const player = world.meta.player;
+  const governing = world.meta.governingParties as string[];
+  if (governing.includes(player) || world.variables['coalition.stability'] === undefined) return [];
+  const chancellor = world.meta.chancellorParty ?? governing[0];
+  const juniors = governing.filter(party => party !== chancellor && world.variables[`satisfaction.${party}`] !== undefined);
+  return [
+    { id: 'opposition.disapproval', variable: 'gov.approval', label: 'Ablehnung der Regierung', sign: -1 },
+    { id: 'opposition.pressure', variable: 'coalition.stability', label: 'Druck auf die Koalition', sign: -1 },
+    ...(juniors.length === 1 ? [{ id: `opposition.unrest.${juniors[0]}`, variable: `satisfaction.${juniors[0]}`, label: `Unmut ${withArticle(world.actors[juniors[0]]?.displayName ?? juniors[0], 'genitive')}`, sign: -1 as const }] : []),
+  ];
+}
+
+function metrics(world: World): ForecastMetric[] {
   const player = world.meta.player;
   const partner = world.meta.partner;
-  return [
-    { id: 'gov.approval', label: 'Zustimmung' },
-    { id: `poll.${player}`, label: `${player}-Umfrage` },
+  const opposition = oppositionMetrics(world);
+  const list: ForecastMetric[] = [
+    // In opposition the government's approval is shown inverted (below); the item stays for the advisers' weights.
+    { id: 'gov.approval', label: 'Zustimmung', ...(opposition.length ? { threshold: Number.POSITIVE_INFINITY } : {}) },
+    { id: `poll.${player}`, label: `${world.actors[player]?.displayName ?? player}-Umfrage` },
     { id: `members.${player}`, label: 'Parteibasis' },
     ...(partner ? [{ id: 'coalition.stability', label: 'Stabilität' }] : []),
+    ...opposition,
     { id: 'budget.borrowing', label: 'Neuverschuldung', unit: 'Mrd. €', threshold: 0.5 },
-  ].filter(metric => world.variables[metric.id] !== undefined);
+  ];
+  return list.filter(metric => world.variables[metric.variable ?? metric.id] !== undefined);
 }
 
 type PersonsEntry = Extract<LogEntry, { kind: 'persons' }>;
@@ -103,7 +138,10 @@ export function forecastAgainst(world: World, actor: Party, acts: ActorAct[], ba
 
 function forecastFresh(world: World, actor: Party, acts: ActorAct[], baseline: ForecastBaseline): ForecastItem[] {
   const { world: outcome } = run(applyActs(forkForForecast(world), actor, acts, { id: 'forecast', title: 'Prognose' }).world, baseline.rounds, baseline.pins);
-  return metrics(world).map(metric => ({ metric: metric.id, label: metric.label, unit: metric.unit, threshold: metric.threshold, delta: outcome.variables[metric.id] - baseline.world.variables[metric.id] }));
+  return metrics(world).map(metric => {
+    const variable = metric.variable ?? metric.id;
+    return { metric: metric.id, label: metric.label, unit: metric.unit, threshold: metric.threshold, delta: (metric.sign ?? 1) * (outcome.variables[variable] - baseline.world.variables[variable]) };
+  });
 }
 
 /** Forecasts several alternatives against one shared baseline (doing nothing). */

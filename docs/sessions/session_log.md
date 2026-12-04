@@ -300,3 +300,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
 *   **Current State**: Vitest, lint, types green; digest in `docs/playtesting/personas/2026-12-04_1103/`.
 *   **Next Step**: show right after a vote what it set off in the coalition (Selin's remaining wish).
+
+## Session 72: What a Move Sets Off (December 4, 2026)
+**Status**: COMPLETED
+**Goal**: Show right after a decision what it sets off (Selin's wish in quick check 9).
+### Work Log
+*   Card „Was das auslöst“ after a decision (vote outlook by group, forecast) until the month ends; opposition forecast metrics for pressure and the junior partner's unrest; Bundestag notes list the groups by vote.
+*   Self-play fingerprints unchanged; the advisers' weights in opposition logged as engineering debt.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR to `main`.
+*   **Current State**: Vitest 708, lint, types green.
+*   **Next Step**: a quick Selin check on the merged build (within the cost budget); the advisers' sign per role.

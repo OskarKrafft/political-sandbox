@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from 'next-intl';
+import messages from '@/messages/en.json';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameDashboard } from './GameDashboard';
@@ -283,6 +285,25 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeDefined();
         vi.runAllTimers();
         vi.useRealTimers();
+    });
+
+    it('shows right after a decision what it sets off, until the month ends (persona run 9)', () => {
+        const state = governmentState(4);
+        state.campaign.pendingDilemma = { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 };
+        // The store takes the decision: the next render sees the month without it.
+        const resolveDilemma = vi.fn(() => store({ ...state, campaign: { ...state.campaign, pendingDilemma: null } }, { resolveDilemma }));
+        store(state, { resolveDilemma });
+        const { rerender } = renderWithI18n(<GameDashboard />);
+        fireEvent.click(screen.getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten' }));
+        expect(resolveDilemma).toHaveBeenCalledWith('first-hundred-days:4', 'listen');
+        const card = screen.getByRole('region', { name: 'Was deine Entscheidung auslöst' });
+        expect(card).toHaveTextContent('Entschieden · Die ersten 100 Tage: Profil oder Kompromiss?');
+        expect(card).toHaveTextContent('Mitgliederforen im ganzen Land starten');
+        expect(card).toHaveTextContent(/Beraterprognose/);
+        // A new month: the month report takes over.
+        store({ ...state, round: { ...state.round, number: 5 }, campaign: { ...state.campaign, pendingDilemma: null } }, { resolveDilemma });
+        rerender(<NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><GameDashboard /></NextIntlClientProvider>);
+        expect(screen.queryByRole('region', { name: 'Was deine Entscheidung auslöst' })).toBeNull();
     });
 
     it('opens the bill workshop and hands a draft to the engine', () => {

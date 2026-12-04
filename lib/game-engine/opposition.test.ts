@@ -15,6 +15,7 @@ import { previewActs } from './world/legislation';
 import { assignmentBlockReason } from './world/people';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
+import { forecastAlternatives, formatForecast } from './world/forecast';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -350,5 +351,36 @@ describe('the firewall as the player\'s assumption (December 2026)', () => {
     expect(scene(world)).toMatch(/^Brandmauer gebrochen: Die CDU\/CSU stimmt mit der AfD/);
     expect(world.narratives.some(story => story.id.startsWith('firewall:') && story.subject === 'CDU' && story.title.startsWith('Brandmauer gebrochen'))).toBe(true);
     checkInvariants(world);
+  });
+});
+
+describe('what a move sets off, right after the decision (persona run 9)', () => {
+  it('forecasts pressure on the coalition and the junior partner\'s unrest, as gains for the opposition', () => {
+    const world = opposition().world!;
+    const [none, court] = forecastAlternatives(world, 'GRUNE', [[], [{ kind: 'interact', target: 'SPD', interaction: 'cooperation', size: 2 }]]);
+    for (const item of none) expect(item.delta).toBeCloseTo(0, 9);
+    const pressure = court.find(item => item.metric === 'opposition.pressure')!;
+    const unrest = court.find(item => item.metric === 'opposition.unrest.SPD')!;
+    // Courting the SPD lowers its satisfaction and the coalition's cohesion: both read as "+".
+    expect(unrest.delta).toBeGreaterThan(0);
+    expect(pressure.delta).toBeGreaterThan(0);
+    const chips = formatForecast(court);
+    expect(chips.some(chip => /^Unmut der SPD \+/.test(chip))).toBe(true);
+    expect(chips.some(chip => /^Druck auf die Koalition \+/.test(chip))).toBe(true);
+    // The government's approval shows only inverted, never as the player's own "Zustimmung".
+    expect(chips.some(chip => chip.startsWith('Zustimmung '))).toBe(false);
+    expect(court.find(item => item.metric === 'gov.approval')).toBeDefined();
+  });
+
+  it('names who voted how in the Bundestag', () => {
+    let state = opposition();
+    for (let month = 0; month < 6 && !state.campaign.pendingDilemma?.dilemmaId.startsWith('alliance:'); month++) state = loop.advanceRound(state);
+    const pending = state.campaign.pendingDilemma!;
+    expect(pending.dilemmaId).toMatch(/^alliance:/);
+    state = loop.resolveDilemma(state, pending.instanceId, 'join');
+    expect(state.events.at(-1)!.facts![0]).toMatch(/^Linie der Grünen zu/);
+    for (let month = 0; month < 3; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    const vote = state.world!.log.find(entry => entry.kind === 'decision' && /Antrag der Linken/.test(entry.title) && /Bundestag/.test(entry.title));
+    expect(vote && 'description' in vote ? vote.description : '').toMatch(/Dafür: [^.]*Grüne[^.]*Die Linke[^.]*\. Dagegen: [^.]*CDU\/CSU/);
   });
 });

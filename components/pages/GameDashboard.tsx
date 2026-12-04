@@ -9,7 +9,7 @@ import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { RealityComparison } from '@/components/game/RealityComparison';
 import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
 import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
-import { DilemmaPanel, GameRules, ImplementationQueue } from '@/components/game/CampaignPanel';
+import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
 import { BookOpen, Coins, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, SlidersHorizontal, Sun, Users } from 'lucide-react';
@@ -98,6 +98,8 @@ export const GameDashboard = () => {
   const format = useFormatter();
   const { state, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
+  // What the last decision sets off, shown until the month ends (a projection, never game state).
+  const [decided, setDecided] = useState<DecidedView | null>(null);
   const [judging, setJudging] = useState(false);
   useEffect(() => {
     if (!judging) return;
@@ -438,7 +440,8 @@ export const GameDashboard = () => {
                     the briefing and the statistics follow behind them. */}
                 <Lesson state={state} anchor="lead" />
                 <MonthAgenda state={state} month={formattedDate} />
-                {pendingDecision && <div id="decision-dilemma" className="scroll-mt-28"><DilemmaPanel state={state} onChoose={resolveDilemma} /></div>}
+                {pendingDecision && <div id="decision-dilemma" className="scroll-mt-28"><DilemmaPanel state={state} onChoose={(instanceId, choiceId, view) => { setDecided(view ?? null); resolveDilemma(instanceId, choiceId); }} /></div>}
+                {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} />}
                 {world?.procedures && desk.motions > 0 && (
                   <div id="decision-motions" className="scroll-mt-28">
                     <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? decisionFirst(state) : null} />
