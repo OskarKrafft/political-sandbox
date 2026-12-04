@@ -10,7 +10,7 @@ import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { useIdeaStore, type IdeaPhase } from '@/lib/store/ideaStore';
-import { debrief, epilogueOf, ideaRoutes, ideaStances, narratedFeed, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
+import { debrief, epilogueOf, ideaRoutes, ideaStances, narratedFeed, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRoute, type IdeaRun } from '@/lib/game-engine/idea';
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
@@ -158,6 +158,13 @@ function Panel({ title, children, className, labelledBy }: { title?: string; chi
   );
 }
 
+/** What a route means, in words a newcomer reads at a glance (owner's ballot c07). */
+function routePlainTitle(route: IdeaRoute): string {
+  if (route.id === 'drafted') return 'Deine Idee, so wie sie ist';
+  if (route.id === 'halfway') return 'Den halben Schritt gehen, damit mehr mitziehen';
+  return route.headline.startsWith('Deine Idee zur Hälfte') ? 'Ein Tausch: die Hälfte deiner Idee, andere bekommen etwas dafür' : 'Ein Tausch: deine ganze Idee, andere bekommen etwas dafür';
+}
+
 function RoutesPhase({ run }: { run: IdeaRun }) {
   const reading = useIdeaStore(store => store.reading);
   const chooseOption = useIdeaStore(store => store.chooseOption);
@@ -169,6 +176,7 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
   const payers = [...(drafted?.preview.distribution ?? [])].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
   const widest = Math.max(1, ...payers.map(entry => Math.abs(entry.euros)));
   const fork = run.fork;
+  const recommendedId = fork?.kind === 'route' ? fork.options.find(option => routes.find(route => route.id === option.id)?.passes && !optionBlock(run, option))?.id : undefined;
   return (
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="space-y-6">
@@ -176,11 +184,14 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Deine Büroleiterin liest deine Idee' : 'Deine Idee, gelesen nach Stichworten'}</p>
           <h1 className="font-display text-[clamp(1.8rem,4vw,2.8rem)] font-bold leading-tight">{reading?.source === 'model' ? reading.summary : run.text}</h1>
           {drafted && (
-            <ul className="list-disc space-y-1 pl-5 text-base">
-              <li>{drafted.preview.procedure} ({drafted.preview.legalBasis}).</li>
-              <li>{drafted.change}.</li>
-              {drafted.preview.risks[0] && <li><GlossaryText text={`Verfassungsrisiko: ${drafted.preview.risks[0].basis}. ${drafted.preview.risks[0].precedent}`} /></li>}
-            </ul>
+            <div className="space-y-1.5 text-base">
+              <p>Im Gesetz hieße das: <strong>{drafted.change}</strong>.</p>
+              {drafted.preview.risks[0] && <p className="text-sm text-warning"><GlossaryText text={`Verfassungsrisiko: ${drafted.preview.risks[0].basis}. ${drafted.preview.risks[0].precedent}`} /></p>}
+              <details className="text-sm text-muted-foreground">
+                <summary className="cursor-pointer hover:text-foreground">Rechtsgrundlage</summary>
+                <p className="mt-1"><GlossaryText text={`${drafted.preview.procedure} (${drafted.preview.legalBasis}).`} /></p>
+              </details>
+            </div>
           )}
           {reading?.note && (
             <figure className="rounded-xl border border-border bg-muted p-4">
@@ -191,15 +202,22 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           {reading?.fallback && <p className="text-sm text-warning">Stichwortsuche statt KI: {reading.fallback}</p>}
         </section>
         <section aria-labelledby="routes-title" className="space-y-3">
-          <h2 id="routes-title" className="text-xl font-semibold">{routes.length === 1 ? 'Ein Weg' : `${routes.length} Wege`}</h2>
+          {/* Owner's ballot (c07, Dec 3): the three routes were not clear at a glance. Each now says in plain words what it
+              means, the change itself is the small print, and the route that carries today is marked. */}
+          <h2 id="routes-title" className="text-xl font-semibold">{routes.length === 1 ? 'Dein Weg' : 'Wie willst du es versuchen?'}</h2>
+          <p className="text-sm text-muted-foreground">Wähl einen Weg. Dann läuft die Welt Monat für Monat weiter, und du entscheidest, wenn es eng wird.</p>
           {fork?.kind === 'route' && fork.options.map(option => {
             const route = routes.find(entry => entry.id === option.id);
             const block = optionBlock(run, option);
+            const recommended = option.id === recommendedId;
             return (
-              <article key={option.id} aria-label={route?.kicker ?? option.label} className="grid gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <article key={option.id} aria-label={route?.kicker ?? option.label} className={cn('grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center', recommended ? 'border-2 border-success' : 'border-border')}>
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{route?.kicker}</p>
-                  <h3 className="text-lg font-semibold leading-snug">{route?.headline}</h3>
+                  <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {route?.kicker}{recommended && <span className="rounded-full bg-success px-2 py-0.5 normal-case tracking-normal text-success-foreground">Trägt heute</span>}
+                  </p>
+                  <h3 className="text-lg font-semibold leading-snug">{route ? routePlainTitle(route) : option.label}</h3>
+                  {route && <p className="text-sm text-muted-foreground"><GlossaryText text={route.id.startsWith('bargain') ? route.headline : route.change} /></p>}
                   <p className={cn('flex items-start gap-1.5 text-sm font-medium', route?.passes ? 'text-success' : 'text-warning')}>
                     {route?.passes ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <X className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}{route?.verdict}
                   </p>
@@ -498,14 +516,38 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
   const world = run.state.world!;
   const bill = world.proposals?.find(proposal => proposal.id === run.proposals.at(-1));
   const bundesrat = bill?.record.find(record => record.kind === 'bundesrat' && record.votes);
+  // The play phase leaves the page scrolled to its end; the verdict starts at the top (phone shots, Dec 3).
+  useEffect(() => { window.scrollTo?.({ top: 0 }); }, []);
+  const enacted = run.outcome === 'enacted';
+  const top = [...result.effects].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 3);
   return (
     <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-6 px-4 py-8 sm:px-6">
-      <div className="space-y-2">
+      {/* Owner's ballot (c05, c08, Dec 3): election-night mood yes, the old debrief unreadable on a phone.
+          The verdict is a stamp, three numbers carry the result, everything else is one tap deeper. */}
+      <section aria-label="Ergebnis" className={cn('animate-fade-in space-y-3 rounded-[28px] border-2 p-6 sm:p-8', enacted ? 'border-success bg-success/5' : 'border-destructive/70 bg-destructive/5')}>
         <p className="text-sm text-muted-foreground">Auswertung nach {result.months} {result.months === 1 ? 'Monat' : 'Monaten'}</p>
-        <h1 className="font-display text-[clamp(2rem,5vw,3.2rem)] font-bold leading-tight">{result.title}</h1>
-        <p className="max-w-3xl text-lg">{result.lead}</p>
-        {result.changes.length > 0 && <ul className="max-w-3xl list-disc space-y-0.5 pl-5">{result.changes.map(change => <li key={change}>{change}</li>)}</ul>}
-        <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
+        <p className={cn('inline-block -rotate-2 rounded-md border-4 px-3 py-1 font-display text-2xl font-black uppercase tracking-widest sm:text-3xl', enacted ? 'border-success text-success' : 'border-destructive text-destructive')}>
+          {enacted ? 'Beschlossen' : result.title.startsWith('Gescheitert') ? 'Gescheitert' : 'Offen'}
+        </p>
+        <h1 className="sr-only">{result.title}</h1>
+        <p className="max-w-3xl text-lg font-medium">{result.lead}</p>
+        {result.changes.length > 0 && <ul className="max-w-3xl list-disc space-y-0.5 pl-5">{result.changes.map(change => <li key={change}><GlossaryText text={change} /></li>)}</ul>}
+        {top.length > 0 && (
+          <ul className="grid gap-3 pt-2 sm:grid-cols-3">
+            {top.map(effect => (
+              <li key={effect.label} className="rounded-xl border border-border bg-card p-3">
+                <p className="text-xs text-muted-foreground">{effect.label}</p>
+                <p className="font-numeric text-2xl font-semibold">{effect.with}</p>
+                {Math.abs(effect.delta) >= 0.05 && <p className={cn('font-numeric text-sm font-semibold', effect.delta > 0 ? 'text-success' : 'text-destructive')}>{effect.delta > 0 ? '+' : '−'}{Math.abs(effect.delta).toLocaleString('de-DE', { maximumFractionDigits: 1 })} durch deine Idee</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
+      <div className="flex flex-wrap gap-3">
+        <Button size="lg" onClick={() => onContinue(run.state)}>In dieser Welt weiterregieren</Button>
+        <Button size="lg" variant="outline" onClick={reset}>Eine andere Idee</Button>
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Mit deiner Idee und ohne">
@@ -561,10 +603,6 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
           {groupPress(feed).map((entry, index) => (Array.isArray(entry) ? <PressItem key={index} items={entry} /> : <FeedItem key={index} item={entry} />))}
         </ol>
       </details>
-      <div className="flex flex-wrap gap-3">
-        <Button size="lg" onClick={() => onContinue(run.state)}>In dieser Welt weiterregieren</Button>
-        <Button size="lg" variant="outline" onClick={reset}>Eine andere Idee</Button>
-      </div>
     </main>
   );
 }

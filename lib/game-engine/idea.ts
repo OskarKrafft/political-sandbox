@@ -27,7 +27,7 @@ import { describeChanges, talkPreview, talkPrice } from './world/people';
 import { motionView, pendingMotions } from './motions';
 import { suggestedTalk } from './team';
 import { PARTY_COLORS, partyDisplayName } from '../types/enums';
-import { partyGenitive } from './world/parties';
+import { partyGenitive, describeBillWords } from './world/parties';
 import { formatDistribution } from './world/distribution';
 import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
@@ -608,7 +608,9 @@ export function debrief(run: IdeaRun): IdeaDebrief {
     : bill ? `„${bill.title}“ ist nicht durchgekommen.`
     : 'Die Idee wurde nicht eingebracht.';
   const before = run.baseline.world ?? world;
-  const changes = bill?.status === 'enacted' ? bill.changes.map(change => describeChanges(before, [change])) : [];
+  // The idea itself with its numbers (they are the player's policy); a bargain's prices in words, the numbers on tap (owner's ballot, Dec 3 2026).
+  const own = new Set(run.changes.map(change => `${change.institution}.${change.parameter}`));
+  const changes = bill?.status === 'enacted' ? bill.changes.map(change => (change.kind === 'set_parameter' && !own.has(`${change.institution}.${change.parameter}`) ? describeBillWords(before, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value }) : describeChanges(before, [change]))) : [];
   return { title, lead, changes, path, effects, lessons, conditions, decisions: run.decisions, months };
 }
 

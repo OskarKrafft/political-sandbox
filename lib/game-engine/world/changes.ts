@@ -38,7 +38,7 @@ export function parameterChangeWords(label: string, unit: string, from: number, 
   const up = to > from;
   let words: string;
   if (to === 0 && from > 0) words = 'auf null';
-  else if (from === 0 && !scale) words = 'neu eingeführt';
+  else if (from === 0 && !scale) return `${label} neu: ${value(to)}${unit ? ` ${unit}` : ''}`;
   else if (!scale && up && to / from >= 1.75) words = to / from >= 2.4 ? 'mehr als verdoppelt' : to / from >= 1.95 ? 'verdoppelt' : 'fast verdoppelt';
   else if (!scale && !up && to / from <= 0.55) words = 'etwa halbiert';
   else {
