@@ -681,7 +681,9 @@ export interface ApplyResult { world: World; facts: string[]; logId: string }
  * changes, messages, interactions. Nothing here touches a derived metric.
  */
 export function applyActs(world: World, actor: Party, acts: ActorAct[], source: { id: string; title: string }): ApplyResult {
-  const next = structuredClone(world);
+  // As in stepWorld: definitions are shared (code that adds one replaces the object), variables copied flat.
+  const { variableDefinitions, variables, ...rest } = world;
+  const next: World = { ...structuredClone(rest), variables: { ...variables }, variableDefinitions };
   const round = next.meta.round;
   const logId = `action:${source.id}:${round}:${next.log.length}`;
   const facts: string[] = [];
@@ -840,8 +842,9 @@ export function stepWorld(world: World, options: StepOptions = {}): World {
   // History, trace and log only grow; copy them shallowly instead of deep-cloning.
   // Variable definitions are immutable values: shared, so the definition cache
   // (keyed by the object) survives the step; code that adds one replaces the object.
-  const { history, trace: previousTrace, log, variableDefinitions, ...rest } = world;
-  const next: World = { ...structuredClone(rest), variableDefinitions, history, trace: previousTrace, log: [...log] };
+  // Variables are a flat record of numbers: a spread copies them exactly, several times faster than a deep clone.
+  const { history, trace: previousTrace, log, variableDefinitions, variables, ...rest } = world;
+  const next: World = { ...structuredClone(rest), variables: { ...variables }, variableDefinitions, history, trace: previousTrace, log: [...log] };
   next.meta.round += 1;
   const trace: Record<string, MetricExplanation> = {};
   for (const mechanic of mechanicsOf(next)) runMechanic(next, mechanic, trace);

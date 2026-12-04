@@ -15,7 +15,7 @@ Treat Mehrheiten like a startup: move fast, user-centred, appealing design that 
 
 1. **Feel over breadth.** The simulation is deep (maturity level 4–5); the experience reads like a policy tool. Next work goes into the first ten minutes, language, characters and pacing, not new world systems.
 2. **Self-testing.** Self-play for every party; screenshot tours; next: AI playtester personas with the live Game Master.
-3. **Performance.** A month takes ~1.3 s in Node, almost all of it the advisers' forecasts (`recommendations`), the world step ~50 ms.
+3. **Performance.** Done for now (December 3): a month turn ~0.4 s in Node (was ~1.0–1.3 s), the advisers compute in a Web Worker so the screen never freezes, `npm run bench` guards it in CI. A speed-up must keep self-play fingerprints identical.
 
 ## Findings from the first self-play (December 3)
 
