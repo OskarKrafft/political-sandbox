@@ -27,7 +27,7 @@ const loop = new GameLoop();
 type Recorder = (state: GameState) => GameState;
 interface GameMasterTurn { recorders: Recorder[]; done: Promise<void>; closed: boolean }
 const turns = new WeakMap<object, GameMasterTurn>();
-const GM_WAIT_MS = 20_000;
+const GM_WAIT_MS = 10_000;
 
 function gameMasterTurn(world: NonNullable<GameState['world']>): GameMasterTurn {
   const known = turns.get(world);

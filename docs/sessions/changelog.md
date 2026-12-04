@@ -1,5 +1,14 @@
 # Changelog
 
+## Geschmackstest c12–c14 umgesetzt, der Zug des Game Masters schneller (4. Dez. 2026)
+
+- **Warum:** Antworten des Eigentümers am 4. Dezember: Bilanz mit Stempel ja (c14); Mandat als ein Satz nein, „iwas dazwischen wäre gut“ (c12); Wege nein, „kann ich nicht sehen, sollte besser aussehen“ (c13). Und die Wartezeit nach dem Einbringen (Persona-Lauf 5, Murat).
+- **Gebaut:**
+  - **Mandat in der Mitte:** Unter dem Satz der Delegation stehen die zwei Entscheidungen direkt als Knöpfe (das Ressort aus den ersten vier der Delegation, wie hart verhandelt wird); der Satz folgt der Wahl. Das volle Mandat bleibt hinter „Mandat im Detail anpassen“. Der Zwischenschritt „Selbst festlegen“ entfällt.
+  - **Wege:** Oben steht die Idee in den eigenen Worten, die Lesart der Büroleiterin als kurzer Absatz (drei Zeilen, „ganz lesen“), die Gesetzesänderung, Rechtsgrundlage und Notiz einen Tipp tiefer. Jeder Weg trägt sein Urteil als farbiges Band oben, der empfohlene Weg steht zuerst, der Knopf ist auf dem Handy breit. Vorher füllte die Lesart als Überschrift den ganzen ersten Bildschirm.
+  - **Game Master:** Der Zug der Personen fragt das Modell mit minimalem Nachdenken (gemessen: ~3 s statt 3–6 s, gleicher Vertrag); die Höchstwartezeit im Ideenmodus sinkt von 20 auf 10 s.
+- **Entschieden (Lead):** Standard-Denkaufwand je Aufgabe (`Job.effort`, Personen: minimal), überschrieben von der Wahl des Spielers oder `GM_REASONING`; 10 s Höchstwartezeit (Schätzung).
+
 ## Das Team der Opposition arbeitet: Gespräche mit anderen Fraktionen, Kleine Anfragen, die erste Lage im zweiten Monat (4. Dez. 2026)
 
 - **Warum:** Im Persona-Lauf als Oppositionsspielerin nannte Selin die Team-Aufträge „tote Hebel“: Der Fraktionsvorsitz hatte nichts zu tun (Gespräche brauchten einen eigenen Entwurf, Ressortarbeit gibt es nicht, die Mitglieder waren schon mobilisiert). Und keine Persona erreichte Monat 3, in dem die erste Lage der Opposition kam. Vision 4.2 (Opposition als volle Rolle), Säule 5 (Politik als Management).

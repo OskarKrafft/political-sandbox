@@ -53,7 +53,7 @@ Run 3: Lena and Katrin stopped early because they had their answer ("nicht einfa
 
 Run 4 (December 4, after switching the default model to `gpt-5.4-mini` and asking the Game Master ahead in the idea mode): the longest wait fell from 40–45 s to 10 s, wait actions from 55 to 22. Waiting is no longer what makes personas quit. The themes now are content: **say the blocker in one sentence at the top** and show the procedure's stations (coalition, Bundestag, Bundesrat, two-thirds) for constitutional ideas; **quiet months** that bring nothing new should be skipped or summarised; numbers before the plain sentence still overwhelm Gisela and Lena; after a talk, show what changed in the draft.
 
-Run 5 (December 4, after the phone pass and the retention hooks): "would return" 6.2, the best mean so far (Lena and Jonas 7). Jonas used „Eigene Idee schreiben“ after the debrief and played a second idea. Found and fixed the same night: the „123“ button for numbers read as a broken value (now „wie viel?“); a failure for reasons other than a red line read as a raw list („denn gegen ihre Linie, Druck von …“; now `reasonWords`: „der Inhalt passt nicht zu ihr, Druck von außen (…) und Friedrich Merz ist dagegen“); the stamp said „Offen“ over „Gescheitert …“; an example on the start page opened the old debrief while the new idea was read. Still open: the Game Master's turn after the bill is tabled (~20 s, Murat), owned by the AI-waits work.
+Run 5 (December 4, after the phone pass and the retention hooks): "would return" 6.2, the best mean so far (Lena and Jonas 7). Jonas used „Eigene Idee schreiben“ after the debrief and played a second idea. Found and fixed the same night: the „123“ button for numbers read as a broken value (now „wie viel?“); a failure for reasons other than a red line read as a raw list („denn gegen ihre Linie, Druck von …“; now `reasonWords`: „der Inhalt passt nicht zu ihr, Druck von außen (…) und Friedrich Merz ist dagegen“); the stamp said „Offen“ over „Gescheitert …“; an example on the start page opened the old debrief while the new idea was read. The Game Master's turn after the bill is tabled measured 3–6 s (the persona's „20 s“ counts its own thinking); now minimal effort (~3 s) and a 10 s cap.
 
 ## The owner's ballot answers (December 3)
 
@@ -62,7 +62,8 @@ Run 5 (December 4, after the phone pass and the retention hooks): "would return"
 - **Model values in decisions:** in words ("fest entschlossen"), numbers only on tap.
 - **Faces and voices** (portraits, short AI-written quotes marked as fiction): Ja.
 - **Election-night scene with countdown:** Ja, more scenes with this mood.
-- **Mandate screen in minute two:** Nein, "Überfordernd als Spieler".
+- **Mandate screen in minute two:** Nein, "Überfordernd als Spieler". Redesign as one sentence (c12, Dec 4): Nein, „iwas dazwischen“ → proposal plus two chips.
+- **Routes in words (c13, Dec 4):** Nein, „kann ich nicht sehen, sollte besser aussehen“ → redesigned. **Debrief with stamp (c14):** Ja. **Opposition wedge (c12-opposition-keil):** „Ja, genau so“.
 - **Idea mode's three routes:** Nein (not clear at a glance what to do).
 - **Idea mode's debrief:** Nein (could not read the screenshot; show phone shots).
 - **Ministers speaking against their own government:** allowed, with a noticeable price in coalition and party.
@@ -73,8 +74,8 @@ Run 5 (December 4, after the phone pass and the retention hooks): "would return"
 ## Experience pass on the phone (December 3–4, on `main`)
 
 - Du everywhere; model values in words with numbers on tap (`lib/text/model-numbers.ts`, folded by `GlossaryText`; `parameterChangeWords` for a deal's prices); glossary terms open on a tap.
-- Idea mode: plain routes („Wie willst du es versuchen?“, „Trägt heute“), the debrief opens with a stamp and three big numbers, failure in one sentence (`failureSentence`), quiet months folded and passed in 350 ms, the model's gap notes behind a tap.
-- Campaign: a clear jump from the start page; the mandate opens with the delegation's one-sentence proposal („Selbst festlegen“ for the rest); quotes as speech bubbles marked „Erfundenes Zitat · Spiel“.
+- Idea mode: plain routes („Wie willst du es versuchen?“; after ballot c13 the idea in the player's words leads, each route carries its verdict as a coloured band, the recommended one first), the debrief opens with a stamp and three big numbers, failure in one sentence (`failureSentence`), quiet months folded and passed in 350 ms, the model's gap notes behind a tap.
+- Campaign: a clear jump from the start page; the mandate opens with the delegation's proposal and the two decisions as chips under it (ballot c12: „iwas dazwischen“), the full mandate behind a tap; quotes as speech bubbles marked „Erfundenes Zitat · Spiel“.
 - Ballot: cards c12–c14 (mandate, routes, debrief, phone shots, live link) wait for the owner.
 - Next for experience: faces and quotes in the campaign feed and on election night; the wedge's outcome as a scene; a persona run as an opposition player.
 

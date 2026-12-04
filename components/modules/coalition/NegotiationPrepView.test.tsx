@@ -8,19 +8,17 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
   it('asks for the ministry to insist on and the line, and leaves the rest to the delegation', () => {
     const start = vi.fn();
     renderWithI18n(<NegotiationPrepView onStartNegotiation={start} onBack={vi.fn()} />);
-    // The delegation's proposal comes first (owner's ballot c06); the two decisions are one tap away.
+    // The delegation's proposal comes first (owner's ballot c06), with the two decisions right under it as chips (c12).
     expect(screen.getByRole('heading', { name: /^Wir bestehen auf dem Ressort Finanzen und verhandeln/ })).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Selbst festlegen' }));
-    // Two decisions with their stakes, no form.
     const first = screen.getByRole('radiogroup', { name: 'Das Ressort, auf das du bestehst' });
-    expect(within(first).getByRole('radio', { name: /^Finanzen/ })).toHaveAttribute('aria-checked', 'true');
-    expect(within(first).getByRole('radio', { name: /^Inneres/ })).toHaveTextContent('Sicherheit & Migration · großes Gewicht');
-    expect(screen.getByRole('radiogroup', { name: 'Verhandlungslinie' })).toBeDefined();
+    expect(within(first).getByRole('radio', { name: 'Finanzen' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radiogroup', { name: 'Wie hart verhandelt wird' })).toBeDefined();
     expect(screen.queryAllByRole('slider')).toHaveLength(0);
-    expect(screen.getByRole('region', { name: 'Der Rest des Mandats' })).toHaveTextContent(`weitere Ressorts in dieser Reihenfolge – ${DEFAULT_MANDATE.ministryPriority.slice(1).join(', ')} – und in allen Politikfeldern ein klares Profil`);
-    // Insisting on Arbeit & Soziales puts it first; the rest keeps its order.
-    fireEvent.click(within(first).getByRole('radio', { name: /^Arbeit & Soziales/ }));
+    expect(screen.getByRole('region', { name: /^Wir bestehen/ })).toHaveTextContent(`Den Rest holt deine Delegation nach Gewicht: ${DEFAULT_MANDATE.ministryPriority.slice(1, 3).join(', ')}`);
+    // Insisting on Arbeit & Soziales puts it first and the sentence follows; the rest keeps its order.
+    fireEvent.click(within(first).getByRole('radio', { name: 'Arbeit & Soziales' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Basis mitnehmen' }));
+    expect(screen.getByRole('heading', { name: 'Wir bestehen auf dem Ressort Arbeit & Soziales und verhandeln so, dass die Basis mitgeht.' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Verhandlungen starten' }));
     expect(start).toHaveBeenCalledWith(expect.objectContaining({
       ministryPriority: ['Arbeit & Soziales', 'Finanzen', 'Verteidigung', 'Wohnen', 'Umwelt'],
@@ -31,7 +29,6 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
 
   it('opens the full mandate on request, and folds it again', () => {
     renderWithI18n(<NegotiationPrepView onStartNegotiation={vi.fn()} onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Selbst festlegen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mandat im Detail anpassen' }));
     expect(screen.getAllByRole('slider')).toHaveLength(5);
     expect(screen.getByRole('button', { name: 'Finanzen höher priorisieren' })).toBeDisabled();

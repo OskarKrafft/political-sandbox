@@ -169,6 +169,18 @@ function GapNote({ gaps }: { gaps: string[] }) {
   );
 }
 
+/** The model's reading of the idea: three lines, the rest on a tap (a phone showed it as a screen-filling headline). */
+function SummaryText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 160;
+  return (
+    <p className="text-base text-muted-foreground">
+      <span className={cn(!open && long && 'line-clamp-3')}>{text}</span>
+      {long && <button type="button" className="mt-1 block text-sm font-medium text-foreground underline underline-offset-2" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'weniger' : 'ganz lesen'}</button>}
+    </p>
+  );
+}
+
 /** What a route means, in words a newcomer reads at a glance (owner's ballot c07). */
 function routePlainTitle(route: IdeaRoute): string {
   if (route.id === 'drafted') return 'Deine Idee, so wie sie ist';
@@ -191,24 +203,27 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
   return (
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="space-y-6">
+        {/* Owner's ballot (c13, Dec 4): the routes were not visible at a glance. On a phone the model's whole reading
+            was a headline that filled the first screen; now the player's own words lead, the reading is one short paragraph,
+            and the routes start on the first screen. */}
         <section className="space-y-3">
-          <p className="text-sm text-muted-foreground">{reading?.source === 'model' ? 'Deine Büroleiterin liest deine Idee' : 'Deine Idee, gelesen nach Stichworten'}</p>
-          <h1 className="font-display text-[clamp(1.8rem,4vw,2.8rem)] font-bold leading-tight">{reading?.source === 'model' ? reading.summary : run.text}</h1>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deine Idee</p>
+          <h1 className="font-display text-2xl font-bold leading-tight sm:text-3xl">{run.text}</h1>
+          {reading?.source === 'model' && reading.summary !== run.text && <SummaryText text={reading.summary} />}
           {drafted && (
-            <div className="space-y-1.5 text-base">
-              <p>Im Gesetz hieße das: <strong>{drafted.change}</strong>.</p>
+            <div className="space-y-1.5">
               {drafted.preview.risks[0] && <p className="text-sm text-warning"><GlossaryText text={`Verfassungsrisiko: ${drafted.preview.risks[0].basis}. ${drafted.preview.risks[0].precedent}`} /></p>}
-              <details className="text-sm text-muted-foreground">
-                <summary className="cursor-pointer hover:text-foreground">Rechtsgrundlage</summary>
-                <p className="mt-1"><GlossaryText text={`${drafted.preview.procedure} (${drafted.preview.legalBasis}).`} /></p>
-              </details>
             </div>
           )}
-          {reading?.note && (
-            <figure className="rounded-xl border border-border bg-muted p-4">
-              <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deine Büroleiterin</figcaption>
-              <blockquote className="mt-1 text-base">{reading.note}</blockquote>
-            </figure>
+          {(reading?.note || drafted) && (
+            <details className="text-sm text-muted-foreground">
+              <summary className="cursor-pointer hover:text-foreground">{reading?.note ? 'Im Gesetz, Rechtsgrundlage, Notiz deiner Büroleiterin' : 'Im Gesetz und Rechtsgrundlage'}</summary>
+              <div className="mt-1.5 space-y-1.5">
+                {drafted && <p>Im Gesetz hieße das: <strong className="text-foreground">{drafted.change}</strong>.</p>}
+                {reading?.note && <p>{reading.note}</p>}
+                {drafted && <p><GlossaryText text={`${drafted.preview.procedure} (${drafted.preview.legalBasis}).`} /></p>}
+              </div>
+            </details>
           )}
           {reading?.fallback && <p className="text-sm text-warning">Stichwortsuche statt KI: {reading.fallback}</p>}
         </section>
@@ -216,22 +231,22 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           {/* Owner's ballot (c07, Dec 3): the three routes were not clear at a glance. Each now says in plain words what it
               means, the change itself is the small print, and the route that carries today is marked. */}
           <h2 id="routes-title" className="text-xl font-semibold">{routes.length === 1 ? 'Dein Weg' : 'Wie willst du es versuchen?'}</h2>
-          <p className="text-sm text-muted-foreground">Wähl einen Weg. Dann läuft die Welt Monat für Monat weiter, und du entscheidest, wenn es eng wird.</p>
-          {fork?.kind === 'route' && fork.options.map(option => {
+          <p className="text-sm text-muted-foreground">Wähl einen Weg. Dann läuft die Welt Monat für Monat, und du entscheidest, wenn es eng wird.</p>
+          {fork?.kind === 'route' && [...fork.options].sort((a, b) => Number(b.id === recommendedId) - Number(a.id === recommendedId)).map(option => {
             const route = routes.find(entry => entry.id === option.id);
             const block = optionBlock(run, option);
             const recommended = option.id === recommendedId;
+            const passes = !!route?.passes;
             return (
-              <article key={option.id} aria-label={route?.kicker ?? option.label} className={cn('grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center', recommended ? 'border-2 border-success' : 'border-border')}>
-                <div className="space-y-2">
-                  <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {route?.kicker}{recommended && <span className="rounded-full bg-success px-2 py-0.5 normal-case tracking-normal text-success-foreground">Trägt heute</span>}
-                  </p>
-                  <h3 className="text-lg font-semibold leading-snug">{route ? routePlainTitle(route) : option.label}</h3>
+              <article key={option.id} aria-label={route?.kicker ?? option.label} className={cn('overflow-hidden rounded-2xl border-2 bg-card', recommended ? 'border-success shadow-md' : 'border-border')}>
+                <p className={cn('flex items-start gap-2 px-5 py-2.5 text-sm font-semibold', passes ? 'bg-success/15 text-success' : 'bg-warning/10 text-warning')}>
+                  {passes ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <X className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+                  <span>{route?.verdict}{recommended ? <span className="ml-1.5 rounded-full bg-success px-2 py-0.5 text-xs text-success-foreground">Empfohlen</span> : null}</span>
+                </p>
+                <div className="space-y-2 p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{route?.kicker}</p>
+                  <h3 className="text-xl font-semibold leading-snug">{route ? routePlainTitle(route) : option.label}</h3>
                   {route && <p className="text-sm text-muted-foreground"><GlossaryText text={route.id.startsWith('bargain') ? route.headline : route.change} /></p>}
-                  <p className={cn('flex items-start gap-1.5 text-sm font-medium', route?.passes ? 'text-success' : 'text-warning')}>
-                    {route?.passes ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <X className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}{route?.verdict}
-                  </p>
                   {route?.why && <p className="text-sm text-muted-foreground">{route.prices ? 'Was es die SPD kostet: ' : ''}{route.why}</p>}
                   {block && <p className="text-sm text-warning">{block}</p>}
                   {route && (route.prices?.length || (route.details?.length ?? 0) > 1 || route.preview.legalBasis) && (
@@ -254,8 +269,8 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
                       </div>
                     </details>
                   )}
+                  <Button size="lg" className="mt-2 h-12 w-full sm:w-auto" variant={passes ? 'default' : 'outline'} disabled={!!block} onClick={() => chooseOption(option.id)}>Durchspielen</Button>
                 </div>
-                <Button size="lg" className="h-12" variant={route?.passes ? 'default' : 'outline'} disabled={!!block} onClick={() => chooseOption(option.id)}>Durchspielen</Button>
               </article>
             );
           })}

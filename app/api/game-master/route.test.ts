@@ -104,6 +104,11 @@ describe('POST /api/game-master', () => {
     const data = await (await POST(request(PERSONS))).json();
     expect(data).toMatchObject({ ok: true, choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }], convictions: {}, provenance: { model: 'gpt-5.4-mini' } });
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('statement:proposal:2:0:against');
+    // The persons' turn blocks the next month: it thinks minimally unless the player chose otherwise.
+    expect(mockCreate.mock.calls[0][0].reasoning_effort).toBe('minimal');
+    mockCreate.mockClear();
+    await POST(request({ ...PERSONS, effort: 'medium' }));
+    expect(mockCreate.mock.calls[0][0].reasoning_effort).toBe('medium');
   });
 
   it('drafts a missing rule in the world\'s grammar, held to the catalog it was sent (the rule smith, M4)', async () => {
