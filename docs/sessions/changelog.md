@@ -1,5 +1,13 @@
 # Changelog
 
+## „Zur Entscheidung“ statt eines grauen „Monat beenden“; ein kürzerer Rundgang in der Opposition (4. Dez. 2026)
+
+- **Warum:** Persona-Lauf 8 (Selin, Grüne, Opposition, Build `6f235b0`, [Digest](../playtesting/personas/2026-12-04_0957/digest.md)): Im zweiten Monat wartete die erste Lage („Die Linke beantragt: Vermögensteuer“), Selin war im Dossier „Länder“ und tippte viermal auf ein graues „Monat beenden“. Daneben stand „Erst entscheidest du: … – die Karte steht oben im Monat“, aber sie war gar nicht im Monat, und kein Knopf führte hin (5/10, Abbruchgrund). Derselbe Befund wie im ersten Persona-Lauf.
+- **Gebaut:** Wartet eine Entscheidung, heißt der Knopf des Monats (Kopfzeile, Leiste am Daumen, Ende des Monats) „Zur Entscheidung ↑“: Er wechselt aus jedem Dossier in den Monat und scrollt zur Karte. Team-Dialog und Werkstatt führen genauso dorthin, auch wenn sie aus einem anderen Dossier geöffnet wurden.
+- **Rundgang in der Opposition:** drei Schritte statt sechs (Anzeigen mit „wie fest die Regierung hält“, der Zug „Die Regierung hat die Mehrheit; du suchst die Risse“, Monat beenden). Selin fand sechs Schritte vor dem ersten politischen Zug zu lang, und die Texte sprachen von „deinem Partner“.
+- **Tests:** Vitest (aus der Gesetzgebung zurück zur Entscheidung; Rundgang der Opposition), E2E (Kopfzeile führt zur Karte). Vitest, Lint, Typen grün.
+- **Entschieden (Lead):** keine Vertragsänderung; der Knopf des Monats ist bei wartender Entscheidung ein Weg, keine Sperre; der Rundgang der Opposition lässt Dossiers und Lagespalte aus.
+
 ## Geschmackstest c12–c14 umgesetzt, der Zug des Game Masters schneller (4. Dez. 2026)
 
 - **Warum:** Antworten des Eigentümers am 4. Dezember: Bilanz mit Stempel ja (c14); Mandat als ein Satz nein, „iwas dazwischen wäre gut“ (c12); Wege nein, „kann ich nicht sehen, sollte besser aussehen“ (c13). Und die Wartezeit nach dem Einbringen (Persona-Lauf 5, Murat).

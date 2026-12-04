@@ -266,14 +266,23 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getByRole('button', { name: 'Gesetzentwurf schreiben' })).toBeEnabled();
     });
 
-    it('puts a pending decision first and blocks ending the month until it is taken', () => {
+    it('puts a pending decision first: the month cannot end, and its button leads to the decision from any area', () => {
+        vi.useFakeTimers();
         const state = governmentState(4);
         state.campaign.pendingDilemma = { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 };
         store(state);
         renderWithI18n(<GameDashboard />);
         expect(screen.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeDefined();
-        for (const button of screen.getAllByRole('button', { name: /^Monat (ohne Karte )?beenden/ })) expect(button).toBeDisabled();
+        expect(screen.queryAllByRole('button', { name: /^Monat (ohne Karte )?beenden/ })).toHaveLength(0);
+        expect(screen.getAllByText('Erst entscheidest du: „Die ersten 100 Tage: Profil oder Kompromiss?“ – die Karte steht oben im Monat.').length).toBeGreaterThan(0);
         expect(screen.queryByRole('region', { name: 'Empfehlungen der Berater' })).toBeNull();
+        // From another area (persona run 8: the Länder), the button switches back to the month.
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Gesetzgebung' }));
+        expect(screen.queryByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeNull();
+        fireEvent.click(screen.getAllByRole('button', { name: 'Zur Entscheidung' })[0]);
+        expect(screen.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeDefined();
+        vi.runAllTimers();
+        vi.useRealTimers();
     });
 
     it('opens the bill workshop and hands a draft to the engine', () => {

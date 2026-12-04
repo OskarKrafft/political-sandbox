@@ -44,8 +44,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * adviser forecast. Nothing here decides an outcome; the bill goes through the
  * same procedure as any card.
  */
-export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDraft }: {
+export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDraft, onGoToDecision = scrollToDecision }: {
   state: GameState;
+  /** Leads to the waiting decision once the workshop has closed (the dashboard switches to the month first). */
+  onGoToDecision?: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onIntroduce: (draft: BillDraft) => void;
@@ -287,7 +289,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
             <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={!selected.length && !title}>Verwerfen</Button>
             {state.campaign.pendingDilemma
               // A waiting decision blocks the bill: lead there and keep the draft, instead of a button that cannot be sent.
-              ? <Button type="button" size="sm" onClick={() => { onOpenChange(false); scrollToDecision(); }}>Zur Entscheidung</Button>
+              ? <Button type="button" size="sm" onClick={() => { onOpenChange(false); onGoToDecision(); }}>Zur Entscheidung</Button>
               : <Button type="button" size="sm" disabled={!!blocked} onClick={() => { onIntroduce(draft); reset(); onOpenChange(false); }}>Gesetzentwurf einbringen</Button>}
           </div>
         </div>
