@@ -4,6 +4,7 @@ import { subjectName, verbFor, withArticle } from '../game-engine/world/party-na
 import { refusesCooperation } from '../game-engine/world/legislation';
 import { findFirewallWedge, findWedge, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
 import { firewallDilemma, wedgeDilemma } from './opposition-events';
+import { lineOutlook } from '../game-engine/motions';
 
 /**
  * The opposition's own moves, from the first month (persona run 10, December
@@ -91,4 +92,31 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
     ], { title: `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, description: `Die Opposition sucht das Gespräch mit ${withArticle(junior, 'dative')}.` }, 'coalition'));
   }
   return cards;
+}
+
+/**
+ * What an opposition move sets off in the coalition, said right after it is
+ * played (Selin's wish from quick checks 9–13). Each line follows a mechanic:
+ * the motion's vote as it stands today (the procedure), the Koalitionszwang a
+ * split vote forces on the junior partner (its memory), an offer from outside
+ * (the courting group), headlines (the polls). Projection only.
+ */
+export function moveConsequences(world: World, cardId: string): string[] {
+  const pressed = pressedCoalition(world);
+  if (!pressed || !(OPPOSITION_CARD_IDS as readonly string[]).includes(cardId)) return [];
+  const junior = name(world, pressed.junior);
+  const chancellor = name(world, pressed.chancellor);
+  const juniorSubject = subjectName(junior);
+  if (cardId === 'opposition-wedge') {
+    const motion = [...(world.proposals ?? [])].reverse().find(proposal => proposal.author === world.meta.player && proposal.status === 'pending' && proposal.createdRound === world.meta.round);
+    const vote = motion ? lineOutlook(world, [{ kind: 'line', proposal: motion.id, vote: 'yes' }]) : [];
+    return [
+      ...vote,
+      `${juniorSubject} ${verbFor(junior, 'will', 'wollen')} den Antrag. ${verbFor(junior, 'Stimmt', 'Stimmen')} ${withArticle(junior, 'nominative')} trotzdem mit ${withArticle(chancellor, 'dative')} dagegen (Koalitionszwang), ${verbFor(junior, 'merkt', 'merken')} sie sich das: Ihre Zufriedenheit sinkt, die Koalition wird wackliger.`,
+    ];
+  }
+  if (cardId === 'opposition-offer') {
+    return [`${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg: Wer von außen umworben wird, braucht die Koalition weniger. Ihre Zufriedenheit sinkt in den nächsten Monaten, ein weiteres Angebot wirkt schwächer als das erste.`];
+  }
+  return [`Schlagzeilen gegen die Regierung: Das kostet sie Zustimmung. Sinken die Umfragen ${withArticle(junior, 'genitive')}, wächst dort der Unmut über die Koalition.`];
 }

@@ -42,4 +42,6 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   await expect(pressure.getByRole('list', { name: 'Der Weg zum Koalitionsbruch' })).toContainText('steigt die SPD aus');
   await pressure.getByRole('button', { name: /^Spielen: Spaltantrag: / }).click();
   await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Antrag gestellt:');
+  // Right after the move: what it sets off in the coalition (quick checks 9–13).
+  await expect(pressure.getByRole('list', { name: 'Was dein Zug auslöst' })).toContainText('Koalitionszwang');
 });

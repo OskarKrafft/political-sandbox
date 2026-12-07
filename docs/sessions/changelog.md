@@ -1,5 +1,15 @@
 # Changelog
 
+## Was dein Oppositionszug auslöst, gleich nach dem Zug (7. Dez. 2026)
+
+- **Warum:** In den Schnellchecks 9–13 wollte Selin nach einem Zug sofort sehen, was er in der Koalition bewirkt. Bisher stand dort nur „Gespielt: …“, die Folgen kamen erst in der Monatsbilanz.
+- **Gebaut:** Ist der Monatszug ein Oppositionszug, steht unter „Druck auf die Koalition“ jetzt „Was dein Zug auslöst“:
+  - **Spaltantrag:** die Abstimmung nach heutigem Stand mit den Fraktionen (`lineOutlook`) und der Koalitionszwang, der die Zufriedenheit der SPD drückt.
+  - **Gesprächsangebot:** der Ausweg, den die SPD sieht, und dass ein weiteres Angebot schwächer wirkt.
+  - **Aktuelle Stunde:** Schlagzeilen gegen die Regierung, die über die Umfragen der SPD auf die Koalition durchschlagen.
+- **Tests:** Komponente (Spaltantrag gespielt → Abstimmung und Koalitionszwang), e2e (any-party). Selbstspiel unberührt (nur Anzeige). Vitest 728, Lint, Typen grün. Kein Persona-Check (Budget); er ist der erste Punkt der Übergabe.
+- **Entschieden (Lead):** `moveConsequences` (opposition-cards.ts) als Projektion in Sätzen, ohne Zahlen. Die Prognose in Zahlen ist der nächste Schritt (now.md).
+
 ## Druck auf die Koalition: die Oppositionszüge als große Knöpfe, mit dem Weg zum Bruch (4. Dez. 2026)
 
 - **Warum:** Selins Wünsche aus Schnellcheck 12 ([Digest](../playtesting/personas/2026-12-04_1411/digest.md), 7/10): die Hebel früher und klarer zeigen, Ziel und Züge enger verbinden, „Koalitionsbruch als mögliche Kette deutlicher vorbereiten“ und den Einstieg kürzen (14 Schritte von der Parteiwahl bis zur ersten Entscheidung).

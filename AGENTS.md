@@ -19,6 +19,8 @@ A round-based, AI-native political sandbox: any idea a player can articulate can
 
 Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `docs/sessions/technical_debt.md`.
 
+**Taking over from another agent:** `docs/sessions/now.md` opens with a handoff section (state, prioritized next steps, known bugs, how to test). The latest one is from December 7, 2026 (Claude → ChatGPT/Codex). Replace it with your own when you stop.
+
 ## 3. Documentation map
 
 | File | Purpose | Update when |
@@ -99,6 +101,8 @@ npm run test:e2e       # Playwright on a production build (port 3100)
 npm run bench          # month-turn benchmark (also a CI job); a speed-up must keep self-play fingerprints identical
 npm run feedback:report -- <notes.json>   # exported playtest notes → docs/playtesting/notes/<date>/bericht.md
 npm run playtest:personas -- --publish   # AI playtester personas play on a phone viewport → docs/playtesting/personas/<date>/digest.md (needs a key)
+npx vitest run --config vitest.playtest.config.ts   # self-play suite: every party plays 18–48 months against 24 targets (~8 min; run after engine changes)
+PERSONAS=selin PERSONA_STEPS=28 npm run playtest:personas   # quick check with one persona (~$0.10); read the cost rules in now.md first
 ```
 
 In cloud sessions, whose preinstalled Chromium is not the build Playwright expects: `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium npm run test:e2e` (`E2E_SKIP_BUILD=1` reuses an existing build). CI (`.github/workflows/ci.yml`) runs all of the above except `test:coverage`; the litmus scenarios L1–L9 are in `lib/game-engine/litmus.test.ts`.

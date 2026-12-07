@@ -2,7 +2,7 @@
 
 import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
-import { oppositionCards, LEVER, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { moveConsequences, oppositionCards, LEVER, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, type BreakChain } from '@/lib/game-engine/opposition';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
@@ -27,6 +27,9 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
   const cards = oppositionCards(world);
   const chain = world ? breakChain(world) : null;
   const pending = !!state.campaign.pendingDilemma;
+  // The move played this month, if it was one of these: what it sets off in the coalition (quick checks 9–13).
+  const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId)?.sourceActionId : undefined;
+  const consequences = world && played ? moveConsequences(world, played) : [];
   if (!world || (!cards.length && !chain)) return null;
   return (
     <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
@@ -34,7 +37,19 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
         <h3 id="opposition-moves-title" className="font-display text-base font-semibold">Druck auf die Koalition</h3>
         {chain && <ChainView world={world} chain={chain} />}
       </div>
-      {cards.length > 0 && state.actionPlayed && <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Im nächsten Monat stehen dir diese Züge wieder offen.</p>}
+      {state.actionPlayed && (cards.length > 0 || consequences.length > 0) && (
+        <div className="space-y-2">
+          {consequences.length > 0 && (
+            <div className="rounded-lg border border-primary/30 bg-card p-3">
+              <p className="text-sm font-semibold">Was dein Zug auslöst</p>
+              <ul className="mt-1.5 space-y-1.5 text-sm" aria-label="Was dein Zug auslöst">
+                {consequences.map(line => <li key={line}>{line}</li>)}
+              </ul>
+            </div>
+          )}
+          <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
+        </div>
+      )}
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
         <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">

@@ -339,14 +339,34 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Next Step**: the opposition's moves as big buttons at „Dein Zug“; a shorter way from election night to the first move; a visible chain from levers to a coalition break.
 
 ## Session 75: Pressure on the Coalition (December 4, 2026)
-**Status**: ACTIVE
+**Status**: COMPLETED
 **Goal**: Selin's wishes from quick check 12: the opposition's moves as big buttons, the chain to a coalition break, a shorter way in.
 ### Work Log
 *   `OppositionMoves` („Druck auf die Koalition“) at the top of „Dein Zug“: the three cards as big buttons with their lever (`LEVER`), above them `breakChain` (opposition.ts) — what weighs on the junior partner, its satisfaction and the conciliation line, the stability and the exit line.
 *   Shorter way in: election night skippable from the countdown, a sticky start button in the goal setup, a two-step opposition tour.
 *   Quick check 13 (Selin, $0.11): 5/10; the big buttons work (wedge played at once), but her own pending motion blocked a workshop draft on the same rule without her understanding it → the clash is named on the rule with „Regel herausnehmen“.
 ### Context Handoff
-*   **Branch**: `claude/project-thread-xf16kp` → PR #19.
+*   **Branch**: `claude/project-thread-xf16kp` → PR #19, merged December 7 (`49354a5`).
 *   **Current State**: Vitest 727, lint, types, any-party / private-alpha / accessibility e2e green.
 *   **Next Step**: right after an opposition move, show what it sets off in the coalition (the pending vote and the Koalitionszwang to come).
+
+## Session 76: Handoff to ChatGPT/Codex (December 7, 2026)
+**Status**: COMPLETED
+**Goal**: Merge the open work and leave the repository ready for another agent to take over cold.
+### Work Log
+*   PR #19 merged on green. `now.md` now opens with a handoff section; `AGENTS.md` points to it and lists the self-play and quick-check commands.
+### Context Handoff
+*   **Branch**: none open; `main` at the handoff commit.
+*   **Current State**: all green, nothing in flight.
+*   **Next Step**: `now.md` → „Handoff to the next agent“, item 1 (show what an opposition move sets off).
+
+## Session 77: What an Opposition Move Sets Off (December 7, 2026)
+**Status**: COMPLETED
+**Goal**: The handoff's first next step, done with the last budget.
+### Work Log
+*   `moveConsequences` (opposition-cards.ts), shown as „Was dein Zug auslöst“ in `OppositionMoves` after an opposition move.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR #20 (with the handoff), merged on green.
+*   **Current State**: all green, nothing in flight.
+*   **Next Step**: `now.md` handoff, items 1 and 2 (one Selin quick check; numbers on the consequences).
 
