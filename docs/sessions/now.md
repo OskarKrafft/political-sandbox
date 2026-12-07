@@ -1,6 +1,43 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 4, 2026, Claude**.
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 7, 2026, Claude** (handoff to ChatGPT/Codex).
+
+## Handoff to the next agent (December 7, 2026, Claude → ChatGPT/Codex)
+
+Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
+
+**State.** `main` is green at `49354a5` (PR #19). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 727 tests, lint, types, e2e, perf: all green.
+
+**Done recently (December 4).** Opposition as a full role, playable from the start page:
+- Opposition situations are found in the world: wedge, firewall, alliance, Bundesrat, general debate, government crisis.
+- Three opposition moves from month 1 (`lib/game-data/opposition-cards.ts`). They appear as big buttons under „Druck auf die Koalition“ at the top of „Dein Zug“ (`components/game/OppositionMoves.tsx`).
+- The chain to a coalition break (`breakChain` in `lib/game-engine/opposition.ts`): what bothers the junior partner, then its satisfaction, then stability, then the exit threshold and an early election.
+- „Streit in der Koalition“ in the month report, and a cockpit KPI for the junior partner's mood.
+- The advisers weigh from the opposition's side (`adviserWeights`).
+- Set vote lines stay set.
+- The workshop names a rule already in the procedure („Regel herausnehmen“).
+- A shorter way in: election night can be skipped from the countdown, the goal setup has a sticky start button, and the opposition tour has two steps.
+- The persona harness can operate `<select>`.
+
+**Persona quick checks (Selin, opposition).** Scores went 5 → 6 → 7 → 5 → 7 → 5 across checks 8–13 (digests in `docs/playtesting/personas/2026-12-04_*`). Check 13 shows the big buttons work: she played the wedge at once. Its 5/10 came from the workshop clash, which is fixed but not re-checked yet.
+
+**Next steps, by priority** (vision Sections 3 and 11; owner: "feel over breadth"):
+1. **Show what an opposition move sets off, right after playing it.** Selin's standing wish across checks 9–13. After a wedge, show the vote date, how it goes today by group, and that the SPD faces Koalitionszwang. After an offer, show the expected fall in the SPD's mood. Use `lineOutlook` (motions.ts) and the forecast; the card „Was das auslöst“ already exists for decisions (`DecidedCard`). Then run one Selin quick check (~$0.10).
+2. **Re-check the workshop clash fix** in that same quick check. Do not spend a separate run on it.
+3. **The way in is still long:** 14 steps from party choice to the first decision. Candidates are to fold the goal setup into one tap for opposition (pre-select the top suggestion), and to drop the detail-level dialog for newcomers (default Einfach).
+4. **Owner's ballot:** cards c12–c14 wait for his judgement. New screens he could judge are „Druck auf die Koalition“ on the phone and the election-night skip.
+5. **Opposition depth:** court challenge (Normenkontrolle) and the constructive vote of no confidence as moves (G48; rare in self-play, so low priority).
+6. **Idea mode:** open items are the plain-sentence blocker at the top and the rule-smith text leaking to players. See the persona findings below.
+
+**Known bugs and gaps.**
+- G48 in `technical_debt.md`: coalition calibration is self-play-tuned, not fitted to history. A played wedge card does not count towards the wedge situation's cooldown. The break chain names pressures but not their size.
+- In the first months, „Was die SPD gerade stört“ often reads „noch nichts“ (check 13, month 2). This is because no coalition group is below −0.02 yet (`breakChain.pressing`). It is correct, but it reads flat; consider naming the nearest pressure instead.
+- The persona „would return“ score is noisy (±2 between identical builds). Read the findings, not the score.
+
+**How to run and test.** Commands are in `AGENTS.md` §7. Additionally:
+- Self-play suite, ~8 min: `npx vitest run --config vitest.playtest.config.ts` (24 targets). A display-only change does not need it; an engine change does.
+- Fingerprints: `selfPlay({ party, seed: 3, months: 18 }).fingerprint` must stay unchanged for pure speed-ups and must change only for the parties you meant to change.
+- Persona quick check (needs `OPENAI_API_KEY`): `PERSONAS=selin PERSONA_STEPS=28 PERSONA_BUILD=1 npm run playtest:personas`. Publish the digest with `node playtest/personas/run.mjs --render=playtest-output/personas/<dir> --publish`. In a sandbox behind a proxy, also set `NODE_USE_ENV_PROXY=1` and `NODE_EXTRA_CA_CERTS=<ca bundle>`. Obey the cost rules below.
 
 ## Direction (owner, December 3, 2026)
 
