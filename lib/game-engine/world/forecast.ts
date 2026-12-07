@@ -156,6 +156,21 @@ export function forecastAlternatives(world: World, actor: Party, alternatives: A
 }
 
 /** Player-facing chips, e.g. "Zustimmung +0,8". Tiny changes are left out. */
+/**
+ * In opposition, which of several alternatives presses the coalition most,
+ * compared with each other (quick check 15: single votes forecast „Kaum
+ * messbare Wirkung“, which is honest but leaves the choice blind). The index
+ * of the alternative whose pressure clearly leads (by at least `margin`, and
+ * above zero), or null when none does. A projection of the forecast, nothing more.
+ */
+export function strongestPressure(alternatives: ForecastItem[][], margin = 0.02): number | null {
+  const pressure = alternatives.map(items => items.find(item => item.metric === 'opposition.pressure')?.delta);
+  if (pressure.some(value => value === undefined)) return null;
+  const ranked = pressure.map((value, index) => ({ value: value!, index })).sort((a, b) => b.value - a.value);
+  if (ranked.length < 2 || ranked[0].value <= 0 || ranked[0].value - ranked[1].value < margin) return null;
+  return ranked[0].index;
+}
+
 export function formatForecast(items: ForecastItem[], threshold = 0.1): string[] {
   return items
     .filter(item => Math.abs(item.delta) >= (item.threshold ?? threshold))

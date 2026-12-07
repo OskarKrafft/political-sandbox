@@ -6,11 +6,13 @@ import { FORECAST_ROUNDS } from '@/lib/game-engine/world/forecast';
  * doing nothing over the next months, under the current assumptions.
  * It is an estimate, never a promise; the label says so.
  */
-export function ForecastChips({ items, className, tradeoff = false }: {
+export function ForecastChips({ items, className, tradeoff = false, empty = 'Kaum messbare Wirkung erwartet.' }: {
   items: string[];
   className?: string;
   /** Only the trade-off: the largest expected gain and the largest expected cost (the simple level). */
   tradeoff?: boolean;
+  /** What to say when nothing measurable is expected (default: „Kaum messbare Wirkung erwartet.“). */
+  empty?: string;
 }) {
   // "SPD-Umfrage +0,6" → +0.6; budget figures are facts, not gains or costs.
   const value = (item: string) => {
@@ -23,7 +25,7 @@ export function ForecastChips({ items, className, tradeoff = false }: {
     <div className={cn('space-y-1.5', className)}>
       <p className="text-[11px] text-muted-foreground">{tradeoff ? 'Gewinn und Preis' : 'Beraterprognose'} für {FORECAST_ROUNDS} Monate (Schätzung)</p>
       {shown.length === 0
-        ? <p className="text-xs text-muted-foreground">Kaum messbare Wirkung erwartet.</p>
+        ? <p className="text-xs text-muted-foreground">{empty}</p>
         : <div className="flex flex-wrap gap-1.5">{shown.map(item => (
           <span key={item} className={cn('rounded-full px-2 py-1 text-xs', item.endsWith('Mrd. €') ? 'bg-muted text-muted-foreground' : item.includes('−') ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>{item}</span>
         ))}</div>}

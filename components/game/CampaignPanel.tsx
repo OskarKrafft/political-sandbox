@@ -3,7 +3,7 @@ import type { GameState } from '@/lib/types/game-state';
 import type { World } from '@/lib/types/world';
 import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { roundDate } from '@/lib/game-engine/Campaign';
-import { describeActs, forecastAlternatives, formatForecast } from '@/lib/game-engine/world/forecast';
+import { describeActs, forecastAlternatives, formatForecast, strongestPressure } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs, proceduresToday } from '@/lib/game-engine/world/legislation';
 import { lineOutlook } from '@/lib/game-engine/motions';
 import { formatParameter } from '@/lib/game-engine/world/changes';
@@ -13,6 +13,8 @@ import { breakChain } from '@/lib/game-engine/opposition';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 
 const NAMES = new Map(PEOPLE_2025.map(person => [person.id, person.name]));
+/** In opposition, why a single vote rarely shows in the forecast (quick check 15). */
+const SINGLE_VOTE = 'Kaum messbare Wirkung in diesen Monaten: Eine einzelne Abstimmung bewegt die Koalition wenig. Spürbar wird Druck, wenn er sich summiert (Spaltantrag, Gesprächsangebote, Koalitionszwang).';
 import { ForecastChips } from './ForecastChips';
 
 interface ImplementationItem {
@@ -55,6 +57,8 @@ export interface DecidedView {
   outlook: string[];
   /** The advisers' forecast chips, with pressure on the government in opposition. */
   estimate: string[];
+  /** In opposition: this choice pressed the coalition most among the alternatives. */
+  strongest?: boolean;
 }
 
 /**
@@ -70,7 +74,9 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     if (!world || !dilemma) return null;
     const player = world.meta.player;
     const forecasts = forecastAlternatives(world, player, dilemma.choices.map(choice => choice.acts));
+    const strongest = strongestPressure(forecasts);
     return dilemma.choices.map((choice, index) => ({
+      strongest: index === strongest,
       facts: describeActs(world, player, choice.acts),
       procedure: previewActs(world, player, choice.acts),
       votes: lineOutlook(world, choice.acts),
@@ -78,6 +84,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     }));
   }, [world, dilemma]);
   if (!dilemma || !pending) return null;
+  const inOpposition = !!world && !world.meta.governingParties.includes(world.meta.player);
   // An initiative is the partner's only while the player governs; in opposition it is another party's motion or bill (quick check 10).
   const initiator = dilemma.trigger.kind === 'initiative' ? dilemma.trigger.actor : null;
   const initiative = initiator && world ? (world.meta.governingParties.includes(world.meta.player) ? 'Initiative des Koalitionspartners' : /^(wedge|firewall):/.test(pending?.dilemmaId ?? '') ? 'Dein Antrag' : world.meta.governingParties.includes(initiator) ? 'Vorhaben der Regierung' : 'Antrag einer anderen Partei') : 'Initiative des Koalitionspartners';
@@ -93,7 +100,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
     <div className="mt-5 grid gap-3 xl:grid-cols-3">
       {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id, choiceViews ? {
         round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
-        outlook: [...choiceViews[index].votes, ...choiceViews[index].procedure.map(preview => formatPreview(preview))], estimate: choiceViews[index].estimate,
+        outlook: [...choiceViews[index].votes, ...choiceViews[index].procedure.map(preview => formatPreview(preview))], estimate: choiceViews[index].estimate, strongest: choiceViews[index].strongest,
       } : undefined)} className="lift group flex flex-col items-start rounded-xl border-2 border-border bg-background p-4 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
         <h3 className="flex items-start gap-2 font-semibold"><span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted font-numeric text-xs group-hover:bg-primary group-hover:text-primary-foreground" aria-hidden="true">{index + 1}</span>{choice.title}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
@@ -103,7 +110,8 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
           <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}>{formatPreview(preview)}</p>
           {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
         </div>)}
-        {choiceViews && <ForecastChips items={choiceViews[index].estimate} className="mt-3 pt-3 border-t border-border w-full" />}
+        {choiceViews?.[index].strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Im Vergleich der meiste Druck auf die Koalition</p>}
+        {choiceViews && <ForecastChips items={choiceViews[index].estimate} empty={inOpposition ? SINGLE_VOTE : undefined} className="mt-3 pt-3 border-t border-border w-full" />}
       </button>)}
     </div>
     <p className="text-xs text-muted-foreground mt-4">Die Entscheidung selbst verbraucht keinen Monat. Ihre Folgen ergeben sich aus dem Weltmodell und werden über die nächsten Monate sichtbar.</p>
@@ -185,7 +193,8 @@ export function DecidedCard({ decided, world, onToMove }: {
     <h2 className="mt-1 font-display text-xl font-semibold">{decided.choiceTitle}</h2>
     <h3 className="mt-3 text-sm font-semibold">Was das auslöst</h3>
     {decided.outlook.length > 0 && <ul className="mt-1 space-y-1 text-sm text-muted-foreground">{decided.outlook.map(line => <li key={line}>{line}</li>)}</ul>}
-    <ForecastChips items={decided.estimate} className="mt-3" />
+    {decided.strongest && <p className="mt-3 text-xs font-semibold text-primary">Von den Möglichkeiten setzt diese die Koalition am stärksten unter Druck.</p>}
+    <ForecastChips items={decided.estimate} empty={chain ? SINGLE_VOTE : undefined} className="mt-3" />
     <p className="mt-3 text-xs text-muted-foreground">Was wirklich geschieht, entscheiden die Akteure im Lauf des Monats; die Monatsbilanz zeigt es.</p>
     {chain && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" aria-label="Die Koalition jetzt">
       <p><span className="font-semibold">Die Koalition jetzt:</span> Sie hält mit {Math.round(chain.stability)} von 100{chain.closed ? '' : `, unter ${Math.round(chain.exit)} steigt ${withArticle(name(chain.junior), 'nominative')} aus`}. {name(chain.junior)} zufrieden: {Math.round(chain.satisfaction)} von 100.</p>

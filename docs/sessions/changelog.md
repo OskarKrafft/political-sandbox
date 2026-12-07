@@ -1,5 +1,13 @@
 # Changelog
 
+## Welche Wahl in einer Lage am meisten Druck macht (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 15: Bei Lagen in der Opposition (Bündnis mit der Linken, Haushalt) stand unter jeder Wahl „Kaum messbare Wirkung erwartet“. Gemessen ist das ehrlich: Eine einzelne Abstimmung bewegt die Koalition in sechs Monaten um weniger als 0,1 (Haushalt „Dagegen – und laut“ +0,08 Druck). Die Wahl blieb aber blind.
+- **Gebaut:** `strongestPressure` (forecast.ts) vergleicht die Möglichkeiten einer Lage untereinander. Liegt eine beim Druck auf die Koalition klar vorn (mindestens 0,02 und über null), trägt sie „Im Vergleich der meiste Druck auf die Koalition“, auch auf der Karte „Entschieden“. Ist die Prognose in der Opposition leer, erklärt der Text, warum eine einzelne Abstimmung wenig bewegt und was sich summiert.
+- **Tests:** opposition.test.ts (Vergleich; echte Welt: „Dagegen – und laut“ beim Haushalt), Komponente (Erklärung nur in der Opposition). Selbstspiel unberührt (Projektion).
+- **Schnellcheck 16** (Selin, 0,11 $, [Digest](../playtesting/personas/2026-12-08_0025/digest.md), 7/10): Nach der ersten Lage tippte sie „Jetzt Druck machen“ und spielte im selben Monat den Spaltantrag (Schritt 14). Neue Wünsche: nach jedem Zug sagen, wen er trifft und wer reagiert; die Züge als Eskalationsstufen lesbar machen.
+- **Entschieden (Lead):** keine Vertragsänderung; Zahlen werden nicht vergrößert. Abstand 0,02 als Schwelle (Schätzung).
+
 ## Die Kette nennt den nächsten Druckpunkt statt „noch nichts“ (7. Dez. 2026)
 
 - **Warum:** Schnellcheck 13: In den ersten Monaten stand unter „Was die SPD gerade stört“ nur „noch nichts“. Das ist richtig, liest sich aber flach und sagt nicht, wo man ansetzen kann.
