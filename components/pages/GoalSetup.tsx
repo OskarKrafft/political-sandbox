@@ -181,10 +181,13 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
               </li>
             ))}
           </ol>
-          <div className="flex justify-end">
-            <Button size="lg" disabled={goals.length === 0 || invalid} onClick={() => onConfirm(goals)}>{governs ? 'Regierungsarbeit beginnen' : 'Oppositionsarbeit beginnen'}</Button>
-          </div>
         </section>
+
+        {/* The way on stays in reach while the player scrolls through the suggestions (persona run 12: the start lay below the screen). */}
+        <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background/95 px-6 py-3 backdrop-blur">
+          {goals.length === 0 && <span className="text-sm text-muted-foreground">Übernimm ein Ziel, dann geht es los.</span>}
+          <Button size="lg" disabled={goals.length === 0 || invalid} onClick={() => onConfirm(goals)}>{governs ? 'Regierungsarbeit beginnen' : 'Oppositionsarbeit beginnen'}</Button>
+        </div>
       </div>
     </main>
   );

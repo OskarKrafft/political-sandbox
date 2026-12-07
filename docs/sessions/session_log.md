@@ -313,7 +313,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Next Step**: a quick Selin check on the merged build (within the cost budget); the advisers' sign per role.
 
 ## Session 73: The Advisers Count From the Player's Side (December 4, 2026)
-**Status**: ACTIVE
+**Status**: COMPLETED
 **Goal**: Close the debt "advisers' weights in opposition", then a quick Selin check.
 ### Work Log
 *   `adviserWeights` (`briefing.ts`): role-dependent forecast weights; goals re-weight items by variable and direction (`forecastSources` in `forecast.ts`).
@@ -337,3 +337,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   Quick check 11: advisers never forecast the opposition cards; harness could not operate a select → both fixed (PR #17).
 *   Quick check 12: 7/10, she played the offer to the SPD and saw its effect in the month report.
 *   **Next Step**: the opposition's moves as big buttons at „Dein Zug“; a shorter way from election night to the first move; a visible chain from levers to a coalition break.
+
+## Session 75: Pressure on the Coalition (December 4, 2026)
+**Status**: ACTIVE
+**Goal**: Selin's wishes from quick check 12: the opposition's moves as big buttons, the chain to a coalition break, a shorter way in.
+### Work Log
+*   `OppositionMoves` („Druck auf die Koalition“) at the top of „Dein Zug“: the three cards as big buttons with their lever (`LEVER`), above them `breakChain` (opposition.ts) — what weighs on the junior partner, its satisfaction and the conciliation line, the stability and the exit line.
+*   Shorter way in: election night skippable from the countdown, a sticky start button in the goal setup, a two-step opposition tour.
+*   Quick check 13 (Selin, $0.11): 5/10; the big buttons work (wedge played at once), but her own pending motion blocked a workshop draft on the same rule without her understanding it → the clash is named on the rule with „Regel herausnehmen“.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR #19.
+*   **Current State**: Vitest 727, lint, types, any-party / private-alpha / accessibility e2e green.
+*   **Next Step**: right after an opposition move, show what it sets off in the coalition (the pending vote and the Koalitionszwang to come).
+

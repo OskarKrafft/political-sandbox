@@ -4,7 +4,7 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Institution } from '@/lib/types/world';
 import {
-  billActs, billBlockReason, draftableInstitutions, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
+  billActs, billBlockReason, clashText, draftableInstitutions, pendingClash, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
 import { formatFactors } from '@/lib/game-engine/world/situation';
 import { laenderCutsFor } from '@/lib/game-engine/world/fiscal';
@@ -132,7 +132,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                   <option value="">Regel wählen …</option>
                   {[...groups.entries()].map(([label, entries]) => (
                     <optgroup key={label} label={label}>
-                      {entries.map(institution => <option key={institution.id} value={institution.id}>{institution.label}</option>)}
+                      {entries.map(institution => <option key={institution.id} value={institution.id}>{institution.label}{pendingClash(world, institution.id) ? ' (im Verfahren)' : ''}</option>)}
                     </optgroup>
                   ))}
                 </select>
@@ -146,6 +146,7 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
 
             {selected.map(id => {
               const institution = world.institutions[id];
+              const clash = changes.filter(change => change.institution === id).map(change => pendingClash(world, id, change.parameter)).find(Boolean) ?? null;
               return (
                 <div key={id} className="rounded-lg border border-border p-3 space-y-3" role="group" aria-label={`Regel: ${institution.label}`}>
                   <div className="flex items-start justify-between gap-2">
@@ -155,6 +156,13 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                     </div>
                     <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`${institution.label} entfernen`} onClick={() => remove(id)}><X className="w-4 h-4" /></Button>
                   </div>
+                  {/* A rule a pending bill already changes is named on the rule itself, with the way out (quick check 13). */}
+                  {clash && (
+                    <div className="rounded-md border border-warning/50 bg-warning/5 p-2.5 text-xs" role="note">
+                      <p>{clashText(world, clash)}</p>
+                      <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => remove(id)}>Regel herausnehmen</Button>
+                    </div>
+                  )}
                   {draftableParameters(institution).map(parameter => [parameter, institution.parameterDefinitions[parameter]] as const).map(([parameter, definition]) => {
                     const value = valueOf(changes, institution, parameter);
                     const changed = Math.abs(value - institution.parameters[parameter]) > 1e-9;

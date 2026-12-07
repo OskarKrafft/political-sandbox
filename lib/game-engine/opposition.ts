@@ -269,3 +269,60 @@ export function governmentCrisis(world: World, decisions: CampaignDecision[]): {
   if (stability >= exit + CRISIS_BAND || world.meta.round - lastRound(decisions, 'government-crisis') < CRISIS_COOLDOWN) return null;
   return { stability, exit };
 }
+
+/** What weighs on the junior partner's mood, by the coalition mechanic's groups (labels for the player). */
+const PRESSURE_LABELS: Record<string, string> = {
+  redlines: 'Rote Linien, die die Regierung überschreitet',
+  memory: 'Streit und Koalitionszwang',
+  courted: 'Angebote der Opposition',
+  poll: 'eigene Umfragen',
+  rivalry: 'Profilierung der Kanzlerpartei',
+};
+
+export interface BreakChain {
+  junior: Party;
+  chancellor: Party;
+  /** The junior partner's satisfaction, 0–100. */
+  satisfaction: number;
+  /** Below this satisfaction the chancellor's party comes towards its partner (coalition committee). */
+  conciliateBelow: number;
+  stability: number;
+  /** Below this stability the junior partner leaves (the trait the coalition mechanic reads). */
+  exit: number;
+  /** Months to the regular election; within the horizon no partner leaves any more. */
+  monthsLeft: number | null;
+  /** In the last months before the election nobody leaves (the regular election comes anyway). */
+  closed: boolean;
+  exitHorizon: number;
+  /** What pulls the partner's mood down now, strongest first (the mechanic's own groups, at most three). */
+  pressing: { id: string; label: string }[];
+}
+
+/**
+ * The chain from the opposition's small levers to a coalition break, as the
+ * coalition mechanic computes it (persona run 12: "Koalitionsbruch als
+ * mögliche Kette deutlicher vorbereiten"): what weighs on the junior partner
+ * → its satisfaction → the coalition's stability → below the partner's exit
+ * threshold it leaves, and an early election follows. A projection only: it
+ * reads the mechanic's last groups and thresholds and sets nothing.
+ */
+export function breakChain(world: World): BreakChain | null {
+  const pressed = pressedCoalition(world);
+  const satisfaction = pressed ? world.variables[`satisfaction.${pressed.junior}`] : undefined;
+  const stability = world.variables['coalition.stability'];
+  if (!pressed || satisfaction === undefined || stability === undefined) return null;
+  const p = model(world).parties;
+  const regular = world.meta.electionRound;
+  const monthsLeft = regular !== undefined ? regular - world.meta.round : null;
+  const groups = world.termCache.coalition ?? {};
+  const pressing = Object.entries(groups)
+    .filter(([id, values]) => (id.startsWith('pol:') || id in PRESSURE_LABELS) && (values[0] ?? 0) < -0.02)
+    .sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .map(([id]) => ({ id, label: id.startsWith('pol:') ? `Kurs der Regierung: ${world.issues[id.slice(4)]?.label ?? id.slice(4)}` : PRESSURE_LABELS[id] }));
+  return {
+    junior: pressed.junior, chancellor: pressed.chancellor, satisfaction, conciliateBelow: p.conciliateBelow,
+    stability, exit: world.actors[pressed.junior]?.traits.exitThreshold ?? 20,
+    monthsLeft, closed: monthsLeft !== null && monthsLeft <= p.exitHorizon, exitHorizon: p.exitHorizon, pressing,
+  };
+}

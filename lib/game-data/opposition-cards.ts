@@ -19,6 +19,18 @@ import { firewallDilemma, wedgeDilemma } from './opposition-events';
  */
 export const OPPOSITION_CARD_IDS = ['opposition-wedge', 'opposition-debate', 'opposition-offer'] as const;
 
+/**
+ * Which of the coalition mechanic's groups each move feeds (the chain to a
+ * coalition break, `breakChain` in opposition.ts): a forced vote against its
+ * own wish is remembered as a grudge, an offer from outside is the courting
+ * group, a debate reaches the partner through headlines and polls.
+ */
+export const LEVER: Record<(typeof OPPOSITION_CARD_IDS)[number], string> = {
+  'opposition-wedge': 'Hebel: Streit und Koalitionszwang',
+  'opposition-debate': 'Hebel: Schlagzeilen und Umfragen der Regierung',
+  'opposition-offer': 'Hebel: Angebote der Opposition',
+};
+
 const name = (world: World, party: string) => world.actors[party]?.displayName ?? party;
 
 export function oppositionCards(world: World | null | undefined): ActionCard[] {
@@ -47,6 +59,7 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
         cards.push(card('opposition-wedge', wedge ? `Spaltantrag: ${label}` : `Beim Wort nehmen: ${label}`, dilemma.description, [
           wedge ? `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das, ${withArticle(chancellor, 'nominative')} nicht` : `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst`,
           'Antrag im Bundestag',
+          LEVER['opposition-wedge'],
         ], motion.acts, { title: `Antrag gestellt: ${label}`, description: motion.description }, 'legislative'));
       }
     }
@@ -58,7 +71,7 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
     const label = world.issues[sore]?.label ?? sore;
     const chancellor = name(world, pressed.chancellor);
     cards.push(card('opposition-debate', `Aktuelle Stunde: ${label}`, `Du setzt eine Debatte im Bundestag an und stellst die Regierung zur Rede: Bei ${label} liegt ihr Kurs am weitesten von deinem entfernt. Das bringt Schlagzeilen und Streit mit ${withArticle(chancellor, 'dative')}.`, [
-      `Thema: ${label}`, `Streit mit ${withArticle(chancellor, 'dative')}`,
+      `Thema: ${label}`, `Streit mit ${withArticle(chancellor, 'dative')}`, LEVER['opposition-debate'],
     ], [
       { kind: 'communicate', issues: [sore], stance: 'platform', frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
       { kind: 'interact', target: pressed.chancellor, interaction: 'public_conflict', size: 1, issue: sore },
@@ -72,7 +85,7 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
     const issue = ownIssues(world, pressed.junior, 1)[0];
     const label = issue ? world.issues[issue]?.label ?? issue : null;
     cards.push(card('opposition-offer', `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, `Vertrauliche Gespräche${label ? ` über ${label}` : ''}: ${subjectName(junior)} ${verbFor(junior, 'sieht', 'sehen')}, dass es auch ohne ${withArticle(chancellor, 'accusative')} ginge. ${subjectName(chancellor)} ${verbFor(chancellor, 'wird', 'werden')} das bemerken – und deine Basis auch.`, [
-      `Partner: ${junior}`, ...(label ? [`Thema: ${label}`] : []),
+      `Partner: ${junior}`, ...(label ? [`Thema: ${label}`] : []), LEVER['opposition-offer'],
     ], [
       { kind: 'interact', target: pressed.junior, interaction: 'cooperation', size: 1, ...(issue ? { issue } : {}) },
     ], { title: `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, description: `Die Opposition sucht das Gespräch mit ${withArticle(junior, 'dative')}.` }, 'coalition'));

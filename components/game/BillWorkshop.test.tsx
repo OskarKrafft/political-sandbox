@@ -3,6 +3,9 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
+import { createInitialState } from '@/lib/game-engine/GameState';
+import { openingState } from '@/lib/game-engine/government';
+import { findCard } from '@/lib/game-engine/action-availability';
 import { BillWorkshop } from './BillWorkshop';
 
 describe('the bill workshop', () => {
@@ -112,4 +115,27 @@ describe('the bill workshop', () => {
     expect(screen.queryByRole('group', { name: 'Regel: Gesetzlicher Mindestlohn' })).toBeNull();
     expect(screen.getByRole('region', { name: 'Vorschau des Entwurfs' })).toHaveTextContent('Sobald der Entwurf eine Regel ändert');
   });
+
+  it('names the player\'s own pending motion on a rule and offers to take the rule out (quick check 13)', () => {
+    const loop = new GameLoop();
+    let state = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42));
+    state = { ...state, campaign: { ...state.campaign, pendingDilemma: null } };
+    state = loop.resolveAction(state, findCard('opposition-wedge', state.world)!);
+    const motion = state.world!.proposals!.find(proposal => proposal.author === 'GRUNE' && proposal.status === 'pending')!;
+    const { institution, parameter } = motion.changes[0];
+    const label = state.world!.institutions[institution].label;
+    renderWithI18n(<BillWorkshop state={state} open onOpenChange={vi.fn()} onIntroduce={vi.fn()} />);
+    expect(screen.getByRole('option', { name: `${label} (im Verfahren)` })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Regel hinzufügen'), { target: { value: institution } });
+    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    const rule = screen.getByRole('group', { name: `Regel: ${label}` });
+    const definition = state.world!.institutions[institution].parameterDefinitions[parameter];
+    const current = state.world!.institutions[institution].parameters[parameter];
+    fireEvent.change(within(rule).getByLabelText(`${label}: ${definition.label}`), { target: { value: String(current + (definition.max !== undefined && current + 1 > definition.max ? -1 : 1)) } });
+    expect(within(rule).getByRole('note')).toHaveTextContent(`Dein Antrag „${motion.title}“ ändert diese Regel schon und ist im Verfahren`);
+    expect(screen.getByRole('button', { name: 'Gesetzentwurf einbringen' })).toBeDisabled();
+    fireEvent.click(within(rule).getByRole('button', { name: 'Regel herausnehmen' }));
+    expect(screen.queryByRole('group', { name: `Regel: ${label}` })).toBeNull();
+  });
 });
+

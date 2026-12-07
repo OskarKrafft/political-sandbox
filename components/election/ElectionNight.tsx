@@ -53,7 +53,8 @@ interface Scene { kicker: string; title: string; body: string; voice: NightVoice
  * talks. Every sentence and number comes from the result (`nightStory`), the
  * official record or the world's incompatibilities; the evening's lines run
  * as a ticker. The Game Master may speak the chief of staff's line on the
- * seats. Reduced motion starts at the result; "Überspringen" goes to the end.
+ * seats. Reduced motion starts at the result; "Überspringen" goes to the end,
+ * from the countdown on (persona run 12: the way in was too long).
  */
 export function ElectionNight({ night, kicker, continueLabel, onContinue, note, opening = false }: {
   night: Night;
@@ -243,7 +244,7 @@ export function ElectionNight({ night, kicker, continueLabel, onContinue, note, 
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             {index > 1 && <Button variant="ghost" className="h-11 gap-1.5 px-3" onClick={() => go(index - 1)}><ArrowLeft className="h-4 w-4" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Zurück</span></Button>}
-            {!last && scene !== 'countdown' && <Button variant="ghost" className="h-11 px-3" onClick={() => go(scenes.length - 1)}>Überspringen</Button>}
+            {!last && <Button variant="ghost" className="h-11 px-3" onClick={() => go(scenes.length - 1)}>Überspringen</Button>}
             {scene === 'call' && !answer && <Button variant="outline" className="h-11" onClick={() => { moved.current = true; setAnswer('party'); }}>Erst die Partei hören</Button>}
             <Button size="lg" className="group h-11 gap-1" onClick={next}>{nextLabel[scene]}<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
           </div>

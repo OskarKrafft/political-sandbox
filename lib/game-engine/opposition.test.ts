@@ -8,7 +8,7 @@ import { dilemmaFor } from '../game-data/campaign-events';
 import { coalitionPair } from './world/formation';
 import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
-import { behindFirewall, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
+import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
 import { firewallDilemma, wedgeDilemma } from '../game-data/opposition-events';
 import { actionMenu } from './action-availability';
 import { previewActs } from './world/legislation';
@@ -491,5 +491,42 @@ describe('the opposition\'s own moves from the first month (persona run 10)', ()
     const kpi = cockpitKpis(opposition()).find(entry => entry.id === 'satisfaction.SPD')!;
     expect(kpi.label).toBe('SPD zufrieden');
     expect(kpi.inverse).toBe(true);
+  });
+});
+
+describe('the chain from small levers to a coalition break (persona run 12)', () => {
+  it('reads the junior partner\'s mood, the stability and both thresholds from the world; a government has none', () => {
+    const state = opposition();
+    const chain = breakChain(state.world!)!;
+    expect(chain.junior).toBe('SPD');
+    expect(chain.chancellor).toBe('CDU');
+    expect(chain.satisfaction).toBe(state.world!.variables['satisfaction.SPD']);
+    expect(chain.stability).toBe(state.world!.variables['coalition.stability']);
+    expect(chain.exit).toBe(state.world!.actors.SPD.traits.exitThreshold);
+    expect(chain.closed).toBe(false);
+    expect(breakChain(governmentState(4, 4).world!)).toBeNull();
+  });
+
+  it('names what the opposition\'s moves press on, month by month: offers and forced votes weigh on the partner', () => {
+    let state = opposition();
+    const pressing = new Set<string>();
+    for (const id of ['opposition-offer', 'opposition-wedge', null, null, 'opposition-offer', null]) {
+      const card = id ? findCard(id, state.world) : null;
+      if (card && !actionMenu(state).government.find(entry => entry.card.id === id)?.blocked) state = loop.resolveAction(state, card);
+      state = month(state);
+      checkInvariants(state.world!);
+      for (const entry of breakChain(state.world!)?.pressing ?? []) pressing.add(entry.label);
+    }
+    expect(pressing).toContain('Angebote der Opposition');
+    expect(pressing).toContain('Streit und Koalitionszwang');
+    const chain = breakChain(state.world!)!;
+    expect(chain.pressing.length).toBeLessThanOrEqual(3);
+  });
+
+  it('each move says which lever it pulls', () => {
+    const cards = actionMenu(opposition()).government.slice(0, 3).map(entry => entry.card);
+    expect(cards.map(card => card.preview.find(line => line.startsWith('Hebel: ')))).toEqual([
+      'Hebel: Streit und Koalitionszwang', 'Hebel: Schlagzeilen und Umfragen der Regierung', 'Hebel: Angebote der Opposition',
+    ]);
   });
 });

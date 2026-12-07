@@ -98,7 +98,7 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     expect(loop.introduceBill(wage, treaty)).toBe(wage);
     // Nothing while a decision waits, no second bill on the same rule.
     expect(billBlockReason({ ...state, campaign: { ...state.campaign, pendingDilemma: { instanceId: 'x', dilemmaId: 'x', round: 4 } } }, wealthTax)).toMatch(/^Erst entscheidest du: „.+“ – die Karte steht oben im Monat\.$/);
-    expect(billBlockReason(introduced, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 2 }] })).toBe('„Gesetz zur Änderung: Vermögensteuer“ ändert diese Regel bereits und ist noch im Verfahren.');
+    expect(billBlockReason(introduced, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 2 }] })).toMatch(/^Dein Gesetzentwurf „Gesetz zur Änderung: Vermögensteuer“ ändert diese Regel schon und ist im Verfahren; die nächste Entscheidung fällt .+\. Bis dahin geht kein zweiter Entwurf auf dieselbe Regel: Nimm sie aus dem Entwurf oder wähl eine andere\.$/);
     // The Union blocks it in the coalition committee; the lobbies had already campaigned.
     const decided = month(introduced);
     const after = decided.world!.proposals!.find(proposal => proposal.id === bill.id)!;
