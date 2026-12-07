@@ -54,7 +54,8 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
     <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <div>
         <h3 id="opposition-moves-title" className="font-display text-base font-semibold">Druck auf die Koalition</h3>
-        {chain && <ChainView world={world} chain={chain} />}
+        {/* Before the move the chain leads; after it, what the move sets off comes first (quick check 14: it lay below the fold). */}
+        {chain && !state.actionPlayed && <ChainView world={world} chain={chain} />}
       </div>
       {state.actionPlayed && (cards.length > 0 || consequences.length > 0) && (
         <div className="space-y-2">
@@ -70,6 +71,7 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
           <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
         </div>
       )}
+      {chain && state.actionPlayed && <ChainView world={world} chain={chain} />}
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
         <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">

@@ -144,6 +144,14 @@ export const GameDashboard = () => {
   const recapOpen = useResumeStore(store => store.open);
   const setWelcomed = useUiPreferences(preferences => preferences.setWelcomed);
   const setDetailLevel = useUiPreferences(preferences => preferences.setDetailLevel);
+  // In opposition the first month starts without the detail-level dialog (quick check 13: 14 steps before the first
+  // decision): the simple level, the tour explains the move, and the level stays one tap away in the header.
+  const inOpposition = !!state.world && !state.world.meta.governingParties.includes(state.world.meta.player);
+  useEffect(() => {
+    if (welcomed || !inOpposition) return;
+    setDetailLevel('simple');
+    setWelcomed(true);
+  }, [welcomed, inOpposition, setDetailLevel, setWelcomed]);
 
   const world = state.world;
   // The game screen opens at its top: the briefing comes first.
@@ -675,7 +683,7 @@ export const GameDashboard = () => {
           }}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}
-      <WelcomeDialog open={!welcomed} opposition={!!world && !world.meta.governingParties.includes(world.meta.player)} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
+      <WelcomeDialog open={!welcomed && !inOpposition} opposition={inOpposition} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
       {welcomed && <ResumeRecap state={state} />}
       <CockpitTour short={!tourAsked} open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}

@@ -375,8 +375,9 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 **Goal**: Handoff item 2: numbers on what an opposition move sets off.
 ### Work Log
 *   `OppositionMoves` reads the advisers' cached forecast (`adviceFor`) and shows it on each move and after the move.
+*   Opposition skips the detail-level dialog. Quick check 14: 6/10; the consequences moved above the chain; the wedge's capacity cost is the next problem.
 ### Context Handoff
 *   **Branch**: `claude/project-thread-xf16kp` → PR #21.
 *   **Current State**: all green.
-*   **Next Step**: `now.md` handoff, item 1 (one Selin quick check), then item 3 (a shorter way in).
+*   **Next Step**: `now.md` handoff, item 1 (the wedge card's capacity cost).
 
