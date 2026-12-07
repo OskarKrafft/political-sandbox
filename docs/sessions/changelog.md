@@ -1,5 +1,14 @@
 # Changelog
 
+## Prognose auf den Oppositionszügen (7. Dez. 2026)
+
+- **Warum:** Die Einsätze sollen vor dem Zug sichtbar sein (Vision 9.1), und danach soll stehen, was er in Zahlen auslöst. Bisher hatten die großen Knöpfe keine Prognose; nur die Berater zeigten sie.
+- **Gebaut:** Jeder Oppositionszug unter den Empfehlungen der Berater trägt „Gewinn und Preis für 6 Monate“, also z. B. „Druck auf die Koalition +3,7“. Nach dem Zug steht dieselbe Prognose unter „Was dein Zug auslöst“. Die Zahlen kommen aus dem schon gerechneten, je Spielstand zwischengespeicherten `adviceFor`.
+- **Kürzerer Einstieg:** In der Opposition fällt das Fenster „Wie möchtest du Opposition machen?“ weg. Sie startet in Einfach, und die Detailstufe bleibt oben umschaltbar.
+- **Schnellcheck 14** (Selin, 0,11 $, [Digest](../playtesting/personas/2026-12-07_1927/digest.md), 6/10): erste Entscheidung nach 13 statt 14 Schritten. „Was dein Zug auslöst“ lag unter der Kette und damit unterhalb des Bildschirms; es steht jetzt nach dem Zug oben. Offen bleibt: Der Spaltantrag bindet 42 von 60 Gestaltungskraft, danach scheiterte ihr eigener Entwurf daran (now.md).
+- **Tests:** Komponente (Prognose auf den Zügen). Vitest 729, Lint, Typen grün. Selbstspiel unberührt.
+- **Entschieden (Lead):** keine Vertragsänderung. Prognosen gibt es nur für die Top-3 der Berater, damit nichts zusätzlich gerechnet wird.
+
 ## Was dein Oppositionszug auslöst, gleich nach dem Zug (7. Dez. 2026)
 
 - **Warum:** In den Schnellchecks 9–13 wollte Selin nach einem Zug sofort sehen, was er in der Koalition bewirkt. Bisher stand dort nur „Gespielt: …“, die Folgen kamen erst in der Monatsbilanz.

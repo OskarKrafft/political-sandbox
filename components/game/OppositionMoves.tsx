@@ -1,12 +1,16 @@
 "use client";
 
+import { useEffect, useState } from 'react';
+
 import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
-import { moveConsequences, oppositionCards, LEVER, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
+import { moveConsequences, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, type BreakChain } from '@/lib/game-engine/opposition';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { cn } from '@/lib/utils';
+import { adviceFor } from '@/lib/advisers-client';
+import { ForecastChips } from './ForecastChips';
 
 type MoveId = (typeof OPPOSITION_CARD_IDS)[number];
 const ICON: Record<MoveId, typeof Split> = { 'opposition-wedge': Split, 'opposition-debate': Megaphone, 'opposition-offer': Handshake };
@@ -30,12 +34,28 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
   // The move played this month, if it was one of these: what it sets off in the coalition (quick checks 9–13).
   const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId)?.sourceActionId : undefined;
   const consequences = world && played ? moveConsequences(world, played) : [];
+  // The advisers' forecast for these moves (the same computation, cached per state, as their panel): stakes before the
+  // move, and the expectation after it (December 7: numbers on what a move sets off).
+  const [forecast, setForecast] = useState<{ round: number; byId: Record<string, string[]> }>({ round: -1, byId: {} });
+  const opposition = cards.length > 0;
+  useEffect(() => {
+    if (!opposition || state.actionPlayed || state.campaign.pendingDilemma) return;
+    let alive = true;
+    void adviceFor(state).then(advice => {
+      const byId = Object.fromEntries(advice.filter(entry => entry.kind === 'card' && entry.forecast.length && (OPPOSITION_IDS as readonly string[]).includes(entry.id)).map(entry => [entry.id, entry.forecast]));
+      if (alive) setForecast(current => ({ round: state.round.number, byId: current.round === state.round.number ? { ...current.byId, ...byId } : byId }));
+    });
+    return () => { alive = false; };
+  }, [state, opposition]);
+  const expected = (id: string) => (forecast.round === state.round.number ? forecast.byId[id] : undefined);
+  const playedForecast = played ? expected(played) : undefined;
   if (!world || (!cards.length && !chain)) return null;
   return (
     <section aria-labelledby="opposition-moves-title" className="space-y-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <div>
         <h3 id="opposition-moves-title" className="font-display text-base font-semibold">Druck auf die Koalition</h3>
-        {chain && <ChainView world={world} chain={chain} />}
+        {/* Before the move the chain leads; after it, what the move sets off comes first (quick check 14: it lay below the fold). */}
+        {chain && !state.actionPlayed && <ChainView world={world} chain={chain} />}
       </div>
       {state.actionPlayed && (cards.length > 0 || consequences.length > 0) && (
         <div className="space-y-2">
@@ -45,11 +65,13 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
               <ul className="mt-1.5 space-y-1.5 text-sm" aria-label="Was dein Zug auslöst">
                 {consequences.map(line => <li key={line}>{line}</li>)}
               </ul>
+              {playedForecast && <ForecastChips items={playedForecast} className="mt-2" />}
             </div>
           )}
           <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
         </div>
       )}
+      {chain && state.actionPlayed && <ChainView world={world} chain={chain} />}
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
         <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">
@@ -74,6 +96,7 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
                   </span>
                   {!closed && <ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
                 </button>
+                {!closed && expected(card.id) && <ForecastChips items={expected(card.id)!} tradeoff className="mt-1.5 px-1" />}
               </li>
             );
           })}
