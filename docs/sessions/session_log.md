@@ -400,4 +400,4 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 ### Context Handoff
 *   **Branch**: `claude/project-thread-xf16kp` → PR #22.
 *   **Current State**: all green.
-*   **Next Step**: `now.md` item 2 (forecast chip colour for opposition variables), then re-measure the way in with a quick check.
+*   **Next Step**: done in the same session: quick check 15 (first decision at step 12) and the decided card's coalition line with a jump to the open move. Next: `now.md` item 3.

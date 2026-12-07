@@ -450,7 +450,7 @@ export const GameDashboard = () => {
                 <Lesson state={state} anchor="lead" />
                 <MonthAgenda state={state} month={formattedDate} />
                 {pendingDecision && <div id="decision-dilemma" className="scroll-mt-28"><DilemmaPanel state={state} onChoose={(instanceId, choiceId, view) => { setDecided(view ?? null); resolveDilemma(instanceId, choiceId); }} /></div>}
-                {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} />}
+                {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} onToMove={state.actionPlayed ? undefined : () => document.getElementById('opposition-moves-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
                 {world?.procedures && desk.motions > 0 && (
                   <div id="decision-motions" className="scroll-mt-28">
                     <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? decisionFirst(state) : null} />

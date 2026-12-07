@@ -1,5 +1,12 @@
 # Changelog
 
+## Nach einer Entscheidung: wo die Koalition steht, und der Weg zum offenen Zug (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 15 (Selin, 0,12 $, [Digest](../playtesting/personas/2026-12-07_2046/digest.md), 6/10, Ziel erreicht): erste Entscheidung nach 12 Schritten (vorher 13–14). Sie entschied die Lagen des Monats und beendete den Monat, ohne einen Oppositionszug zu spielen, denn die großen Knöpfe lagen weiter unten. Folgen kamen ihr „zu spät“.
+- **Gebaut:** Die Karte „Entschieden · …“ nennt in der Opposition „Die Koalition jetzt“ (Stabilität, Ausstiegsschwelle, Zufriedenheit des Juniorpartners aus `breakChain`) und, solange der Monatszug offen ist, „Jetzt Druck machen: dein Zug ist noch offen ↓“. Das springt zu „Druck auf die Koalition“.
+- **Tests:** Komponente (Opposition mit Zeile und Sprung, Regierung ohne). Lint, Typen, Komponenten grün. Selbstspiel unberührt (nur Anzeige).
+- **Entschieden (Lead):** keine Vertragsänderung.
+
 ## Ein Oppositionsantrag bindet halb so viel Gestaltungskraft (7. Dez. 2026)
 
 - **Warum:** Schnellcheck 14: Der Spaltantrag der Grünen band 42 von 60 Gestaltungskraft, danach scheiterte Selins eigener Klimaentwurf. Ein Antrag der Fraktion ist kein Regierungsentwurf, der durch Ministerium und Koalitionsausschuss muss.

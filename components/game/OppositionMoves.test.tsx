@@ -8,6 +8,7 @@ import { openingState } from '@/lib/game-engine/government';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { findCard } from '@/lib/game-engine/action-availability';
 import { OppositionMoves } from './OppositionMoves';
+import { DecidedCard } from './CampaignPanel';
 
 const opposition = (): GameState => {
   const state = new GameLoop().formOpposition(openingState(createInitialState(), 'GRUNE', 42));
@@ -61,5 +62,22 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
   it('is not there for a government', () => {
     const { container } = renderWithI18n(<OppositionMoves state={governmentState(4, 4)} onPlay={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('says after a situation decision where the coalition stands and leads to the open move (quick check 15)', () => {
+    const state = opposition();
+    const onToMove = vi.fn();
+    const decided = { round: state.round.number, title: 'Die Linke beantragt: Vermögensteuer', choiceTitle: 'Gemeinsam mit der Linken zustimmen', outlook: [], estimate: [] };
+    renderWithI18n(<DecidedCard decided={decided} world={state.world} onToMove={onToMove} />);
+    const now = screen.getByLabelText('Die Koalition jetzt');
+    expect(now).toHaveTextContent(/Sie hält mit \d+ von 100, unter \d+ steigt die SPD aus\. SPD zufrieden: \d+ von 100\./);
+    fireEvent.click(within(now).getByRole('button', { name: /Jetzt Druck machen/ }));
+    expect(onToMove).toHaveBeenCalled();
+  });
+
+  it('adds no coalition line for a government', () => {
+    const decided = { round: 1, title: 'x', choiceTitle: 'y', outlook: [], estimate: [] };
+    renderWithI18n(<DecidedCard decided={decided} world={governmentState(4, 4).world} />);
+    expect(screen.queryByLabelText('Die Koalition jetzt')).toBeNull();
   });
 });

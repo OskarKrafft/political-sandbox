@@ -9,6 +9,8 @@ import { lineOutlook } from '@/lib/game-engine/motions';
 import { formatParameter } from '@/lib/game-engine/world/changes';
 import { formatDistribution } from '@/lib/game-engine/world/distribution';
 import { PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
+import { breakChain } from '@/lib/game-engine/opposition';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 
 const NAMES = new Map(PEOPLE_2025.map(person => [person.id, person.name]));
 import { ForecastChips } from './ForecastChips';
@@ -170,7 +172,14 @@ export function GameRules({ state }: { state: GameState }) {
  * rules see it today and the advisers' forecast, until the month ends; the
  * month report then tells what happened.
  */
-export function DecidedCard({ decided }: { decided: DecidedView }) {
+export function DecidedCard({ decided, world, onToMove }: {
+  decided: DecidedView;
+  /** In opposition: the coalition as it stands, and the way to the month's move (quick check 15: she ended the month without one). */
+  world?: World | null;
+  onToMove?: () => void;
+}) {
+  const chain = world ? breakChain(world) : null;
+  const name = (party: string) => world?.actors[party]?.displayName ?? party;
   return <section className="rounded-2xl border bg-card p-5 shadow-sm" aria-label="Was deine Entscheidung auslöst">
     <p className="text-sm font-semibold text-muted-foreground">Entschieden · {decided.title}</p>
     <h2 className="mt-1 font-display text-xl font-semibold">{decided.choiceTitle}</h2>
@@ -178,5 +187,9 @@ export function DecidedCard({ decided }: { decided: DecidedView }) {
     {decided.outlook.length > 0 && <ul className="mt-1 space-y-1 text-sm text-muted-foreground">{decided.outlook.map(line => <li key={line}>{line}</li>)}</ul>}
     <ForecastChips items={decided.estimate} className="mt-3" />
     <p className="mt-3 text-xs text-muted-foreground">Was wirklich geschieht, entscheiden die Akteure im Lauf des Monats; die Monatsbilanz zeigt es.</p>
+    {chain && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" aria-label="Die Koalition jetzt">
+      <p><span className="font-semibold">Die Koalition jetzt:</span> Sie hält mit {Math.round(chain.stability)} von 100{chain.closed ? '' : `, unter ${Math.round(chain.exit)} steigt ${withArticle(name(chain.junior), 'nominative')} aus`}. {name(chain.junior)} zufrieden: {Math.round(chain.satisfaction)} von 100.</p>
+      {onToMove && <button type="button" onClick={onToMove} className="mt-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">Jetzt Druck machen: dein Zug ist noch offen ↓</button>}
+    </div>}
   </section>;
 }
