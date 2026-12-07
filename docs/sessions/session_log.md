@@ -381,3 +381,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: all green.
 *   **Next Step**: `now.md` handoff, item 1 (the wedge card's capacity cost).
 
+## Session 79: What the Wedge Binds, a One-Tap Start (December 7, 2026)
+**Status**: COMPLETED
+**Goal**: Handoff items 1 and 3 after quick check 14.
+### Work Log
+*   The wedge card's preview names the capacity it binds; the opposition's goal setup starts with the first suggestion taken.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR #22.
+*   **Current State**: all green.
+*   **Next Step**: `now.md` handoff, item 1 (capacity calibration for opposition motions; run the self-play suite).
+

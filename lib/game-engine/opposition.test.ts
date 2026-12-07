@@ -528,5 +528,7 @@ describe('the chain from small levers to a coalition break (persona run 12)', ()
     expect(cards.map(card => card.preview.find(line => line.startsWith('Hebel: ')))).toEqual([
       'Hebel: Streit und Koalitionszwang', 'Hebel: Schlagzeilen und Umfragen der Regierung', 'Hebel: Angebote der Opposition',
     ]);
+    // The motion says what it binds of the faction's capacity before it is played (quick check 14).
+    expect(cards[0].preview).toContainEqual(expect.stringMatching(/^Bindet \d+ von \d+ Gestaltungskraft, bis abgestimmt ist$/));
   });
 });

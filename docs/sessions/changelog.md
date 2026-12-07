@@ -1,5 +1,12 @@
 # Changelog
 
+## Der Spaltantrag sagt, was er bindet, und die Opposition startet mit einem Tipp (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 14: Nach dem Spaltantrag waren nur noch 18 von 60 Gestaltungskraft frei, und Selins eigener Klimaentwurf scheiterte daran, ohne dass sie es vorher wusste. Außerdem brauchte sie noch 13 Schritte bis zur ersten Entscheidung.
+- **Gebaut:** Der Spaltantrag-Knopf nennt vor dem Zug „Bindet 42 von 60 Gestaltungskraft, bis abgestimmt ist“. In der Opposition ist das erste Ziel bei der Zielwahl schon übernommen; man kann es entfernen oder weitere hinzufügen.
+- **Tests:** Vorschauzeile des Spaltantrags, vorbelegtes Ziel in der Opposition, e2e any-party und accessibility. Vitest 730, Lint, Typen grün. Selbstspiel unberührt (Anzeige und Startbildschirm).
+- **Entschieden (Lead):** keine Vertragsänderung. Ob ein Oppositionsantrag so viel binden soll wie ein Regierungsentwurf, bleibt eine offene Kalibrierungsfrage (now.md).
+
 ## Prognose auf den Oppositionszügen (7. Dez. 2026)
 
 - **Warum:** Die Einsätze sollen vor dem Zug sichtbar sein (Vision 9.1), und danach soll stehen, was er in Zahlen auslöst. Bisher hatten die großen Knöpfe keine Prognose; nur die Berater zeigten sie.

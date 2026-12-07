@@ -25,7 +25,10 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Es geht ohne dich');
   await expect(page.getByText(/Die Grünen werden nicht gebraucht/)).toBeVisible();
   await page.getByRole('button', { name: 'In die Opposition gehen' }).click();
-  await page.getByRole('button', { name: /^Vorschlag übernehmen: Die Grünen werden bei der Wahl 2029 deutlich stärker\./ }).click();
+  // In opposition the first suggestion is taken already (December 7); take this one if it is not.
+  const goal = page.getByRole('button', { name: /^Vorschlag übernehmen: Die Grünen werden bei der Wahl 2029 deutlich stärker\./ });
+  if (await goal.isVisible().catch(() => false)) await goal.click();
+  await expect(page.getByRole('region', { name: 'Deine Ziele' })).toContainText('Die Grünen werden bei der Wahl 2029 deutlich stärker.');
   await page.getByRole('button', { name: /beginnen$/ }).first().click();
   const welcome = page.getByRole('dialog');
   if (await welcome.isVisible().catch(() => false)) await welcome.getByRole('button').first().click();

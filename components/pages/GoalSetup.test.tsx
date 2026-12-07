@@ -2,11 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { governmentState } from '@/lib/game-engine/test-helpers';
+import { createInitialState } from '@/lib/game-engine/GameState';
+import { GameLoop } from '@/lib/game-engine/GameLoop';
+import { openingState } from '@/lib/game-engine/government';
 import { GoalSetup, type Translate } from './GoalSetup';
 
 const world = governmentState(2).world!;
 
 describe('goal setup', () => {
+  it('takes the first suggestion already in opposition, so the start is one tap (quick check 14)', () => {
+    const opposition = new GameLoop().formOpposition(openingState(createInitialState(), 'GRUNE', 42)).world!;
+    renderWithI18n(<GoalSetup world={opposition} onConfirm={vi.fn()} translate={vi.fn()} />);
+    expect(within(screen.getByRole('region', { name: 'Deine Ziele' })).getAllByRole('button', { name: /^Ziel entfernen: / })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Oppositionsarbeit beginnen' })).toBeEnabled();
+  });
+
   it('adopts a suggestion, lets the player adjust its target and confirms the goals', () => {
     const confirm = vi.fn();
     renderWithI18n(<GoalSetup world={world} onConfirm={confirm} translate={vi.fn()} />);

@@ -6,7 +6,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
 
-**State.** `main` is green after PR #21 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 729 tests, lint, types, e2e, perf: all green.
+**State.** `main` is green after PR #22 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 730 tests, lint, types, e2e, perf: all green.
 
 **Done recently (December 4).** Opposition as a full role, playable from the start page:
 - Opposition situations are found in the world: wedge, firewall, alliance, Bundesrat, general debate, government crisis.
@@ -22,14 +22,14 @@ Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the s
 **Persona quick checks (Selin, opposition).** Scores went 5 → 6 → 7 → 5 → 7 → 5 across checks 8–13 (digests in `docs/playtesting/personas/2026-12-04_*`). Check 13 shows the big buttons work: she played the wedge at once. Its 5/10 came from the workshop clash, which is fixed but not re-checked yet.
 
 **Next steps, by priority** (vision Sections 3 and 11; owner: "feel over breadth"):
-1. **The wedge card binds most of the opposition's capacity.** Quick check 14 (Selin, December 7, $0.11, 6/10, [digest](../playtesting/personas/2026-12-07_1927/digest.md)) went like this:
-   - She reached the first decision after 13 steps, one fewer than before, because the opposition no longer gets the detail-level dialog.
-   - She played the wedge from the big button.
-   - She then wrote a climate bill and hit „Gestaltungskraft“: after the wedge motion only 18 of 60 was free. Over the next steps she ran into grey buttons and quit the workshop.
-   - Decide whether a card's motion should bind capacity like a workshop draft (`billCost` in `world/situation.ts`). If it should, the wedge button must say so („bindet 42 Gestaltungskraft“) before she plays it.
-   - The wedge on the Deutschlandticket also proposed „Monatspreis 58 → 0 €“, an extreme value from `candidateValues`. Check that the wedge's value is plausible.
+1. **The wedge card binds most of the opposition's capacity: decide the calibration.**
+   - Quick check 14 (Selin, December 7, $0.11, 6/10, [digest](../playtesting/personas/2026-12-07_1927/digest.md)): after the wedge, only 18 of 60 capacity was free and her own climate bill was blocked.
+   - Measured: the Greens' wedge (Deutschlandticket price 58 → 0 €) binds 42 of 60. The Linke's (minimum wage 12.82 → 18.80 €) binds 49.
+   - Since December 7 the wedge button says so before it is played („Bindet 42 von 60 Gestaltungskraft, bis abgestimmt ist“).
+   - Open, as a calibration call: should an opposition motion that is expected to fail bind as much as a government bill (`billCost`: procedure cost plus `sizeCost` × course size, capped at 30)? Ideas: a lower `sizeCost` for opposition motions, or a capacity that grows with seats. This changes self-play, so run the self-play suite.
+   - Why the extreme value: only 58 → 0 € splits the coalition enough (smaller cuts fall below `disciplineStake` for the SPD). Preferring the most moderate splitting value did not change this case and was reverted.
 2. **Numbers on the moves: done December 7.** The big buttons now carry the advisers' forecast („Gewinn und Preis“, reused from the cached `adviceFor` per state, so the moves add no extra computation). After a move, „Was dein Zug auslöst“ shows that same forecast for the move played. There is one limit: only moves among the advisers' top three get numbers. Since check 14, „Was dein Zug auslöst“ stands above the chain after a move (it had been below the fold). Open: the chips colour every „+“ green, so „Unmut der SPD +2,7“ reads as good although it is (good for the opposition, but the colour comes from the sign, not the role). Check this in `ForecastChips` for opposition variables.
-3. **The way in:** 13 steps from party choice to the first decision. The opposition now skips the detail-level dialog and starts on Einfach (December 7). Next candidate: fold the goal setup into one tap for opposition by pre-selecting the top suggestion.
+3. **The way in:** 13 steps from party choice to the first decision. The opposition now skips the detail-level dialog and starts on Einfach (December 7). Also since December 7, the opposition's goal setup starts with the first suggestion already taken, so it is one tap („Oppositionsarbeit beginnen“). Next: re-measure the steps in the next quick check.
 4. **Owner's ballot:** cards c12–c14 wait for his judgement. New screens he could judge are „Druck auf die Koalition“ on the phone and the election-night skip.
 5. **Opposition depth:** court challenge (Normenkontrolle) and the constructive vote of no confidence as moves (G48; rare in self-play, so low priority).
 6. **Idea mode:** open items are the plain-sentence blocker at the top and the rule-smith text leaking to players. See the persona findings below.
