@@ -6,6 +6,7 @@ import { createInitialState } from '@/lib/game-engine/GameState';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { openingState } from '@/lib/game-engine/government';
 import { governmentState } from '@/lib/game-engine/test-helpers';
+import { findCard } from '@/lib/game-engine/action-availability';
 import { OppositionMoves } from './OppositionMoves';
 
 const opposition = (): GameState => {
@@ -39,6 +40,16 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     rerender(<OppositionMoves state={{ ...state, actionPlayed: true }} onPlay={vi.fn()} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Dein Zug für diesen Monat ist gespielt.');
+  });
+
+  it('says right after a move what it sets off in the coalition: the vote today and the Koalitionszwang (quick checks 9–13)', () => {
+    const base = opposition();
+    const played = new GameLoop().resolveAction(base, findCard('opposition-wedge', base.world)!);
+    renderWithI18n(<OppositionMoves state={played} onPlay={vi.fn()} />);
+    const list = screen.getByRole('list', { name: 'Was dein Zug auslöst' });
+    expect(list).toHaveTextContent(/Abstimmung (Ende dieses Monats|im \w+ \d{4}): heute abgelehnt/);
+    expect(list).toHaveTextContent('Die SPD will den Antrag. Stimmt die SPD trotzdem mit der CDU/CSU dagegen (Koalitionszwang), merkt sie sich das');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('is not there for a government', () => {

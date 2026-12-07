@@ -6,7 +6,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
 
-**State.** `main` is green at `49354a5` (PR #19). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 727 tests, lint, types, e2e, perf: all green.
+**State.** `main` is green after PR #20 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 728 tests, lint, types, e2e, perf: all green.
 
 **Done recently (December 4).** Opposition as a full role, playable from the start page:
 - Opposition situations are found in the world: wedge, firewall, alliance, Bundesrat, general debate, government crisis.
@@ -22,8 +22,8 @@ Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the s
 **Persona quick checks (Selin, opposition).** Scores went 5 → 6 → 7 → 5 → 7 → 5 across checks 8–13 (digests in `docs/playtesting/personas/2026-12-04_*`). Check 13 shows the big buttons work: she played the wedge at once. Its 5/10 came from the workshop clash, which is fixed but not re-checked yet.
 
 **Next steps, by priority** (vision Sections 3 and 11; owner: "feel over breadth"):
-1. **Show what an opposition move sets off, right after playing it.** Selin's standing wish across checks 9–13. After a wedge, show the vote date, how it goes today by group, and that the SPD faces Koalitionszwang. After an offer, show the expected fall in the SPD's mood. Use `lineOutlook` (motions.ts) and the forecast; the card „Was das auslöst“ already exists for decisions (`DecidedCard`). Then run one Selin quick check (~$0.10).
-2. **Re-check the workshop clash fix** in that same quick check. Do not spend a separate run on it.
+1. **One Selin quick check (~$0.10) on the current `main`.** It is unverified with a player since December 7. It should cover „Was dein Zug auslöst“ right after an opposition move (built December 7: `moveConsequences` in `opposition-cards.ts`, shown in `OppositionMoves`; the wedge's vote today by group plus the Koalitionszwang, the offer's outside option, the debate's headlines) and the workshop clash fix. Do not spend separate runs on them.
+2. **Put numbers on those consequences.** Today they are sentences that follow the mechanics. Next is the expected change in the SPD's mood and the coalition's stability over the next months, using `forecastAlternatives` as the advisers do. Check the cost of one extra forecast per played move against `npm run bench`.
 3. **The way in is still long:** 14 steps from party choice to the first decision. Candidates are to fold the goal setup into one tap for opposition (pre-select the top suggestion), and to drop the detail-level dialog for newcomers (default Einfach).
 4. **Owner's ballot:** cards c12–c14 wait for his judgement. New screens he could judge are „Druck auf die Koalition“ on the phone and the election-night skip.
 5. **Opposition depth:** court challenge (Normenkontrolle) and the constructive vote of no confidence as moves (G48; rare in self-play, so low priority).

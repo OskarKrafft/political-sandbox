@@ -360,3 +360,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: all green, nothing in flight.
 *   **Next Step**: `now.md` → „Handoff to the next agent“, item 1 (show what an opposition move sets off).
 
+## Session 77: What an Opposition Move Sets Off (December 7, 2026)
+**Status**: COMPLETED
+**Goal**: The handoff's first next step, done with the last budget.
+### Work Log
+*   `moveConsequences` (opposition-cards.ts), shown as „Was dein Zug auslöst“ in `OppositionMoves` after an opposition move.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR #20 (with the handoff), merged on green.
+*   **Current State**: all green, nothing in flight.
+*   **Next Step**: `now.md` handoff, items 1 and 2 (one Selin quick check; numbers on the consequences).
+
