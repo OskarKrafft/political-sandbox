@@ -6,7 +6,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
 
-**State.** `main` is green after PR #22 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 730 tests, lint, types, e2e, perf: all green.
+**State.** `main` is green after PR #22 (December 7); PR #23 is the nearest-pressure line. Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 730 tests, lint, types, e2e, perf: all green.
 
 **Done recently (December 4).** Opposition as a full role, playable from the start page:
 - Opposition situations are found in the world: wedge, firewall, alliance, Bundesrat, general debate, government crisis.
@@ -31,7 +31,7 @@ Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the s
 
 **Known bugs and gaps.**
 - G48 in `technical_debt.md`: coalition calibration is self-play-tuned, not fitted to history. A played wedge card does not count towards the wedge situation's cooldown. The break chain names pressures but not their size.
-- In the first months, „Was die SPD gerade stört“ often reads „noch nichts“ (check 13, month 2). This is because no coalition group is below −0.02 yet (`breakChain.pressing`). It is correct, but it reads flat; consider naming the nearest pressure instead.
+- Fixed December 7: in the first months „Was die SPD gerade stört“ read „noch nichts“ because no coalition group was below −0.02 yet. It now names the nearest pressure („noch kaum etwas; am ehesten …“, `breakChain.nearest`).
 - The persona „would return“ score is noisy (±2 between identical builds). Read the findings, not the score.
 
 **How to run and test.** Commands are in `AGENTS.md` §7. Additionally:

@@ -524,6 +524,17 @@ describe('the chain from small levers to a coalition break (persona run 12)', ()
     expect(chain.pressing.length).toBeLessThanOrEqual(3);
   });
 
+  it('names the nearest pressure when nothing presses yet, and only then (quick check 13)', () => {
+    const state = opposition();
+    const world = { ...state.world!, termCache: { ...state.world!.termCache, coalition: { 'pol:climate': [-0.01], partnerOffers: [0.02] } } };
+    const chain = breakChain(world)!;
+    expect(chain.pressing).toEqual([]);
+    expect(chain.nearest?.id).toBe('pol:climate');
+    const pressed = breakChain({ ...world, termCache: { ...world.termCache, coalition: { 'pol:climate': [-0.05] } } })!;
+    expect(pressed.pressing.map(entry => entry.id)).toEqual(['pol:climate']);
+    expect(pressed.nearest).toBeNull();
+  });
+
   it('each move says which lever it pulls', () => {
     const cards = actionMenu(opposition()).government.slice(0, 3).map(entry => entry.card);
     expect(cards.map(card => card.preview.find(line => line.startsWith('Hebel: ')))).toEqual([

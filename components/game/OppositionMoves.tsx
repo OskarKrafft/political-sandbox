@@ -114,7 +114,9 @@ function ChainView({ world, chain }: { world: NonNullable<GameState['world']>; c
     <ol className="mt-2 space-y-2.5 text-sm" aria-label="Der Weg zum Koalitionsbruch">
       <li>
         <span className="text-muted-foreground">Was {withArticle(junior, 'accusative')} gerade stört: </span>
-        {chain.pressing.length ? chain.pressing.map(entry => entry.label).join(', ') : `noch nichts – ${verbFor(junior, 'sie ist', 'sie sind')} mit der Koalition im Reinen`}.
+        {chain.pressing.length ? chain.pressing.map(entry => entry.label).join(', ')
+          : chain.nearest ? `noch kaum etwas; am ehesten ${chain.nearest.label}. Dort setzt dein Druck an`
+          : `noch nichts – ${verbFor(junior, 'sie ist', 'sie sind')} mit der Koalition im Reinen`}.
       </li>
       <li>
         <Gauge label={`${junior} zufrieden`} value={chain.satisfaction} mark={chain.conciliateBelow}
