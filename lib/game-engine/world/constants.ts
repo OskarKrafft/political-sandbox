@@ -225,6 +225,8 @@ export const MODEL = {
     },
     sizeCost: 100,
     sizeCostCap: 30,
+    /** In opposition a motion binds this share of what the same bill binds a government (estimate, December 7). */
+    oppositionMotionShare: 0.5,
     /**
      * Red lines are firm, not absolute (owner, October 2026: "parties are more
      * flexible than one thinks"). Crossing one costs this many decision units

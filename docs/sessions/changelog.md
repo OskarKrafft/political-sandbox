@@ -1,5 +1,12 @@
 # Changelog
 
+## Ein Oppositionsantrag bindet halb so viel Gestaltungskraft (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 14: Der Spaltantrag der Grünen band 42 von 60 Gestaltungskraft, danach scheiterte Selins eigener Klimaentwurf. Ein Antrag der Fraktion ist kein Regierungsentwurf, der durch Ministerium und Koalitionsausschuss muss.
+- **Gebaut:** `billCost` (situation.ts) nimmt in der Opposition den Anteil `oppositionMotionShare` (0,5) der Kosten eines Regierungsentwurfs. Der Spaltantrag der Grünen bindet jetzt 21, und ein eigener Entwurf passt daneben. Der Wert ist eine Spielereinstellung.
+- **Tests:** Mehrmonatstest (opposition.test.ts): nach dem Spaltantrag mindestens 30 frei, ein Mindestlohn-Entwurf nicht blockiert, nach der Abstimmung wird die Kraft wieder frei. Vitest, Lint, Typen grün; Selbstspiel 24/24 grün.
+- **Entschieden (Lead):** `situation.oppositionMotionShare` = 0,5 (Schätzung, nicht historisch kalibriert, G48).
+
 ## Der Spaltantrag sagt, was er bindet, und die Opposition startet mit einem Tipp (7. Dez. 2026)
 
 - **Warum:** Schnellcheck 14: Nach dem Spaltantrag waren nur noch 18 von 60 Gestaltungskraft frei, und Selins eigener Klimaentwurf scheiterte daran, ohne dass sie es vorher wusste. Außerdem brauchte sie noch 13 Schritte bis zur ersten Entscheidung.

@@ -391,3 +391,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: all green.
 *   **Next Step**: `now.md` handoff, item 1 (capacity calibration for opposition motions; run the self-play suite).
 
+
+## Session 80: Opposition Motions Bind Half (December 7, 2026)
+**Status**: COMPLETED
+**Goal**: Handoff item 1, the capacity calibration for opposition motions.
+### Work Log
+*   `billCost` takes `oppositionMotionShare` (0.5) of a government bill's cost in opposition; multi-round test; self-play suite 24/24.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR #23.
+*   **Current State**: all green.
+*   **Next Step**: `now.md` item 2 (forecast chip colour for opposition variables), then re-measure the way in with a quick check.

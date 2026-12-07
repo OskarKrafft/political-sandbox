@@ -6,7 +6,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
 
-**State.** `main` is green after PR #22 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 730 tests, lint, types, e2e, perf: all green.
+**State.** `main` is green after PR #23 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 730 tests, lint, types, e2e, perf: all green.
 
 **Done recently (December 4).** Opposition as a full role, playable from the start page:
 - Opposition situations are found in the world: wedge, firewall, alliance, Bundesrat, general debate, government crisis.
@@ -22,12 +22,7 @@ Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the s
 **Persona quick checks (Selin, opposition).** Scores went 5 → 6 → 7 → 5 → 7 → 5 across checks 8–13 (digests in `docs/playtesting/personas/2026-12-04_*`). Check 13 shows the big buttons work: she played the wedge at once. Its 5/10 came from the workshop clash, which is fixed but not re-checked yet.
 
 **Next steps, by priority** (vision Sections 3 and 11; owner: "feel over breadth"):
-1. **The wedge card binds most of the opposition's capacity: decide the calibration.**
-   - Quick check 14 (Selin, December 7, $0.11, 6/10, [digest](../playtesting/personas/2026-12-07_1927/digest.md)): after the wedge, only 18 of 60 capacity was free and her own climate bill was blocked.
-   - Measured: the Greens' wedge (Deutschlandticket price 58 → 0 €) binds 42 of 60. The Linke's (minimum wage 12.82 → 18.80 €) binds 49.
-   - Since December 7 the wedge button says so before it is played („Bindet 42 von 60 Gestaltungskraft, bis abgestimmt ist“).
-   - Open, as a calibration call: should an opposition motion that is expected to fail bind as much as a government bill (`billCost`: procedure cost plus `sizeCost` × course size, capped at 30)? Ideas: a lower `sizeCost` for opposition motions, or a capacity that grows with seats. This changes self-play, so run the self-play suite.
-   - Why the extreme value: only 58 → 0 € splits the coalition enough (smaller cuts fall below `disciplineStake` for the SPD). Preferring the most moderate splitting value did not change this case and was reverted.
+1. **Opposition motions bind half: done December 7 (calibration estimate).** Quick check 14 found the wedge bound 42 of 60 capacity and blocked Selin's own bill. Since December 7 `billCost` multiplies by `oppositionMotionShare` (0.5, `constants.ts`, a player setting) when the player is not governing: the Greens' wedge binds 21, the Linke's about 25, and a second bill fits. Self-play suite green (24/24). Open: whether seats should scale opposition capacity too; re-check with Selin in the next quick check.
 2. **Numbers on the moves: done December 7.** The big buttons now carry the advisers' forecast („Gewinn und Preis“, reused from the cached `adviceFor` per state, so the moves add no extra computation). After a move, „Was dein Zug auslöst“ shows that same forecast for the move played. There is one limit: only moves among the advisers' top three get numbers. Since check 14, „Was dein Zug auslöst“ stands above the chain after a move (it had been below the fold). Open: the chips colour every „+“ green, so „Unmut der SPD +2,7“ reads as good although it is (good for the opposition, but the colour comes from the sign, not the role). Check this in `ForecastChips` for opposition variables.
 3. **The way in:** 13 steps from party choice to the first decision. The opposition now skips the detail-level dialog and starts on Einfach (December 7). Also since December 7, the opposition's goal setup starts with the first suggestion already taken, so it is one tap („Oppositionsarbeit beginnen“). Next: re-measure the steps in the next quick check.
 4. **Owner's ballot:** cards c12–c14 wait for his judgement. New screens he could judge are „Druck auf die Koalition“ on the phone and the election-night skip.
