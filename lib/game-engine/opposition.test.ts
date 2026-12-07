@@ -15,7 +15,7 @@ import { previewActs } from './world/legislation';
 import { assignmentBlockReason } from './world/people';
 import { adviserMoves } from './delegation';
 import { gmVocabulary } from './game-master';
-import { forecastAlternatives, formatForecast } from './world/forecast';
+import { forecastAlternatives, formatForecast, strongestPressure } from './world/forecast';
 import { adviserWeights, monthReport, recommendations } from './briefing';
 import { findCard } from './action-availability';
 import { lineOutlook } from './motions';
@@ -562,3 +562,26 @@ describe('an opposition motion binds half of what a government bill binds (quick
   });
 });
 
+describe('which situation choice presses the coalition most, compared (quick check 15)', () => {
+  const item = (delta: number) => [{ metric: 'opposition.pressure', label: 'Druck auf die Koalition', delta }];
+  it('marks the choice whose pressure clearly leads, and none when they are close, negative or missing', () => {
+    expect(strongestPressure([item(0.083), item(0.032), item(0.028)])).toBe(0);
+    expect(strongestPressure([item(0.03), item(0.025)])).toBeNull();
+    expect(strongestPressure([item(-0.007), item(-0.047), item(0)])).toBeNull();
+    expect(strongestPressure([item(0.2), []])).toBeNull();
+  });
+
+  it('marks „Dagegen – und laut“ on the budget in a real opposition world', () => {
+    let state = opposition();
+    for (let round = 0; round < 8 && !state.campaign.pendingDilemma?.dilemmaId.startsWith('opposition:'); round++) {
+      const waiting = state.campaign.pendingDilemma;
+      if (waiting) state = loop.resolveDilemma(state, waiting.instanceId, dilemmaFor(waiting, state.world)!.choices[0].id);
+      state = loop.advanceRound(state);
+    }
+    const pending = state.campaign.pendingDilemma!;
+    expect(pending.dilemmaId).toMatch(/^opposition:/);
+    const dilemma = dilemmaFor(pending, state.world)!;
+    const index = strongestPressure(forecastAlternatives(state.world!, state.world!.meta.player, dilemma.choices.map(choice => choice.acts)));
+    expect(index === null ? null : dilemma.choices[index].title).toBe('Dagegen – und laut');
+  });
+});

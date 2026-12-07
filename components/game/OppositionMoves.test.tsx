@@ -71,6 +71,7 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     renderWithI18n(<DecidedCard decided={decided} world={state.world} onToMove={onToMove} />);
     const now = screen.getByLabelText('Die Koalition jetzt');
     expect(now).toHaveTextContent(/Sie hält mit \d+ von 100, unter \d+ steigt die SPD aus\. SPD zufrieden: \d+ von 100\./);
+    expect(screen.getByText(/Eine einzelne Abstimmung bewegt die Koalition wenig/)).toBeInTheDocument();
     fireEvent.click(within(now).getByRole('button', { name: /Jetzt Druck machen/ }));
     expect(onToMove).toHaveBeenCalled();
   });
@@ -79,5 +80,6 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     const decided = { round: 1, title: 'x', choiceTitle: 'y', outlook: [], estimate: [] };
     renderWithI18n(<DecidedCard decided={decided} world={governmentState(4, 4).world} />);
     expect(screen.queryByLabelText('Die Koalition jetzt')).toBeNull();
+    expect(screen.getByText('Kaum messbare Wirkung erwartet.')).toBeInTheDocument();
   });
 });
