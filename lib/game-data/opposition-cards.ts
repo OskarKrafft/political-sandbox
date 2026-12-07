@@ -5,6 +5,7 @@ import { refusesCooperation } from '../game-engine/world/legislation';
 import { findFirewallWedge, findWedge, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
 import { firewallDilemma, wedgeDilemma } from './opposition-events';
 import { lineOutlook } from '../game-engine/motions';
+import { capacity, draftCost } from '../game-engine/bills';
 
 /**
  * The opposition's own moves, from the first month (persona run 10, December
@@ -31,6 +32,15 @@ export const LEVER: Record<(typeof OPPOSITION_CARD_IDS)[number], string> = {
   'opposition-debate': 'Hebel: Schlagzeilen und Umfragen der Regierung',
   'opposition-offer': 'Hebel: Angebote der Opposition',
 };
+
+/** "Bindet 42 von 60 Gestaltungskraft, bis abgestimmt ist", for a move that tables a motion. */
+function bindsLine(world: World, acts: ActorAct[]): string[] {
+  const changes = acts.flatMap(act => (act.kind === 'propose' ? act.changes : []));
+  if (!changes.length) return [];
+  const cost = Math.round(draftCost(world, changes));
+  const total = Math.round(capacity(world).total.value);
+  return cost > 0 ? [`Bindet ${cost} von ${total} Gestaltungskraft, bis abgestimmt ist`] : [];
+}
 
 const name = (world: World, party: string) => world.actors[party]?.displayName ?? party;
 
@@ -60,6 +70,8 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
         cards.push(card('opposition-wedge', wedge ? `Spaltantrag: ${label}` : `Beim Wort nehmen: ${label}`, dilemma.description, [
           wedge ? `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das, ${withArticle(chancellor, 'nominative')} nicht` : `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst`,
           'Antrag im Bundestag',
+          // What the motion binds of the faction's capacity until it is decided (quick check 14: it blocked her own bill afterwards).
+          ...bindsLine(world, motion.acts),
           LEVER['opposition-wedge'],
         ], motion.acts, { title: `Antrag gestellt: ${label}`, description: motion.description }, 'legislative'));
       }

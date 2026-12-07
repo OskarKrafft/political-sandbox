@@ -281,6 +281,7 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'situation.stabilityReference': ['situation', 'Gestaltungskraft: Bezugsstabilität'],
   'situation.sizeCost': ['situation', 'Gestaltungskraft: Kosten je Einheit Kursänderung'],
   'situation.sizeCostCap': ['situation', 'Gestaltungskraft: höchste Kosten für die Größe'],
+  'situation.oppositionMotionShare': ['situation', 'Gestaltungskraft: Anteil, den ein Oppositionsantrag bindet (gegenüber einem Regierungsentwurf)'],
   'situation.redLineCost': ['situation', 'Rote Linien: Kosten einer Überschreitung'],
   'situation.crisisFirmness': ['situation', 'Rote Linien: Faktor Krise'],
   'situation.gapFirmness': ['situation', 'Rote Linien: Aufweichung je % des BIP Lücke (Haushaltslinien)'],

@@ -19,6 +19,7 @@ import { forecastAlternatives, formatForecast } from './world/forecast';
 import { adviserWeights, monthReport, recommendations } from './briefing';
 import { findCard } from './action-availability';
 import { lineOutlook } from './motions';
+import { billBlockReason, capacity } from './bills';
 import { governmentState } from './test-helpers';
 
 /*
@@ -528,5 +529,25 @@ describe('the chain from small levers to a coalition break (persona run 12)', ()
     expect(cards.map(card => card.preview.find(line => line.startsWith('Hebel: ')))).toEqual([
       'Hebel: Streit und Koalitionszwang', 'Hebel: Schlagzeilen und Umfragen der Regierung', 'Hebel: Angebote der Opposition',
     ]);
+    // The motion says what it binds of the faction's capacity before it is played (quick check 14).
+    expect(cards[0].preview).toContainEqual(expect.stringMatching(/^Bindet \d+ von \d+ Gestaltungskraft, bis abgestimmt ist$/));
   });
 });
+
+describe('an opposition motion binds half of what a government bill binds (quick check 14)', () => {
+  it('leaves room for the faction\'s own bill after a wedge motion, over the months it is pending', () => {
+    let state = opposition();
+    state = loop.resolveAction(state, findCard('opposition-wedge', state.world)!);
+    const motion = state.world!.proposals!.find(proposal => proposal.author === 'GRUNE' && proposal.status === 'pending')!;
+    const free = capacity(state.world!);
+    expect(free.pending.find(entry => entry.id === motion.id)!.cost).toBeLessThanOrEqual(30);
+    expect(free.free).toBeGreaterThanOrEqual(30);
+    // A second motion on another rule can still be tabled, and the capacity frees again once the wedge is decided.
+    const bill = { changes: [{ institution: 'minimum_wage', parameter: 'hourlyEur', value: 14 }] };
+    expect(billBlockReason(state, bill)).toBeNull();
+    for (let month = 0; month < 4; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    expect(state.world!.proposals!.find(proposal => proposal.id === motion.id)!.status).not.toBe('pending');
+    expect(capacity(state.world!).free).toBeGreaterThan(free.free);
+  });
+});
+

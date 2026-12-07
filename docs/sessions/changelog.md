@@ -1,5 +1,26 @@
 # Changelog
 
+## Nach einer Entscheidung: wo die Koalition steht, und der Weg zum offenen Zug (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 15 (Selin, 0,12 $, [Digest](../playtesting/personas/2026-12-07_2046/digest.md), 6/10, Ziel erreicht): erste Entscheidung nach 12 Schritten (vorher 13–14). Sie entschied die Lagen des Monats und beendete den Monat, ohne einen Oppositionszug zu spielen, denn die großen Knöpfe lagen weiter unten. Folgen kamen ihr „zu spät“.
+- **Gebaut:** Die Karte „Entschieden · …“ nennt in der Opposition „Die Koalition jetzt“ (Stabilität, Ausstiegsschwelle, Zufriedenheit des Juniorpartners aus `breakChain`) und, solange der Monatszug offen ist, „Jetzt Druck machen: dein Zug ist noch offen ↓“. Das springt zu „Druck auf die Koalition“.
+- **Tests:** Komponente (Opposition mit Zeile und Sprung, Regierung ohne). Lint, Typen, Komponenten grün. Selbstspiel unberührt (nur Anzeige).
+- **Entschieden (Lead):** keine Vertragsänderung.
+
+## Ein Oppositionsantrag bindet halb so viel Gestaltungskraft (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 14: Der Spaltantrag der Grünen band 42 von 60 Gestaltungskraft, danach scheiterte Selins eigener Klimaentwurf. Ein Antrag der Fraktion ist kein Regierungsentwurf, der durch Ministerium und Koalitionsausschuss muss.
+- **Gebaut:** `billCost` (situation.ts) nimmt in der Opposition den Anteil `oppositionMotionShare` (0,5) der Kosten eines Regierungsentwurfs. Der Spaltantrag der Grünen bindet jetzt 21, und ein eigener Entwurf passt daneben. Der Wert ist eine Spielereinstellung.
+- **Tests:** Mehrmonatstest (opposition.test.ts): nach dem Spaltantrag mindestens 30 frei, ein Mindestlohn-Entwurf nicht blockiert, nach der Abstimmung wird die Kraft wieder frei. Vitest, Lint, Typen grün; Selbstspiel 24/24 grün.
+- **Entschieden (Lead):** `situation.oppositionMotionShare` = 0,5 (Schätzung, nicht historisch kalibriert, G48).
+
+## Der Spaltantrag sagt, was er bindet, und die Opposition startet mit einem Tipp (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 14: Nach dem Spaltantrag waren nur noch 18 von 60 Gestaltungskraft frei, und Selins eigener Klimaentwurf scheiterte daran, ohne dass sie es vorher wusste. Außerdem brauchte sie noch 13 Schritte bis zur ersten Entscheidung.
+- **Gebaut:** Der Spaltantrag-Knopf nennt vor dem Zug „Bindet 42 von 60 Gestaltungskraft, bis abgestimmt ist“. In der Opposition ist das erste Ziel bei der Zielwahl schon übernommen; man kann es entfernen oder weitere hinzufügen.
+- **Tests:** Vorschauzeile des Spaltantrags, vorbelegtes Ziel in der Opposition, e2e any-party und accessibility. Vitest 730, Lint, Typen grün. Selbstspiel unberührt (Anzeige und Startbildschirm).
+- **Entschieden (Lead):** keine Vertragsänderung. Ob ein Oppositionsantrag so viel binden soll wie ein Regierungsentwurf, bleibt eine offene Kalibrierungsfrage (now.md).
+
 ## Prognose auf den Oppositionszügen (7. Dez. 2026)
 
 - **Warum:** Die Einsätze sollen vor dem Zug sichtbar sein (Vision 9.1), und danach soll stehen, was er in Zahlen auslöst. Bisher hatten die großen Knöpfe keine Prognose; nur die Berater zeigten sie.

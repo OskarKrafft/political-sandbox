@@ -64,7 +64,9 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
   const governs = world.meta.governingParties.includes(world.meta.player);
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const [goals, setGoals] = useState<GoalDraft[]>([]);
+  // In opposition the first suggestion is taken already, so the way to the first month is one tap (quick check 14:
+  // 13 steps before the first decision); the player can remove it or add others.
+  const [goals, setGoals] = useState<GoalDraft[]>(() => (!governs && !later && suggestions[0] ? [suggestions[0]] : []));
 
   const submit = async () => {
     if (text.trim().length < 3) return;

@@ -235,7 +235,10 @@ export function billCost(world: World, procedure: string | null, course: Record<
   const weight = (id: string) => s.procedureCost[id as keyof typeof s.procedureCost] ?? s.procedureCost.federal_law;
   // The parts of a package, without the variants rules in force shape and the stages bodies add.
   const procedures = procedure ? procedure.split('@')[0].split('~')[0].split('+') : ['federal_law'];
-  return procedures.reduce((sum, id) => sum + weight(id), 0) + Math.min(s.sizeCostCap, s.sizeCost * size);
+  const cost = procedures.reduce((sum, id) => sum + weight(id), 0) + Math.min(s.sizeCostCap, s.sizeCost * size);
+  // An opposition motion is the parliamentary group's paper, not a ministry's draft through a coalition (quick check 14:
+  // one wedge motion bound 42 of 60 and blocked every other bill).
+  return world.meta.governingParties.includes(world.meta.player) ? cost : cost * s.oppositionMotionShare;
 }
 
 export interface Capacity {
