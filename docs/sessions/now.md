@@ -6,7 +6,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
 
-**State.** `main` is green after PR #23 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 730 tests, lint, types, e2e, perf: all green.
+**State.** `main` is green after PR #22 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 730 tests, lint, types, e2e, perf: all green.
 
 **Done recently (December 4).** Opposition as a full role, playable from the start page:
 - Opposition situations are found in the world: wedge, firewall, alliance, Bundesrat, general debate, government crisis.
