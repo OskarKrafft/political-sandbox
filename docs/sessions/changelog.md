@@ -1,5 +1,12 @@
 # Changelog
 
+## Die Kette nennt den nächsten Druckpunkt statt „noch nichts“ (7. Dez. 2026)
+
+- **Warum:** Schnellcheck 13: In den ersten Monaten stand unter „Was die SPD gerade stört“ nur „noch nichts“. Das ist richtig, liest sich aber flach und sagt nicht, wo man ansetzen kann.
+- **Gebaut:** `breakChain` liefert `nearest`, die Gruppe der Koalitionsmechanik, die die Stimmung am stärksten drückt, auch wenn sie noch unter der Schwelle liegt. Die Kette sagt dann „noch kaum etwas; am ehesten …. Dort setzt dein Druck an.“
+- **Tests:** opposition.test.ts (nearest nur ohne Druckpunkte). Lint, Typen grün. Selbstspiel unberührt (Projektion).
+- **Entschieden (Lead):** Feld `BreakChain.nearest` (Projektion, kein Zustand).
+
 ## Nach einer Entscheidung: wo die Koalition steht, und der Weg zum offenen Zug (7. Dez. 2026)
 
 - **Warum:** Schnellcheck 15 (Selin, 0,12 $, [Digest](../playtesting/personas/2026-12-07_2046/digest.md), 6/10, Ziel erreicht): erste Entscheidung nach 12 Schritten (vorher 13–14). Sie entschied die Lagen des Monats und beendete den Monat, ohne einen Oppositionszug zu spielen, denn die großen Knöpfe lagen weiter unten. Folgen kamen ihr „zu spät“.

@@ -296,6 +296,8 @@ export interface BreakChain {
   exitHorizon: number;
   /** What pulls the partner's mood down now, strongest first (the mechanic's own groups, at most three). */
   pressing: { id: string; label: string }[];
+  /** When nothing presses yet: the group that pulls the mood down most, however slightly (quick check 13: „noch nichts“ read flat). */
+  nearest: { id: string; label: string } | null;
 }
 
 /**
@@ -315,14 +317,15 @@ export function breakChain(world: World): BreakChain | null {
   const regular = world.meta.electionRound;
   const monthsLeft = regular !== undefined ? regular - world.meta.round : null;
   const groups = world.termCache.coalition ?? {};
-  const pressing = Object.entries(groups)
-    .filter(([id, values]) => (id.startsWith('pol:') || id in PRESSURE_LABELS) && (values[0] ?? 0) < -0.02)
-    .sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0]))
-    .slice(0, 3)
-    .map(([id]) => ({ id, label: id.startsWith('pol:') ? `Kurs der Regierung: ${world.issues[id.slice(4)]?.label ?? id.slice(4)}` : PRESSURE_LABELS[id] }));
+  const negative = Object.entries(groups)
+    .filter(([id, values]) => (id.startsWith('pol:') || id in PRESSURE_LABELS) && (values[0] ?? 0) < 0)
+    .sort((a, b) => a[1][0] - b[1][0] || a[0].localeCompare(b[0]));
+  const label = (id: string) => ({ id, label: id.startsWith('pol:') ? `Kurs der Regierung: ${world.issues[id.slice(4)]?.label ?? id.slice(4)}` : PRESSURE_LABELS[id] });
+  const pressing = negative.filter(([, values]) => values[0] < -0.02).slice(0, 3).map(([id]) => label(id));
+  const nearest = !pressing.length && negative.length ? label(negative[0][0]) : null;
   return {
     junior: pressed.junior, chancellor: pressed.chancellor, satisfaction, conciliateBelow: p.conciliateBelow,
     stability, exit: world.actors[pressed.junior]?.traits.exitThreshold ?? 20,
-    monthsLeft, closed: monthsLeft !== null && monthsLeft <= p.exitHorizon, exitHorizon: p.exitHorizon, pressing,
+    monthsLeft, closed: monthsLeft !== null && monthsLeft <= p.exitHorizon, exitHorizon: p.exitHorizon, pressing, nearest,
   };
 }
