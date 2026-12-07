@@ -52,6 +52,12 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
+  it('puts the advisers\' forecast on the moves before they are played (December 7)', async () => {
+    renderWithI18n(<OppositionMoves state={opposition()} onPlay={vi.fn()} />);
+    expect((await screen.findAllByText(/^Gewinn und Preis für \d+ Monate/, {}, { timeout: 15_000 })).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent(/Druck auf die Koalition \+/);
+  }, 20_000);
+
   it('is not there for a government', () => {
     const { container } = renderWithI18n(<OppositionMoves state={governmentState(4, 4)} onPlay={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();

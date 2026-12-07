@@ -6,7 +6,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
 
-**State.** `main` is green after PR #20 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 728 tests, lint, types, e2e, perf: all green.
+**State.** `main` is green after PR #21 (December 7). Nothing is in flight: no open PRs from Claude, no uncommitted work, and branch `claude/project-thread-xf16kp` is merged. Vitest 729 tests, lint, types, e2e, perf: all green.
 
 **Done recently (December 4).** Opposition as a full role, playable from the start page:
 - Opposition situations are found in the world: wedge, firewall, alliance, Bundesrat, general debate, government crisis.
@@ -23,7 +23,7 @@ Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the s
 
 **Next steps, by priority** (vision Sections 3 and 11; owner: "feel over breadth"):
 1. **One Selin quick check (~$0.10) on the current `main`.** It is unverified with a player since December 7. It should cover „Was dein Zug auslöst“ right after an opposition move (built December 7: `moveConsequences` in `opposition-cards.ts`, shown in `OppositionMoves`; the wedge's vote today by group plus the Koalitionszwang, the offer's outside option, the debate's headlines) and the workshop clash fix. Do not spend separate runs on them.
-2. **Put numbers on those consequences.** Today they are sentences that follow the mechanics. Next is the expected change in the SPD's mood and the coalition's stability over the next months, using `forecastAlternatives` as the advisers do. Check the cost of one extra forecast per played move against `npm run bench`.
+2. **Numbers on the moves: done December 7.** The big buttons now carry the advisers' forecast („Gewinn und Preis“, reused from the cached `adviceFor` per state, so the moves add no extra computation). After a move, „Was dein Zug auslöst“ shows that same forecast for the move played. There is one limit: only moves among the advisers' top three get numbers. Open: the chips colour every „+“ green, so „Unmut der SPD +2,7“ reads as good although it is (good for the opposition, but the colour comes from the sign, not the role). Check this in `ForecastChips` for opposition variables.
 3. **The way in is still long:** 14 steps from party choice to the first decision. Candidates are to fold the goal setup into one tap for opposition (pre-select the top suggestion), and to drop the detail-level dialog for newcomers (default Einfach).
 4. **Owner's ballot:** cards c12–c14 wait for his judgement. New screens he could judge are „Druck auf die Koalition“ on the phone and the election-night skip.
 5. **Opposition depth:** court challenge (Normenkontrolle) and the constructive vote of no confidence as moves (G48; rare in self-play, so low priority).

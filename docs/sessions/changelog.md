@@ -1,5 +1,12 @@
 # Changelog
 
+## Prognose auf den Oppositionszügen (7. Dez. 2026)
+
+- **Warum:** Die Einsätze sollen vor dem Zug sichtbar sein (Vision 9.1), und danach soll stehen, was er in Zahlen auslöst. Bisher hatten die großen Knöpfe keine Prognose; nur die Berater zeigten sie.
+- **Gebaut:** Jeder Oppositionszug unter den Empfehlungen der Berater trägt „Gewinn und Preis für 6 Monate“, also z. B. „Druck auf die Koalition +3,7“. Nach dem Zug steht dieselbe Prognose unter „Was dein Zug auslöst“. Die Zahlen kommen aus dem schon gerechneten, je Spielstand zwischengespeicherten `adviceFor`.
+- **Tests:** Komponente (Prognose auf den Zügen). Vitest 729, Lint, Typen grün. Selbstspiel unberührt.
+- **Entschieden (Lead):** keine Vertragsänderung. Prognosen gibt es nur für die Top-3 der Berater, damit nichts zusätzlich gerechnet wird.
+
 ## Was dein Oppositionszug auslöst, gleich nach dem Zug (7. Dez. 2026)
 
 - **Warum:** In den Schnellchecks 9–13 wollte Selin nach einem Zug sofort sehen, was er in der Koalition bewirkt. Bisher stand dort nur „Gespielt: …“, die Folgen kamen erst in der Monatsbilanz.

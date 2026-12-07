@@ -370,3 +370,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: all green, nothing in flight.
 *   **Next Step**: `now.md` handoff, items 1 and 2 (one Selin quick check; numbers on the consequences).
 
+## Session 78: Forecasts on the Opposition's Moves (December 7, 2026)
+**Status**: COMPLETED
+**Goal**: Handoff item 2: numbers on what an opposition move sets off.
+### Work Log
+*   `OppositionMoves` reads the advisers' cached forecast (`adviceFor`) and shows it on each move and after the move.
+### Context Handoff
+*   **Branch**: `claude/project-thread-xf16kp` → PR #21.
+*   **Current State**: all green.
+*   **Next Step**: `now.md` handoff, item 1 (one Selin quick check), then item 3 (a shorter way in).
+
