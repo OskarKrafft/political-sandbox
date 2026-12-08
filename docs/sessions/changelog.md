@@ -10,6 +10,7 @@
   - Beides sind Optionen; der Game Master kann die andere Antwort wählen.
 - **Sichtbar:** Direkt nach dem Zug steht unter „Was dein Zug auslöst“ „Wer antwortet: …“ (Projektion nach heutigem Stand). Die Antwort selbst steht in der Monatsbilanz unter „Streit in der Koalition“.
 - **Tests:** Mehrmonatstest (Nein bei zufriedener SPD, offene Tür und Groll bei unzufriedener, Gegenschlag der Union, nur einmal je Zug, keine Antworten an eine Regierung). Vitest, Lint, Typen und Selbstspiel siehe PR.
+- **Schnellcheck 17** (Selin, 0,12 $, [Digest](../playtesting/personas/2026-12-08_0134/digest.md), 6/10): Sie spielt jetzt jeden Monat einen Zug und sah „Wer antwortet“. Sie will die Reaktion noch im selben Bildschirm statt im nächsten Monat, einen klareren Weg zum Bruch und weniger Rundgang-Fenster vor der ersten Entscheidung.
 - **Entschieden (Lead):** neue Art `PartyAction.respond` (data_model.md). `parties.responseMotive` 10, `parties.respondOpenBelow` 50 und `parties.responseCooldown` 4 Monate sind Schätzungen (G48). Ohne Abklingzeit stürzte ein Jahr monatlicher Gesprächsangebote die Regierung allein über den Groll der Union; Antworten nutzen sich jetzt ab wie Angebote.
 
 ## Welche Wahl in einer Lage am meisten Druck macht (7. Dez. 2026)
