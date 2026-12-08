@@ -1,5 +1,16 @@
 # Changelog
 
+## Die Regierung antwortet auf deine Oppositionszüge (7. Dez. 2026)
+
+- **Warum:** Owner: "more ambitious", Züge sollen Folgen und Reaktionen auslösen. Schnellcheck 16: Selin wollte nach jedem Zug sehen, wen er trifft und wer reagiert („SPD reagiert“).
+- **Gebaut:** eine neue Art Parteihandlung, `respond` (parties.ts). Im Monat nach deinem Zug antwortet die Regierung vor allem anderen:
+  - **Gesprächsangebot:** Ist die SPD unzufrieden (unter 50), lässt sie die Tür offen. Die Union nimmt ihr das übel; der Groll geht über das Gedächtnis in die Koalitionsmechanik, die Koalition wackelt. Ist sie zufrieden, weist sie das Angebot zurück.
+  - **Aktuelle Stunde:** Die Union schlägt öffentlich zurück (eine Geschichte gegen dich). Ist die SPD unzufrieden, springt sie nicht bei, und die Union merkt sich das.
+  - Beides sind Optionen; der Game Master kann die andere Antwort wählen.
+- **Sichtbar:** Direkt nach dem Zug steht unter „Was dein Zug auslöst“ „Wer antwortet: …“ (Projektion nach heutigem Stand). Die Antwort selbst steht in der Monatsbilanz unter „Streit in der Koalition“.
+- **Tests:** Mehrmonatstest (Nein bei zufriedener SPD, offene Tür und Groll bei unzufriedener, Gegenschlag der Union, nur einmal je Zug, keine Antworten an eine Regierung). Vitest, Lint, Typen und Selbstspiel siehe PR.
+- **Entschieden (Lead):** neue Art `PartyAction.respond` (data_model.md). `parties.responseMotive` 10, `parties.respondOpenBelow` 50 und `parties.responseCooldown` 4 Monate sind Schätzungen (G48). Ohne Abklingzeit stürzte ein Jahr monatlicher Gesprächsangebote die Regierung allein über den Groll der Union; Antworten nutzen sich jetzt ab wie Angebote.
+
 ## Welche Wahl in einer Lage am meisten Druck macht (7. Dez. 2026)
 
 - **Warum:** Schnellcheck 15: Bei Lagen in der Opposition (Bündnis mit der Linken, Haushalt) stand unter jeder Wahl „Kaum messbare Wirkung erwartet“. Gemessen ist das ehrlich: Eine einzelne Abstimmung bewegt die Koalition in sechs Monaten um weniger als 0,1 (Haushalt „Dagegen – und laut“ +0,08 Druck). Die Wahl blieb aber blind.

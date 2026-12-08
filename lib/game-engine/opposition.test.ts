@@ -21,6 +21,8 @@ import { findCard } from './action-availability';
 import { lineOutlook } from './motions';
 import { billBlockReason, capacity } from './bills';
 import { governmentState } from './test-helpers';
+import { responseOptions } from './world/parties';
+import { moveConsequences } from '../game-data/opposition-cards';
 
 /*
  * Opposition as a full role (vision 4.2; December 2026). Self-play found an
@@ -583,5 +585,47 @@ describe('which situation choice presses the coalition most, compared (quick che
     const dilemma = dilemmaFor(pending, state.world)!;
     const index = strongestPressure(forecastAlternatives(state.world!, state.world!.meta.player, dilemma.choices.map(choice => choice.acts)));
     expect(index === null ? null : dilemma.choices[index].title).toBe('Dagegen – und laut');
+  });
+});
+
+describe('the government answers the opposition\'s moves (December 7: every move sets off a reaction)', () => {
+  const play = (state: GameState, id: string) => loop.resolveAction(state, findCard(id, state.world)!);
+  const responses = (state: GameState) => state.world!.log.filter((entry): entry is Extract<World['log'][number], { kind: 'decision' }> => entry.kind === 'decision' && entry.round === state.world!.meta.round && /:respond$/.test(entry.id));
+
+  it('the SPD answers an offer by its mood, the Union strikes back at an Aktuelle Stunde, and the report shows who reacted', () => {
+    let state = opposition();
+    state = play(state, 'opposition-offer');
+    expect(moveConsequences(state.world!, 'opposition-offer').join(' ')).toMatch(/Wer antwortet: Die SPD wird nächsten Monat antworten, nach heutigem Stand mit einem Nein/);
+    state = month(state);
+    checkInvariants(state.world!);
+    expect(responses(state).map(entry => entry.title)).toEqual(['Die SPD weist dein Gesprächsangebot zurück']);
+    expect(monthReport(state)!.coalition.map(line => line.text)).toContain('Die SPD weist dein Gesprächsangebot zurück');
+
+    state = play(state, 'opposition-debate');
+    expect(moveConsequences(state.world!, 'opposition-debate').join(' ')).toMatch(/Wer antwortet: Die CDU\/CSU wird nächsten Monat zurückschlagen/);
+    state = month(state);
+    checkInvariants(state.world!);
+    expect(responses(state).map(entry => entry.title)).toEqual(['Die CDU/CSU schlägt zurück: Klima & Energie']);
+    // Answered once: nothing more the month after.
+    state = month(state);
+    expect(responses(state)).toEqual([]);
+  });
+
+  it('an unhappy SPD leaves the door open, and the Union holds it against her: a grudge the coalition mechanic reads', () => {
+    let state = opposition();
+    state = { ...state, world: { ...state.world!, variables: { ...state.world!.variables, 'satisfaction.SPD': 40 } } };
+    state = play(state, 'opposition-offer');
+    const options = responseOptions(state.world!, state.world!.meta.round + 1, 'SPD');
+    expect(options.map(option => option.ref)).toEqual(['respond:offer:open', 'respond:offer:rebuff']);
+    expect(options[0].motive).toBeGreaterThan(options[1].motive);
+    state = month(state);
+    checkInvariants(state.world!);
+    expect(responses(state)[0]?.title).toBe('Die SPD lässt die Tür offen für die Grünen');
+    expect(state.world!.actors.CDU.memory.some(entry => entry.from === 'SPD' && entry.kind === 'unilateral' && entry.round === state.world!.meta.round)).toBe(true);
+  });
+
+  it('nobody answers a governing player this way', () => {
+    const world = governmentState(4, 4).world!;
+    expect(Object.keys(world.actors).flatMap(party => responseOptions(world, world.meta.round + 1, party))).toEqual([]);
   });
 });

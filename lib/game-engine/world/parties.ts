@@ -267,9 +267,54 @@ export function partyOptions(world: World, round: number): Record<ActorId, Party
       });
       options.push(...campaigns.sort((a, b) => b.motive - a.motive || a.ref.localeCompare(b.ref)).slice(0, 2));
     }
+    options.push(...responseOptions(world, round, party.id));
     if (options.length) result[party.id] = options;
   }
   return result;
+}
+
+/**
+ * How a party answers the player's move of last month, when the player is in
+ * opposition (December 7: "jeder Zug soll eine Reaktion auslösen"): the junior
+ * partner answers an offer, the chancellor's party a public attack. The rules
+ * pick by the partner's mood; a model may pick the other answer.
+ */
+export function responseOptions(world: World, round: number, party: string): PartyOption[] {
+  const player = world.meta.player;
+  if (isGoverning(world, player) || !isGoverning(world, party) || round - lastAct(world, party, 'respond') < model(world).parties.responseCooldown) return [];
+  const pair = coalitionPair(world);
+  if (!pair) return [];
+  const p = model(world).parties;
+  const actor = world.actors[party];
+  const recent = (kind: string) => [...(actor?.memory ?? [])].reverse().find(entry => entry.from === player && entry.kind === kind && entry.round >= round - 1 && entry.round < round);
+  const name = (id: string) => world.actors[id]?.displayName ?? id;
+  const issueLabel = (issue?: string) => (issue ? world.issues[issue]?.label ?? issue : null);
+  if (party === pair.partner) {
+    const offer = recent('cooperation');
+    if (!offer) return [];
+    const satisfaction = world.variables[`satisfaction.${party}`] ?? 50;
+    const opens = satisfaction < p.respondOpenBelow;
+    const topic = issueLabel(offer.issue);
+    return (['open', 'rebuff'] as const).map(answer => ({
+      ref: `respond:offer:${answer}`,
+      action: { kind: 'respond' as const, to: player, move: 'offer' as const, answer, ...(offer.issue ? { issue: offer.issue } : {}) },
+      label: answer === 'open'
+        ? `Offen für das Gesprächsangebot ${partyGenitive(world, player)}${topic ? ` (${topic})` : ''}; ${withArticle(name(pair.counterpart), 'nominative')} wird es übelnehmen`
+        : `Das Gesprächsangebot ${partyGenitive(world, player)} zurückweisen und zur Koalition stehen`,
+      motive: p.responseMotive + ((answer === 'open') === opens ? 1 : 0),
+    }));
+  }
+  if (party === pair.counterpart) {
+    const attack = recent('public_conflict');
+    if (!attack) return [];
+    return [{
+      ref: 'respond:attack:counter',
+      action: { kind: 'respond' as const, to: player, move: 'attack' as const, answer: 'counter' as const, ...(attack.issue ? { issue: attack.issue } : {}) },
+      label: `Zurückschlagen: ${partyAccusative(world, player)} öffentlich angreifen${issueLabel(attack.issue) ? ` (${issueLabel(attack.issue)})` : ''}`,
+      motive: p.responseMotive,
+    }];
+  }
+  return [];
 }
 
 /**
@@ -331,7 +376,7 @@ export const partiesMechanic: MechanicDefinition = {
   id: 'parties', label: 'Parteien handeln', phase: 6.5,
   reads: ['seats.*', 'poll.*', 'policy.*', 'problem.*', 'satisfaction.*', 'macro.*', 'profile.*', 'profileStrength.*'],
   writes: ['profile.*', 'profileStrength.*'], assumptions: [],
-  capabilities: ['proposals', 'narratives', 'log'],
+  capabilities: ['proposals', 'narratives', 'log', 'memory'],
   run(ctx) {
     const world = ctx.world;
     if (!world.procedures) return;
@@ -367,6 +412,8 @@ export const partiesMechanic: MechanicDefinition = {
           id, round, title: `${party.displayName}: ${title}`, issue: institution?.issue ?? null, subject: party.id as Party, frame: 'profile',
           stance: institution?.issue ? party.preferences.ideal[institution.issue] ?? null : null, channel: 'press', intensity: model(world).parties.campaignIntensity * 0.8,
         }));
+      } else if (action.kind === 'respond') {
+        respond(ctx, world, party.id, action, id, why, narratives);
       } else {
         const ideal = party.preferences.ideal[action.issue] ?? null;
         const label = world.issues[action.issue]?.label ?? action.issue;
@@ -393,6 +440,47 @@ export const partiesMechanic: MechanicDefinition = {
     if (narratives.length) ctx.setNarratives([...world.narratives, ...narratives]);
   },
 };
+
+/**
+ * A party's answer to the player's move (see `responseOptions`). Effects flow
+ * through memory and the media, never through a metric: an open junior
+ * partner is held to account by its senior partner (a grudge the coalition
+ * mechanic reads), a counterattack is a story against the player.
+ */
+function respond(ctx: MechanicContext, world: World, party: string, action: Extract<PartyAction, { kind: 'respond' }>, id: string, why: string, narratives: Narrative[]): void {
+  const round = world.meta.round;
+  const pair = coalitionPair(world);
+  if (!pair) return;
+  const name = (actor: string) => world.actors[actor]?.displayName ?? actor;
+  const player = action.to;
+  const topic = action.issue ? world.issues[action.issue]?.label ?? action.issue : null;
+  const satisfaction = Math.round(world.variables[`satisfaction.${pair.partner}`] ?? 50);
+  const senior = name(pair.counterpart);
+  const junior = name(party);
+  const grudge = (from: string, against: string, note: string) => world.actors[against] && ctx.remember(against, { id: `${id}:${against}`, round, from, kind: 'unilateral', size: 1, ...(action.issue ? { issue: action.issue } : {}), note });
+  if (action.answer === 'open') {
+    grudge(party, pair.counterpart, `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'zeigt', 'zeigen')} sich offen für ${partyAccusative(world, player)}`);
+    ctx.appendLog({ id, round, kind: 'decision', actor: party, tone: 'positive',
+      title: `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'lässt', 'lassen')} die Tür offen für ${partyAccusative(world, player)}`,
+      description: `Auf das Gesprächsangebot${topic ? ` (${topic})` : ''} antwortet ${withArticle(junior, 'nominative')} nicht mit Nein (Zufriedenheit mit der Koalition ${satisfaction} von 100). ${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'nimmt', 'nehmen')} das übel: Das belastet die Koalition.${why}` });
+    narratives.push(story(world, { id, round, title: `${junior} flirtet mit ${withArticle(name(player), 'dative')}`, issue: action.issue ?? null, subject: party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: model(world).parties.campaignIntensity }));
+  } else if (action.answer === 'rebuff') {
+    ctx.appendLog({ id, round, kind: 'decision', actor: party, tone: 'negative',
+      title: `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'weist', 'weisen')} dein Gesprächsangebot zurück`,
+      description: `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'steht', 'stehen')} zur Koalition (Zufriedenheit ${satisfaction} von 100). Unter ${Math.round(model(world).parties.respondOpenBelow)} wäre ${withArticle(junior, 'nominative')} offener.${why}` });
+  } else {
+    const silent = satisfaction < model(world).parties.respondOpenBelow;
+    if (silent) grudge(party === pair.counterpart ? pair.partner : party, pair.counterpart, `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'springt', 'springen')} nicht bei`);
+    ctx.appendLog({ id, round, kind: 'decision', actor: party, tone: 'negative',
+      title: `${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'schlägt', 'schlagen')} zurück${topic ? `: ${topic}` : ''}`,
+      description: `${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'greift', 'greifen')} ${partyAccusative(world, player)} öffentlich an. ${silent
+        ? `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'springt', 'springen')} nicht bei (Zufriedenheit ${satisfaction} von 100), und ${withArticle(senior, 'nominative')} ${verbFor(senior, 'merkt', 'merken')} sich das.`
+        : `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'stellt', 'stellen')} sich dahinter.`}${why}` });
+    narratives.push(story(world, { id, round, title: `${senior} gegen ${withArticle(name(player), 'accusative')}`, issue: action.issue ?? null, subject: party as Party, frame: 'conflict', stance: action.issue ? world.actors[party]?.preferences.ideal[action.issue] ?? null : null, channel: 'press', intensity: model(world).parties.campaignIntensity }));
+  }
+}
+
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * What the SPD's vote on a bill leaves behind (M3, third slice), called when

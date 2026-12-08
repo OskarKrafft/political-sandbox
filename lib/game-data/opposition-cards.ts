@@ -6,6 +6,8 @@ import { findFirewallWedge, findWedge, ownIssues, pressedCoalition, sorestIssue 
 import { firewallDilemma, wedgeDilemma } from './opposition-events';
 import { lineOutlook } from '../game-engine/motions';
 import { capacity, draftCost } from '../game-engine/bills';
+import { responseOptions } from '../game-engine/world/parties';
+import { model } from '../game-engine/world/settings';
 
 /**
  * The opposition's own moves, from the first month (persona run 10, December
@@ -128,7 +130,31 @@ export function moveConsequences(world: World, cardId: string): string[] {
     ];
   }
   if (cardId === 'opposition-offer') {
-    return [`${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg: Wer von außen umworben wird, braucht die Koalition weniger. Ihre Zufriedenheit sinkt in den nächsten Monaten, ein weiteres Angebot wirkt schwächer als das erste.`];
+    return [
+      `${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg: Wer von außen umworben wird, braucht die Koalition weniger. Ihre Zufriedenheit sinkt in den nächsten Monaten, ein weiteres Angebot wirkt schwächer als das erste.`,
+      ...expectedAnswer(world, pressed.junior),
+    ];
   }
-  return [`Schlagzeilen gegen die Regierung: Das kostet sie Zustimmung. Sinken die Umfragen ${withArticle(junior, 'genitive')}, wächst dort der Unmut über die Koalition.`];
+  return [
+    `Schlagzeilen gegen die Regierung: Das kostet sie Zustimmung. Sinken die Umfragen ${withArticle(junior, 'genitive')}, wächst dort der Unmut über die Koalition.`,
+    ...expectedAnswer(world, pressed.chancellor),
+  ];
+}
+
+/**
+ * Who will answer the move next month, as the rules would choose it today
+ * (`responseOptions`, persona check 16: "SPD reagiert" right on the screen).
+ */
+function expectedAnswer(world: World, party: string): string[] {
+  const best = [...responseOptions(world, world.meta.round + 1, party)].sort((a, b) => b.motive - a.motive)[0];
+  if (!best || best.action.kind !== 'respond') return [];
+  const who = name(world, party);
+  const satisfaction = Math.round(world.variables[`satisfaction.${pressedCoalition(world)?.junior ?? ''}`] ?? 50);
+  const open = Math.round(model(world).parties.respondOpenBelow);
+  const text = best.action.answer === 'open'
+    ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit offener Tür (zufrieden ${satisfaction} von 100, unter ${open}). Das nimmt der Koalitionspartner übel.`
+    : best.action.answer === 'rebuff'
+      ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit einem Nein (zufrieden ${satisfaction} von 100; offen erst unter ${open}).`
+      : `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat zurückschlagen. ${satisfaction < open ? `Der Koalitionspartner ist unzufrieden (${satisfaction} von 100) und springt wohl nicht bei; das merkt sich ${withArticle(who, 'nominative')}.` : `Der Koalitionspartner (zufrieden ${satisfaction} von 100) stellt sich wohl dahinter.`}`;
+  return [`Wer antwortet: ${text}`];
 }
