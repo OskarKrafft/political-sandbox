@@ -624,6 +624,18 @@ describe('the government answers the opposition\'s moves (December 7: every move
     expect(state.world!.actors.CDU.memory.some(entry => entry.from === 'SPD' && entry.kind === 'unilateral' && entry.round === state.world!.meta.round)).toBe(true);
   });
 
+  it('before the vote on a wedge motion the SPD shows sympathy when unhappy, and closes ranks when content', () => {
+    for (const [mood, title] of [[40, 'Die SPD zeigt Sympathie für deinen Antrag'], [60, 'Die SPD stellt sich gegen deinen Antrag']] as const) {
+      let state = opposition();
+      state = { ...state, world: { ...state.world!, variables: { ...state.world!.variables, 'satisfaction.SPD': mood } } };
+      state = play(state, 'opposition-wedge');
+      expect(moveConsequences(state.world!, 'opposition-wedge').join(' ')).toMatch(/Wer antwortet: Die SPD wird/);
+      state = month(state);
+      checkInvariants(state.world!);
+      expect(responses(state).map(entry => entry.title)).toEqual([title]);
+    }
+  });
+
   it('nobody answers a governing player this way', () => {
     const world = governmentState(4, 4).world!;
     expect(Object.keys(world.actors).flatMap(party => responseOptions(world, world.meta.round + 1, party))).toEqual([]);

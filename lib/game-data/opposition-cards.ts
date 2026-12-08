@@ -127,6 +127,7 @@ export function moveConsequences(world: World, cardId: string): string[] {
     return [
       ...vote,
       `${juniorSubject} ${verbFor(junior, 'will', 'wollen')} den Antrag. ${verbFor(junior, 'Stimmt', 'Stimmen')} ${withArticle(junior, 'nominative')} trotzdem mit ${withArticle(chancellor, 'dative')} dagegen (Koalitionszwang), ${verbFor(junior, 'merkt', 'merken')} sie sich das: Ihre Zufriedenheit sinkt, die Koalition wird wackliger.`,
+      ...expectedAnswer(world, pressed.junior),
     ];
   }
   if (cardId === 'opposition-offer') {
@@ -151,7 +152,9 @@ function expectedAnswer(world: World, party: string): string[] {
   const who = name(world, party);
   const satisfaction = Math.round(world.variables[`satisfaction.${pressedCoalition(world)?.junior ?? ''}`] ?? 50);
   const open = Math.round(model(world).parties.respondOpenBelow);
-  const text = best.action.answer === 'open'
+  const text = best.action.answer === 'open' && best.action.move === 'motion'
+    ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} sich nächsten Monat äußern, nach heutigem Stand mit Sympathie für den Antrag (zufrieden ${satisfaction} von 100, unter ${open}). Das nimmt der Koalitionspartner übel.`
+    : best.action.answer === 'open'
     ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit offener Tür (zufrieden ${satisfaction} von 100, unter ${open}). Das nimmt der Koalitionspartner übel.`
     : best.action.answer === 'rebuff'
       ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit einem Nein (zufrieden ${satisfaction} von 100; offen erst unter ${open}).`

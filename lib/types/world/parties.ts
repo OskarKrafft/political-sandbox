@@ -20,10 +20,11 @@ export type PartyAction =
   | { kind: 'campaign'; issue: IssueId }
   /**
    * Answers the player's move of last month (opposition, December 7): the junior partner answers an offer
-   * (`open`: leaves the door open, which its senior partner holds against it; `rebuff`: closes ranks), the
+   * or a motion of the player's (`open`: leaves the door open or shows sympathy, which its senior partner holds
+   * against it; `rebuff`: closes ranks), the
    * chancellor's party answers a public attack (`counter`).
    */
-  | { kind: 'respond'; to: ActorId; move: 'offer' | 'attack'; answer: 'open' | 'rebuff' | 'counter'; issue?: IssueId };
+  | { kind: 'respond'; to: ActorId; move: 'offer' | 'attack' | 'motion'; answer: 'open' | 'rebuff' | 'counter'; issue?: IssueId; motion?: string };
 
 export interface PartyChoice {
   party: ActorId;

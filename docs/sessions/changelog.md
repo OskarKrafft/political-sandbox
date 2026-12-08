@@ -6,6 +6,7 @@
 - **Gebaut:** eine neue Art Parteihandlung, `respond` (parties.ts). Im Monat nach deinem Zug antwortet die Regierung vor allem anderen:
   - **Gesprächsangebot:** Ist die SPD unzufrieden (unter 50), lässt sie die Tür offen. Die Union nimmt ihr das übel; der Groll geht über das Gedächtnis in die Koalitionsmechanik, die Koalition wackelt. Ist sie zufrieden, weist sie das Angebot zurück.
   - **Aktuelle Stunde:** Die Union schlägt öffentlich zurück (eine Geschichte gegen dich). Ist die SPD unzufrieden, springt sie nicht bei, und die Union merkt sich das.
+  - **Spaltantrag:** Vor der Abstimmung äußert sich die SPD: unzufrieden mit Sympathie für deinen Antrag (die Union nimmt es übel), zufrieden stellt sie sich dagegen.
   - Beides sind Optionen; der Game Master kann die andere Antwort wählen.
 - **Sichtbar:** Direkt nach dem Zug steht unter „Was dein Zug auslöst“ „Wer antwortet: …“ (Projektion nach heutigem Stand). Die Antwort selbst steht in der Monatsbilanz unter „Streit in der Koalition“.
 - **Tests:** Mehrmonatstest (Nein bei zufriedener SPD, offene Tür und Groll bei unzufriedener, Gegenschlag der Union, nur einmal je Zug, keine Antworten an eine Regierung). Vitest, Lint, Typen und Selbstspiel siehe PR.

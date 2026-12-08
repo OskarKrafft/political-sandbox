@@ -291,16 +291,21 @@ export function responseOptions(world: World, round: number, party: string): Par
   const issueLabel = (issue?: string) => (issue ? world.issues[issue]?.label ?? issue : null);
   if (party === pair.partner) {
     const offer = recent('cooperation');
-    if (!offer) return [];
+    // A motion the player tabled last month that the partner would like (a wedge): it shows sympathy or closes ranks before the vote.
+    const motion = offer ? null : [...(world.proposals ?? [])].reverse().find(proposal => proposal.author === player && proposal.status === 'pending'
+      && proposal.createdRound >= round - 1 && proposal.createdRound < round && !!actor && policyGain(world, actor, changeImpact(world, proposal.changes)) > 0);
+    if (!offer && !motion) return [];
     const satisfaction = world.variables[`satisfaction.${party}`] ?? 50;
     const opens = satisfaction < p.respondOpenBelow;
-    const topic = issueLabel(offer.issue);
+    const issue = offer?.issue ?? (motion ? world.institutions[(motion.changes[0] as { institution?: string })?.institution ?? '']?.issue : undefined) ?? undefined;
+    const topic = issueLabel(issue);
+    const what = motion ? `den Antrag „${motion.title}“` : `das Gesprächsangebot ${partyGenitive(world, player)}${topic ? ` (${topic})` : ''}`;
     return (['open', 'rebuff'] as const).map(answer => ({
-      ref: `respond:offer:${answer}`,
-      action: { kind: 'respond' as const, to: player, move: 'offer' as const, answer, ...(offer.issue ? { issue: offer.issue } : {}) },
+      ref: `respond:${motion ? 'motion' : 'offer'}:${answer}`,
+      action: { kind: 'respond' as const, to: player, move: motion ? 'motion' as const : 'offer' as const, answer, ...(issue ? { issue } : {}), ...(motion ? { motion: motion.title } : {}) },
       label: answer === 'open'
-        ? `Offen für das Gesprächsangebot ${partyGenitive(world, player)}${topic ? ` (${topic})` : ''}; ${withArticle(name(pair.counterpart), 'nominative')} wird es übelnehmen`
-        : `Das Gesprächsangebot ${partyGenitive(world, player)} zurückweisen und zur Koalition stehen`,
+        ? `Offen für ${what}; ${withArticle(name(pair.counterpart), 'nominative')} wird es übelnehmen`
+        : `${motion ? `Den Antrag „${motion.title}“ ablehnen` : `Das Gesprächsangebot ${partyGenitive(world, player)} zurückweisen`} und zur Koalition stehen`,
       motive: p.responseMotive + ((answer === 'open') === opens ? 1 : 0),
     }));
   }
@@ -461,12 +466,16 @@ function respond(ctx: MechanicContext, world: World, party: string, action: Extr
   if (action.answer === 'open') {
     grudge(party, pair.counterpart, `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'zeigt', 'zeigen')} sich offen für ${partyAccusative(world, player)}`);
     ctx.appendLog({ id, round, kind: 'decision', actor: party, tone: 'positive',
-      title: `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'lässt', 'lassen')} die Tür offen für ${partyAccusative(world, player)}`,
-      description: `Auf das Gesprächsangebot${topic ? ` (${topic})` : ''} antwortet ${withArticle(junior, 'nominative')} nicht mit Nein (Zufriedenheit mit der Koalition ${satisfaction} von 100). ${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'nimmt', 'nehmen')} das übel: Das belastet die Koalition.${why}` });
+      title: action.move === 'motion'
+        ? `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'zeigt', 'zeigen')} Sympathie für deinen Antrag`
+        : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'lässt', 'lassen')} die Tür offen für ${partyAccusative(world, player)}`,
+      description: `${action.move === 'motion' ? `Zu deinem Antrag „${action.motion}“ sagt ${withArticle(junior, 'nominative')} öffentlich: Das Anliegen ist richtig` : `Auf das Gesprächsangebot${topic ? ` (${topic})` : ''} antwortet ${withArticle(junior, 'nominative')} nicht mit Nein`} (Zufriedenheit mit der Koalition ${satisfaction} von 100). ${capitalise(withArticle(senior, 'nominative'))} ${verbFor(senior, 'nimmt', 'nehmen')} das übel: Das belastet die Koalition.${why}` });
     narratives.push(story(world, { id, round, title: `${junior} flirtet mit ${withArticle(name(player), 'dative')}`, issue: action.issue ?? null, subject: party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: model(world).parties.campaignIntensity }));
   } else if (action.answer === 'rebuff') {
     ctx.appendLog({ id, round, kind: 'decision', actor: party, tone: 'negative',
-      title: `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'weist', 'weisen')} dein Gesprächsangebot zurück`,
+      title: action.move === 'motion'
+        ? `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'stellt', 'stellen')} sich gegen deinen Antrag`
+        : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'weist', 'weisen')} dein Gesprächsangebot zurück`,
       description: `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'steht', 'stehen')} zur Koalition (Zufriedenheit ${satisfaction} von 100). Unter ${Math.round(model(world).parties.respondOpenBelow)} wäre ${withArticle(junior, 'nominative')} offener.${why}` });
   } else {
     const silent = satisfaction < model(world).parties.respondOpenBelow;
