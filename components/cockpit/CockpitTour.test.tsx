@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CockpitTour } from './CockpitTour';
 
 /*
@@ -18,7 +18,7 @@ beforeEach(() => {
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-const page = () => render(<div>{targets.map(target => <div key={target} data-tour={target}>{target}</div>)}</div>);
+const page = (onEnd = vi.fn()) => render(<div>{targets.map(target => target === 'end' ? <button key={target} data-tour={target} onClick={onEnd}>{target}</button> : <div key={target} data-tour={target}>{target}</div>)}</div>);
 
 describe('the cockpit tour', () => {
   it('walks from the gauges to the end of the month and leaves out what is not on screen', async () => {
@@ -50,14 +50,17 @@ describe('the cockpit tour', () => {
   });
 
   it('ends at a decision that already waits instead of the end of the month (persona run 9)', async () => {
-    page();
+    const onEnd = vi.fn();
+    page(onEnd);
     const onClose = vi.fn();
     render(<CockpitTour open opposition decision="Die Linke beantragt: Vermögensteuer" onClose={onClose} />);
     await screen.findByRole('dialog', { name: 'Dein Zug' });
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(screen.getByRole('dialog', { name: 'Zur Entscheidung' })).toHaveTextContent('Eine Lage wartet schon auf dich: „Die Linke beantragt: Vermögensteuer“');
-    fireEvent.click(screen.getByRole('button', { name: 'Los geht’s' }));
+    // Quick check 17: the tour's button goes to the decision at once, instead of a second tap on the page's button.
+    fireEvent.click(screen.getByRole('button', { name: 'Zur Entscheidung' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
   it('can be skipped at once or closed with Escape', async () => {
@@ -86,5 +89,19 @@ describe('the cockpit tour', () => {
     expect(screen.getByRole('dialog', { name: 'Dein Zug' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     expect(screen.getByRole('dialog', { name: 'Monat beenden' })).toBeInTheDocument();
+  });
+
+  it('passes a tap on the spotlit element through to it (quick check 17)', async () => {
+    const onEnd = vi.fn();
+    page(onEnd);
+    const onClose = vi.fn();
+    const { container } = render(<CockpitTour open opposition onClose={onClose} />);
+    await screen.findByRole('dialog', { name: 'Dein Zug' });
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    // Let the spotlight measure its element (it follows it frame by frame).
+    await act(() => new Promise(resolve => setTimeout(resolve, 60)));
+    fireEvent.click(container.querySelector('.fixed.inset-0 > .absolute.inset-0')!, { clientX: 200, clientY: 130 });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });

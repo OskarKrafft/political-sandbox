@@ -1,5 +1,12 @@
 # Changelog
 
+## Der Rundgang führt direkt zur Entscheidung (8. Dez. 2026)
+
+- **Warum:** Schnellcheck 17: Der zweite Rundgang-Schritt zeigte auf „Zur Entscheidung“, aber Selins Tipp auf den hervorgehobenen Knopf schloss nur den Rundgang; sie musste ihn ein zweites Mal tippen.
+- **Gebaut:** Wartet eine Entscheidung, heißt der letzte Knopf des Rundgangs „Zur Entscheidung“ und führt hin. Ein Tipp auf das hervorgehobene Element schließt den Rundgang und tut, was das Element verspricht.
+- **Tests:** CockpitTour (Knopf führt zur Entscheidung, Tipp im Spotlight geht durch). Selbstspiel unberührt.
+- **Entschieden (Lead):** keine Vertragsänderung.
+
 ## Die Regierung antwortet auf deine Oppositionszüge (7. Dez. 2026)
 
 - **Warum:** Owner: "more ambitious", Züge sollen Folgen und Reaktionen auslösen. Schnellcheck 16: Selin wollte nach jedem Zug sehen, wen er trifft und wer reagiert („SPD reagiert“).
