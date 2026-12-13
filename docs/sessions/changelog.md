@@ -1,5 +1,15 @@
 # Changelog
 
+## Mehrheiten als Spiel: der Mehrheitsbaukasten und die Mehrheit des Tages (13. Dez. 2026)
+
+- **Warum:** Owner: „very ambitious … great design and focus on playability … creative, out of the box“. Gespielt auf dem Handy wirkte der Ideen-Modus wie ein Rechner: drei feste Wege („Wie willst du es versuchen?“, im Stimmzettel c07/c16 zweimal „Nein“), dann ein langer Verlauf. Der Name des Spiels war kein Verb, das man spielt.
+- **Gebaut:**
+  - **Der Mehrheitsbaukasten** ersetzt die drei Wegkarten. Du stellst ein, wie viel deiner Idee (100/75/50/25 %), und legst Zugeständnisse in dein Paket: was die Parteien wollen, die noch Nein sagen (aus ihren eigenen Zielen, `priceMenu`; nie eine geschriebene Wunschliste). Der ganze Weg rechnet sofort neu: Koalitionsausschuss (beide Partner), Kabinett, Bundestag als Sitzbalken mit der Linie, die überschritten werden muss, Bundesrat als 16 Länderkacheln. Jede Station wird grün, „knapp“ oder rot; Stationen nach der ersten Niederlage sind „nicht erreicht“. Die Wege der Büroleiterin sind jetzt Vorschläge mit einem Tipp.
+  - **Punkte, die den Tausch lehren:** 100 für die ganze Idee als Gesetz, ab −5 je Zugeständnis (mehr, wenn es der eigenen Partei wehtut oder neue Schulden macht), −20 je eigene rote Linie, −15, wenn der Parteitag nicht folgt. Gezählt wird, was die Welt am Ende beschließt; ein Gesetz, das mehr gekostet hat, als es trägt, ist ein Pyrrhussieg unter null. Die Punkte ändern nichts an der Welt.
+  - **Mehrheit des Tages:** eine Idee am Tag (18 im Pool, Nr. 1 am 13. Dezember), dieselbe Welt für alle (Seed je Tag), ohne KI-Aufruf (kostenlos, sofort, fair), Bilanz mit Punkten, Stationen als 🟩🟥⬜, dem besten heute denkbaren Paket, Teilen-Text ohne Lösung und einer Serie (🔥). Die Karte steht auf der Startseite unter dem Eingabefeld.
+- **Tests:** majority.test.ts (Brett = Verfahren, Angebote nur von Neinsagern, Punkte, gleiche Regel ersetzt, Mehrmonatstest: das Paket als gewöhnlicher Entwurf bis zum Gesetz, Replay identisch; alle 18 Tagesaufgaben lösbar in ihrer Welt; Teilen-Text, Serie). IdeaMode-Test und e2e auf den Baukasten umgestellt, neuer e2e für die Tagesaufgabe. Vitest 118 Dateien, Lint, Typen, Playwright 8/8. Selbstspiel unberührt (keine Weltmechanik geändert; `evaluate` merkt sich nur zusätzlich knappe Stufen).
+- **Entschieden (Lead):** keine neue Art im Weltvertrag. Neu sind reine Projektionen (`judgePackage`, `priceMenu` in bargains.ts; `majority.ts`, `daily.ts`) und UI-Zustand (`IdeaPlan`, Tagesergebnisse im Browser). Punktgewichte und die Auswahl des Pools sind Schätzungen des Leads (G49).
+
 ## Der Rundgang führt direkt zur Entscheidung (8. Dez. 2026)
 
 - **Warum:** Schnellcheck 17: Der zweite Rundgang-Schritt zeigte auf „Zur Entscheidung“, aber Selins Tipp auf den hervorgehobenen Knopf schloss nur den Rundgang; sie musste ihn ein zweites Mal tippen.

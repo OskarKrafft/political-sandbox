@@ -17,6 +17,8 @@ import { ArrowRight, Hammer } from 'lucide-react';
 import type { WorldChange } from '@/lib/types/world';
 import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
 import { gameMasterAvailable } from '@/lib/game-master-client';
+import { DailyCard } from '@/components/idea/DailyCard';
+import type { DailyChallenge } from '@/lib/game-engine/daily';
 
 interface LandingPageProps {
   /** Starts a game as the chosen party (Level 5). */
@@ -27,6 +29,8 @@ interface LandingPageProps {
    * Without text it opens the idea mode's own field.
    */
   onStartIdea?: (text?: string, preset?: WorldChange[]) => void;
+  /** Starts the day's challenge in the idea mode. */
+  onStartDaily?: (challenge: DailyChallenge) => void;
 }
 
 // The 2025 Bundestag as it sits, seen from the president's chair: left to right.
@@ -55,7 +59,7 @@ const FACTS = ['parliament', 'process', 'money', 'households', 'actors', 'assump
  * together. Its centre is the 2025 Bundestag, in which visitors try to reach a
  * majority; below, how a month plays and what the world computes.
  */
-export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartIdea }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartIdea, onStartDaily }) => {
   const t = useTranslations('LandingPage');
   const [party, setParty] = useState<Party>('SPD');
   const start = () => onStartGame(party);
@@ -78,7 +82,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
 
       <main>
         {/* The idea first: what the player would change, in their own words (owner's ballot, December 3, 2026). */}
-        {onStartIdea && <IdeaHero onStartIdea={onStartIdea} />}
+        {onStartIdea && <IdeaHero onStartIdea={onStartIdea} onStartDaily={onStartDaily} />}
 
         <section id="partei" aria-labelledby="campaign-title" className={cn('scroll-mt-6 mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pb-24', onStartIdea ? 'border-t border-border pt-14 lg:pt-20' : 'pt-6 lg:pt-12')}>
           <div className="min-w-0">
@@ -172,7 +176,7 @@ const PATH = ['coalition', 'parliament', 'states', 'public', 'outcome'] as const
  * through the same world as the campaign (vision Section 10); the path on the
  * right shows what it will meet on the way.
  */
-function IdeaHero({ onStartIdea }: { onStartIdea: (text?: string, preset?: WorldChange[]) => void }) {
+function IdeaHero({ onStartIdea, onStartDaily }: { onStartIdea: (text?: string, preset?: WorldChange[]) => void; onStartDaily?: (challenge: DailyChallenge) => void }) {
   const t = useTranslations('LandingPage');
   const [text, setText] = useState('');
   const withModel = gameMasterAvailable();
@@ -195,6 +199,7 @@ function IdeaHero({ onStartIdea }: { onStartIdea: (text?: string, preset?: World
             </Button>
           </div>
         </form>
+        {onStartDaily && <DailyCard onStart={onStartDaily} />}
         <p className="mt-6 text-sm font-semibold">{t('ideaExamples')}</p>
         <ul className="mt-2 flex max-w-2xl flex-wrap gap-2">
           {examples.map(example => (

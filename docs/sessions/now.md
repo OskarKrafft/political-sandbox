@@ -1,8 +1,26 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 7, 2026, Claude** (handoff to ChatGPT/Codex).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 13, 2026, Claude** (the majority builder and the daily challenge).
 
-## Handoff to the next agent (December 7, 2026, Claude → ChatGPT/Codex)
+## Handoff (December 13, 2026, Claude)
+
+**State.** PR #25 (the government answers opposition moves) is merged. Branch `claude/project-thread-6haaf0` carries **the majority builder and "Mehrheit des Tages"** (one PR). Vitest 118 files, lint, types and Playwright 8/8 green; no world mechanic changed, so self-play fingerprints are untouched.
+
+**What changed for the player.** The owner asked for ambition, design and playability ("creative, out of the box"). Finding the majority is now the thing you do:
+- **The builder** (`lib/game-engine/majority.ts`, `components/idea/MajorityBuilder.tsx`) replaces the three route cards of the idea mode. Share of the idea (100/75/50/25 %), concessions the naysayers want (`priceMenu`: the bargain search's own asks), and the whole procedure as a track of gates that turns green, amber ("knapp") or red as you tap. A sticky bar shows the verdict, the score and „Einbringen“. The routes are one-tap presets.
+- **The score** (100 × enacted share, minus concessions, own red lines, a party conference that would not follow) counts only what the world later enacts; it never touches the world. Below zero is a Pyrrhic victory.
+- **Mehrheit des Tages** (`lib/game-engine/daily.ts`, `lib/game-data/daily-challenges.ts`): one idea a day (no. 1 = December 13), seeded world, **no model calls** (free and fair), score card with 🟩🟥⬜ gates, the best package the board knew, a share text without spoilers and a streak (`lib/daily-results.ts`, browser only). Its card sits on the start page under the idea field.
+
+**Next steps, by priority** (owner: "feel over breadth", "out of the box"):
+1. **Owner's taste check on the phone:** the builder screen and the daily card (one ballot card each, live link after the merge). Then a quick persona check of the daily (Lena or Murat, ~$0.10).
+2. **More moves in the builder** (G49): a talk with a named person as a card that moves one gate; the party conference as a gate you can see; what the Länder want in the Bundesrat as offers of their own.
+3. **The difference between "knapp" and "mit Puffer" must be felt:** none of the 18 daily best packages failed in play. Let the world's months (campaigns, the partner's mood) actually move tight gates, or show what could tip them.
+4. **Daily for the opposition:** a wedge or alliance puzzle ("Bring die Koalition ins Wanken") with the same board.
+5. Earlier items still open: idea mode's plain-sentence blocker, rule-smith text leaks, court challenge and constructive vote of no confidence as moves (G48).
+
+**How to test the new parts.** `npx vitest run lib/game-engine/majority.test.ts` (includes all 18 dailies solvable, ~6 s). e2e: `e2e/idea-mode.spec.ts` (fixed clock on December 13 → challenge no. 1, minimum wage).
+
+## Earlier handoff (December 7, 2026, Claude → ChatGPT/Codex)
 
 Claude's weekly budget is nearly spent; ChatGPT/Codex leads from here with the same rights (`AGENTS.md`, Decision rights). Start cold with this section, then `git log --oneline -20 origin/main`.
 

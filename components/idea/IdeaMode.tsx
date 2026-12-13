@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, ChevronRight, Circle, CircleDot, FastForward, Footprints, Hammer, Handshake, Loader2, Pause, Play, Sparkles, Target, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Circle, CircleDot, FastForward, Hammer, Loader2, Pause, Play, Sparkles, X } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { WorldChange } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
@@ -10,27 +10,29 @@ import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { useIdeaStore, type IdeaPhase } from '@/lib/store/ideaStore';
-import { debrief, epilogueOf, ideaRoutes, ideaStances, narratedFeed, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRoute, type IdeaRun } from '@/lib/game-engine/idea';
+import { debrief, epilogueOf, ideaRoutes, narratedFeed, optionBlock, type IdeaFeedItem, type IdeaFork, type IdeaRun } from '@/lib/game-engine/idea';
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { VoteCards } from './VoteCards';
+import { MajorityBuilder } from './MajorityBuilder';
+import { DailyResultCard } from './DailyResult';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { Portrait } from '@/components/people/Portrait';
 import { GrowWorld } from '@/components/game/RuleSmith';
 import { Narrator, PressReview } from '@/components/press/PressReview';
-import { bundesratPreview, landsView } from '@/lib/game-engine/laender-view';
+import { landsView } from '@/lib/game-engine/laender-view';
 import { IDEA_EXAMPLES as EXAMPLES } from '@/lib/game-data/idea-examples';
 
 
 const HOWTO = [
   { title: 'Idee sagen', text: 'In deinen Worten. Deine Büroleiterin macht daraus einen Gesetzentwurf – und kennt die Welt die Regel noch nicht, wird sie entworfen.' },
-  { title: 'Weg wählen', text: 'Wie gedacht, als halber Schritt oder als Tauschgeschäft – jeder vorher durchgerechnet.' },
+  { title: 'Mehrheit finden', text: 'Wie viel deiner Idee, welche Zugeständnisse an wen – jede Station rechnet sofort neu, ob es trägt.' },
   { title: 'Zusehen und eingreifen', text: 'Union, Bundestag, Bundesrat, Presse und Verbände reagieren. Du entscheidest, wo es um deine Idee geht.' },
   { title: 'Auswerten', text: 'Was es gebracht hat, was es gekostet hat, woran es hing – und was es gebraucht hätte.' },
 ];
 
 const STEPS: { phase: IdeaPhase; label: string }[] = [
-  { phase: 'idea', label: 'Idee' }, { phase: 'routes', label: 'Wege' }, { phase: 'play', label: 'Durchspielen' }, { phase: 'debrief', label: 'Bilanz' },
+  { phase: 'idea', label: 'Idee' }, { phase: 'routes', label: 'Mehrheit' }, { phase: 'play', label: 'Durchspielen' }, { phase: 'debrief', label: 'Bilanz' },
 ];
 
 /**
@@ -182,88 +184,39 @@ function SummaryText({ text }: { text: string }) {
 }
 
 /** A route's short name, icon and one line, like a playing card (owner's ballot c16: less text, a better look, what a route is). */
-function routeCard(route: IdeaRoute): { name: string; line: string; Icon: typeof Target } {
-  if (route.id === 'drafted') return { name: 'Pur', line: 'Deine Idee, so wie sie ist.', Icon: Target };
-  if (route.id === 'halfway') return { name: 'Halber Schritt', line: 'Weniger weit, damit mehr mitziehen.', Icon: Footprints };
-  return route.headline.startsWith('Deine Idee zur Hälfte')
-    ? { name: 'Tausch', line: 'Die Hälfte deiner Idee, andere bekommen etwas dafür.', Icon: Handshake }
-    : { name: 'Tausch', line: 'Deine ganze Idee, andere bekommen etwas dafür.', Icon: Handshake };
-}
-
+/**
+ * The routes phase is the majority builder (December 13, 2026; owner's ballot
+ * c07 and c16 said "Nein" to three route cards): the player assembles the
+ * package and sees every gate answer. The chief of staff's routes became its
+ * presets; who wins and who pays stays beside it.
+ */
 function RoutesPhase({ run }: { run: IdeaRun }) {
   const reading = useIdeaStore(store => store.reading);
-  const chooseOption = useIdeaStore(store => store.chooseOption);
   const world = run.state.world!;
   const routes = useMemo(() => run.fork?.routes ?? ideaRoutes(world, run.changes), [run.fork, world, run.changes]);
-  const stances = useMemo(() => ideaStances(world, run.changes), [world, run.changes]);
   const drafted = routes.find(route => route.id === 'drafted');
-  const bundesrat = useMemo(() => bundesratPreview(world, run.changes), [world, run.changes]);
   const payers = [...(drafted?.preview.distribution ?? [])].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
   const widest = Math.max(1, ...payers.map(entry => Math.abs(entry.euros)));
-  const fork = run.fork;
-  const recommendedId = fork?.kind === 'route' ? fork.options.find(option => routes.find(route => route.id === option.id)?.passes && !optionBlock(run, option))?.id : undefined;
   return (
-    <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <main className="mx-auto grid w-full max-w-[1200px] flex-1 items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div className="space-y-6">
-        <section aria-labelledby="routes-title" className="space-y-3">
-          {/* Owner's ballot (c07, Dec 3): the three routes were not clear at a glance. Each now says in plain words what it
-              means, the change itself is the small print, and the route that carries today is marked. */}
-          {/* Owner's ballot (c16, Dec 4): the routes first, each card only its title, verdict and button; the rest one tap deeper. */}
-          <p className="line-clamp-2 text-sm text-muted-foreground">Deine Idee: <span className="font-medium text-foreground">{run.text}</span></p>
-          <h1 id="routes-title" className="font-display text-2xl font-bold leading-tight sm:text-3xl">{routes.length === 1 ? 'Dein Weg' : 'Wie willst du es versuchen?'}</h1>
-          {routes.length > 1 && <p className="text-sm text-muted-foreground">Ein Weg ist, wie du deine Idee durchbringst: pur, als halber Schritt oder als Tausch. Für jeden rechnet die Welt, ob er heute trägt.</p>}
-          {fork?.kind === 'route' && [...fork.options].sort((a, b) => Number(b.id === recommendedId) - Number(a.id === recommendedId)).map(option => {
-            const route = routes.find(entry => entry.id === option.id);
-            const block = optionBlock(run, option);
-            const recommended = option.id === recommendedId;
-            const passes = !!route?.passes;
-            return (
-              <article key={option.id} aria-label={route?.kicker ?? option.label} className={cn('rounded-3xl border-2 bg-card p-5 transition-shadow', recommended ? 'border-success shadow-lg' : 'border-border')}>
-                <div className="flex items-start gap-4">
-                  <span className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl', passes ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')} aria-hidden="true">
-                    {(() => { const Icon = route ? routeCard(route).Icon : Target; return <Icon className="h-7 w-7" />; })()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-display text-2xl font-bold leading-tight">{route ? routeCard(route).name : option.label}</h3>
-                    <p className="text-sm text-muted-foreground">{route ? routeCard(route).line : ''}</p>
-                  </div>
-                </div>
-                <p className={cn('mt-4 flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-semibold', passes ? 'bg-success/15 text-success' : 'bg-warning/10 text-warning')}>
-                  {passes ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <X className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-                  <span>{route?.verdict}{recommended ? <span className="ml-1.5 rounded-full bg-success px-2 py-0.5 text-xs text-success-foreground">Empfohlen</span> : null}</span>
-                </p>
-                <div className="mt-3 space-y-3">
-                  {block && <p className="text-sm text-warning">{block}</p>}
-                  {route && (
-                    <details className="text-sm">
-                      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Was das heißt</summary>
-                      <div className="mt-1.5 space-y-2 text-muted-foreground">
-                        <p className="text-xs font-semibold uppercase tracking-wide">{route.kicker}</p>
-                        <p><GlossaryText text={route.id.startsWith('bargain') ? route.headline : route.change} /></p>
-                        {route.why && <p>{route.prices ? 'Was es die SPD kostet: ' : ''}{route.why}</p>}
-                        <p>{route.preview.procedure} ({route.preview.legalBasis})</p>
-                        {route.prices?.map(group => (
-                          <div key={group.who}>
-                            <p>Der Preis {group.who}:</p>
-                            <ul className="list-disc pl-5 text-foreground">{group.items.map(item => <li key={item}><GlossaryText text={item} /></li>)}</ul>
-                          </div>
-                        ))}
-                        {route.details && route.details.length > 1 && (
-                          <div>
-                            <p>Alle Änderungen:</p>
-                            <ul className="list-disc pl-5 text-foreground">{route.details.map(line => <li key={line}>{line}</li>)}</ul>
-                          </div>
-                        )}
-                      </div>
-                    </details>
-                  )}
-                  <Button size="lg" className="h-12 w-full sm:w-auto" variant={passes ? 'default' : 'outline'} disabled={!!block} onClick={() => chooseOption(option.id)}>Durchspielen</Button>
-                </div>
-              </article>
-            );
-          })}
-        </section>
-        {/* The reading of the idea comes after the routes (owner's ballot c16, Dec 4: still too much text before the choice). */}
+        <MajorityBuilder run={run} />
+      </div>
+      <aside className="space-y-6 lg:sticky lg:top-6 lg:pb-32">
+        {payers.length > 0 && (
+          <Panel title="Wer gewinnt, wer zahlt?">
+            <p className="text-xs text-muted-foreground">Euro pro Haushalt und Monat, Durchschnitt der Gruppe, wenn deine ganze Idee voll wirkt.</p>
+            <ul className="mt-3 space-y-2">
+              {payers.map(entry => (
+                <li key={entry.segment} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                  <span className="truncate">{entry.label}</span>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${(Math.abs(entry.euros) / widest) * 100}%`, background: entry.euros < 0 ? 'var(--color-nein)' : 'var(--color-ja)' }} /></span>
+                  <span className="font-numeric text-right">{entry.euros > 0 ? '+' : '−'}{Math.abs(Math.round(entry.euros)).toLocaleString('de-DE')} €</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
         <section aria-label="So wurde deine Idee gelesen" className="space-y-2">
           {reading?.source === 'model' && reading.summary !== run.text && <><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">So hat deine Büroleiterin sie gelesen</p><SummaryText text={reading.summary} /></>}
           {drafted?.preview.risks[0] && <p className="text-sm text-warning"><GlossaryText text={`Verfassungsrisiko: ${drafted.preview.risks[0].basis}. ${drafted.preview.risks[0].precedent}`} /></p>}
@@ -279,42 +232,9 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
           )}
           {reading?.fallback && <p className="text-sm text-warning">Stichwortsuche statt KI: {reading.fallback}</p>}
         </section>
-      </div>
-      <aside className="space-y-6">
-        <Panel title="Wer ist dafür, wer dagegen?">
-          <p className="text-xs text-muted-foreground">Nach den eigenen Zielen und roten Linien jeder Partei, heute, für den Entwurf wie gedacht.</p>
-          <p className="mt-3 text-sm font-medium">Dafür</p>
-          <div className="mt-1 flex flex-wrap gap-1.5">{stances.pro.map(party => <PartyChip key={party.party} {...party} tone="ja" />)}</div>
-          <p className="mt-3 text-sm font-medium">Dagegen</p>
-          <div className="mt-1 flex flex-wrap gap-1.5">{stances.contra.length ? stances.contra.map(party => <PartyChip key={party.party} {...party} tone="nein" />) : <span className="text-sm text-muted-foreground">niemand</span>}</div>
-        </Panel>
-        {bundesrat && (
-          <Panel title="Die Länder im Bundesrat">
-            <p className="text-xs text-muted-foreground">Wie die Landesregierungen heute stimmen würden, käme der Entwurf wie gedacht im Bundesrat an. {bundesrat.passed ? 'Er käme durch' : 'Er scheiterte'}: <GlossaryText text={bundesrat.note} /></p>
-            <GermanyMap className="mt-3" lands={landsView(world, bundesrat)} mode="vote" label="Bundesrat heute, Entwurf wie gedacht" />
-          </Panel>
-        )}
-        {payers.length > 0 && (
-          <Panel title="Wer gewinnt, wer zahlt?">
-            <p className="text-xs text-muted-foreground">Euro pro Haushalt und Monat, Durchschnitt der Gruppe, wenn der Entwurf wie gedacht voll wirkt.</p>
-            <ul className="mt-3 space-y-2">
-              {payers.map(entry => (
-                <li key={entry.segment} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                  <span className="truncate">{entry.label}</span>
-                  <span className="h-2.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: `${(Math.abs(entry.euros) / widest) * 100}%`, background: entry.euros < 0 ? 'var(--color-nein)' : 'var(--color-ja)' }} /></span>
-                  <span className="font-numeric text-right">{entry.euros > 0 ? '+' : '−'}{Math.abs(Math.round(entry.euros)).toLocaleString('de-DE')} €</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
       </aside>
     </main>
   );
-}
-
-function PartyChip({ name, color, tone }: { name: string; color: string; tone: 'ja' | 'nein' }) {
-  return <span className={cn('rounded-md px-2 py-1 text-sm', tone === 'ja' ? 'bg-ja-surface' : 'bg-nein-surface')} style={{ borderLeft: `3px solid ${color}` }}>{name}</span>;
 }
 
 function PlayPhase({ run }: { run: IdeaRun }) {
@@ -568,6 +488,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
   const reset = useIdeaStore(store => store.reset);
   const written = useIdeaStore(store => store.epilogue);
   const narrations = useIdeaStore(store => store.narrations);
+  const plan = useIdeaStore(store => store.plan);
   const result = useMemo(() => debrief(run), [run]);
   const epilogue = epilogueOf(run, written);
   const feed = useMemo(() => narratedFeed(run, narrations), [run, narrations]);
@@ -580,6 +501,8 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
   const top = [...result.effects].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 3);
   return (
     <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-6 px-4 py-8 sm:px-6">
+      {/* The day's challenge opens with its score and share card: that is what the player came for. */}
+      {plan?.daily && <DailyResultCard run={run} plan={plan} />}
       {/* Owner's ballot (c05, c08, Dec 3): election-night mood yes, the old debrief unreadable on a phone.
           The verdict is a stamp, three numbers carry the result, everything else is one tap deeper. */}
       <section aria-label="Ergebnis" className={cn('animate-fade-in space-y-3 rounded-[28px] border-2 p-6 sm:p-8', enacted ? 'border-success bg-success/5' : 'border-destructive/70 bg-destructive/5')}>
@@ -602,6 +525,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
           </ul>
         )}
       </section>
+      {plan && !plan.daily && <DailyResultCard run={run} plan={plan} />}
       <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
       <div className="flex flex-wrap gap-3">
         <Button size="lg" onClick={() => onContinue(run.state)}>In dieser Welt weiterregieren</Button>

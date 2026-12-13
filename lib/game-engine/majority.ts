@@ -1,0 +1,328 @@
+/**
+ * The majority builder (Mehrheitsbaukasten; December 13, 2026). The game's
+ * name as its core verb: the player assembles a package by hand — how much of
+ * the idea, which concessions to which party — and sees every stage of the
+ * procedure decide it today, live, as a board of gates.
+ *
+ * Nothing here writes game state and nothing is authored: the prices are what
+ * the parties that withhold their votes would want, from their own
+ * preferences (`priceMenu`, the bargain search's own asks); every gate is the
+ * procedure's own stage decided today (`judgePackage`). The score is a lens on
+ * the trade-off the player made — how much of the idea against what it cost
+ * the party — and counts only what the world later enacts (vision 9.1:
+ * success is never promised; 11.2: no metric deltas).
+ *
+ * Stepping stone (gap G49): the builder covers the player's own bill in
+ * government. Opposition motions, constitutional complaints and talks as
+ * builder moves are later slices.
+ */
+
+import type { ActorId, StageRecord, World, WorldChange } from '../types/world';
+import { PARTY_COLORS } from '../types/enums';
+import { bargainCost, findBargains, judgePackage, priceMenu, type BargainAsk, type PackageJudgement } from './bargains';
+import { describeBill, describeBillWords, partyGenitive } from './world/parties';
+import { scaleChanges } from './world/legislation';
+import { withArticle } from './world/party-names';
+import { model } from './world/settings';
+import { withoutNumbers } from '@/lib/text/model-numbers';
+
+/** How much of the idea the player can push: the whole, three quarters, half, a quarter. */
+export const SHARES = [1, 0.75, 0.5, 0.25] as const;
+export type Share = (typeof SHARES)[number];
+
+/** The most concessions in one package (the bargain search's own bound). */
+export const maxOffers = (world: World): number => model(world).bargains.maxPrices;
+
+export interface Offer {
+  /** Stable id: party and rule. */
+  id: string;
+  party: ActorId;
+  partyName: string;
+  /** "Preis der CDU/CSU" */
+  head: string;
+  color: string;
+  /** Where the party's vote is needed. */
+  at: BargainAsk['at'];
+  /** The price in words ("Verteidigungsausgaben: Anteil am BIP deutlich höher"); numbers on tap. */
+  label: string;
+  /** What it costs the player's party, as points in the builder's score (from 5). */
+  cost: number;
+  /** The same in words: the policy price, new debt, the wing that minds most. */
+  costWord: string;
+  ask: BargainAsk;
+}
+
+export interface GateSeat { id: string; name: string; color: string; vote: 'yes' | 'no' | 'abstain'; weight: number; reason: string }
+
+export interface Gate {
+  stage: number;
+  kind: StageRecord['kind'];
+  label: string;
+  /** The label with its preposition ("im Koalitionsausschuss"). */
+  phrase: string;
+  /** pass: passes with a cushion; tight: passes today, only just; fail: fails today. */
+  verdict: 'pass' | 'tight' | 'fail';
+  /** Whether every earlier gate passes today (else the bill would never get here). */
+  reached: boolean;
+  yes: number;
+  no: number;
+  required: number;
+  total: number;
+  /** "mehr Ja als Nein", "zwei Drittel der Mitglieder" … from the stage's result line. */
+  rule: string | null;
+  seats: GateSeat[];
+  /** The stage's result line. */
+  note: string;
+  /** Who blocks here, in one sentence, when the gate fails. */
+  blocker: string | null;
+}
+
+export interface Board {
+  share: Share;
+  offers: string[];
+  changes: WorldChange[];
+  title: string;
+  gates: Gate[];
+  /** Passes every gate today. */
+  today: boolean;
+  /** … with a cushion at every gate. */
+  secure: boolean;
+  /** The first gate that fails today. */
+  failsAt: Gate | null;
+  /** The procedure's name ("Zustimmungsgesetz", "Grundgesetzänderung"). */
+  procedure: string;
+  /** Typical months from introduction to the last decision. */
+  months: number;
+  score: Score;
+  /** The party's own red lines the package crosses. */
+  lines: string[];
+  /** Share of delegates who would follow at a party conference today. */
+  conference: number;
+}
+
+export interface ScoreLine { label: string; points: number }
+export interface Score { total: number; lines: ScoreLine[] }
+
+const RULE = /nötig: [^.;]*?(\(([^)]+)\))?(?=[.;]|$)/;
+
+function ruleOf(record: StageRecord): string | null {
+  if (record.kind === 'coalition') return 'Beide Partner müssen zustimmen';
+  if (record.kind === 'cabinet') return 'Das Kabinett beschließt';
+  const named = RULE.exec(record.note)?.[2];
+  if (named) return named.charAt(0).toUpperCase() + named.slice(1);
+  if (record.kind === 'bundestag') return 'Mehr Ja als Nein';
+  if (record.kind === 'bundesrat') return /Einspruch/.test(record.note) ? 'Kein Einspruch der Länder' : 'Mehrheit der Länderstimmen';
+  return null;
+}
+
+function seatsOf(world: World, record: StageRecord): GateSeat[] {
+  const byActor = record.votes?.byActor ?? {};
+  const merged = new Map<string, GateSeat>();
+  for (const [actor, vote] of Object.entries(byActor)) {
+    const [kind, partyOf] = actor.split(':');
+    // Free votes and dissenters count with their party; a party split in its vote shows as two seats.
+    const party = kind === 'free' || kind === 'dissent' ? (kind === 'free' ? partyOf : world.people?.persons[partyOf]?.party ?? partyOf) : actor;
+    const actorOf = world.actors[party];
+    const id = `${party}:${vote.vote}`;
+    const name = actorOf?.displayName ?? party;
+    const colourParty = actorOf?.kind === 'party' ? party : actorOf?.party;
+    const color = (colourParty && PARTY_COLORS[colourParty as keyof typeof PARTY_COLORS]) || 'var(--color-muted-foreground)';
+    const known = merged.get(id);
+    if (known) known.weight += vote.weight || 1;
+    else merged.set(id, { id, name, color, vote: vote.vote, weight: record.kind === 'coalition' ? 1 : vote.weight || 1, reason: vote.reason });
+  }
+  const order = (vote: GateSeat['vote']) => (vote === 'yes' ? 0 : vote === 'abstain' ? 1 : 2);
+  return [...merged.values()].sort((a, b) => order(a.vote) - order(b.vote) || b.weight - a.weight || a.name.localeCompare(b.name));
+}
+
+function blockerOf(world: World, record: StageRecord, seats: GateSeat[]): string | null {
+  if (record.passed) return null;
+  const against = seats.filter(seat => seat.vote !== 'yes' && seat.reason);
+  if (record.kind === 'coalition' && against[0]) return `${against[0].name}: ${against[0].reason}`;
+  if (record.kind === 'bundesrat') {
+    const missing = record.votes ? record.votes.required - record.votes.yes : 0;
+    return missing > 0 ? `Es fehlen ${missing} Stimmen der Länder.` : record.note;
+  }
+  if (record.votes) {
+    const missing = record.votes.required - record.votes.yes;
+    const weightiest = against.sort((a, b) => b.weight - a.weight)[0];
+    return `Es fehlen ${missing} Stimmen${weightiest ? `; am meisten fehlen ${withArticle(weightiest.name, 'nominative')}` : ''}.`;
+  }
+  return record.note;
+}
+
+/** The gates of a judged package: every stage, as decided today. */
+export function gatesOf(world: World, judged: PackageJudgement): Gate[] {
+  let reached = true;
+  return judged.records.map(record => {
+    const seats = seatsOf(world, record);
+    const verdict: Gate['verdict'] = !record.passed ? 'fail' : judged.tight.includes(record.stage) ? 'tight' : 'pass';
+    const gate: Gate = {
+      stage: record.stage, kind: record.kind, label: judged.procedure.stages[record.stage]?.label ?? record.kind,
+      phrase: judged.procedure.stages[record.stage]?.phrase ?? record.kind, verdict, reached,
+      yes: record.votes?.yes ?? 0, no: record.votes?.no ?? 0, required: record.votes?.required ?? 0, total: record.votes?.total ?? 0,
+      rule: ruleOf(record), seats, note: record.note, blocker: blockerOf(world, record, seats),
+    };
+    if (!record.passed) reached = false;
+    return gate;
+  });
+}
+
+/** New borrowing a package adds each year (€ bn): what counts against the debt brake and what it exempts — debt either way. */
+const debtOf = (cost: ReturnType<typeof bargainCost>): number => (cost.budget ? Math.max(0, cost.budget.counted) + cost.budget.exempt : 0);
+
+/**
+ * What a single concession costs the player's party, in the score's points,
+ * measured against the idea alone: 5 for any concession (it binds the
+ * coalition and the party's word), 5 more for a noticeable policy price, 10
+ * more for a high one or a red line crossed, and a point per 3 bn € of new
+ * debt a year (up to 20). The same quantities the bargain search weighs; the
+ * points only add them up for the player.
+ */
+function offerPrice(world: World, idea: WorldChange[], ask: BargainAsk): { points: number; words: string } {
+  const alone = bargainCost(world, idea, idea);
+  const cost = bargainCost(world, idea, [...idea, ask.change]);
+  const policy = cost.lines.length || cost.rank > 0.5 ? 15 : cost.rank > 0.15 ? 5 : 0;
+  const debt = Math.max(0, debtOf(cost) - debtOf(alone));
+  const debtPoints = Math.min(20, Math.round(debt / 3));
+  const own = world.actors[world.meta.player]?.displayName ?? world.meta.player;
+  const hurt = [...cost.wings].sort((a, b) => a.gain - b.gain)[0];
+  const words = [
+    cost.lines.length ? `überschreitet eine rote Linie ${withArticle(own, 'genitive')}` : policy >= 15 ? `ein hoher Preis für ${withArticle(own, 'accusative')}` : policy >= 5 ? `ein spürbarer Preis für ${withArticle(own, 'accusative')}` : `kaum ein Preis für ${withArticle(own, 'accusative')}`,
+    debt >= 1 ? `${Math.round(debt).toLocaleString('de-DE')} Mrd. € neue Schulden im Jahr` : '',
+    hurt && hurt.gain < -0.05 ? `${hurt.name} ${hurt.gain < -0.3 ? 'ist empört' : 'murrt'}` : '',
+  ].filter(Boolean).join(' · ');
+  return { points: 5 + policy + debtPoints, words };
+}
+
+/** The concessions on offer for an idea: the prices of the parties that withhold their votes, at every share. */
+export function offersFor(world: World, idea: WorldChange[]): Offer[] {
+  const search = findBargains(world, idea, { limit: 3 });
+  const include = [...search.bargains, ...search.partial].flatMap(bargain => bargain.asks);
+  const menu = priceMenu(world, idea, [1, 0.5], { include });
+  return menu.map(ask => {
+    const price = offerPrice(world, idea, ask);
+    return {
+      id: `${ask.party}|${ask.change.institution}.${ask.change.parameter}`,
+      party: ask.party, partyName: world.actors[ask.party]?.displayName ?? ask.party, head: `Preis ${partyGenitive(world, ask.party)}`,
+      color: PARTY_COLORS[ask.party as keyof typeof PARTY_COLORS] ?? 'var(--color-muted-foreground)',
+      at: ask.at,
+      label: describeBillWords(world, { kind: 'bill', institution: ask.change.institution, parameter: ask.change.parameter, value: ask.change.value }),
+      cost: price.points, costWord: price.words, ask,
+    };
+  });
+}
+
+/** Two concessions on the same rule cannot both be in a package: the later choice replaces the earlier. */
+export function toggleOffer(offers: Offer[], chosen: string[], id: string, limit: number): string[] {
+  if (chosen.includes(id)) return chosen.filter(entry => entry !== id);
+  const offer = offers.find(entry => entry.id === id);
+  if (!offer) return chosen;
+  const rule = (entry: string) => entry.split('|')[1];
+  const kept = chosen.filter(entry => rule(entry) !== rule(id));
+  return kept.length >= limit ? kept : [...kept, id];
+}
+
+/**
+ * The score of a package: points for the share of the idea, minus each
+ * concession's price and the party's own red lines crossed, and a party
+ * conference that would not follow. A lens, not a reward: it never touches
+ * the world. With `enactedShare` (after the play) the idea counts as far as
+ * the law enacted it, and nothing if it failed.
+ */
+export function scorePackage(share: number, offers: (Pick<Offer, 'partyName' | 'cost'> & { label?: string })[], lines: string[], conference: number, enactedShare?: number | null): Score {
+  const ideaShare = enactedShare === undefined ? share : enactedShare ?? 0;
+  const lineItems: ScoreLine[] = [{ label: enactedShare === undefined ? `${Math.round(share * 100)} % deiner Idee` : enactedShare === null ? 'Nicht beschlossen' : `${Math.round(ideaShare * 100)} % deiner Idee sind Gesetz`, points: Math.round(ideaShare * 100) }];
+  if (enactedShare !== null) {
+    for (const offer of offers) lineItems.push({ label: `Zugeständnis an ${withArticle(offer.partyName, 'accusative')}${offer.label ? `: ${withoutNumbers(offer.label).split(':')[0]}` : ''}`, points: -offer.cost });
+    for (const line of lines) lineItems.push({ label: `Eigene rote Linie: ${line}`, points: -20 });
+    if (conference < 0.5) lineItems.push({ label: 'Der Parteitag würde nicht folgen', points: -15 });
+  }
+  // A law that cost more than it carried scores below zero: a Pyrrhic victory is a result, too.
+  return { total: enactedShare === null ? 0 : lineItems.reduce((total, line) => total + line.points, 0), lines: lineItems };
+}
+
+/** The idea at a share, with the chosen concessions, judged at every gate today. */
+export function buildBoard(world: World, idea: WorldChange[], share: Share, offers: Offer[], chosen: string[]): Board | null {
+  const picked = chosen.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
+  const judged = judgePackage(world, idea, share, picked.map(offer => offer.ask));
+  if (!judged) return null;
+  const gates = gatesOf(world, judged);
+  const lines = judged.cost.lines.map(line => line.label);
+  return {
+    share, offers: picked.map(offer => offer.id), changes: judged.changes, title: judged.title, gates,
+    today: judged.today, secure: judged.secure, failsAt: gates.find(gate => gate.verdict === 'fail') ?? null,
+    procedure: judged.procedure.label,
+    months: judged.procedure.stages.reduce((sum, stage) => sum + stage.months, 0),
+    score: scorePackage(share, picked, lines, judged.cost.conference), lines, conference: judged.cost.conference,
+  };
+}
+
+/** The idea's rule at a share, in words, for the share control ("Vermögensteuer: 0,5 %"). */
+export function shareLabel(world: World, idea: WorldChange[], share: Share): string {
+  return scaleChanges(world, idea, share)
+    .flatMap(change => (change.kind === 'set_parameter' ? [describeBill(world, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value })] : []))
+    .join(', ');
+}
+
+/** Whether the share control means anything for this idea (switches and years cannot be met halfway). */
+export const scalable = (world: World, idea: WorldChange[]): boolean =>
+  JSON.stringify(scaleChanges(world, idea, 0.5)) !== JSON.stringify(idea);
+
+/** Where the idea's rules stand before the play (the enacted law is measured from here). */
+export function startValues(world: World, idea: WorldChange[]): Record<string, number> {
+  const values: Record<string, number> = {};
+  for (const change of idea) {
+    if (change.kind !== 'set_parameter') continue;
+    const value = world.institutions[change.institution]?.parameters[change.parameter];
+    if (value !== undefined) values[`${change.institution}.${change.parameter}`] = value;
+  }
+  return values;
+}
+
+/**
+ * How much of the idea an enacted law carries: per rule, how far the law
+ * moved it towards the idea's value from where it stood (0–1), averaged.
+ * Null when nothing of the idea was enacted.
+ */
+export function enactedShare(from: Record<string, number>, idea: WorldChange[], enacted: WorldChange[]): number | null {
+  const shares: number[] = [];
+  for (const change of idea) {
+    if (change.kind !== 'set_parameter') continue;
+    const start = from[`${change.institution}.${change.parameter}`];
+    const law = enacted.find(entry => entry.kind === 'set_parameter' && entry.institution === change.institution && entry.parameter === change.parameter);
+    if (start === undefined || !law || law.kind !== 'set_parameter') { shares.push(0); continue; }
+    const span = change.value - start;
+    shares.push(Math.abs(span) < 1e-9 ? 1 : Math.max(0, Math.min(1, (law.value - start) / span)));
+  }
+  if (!shares.length) return null;
+  const mean = shares.reduce((sum, value) => sum + value, 0) / shares.length;
+  return mean > 0 ? Math.round(mean * 100) / 100 : null;
+}
+
+/**
+ * The best package the board knows today: every share, every set of up to
+ * three concessions (two on the same rule excluded), the highest score that
+ * passes every gate today. Bounded (the menu has a few offers per party);
+ * the debrief compares the player's package with it.
+ */
+export function bestBoard(world: World, idea: WorldChange[], offers: Offer[]): Board | null {
+  const shares: Share[] = scalable(world, idea) ? [...SHARES] : [1];
+  const sets: string[][] = [[]];
+  for (const offer of offers) {
+    const count = sets.length;
+    for (let index = 0; index < count; index++) {
+      const set = sets[index];
+      if (set.length >= 3 || set.some(id => id.split('|')[1] === offer.id.split('|')[1])) continue;
+      sets.push([...set, offer.id]);
+    }
+  }
+  let best: Board | null = null;
+  for (const share of shares) {
+    for (const set of sets) {
+      const board = buildBoard(world, idea, share, offers, set);
+      if (board?.today && (!best || board.score.total > best.score.total || (board.score.total === best.score.total && board.secure && !best.secure))) best = board;
+    }
+  }
+  return best;
+}

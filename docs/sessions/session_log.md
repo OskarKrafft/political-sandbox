@@ -401,3 +401,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-xf16kp` → PR #22.
 *   **Current State**: all green.
 *   **Next Step**: done in the same session: quick check 15 (first decision at step 12) and the decided card's coalition line with a jump to the open move. Next: `now.md` item 3.
+
+## Session 81: The Majority Builder and the Daily Challenge (December 13, 2026)
+**Status**: COMPLETED
+**Goal**: Owner: "be very ambitious … great design and playability … creative, out of the box". Make finding a majority the thing the player does.
+### Work Log
+*   Merged PR #25 (the government answers opposition moves; CI green).
+*   The idea mode's routes phase is the majority builder (`majority.ts`, `MajorityBuilder.tsx`): share of the idea, concessions from the naysayers' own asks, every gate live, a score; routes became presets.
+*   "Mehrheit des Tages" (`daily.ts`, `daily-challenges.ts`, `DailyCard.tsx`, `DailyResult.tsx`): seeded, model-free, scored, shareable, with a streak.
+### Context Handoff
+*   **Branch**: `claude/project-thread-6haaf0` → PR (see `now.md`).
+*   **Current State**: Vitest 118 files, lint, types, Playwright 8/8 green.
+*   **Next Step**: `now.md` handoff, items 1–3 (owner's judgement of the builder on the phone; talks and the party conference as builder moves; the daily on the opposition side).
+

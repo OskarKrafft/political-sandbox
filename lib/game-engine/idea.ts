@@ -468,6 +468,19 @@ export function choose(run: IdeaRun, optionId: string): IdeaRun {
   return next;
 }
 
+/**
+ * Takes a package the player assembled in the majority builder as the route:
+ * an ordinary bill (the idea at its share and the chosen concessions), checked
+ * by the same rules as any route (`optionBlock`), recorded as the player's
+ * decision. Returns the run unchanged when the bill is blocked.
+ */
+export function introducePackage(run: IdeaRun, changes: WorldChange[], title: string, label: string): IdeaRun {
+  if (run.fork?.kind !== 'route') return run;
+  const draft: BillDraft = { changes: changes.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) };
+  const option: IdeaOption = { id: 'package', label, preview: '', action: { kind: 'introduce', draft, title } };
+  return choose({ ...run, fork: { ...run.fork, options: [...run.fork.options.filter(entry => entry.id !== 'package'), option] } }, 'package');
+}
+
 /** Settles situations outside the idea (budgets, the partner's initiatives) by the autopilot's preference. */
 export function settleSituations(state: GameState): GameState {
   let current = state;
