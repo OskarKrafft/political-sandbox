@@ -414,3 +414,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Current State**: Vitest 118 files, lint, types, Playwright 8/8 green.
 *   **Next Step**: `now.md` handoff, items 1–3 (owner's judgement of the builder on the phone; talks and the party conference as builder moves; the daily on the opposition side).
 
+
+## Session 82: "Knapp" Becomes a Gamble (December 13, 2026)
+**Status**: COMPLETED
+**Goal**: Make the difference between "knapp" and "mit Puffer" felt (`now.md` item 3), after PR #26 merged on local checks (GitHub Actions blocked by the account's billing).
+### Work Log
+*   Probe: every tight package of the 18 dailies was tight only in the coalition committee, and none failed in play.
+*   The coalition committee decides with the partners' form on the day (`dayForm`, `yesChance`, `coalitionChance`; `legislation.dayForm` 0.1). Previews show the chance; the builder shows odds per gate and for the package, picks the best package by expected score; the debrief and share text say "Zitterpartie gewonnen/verloren".
+*   Audit for making the repo public (owner's question): no secrets in the history; the owner's address in 89 commits is the only personal item.
+### Context Handoff
+*   **Branch**: `claude/project-thread-6haaf0` → PR (see `now.md`).
+*   **Current State**: see the PR for checks (CI blocked; local checks).
+*   **Next Step**: `now.md` handoff item 3 (who could tip a tight Bundestag/Bundesrat gate; talks that raise a gate's chance).

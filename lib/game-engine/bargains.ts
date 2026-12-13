@@ -22,7 +22,7 @@ import type { Party } from '../types/enums';
 import type { Actor, ActorId, Institution, Proposal, RedLineJudgement, StageRecord, World, WorldChange } from '../types/world';
 import { billTitle, capacity, draftCost, parameterStep, type BillDraft } from './bills';
 import {
-  atStage, changeImpact, conferenceScore, draftProposal, fiscalJudgement, judgeMargin, landsInterest, lineCrossings, oppositionAssessment, policyGain,
+  atStage, changeImpact, coalitionChance, conferenceScore, draftProposal, fiscalJudgement, judgeMargin, landsInterest, lineCrossings, oppositionAssessment, policyGain,
   previewActs, previewEveryStage, procedureFor, procedureParts, pressure, refusesCooperation, scaleChanges, withProcedure, type ChangeImpact, type LineCrossing, type ProcedurePreview,
 } from './world/legislation';
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
@@ -410,6 +410,14 @@ export interface PackageJudgement {
   secure: boolean;
   /** Stages that pass today without that cushion. */
   tight: number[];
+  /**
+   * The chance that each stage passes when it is decided: in the coalition
+   * committee the partners' form on the day (`coalitionChance`), elsewhere
+   * today's verdict (1 or 0).
+   */
+  chances: number[];
+  /** The chance that the whole procedure passes (the product). */
+  chance: number;
   /** Whose votes are missing, where (the parties a price could win). */
   blockers: { party: ActorId; at: BargainAsk['at'] }[];
   cost: BargainCost;
@@ -425,8 +433,12 @@ export interface PackageJudgement {
 export function judgePackage(world: World, idea: WorldChange[], scale: number, asks: BargainAsk[], judgements?: RedLineJudgement[]): PackageJudgement | null {
   const node = evaluate(world, world.meta.player, idea, scale, asks, judgements);
   if (!node) return null;
+  const impact = changeImpact(node.scope, node.changes);
+  const get = directGetter(node.scope);
+  const chances = node.records.map(record => (record.kind === 'coalition' ? coalitionChance(node.scope, { ...node.proposal, stage: record.stage }, impact, get) : record.passed ? 1 : 0));
   return {
     changes: node.changes, title: billTitle(world, node.changes), records: node.records, today: node.today, secure: node.passes, tight: node.tight,
+    chances, chance: chances.reduce((product, chance) => product * chance, 1),
     blockers: node.blockers.map(blocker => ({ party: blocker.party, at: blocker.at })), cost: node.cost,
     procedure: (() => {
       const procedure = node.scope.procedures![node.proposal.procedure];

@@ -1048,7 +1048,7 @@ const lobbying: MechanicDefinition = {
 
 /** Decides a proposal's due stage: records the votes, then fails it, enacts it or moves it to the next stage. */
 function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: World, original: Proposal, stage: ProcedureStage, stages: ProcedureStage[], round: number): Proposal {
-    const record = decideStage(world, original, ctx.get);
+    const record = decideStage(world, original, ctx.get, { onTheDay: true });
     const proposal: Proposal = { ...original, record: [...original.record, record] };
     // What the SPD's vote leaves with the partner and the wings (M3, third slice).
     voteConsequences(ctx, world, original, record);

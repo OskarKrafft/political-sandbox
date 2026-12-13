@@ -109,6 +109,15 @@ export const MODEL = {
     oppositionReluctance: 0.05,
     /** Scores within ± this band mean abstention. */
     abstainBand: 0.05,
+    /**
+     * The partner's form on the day in the coalition committee (December 2026):
+     * a judgement this close to zero can tip either way when it is taken, by a
+     * seeded draw per party and month (uniform in ± this band). Beyond it the
+     * verdict is certain; a red line never bends. Equal to the bargain search's
+     * coalition cushion, so "with a cushion" means "certain". Authored; 0 turns
+     * it off.
+     */
+    dayForm: 0.1,
     /** Party conference: wing mood 100 vs. 50 adds this much loyalty to the leadership. */
     conferenceMoodWeight: 0.5,
     /**

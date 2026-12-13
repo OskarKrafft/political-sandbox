@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
-import { previewActs } from './world/legislation';
+import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, yesChance } from './world/legislation';
 import { bestBoard, buildBoard, enactedShare, offersFor, scorePackage, startValues, toggleOffer } from './majority';
-import { dailyChallenge, dailyNumber, gateMarks, shareText, streakOf } from './daily';
+import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
 import { DAILY_IDEAS } from '../game-data/daily-challenges';
 import { checkInvariants } from './world/engine';
 
@@ -127,5 +127,73 @@ describe('the daily challenge: one idea a day, the same world for everyone', () 
     const world = quickGovernment(42).world!;
     const board = buildBoard(world, MINIMUM_WAGE, 1, [], [])!;
     expect(gateMarks(board.gates)[0]).toBe(board.gates[0].verdict === 'fail' ? 'failed' : 'passed');
+  });
+});
+
+describe('the partner\'s form on the day: "knapp" is a real risk, and the board says how big (December 13)', () => {
+  it('certain beyond the band, a weighted coin within it, a red line never bends', () => {
+    const world = quickGovernment(42).world!;
+    expect(yesChance(world, { score: 0.2, crossed: false })).toBe(1);
+    expect(yesChance(world, { score: -0.2, crossed: false })).toBe(0);
+    expect(yesChance(world, { score: 0, crossed: false })).toBeCloseTo(0.5);
+    expect(yesChance(world, { score: 0.05, crossed: false })).toBeCloseTo(0.75);
+    expect(yesChance(world, { score: -0.05, crossed: true })).toBe(0);
+    const off = { ...world, settings: { ...(world.settings ?? {}), 'legislation.dayForm': 0 } };
+    expect(yesChance(off, { score: 0.01, crossed: false })).toBe(1);
+    expect(dayForm(off, 'spd')).toBe(0);
+    // One form per party and month, from the seed: the same every time, within the band.
+    for (const party of ['spd', 'cdu_csu']) {
+      expect(dayForm(world, party)).toBe(dayForm(world, party));
+      expect(Math.abs(dayForm(world, party))).toBeLessThanOrEqual(0.1);
+    }
+  });
+
+  it('the decision on the day lands as often as the board\'s chance says, and says when the form tipped it', () => {
+    const challenge = dailyChallenge(5);
+    expect(challenge.idea.id).toBe('co2-price');
+    const base = quickGovernment(challenge.seed).world!;
+    const board = buildBoard(base, challenge.idea.changes, 1, [], [])!;
+    const gate = board.gates.find(entry => entry.kind === 'coalition')!;
+    expect(gate.verdict).toBe('tight');
+    expect(gate.chance).toBeGreaterThan(0);
+    expect(gate.chance).toBeLessThan(1);
+    expect(board.chance).toBeCloseTo(board.gates.reduce((product, entry) => product * entry.chance, 1));
+    expect(board.expected).toBe(Math.round(board.score.total * board.chance));
+    const scope = withProcedure(base, procedureFor(base, board.changes)!);
+    const proposal = draftProposal(scope, scope.meta.player, board.changes, board.title)!;
+    expect(coalitionChance(scope, proposal)).toBeCloseTo(gate.chance);
+    let yes = 0;
+    let tipped = 0;
+    const runs = 400;
+    for (let seed = 1; seed <= runs; seed++) {
+      const world = { ...scope, meta: { ...scope.meta, seed } };
+      // The forecast never draws: without the day it is today's verdict.
+      expect(decideStage(world, proposal).passed).toBe(true);
+      const record = decideStage(world, proposal, undefined, { onTheDay: true });
+      if (record.passed) yes++;
+      else {
+        tipped++;
+        expect(Object.values(record.votes!.byActor).some(vote => vote.reason.includes('am Tag der Entscheidung knapp dagegen'))).toBe(true);
+      }
+    }
+    expect(yes / runs).toBeGreaterThan(gate.chance - 0.08);
+    expect(yes / runs).toBeLessThan(gate.chance + 0.08);
+    expect(tipped).toBeGreaterThan(0);
+  });
+
+  it('the best package weighs the score by its chance, and a gamble shows on the share card', () => {
+    const challenge = dailyChallenge(2);
+    const world = quickGovernment(challenge.seed).world!;
+    const offers = offersFor(world, challenge.idea.changes);
+    const best = bestBoard(world, challenge.idea.changes, offers)!;
+    for (const share of [1, 0.75, 0.5, 0.25] as const) {
+      const board = buildBoard(world, challenge.idea.changes, share, offers, [])!;
+      expect(best.expected).toBeGreaterThanOrEqual(board.expected);
+    }
+    expect(percent(0.004)).toBe(1);
+    expect(percent(0.999)).toBe(99);
+    expect(percent(1)).toBe(100);
+    const text = shareText(challenge, { number: 2, ideaId: challenge.idea.id, enacted: false, score: 0, gates: ['failed', 'open', 'open'], share: 0, offers: 0, months: 1, gamble: { chance: 0.62, won: false } }, 1);
+    expect(text).toContain('🎲 Zitterpartie verloren (62 %)');
   });
 });

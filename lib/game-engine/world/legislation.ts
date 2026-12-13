@@ -19,6 +19,7 @@ import { fiscalImpact, revenueAmount, worldAssumptions, type FiscalImpact } from
 import { campaignStances, distributionImpact, type DistributionEntry } from './distribution';
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
+import { seededHash } from './people-model';
 import { dissentAt, personName, voicePressure } from './persons';
 import { firmnessWords, numbers } from '@/lib/text/model-numbers';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
@@ -761,7 +762,7 @@ export function coalitionStance(world: World, decider: Party, author: ActorId, i
 }
 
 /** The coalition partner's verdict with the number behind it (at or above 0 it agrees): the grand bargain search measures how close a package comes. */
-export function coalitionAssessment(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): { vote: ActorVote; score: number } {
+export function coalitionAssessment(world: World, decider: Party, author: ActorId, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, judgements?: RedLineJudgement[]): { vote: ActorVote; score: number; crossed: boolean } {
   const actor = world.actors[decider];
   const power = powerStake(world, decider, impact, author, get);
   let policy = model(world).legislation.policyWeight * policyGain(world, actor, impact, get);
@@ -793,7 +794,7 @@ export function coalitionAssessment(world: World, decider: Party, author: ActorI
   if ((fiscal.fiscal?.allowance ?? 0) > 0.05) { commitment = 0; agreementNote = ''; }
   const lineCost = lines.reduce((sum, entry) => sum + entry.cost, 0);
   const score = model(world).legislation.coalitionBase + policy + power.value + commitment + goodwill + reciprocity + fiscal.score + lobby.value - lineCost;
-  if (lines.length && score < 0) return { score, vote: { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') } };
+  if (lines.length && score < 0) return { score, crossed: true, vote: { vote: 'no', weight: 1, reason: lines.map(entry => entry.reason).join('; ') } };
   const parts = [
     power.reason,
     acceptedLines(lines),
@@ -803,7 +804,52 @@ export function coalitionAssessment(world: World, decider: Party, author: ActorI
     goodwill >= 0.05 ? 'gutes Koalitionsklima' : goodwill <= -0.05 ? 'angespanntes Koalitionsklima' : '',
     reciprocity >= 0.05 ? 'frühere Zugeständnisse' : reciprocity <= -0.05 ? 'offene Rechnungen' : '',
   ].filter(Boolean);
-  return { score, vote: { vote: score >= 0 ? 'yes' : 'no', weight: 1, reason: `${parts.join(', ')}${agreementNote}` } };
+  return { score, crossed: lines.length > 0, vote: { vote: score >= 0 ? 'yes' : 'no', weight: 1, reason: `${parts.join(', ')}${agreementNote}` } };
+}
+
+/**
+ * A party's form on the day it decides in the coalition committee: a seeded
+ * draw per party and month, uniform in ± `legislation.dayForm` (no draw from
+ * the world's random stream, so nothing else in the world moves). Every
+ * judgement of that party in that month shares it.
+ */
+export function dayForm(world: World, party: string): number {
+  const width = model(world).legislation.dayForm;
+  if (width <= 0) return 0;
+  let salt = 17;
+  for (const char of party) salt = (Math.imul(salt, 31) + char.charCodeAt(0)) >>> 0;
+  return (2 * (seededHash(world.meta.seed, world.meta.round, salt) / 4294967296) - 1) * width;
+}
+
+/**
+ * The chance that a coalition partner says yes when it decides, from its
+ * judgement today: certain beyond the band of its form on the day, a coin
+ * weighted by the margin within it. A red line it would cross never bends.
+ * The preview's forecast, never a draw.
+ */
+export function yesChance(world: World, assessed: { score: number; crossed: boolean }): number {
+  const width = model(world).legislation.dayForm;
+  if (assessed.crossed || width <= 0) return assessed.score >= 0 ? 1 : 0;
+  return Math.max(0, Math.min(1, (assessed.score + width) / (2 * width)));
+}
+
+/** The chance that every partner who still has to agree says yes in the coalition committee. */
+export function coalitionChance(world: World, proposal: Proposal, impact: ChangeImpact = changeImpact(world, proposal.changes), get: Getter = direct(world)): number {
+  return world.meta.governingParties
+    .filter(party => party !== proposal.author && !proposal.agreedBy.includes(party))
+    .reduce((chance, party) => {
+      const line = proposal.lines?.[party];
+      if (line === 'yes' || line === 'no') return line === 'yes' ? chance : 0;
+      return chance * yesChance(world, coalitionAssessment(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements));
+    }, 1);
+}
+
+/** The partner's verdict as it falls on the day: its judgement plus its form; the reason says when the form tipped it. */
+function onTheDay(world: World, party: Party, assessed: { score: number; crossed: boolean; vote: ActorVote }): ActorVote {
+  if (assessed.crossed) return assessed.vote;
+  const yes = assessed.score + dayForm(world, party) >= 0;
+  if (yes === (assessed.score >= 0)) return assessed.vote;
+  return { ...assessed.vote, vote: yes ? 'yes' : 'no', reason: `${assessed.vote.reason} · am Tag der Entscheidung knapp ${yes ? 'dafür' : 'dagegen'}` };
 }
 
 /** A party outside the government judging a proposal on its merits, with some reluctance to help the government. */
@@ -1108,7 +1154,12 @@ export function scaleChanges(world: World, changes: WorldChange[], scale: number
   });
 }
 
-export function decideStage(world: World, proposal: Proposal, get: Getter = direct(world)): StageRecord {
+/**
+ * Decides a proposal's current stage. `onTheDay` is the real decision (the
+ * month's mechanic): the coalition partners' form on the day applies. Every
+ * preview leaves it out and shows the chance instead (`coalitionChance`).
+ */
+export function decideStage(world: World, proposal: Proposal, get: Getter = direct(world), options: { onTheDay?: boolean } = {}): StageRecord {
   const procedure = world.procedures?.[proposal.procedure];
   const stage = procedure?.stages[proposal.stage];
   const round = world.meta.round;
@@ -1125,7 +1176,9 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
       byActor[party] = !deciders.includes(party)
         ? { vote: 'yes', weight: 1, reason: party === proposal.author ? 'eigener Vorschlag' : 'hat bereits zugestimmt' }
         : line === 'yes' || line === 'no' ? { vote: line, weight: 1, reason: line === 'yes' ? 'Entscheidung der Parteiführung: zugestimmt' : 'Entscheidung der Parteiführung: abgelehnt' }
-        : coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements);
+        : options.onTheDay
+          ? onTheDay(world, party, coalitionAssessment(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements))
+          : coalitionStance(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements);
     }
     const counts = tally(byActor);
     const passed = counts.no === 0 && counts.abstain === 0;

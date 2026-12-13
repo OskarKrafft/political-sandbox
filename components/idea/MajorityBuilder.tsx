@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ChevronDown, Landmark, Plus, Scale, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Dices, Landmark, Plus, Scale, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { withoutNumbers } from '@/lib/text/model-numbers';
 import { useIdeaStore } from '@/lib/store/ideaStore';
 import { optionBlock, type IdeaRoute, type IdeaRun } from '@/lib/game-engine/idea';
+import { percent } from '@/lib/game-engine/daily';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 import { SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalable, shareLabel, toggleOffer, type Board, type Gate, type Offer, type Share } from '@/lib/game-engine/majority';
 
 /**
@@ -105,7 +107,7 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
         <div className="mx-auto flex w-full max-w-[860px] items-center gap-3">
           <div className="min-w-0 flex-1" aria-live="polite">
             <Verdict board={board} />
-            <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.today ? board.score.total : 0)}</span> Punkte, wenn es so Gesetz wird</p>
+            <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> Punkte, wenn es so Gesetz wird{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>
           </div>
           <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={!!block} onClick={introduce}>Einbringen</Button>
         </div>
@@ -116,11 +118,16 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
 }
 
 function Verdict({ board }: { board: Board }) {
+  const gamble = board.chance > 0 && board.chance < 1;
   const tight = board.today && !board.secure;
+  const [tone, Icon, words] = board.chance <= 0 ? ['text-destructive', X, `Scheitert ${board.failsAt?.phrase ?? ''}`] as const
+    : gamble ? ['text-warning', Dices, `Zitterpartie: ${percent(board.chance)} % Chance`] as const
+    : tight ? ['text-warning', AlertTriangle, 'Trägt heute – aber knapp'] as const
+    : ['text-success', Check, 'Trägt heute, mit Puffer'] as const;
   return (
-    <p className={cn('flex items-start gap-1.5 text-sm font-bold leading-tight', board.today ? (tight ? 'text-warning' : 'text-success') : 'text-destructive')}>
-      {board.today ? (tight ? <AlertTriangle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> : <Check className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />) : <X className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />}
-      <span className="line-clamp-2">{board.today ? (tight ? 'Trägt heute – aber knapp' : 'Trägt heute, mit Puffer') : `Scheitert ${board.failsAt?.phrase ?? ''}`}</span>
+    <p className={cn('flex items-start gap-1.5 text-sm font-bold leading-tight', tone)}>
+      <Icon className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="line-clamp-2">{words}</span>
     </p>
   );
 }
@@ -137,10 +144,10 @@ function Track({ board }: { board: Board }) {
         <span aria-hidden="true" className="absolute bottom-6 left-[19px] top-6 w-0.5 rounded-full bg-border" />
         {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} />)}
         <li className="relative flex items-center gap-3 pl-0">
-          <span className={cn('relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors duration-500', board.today ? 'border-success bg-success text-success-foreground' : 'border-border bg-muted text-muted-foreground')} aria-hidden="true">
+          <span className={cn('relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors duration-500', board.chance >= 1 ? 'border-success bg-success text-success-foreground' : board.chance > 0 ? 'border-warning bg-card text-warning' : 'border-border bg-muted text-muted-foreground')} aria-hidden="true">
             <Landmark className="h-5 w-5" />
           </span>
-          <span className={cn('font-display text-base font-bold transition-colors', board.today ? 'text-success' : 'text-muted-foreground')}>{board.today ? 'Gesetz – nach heutigem Stand' : 'Gesetz'}</span>
+          <span className={cn('font-display text-base font-bold transition-colors', board.chance >= 1 ? 'text-success' : board.chance > 0 ? 'text-warning' : 'text-muted-foreground')}>{board.chance >= 1 ? 'Gesetz – nach heutigem Stand' : board.chance > 0 ? `Gesetz – mit ${percent(board.chance)} % Chance` : 'Gesetz'}</span>
         </li>
       </ol>
     </section>
@@ -150,12 +157,16 @@ function Track({ board }: { board: Board }) {
 const VERDICT_STYLE: Record<Gate['verdict'], string> = {
   pass: 'border-success bg-success text-success-foreground',
   tight: 'border-warning bg-warning text-warning-foreground',
+  long: 'border-warning bg-card text-warning',
   fail: 'border-destructive bg-destructive text-destructive-foreground',
 };
 
 function GateRow({ gate }: { gate: Gate }) {
   const [open, setOpen] = useState(false);
-  const Icon = gate.verdict === 'fail' ? X : gate.verdict === 'tight' ? AlertTriangle : Check;
+  const odds = gate.chance > 0 && gate.chance < 1;
+  const Icon = gate.verdict === 'fail' ? X : odds ? Dices : gate.verdict === 'tight' ? AlertTriangle : Check;
+  const deciders = gate.seats.filter(seat => seat.reason && seat.reason !== 'eigener Vorschlag' && seat.reason !== 'hat bereits zugestimmt').map(seat => seat.name);
+  const who = deciders.length ? deciders.map(name => withArticle(name, 'genitive')).join(' und ') : 'des Partners';
   const dim = !gate.reached;
   return (
     <li className={cn('relative flex gap-3 transition-opacity duration-300', dim && 'opacity-45')}>
@@ -175,6 +186,7 @@ function GateRow({ gate }: { gate: Gate }) {
         </div>
         {dim ? <p className="mt-1.5 text-xs text-muted-foreground">Käme nach heutigem Stand nicht bis hierher.</p>
           : gate.verdict === 'fail' && gate.blocker ? <p className="mt-1.5 text-sm font-medium text-destructive"><GlossaryText text={gate.blocker} /></p>
+          : odds ? <OddsLine chance={gate.chance} yes={gate.verdict === 'tight'} who={who} />
           : gate.verdict === 'tight' ? <p className="mt-1.5 text-xs font-medium text-warning">Nur knapp: Bis zur Abstimmung kann es kippen.</p> : null}
         {open && (
           <ul className="mt-2 space-y-1 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
@@ -184,6 +196,25 @@ function GateRow({ gate }: { gate: Gate }) {
         )}
       </div>
     </li>
+  );
+}
+
+/**
+ * The odds of a gate the partners' form on the day decides: a meter and one
+ * sentence. Today's verdict is the forecast; the day itself can tip it.
+ */
+function OddsLine({ chance, yes, who }: { chance: number; yes: boolean; who: string }) {
+  const value = percent(chance);
+  return (
+    <div className="mt-2 space-y-1">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-destructive/20" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={`Chance auf ein Ja: ${value} %`}>
+        <span className="h-full rounded-full bg-warning transition-[width] duration-500 ease-out" style={{ width: `${value}%` }} />
+      </div>
+      <p className="text-xs font-medium text-warning">
+        {yes ? `Heute knapp dafür – ${value} % Chance, dass es am Tag der Entscheidung hält. Die Tagesform ${who} entscheidet.`
+          : `Heute knapp dagegen – doch mit ${value} % Chance kippt es am Tag der Entscheidung. Ein Wagnis.`}
+      </p>
+    </div>
   );
 }
 
