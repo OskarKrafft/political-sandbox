@@ -4,7 +4,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 ## Handoff (December 13, 2026, Claude)
 
-**State.** PR #25 (the government answers opposition moves) is merged. Branch `claude/project-thread-6haaf0` carries **the majority builder and "Mehrheit des Tages"** (one PR). Vitest 118 files, lint, types and Playwright 8/8 green; no world mechanic changed, so self-play fingerprints are untouched.
+**State.** PR #25 (the government answers opposition moves) and PR #26 (**the majority builder and "Mehrheit des Tages"**) are merged. PR #26 was merged on local checks with the owner's approval because GitHub Actions did not start (the account's billing blocks CI): Vitest 118 files, lint, types, Playwright 8/8 and the bench were green locally; no world mechanic changed, so self-play fingerprints are untouched. **While CI is blocked, run the full local checks before every merge.**
 
 **What changed for the player.** The owner asked for ambition, design and playability ("creative, out of the box"). Finding the majority is now the thing you do:
 - **The builder** (`lib/game-engine/majority.ts`, `components/idea/MajorityBuilder.tsx`) replaces the three route cards of the idea mode. Share of the idea (100/75/50/25 %), concessions the naysayers want (`priceMenu`: the bargain search's own asks), and the whole procedure as a track of gates that turns green, amber ("knapp") or red as you tap. A sticky bar shows the verdict, the score and „Einbringen“. The routes are one-tap presets.
