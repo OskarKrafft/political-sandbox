@@ -189,6 +189,9 @@ function numberLines(world: World, round: number): ReportLine[] {
   return lines;
 }
 
+/** A party's answer to the player's move (`respond` in parties.ts). */
+const RESPONSE = /^party:\d+:[^:]+:respond$/;
+
 /** A person's or party's act that shows the government divided: against its own party's line, its leadership or its own wish. */
 const QUARREL = /gegen die Linie|kritisiert die Führung|stimmen (für|gegen) „|^Koalitionszwang/;
 
@@ -221,6 +224,8 @@ function coalitionLines(world: World, round: number): ReportLine[] {
   }
   for (const entry of world.log) {
     if (entry.kind !== 'decision' || entry.round !== round) continue;
+    // The government's answer to the player's move (December 7): who reacted, right in the coalition's section.
+    if (RESPONSE.test(entry.id)) { lines.push({ tone: entry.tone === 'positive' ? 'positive' : 'negative', text: entry.title, detail: entry.description }); continue; }
     const governingActor = entry.actor !== undefined && governing.includes(entry.actor);
     if (entry.title.startsWith('Koalitionszwang') || (entry.id.startsWith('person:') && governingActor && QUARREL.test(`${entry.title} ${entry.description}`))) {
       lines.push({ tone: 'positive', text: entry.title, detail: entry.description });
@@ -243,7 +248,7 @@ function personLines(world: World, round: number): ReportLine[] {
 /** What the other parties did on their own in the month; tone from the player's view. */
 function partyLines(world: World, round: number): ReportLine[] {
   return world.log
-    .filter((entry): entry is Extract<World['log'][number], { kind: 'decision' }> => entry.kind === 'decision' && entry.round === round && entry.id.startsWith('party:'))
+    .filter((entry): entry is Extract<World['log'][number], { kind: 'decision' }> => entry.kind === 'decision' && entry.round === round && entry.id.startsWith('party:') && !(RESPONSE.test(entry.id) && pressedCoalition(world)))
     .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description }));
 }
 

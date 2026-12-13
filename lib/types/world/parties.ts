@@ -17,7 +17,14 @@ export type PartyAction =
   /** Tables a bill: one rule's parameter set to a value. */
   | { kind: 'bill'; institution: string; parameter: string; value: number }
   /** Attacks the government's course on an issue in public. */
-  | { kind: 'campaign'; issue: IssueId };
+  | { kind: 'campaign'; issue: IssueId }
+  /**
+   * Answers the player's move of last month (opposition, December 7): the junior partner answers an offer
+   * or a motion of the player's (`open`: leaves the door open or shows sympathy, which its senior partner holds
+   * against it; `rebuff`: closes ranks), the
+   * chancellor's party answers a public attack (`counter`).
+   */
+  | { kind: 'respond'; to: ActorId; move: 'offer' | 'attack' | 'motion'; answer: 'open' | 'rebuff' | 'counter'; issue?: IssueId; motion?: string };
 
 export interface PartyChoice {
   party: ActorId;

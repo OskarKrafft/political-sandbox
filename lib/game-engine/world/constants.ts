@@ -487,6 +487,12 @@ export const MODEL = {
     campaignCooldown: 3,
     /** Attention of a campaign's story. */
     campaignIntensity: 0.15,
+    /** A party answers the player's move of last month before anything else it would do (rules' motive; estimate, December 7). */
+    responseMotive: 10,
+    /** Below this satisfaction the junior partner leaves the door open to an opposition offer; above it, it closes ranks (estimate). */
+    respondOpenBelow: 50,
+    /** Months before a party answers the player again: answers wear out like offers (a year of monthly offers must not topple a government alone). */
+    responseCooldown: 4,
     /** Acts of all parties together in a calm month; the situation scales it (election, crisis, coalition climate). */
     actsPerMonth: 1.5,
     /** How much more the coalition partner acts when it is unhappy (× when its satisfaction is below 40). */

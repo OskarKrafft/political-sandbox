@@ -1,5 +1,25 @@
 # Changelog
 
+## Der Rundgang führt direkt zur Entscheidung (8. Dez. 2026)
+
+- **Warum:** Schnellcheck 17: Der zweite Rundgang-Schritt zeigte auf „Zur Entscheidung“, aber Selins Tipp auf den hervorgehobenen Knopf schloss nur den Rundgang; sie musste ihn ein zweites Mal tippen.
+- **Gebaut:** Wartet eine Entscheidung, heißt der letzte Knopf des Rundgangs „Zur Entscheidung“ und führt hin. Ein Tipp auf das hervorgehobene Element schließt den Rundgang und tut, was das Element verspricht.
+- **Tests:** CockpitTour (Knopf führt zur Entscheidung, Tipp im Spotlight geht durch). Selbstspiel unberührt.
+- **Entschieden (Lead):** keine Vertragsänderung.
+
+## Die Regierung antwortet auf deine Oppositionszüge (7. Dez. 2026)
+
+- **Warum:** Owner: "more ambitious", Züge sollen Folgen und Reaktionen auslösen. Schnellcheck 16: Selin wollte nach jedem Zug sehen, wen er trifft und wer reagiert („SPD reagiert“).
+- **Gebaut:** eine neue Art Parteihandlung, `respond` (parties.ts). Im Monat nach deinem Zug antwortet die Regierung vor allem anderen:
+  - **Gesprächsangebot:** Ist die SPD unzufrieden (unter 50), lässt sie die Tür offen. Die Union nimmt ihr das übel; der Groll geht über das Gedächtnis in die Koalitionsmechanik, die Koalition wackelt. Ist sie zufrieden, weist sie das Angebot zurück.
+  - **Aktuelle Stunde:** Die Union schlägt öffentlich zurück (eine Geschichte gegen dich). Ist die SPD unzufrieden, springt sie nicht bei, und die Union merkt sich das.
+  - **Spaltantrag:** Vor der Abstimmung äußert sich die SPD: unzufrieden mit Sympathie für deinen Antrag (die Union nimmt es übel), zufrieden stellt sie sich dagegen.
+  - Beides sind Optionen; der Game Master kann die andere Antwort wählen.
+- **Sichtbar:** Direkt nach dem Zug steht unter „Was dein Zug auslöst“ „Wer antwortet: …“ (Projektion nach heutigem Stand). Die Antwort selbst steht in der Monatsbilanz unter „Streit in der Koalition“.
+- **Tests:** Mehrmonatstest (Nein bei zufriedener SPD, offene Tür und Groll bei unzufriedener, Gegenschlag der Union, nur einmal je Zug, keine Antworten an eine Regierung). Vitest, Lint, Typen und Selbstspiel siehe PR.
+- **Schnellcheck 17** (Selin, 0,12 $, [Digest](../playtesting/personas/2026-12-08_0134/digest.md), 6/10): Sie spielt jetzt jeden Monat einen Zug und sah „Wer antwortet“. Sie will die Reaktion noch im selben Bildschirm statt im nächsten Monat, einen klareren Weg zum Bruch und weniger Rundgang-Fenster vor der ersten Entscheidung.
+- **Entschieden (Lead):** neue Art `PartyAction.respond` (data_model.md). `parties.responseMotive` 10, `parties.respondOpenBelow` 50 und `parties.responseCooldown` 4 Monate sind Schätzungen (G48). Ohne Abklingzeit stürzte ein Jahr monatlicher Gesprächsangebote die Regierung allein über den Groll der Union; Antworten nutzen sich jetzt ab wie Angebote.
+
 ## Welche Wahl in einer Lage am meisten Druck macht (7. Dez. 2026)
 
 - **Warum:** Schnellcheck 15: Bei Lagen in der Opposition (Bündnis mit der Linken, Haushalt) stand unter jeder Wahl „Kaum messbare Wirkung erwartet“. Gemessen ist das ehrlich: Eine einzelne Abstimmung bewegt die Koalition in sechs Monaten um weniger als 0,1 (Haushalt „Dagegen – und laut“ +0,08 Druck). Die Wahl blieb aber blind.

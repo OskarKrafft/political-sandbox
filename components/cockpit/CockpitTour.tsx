@@ -149,7 +149,12 @@ export function CockpitTour({ open, onClose, opposition = false, short = false, 
     }}>
       {/* The page stays visible but not clickable; the spotlight cuts it out around the step's element. */}
       {/* A tap beside the card ends the tour instead of doing nothing (personas tapped the page behind it and got stuck). */}
-      <div className="absolute inset-0" aria-hidden="true" onClick={onClose} />
+      {/* A tap on the spotlit element does what it says (quick check 17: Selin tapped „Zur Entscheidung“ through the tour, twice). */}
+      <div className="absolute inset-0" aria-hidden="true" onClick={event => {
+        const inside = box && event.clientX >= box.left - PAD && event.clientX <= box.right + PAD && event.clientY >= box.top - PAD && event.clientY <= box.bottom + PAD;
+        onClose();
+        if (inside) targetOf(step.target)?.click();
+      }} />
       {box && (
         <div aria-hidden="true" className="tour-spotlight pointer-events-none fixed rounded-xl"
           style={{ top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} />
@@ -166,7 +171,12 @@ export function CockpitTour({ open, onClose, opposition = false, short = false, 
           </span>
           {!last && <Button size="sm" variant="ghost" onClick={onClose}>Überspringen</Button>}
           {index > 0 && <Button size="sm" variant="outline" onClick={() => setIndex(index - 1)}>Zurück</Button>}
-          <Button size="sm" onClick={() => (last ? onClose() : setIndex(index + 1))}>{last ? 'Los geht’s' : 'Weiter'}</Button>
+          <Button size="sm" onClick={() => {
+            if (!last) { setIndex(index + 1); return; }
+            onClose();
+            // The decision waits: the last step's button takes the player there at once.
+            if (step.target === 'end' && decision) targetOf('end')?.click();
+          }}>{last ? (step.target === 'end' && decision ? 'Zur Entscheidung' : 'Los geht’s') : 'Weiter'}</Button>
         </div>
       </div>
     </div>

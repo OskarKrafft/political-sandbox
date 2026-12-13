@@ -281,6 +281,9 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'situation.stabilityReference': ['situation', 'Gestaltungskraft: Bezugsstabilität'],
   'situation.sizeCost': ['situation', 'Gestaltungskraft: Kosten je Einheit Kursänderung'],
   'situation.sizeCostCap': ['situation', 'Gestaltungskraft: höchste Kosten für die Größe'],
+  'parties.responseMotive': ['parties_agency', 'Parteien: Vorrang einer Antwort auf deinen Zug'],
+  'parties.responseCooldown': ['parties_agency', 'Parteien: Monate, bis eine Partei wieder auf deinen Zug antwortet'],
+  'parties.respondOpenBelow': ['parties_agency', 'Parteien: Zufriedenheit, unter der der Juniorpartner offen für dein Angebot ist'],
   'situation.oppositionMotionShare': ['situation', 'Gestaltungskraft: Anteil, den ein Oppositionsantrag bindet (gegenüber einem Regierungsentwurf)'],
   'situation.redLineCost': ['situation', 'Rote Linien: Kosten einer Überschreitung'],
   'situation.crisisFirmness': ['situation', 'Rote Linien: Faktor Krise'],
@@ -445,7 +448,7 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['promises.halfLife', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
+const INTEGER = new Set(['promises.halfLife', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'parties.responseCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['promises.othersShare', 'bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
