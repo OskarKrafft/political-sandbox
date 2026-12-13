@@ -49,7 +49,7 @@ export default function Home() {
     return withNotes(<LandingPage onStartGame={party => startGame(party)} onStartIdea={(text, preset) => {
       openIdea();
       if (text) void useIdeaStore.getState().submitIdea(text, preset);
-    }} />);
+    }} onStartDaily={challenge => useIdeaStore.getState().startDaily(challenge)} />);
   }
 
   // An election was held (several terms), or a party other than the SPD opens on election day 2025 (Level 5):

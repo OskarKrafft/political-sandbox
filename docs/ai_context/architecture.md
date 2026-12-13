@@ -34,7 +34,8 @@ app/
                                newest first, kept ten minutes; no model is called) and the server's defaults
 components/
   landing/                     MajorityHemicycle (the landing's live chamber: pick a coalition, see 316 reached or missed)
-  idea/                        IdeaMode (the idea, the routes with who is for and against and who pays, the play: the
+  idea/                        IdeaMode (the idea, the majority builder — MajorityBuilder: share, concessions, every gate
+                               live, a score; DailyCard and DailyResult for "Mehrheit des Tages" — the play: the
                                law's path, the feed with Stimmkarten and forks, with and without the idea; the debrief),
                                VoteCards (a vote as blue, red and white cards weighted by seats or Land votes)
   cockpit/                     the game screen's parts: KpiStrip (key numbers, change, trend from the third month),

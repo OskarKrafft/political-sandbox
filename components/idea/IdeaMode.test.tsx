@@ -16,7 +16,7 @@ describe('the idea mode on screen', () => {
     // No model is configured: the keyword search reads, the rules decide, and the example's own rule stands in.
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available: false }) : respond(503, { error: 'no_model' }))));
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null });
+    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -24,21 +24,26 @@ describe('the idea mode on screen', () => {
     const onLeave = vi.fn();
     renderWithI18n(<IdeaMode onLeave={onLeave} onContinue={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Was soll die SPD durchsetzen?');
-    expect(screen.getByRole('list', { name: 'Ablauf' })).toHaveTextContent('IdeeWegeDurchspielenBilanz');
+    expect(screen.getByRole('list', { name: 'Ablauf' })).toHaveTextContent('IdeeMehrheitDurchspielenBilanz');
     fireEvent.click(screen.getByRole('button', { name: 'Eine Vermögensteuer einführen' }));
     expect(screen.getByLabelText('Ich möchte …')).toHaveValue('Ich möchte die Vermögensteuer wieder einführen.');
     fireEvent.click(screen.getByRole('button', { name: 'Idee lesen lassen' }));
 
-    // The routes: as drafted (fails in the coalition committee), halfway, a bargain with its prices; who is for and against.
-    await waitFor(() => expect(screen.getByRole('article', { name: 'Wie gedacht' })).toBeInTheDocument(), { timeout: 15_000 });
-    const drafted = screen.getByRole('article', { name: 'Wie gedacht' });
-    expect(drafted).toHaveTextContent('Vermögensteuer: Steuersatz 0 → 1 %');
-    expect(drafted).toHaveTextContent('Scheitert nach heutigem Stand im Koalitionsausschuss');
-    expect(screen.getByRole('article', { name: 'Tauschgeschäft' })).toHaveTextContent('Der Preis für die Zustimmung der CDU/CSU im Koalitionsausschuss');
-    const stances = screen.getByRole('region', { name: 'Wer ist dafür, wer dagegen?' });
-    expect(stances).toHaveTextContent('CDU/CSU');
+    // The majority builder: the gates as decided today, the share, the concessions; the routes as presets.
+    const path = await screen.findByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ }, { timeout: 15_000 });
+    expect(path).toHaveTextContent('Koalitionsausschuss');
+    expect(screen.getAllByText('Vermögensteuer: Steuersatz 0 → 1 %').length).toBeGreaterThan(0);
+    expect(screen.getByText('Scheitert im Koalitionsausschuss')).toBeInTheDocument();
+    const union = screen.getAllByRole('button', { name: /Preis der CDU\/CSU/ });
+    expect(union.length).toBeGreaterThan(0);
+    // Half the idea with the chief of staff's bargain carries today; back to the idea as drafted.
+    fireEvent.click(screen.getByRole('button', { name: /^Tausch:/ }));
+    expect(screen.getByRole('radio', { name: '50 %' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pur' }));
+    expect(screen.getByText('Scheitert im Koalitionsausschuss')).toBeInTheDocument();
 
-    fireEvent.click(within(drafted).getByRole('button', { name: 'Durchspielen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
     expect(screen.getByRole('region', { name: 'Was geschieht' })).toHaveTextContent('Die SPD bringt „Gesetz zur Änderung: Vermögensteuer“ ein');
     // The autopilot stops before the coalition committee decides against it.
     await act(async () => { await useIdeaStore.getState().advance(); });
@@ -103,8 +108,8 @@ describe('the idea mode on screen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Regel entwerfen lassen' }, { timeout: 15_000 }));
     const card = await screen.findByRole('region', { name: 'Neue Regel: Tempolimit auf Autobahnen' });
     fireEvent.click(within(card).getByRole('button', { name: 'Aufnehmen und durchspielen' }));
-    const drafted = await screen.findByRole('article', { name: 'Wie gedacht' });
-    expect(drafted).toHaveTextContent('Tempolimit auf Autobahnen: Tempolimit 0 → 70');
+    await screen.findByRole('region', { name: /^Der Weg/ });
+    expect(screen.getAllByText(/Tempolimit auf Autobahnen: Tempolimit 0 → 70/).length).toBeGreaterThan(0);
     expect(useIdeaStore.getState().run!.state.world!.institutions.gen_tempolimit_auf_autobahnen.provenance).toBe('generated');
   }, 30_000);
 });

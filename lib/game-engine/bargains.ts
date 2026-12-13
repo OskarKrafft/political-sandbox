@@ -22,7 +22,7 @@ import type { Party } from '../types/enums';
 import type { Actor, ActorId, Institution, Proposal, RedLineJudgement, StageRecord, World, WorldChange } from '../types/world';
 import { billTitle, capacity, draftCost, parameterStep, type BillDraft } from './bills';
 import {
-  changeImpact, conferenceScore, draftProposal, fiscalJudgement, judgeMargin, landsInterest, lineCrossings, oppositionAssessment, policyGain,
+  atStage, changeImpact, conferenceScore, draftProposal, fiscalJudgement, judgeMargin, landsInterest, lineCrossings, oppositionAssessment, policyGain,
   previewActs, previewEveryStage, procedureFor, procedureParts, pressure, refusesCooperation, scaleChanges, withProcedure, type ChangeImpact, type LineCrossing, type ProcedurePreview,
 } from './world/legislation';
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
@@ -118,6 +118,8 @@ interface Node {
   closeness: number;
   /** Whose votes are missing: at the first failing stage the weightiest two, at each later one the weightiest. */
   blockers: Blocker[];
+  /** Stages that pass today but without the cushion a deal needs to hold until the vote ("knapp"). */
+  tight: number[];
   cost: BargainCost;
 }
 
@@ -291,6 +293,7 @@ function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: num
   const stages = scope.procedures![proposal.procedure].stages;
   let distance = 0;
   const blockers: Blocker[] = [];
+  const tight: number[] = [];
   let first = true;
   for (const record of records) {
     let missing = 0;
@@ -313,6 +316,7 @@ function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: num
       missing = shortfall(record);
       if (missing > 0) found = blockersAt(scope, proposal, record, impact, get);
     }
+    if (missing > 0 && record.passed) tight.push(record.stage);
     if (missing > 0) {
       blockers.push(...found.slice(0, first ? BLOCKERS_PER_STEP : 1));
       first = false;
@@ -327,6 +331,7 @@ function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: num
     distance,
     closeness: merged.reduce((sum, blocker) => sum + blocker.margin, 0),
     blockers: merged,
+    tight,
     cost: bargainCost(world, idea, changes),
   };
 }
@@ -390,6 +395,82 @@ function toBargain(world: World, idea: WorldChange[], node: Node, judgements?: R
     fits: bind <= capacity(world).free + 1e-9,
     draft: { changes: node.changes.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) },
   };
+}
+
+/** A package judged through every stage of its procedure today (the majority builder's board). */
+export interface PackageJudgement {
+  /** The package as it would be introduced: the idea at its scale, then the prices. */
+  changes: WorldChange[];
+  title: string;
+  /** Every stage decided today, each as if the earlier ones had passed. */
+  records: StageRecord[];
+  /** Passes every stage today (if only just). */
+  today: boolean;
+  /** Passes with the cushion a deal needs to hold until it is decided. */
+  secure: boolean;
+  /** Stages that pass today without that cushion. */
+  tight: number[];
+  /** Whose votes are missing, where (the parties a price could win). */
+  blockers: { party: ActorId; at: BargainAsk['at'] }[];
+  cost: BargainCost;
+  /** The procedure's name and its stages (label, typical months). */
+  procedure: { label: string; legalBasis: string; stages: { label: string; phrase: string; months: number }[] };
+}
+
+/**
+ * One package — the idea at a scale and a set of prices — judged as the search
+ * judges its candidates. Pure; nothing is introduced (the majority builder,
+ * December 13: the player assembles the package by hand and sees every stage).
+ */
+export function judgePackage(world: World, idea: WorldChange[], scale: number, asks: BargainAsk[], judgements?: RedLineJudgement[]): PackageJudgement | null {
+  const node = evaluate(world, world.meta.player, idea, scale, asks, judgements);
+  if (!node) return null;
+  return {
+    changes: node.changes, title: billTitle(world, node.changes), records: node.records, today: node.today, secure: node.passes, tight: node.tight,
+    blockers: node.blockers.map(blocker => ({ party: blocker.party, at: blocker.at })), cost: node.cost,
+    procedure: (() => {
+      const procedure = node.scope.procedures![node.proposal.procedure];
+      return { label: procedure.label, legalBasis: procedure.legalBasis, stages: procedure.stages.map(stage => ({ label: stage.label, phrase: atStage(stage), months: stage.months })) };
+    })(),
+  };
+}
+
+/**
+ * The prices on offer for an idea: what the parties that withhold their votes
+ * would want in return, at each scale of the idea, from their own preferences
+ * over the whole vocabulary of rules (as the bargain search asks; never an
+ * authored wish list). At most `perParty` per party, the best for it per unit
+ * of the player's loss first; the packages the search found are always in.
+ */
+export function priceMenu(world: World, idea: WorldChange[], scales: number[], options: { perParty?: number; include?: BargainAsk[]; judgements?: RedLineJudgement[] } = {}): BargainAsk[] {
+  const perParty = options.perParty ?? 3;
+  if (!idea.length || !world.procedures) return [];
+  const author = world.meta.player;
+  const pending = new Set((world.proposals ?? [])
+    .filter(proposal => proposal.status === 'pending' && (proposal.author === author || (world.meta.governingParties as string[]).includes(proposal.author)))
+    .flatMap(proposal => proposal.changes.map(change => `${change.institution}.${change.parameter}`)));
+  const found: BargainAsk[] = [...(options.include ?? [])];
+  for (const scale of scales) {
+    const node = evaluate(world, author, idea, scale, [], options.judgements);
+    if (!node) continue;
+    for (const blocker of node.blockers) found.push(...asksOf(world, node, blocker, idea, pending));
+  }
+  const ideaKeys = new Set(idea.map(change => `${change.institution}.${change.parameter}`));
+  const byKey = new Map<string, BargainAsk>();
+  for (const ask of found) {
+    const key = `${ask.party}|${ask.change.institution}.${ask.change.parameter}`;
+    if (ideaKeys.has(`${ask.change.institution}.${ask.change.parameter}`) || byKey.has(key)) continue;
+    byKey.set(key, ask);
+  }
+  const counts: Record<string, number> = {};
+  const menu: BargainAsk[] = [];
+  for (const ask of byKey.values()) {
+    const included = (options.include ?? []).some(entry => entry.party === ask.party && entry.change.institution === ask.change.institution && entry.change.parameter === ask.change.parameter);
+    if (!included && (counts[ask.party] ?? 0) >= perParty) continue;
+    counts[ask.party] = (counts[ask.party] ?? 0) + 1;
+    menu.push(ask);
+  }
+  return menu;
 }
 
 /** "für die Zustimmung der CDU/CSU" */

@@ -12,9 +12,8 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['lapto
     await page.goto(`${base}/de?seed=42`);
     await shot('01-ask');
     await page.getByRole('button', { name: 'Eine Vermögensteuer einführen' }).click();
-    const drafted = page.getByRole('article', { name: 'Wie gedacht' });
-    await drafted.waitFor({ timeout: 60000 }); await shot('02-routes');
-    await drafted.getByRole('button', { name: 'Durchspielen' }).click();
+    await page.getByRole('region', { name: /^Der Weg/ }).waitFor({ timeout: 60000 }); await shot('02-builder');
+    await page.getByRole('button', { name: 'Einbringen' }).click();
     const before = page.getByRole('group', { name: 'Koalitionsausschuss: dein Entwurf würde heute scheitern' });
     await before.waitFor({ timeout: 60000 }); await shot('03-fork');
     await before.getByRole('button', { name: /^Abstimmen lassen/ }).click();

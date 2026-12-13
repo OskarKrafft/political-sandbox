@@ -9,7 +9,9 @@ import { quickGovernment } from '../game-engine/quick-start';
 import { draftChanges } from '../game-engine/bills';
 import { resolveReading } from '../game-engine/game-master';
 import { nextIntentId } from '../game-engine/world/gm-records';
-import { choose, debriefNarration, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
+import { choose, debriefNarration, introducePackage, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
+import { startValues, type Board, type Offer } from '../game-engine/majority';
+import type { DailyChallenge } from '../game-engine/daily';
 import { askGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, narrate } from '../game-master-client';
 import { chooseSeed } from './gameStore';
 
@@ -45,10 +47,29 @@ function gameMasterTurn(world: NonNullable<GameState['world']>): GameMasterTurn 
 /** Asks the Game Master about the month ahead while the player reads this one. */
 function prefetchTurn(run: IdeaRun): void {
   // A fork ahead changes the world before the month runs: asking now would pay for an answer nobody uses.
-  if (run.outcome === 'running' && !run.fork && run.state.world && gameMasterAvailable() && !nextFork(run)) gameMasterTurn(run.state.world);
+  if (run.outcome === 'running' && !run.fork && run.state.world && gameMasterAvailable() && !nextFork(run) && !useIdeaStore.getState().daily) gameMasterTurn(run.state.world);
 }
 
 export type IdeaPhase = 'idea' | 'routes' | 'play' | 'debrief';
+
+/**
+ * The package the player assembled in the majority builder, kept for the
+ * debrief's score (text beside the run, never read by the world).
+ */
+export interface IdeaPlan {
+  share: number;
+  offers: Pick<Offer, 'id' | 'partyName' | 'label' | 'cost' | 'color'>[];
+  lines: string[];
+  conference: number;
+  /** Where the idea's rules stood when the bill went in. */
+  from: Record<string, number>;
+  /** The board's score and gates when the bill went in. */
+  planned: number;
+  gates: string[];
+  /** The best score the board knew today (all shares, up to three concessions). */
+  best: { score: number; share: number; offers: string[] } | null;
+  daily?: { number: number; seed: number; ideaId: string; title: string; icon: string };
+}
 
 export interface IdeaReading {
   text: string;
@@ -87,6 +108,10 @@ interface IdeaStore {
   narrating: number | null;
   /** The chief of staff's last word on the run, from the Game Master. */
   epilogue: { text: string; by: string } | null;
+  /** The builder's package, once introduced (the debrief scores it). */
+  plan: IdeaPlan | null;
+  /** The day's challenge, when this run is one: no model is asked, the rules decide (same world for everyone). */
+  daily: IdeaPlan['daily'] | null;
   openIdea: () => void;
   closeIdea: () => void;
   reset: () => void;
@@ -94,6 +119,10 @@ interface IdeaStore {
   submitIdea: (text: string, preset?: WorldChange[]) => Promise<void>;
   /** Takes the rule smith's draft into the idea's world and plays the idea on it (as the draft's first route means it). */
   growIdea: (draft: RuleDraft, provenance: GmProvenance) => RuleDraft | null;
+  /** Starts the day's challenge: its seeded world and idea, straight to the builder, without a model. */
+  startDaily: (challenge: DailyChallenge) => void;
+  /** Introduces the builder's package as the route and starts the play. */
+  introduceBoard: (board: Board, offers: Offer[], best: Board | null) => void;
   /** Takes an option at the current fork; a route starts the play. */
   chooseOption: (optionId: string) => void;
   /** One month on autopilot (with the Game Master's decisions when a model answers), or the next fork. */
@@ -104,7 +133,7 @@ interface IdeaStore {
   showDebrief: () => void;
 }
 
-const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null };
+const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
 
 /** Whether two runs are the same play (a narration may have arrived in between, which changes no world). */
 const sameRun = (a: IdeaRun | null, b: IdeaRun | null) => !!a && !!b && a.text === b.text && a.startRound === b.startRound && a.state.round.number === b.state.round.number && a.answered.length === b.answered.length;
@@ -119,7 +148,7 @@ export const useIdeaStore = create<IdeaStore>()(
     (set, get) => {
       /** Asks the narrator about the latest month, without holding up the autopilot. */
       const narrateMonth = async (run: IdeaRun) => {
-        if (!gameMasterAvailable()) return;
+        if (!gameMasterAvailable() || get().daily) return;
         const asked = monthNarration({ ...run, feed: narratedFeed(run, get().narrations) });
         if (!asked || get().narrations[asked.at]) return;
         set({ narrating: asked.at });
@@ -131,7 +160,7 @@ export const useIdeaStore = create<IdeaStore>()(
       };
       /** Asks for the chief of staff's last word once the run is over. */
       const narrateEnd = async (run: IdeaRun) => {
-        if (!gameMasterAvailable() || get().epilogue) return;
+        if (!gameMasterAvailable() || get().epilogue || get().daily) return;
         const ask = debriefNarration({ ...run, feed: narratedFeed(run, get().narrations) });
         if (!ask) return;
         const answer = await narrate(ask).catch(() => null);
@@ -187,6 +216,31 @@ export const useIdeaStore = create<IdeaStore>()(
         return grown;
       },
 
+      startDaily: (challenge) => {
+        const idea = challenge.idea;
+        const state = quickGovernment(challenge.seed);
+        const run = startIdea(state, idea.text, idea.changes);
+        const daily = { number: challenge.number, seed: challenge.seed, ideaId: idea.id, title: idea.title, icon: idea.icon };
+        set({ ...INITIAL, open: true, run, phase: 'routes', daily, reading: { text: idea.text, summary: idea.title, gaps: [], source: 'local' } });
+      },
+
+      introduceBoard: (board, offers, best) => {
+        const run = get().run;
+        if (!run?.fork || run.fork.kind !== 'route') return;
+        const picked = board.offers.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
+        const label = `Dein Paket: ${Math.round(board.share * 100)} % deiner Idee${picked.length ? ` – ${picked.map(offer => `${offer.label} (Preis ${offer.partyName})`).join('; ')}` : ', ohne Zugeständnis'}`;
+        const next = introducePackage(run, board.changes, board.title, label);
+        if (next === run) return;
+        const plan: IdeaPlan = {
+          share: board.share, offers: picked.map(offer => ({ id: offer.id, partyName: offer.partyName, label: offer.label, cost: offer.cost, color: offer.color })),
+          lines: board.lines, conference: board.conference, from: startValues(run.state.world!, run.changes), planned: board.score.total,
+          gates: board.gates.map(gate => gate.label), best: best ? { score: best.score.total, share: best.share, offers: best.offers } : null,
+          ...(get().daily ? { daily: get().daily! } : {}),
+        };
+        set({ run: next, plan, phase: next.outcome !== 'running' ? 'debrief' : 'play' });
+        prefetchTurn(next);
+      },
+
       chooseOption: (optionId) => {
         const run = get().run;
         if (!run?.fork) return;
@@ -203,7 +257,7 @@ export const useIdeaStore = create<IdeaStore>()(
         const fork = nextFork(start);
         if (fork) { set({ run: { ...start, fork } }); return; }
         let run = start;
-        if (gameMasterAvailable() && run.state.world) {
+        if (gameMasterAvailable() && run.state.world && !get().daily) {
           const turn = gameMasterTurn(run.state.world);
           let settled = false;
           void turn.done.then(() => { settled = true; });
@@ -241,7 +295,7 @@ export const useIdeaStore = create<IdeaStore>()(
       name: 'mehrheiten-idea-v1',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (store) => ({ open: store.open, phase: store.phase, run: store.run, reading: store.reading, narrations: store.narrations, epilogue: store.epilogue }),
+      partialize: (store) => ({ open: store.open, phase: store.phase, run: store.run, reading: store.reading, narrations: store.narrations, epilogue: store.epilogue, plan: store.plan, daily: store.daily }),
     },
   ),
 );

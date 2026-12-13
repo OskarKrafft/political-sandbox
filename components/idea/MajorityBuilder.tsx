@@ -1,0 +1,301 @@
+"use client";
+
+import { useMemo, useState } from 'react';
+import { AlertTriangle, Check, ChevronDown, Landmark, Plus, Scale, Users, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { GlossaryText } from '@/components/game/GlossaryText';
+import { cn } from '@/lib/utils';
+import { withoutNumbers } from '@/lib/text/model-numbers';
+import { useIdeaStore } from '@/lib/store/ideaStore';
+import { optionBlock, type IdeaRoute, type IdeaRun } from '@/lib/game-engine/idea';
+import { SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalable, shareLabel, toggleOffer, type Board, type Gate, type Offer, type Share } from '@/lib/game-engine/majority';
+
+/**
+ * The majority builder (December 13, 2026): the routes phase as a puzzle the
+ * player plays with their hands. How much of the idea, which concessions to
+ * whom — and every gate of the procedure answers at once, as decided today.
+ * The engine judges (`buildBoard`); this view only arranges and animates.
+ *
+ * Phone first: the board, the two controls, and a sticky bar with the
+ * verdict, the score and the one button.
+ */
+export function MajorityBuilder({ run }: { run: IdeaRun }) {
+  const introduceBoard = useIdeaStore(store => store.introduceBoard);
+  const daily = useIdeaStore(store => store.daily);
+  const world = run.state.world!;
+  const idea = run.changes;
+  const offers = useMemo(() => offersFor(world, idea), [world, idea]);
+  const canScale = useMemo(() => scalable(world, idea), [world, idea]);
+  const limit = maxOffers(world);
+  const [share, setShare] = useState<Share>(1);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const board = useMemo(() => buildBoard(world, idea, share, offers, chosen), [world, idea, share, offers, chosen]);
+  const presets = useMemo(() => presetsOf(run, offers), [run, offers]);
+  const fork = run.fork;
+  const block = board && fork?.kind === 'route' ? optionBlock(run, { id: 'package', label: '', preview: '', action: { kind: 'introduce', draft: { changes: board.changes.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) }, title: board.title } }) : null;
+
+  if (!board) return <p className="text-sm text-muted-foreground">Für diese Idee findet die Welt kein Verfahren.</p>;
+
+  const introduce = () => introduceBoard(board, offers, bestBoard(world, idea, offers));
+
+  return (
+    <div className="space-y-6 pb-32">
+      <header className="space-y-2">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{daily ? `Mehrheit des Tages · Nr. ${daily.number}` : 'Finde deine Mehrheit'}</p>
+        <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{daily ? <><span aria-hidden="true">{daily.icon} </span>{daily.title}</> : run.text}</h1>
+        <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
+      </header>
+
+      <Track board={board} />
+
+      {canScale && (
+        <section aria-labelledby="share-title" className="space-y-2">
+          <h2 id="share-title" className="flex items-center gap-2 font-display text-lg font-bold"><Scale className="h-5 w-5 text-primary" aria-hidden="true" />Wie viel deiner Idee?</h2>
+          <div role="radiogroup" aria-labelledby="share-title" className="grid grid-cols-4 gap-1.5 rounded-2xl bg-muted p-1.5">
+            {SHARES.map(value => (
+              <button key={value} type="button" role="radio" aria-checked={share === value} onClick={() => setShare(value)}
+                className={cn('rounded-xl py-2.5 font-numeric text-base font-bold transition-all focus-visible:outline-2 focus-visible:outline-primary',
+                  share === value ? 'bg-card text-foreground shadow-md' : 'text-muted-foreground hover:text-foreground')}>
+                {Math.round(value * 100)} %
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground"><GlossaryText text={shareLabel(world, idea, share)} /></p>
+        </section>
+      )}
+
+      <section aria-labelledby="offers-title" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="offers-title" className="flex items-center gap-2 font-display text-lg font-bold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Was bietest du an?</h2>
+          <span className="font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
+        </div>
+        {offers.length ? (
+          <>
+            <p className="text-sm text-muted-foreground">Was die Parteien wollen, die noch Nein sagen – aus ihren eigenen Zielen. Jedes Zugeständnis kostet Punkte.</p>
+            <ul className="space-y-2.5">
+              {offers.map(offer => (
+                <li key={offer.id}>
+                  <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Niemand verlangt heute etwas: Wer Nein sagt, will nichts, was du geben könntest – oder alle sind schon dafür.</p>
+        )}
+      </section>
+
+      {presets.length > 0 && (
+        <section aria-labelledby="presets-title" className="space-y-2">
+          <h2 id="presets-title" className="text-sm font-semibold text-muted-foreground">Vorschläge deiner Büroleiterin</h2>
+          <div className="flex flex-wrap gap-2">
+            {presets.map(preset => (
+              <button key={preset.id} type="button" onClick={() => { setShare(preset.share); setChosen(preset.offers); }}
+                className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-primary">
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <ScoreDetails board={board} />
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
+        <div className="mx-auto flex w-full max-w-[860px] items-center gap-3">
+          <div className="min-w-0 flex-1" aria-live="polite">
+            <Verdict board={board} />
+            <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.today ? board.score.total : 0)}</span> Punkte, wenn es so Gesetz wird</p>
+          </div>
+          <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={!!block} onClick={introduce}>Einbringen</Button>
+        </div>
+        {block && <p className="mx-auto mt-1 max-w-[860px] text-xs text-warning">{block}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Verdict({ board }: { board: Board }) {
+  const tight = board.today && !board.secure;
+  return (
+    <p className={cn('flex items-start gap-1.5 text-sm font-bold leading-tight', board.today ? (tight ? 'text-warning' : 'text-success') : 'text-destructive')}>
+      {board.today ? (tight ? <AlertTriangle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> : <Check className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />) : <X className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />}
+      <span className="line-clamp-2">{board.today ? (tight ? 'Trägt heute – aber knapp' : 'Trägt heute, mit Puffer') : `Scheitert ${board.failsAt?.phrase ?? ''}`}</span>
+    </p>
+  );
+}
+
+/** The procedure as a track of gates, top to bottom; each gate decides today. */
+function Track({ board }: { board: Board }) {
+  return (
+    <section aria-label={`Der Weg: ${board.procedure}, rund ${board.months} Monate`} className="relative rounded-[28px] border border-border bg-card p-4 sm:p-6">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-bold">Der Weg</h2>
+        <p className="text-xs text-muted-foreground"><GlossaryText text={board.procedure} /> · rund {board.months} Monate</p>
+      </div>
+      <ol className="relative space-y-3">
+        <span aria-hidden="true" className="absolute bottom-6 left-[19px] top-6 w-0.5 rounded-full bg-border" />
+        {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} />)}
+        <li className="relative flex items-center gap-3 pl-0">
+          <span className={cn('relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors duration-500', board.today ? 'border-success bg-success text-success-foreground' : 'border-border bg-muted text-muted-foreground')} aria-hidden="true">
+            <Landmark className="h-5 w-5" />
+          </span>
+          <span className={cn('font-display text-base font-bold transition-colors', board.today ? 'text-success' : 'text-muted-foreground')}>{board.today ? 'Gesetz – nach heutigem Stand' : 'Gesetz'}</span>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+const VERDICT_STYLE: Record<Gate['verdict'], string> = {
+  pass: 'border-success bg-success text-success-foreground',
+  tight: 'border-warning bg-warning text-warning-foreground',
+  fail: 'border-destructive bg-destructive text-destructive-foreground',
+};
+
+function GateRow({ gate }: { gate: Gate }) {
+  const [open, setOpen] = useState(false);
+  const Icon = gate.verdict === 'fail' ? X : gate.verdict === 'tight' ? AlertTriangle : Check;
+  const dim = !gate.reached;
+  return (
+    <li className={cn('relative flex gap-3 transition-opacity duration-300', dim && 'opacity-45')}>
+      <span key={`${gate.verdict}:${gate.reached}`} className={cn('relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 motion-safe:animate-scale-in', dim ? 'border-border bg-card text-muted-foreground' : VERDICT_STYLE[gate.verdict])} aria-hidden="true">
+        {dim ? <span className="font-numeric text-sm font-bold">{gate.stage + 1}</span> : <Icon className="h-5 w-5" strokeWidth={3} />}
+      </span>
+      <div className="min-w-0 flex-1 pb-1">
+        <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open} className="flex w-full items-start justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-primary">
+          <span className="min-w-0">
+            <span className="block font-display text-base font-bold leading-tight">{gate.label}</span>
+            <span className="block text-xs text-muted-foreground">{gate.rule}{gate.total > 0 && gate.kind !== 'coalition' ? ` · ${countsOf(gate)}` : ''}</span>
+          </span>
+          <ChevronDown className={cn('mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden="true" />
+        </button>
+        <div className="mt-2">
+          {gate.kind === 'coalition' ? <CoalitionSeats gate={gate} /> : gate.kind === 'bundesrat' ? <LandTiles gate={gate} /> : gate.total > 0 ? <SeatBar gate={gate} /> : null}
+        </div>
+        {dim ? <p className="mt-1.5 text-xs text-muted-foreground">Käme nach heutigem Stand nicht bis hierher.</p>
+          : gate.verdict === 'fail' && gate.blocker ? <p className="mt-1.5 text-sm font-medium text-destructive"><GlossaryText text={gate.blocker} /></p>
+          : gate.verdict === 'tight' ? <p className="mt-1.5 text-xs font-medium text-warning">Nur knapp: Bis zur Abstimmung kann es kippen.</p> : null}
+        {open && (
+          <ul className="mt-2 space-y-1 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+            {gate.seats.filter(seat => seat.reason).slice(0, 6).map(seat => <li key={seat.id}><strong className="text-foreground">{seat.name}</strong>: <GlossaryText text={seat.reason} /></li>)}
+            {!gate.seats.some(seat => seat.reason) && <li><GlossaryText text={gate.note} /></li>}
+          </ul>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const VOTE_WORD = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
+
+/** A score with a typographic minus. */
+const signed = (value: number) => (value < 0 ? `−${Math.abs(value)}` : `${value}`);
+
+/** The count that decides a gate, in the gate's own terms. */
+function countsOf(gate: Gate): string {
+  if (gate.rule === 'Kein Einspruch der Länder') return `${gate.no} Nein, Einspruch ab ${gate.required}`;
+  if (gate.rule === 'Mehr Ja als Nein') return `${gate.yes} Ja, ${gate.no} Nein`;
+  return `${gate.yes} Ja, nötig ${gate.required}`;
+}
+
+function CoalitionSeats({ gate }: { gate: Gate }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {gate.seats.map(seat => (
+        <span key={seat.id} className={cn('inline-flex items-center gap-2 rounded-full border-2 py-1 pl-1 pr-3 text-sm font-semibold transition-colors duration-300', seat.vote === 'yes' ? 'border-ja bg-ja-surface' : 'border-nein bg-nein-surface')}>
+          <span className="h-6 w-6 rounded-full" style={{ background: seat.color }} aria-hidden="true" />
+          {seat.name}: {VOTE_WORD[seat.vote]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The chamber as one bar: yes from the left in the parties' colours, no from the right, the line that must be crossed. */
+function SeatBar({ gate }: { gate: Gate }) {
+  const total = gate.seats.reduce((sum, seat) => sum + seat.weight, 0) || gate.total || 1;
+  // "More yes than no": the line is half of the votes cast; otherwise the votes the rule requires.
+  const needed = gate.rule === 'Mehr Ja als Nein' ? (gate.yes + gate.no) / 2 : gate.required;
+  const line = Math.min(100, (needed / total) * 100);
+  const against = gate.seats.filter(seat => seat.vote !== 'yes');
+  const words = gate.seats.map(seat => `${seat.name} ${VOTE_WORD[seat.vote]} (${seat.weight})`).join(', ');
+  return (
+    <div className="relative pt-1" role="img" aria-label={`${gate.label}: ${gate.yes} Ja, nötig ${gate.required}. ${words}`}>
+      <div className="flex h-5 w-full overflow-hidden rounded-full bg-muted">
+        {gate.seats.map(seat => (
+          <span key={seat.id} title={`${seat.name}: ${VOTE_WORD[seat.vote]} (${seat.weight})`}
+            className="h-full border-r border-card/70 transition-[width] duration-500 ease-out last:border-r-0"
+            style={{ width: `${(seat.weight / total) * 100}%`, background: seat.vote === 'yes' ? seat.color : 'transparent', boxShadow: seat.vote === 'yes' ? undefined : `inset 0 0 0 1.5px ${seat.color}`, opacity: seat.vote === 'abstain' ? 0.5 : 1 }} />
+        ))}
+      </div>
+      <span aria-hidden="true" className="absolute -bottom-1 top-0 h-7 w-0.5 rounded-full bg-foreground transition-[left] duration-500" style={{ left: `calc(${line}% - 1px)` }} />
+      {against.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Nicht dafür: {against.map(seat => `${seat.name} (${seat.weight}${seat.vote === 'abstain' ? ', Enthaltung' : ''})`).join(', ')}</p>}
+    </div>
+  );
+}
+
+function LandTiles({ gate }: { gate: Gate }) {
+  return (
+    <ul className="grid grid-cols-8 gap-1" aria-label={`${gate.label}: ${gate.yes} von ${gate.total} Stimmen dafür, nötig ${gate.required}`}>
+      {gate.seats.map(seat => {
+        const code = seat.id.split(':')[0].replace('land.', '').toUpperCase();
+        return (
+          <li key={seat.id} title={`${seat.name}: ${VOTE_WORD[seat.vote]} (${seat.weight} Stimmen)`}
+            className={cn('flex aspect-square flex-col items-center justify-center rounded-md text-[10px] font-bold leading-none transition-colors duration-500',
+              seat.vote === 'yes' ? 'bg-ja text-white' : seat.vote === 'no' ? 'bg-nein text-white' : 'bg-muted text-muted-foreground')}>
+            {code}<span className="mt-0.5 font-numeric text-[9px] font-medium opacity-80">{seat.weight}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function OfferCard({ offer, selected, full, onToggle }: { offer: Offer; selected: boolean; full: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" aria-pressed={selected} onClick={onToggle} disabled={!selected && full}
+      className={cn('lift group relative flex w-full items-stretch gap-3 overflow-hidden rounded-2xl border-2 bg-card p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50',
+        selected ? 'shadow-lg' : 'border-border')}
+      style={selected ? { borderColor: offer.color } : undefined}>
+      <span aria-hidden="true" className="w-1.5 shrink-0 rounded-full" style={{ background: offer.color }} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{offer.head}</span>
+        <span className="mt-0.5 block text-sm font-semibold leading-snug" title={offer.label.replace(/[\u2060]/g, '')}>{withoutNumbers(offer.label)}</span>
+        <span className="mt-1 block text-xs text-muted-foreground"><span className="font-numeric font-bold text-destructive">−{offer.cost} Punkte</span> · {offer.costWord}</span>
+      </span>
+      <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full border-2 transition-all', selected ? 'border-transparent text-white' : 'border-border text-muted-foreground group-hover:border-foreground/40')}
+        style={selected ? { background: offer.color } : undefined}>
+        {selected ? <Check className="h-4 w-4" strokeWidth={3} /> : <Plus className="h-4 w-4" />}
+      </span>
+    </button>
+  );
+}
+
+function ScoreDetails({ board }: { board: Board }) {
+  return (
+    <details className="rounded-2xl border border-border bg-card px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-semibold">So zählen die Punkte</summary>
+      <ul className="mt-2 space-y-1">
+        {board.score.lines.map((line, index) => (
+          <li key={`${index}:${line.label}`} className="flex justify-between gap-3"><span className="text-muted-foreground"><GlossaryText text={line.label} /></span><span className={cn('font-numeric font-bold', line.points < 0 ? 'text-destructive' : 'text-success')}>{line.points > 0 ? '+' : line.points < 0 ? '−' : ''}{Math.abs(line.points)}</span></li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground">Gezählt wird, was am Ende Gesetz wird: Scheitert der Entwurf unterwegs, gibt es keine Punkte. Ein Zugeständnis kostet 5 Punkte, mehr, wenn es deiner Partei wehtut oder neue Schulden macht. Die Punkte ändern nichts an der Welt.</p>
+    </details>
+  );
+}
+
+/** The chief of staff's routes as presets of the builder: share and concessions, matched to the offers. */
+function presetsOf(run: IdeaRun, offers: Offer[]): { id: string; label: string; share: Share; offers: string[] }[] {
+  const routes: IdeaRoute[] = run.fork?.routes ?? [];
+  const ideaKeys = new Set(run.changes.map(change => `${change.institution}.${change.parameter}`));
+  return routes.map(route => {
+    const prices = route.draft.changes.filter(change => !ideaKeys.has(`${change.institution}.${change.parameter}`));
+    const matched = prices.map(change => offers.find(offer => offer.ask.change.institution === change.institution && offer.ask.change.parameter === change.parameter && Math.abs(offer.ask.change.value - change.value) < 1e-6)?.id).filter((id): id is string => !!id);
+    const share: Share = route.id === 'halfway' || route.headline.startsWith('Deine Idee zur Hälfte') ? 0.5 : 1;
+    const topics = matched.map(id => offers.find(offer => offer.id === id)!.label.split(':')[0]);
+    const label = route.id === 'drafted' ? 'Pur' : route.id === 'halfway' ? 'Halber Schritt' : `Tausch: ${topics.length > 2 ? `${topics.slice(0, 2).join(', ')} +${topics.length - 2}` : topics.join(', ')}${share < 1 ? ' (halbe Idee)' : ''}`;
+    return { id: route.id, label, share, offers: matched };
+  }).filter((preset, index, all) => (preset.id === 'drafted' || preset.id === 'halfway' || preset.offers.length > 0) && all.findIndex(other => other.label === preset.label) === index);
+}
