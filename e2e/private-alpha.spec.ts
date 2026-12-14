@@ -690,6 +690,11 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   const free = ended.world!.proposals!.find(proposal => proposal.lines?.SPD === 'free')!;
   expect(free.title).toBe(freed);
   expect(Object.keys(free.record.find(entry => entry.kind === 'bundestag')!.votes!.byActor).some(actor => actor.startsWith('free:SPD:'))).toBe(true);
+  // The era in scenes first (December 14, 2026): its verdict, then the full balance behind „Alle Details“.
+  await expect(page.getByText('Urteil', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Nach der Wahl hast du abgegeben\./)).toBeVisible();
+  for (const next of ['Was sich verändert hat', 'Für wen', 'Zu welchem Preis', 'Die Zeitungen', 'Dein Vermächtnis']) await page.getByRole('button', { name: next }).click();
+  await page.getByRole('region', { name: 'Teilen' }).getByRole('button', { name: 'Alle Details' }).click();
   // The balance of the game: the world's election as seats under the law in force.
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Simulierte Stimmenverteilung' })).toContainText('Sperrklausel 5 %');
@@ -711,6 +716,10 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   expect(ended.world!.proposals!.filter(proposal => proposal.status === 'enacted').length).toBeGreaterThan(5);
   await expect(page.getByRole('button', { name: 'Monat beenden' })).toHaveCount(0);
   await page.reload();
+  // After a reload the era opens again; the balance is one skip and a tap away.
+  await expect(page.getByText('Urteil', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Überspringen' }).click();
+  await page.getByRole('region', { name: 'Teilen' }).getByRole('button', { name: 'Alle Details' }).click();
   await expect(page.getByRole('heading', { name: 'Simuliertes Wahlergebnis' })).toBeVisible();
   expect((await savedGame(page)).campaign.result).toEqual(ended.campaign.result);
   await page.screenshot({ path: testInfo.outputPath('campaign-finale.png'), fullPage: true, animations: 'disabled' });

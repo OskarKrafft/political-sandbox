@@ -77,6 +77,8 @@ export interface GameStore {
   formGovernmentAfterElection: (coalition: CoalitionState, agreement: CoalitionAgreement, cabinet: CabinetAssignment[], partyOffices?: Record<string, string>) => void;
   /** After an election: the player ends the game; the balance of the term follows. */
   endGame: () => void;
+  /** Steps down in the middle of a term: the era's balance. */
+  resign: () => void;
 }
 
 const gameLoop = new GameLoop();
@@ -260,6 +262,7 @@ export const useGameStore = create<GameStore>()(
       formOpposition: () => set((store) => ({ state: gameLoop.formOpposition(store.state) })),
       formGovernmentAfterElection: (coalition, agreement, cabinet, partyOffices) => set((store) => ({ state: gameLoop.formGovernmentAfterElection(store.state, coalition, agreement, cabinet, partyOffices) })),
       endGame: () => set((store) => ({ state: gameLoop.endGame(store.state) })),
+      resign: () => set((store) => ({ state: gameLoop.resign(store.state) })),
       devSkipToDashboard: () => set(() => {
         const initialState = { ...createInitialState(), gameStarted: true };
         const coalition: CoalitionState = {

@@ -122,11 +122,21 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `feat/eu-bargaining` (last of the four) / **Current State**: each PR merged on green CI; no persona run (no model-backed experience change worth $ yet, the headline check only drops text) / **Next Step**: `now.md` "Open next in these areas"; an owner ballot card on the Karlsruhe gate and „Wer macht mobil?“ on the phone.
 
-## Session 87: The World Outside — Foreign Policy and Crises (December 14, 2026)
+## Session 87: The Era's End and Milestones (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: The owner asked for an ending with weight and game goals (a milestone system) that give direction and pull players back.
+### Work Log
+*   The end of a game as an era in six phone-first scenes (`EraEnd`, `eraBalance`): verdict, what changed, for whom, the price, the papers, the legacy with a share text; the old balance behind „Alle Details“.
+*   32 milestones with a rank ladder (`milestones.ts`), „Dein Vermächtnis“ and a celebration in the cockpit, stepping down at any time (`GameLoop.resign`), a collection across games on the start page (`era-collection.ts`).
+*   Lenses only: no world mechanic changed; self-play suite green.
+### Context Handoff
+*   **Branch**: `feat/era-ending-milestones` (PR #36) / **Current State**: green locally (Vitest 788, e2e 10/10, self-play) after merging #33–#35 / **Next Step**: owner ballot card on the era's scenes (screens in project files `screens/2026-12-14/era/`), a persona quick check of a game's end, G50.
+
+## Session 88: The World Outside — Foreign Policy and Crises (December 14, 2026)
 **Status**: COMPLETED
 **Goal**: Foreign and security policy as playable decisions (owner, December 14): foreign powers, crises from the state of the world, trade-offs, visible on the phone.
 ### Work Log
-*   `geopolitics` mechanic, four `foreign_power` actors, six crises, three new rules, two assumptions, the `ukraine_russia` issue, crisis and NATO-summit situations, „Welt & Sicherheit“ screen. See the changelog entry of December 14 and G50.
+*   `geopolitics` mechanic, four `foreign_power` actors, six crises, three new rules, two assumptions, the `ukraine_russia` issue, crisis and NATO-summit situations, „Welt & Sicherheit“ screen. See the changelog entry of December 14 and G51.
 ### Context Handoff
 *   **Branch**: `feat/foreign-policy-crises` / **Current State**: merged on green CI / **Next Step**: the Game Master voicing foreign governments; crisis answers in the majority builder; a persona quick check of a crisis month.
 

@@ -326,6 +326,16 @@ export class GameLoop {
     return withResult(state, 'election');
   }
 
+  /**
+   * The player steps down in the middle of a term and draws the era's balance
+   * (December 14, 2026). Not while a new government is being formed: there
+   * the player ends at the election (`endGame`).
+   */
+  resign(state: GameState): GameState {
+    if (state.campaign.result || !state.world || forming(state)) return state;
+    return withResult(state, 'resignation');
+  }
+
   resolveDilemma(state: GameState, instanceId: string, choiceId: string): GameState {
     const pending = state.campaign.pendingDilemma;
     if (state.campaign.result || !pending || pending.instanceId !== instanceId || !state.world) return state;

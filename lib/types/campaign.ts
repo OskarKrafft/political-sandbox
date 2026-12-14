@@ -48,13 +48,15 @@ export interface CampaignDecision {
 
 /**
  * How the game ended, and the balance of the player's own goals (no win or
- * loss): at an election, when the player chose to stop there; or when the
- * party took the leadership away. (`coalition_collapse` ended the game in
+ * loss): at an election, when the player chose to stop there; when the player
+ * stepped down in the middle of a term (`resignation`, December 14, 2026: the
+ * era's balance whenever the player wants it); or when the party took the
+ * leadership away. (`coalition_collapse` ended the game in
  * saves from before several terms; since then a broken coalition calls an
  * early election.)
  */
 export interface CampaignResult {
-  reason: 'election' | 'coalition_collapse' | 'party_revolt';
+  reason: 'election' | 'coalition_collapse' | 'party_revolt' | 'resignation';
   endedAt: RoundInfo;
   voteShares: Record<Party, number>;
   goals: GoalEvaluation[];

@@ -28,7 +28,7 @@
  * on problems in the `problems` mechanic; export controls and lost Chinese
  * demand reach output in `trade`.
  *
- * Stepping stones (gap register G50): the powers' behaviour is a handful of
+ * Stepping stones (gap register G51): the powers' behaviour is a handful of
  * authored response functions on 0–1 scales, not estimated; other actors
  * (the EU, NATO allies, Iran, the Gulf) are folded into constants; the war is
  * one number, not territory, casualties or a front; no foreign power bargains
