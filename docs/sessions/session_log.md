@@ -99,3 +99,13 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Removed old persona runs, unused images, superseded reviews and guides, older session-log and changelog entries; links to removed files point to the `dcd748f` permalink on GitHub. See the changelog entry of December 14.
 ### Context Handoff
 *   **Branch**: `docs/prune-outdated` / **Current State**: docs only, no code changes / **Next Step**: `now.md` still carries December 3–7 sections (findings, ballot answers, experience pass) that could be condensed by whoever next owns it.
+
+## Session 85b: The Era's End and Milestones (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: The owner asked for an ending with weight and game goals (a milestone system) that give direction and pull players back.
+### Work Log
+*   The end of a game as an era in six phone-first scenes (`EraEnd`, `eraBalance`): verdict, what changed, for whom, the price, the papers, the legacy with a share text; the old balance behind „Alle Details“.
+*   32 milestones with a rank ladder (`milestones.ts`), „Dein Vermächtnis“ and a celebration in the cockpit, stepping down at any time (`GameLoop.resign`), a collection across games on the start page (`era-collection.ts`).
+*   Lenses only: no world mechanic changed; self-play suite green.
+### Context Handoff
+*   **Branch**: `feat/era-ending-milestones` (PR #36) / **Current State**: green locally (Vitest 765, e2e 9/9, self-play) / **Next Step**: owner ballot card on the era's scenes (screens in project files `screens/2026-12-14/era/`), a persona quick check of a game's end, G50.
