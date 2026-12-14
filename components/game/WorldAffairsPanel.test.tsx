@@ -1,0 +1,29 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderWithI18n } from '@/lib/test-utils';
+import { governmentState } from '@/lib/game-engine/test-helpers';
+import type { World } from '@/lib/types/world';
+import { WorldAffairsPanel, WorldGlance } from './WorldAffairsPanel';
+
+describe('the world outside on screen', () => {
+  it('shows the four powers, the gauges, the levers and the contested assumptions', () => {
+    const onAssumption = vi.fn();
+    renderWithI18n(<WorldAffairsPanel world={governmentState(3).world!} onAssumption={onAssumption} />);
+    const panel = screen.getByRole('region', { name: 'Welt und Sicherheit' });
+    for (const name of ['USA', 'Russland', 'China', 'Ukraine']) expect(within(panel).getByRole('heading', { name })).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Lage der Ukraine');
+    expect(panel).toHaveTextContent('Druck aus Washington');
+    expect(panel).toHaveTextContent('Taurus für die Ukraine');
+    expect(panel).toHaveTextContent(/die NATO verlangt 3,5 %/);
+    expect(panel).toHaveTextContent('Bisher ruhig');
+    fireEvent.click(within(panel).getAllByRole('button', { pressed: false })[0]);
+    expect(onAssumption).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists a crisis and names it at a glance', () => {
+    const world = governmentState(3).world!;
+    const withCrisis: World = { ...world, log: [...world.log, { id: `crisis:sabotage:${world.meta.round}`, round: world.meta.round, kind: 'shock', issue: 'security_defence', title: 'Sabotage an einer Bahnstrecke', description: '…', magnitude: 0.2, crisis: 'sabotage', power: 'russia' }] };
+    renderWithI18n(<WorldGlance world={withCrisis} onOpen={() => {}} />);
+    expect(screen.getByRole('region', { name: 'Weltlage' })).toHaveTextContent('Zuletzt: Sabotage an einer Bahnstrecke');
+  });
+});

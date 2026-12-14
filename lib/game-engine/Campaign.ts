@@ -5,6 +5,7 @@ import { CAMPAIGN_DILEMMAS } from '../game-data/campaign-events';
 import { BUDGET_DRAFT, BUDGET_PARTNER, type BudgetParams } from '../game-data/budget-events';
 import { calendarMonth, calendarYear, monthsToNextBudgetYear, projectBudget } from './world/fiscal';
 import { evaluateGoal } from './goals';
+import { crisisDue, natoSummitDue } from '../game-data/crisis-events';
 import { allianceMotion, bundesratLeverage, findFirewallWedge, findWedge, generalDebateDue, governmentCrisis, wedgeDue } from './opposition';
 
 /** The end of the first term (the 2025 scenario's election); later terms end at the world's next election. */
@@ -250,6 +251,12 @@ export function nextDilemma(state: GameState): PendingDilemma | null {
     const recent = round - lastDecisionRound(decisions, decision => decision.dilemmaId === dilemma.id) < trigger.cooldown;
     if (value <= trigger.threshold && !recent) return make(dilemma.id);
   }
+
+  // The world outside (December 14): a foreign crisis asks at once, in government and in opposition; the NATO summit in June.
+  const crisis = crisisDue(world, decisions, round);
+  if (crisis) return crisis;
+  const summit = governs ? natoSummitDue(world, decisions, round) : null;
+  if (summit) return summit;
 
   const budget = budgetSituation(state);
   if (budget) return budget;
