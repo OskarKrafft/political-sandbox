@@ -176,9 +176,12 @@ export function segmentExposure(world: World, segment: Actor): Exposure {
   return exposure;
 }
 
+/** Whether voters weigh an issue only as far as it is on the agenda: one the Game Master opened, or one a scenario opened after its calibration. */
+export const onAgenda = (world: World, issue: string): boolean => world.issues[issue]?.provenance === 'generated' || world.issues[issue]?.attention === 'agenda';
+
 /** How much of their attention voters give an issue: all for the world's own, what the agenda gave a new one (M4, `grown-issues.ts`). */
 export function attentionOf(world: World, get: Getter, issue: string): number {
-  return world.issues[issue]?.provenance === 'generated' ? get(`attention.${issue}`) : 1;
+  return onAgenda(world, issue) ? get(`attention.${issue}`) : 1;
 }
 
 /** Salience weights of a segment (sum to 1): base interest × problem pressure × media attention (× the agenda's attention for a new issue). */

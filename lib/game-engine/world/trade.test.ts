@@ -10,7 +10,7 @@ const months = (world: World, count: number) => { let current = world; for (let 
 /** The same world with one state variable changed: what the change does, against the world without it. */
 const nudged = (world: World, id: string, by: number): World => ({ ...world, variables: { ...world.variables, [id]: world.variables[id] + by } });
 /** Without random shocks, so that the comparison isolates the change. */
-const calm = (world: World): World => ({ ...world, shocks: [] });
+const calm = (world: World): World => ({ ...world, shocks: [], crises: [] });
 
 describe('trade, the euro and energy prices: a shock that propagates (L6, G8)', () => {
   it('starts neutral: tariffs, the euro and energy prices at their 2025 values, no impulse', () => {
@@ -55,14 +55,14 @@ describe('trade, the euro and energy prices: a shock that propagates (L6, G8)', 
     expect(tight.variables['trade.exportGap']).toBeLessThan(months(start, 1).variables['trade.exportGap']);
   });
 
-  it('draws US tariffs as a persistent shock of the seeded world, and replays them exactly', () => {
+  it('draws US tariffs as an act of the United States in the seeded world, and replays them exactly', () => {
     let found: World | null = null;
     for (let seed = 1; seed <= 400 && !found; seed++) {
       let world = governmentState(2, seed).world!;
       for (let month = 0; month < 36 && !found; month++) {
         const before = world.variables['trade.usTariff'];
         world = stepWorld(world);
-        if (world.log.some(entry => entry.id === `shock:us-tariffs:${world.meta.round}`)) {
+        if (world.log.some(entry => entry.id === `crisis:us-tariffs:${world.meta.round}`)) {
           expect(world.variables['trade.usTariff']).toBeGreaterThan(before + 5);
           found = world;
         }

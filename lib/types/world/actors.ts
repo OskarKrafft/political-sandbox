@@ -11,7 +11,16 @@ export type ActorKind = 'party' | 'wing' | 'voter_segment' | 'media_outlet' | 'l
   /** The European Commission: it alone proposes EU legislation (Art. 17 Abs. 2 EUV; owner October 26). */
   | 'eu_commission'
   /** A political group of the European Parliament, voting as a bloc with its seats. */
-  | 'ep_group';
+  | 'ep_group'
+  /**
+   * A government outside the EU that acts on its own motives (vision pillar 6:
+   * "foreign governments"; December 14, 2026): the United States, Russia,
+   * China, Ukraine. What it does each month — tariffs, offensives, sabotage,
+   * export controls, pressure for burden sharing — the `geopolitics`
+   * mechanic computes from the world and from what Germany's government did
+   * towards it (its memory).
+   */
+  | 'foreign_power';
 
 export type InteractionKind =
   | 'concession'

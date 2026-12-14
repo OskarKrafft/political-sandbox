@@ -29,13 +29,15 @@
 import type { Actor, GrownIssue, IssueDefinition, World } from '@/lib/types/world';
 import type { Party } from '@/lib/types/enums';
 import type { MechanicDefinition } from './context';
-import { definitionFor, issueIds, partnerContrast, partyIds, perceivedStance, wingContrast, wingsOf, type Getter } from './model';
+import { definitionFor, issueIds, onAgenda, partnerContrast, partyIds, perceivedStance, wingContrast, wingsOf, type Getter } from './model';
 import { model } from './settings';
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Issues opened during play, oldest first. */
 export const grownIssueIds = (world: World): string[] => issueIds(world).filter(issue => world.issues[issue]?.provenance === 'generated');
+/** Issues whose voters' attention follows the agenda: the grown ones and those a scenario opened after its calibration. */
+const agendaIssueIds = (world: World): string[] => issueIds(world).filter(issue => onAgenda(world, issue));
 
 /** Actors that hold positions on the national issues (parties, wings, voter segments, outlets). */
 const positioned = (world: World): Actor[] => Object.values(world.actors)
@@ -84,10 +86,10 @@ function set(world: World, id: string, value: number): void {
 
 /**
  * Opens the dimension in the engine's working copy (an extension's draft,
- * live and on replay): the issue, every positioned actor's stance and weight,
+ * live and on replay; or a scenario's conflict line at the start): the issue, every positioned actor's stance and weight,
  * the variables every issue has, and the neutral entry of the contrasts.
  */
-export function addIssue(world: World, grown: GrownIssue): void {
+export function addIssue(world: World, grown: GrownIssue, origin: 'generated' | 'scenario' = 'generated'): void {
   if (world.issues[grown.id]) return;
   const get: Getter = id => world.variables[id];
   const player = world.meta.player;
@@ -105,7 +107,9 @@ export function addIssue(world: World, grown: GrownIssue): void {
   }
   const issue: IssueDefinition = {
     id: grown.id, label: grown.label, lowPole: grown.lowPole, highPole: grown.highPole, problemLabel: grown.problemLabel,
-    cluster: grown.cluster, ministry: grown.ministry, problemTrend: grown.trend, level: 'national', provenance: 'generated',
+    cluster: grown.cluster, ministry: grown.ministry, problemTrend: grown.trend, level: 'national',
+    // A scenario's own conflict line, opened after its calibration: enters the same way, but is not the Game Master's.
+    ...(origin === 'generated' ? { provenance: 'generated' as const } : { attention: 'agenda' as const }),
   };
   const positions = grownPositions(world, grown);
   world.issues = { ...world.issues, [grown.id]: issue };
@@ -157,7 +161,7 @@ export const agendaMechanic: MechanicDefinition = {
   run(ctx) {
     const world = ctx.world;
     const values = model(world).agenda;
-    for (const issue of grownIssueIds(world)) {
+    for (const issue of agendaIssueIds(world)) {
       const rules = Object.values(world.institutions).filter(institution => institution.issue === issue || institution.positionEffects.some(effect => effect.issue === issue));
       const ids = new Set(rules.map(rule => rule.id));
       const inForce = rules.some(rule => Object.entries(rule.parameterDefinitions).some(([key, definition]) => Math.abs((rule.parameters[key] ?? definition.reference) - definition.reference) > 1e-9));

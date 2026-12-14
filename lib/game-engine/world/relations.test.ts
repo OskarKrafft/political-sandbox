@@ -17,7 +17,7 @@ import { setModelValue } from './settings';
  */
 
 const LABOUR = 'minister:Arbeit & Soziales';
-const calm = (): World => ({ ...governmentState(3, 42).world!, shocks: [] });
+const calm = (): World => ({ ...governmentState(3, 42).world!, shocks: [], crises: [] });
 const steps = (world: World, count: number) => { let current = world; for (let index = 0; index < count; index++) current = stepWorld(current); return current; };
 
 describe('people with history', () => {

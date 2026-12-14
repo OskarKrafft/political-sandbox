@@ -557,6 +557,90 @@ export const MODEL = {
     /** Monthly rise of the energy problem per 100 % of energy prices above the start. */
     energyPressure: 0.004,
   },
+  /**
+   * The world outside (December 14, 2026; vision pillar 6 and L6): the United States, Russia, China and Ukraine
+   * act on their own motives, and Germany's rules and diplomacy shape what they do. Every value is a game
+   * estimate in the spirit of simple models of deterrence, coercion and alliance burden sharing, adjustable;
+   * the scale is 0–1 for each state of the world, measured from the start (February 2025).
+   */
+  geo: {
+    /** Military aid to Ukraine from the rest of Europe, bn € a year (Kiel Institute's Ukraine Support Tracker, 2024–25: about 30). */
+    otherEuropeAidBn: 30,
+    /** US military aid at the start's commitment (0.5), bn € a year; it scales with the commitment (Kiel Institute, 2024: about 20). */
+    usAidBn: 20,
+    /** How much more a euro of aid achieves with long-range weapons (Taurus) delivered. */
+    longRangeWeight: 0.4,
+    /** Ukraine's position: towards the start plus this per 100 % more Western support than at the start … */
+    ukraineSupport: 0.35,
+    /** … minus this per unit of Russian pressure above the start. */
+    ukraineRussia: 0.3,
+    /** Monthly adjustment of Ukraine's position. */
+    ukraineAdjust: 0.06,
+    /** Russia presses harder the weaker Ukraine is (per unit below the start) … */
+    russiaWeakness: 0.5,
+    /** … the less the United States stand behind Europe (per unit of commitment lost) … */
+    russiaUs: 0.3,
+    /** … and less the stronger Europe's deterrence (per unit of deterrence above the start). */
+    russiaDeterrence: 0.2,
+    /** Monthly adjustment of Russia's pressure. */
+    russiaAdjust: 0.08,
+    /** Hybrid pressure on Germany (sabotage, drones, cyber): up per 100 % more German aid than at the start … */
+    hybridAid: 0.08,
+    /** … up when long-range weapons go to Ukraine … */
+    hybridLongRange: 0.12,
+    /** … down with deterrence above the start … */
+    hybridDeterrence: 0.15,
+    /** … and down with a better relation between Moscow and Berlin (per unit, −1 to 1). */
+    hybridRelation: 0.1,
+    /** Monthly adjustment of hybrid pressure. */
+    hybridAdjust: 0.1,
+    /** The defence spending (% of GDP) the alliance and Washington ask of Germany: NATO's Hague summit, June 2025, 3.5 % core defence. */
+    natoDemandPct: 3.5,
+    /** US pressure on Germany falls per unit of deterrence above the start (spending towards the demand) … */
+    usDefence: 0.6,
+    /** … with a better relation (per unit) … */
+    usRelation: 0.15,
+    /** … and moves with EU counter-tariffs at 25 %, in the direction the assumption on Washington's response gives. */
+    usCounter: 0.15,
+    /** Monthly adjustment of US pressure. */
+    usAdjust: 0.1,
+    /** Points of US tariff added (or taken off) per month per unit of pressure above (below) the start. */
+    usTariffStep: 1.5,
+    /** US commitment to Europe's security falls per unit of pressure above the start … */
+    commitmentPressure: 0.5,
+    /** … and rises with a better relation. */
+    commitmentRelation: 0.1,
+    /** Monthly adjustment of US commitment. */
+    commitmentAdjust: 0.05,
+    /** China's tension with Germany rises per unit of de-risking above the start … */
+    chinaDerisk: 0.5,
+    /** … and falls with a better relation. */
+    chinaRelation: 0.15,
+    /** Monthly adjustment of tension with China. */
+    chinaAdjust: 0.08,
+    /** Monthly fading of China's export controls on critical raw materials. */
+    controlsDecay: 0.06,
+    /** Points of output gap lost at full export controls (supply chains stall). */
+    controlsOutput: 0.8,
+    /** Share of the hit from export controls that full de-risking (stockpiles, other suppliers) avoids. */
+    resilience: 0.6,
+    /** The share of German exports going to China (2024: about 6 %). */
+    chinaShare: 0.06,
+    /** Exports to China lost (percent) per unit of tension above the start. */
+    tensionExports: 40,
+    /** Monthly rise of the felt threat (security problem) per unit of threat above the start. */
+    threatPressure: 0.015,
+    /** Monthly rise of the war's problem per unit of Russian pressure above and Ukrainian position below the start. */
+    warPressure: 0.015,
+    /** Monthly rise of the migration problem per unit Ukraine's position falls below the start (refugees). */
+    refugeePressure: 0.01,
+    /** Months over which interactions with a foreign government fade to half in its relation with Berlin. */
+    relationHalfLife: 6,
+    /** Crises: the chance of each per month is scaled by this (about one and a half crises a year at the start's world). */
+    crisisRate: 1.3,
+    /** Points of inflation per point of EU counter-tariff when it comes in (import prices, once). */
+    counterTariffInflation: 0.02,
+  },
   /** The Länder and the municipalities as budgets (G8, October 26): estimates, adjustable. */
   subnational: {
     /** Revenue per point of output gap (percent; the cycle of the tax base, about proportional to output). */

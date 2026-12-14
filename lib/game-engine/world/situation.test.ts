@@ -158,7 +158,8 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   it('turns the same tax increase from tolerated to a red line as the election comes closer, month by month', () => {
     // Multi-round: the world runs on; only the calendar moves the Union's tolerance (up to the month before the election:
     // in the election month itself the vote is held and the next election is four years away).
-    let world = electionIn(base(), 15);
+    // No foreign crisis either (December 14): only the calendar may move the tolerance here.
+    let world = electionIn({ ...base(), crises: [] }, 15);
     const vat = [set('vat', 'ratePct', 19.7)];
     const verdicts: (string | null)[] = [];
     const tolerances: number[] = [];

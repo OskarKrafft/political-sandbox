@@ -16,6 +16,7 @@ import type { BudgetLineDefinition } from './fiscal';
 import type { EmissionsSetup } from './emissions';
 import type { GeneratedMechanic, GmProvenance, GmReading, RedLineJudgement, RuleDraft } from './game-master';
 import type { PartyChoice } from './parties';
+import type { CrisisTemplate } from './foreign';
 
 export type IssueId = string;
 export type ActorId = string;
@@ -45,6 +46,13 @@ export interface IssueDefinition {
   level?: 'national' | 'eu';
   /** 'generated': opened during play by the Game Master's rule smith for an idea no issue of the world captured (M4). */
   provenance?: 'generated';
+  /**
+   * 'agenda': voters weigh the issue only as far as it is on the agenda (the
+   * `attention.<issue>` variable), as with a generated issue. A scenario uses
+   * it for a conflict line it opens after the start's calibration, so that
+   * naming it changes nobody's vote (December 14: Ukraine and Russia).
+   */
+  attention?: 'agenda';
 }
 
 export type VariableKind = 'state' | 'derived' | 'calibration';
@@ -151,6 +159,9 @@ export type LogEntry =
     title: string;
     description: string;
     magnitude: number;
+    /** A foreign crisis (December 14): its template id, and the foreign power whose act it is. */
+    crisis?: string;
+    power?: ActorId;
   }
   | {
     id: string;
@@ -403,6 +414,8 @@ export interface World {
   assumptions: Record<AssumptionId, Assumption>;
   narratives: Narrative[];
   shocks: ShockTemplate[];
+  /** Foreign crises the world can draw (December 14): acts of foreign powers whose chance follows the world; absent in older saves. */
+  crises?: CrisisTemplate[];
   log: LogEntry[];
   trace: TraceRound[];
   history: Record<VariableId, number[]>;

@@ -16,7 +16,7 @@ import { euAssessment } from './eu-fiscal';
  */
 
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
-const calm = (): World => ({ ...governmentState(2, 42).world!, shocks: [] });
+const calm = (): World => ({ ...governmentState(2, 42).world!, shocks: [], crises: [] });
 const enact = (world: World, changes: WorldChange[]) => enactChanges(world, changes, { id: 'reform', title: 'Reform' }).world;
 const until = (world: World, round: number) => { let current = world; while (current.meta.round < round) current = stepWorld(current); return current; };
 const procedures = (world: World) => world.log.filter(entry => entry.id.startsWith('eu_fiscal:'));

@@ -69,7 +69,7 @@ describe('the budget panel', () => {
 describe('trade and energy in the budget panel (L6)', () => {
   it('shows exports, US tariffs, the euro and energy prices, and how a tariff shock moves them', () => {
     const start = governmentState(3).world!;
-    const hit = months({ ...start, shocks: [], variables: { ...start.variables, 'trade.usTariff': start.variables['trade.usTariff'] + 15 } }, 6);
+    const hit = months({ ...start, shocks: [], crises: [], variables: { ...start.variables, 'trade.usTariff': start.variables['trade.usTariff'] + 15 } }, 6);
     renderWithI18n(<BudgetPanel world={hit} />);
     const trade = screen.getByRole('region', { name: 'Handel und Energie' });
     expect(trade).toHaveTextContent(/Exporte gegenüber dem Trend−\d+,\d %/);
@@ -82,7 +82,7 @@ describe('trade and energy in the budget panel (L6)', () => {
 describe('the Länder and the municipalities in the budget panel (G8)', () => {
   it('shows their balances against the 2024 accounts and the pressure on them', () => {
     const start = governmentState(3).world!;
-    renderWithI18n(<BudgetPanel world={months({ ...start, shocks: [] }, 1)} />);
+    renderWithI18n(<BudgetPanel world={months({ ...start, shocks: [], crises: [] }, 1)} />);
     const calm = screen.getByRole('region', { name: 'Länder und Kommunen' });
     expect(calm).toHaveTextContent(/Saldo der Länder−1\d,\d Mrd\. €Start: −18,2 Mrd\. €/);
     expect(calm).toHaveTextContent(/Saldo der Kommunen−2\d,\d Mrd\. €Start: −24,2 Mrd\. €/);
@@ -91,7 +91,7 @@ describe('the Länder and the municipalities in the budget panel (G8)', () => {
   });
 
   it('shows the cuts their debt brake forces once a federal rule takes more than they may borrow', () => {
-    const world = months({ ...governmentState(3).world!, shocks: [] }, 1);
+    const world = months({ ...governmentState(3).world!, shocks: [], crises: [] }, 1);
     renderWithI18n(<BudgetPanel world={{ ...world, variables: { ...world.variables, 'laender.cuts': 6.2 } }} />);
     expect(screen.getByRole('region', { name: 'Länder und Kommunen' })).toHaveTextContent('Kürzungen der Länder6,2 Mrd. €');
   });
@@ -100,7 +100,7 @@ describe('the Länder and the municipalities in the budget panel (G8)', () => {
 describe('the pension insurance in the budget panel (G8)', () => {
   it('shows the rate against the start, the reserve, the federal grants and the retirement age in force', () => {
     const start = governmentState(3).world!;
-    renderWithI18n(<BudgetPanel world={months({ ...start, shocks: [] }, 1)} />);
+    renderWithI18n(<BudgetPanel world={months({ ...start, shocks: [], crises: [] }, 1)} />);
     const fund = screen.getByRole('region', { name: 'Rentenversicherung' });
     expect(fund).toHaveTextContent('Beitragssatz18,6 %Start: 18,6 %');
     expect(fund).toHaveTextContent(/Rücklage1,\d Monate/);
@@ -109,7 +109,7 @@ describe('the pension insurance in the budget panel (G8)', () => {
   });
 
   it('shows what a cap costs once the formula asks for more', () => {
-    const world = months({ ...governmentState(3).world!, shocks: [] }, 1);
+    const world = months({ ...governmentState(3).world!, shocks: [], crises: [] }, 1);
     renderWithI18n(<BudgetPanel world={{ ...world, variables: { ...world.variables, 'pension.extraSubsidy': 7.4, 'pension.neededRate': 20.4, 'pension.rate': 20 } }} />);
     const fund = screen.getByRole('region', { name: 'Rentenversicherung' });
     expect(fund).toHaveTextContent('Über der Obergrenze7,4 Mrd. €');

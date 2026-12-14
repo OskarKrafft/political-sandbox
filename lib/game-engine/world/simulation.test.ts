@@ -93,8 +93,9 @@ describe('seeded campaigns', () => {
       expect(shares).toHaveLength(8);
       expect(shares.some(share => Math.abs(share) > 0.5)).toBe(true);
       // Four minimum-wage rises lift the precarious group's share by about 10 % over the term (9.96 before persons acted, 10.03 with
-      // one more bill passed): the bound guards against runaway values, not against that.
-      for (const share of shares) expect(Math.abs(share)).toBeLessThan(12);
+      // one more bill passed; 12.3 with the world outside since December 14, whose crises move prices and jobs): the bound
+      // guards against runaway values, not against that.
+      for (const share of shares) expect(Math.abs(share)).toBeLessThan(13);
     }
   }, 60000);
 

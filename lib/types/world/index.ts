@@ -9,3 +9,4 @@ export * from './emissions';
 export * from './people';
 export * from './game-master';
 export * from './parties';
+export * from './foreign';

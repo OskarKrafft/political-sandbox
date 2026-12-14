@@ -1,0 +1,102 @@
+import type { Actor, GeoSetup } from '@/lib/types/world';
+
+/*
+ * The world outside Germany in February 2025 (December 14, 2026; vision
+ * pillar 6: "foreign governments"; L6). Four governments act on their own
+ * motives — what each does in a month the `geopolitics` mechanic computes
+ * from the world and from what Berlin did towards it. Real people appear as
+ * they were at the start; what they do in the game is fiction.
+ *
+ * Sources for the starting picture: Kiel Institute, Ukraine Support Tracker
+ * (aid volumes 2024–25); NATO, The Hague Summit Declaration of 25 June 2025
+ * (3.5 % core defence by 2035, after the start); MERICS and the German China
+ * Strategy of July 2023 (de-risking); Bundesamt für Verfassungsschutz,
+ * Verfassungsschutzbericht 2024 (Russian sabotage and hybrid attacks).
+ * Every number on the 0–1 scales is a game estimate, adjustable.
+ */
+
+const power = (id: string, displayName: string, identity: string): Actor => ({
+  id, kind: 'foreign_power', displayName, identity, weight: 1,
+  preferences: { ideal: {}, salience: {} }, traits: {}, memory: [],
+});
+
+export function foreignActors(): Actor[] {
+  return [
+    power('usa', 'USA', 'Regierung Donald Trump seit Januar 2025. Will, dass Europa mehr für seine Verteidigung zahlt und weniger in die USA exportiert, als es von dort kauft; Zölle sind ihr Hebel, Deals ihr Ziel. Belohnt Zugeständnisse, antwortet auf Widerstand je nach Lage mit Härte oder Einlenken.'),
+    power('russia', 'Russland', 'Regierung Wladimir Putin, führt seit Februar 2022 einen Angriffskrieg gegen die Ukraine. Drückt, wo der Westen schwach wirkt; antwortet auf Waffen für die Ukraine mit Drohungen, Sabotage, Drohnen und Desinformation; lässt sich durch Stärke abschrecken.'),
+    power('china', 'China', 'Regierung Xi Jinping. Größter Handelspartner, Rivale bei Technologie. Will offene Märkte und keine Eindämmung; antwortet auf Abschottung mit Exportkontrollen für Rohstoffe, die Europas Industrie braucht.'),
+    power('ukraine', 'Ukraine', 'Regierung Wolodymyr Selenskyj. Verteidigt sich seit 2022 gegen Russland und braucht Waffen, Munition und Geld; bittet Deutschland seit 2023 um Marschflugkörper vom Typ Taurus.'),
+  ];
+}
+
+export const GEO_2025: GeoSetup = {
+  // Spring 2025: Russia advancing slowly, Ukraine holding at a cost; a US government pressing allies and pausing aid; tension with China
+  // after the EU's duties on Chinese electric cars (October 2024). All on 0–1 scales, game estimates.
+  start: {
+    'geo.ukraine': 0.45, 'geo.russia': 0.6, 'geo.hybrid': 0.4,
+    'geo.usCommitment': 0.5, 'geo.usPressure': 0.5, 'geo.chinaTension': 0.4, 'geo.chinaControls': 0,
+  },
+  // Support for Ukraine is its own conflict line: the AfD and the BSW want a strong army but no weapons for Kyiv, the Greens the
+  // opposite of the Linke on both. Positions are estimates from the 2025 manifestos and votes in the Bundestag (Taurus motions of
+  // the Union in 2024); everyone else's follow from their positions on security and on democracy and cohesion.
+  issue: {
+    id: 'ukraine_russia', label: 'Ukraine & Russland', lowPole: 'Ausgleich mit Russland, keine Waffen', highPole: 'volle Unterstützung der Ukraine',
+    problemLabel: 'Russlands Krieg gegen die Ukraine', cluster: 'aussen_europa_verteidigung', ministry: 'Verteidigung',
+    course: 0.65, problem: 0.6, trend: 0,
+    related: [{ issue: 'security_defence', weight: 0.4 }, { issue: 'democracy_society', weight: 0.4 }],
+    parties: {
+      CDU: { ideal: 0.8, salience: 2, reason: 'Forderte 2024 im Bundestag die Lieferung von Taurus.' },
+      SPD: { ideal: 0.6, salience: 1.5, reason: 'Zweitgrößter Unterstützer der Ukraine, aber unter Scholz gegen Taurus; ein Teil der Fraktion will Verhandlungen.' },
+      GRUNE: { ideal: 0.9, salience: 2, reason: 'Für mehr Waffen, auch Taurus.' },
+      FDP: { ideal: 0.85, salience: 1.5, reason: 'Für Taurus und mehr Hilfe.' },
+      LINKE: { ideal: 0.2, salience: 1.5, reason: 'Gegen Waffenlieferungen, für Diplomatie.' },
+      AFD: { ideal: 0.08, salience: 2.5, reason: 'Gegen Waffen und Sanktionen, für Verhandlungen mit Russland.' },
+      BSW: { ideal: 0.05, salience: 3, reason: 'Frieden mit Russland ist Gründungsthema.' },
+      SSW: { ideal: 0.6, salience: 1, reason: 'Folgt der Mitte.' },
+    },
+  },
+  crises: [
+    {
+      id: 'russia-offensive', power: 'russia', issue: 'ukraine_russia', cooldown: 6,
+      title: 'Russische Großoffensive: Kyjiw bittet um Hilfe',
+      description: 'Russland greift an mehreren Frontabschnitten an. Die ukrainische Regierung bittet Berlin um mehr Waffen – und um Taurus.',
+      hazard: { base: 0.012, drivers: [{ variable: 'geo.russia', above: 0.5, slope: 0.12 }, { variable: 'geo.ukraine', below: 0.5, slope: 0.1 }] },
+      effects: [{ variable: 'geo.ukraine', by: -0.1 }, { variable: 'geo.russia', by: 0.08 }],
+    },
+    {
+      id: 'sabotage', power: 'russia', issue: 'security_defence', cooldown: 4,
+      title: 'Sabotage an Bahn, Stromnetz und Seekabeln',
+      description: 'Brandanschläge auf Bahnstrecken, ein beschädigtes Kabel in der Ostsee, Drohnen über Kasernen. Die Spuren führen nach Russland.',
+      hazard: { base: 0.012, drivers: [{ variable: 'geo.hybrid', above: 0.3, slope: 0.12 }] },
+      effects: [{ variable: 'geo.hybrid', by: 0.08 }, { variable: 'energy.price', by: 10 }],
+    },
+    {
+      id: 'us-tariffs', power: 'usa', issue: 'economy_industry', cooldown: 6,
+      title: 'USA verhängen neue Zölle auf EU-Waren',
+      description: 'Washington erhebt Strafzölle auf Autos, Maschinen und Stahl und verlangt mehr Verteidigungsausgaben und Käufe in den USA.',
+      hazard: { base: 0.01, drivers: [{ variable: 'geo.usPressure', above: 0.4, slope: 0.12 }] },
+      effects: [{ variable: 'trade.usTariff', by: 15 }, { variable: 'geo.usPressure', by: 0.05 }],
+    },
+    {
+      id: 'us-aid-halt', power: 'usa', issue: 'ukraine_russia', cooldown: 9,
+      title: 'USA stoppen Waffenlieferungen an die Ukraine',
+      description: 'Das Weiße Haus setzt Lieferungen und Aufklärungsdaten aus. Europa soll selbst für seine Sicherheit sorgen.',
+      hazard: { base: 0.006, drivers: [{ variable: 'geo.usPressure', above: 0.45, slope: 0.08 }, { variable: 'geo.usCommitment', below: 0.5, slope: 0.06 }] },
+      effects: [{ variable: 'geo.usCommitment', by: -0.15 }],
+    },
+    {
+      id: 'rare-earths', power: 'china', issue: 'economy_industry', cooldown: 8,
+      title: 'China beschränkt die Ausfuhr Seltener Erden',
+      description: 'Peking verlangt Lizenzen für Seltene Erden und Magnete. Autowerken und Zulieferern drohen Produktionsstopps.',
+      hazard: { base: 0.008, drivers: [{ variable: 'geo.chinaTension', above: 0.35, slope: 0.1 }] },
+      effects: [{ variable: 'geo.chinaControls', by: 0.8 }],
+    },
+    {
+      id: 'ceasefire', power: 'ukraine', issue: 'ukraine_russia', cooldown: 12,
+      title: 'Verhandlungen über eine Waffenruhe',
+      description: 'Unter Vermittlung verhandeln Moskau und Kyjiw über eine Waffenruhe. Europa soll Sicherheitsgarantien geben – und zahlen.',
+      hazard: { base: 0.005, drivers: [{ variable: 'geo.russia', below: 0.55, slope: 0.12 }, { variable: 'geo.ukraine', above: 0.5, slope: 0.08 }] },
+      effects: [{ variable: 'geo.russia', by: -0.2 }],
+    },
+  ],
+};

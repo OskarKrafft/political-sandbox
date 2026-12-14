@@ -8,7 +8,7 @@ import type { Party } from '@/lib/types/enums';
 import type {
   Actor, ActorAct, Assumption, IssueDefinition, LogEntry, MemoryEntry, Narrative,
   ShockTemplate, StanceSpec, VariableDefinition, World, WorldChange, WorldStart, Institution, MetricExplanation, Procedure, FiscalSetup, EmissionsSetup,
-  PersonDefinition, TalentPool,
+  PersonDefinition, TalentPool, GeoSetup,
 } from '@/lib/types/world';
 import { MODEL } from './constants';
 import { climateTarget, projectedEmissions, sectorTrend } from './emissions';
@@ -29,6 +29,8 @@ import { createPeople } from './people-model';
 import { normaliseShares } from './elections';
 import { coalitionPair } from './formation';
 import { withArticle } from './party-names';
+import { geoVariables } from './geopolitics';
+import { addIssue } from './grown-issues';
 
 export interface ScenarioDefinition {
   id: string;
@@ -70,6 +72,8 @@ export interface ScenarioDefinition {
    * a historical fact that seeds the start, counted once in the party's record.
    */
   brokenPromises?: { party: Party; label: string; source: string }[];
+  /** The world outside (December 14): foreign powers' starting state, the crisis library and a conflict line opened after calibration. */
+  geo?: GeoSetup;
 }
 
 export type { WorldStart };
@@ -316,6 +320,11 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
 
   if (scenario.fiscal) defineFiscal(world, scenario.fiscal, getter(world));
   if (scenario.emissions && scenario.fiscal) defineEmissions(world, scenario.emissions);
+  // The world outside, after the calibration: its conflict line enters neutrally (voters weigh it as it reaches the agenda).
+  if (scenario.geo) {
+    geoVariables(world, scenario.geo, (id, label, unit, min, max, kind, derivedBy) => family(world, id, label, unit, min, max, kind, derivedBy));
+    if (scenario.geo.issue) addIssue(world, scenario.geo.issue, 'scenario');
+  }
 
   for (const id of headlineVariables(world)) world.history[id] = [world.variables[id]];
   return world;
