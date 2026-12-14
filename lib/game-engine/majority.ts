@@ -12,9 +12,13 @@
  * the party — and counts only what the world later enacts (vision 9.1:
  * success is never promised; 11.2: no metric deltas).
  *
+ * Talks (December 14): the player can send people of the team to the
+ * deciders before the vote; each talk adds what it would add in play
+ * (`talkValue`, the same talk the fork offers), and the gates answer at once.
+ *
  * Stepping stone (gap G49): the builder covers the player's own bill in
- * government. Opposition motions, constitutional complaints and talks as
- * builder moves are later slices.
+ * government. Opposition motions and constitutional complaints as builder
+ * moves are later slices.
  */
 
 import type { ActorId, StageRecord, World, WorldChange } from '../types/world';
@@ -24,6 +28,8 @@ import { describeBill, describeBillWords, partyGenitive } from './world/parties'
 import { scaleChanges } from './world/legislation';
 import { withArticle } from './world/party-names';
 import { model } from './world/settings';
+import { teamOffices } from './team';
+import { officeTitle } from './world/people-core';
 import { withoutNumbers } from '@/lib/text/model-numbers';
 
 /** How much of the idea the player can push: the whole, three quarters, half, a quarter. */
@@ -51,6 +57,28 @@ export interface Offer {
   costWord: string;
   ask: BargainAsk;
 }
+
+/** A talk the player can plan: one person of the team with one decider, before the package is decided. */
+export interface TalkCard {
+  /** Stable id: decider and person. */
+  id: string;
+  actor: ActorId;
+  actorName: string;
+  person: string;
+  personName: string;
+  /** "Fraktionsvorsitz" */
+  office: string;
+  color: string;
+  /** Why this decider matters ("entscheidet im Koalitionsausschuss"). */
+  why: string;
+  /** What it costs in the score: the person's time and the party's goodwill spent. */
+  cost: number;
+}
+
+/** The most talks in one package (each needs a free person; the team's month is short). */
+export const MAX_TALKS = 2;
+/** Points a talk costs in the score (lead's estimate, like the concessions' prices). */
+export const TALK_COST = 3;
 
 export interface GateSeat { id: string; name: string; color: string; vote: 'yes' | 'no' | 'abstain'; weight: number; reason: string }
 
@@ -86,6 +114,8 @@ export interface Gate {
 export interface Board {
   share: Share;
   offers: string[];
+  /** The planned talks (ids of talk cards). */
+  talks: string[];
   changes: WorldChange[];
   title: string;
   gates: Gate[];
@@ -224,6 +254,35 @@ export function offersFor(world: World, idea: WorldChange[]): Offer[] {
   });
 }
 
+/**
+ * The talks on offer for an idea: who has a say on it (the coalition partner,
+ * parties whose votes are needed, the wings at a conference; `talkTargets`)
+ * and, for each, the free negotiator of the team who does best (the most
+ * skilled first, each person at most as often as the office has free slots).
+ */
+export function talksFor(world: World, idea: WorldChange[]): TalkCard[] {
+  const targets = new Map<string, { actor: ActorId; label: string; why: string }>();
+  for (const share of [1, 0.5]) {
+    for (const target of judgePackage(world, idea, share, [])?.targets ?? []) if (!targets.has(target.actor)) targets.set(target.actor, target);
+  }
+  const free = teamOffices(world).filter(entry => entry.person && entry.free > 0).map(entry => ({ ...entry, left: entry.free }));
+  const cards: TalkCard[] = [];
+  for (const target of targets.values()) {
+    const best = free.filter(entry => entry.left > 0).sort((a, b) => b.person!.skills.negotiation - a.person!.skills.negotiation)[0];
+    if (!best) break;
+    best.left--;
+    const actor = world.actors[target.actor];
+    const colourParty = actor?.kind === 'party' ? target.actor : actor?.party;
+    cards.push({
+      id: `${target.actor}|${best.person!.id}`, actor: target.actor, actorName: target.label, person: best.person!.id, personName: best.person!.name,
+      office: officeTitle(best.office), color: (colourParty && PARTY_COLORS[colourParty as keyof typeof PARTY_COLORS]) || 'var(--color-muted-foreground)',
+      why: target.why, cost: TALK_COST,
+    });
+    if (cards.length >= 4) break;
+  }
+  return cards;
+}
+
 /** Two concessions on the same rule cannot both be in a package: the later choice replaces the earlier. */
 export function toggleOffer(offers: Offer[], chosen: string[], id: string, limit: number): string[] {
   if (chosen.includes(id)) return chosen.filter(entry => entry !== id);
@@ -241,11 +300,12 @@ export function toggleOffer(offers: Offer[], chosen: string[], id: string, limit
  * the world. With `enactedShare` (after the play) the idea counts as far as
  * the law enacted it, and nothing if it failed.
  */
-export function scorePackage(share: number, offers: (Pick<Offer, 'partyName' | 'cost'> & { label?: string })[], lines: string[], conference: number, enactedShare?: number | null): Score {
+export function scorePackage(share: number, offers: (Pick<Offer, 'partyName' | 'cost'> & { label?: string })[], lines: string[], conference: number, enactedShare?: number | null, talks: Pick<TalkCard, 'personName' | 'actorName' | 'cost'>[] = []): Score {
   const ideaShare = enactedShare === undefined ? share : enactedShare ?? 0;
   const lineItems: ScoreLine[] = [{ label: enactedShare === undefined ? `${Math.round(share * 100)} % deiner Idee` : enactedShare === null ? 'Nicht beschlossen' : `${Math.round(ideaShare * 100)} % deiner Idee sind Gesetz`, points: Math.round(ideaShare * 100) }];
   if (enactedShare !== null) {
     for (const offer of offers) lineItems.push({ label: `Zugeständnis an ${withArticle(offer.partyName, 'accusative')}${offer.label ? `: ${withoutNumbers(offer.label).split(':')[0]}` : ''}`, points: -offer.cost });
+    for (const talk of talks) lineItems.push({ label: `Gespräch: ${talk.personName} mit ${withArticle(talk.actorName, 'dative')}`, points: -talk.cost });
     for (const line of lines) lineItems.push({ label: `Eigene rote Linie: ${line}`, points: -20 });
     if (conference < 0.5) lineItems.push({ label: 'Der Parteitag würde nicht folgen', points: -15 });
   }
@@ -254,15 +314,18 @@ export function scorePackage(share: number, offers: (Pick<Offer, 'partyName' | '
 }
 
 /** The idea at a share, with the chosen concessions, judged at every gate today. */
-export function buildBoard(world: World, idea: WorldChange[], share: Share, offers: Offer[], chosen: string[]): Board | null {
+export function buildBoard(world: World, idea: WorldChange[], share: Share, offers: Offer[], chosen: string[], talks: TalkCard[] = [], chosenTalks: string[] = []): Board | null {
   const picked = chosen.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
-  const judged = judgePackage(world, idea, share, picked.map(offer => offer.ask));
+  const planned = chosenTalks.map(id => talks.find(talk => talk.id === id)).filter((talk): talk is TalkCard => !!talk);
+  const judged = judgePackage(world, idea, share, picked.map(offer => offer.ask), undefined, planned.map(talk => ({ actor: talk.actor, person: talk.person })));
   if (!judged) return null;
+  // A talk with someone who has no say on this package (another procedure) does nothing and costs nothing.
+  const held = planned.filter(talk => judged.targets.some(target => target.actor === talk.actor));
   const gates = gatesOf(world, judged);
   const lines = judged.cost.lines.map(line => line.label);
-  const score = scorePackage(share, picked, lines, judged.cost.conference);
+  const score = scorePackage(share, picked, lines, judged.cost.conference, undefined, held);
   return {
-    share, offers: picked.map(offer => offer.id), changes: judged.changes, title: judged.title, gates,
+    share, offers: picked.map(offer => offer.id), talks: held.map(talk => talk.id), changes: judged.changes, title: judged.title, gates,
     today: judged.today, secure: judged.secure, chance: judged.chance, expected: Math.round(score.total * judged.chance),
     failsAt: gates.find(gate => gate.verdict === 'fail') ?? null,
     procedure: judged.procedure.label,
@@ -320,7 +383,7 @@ export function enactedShare(from: Record<string, number>, idea: WorldChange[], 
  * surer one. Bounded (the menu has a few offers per party); the debrief
  * compares the player's package with it.
  */
-export function bestBoard(world: World, idea: WorldChange[], offers: Offer[]): Board | null {
+export function bestBoard(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = []): Board | null {
   const shares: Share[] = scalable(world, idea) ? [...SHARES] : [1];
   const sets: string[][] = [[]];
   for (const offer of offers) {
@@ -331,10 +394,16 @@ export function bestBoard(world: World, idea: WorldChange[], offers: Offer[]): B
       sets.push([...set, offer.id]);
     }
   }
+  const talkSets: string[][] = [[]];
+  for (const talk of talks) {
+    const count = talkSets.length;
+    for (let index = 0; index < count; index++) if (talkSets[index].length < MAX_TALKS) talkSets.push([...talkSets[index], talk.id]);
+  }
   let best: Board | null = null;
   for (const share of shares) {
-    for (const set of sets) {
-      const board = buildBoard(world, idea, share, offers, set);
+    for (const set of sets) for (const talkSet of talkSets) {
+      const board = buildBoard(world, idea, share, offers, set, talks, talkSet);
+      if (board && talkSet.length > board.talks.length) continue;
       if (board && board.chance > 0 && (!best || board.expected > best.expected || (board.expected === best.expected && (board.chance > best.chance || (board.chance === best.chance && board.secure && !best.secure))))) best = board;
     }
   }

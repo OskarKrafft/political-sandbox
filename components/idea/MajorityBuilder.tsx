@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ChevronDown, Dices, Landmark, Plus, Scale, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Dices, Landmark, MessagesSquare, Plus, Scale, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
@@ -10,7 +10,7 @@ import { useIdeaStore } from '@/lib/store/ideaStore';
 import { optionBlock, type IdeaRoute, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalable, shareLabel, toggleOffer, type Board, type Gate, type Offer, type Share } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalable, shareLabel, talksFor, toggleOffer, type Board, type Gate, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -31,14 +31,23 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
   const limit = maxOffers(world);
   const [share, setShare] = useState<Share>(1);
   const [chosen, setChosen] = useState<string[]>([]);
-  const board = useMemo(() => buildBoard(world, idea, share, offers, chosen), [world, idea, share, offers, chosen]);
+  const talks = useMemo(() => talksFor(world, idea), [world, idea]);
+  const [chosenTalks, setChosenTalks] = useState<string[]>([]);
+  const board = useMemo(() => buildBoard(world, idea, share, offers, chosen, talks, chosenTalks), [world, idea, share, offers, chosen, talks, chosenTalks]);
+  // What each talk would change at the gates, against the package without it.
+  const talkEffects = useMemo(() => Object.fromEntries(talks.map(talk => {
+    const without = chosenTalks.filter(id => id !== talk.id);
+    const before = buildBoard(world, idea, share, offers, chosen, talks, without);
+    const after = buildBoard(world, idea, share, offers, chosen, talks, [...without, talk.id].slice(-MAX_TALKS));
+    return [talk.id, before && after ? talkEffect(before, after) : null];
+  })), [world, idea, share, offers, chosen, talks, chosenTalks]);
   const presets = useMemo(() => presetsOf(run, offers), [run, offers]);
   const fork = run.fork;
   const block = board && fork?.kind === 'route' ? optionBlock(run, { id: 'package', label: '', preview: '', action: { kind: 'introduce', draft: { changes: board.changes.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) }, title: board.title } }) : null;
 
   if (!board) return <p className="text-sm text-muted-foreground">Für diese Idee findet die Welt kein Verfahren.</p>;
 
-  const introduce = () => introduceBoard(board, offers, bestBoard(world, idea, offers));
+  const introduce = () => introduceBoard(board, offers, bestBoard(world, idea, offers, talks), talks);
 
   return (
     <div className="space-y-6 pb-32">
@@ -69,7 +78,7 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
       <section aria-labelledby="offers-title" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="offers-title" className="flex items-center gap-2 font-display text-lg font-bold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Was bietest du an?</h2>
-          <span className="font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
+          <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
         </div>
         {offers.length ? (
           <>
@@ -86,6 +95,24 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
           <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Niemand verlangt heute etwas: Wer Nein sagt, will nichts, was du geben könntest – oder alle sind schon dafür.</p>
         )}
       </section>
+
+      {talks.length > 0 && (
+        <section aria-labelledby="talks-title" className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="talks-title" className="flex items-center gap-2 font-display text-lg font-bold"><MessagesSquare className="h-5 w-5 text-primary" aria-hidden="true" />Wen schickst du ins Gespräch?</h2>
+            <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
+          </div>
+          <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit denen, die entscheiden. Ein gutes Gespräch kann eine Zitterpartie sicher machen – aber es kostet Zeit und Vertrauen.</p>
+          <ul className="space-y-2.5">
+            {talks.map(talk => (
+              <li key={talk.id}>
+                <TalkCardButton talk={talk} effect={talkEffects[talk.id]} selected={chosenTalks.includes(talk.id)} full={chosenTalks.length >= MAX_TALKS}
+                  onToggle={() => setChosenTalks(current => (current.includes(talk.id) ? current.filter(id => id !== talk.id) : current.length >= MAX_TALKS ? current : [...current, talk.id]))} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {presets.length > 0 && (
         <section aria-labelledby="presets-title" className="space-y-2">
@@ -303,6 +330,43 @@ function OfferCard({ offer, selected, full, onToggle }: { offer: Offer; selected
   );
 }
 
+/** What a talk changes at the gates, in one line: the first gate whose chance or count moves, or that nothing moves today. */
+function talkEffect(before: Board, after: Board): string {
+  for (const gate of after.gates) {
+    const was = before.gates.find(entry => entry.stage === gate.stage);
+    if (!was) continue;
+    if (Math.abs(was.chance - gate.chance) > 0.005) return `${gate.label}: ${chanceWord(was)} → ${chanceWord(gate)}`;
+    if (gate.kind !== 'coalition' && gate.total > 0 && was.yes !== gate.yes) return `${gate.label}: ${was.yes} → ${gate.yes} Ja`;
+    if (was.verdict !== gate.verdict) return `${gate.label}: ${VERDICT_WORD[was.verdict]} → ${VERDICT_WORD[gate.verdict]}`;
+  }
+  return 'Ändert heute an keiner Station etwas';
+}
+
+const VERDICT_WORD: Record<Gate['verdict'], string> = { pass: 'sicher', tight: 'knapp', long: 'Wagnis', fail: 'Nein' };
+const chanceWord = (gate: Gate) => (gate.chance >= 1 ? (gate.verdict === 'tight' ? 'knapp' : 'sicher') : gate.chance <= 0 ? 'Nein' : `${percent(gate.chance)} %`);
+
+function TalkCardButton({ talk, effect, selected, full, onToggle }: { talk: TalkCard; effect: string | null | undefined; selected: boolean; full: boolean; onToggle: () => void }) {
+  const idle = !!effect && effect.startsWith('Ändert');
+  return (
+    <button type="button" aria-pressed={selected} onClick={onToggle} disabled={!selected && full}
+      className={cn('lift group relative flex w-full items-stretch gap-3 overflow-hidden rounded-2xl border-2 bg-card p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50',
+        selected ? 'shadow-lg' : 'border-border')}
+      style={selected ? { borderColor: talk.color } : undefined}>
+      <span aria-hidden="true" className="w-1.5 shrink-0 rounded-full" style={{ background: talk.color }} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Gespräch mit {withArticle(talk.actorName, 'dative')}</span>
+        <span className="mt-0.5 block text-sm font-semibold leading-snug">{talk.personName} <span className="font-normal text-muted-foreground">· {talk.office}</span></span>
+        {effect && <span className={cn('mt-1 block text-xs font-semibold', idle ? 'text-muted-foreground' : 'text-success')}>{effect}</span>}
+        <span className="mt-0.5 block text-xs text-muted-foreground"><span className="font-numeric font-bold text-destructive">−{talk.cost} Punkte</span> · {talk.why}</span>
+      </span>
+      <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full border-2 transition-all', selected ? 'border-transparent text-white' : 'border-border text-muted-foreground group-hover:border-foreground/40')}
+        style={selected ? { background: talk.color } : undefined}>
+        {selected ? <Check className="h-4 w-4" strokeWidth={3} /> : <Plus className="h-4 w-4" />}
+      </span>
+    </button>
+  );
+}
+
 function ScoreDetails({ board }: { board: Board }) {
   return (
     <details className="rounded-2xl border border-border bg-card px-4 py-3 text-sm">
@@ -312,7 +376,7 @@ function ScoreDetails({ board }: { board: Board }) {
           <li key={`${index}:${line.label}`} className="flex justify-between gap-3"><span className="text-muted-foreground"><GlossaryText text={line.label} /></span><span className={cn('font-numeric font-bold', line.points < 0 ? 'text-destructive' : 'text-success')}>{line.points > 0 ? '+' : line.points < 0 ? '−' : ''}{Math.abs(line.points)}</span></li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-muted-foreground">Gezählt wird, was am Ende Gesetz wird: Scheitert der Entwurf unterwegs, gibt es keine Punkte. Ein Zugeständnis kostet 5 Punkte, mehr, wenn es deiner Partei wehtut oder neue Schulden macht. Die Punkte ändern nichts an der Welt.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Gezählt wird, was am Ende Gesetz wird: Scheitert der Entwurf unterwegs, gibt es keine Punkte. Ein Zugeständnis kostet 5 Punkte, mehr, wenn es deiner Partei wehtut oder neue Schulden macht; ein Gespräch 3. Die Punkte ändern nichts an der Welt.</p>
     </details>
   );
 }

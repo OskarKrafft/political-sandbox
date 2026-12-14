@@ -5,7 +5,15 @@
 - **Warum:** Der Eigentümer am 14. Dezember: veraltete und unnötige Dokumentation soll weg, damit Agenten nur aktuellen Kontext lesen. Git behält alles; Links auf Entferntes zeigen jetzt auf den Stand `dcd748f` auf GitHub.
 - **Entfernt:** alte Persona-Läufe (Digests und ~18 MB Bildschirmfotos; nur der letzte Lauf `2026-12-08_0134` bleibt), unbenutzte Beispielbilder (`docs/assets/images/`), die erledigte Datenanfrage zur Bundestagswahl, `docs/archive/README.md`, die Reviews vom 12. und 25. Oktober, der Leitfaden `private-alpha.md` (sein Abschnitt zu Playtest-Notizen steht jetzt in `feedback-loop.md`, Abschnitt 5), Sitzungen vor 76 im Session-Log und Changelog-Einträge vor dem 3. Dezember.
 - **Bleibt:** Vision, AGENTS.md, `now.md` (unverändert bis auf zwei Links), Datenmodell, Architektur, Roadmap, Teststrategie, Designsystem, Lückenregister, das Koalitionsmodul, die Wahlprogramme und der Wahlbericht als Quellen, die Messberichte vom 22. und 26. Oktober.
+- **README:** neues englisches `README.md` für die Veröffentlichung (Pitch, Bilder, Funktionen, Schnellstart, Technik, Mitmachen, Lizenz) und die deutsche Fassung `README.de.md`; die lange Spielanleitung liegt in der Git-Historie.
 - **Entschieden (Lead):** keine Vertragsänderung; Persona-Digests werden künftig nur für den letzten Lauf im Repository gehalten.
+
+## Gespräche als Zug im Mehrheitsbaukasten (14. Dez. 2026)
+
+- **Warum:** Die Tagesform machte „knapp“ zum Wagnis, aber der Spieler konnte nur mit Zugeständnissen dagegenhalten. In der Politik schickt man vor der Abstimmung Leute ins Gespräch; im Spiel gab es das nur als Gabelung nach dem Einbringen.
+- **Gebaut:** „Wen schickst du ins Gespräch?“: für jeden, der über das Paket entscheidet (Koalitionspartner, Parteien, deren Stimmen im Bundestag oder in den Ländern nötig sind, Flügel auf einem Parteitag; `talkTargets`), die beste freie Verhandlerin oder der beste freie Verhandler des Teams. Jede Karte zeigt, was sie an den Stationen ändert („Koalitionsausschuss: 74 % → sicher“), und kostet 3 Punkte. Höchstens zwei Gespräche. Beim Einbringen werden die Gespräche sofort als gewöhnliche Aufträge auf dem neuen Entwurf geführt (`introducePackage`); die nächste Entscheidung wiegt sie, wie ein Gespräch aus der Gabelung. Das beste Paket der Bilanz kennt Gespräche.
+- **Tests:** majority.test.ts (Karte je Entscheider, Chance steigt, Punkte; Mehrmonatstest: das Gespräch steht am Entwurf, der Koalitionsausschuss nennt es, Replay identisch). Vitest 754, Lint, Typen, Playwright 8/8. Selbstspiel unberührt (keine Mechanik geändert).
+- **Entschieden (Lead):** keine Vertragsänderung. `judgePackage` nimmt geplante Gespräche (Projektion). 3 Punkte je Gespräch und höchstens zwei sind Schätzungen (G49).
 
 ## „Knapp“ wird ein Wagnis: die Tagesform im Koalitionsausschuss (13. Dez. 2026)
 

@@ -10,7 +10,7 @@ import { draftChanges } from '../game-engine/bills';
 import { resolveReading } from '../game-engine/game-master';
 import { nextIntentId } from '../game-engine/world/gm-records';
 import { choose, debriefNarration, introducePackage, monthNarration, narratedFeed, nextFork, startIdea, stepMonth, withWords, type IdeaRun, type NarrationAnswer } from '../game-engine/idea';
-import { startValues, type Board, type Offer } from '../game-engine/majority';
+import { startValues, type Board, type Offer, type TalkCard } from '../game-engine/majority';
 import type { DailyChallenge } from '../game-engine/daily';
 import { askGameMaster, decidePersons, gameMasterAvailable, judgeDueBills, narrate } from '../game-master-client';
 import { chooseSeed } from './gameStore';
@@ -59,6 +59,8 @@ export type IdeaPhase = 'idea' | 'routes' | 'play' | 'debrief';
 export interface IdeaPlan {
   share: number;
   offers: Pick<Offer, 'id' | 'partyName' | 'label' | 'cost' | 'color'>[];
+  /** The talks held with the package (absent in older saves). */
+  talks?: Pick<TalkCard, 'id' | 'personName' | 'actorName' | 'cost'>[];
   lines: string[];
   conference: number;
   /** Where the idea's rules stood when the bill went in. */
@@ -69,7 +71,7 @@ export interface IdeaPlan {
   /** The chance the board gave the package (below 1: a gamble on the coalition partners' form on the day). Absent in older saves: 1. */
   chance?: number;
   /** The best package the board knew today (all shares, up to three concessions; by score weighted with its chance). */
-  best: { score: number; share: number; offers: string[]; chance?: number } | null;
+  best: { score: number; share: number; offers: string[]; chance?: number; talks?: string[] } | null;
   daily?: { number: number; seed: number; ideaId: string; title: string; icon: string };
 }
 
@@ -124,7 +126,7 @@ interface IdeaStore {
   /** Starts the day's challenge: its seeded world and idea, straight to the builder, without a model. */
   startDaily: (challenge: DailyChallenge) => void;
   /** Introduces the builder's package as the route and starts the play. */
-  introduceBoard: (board: Board, offers: Offer[], best: Board | null) => void;
+  introduceBoard: (board: Board, offers: Offer[], best: Board | null, talks?: TalkCard[]) => void;
   /** Takes an option at the current fork; a route starts the play. */
   chooseOption: (optionId: string) => void;
   /** One month on autopilot (with the Game Master's decisions when a model answers), or the next fork. */
@@ -226,18 +228,20 @@ export const useIdeaStore = create<IdeaStore>()(
         set({ ...INITIAL, open: true, run, phase: 'routes', daily, reading: { text: idea.text, summary: idea.title, gaps: [], source: 'local' } });
       },
 
-      introduceBoard: (board, offers, best) => {
+      introduceBoard: (board, offers, best, talks = []) => {
         const run = get().run;
         if (!run?.fork || run.fork.kind !== 'route') return;
         const picked = board.offers.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
         const label = `Dein Paket: ${Math.round(board.share * 100)} % deiner Idee${picked.length ? ` – ${picked.map(offer => `${offer.label} (Preis ${offer.partyName})`).join('; ')}` : ', ohne Zugeständnis'}`;
-        const next = introducePackage(run, board.changes, board.title, label);
+        const held = board.talks.map(id => talks.find(talk => talk.id === id)).filter((talk): talk is TalkCard => !!talk);
+        const next = introducePackage(run, board.changes, board.title, label, held.map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${talk.actorName}` })));
         if (next === run) return;
         const plan: IdeaPlan = {
           share: board.share, offers: picked.map(offer => ({ id: offer.id, partyName: offer.partyName, label: offer.label, cost: offer.cost, color: offer.color })),
           lines: board.lines, conference: board.conference, from: startValues(run.state.world!, run.changes), planned: board.score.total,
           gates: board.gates.map(gate => gate.label), chance: board.chance,
-          best: best ? { score: best.score.total, share: best.share, offers: best.offers, chance: best.chance } : null,
+          talks: held.map(talk => ({ id: talk.id, personName: talk.personName, actorName: talk.actorName, cost: talk.cost })),
+          best: best ? { score: best.score.total, share: best.share, offers: best.offers, chance: best.chance, talks: best.talks } : null,
           ...(get().daily ? { daily: get().daily! } : {}),
         };
         set({ run: next, plan, phase: next.outcome !== 'running' ? 'debrief' : 'play' });

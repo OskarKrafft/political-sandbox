@@ -28,6 +28,7 @@ import {
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
 import { actorsOfKind, wingsOf, type Getter } from './world/model';
 import { directGetter } from './world/fiscal';
+import { talkTargets, talkValue, type TalkTarget } from './world/people';
 import { model } from './world/settings';
 
 /** Procedures a price may need: ordinary laws and the government's regulations (a constitutional change only if the package needs one anyway). */
@@ -277,7 +278,7 @@ function slack(record: StageRecord, rule: string | undefined): number {
   return rule === 'objection' ? votes.required - 1 - votes.no : votes.yes - votes.required;
 }
 
-function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: number, asks: BargainAsk[], judgements?: RedLineJudgement[]): Node | null {
+function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: number, asks: BargainAsk[], judgements?: RedLineJudgement[], talks: { actor: ActorId; person: string }[] = []): Node | null {
   const base = scale === 1 ? idea : scaleChanges(world, idea, scale);
   const changes = [...base, ...asks.map(ask => ask.change)];
   const required = procedureFor(world, changes);
@@ -285,7 +286,11 @@ function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: num
   const scope = withProcedure(world, required);
   const drafted = draftProposal(scope, author, changes, billTitle(world, changes));
   if (!drafted) return null;
-  const proposal = judgements?.length ? { ...drafted, judgements } : drafted;
+  const judged = judgements?.length ? { ...drafted, judgements } : drafted;
+  // Talks the player's people would hold on the package before it is decided (the builder's talk cards): each adds its value to that decider, as a held talk does.
+  const people = world.people?.persons ?? {};
+  const held = talks.flatMap(talk => (people[talk.person] ? [{ actor: talk.actor, person: talk.person, round: world.meta.round, value: talkValue(scope, people[talk.person], judged, talk.actor) }] : []));
+  const proposal = held.length ? { ...judged, talks: held } : judged;
   // One getter and one impact for every judgement of this package: its fiscal impact is computed once per stage.
   const get = directGetter(scope);
   const impact = changeImpact(scope, changes);
@@ -418,6 +423,8 @@ export interface PackageJudgement {
   chances: number[];
   /** The chance that the whole procedure passes (the product). */
   chance: number;
+  /** Who has a say on the package and is worth a talk (the coalition partner, parties whose votes are needed, wings at a conference). */
+  targets: TalkTarget[];
   /** Whose votes are missing, where (the parties a price could win). */
   blockers: { party: ActorId; at: BargainAsk['at'] }[];
   cost: BargainCost;
@@ -430,8 +437,8 @@ export interface PackageJudgement {
  * judges its candidates. Pure; nothing is introduced (the majority builder,
  * December 13: the player assembles the package by hand and sees every stage).
  */
-export function judgePackage(world: World, idea: WorldChange[], scale: number, asks: BargainAsk[], judgements?: RedLineJudgement[]): PackageJudgement | null {
-  const node = evaluate(world, world.meta.player, idea, scale, asks, judgements);
+export function judgePackage(world: World, idea: WorldChange[], scale: number, asks: BargainAsk[], judgements?: RedLineJudgement[], talks: { actor: ActorId; person: string }[] = []): PackageJudgement | null {
+  const node = evaluate(world, world.meta.player, idea, scale, asks, judgements, talks);
   if (!node) return null;
   const impact = changeImpact(node.scope, node.changes);
   const get = directGetter(node.scope);
@@ -439,6 +446,7 @@ export function judgePackage(world: World, idea: WorldChange[], scale: number, a
   return {
     changes: node.changes, title: billTitle(world, node.changes), records: node.records, today: node.today, secure: node.passes, tight: node.tight,
     chances, chance: chances.reduce((product, chance) => product * chance, 1),
+    targets: talkTargets(node.scope, node.proposal),
     blockers: node.blockers.map(blocker => ({ party: blocker.party, at: blocker.at })), cost: node.cost,
     procedure: (() => {
       const procedure = node.scope.procedures![node.proposal.procedure];
