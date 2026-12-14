@@ -32,7 +32,8 @@ import type { ActorId, StageRecord, World, WorldChange } from '../types/world';
 import { PARTY_COLORS } from '../types/enums';
 import { bargainCost, findBargains, judgePackage, priceMenu, type BargainAsk, type PackageJudgement } from './bargains';
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
-import { courtOutlook, scaleChanges } from './world/legislation';
+import { changeImpact, constitutionalRisk, courtOutlook, scaleChanges } from './world/legislation';
+import { RULES_OF_COMPETITION, campaignStances, channelImpact, groupStake } from './world/distribution';
 import { withArticle } from './world/party-names';
 import { model } from './world/settings';
 import { teamOffices } from './team';
@@ -63,7 +64,12 @@ export interface Offer {
   /** The same in words: the policy price, new debt, the wing that minds most. */
   costWord: string;
   ask: BargainAsk;
+  /** An offer to an interest group (not a party): it buys the group's silence, not a vote. */
+  group?: boolean;
 }
+
+/** A campaign the package draws: who, for or against, and the parties it pulls. */
+export interface CampaignView { id: string; name: string; stance: 'for' | 'against'; pulls: string[] }
 
 /** A talk the player can plan: one person of the team with one decider, before the package is decided. */
 export interface TalkCard {
@@ -145,6 +151,8 @@ export interface Board {
   lines: string[];
   /** Share of delegates who would follow at a party conference today. */
   conference: number;
+  /** The interest groups that campaign for or against the package (their pull is already in the gates). */
+  campaigns: CampaignView[];
 }
 
 export interface ScoreLine { label: string; points: number }
@@ -274,8 +282,13 @@ function offerPrice(world: World, idea: WorldChange[], ask: BargainAsk): { point
   return { points: 5 + policy + debtPoints, words };
 }
 
-/** The concessions on offer for an idea: the prices of the parties that withhold their votes, at every share. */
+/** The concessions on offer for an idea: the prices of the parties that withhold their votes, at every share, and the offers to the interest groups that would campaign against it. */
 export function offersFor(world: World, idea: WorldChange[]): Offer[] {
+  return [...partyOffersFor(world, idea), ...groupOffersFor(world, idea)];
+}
+
+/** The prices of the parties that withhold their votes, at every share. */
+function partyOffersFor(world: World, idea: WorldChange[]): Offer[] {
   const search = findBargains(world, idea, { limit: 3 });
   const include = [...search.bargains, ...search.partial].flatMap(bargain => bargain.asks);
   const menu = priceMenu(world, idea, [1, 0.5], { include });
@@ -290,6 +303,83 @@ export function offersFor(world: World, idea: WorldChange[]): Offer[] {
       cost: price.points, costWord: price.words, ask,
     };
   });
+}
+
+/** Steps of a rule's range an interest group asks for, smallest first: it wants enough to stand still, no more. */
+const GROUP_STEPS = [0.125, 0.25, 0.5];
+/** Offers per group and groups with an offer: the builder's menu stays short and the best package stays cheap to find. */
+const GROUP_OFFERS = { perGroup: 1, groups: 2, shortlist: 3 };
+
+/** "die Gewerkschaften", "den Deutschen Mieterbund", "Haus & Grund" (accusative, after „an“). */
+export function groupAccusative(name: string): string {
+  if (name.startsWith('Deutscher ')) return `den Deutschen ${name.slice('Deutscher '.length)}`;
+  return /^[^ &]+e(n)?\b/.test(name) && !name.includes('&') ? `die ${name}` : name;
+}
+
+/**
+ * Offers to the interest groups that would campaign against the idea
+ * (associations as negotiating partners, December 14, 2026): for each such
+ * group, the smallest move of a rule outside the idea that leaves the group's
+ * clientele no worse off than its campaign threshold — from the group's own
+ * interests over the distribution channels, never an authored wish list. The
+ * cheapest for the player's party first. Taken into the package, the group
+ * simply has no reason to campaign: the lobbying mechanic computes its stance
+ * on the whole bill, so the deal is kept by the world, not by a flag. A move
+ * that would break a review rule of the Basic Law is never offered.
+ */
+export function groupOffersFor(world: World, idea: WorldChange[]): Offer[] {
+  const impact = changeImpact(world, idea);
+  const threshold = model(world).lobby.threshold;
+  const ideaKeys = new Set(idea.map(change => `${change.institution}.${change.parameter}`));
+  const against = campaignStances(world, impact.parameters, undefined, world.meta.player)
+    .filter(stance => stance.stance === 'against' && !world.actors[stance.group]?.interests?.[RULES_OF_COMPETITION])
+    .sort((a, b) => (world.actors[b.group]?.weight ?? 0) - (world.actors[a.group]?.weight ?? 0));
+  const offers: Offer[] = [];
+  for (const stance of against.slice(0, GROUP_OFFERS.groups)) {
+    const group = world.actors[stance.group];
+    const found: Offer[] = [];
+    for (const institution of Object.values(world.institutions)) {
+      if (institution.legalLevel === 'constitution' || institution.party) continue;
+      for (const [parameter, definition] of Object.entries(institution.parameterDefinitions)) {
+        if (ideaKeys.has(`${institution.id}.${parameter}`)) continue;
+        const from = institution.parameters[parameter];
+        const span = definition.max - definition.min;
+        if (!(span > 0)) continue;
+        // The group's preferred direction on this rule: whichever side raises its stake.
+        for (const step of GROUP_STEPS) {
+          const candidates = [from + step * span, from - step * span].map(value => Math.min(definition.max, Math.max(definition.min, value))).filter(value => Math.abs(value - from) > 1e-9);
+          const fit = candidates.find(value => groupStake(group, channelImpact(world, [...impact.parameters, { institution: institution.id, parameter, to: value }])) > -threshold);
+          if (fit === undefined) continue;
+          const change = { kind: 'set_parameter' as const, institution: institution.id, parameter, value: Math.round(fit * 1000) / 1000 };
+          if (constitutionalRisk(world, [...idea, change]).length) break;
+          const ask: BargainAsk = { party: group.id, at: 'bundestag', change, label: describeBill(world, { kind: 'bill', institution: institution.id, parameter, value: change.value }), gain: 0 };
+          const price = offerPrice(world, idea, ask);
+          found.push({
+            id: `${group.id}|${institution.id}.${parameter}`, party: group.id, partyName: group.displayName, head: `Angebot an ${groupAccusative(group.displayName)}`,
+            color: 'var(--color-muted-foreground)', at: ask.at,
+            label: describeBillWords(world, { kind: 'bill', institution: institution.id, parameter, value: change.value }),
+            cost: price.points, costWord: `${price.words} · dann keine Kampagne gegen dein Gesetz`, ask, group: true,
+          });
+          break;
+        }
+      }
+    }
+    // Of the cheapest few, the one that leaves the package's gates best: a deal that buys quiet but turns the partner is no offer.
+    const cheapest = found.sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id)).slice(0, GROUP_OFFERS.shortlist);
+    const chance = (offer: Offer) => judgePackage(world, idea, 1, [offer.ask])?.chance ?? 0;
+    const ranked = cheapest.map(offer => ({ offer, chance: chance(offer) })).sort((a, b) => b.chance - a.chance || a.offer.cost - b.offer.cost);
+    offers.push(...ranked.slice(0, GROUP_OFFERS.perGroup).map(entry => entry.offer));
+  }
+  return offers;
+}
+
+/** The campaigns a judged package draws, with the parties each pulls (a tie of at least a half). */
+function campaignsOf(world: World, campaigns: PackageJudgement['campaigns']): CampaignView[] {
+  return campaigns.map(campaign => {
+    const group = world.actors[campaign.actor];
+    const pulls = Object.entries(group?.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0)).map(([party]) => world.actors[party]?.displayName ?? party);
+    return { id: campaign.actor, name: group?.displayName ?? campaign.actor, stance: campaign.stance, pulls };
+  }).sort((a, b) => (a.stance === b.stance ? a.name.localeCompare(b.name) : a.stance === 'against' ? -1 : 1));
 }
 
 /**
@@ -338,11 +428,11 @@ export function toggleOffer(offers: Offer[], chosen: string[], id: string, limit
  * the world. With `enactedShare` (after the play) the idea counts as far as
  * the law enacted it, and nothing if it failed.
  */
-export function scorePackage(share: number, offers: (Pick<Offer, 'partyName' | 'cost'> & { label?: string })[], lines: string[], conference: number, enactedShare?: number | null, talks: Pick<TalkCard, 'personName' | 'actorName' | 'cost'>[] = []): Score {
+export function scorePackage(share: number, offers: (Pick<Offer, 'partyName' | 'cost'> & { label?: string; group?: boolean })[], lines: string[], conference: number, enactedShare?: number | null, talks: Pick<TalkCard, 'personName' | 'actorName' | 'cost'>[] = []): Score {
   const ideaShare = enactedShare === undefined ? share : enactedShare ?? 0;
   const lineItems: ScoreLine[] = [{ label: enactedShare === undefined ? `${Math.round(share * 100)} % deiner Idee` : enactedShare === null ? 'Nicht beschlossen' : `${Math.round(ideaShare * 100)} % deiner Idee sind Gesetz`, points: Math.round(ideaShare * 100) }];
   if (enactedShare !== null) {
-    for (const offer of offers) lineItems.push({ label: `Zugeständnis an ${withArticle(offer.partyName, 'accusative')}${offer.label ? `: ${withoutNumbers(offer.label).split(':')[0]}` : ''}`, points: -offer.cost });
+    for (const offer of offers) lineItems.push({ label: `Zugeständnis an ${offer.group ? groupAccusative(offer.partyName) : withArticle(offer.partyName, 'accusative')}${offer.label ? `: ${withoutNumbers(offer.label).split(':')[0]}` : ''}`, points: -offer.cost });
     for (const talk of talks) lineItems.push({ label: `Gespräch: ${talk.personName} mit ${withArticle(talk.actorName, 'dative')}`, points: -talk.cost });
     for (const line of lines) lineItems.push({ label: `Eigene rote Linie: ${line}`, points: -20 });
     if (conference < 0.5) lineItems.push({ label: 'Der Parteitag würde nicht folgen', points: -15 });
@@ -372,6 +462,7 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
     procedure: judged.procedure.label,
     months: judged.procedure.stages.reduce((sum, stage) => sum + stage.months, 0),
     score, lines, conference: judged.cost.conference,
+    campaigns: campaignsOf(world, judged.campaigns),
   };
 }
 

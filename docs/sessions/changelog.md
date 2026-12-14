@@ -9,6 +9,17 @@
   - Bänder: unter −0,2 kritisch, über 0,2 positiv, sonst neutral; nahe einer Grenze zählen beide Wörter (`lib/text/tone.ts`).
 - **Tests:** press-tone.test.ts (Bänder, erklärter Ton, verworfene und behaltene Schlagzeilen, Prompt; Mehrmonatstest: Töne aus den Geschichten des Monats, Replay identisch), route.test.ts (erst Analyse, dann Zeitungen im Ton; Fehlversuch, zweiter Versuch, zurückgehalten).
 - **Entschieden (Lead):** neue optionale Felder im Modellvertrag: `GmNarrateRequest.tones`, `tone` je Schlagzeile, `step` und `tones` im Presse-Request. Bänder ±0,2 und Spielraum 0,1 sind Darstellungsschwellen (Schätzung). Der erklärte Ton ist eine Selbstauskunft des Modells; eine Prüfung des Textes selbst (z. B. durch ein zweites Modell) wäre teurer und steht aus. G16 verengt.
+## Verbände als Verhandlungspartner im Mehrheitsbaukasten (14. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 14. Dezember: Verbände sind dünn. Sie machten nach einer Regel Kampagne, aber man konnte nicht mit ihnen verhandeln (G21). Im Baukasten wirkte ihr Druck unsichtbar in den Stimmen der Parteien.
+- **Gebaut:**
+  - **„Wer macht mobil?“**: Der Baukasten zeigt die Kampagnen, die das Paket auslöst (dagegen zuerst, mit den Parteien, die ein Verband mitzieht; `Board.campaigns` aus den Kampagnen, die `draftProposal` dem Entwurf gibt).
+  - **Angebote an Verbände** (`groupOffersFor` in majority.ts): Für die bis zu zwei gewichtigsten Verbände, die gegen die Idee mobil machen würden, sucht die Welt den kleinsten Schritt einer anderen Regel (⅛, ¼, ½ ihrer Spanne), nach dem die Klientel des Verbands nicht mehr über seiner Kampagnenschwelle verliert, aus seinen eigenen Interessen über die Verteilungskanäle. Aus den drei billigsten für die eigene Partei nimmt sie den, der die Stationen am besten lässt. Ein Schritt, der eine Prüfregel des Grundgesetzes bräche, wird nie angeboten. Im Paket hat der Verband schlicht keinen Grund mehr zur Kampagne: Die Lobby-Mechanik rechnet seine Haltung auf dem ganzen Gesetz, also hält die Welt den Deal, keine Markierung. Ein Deal kann andere Verbände auf den Plan rufen (Sanierungsförderung für die Wirtschaft macht die Sozialverbände unruhig).
+  - Beispiele (Seed 42): CO₂-Preis 100 € mit Energiepreisentlastung für die Wirtschaftsverbände: Zitterpartie 74 % → sicher. Mietpreisbremse mit schwächerem Steuervollzug für die Wirtschaftsverbände: 37 % → 83 %.
+  - Gleiche Grenze wie Zugeständnisse an Parteien, gleiche Punkte (`offerPrice`), das beste Paket der Bilanz kennt sie.
+- **Tests:** association-deals.test.ts (Angebot aus den Interessen, Kampagne verschwindet, Chance steigt nicht ab; nie verfassungswidrig; Grammatik; Mehrmonatstest: mit Deal startet die Welt keine Kampagne des Verbands, ohne Deal schon, Replay identisch).
+- **Entschieden (Lead):** keine Vertragsänderung an der Welt. `PackageJudgement.campaigns`, `Board.campaigns` und `Offer.group` sind Projektionen. Schritte ⅛/¼/½, höchstens zwei Verbände mit je einem Angebot und drei Kandidaten in der engeren Wahl sind Schätzungen. G21 verengt.
+
 ## Karlsruhe als echte Drohung: das Verfassungsgericht im Mehrheitsbaukasten und im Spiel (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: Gerichte sind dünn. Karlsruhe kannte zwar Prüfmaßstäbe, aber im Baukasten endete der Weg beim letzten Votum, und der Ideen-Modus hörte beim Beschluss auf. Ein Gesetz, das das Grundgesetz bricht, war ein voller Sieg.
