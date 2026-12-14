@@ -14,6 +14,14 @@
 - **Tests:** geopolitics.test.ts (neutral ohne Krisen über 36 Monate; Hilfe und Taurus stärken die Ukraine und ziehen Sabotage an; die Annahmen drehen die Antwort, L8; Verteidigung entspannt Washington und schreckt ab; De-Risking kostet Spannung und schützt die Industrie; Krisen deterministisch, Replay identisch), crisis-events.test.ts (Situationen in Regierung und Opposition, Werte im Bereich, Taurus geht durchs Verfahren, Gipfel), WorldAffairsPanel.test.tsx.
 - **Entschieden (Lead):** neue Art `foreign_power`; neue Felder `World.crises`, `ScenarioDefinition.geo`, `IssueDefinition.attention`, `shock`-Logeintrag mit `crisis` und `power`; Variablen `geo.*`; Institutionen `ukraine_aid`, `eu_countertariffs`, `china_derisking`; Annahmen `countertariff_response`, `russia_escalation`; alle Gewichte in `geo.*` (Modellwerte, Gruppe „Welt und Sicherheit“) und Krisenwahrscheinlichkeiten sind Schätzungen. Neue Lücke G50.
 
+## Diplomatie im Rat der EU: Gespräche mit Mitgliedstaaten (14. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 14. Dezember: Die EU ist dünn. Mitgliedstaaten urteilten nur nach Regeln; man konnte im Rat niemanden umstimmen (G23). Eine deutsche Initiative, die an einer Sperrminorität hing, war ohne Zug verloren.
+- **Gebaut:**
+  - **Gespräche mit Regierungen** (`councilVotes`, `euHoldouts` in legislation.ts; `talkTargets` in people.ts): Fehlt einer Initiative im Rat die qualifizierte Mehrheit oder trägt sie nur knapp (weniger als zwei Staaten oder fünf Punkte über 55 %/65 %), sind die bevölkerungsreichsten Staaten, die heute nicht zustimmen, Gesprächspartner: im Baukasten als Karten („Gespräch mit Frankreich“, Grund: „Stimme im Rat der EU nötig“), im Spiel als gewöhnliche Gesprächsaufträge. Bei Vertragsänderungen (Einstimmigkeit) nur, wenn höchstens drei Regierungen fehlen. Ein Gespräch wiegt im Urteil der Regierung wie bei einer Partei (`talkPressure`) und wird genannt, wenn es die Stimme kippt („enthält sich – nach dem Gespräch mit …“). In der Ratifikation zählt es nicht: Parlamente und Referenden daheim überzeugt kein Besuch aus Berlin.
+- **Tests:** eu-diplomacy.test.ts (keine Diplomatie bei sicherer Mehrheit; knapper Rat: Gegner, Karten, Gespräch kippt die Stimme; Mehrmonatstest: geplante Gespräche werden geführt und im Ratsprotokoll genannt, Replay identisch). Selbstspiel-Suite siehe PR.
+- **Entschieden (Lead):** keine neue Art im Weltvertrag; Gespräche mit Mitgliedstaaten nutzen die bestehenden `talks` eines Entwurfs. Polster des Rats (zwei Staaten, fünf Prozentpunkte), höchstens drei Gesprächspartner und keine Wirkung in der Ratifikation sind Schätzungen. G23 verengt.
+
 ## Medien halten den berechneten Ton (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: Medien sind dünn. Die Welt rechnet für jede Geschichte den Ton jeder Zeitung (`outletTone`), aber die Texte der Modelle wussten nichts davon (G16): Die Schlagzeilen der Büroleiterin konnten jubeln, wo die BILD laut Welt verreißt, und das Presseamt ließ die Zeitungen schreiben, bevor die Welt die Mitteilung überhaupt gelesen hatte.
@@ -326,6 +334,7 @@
   - **Persona Selin** in `playtest/personas/personas.mjs`.
 - **Tests:** Szene im Spaltantragstest (sie erscheint als Ereignis), das Menü in der Opposition, der Rundgang endet bei einem Tipp daneben; Vitest, Lint, Typen grün.
 - **Entschieden (Lead):** `MenuEntry.governmentOnly` (eine Projektion, kein Weltzustand); die Szene als `decision`-Eintrag im Logbuch (`wedge-vote:<Antrag>:<Stufe>`, Ton positiv, wenn der Partner zuckt oder ausschert); neutrale Kartentexte. Die Anforderungen und Partner der Karten bleiben die der SPD (G39).
+
 ## Nach der Bilanz geht es weiter: die nächste Idee, ein Ergebnis zum Teilen, ein Gesicht am Wahlabend (4. Dez. 2026)
 
 - **Warum:** Die Bilanz war ein Ende: Wer eine Idee durchgespielt hatte, sah keinen nächsten Schritt außer „Neu beginnen“. Vision 3 (ein Spiel, das man wieder öffnet) und die Persona-Läufe (Lena und Katrin hörten auf, sobald sie ihre Antwort hatten).

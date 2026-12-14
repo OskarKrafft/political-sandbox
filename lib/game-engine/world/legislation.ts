@@ -433,16 +433,7 @@ function decideEuStage(world: World, proposal: Proposal, stage: ProcedureStage, 
     const total = counts.yes + counts.no + counts.abstain;
     return { ...base, passed: counts.yes > counts.no, note: `${counts.yes} von ${total} Abgeordneten dafür, ${counts.no} dagegen.`, votes: { byActor, ...counts, required: Math.floor((counts.yes + counts.no) / 2) + 1, total } };
   }
-  // The Council: the other member states by their governments, Germany as its government decided.
-  const byActor: Record<ActorId, ActorVote> = {};
-  const governing = (world.meta.governingParties as string[]).includes(proposal.author);
-  byActor.germany = { vote: governing ? 'yes' : 'abstain', weight: GERMANY_POPULATION, reason: governing ? 'Initiative der Bundesregierung' : 'keine Position der Bundesregierung' };
-  const national = nationalImpact(world, impact);
-  const money = Object.keys(impact.course).filter(issue => world.issues[issue]?.level === 'eu');
-  for (const state of actorsOfKind(world, 'member_state')) {
-    const own = money.length ? model(world).legislation.policyWeight * policyGain(world, state, { ...impact, course: Object.fromEntries(money.map(issue => [issue, impact.course[issue]])) }, get) : 0;
-    byActor[state.id] = byGain(analogueGain(world, state, national, get) + own, state.weight, eu.band, { yes: 'dafür: es dient den Zielen ihrer Regierung', no: 'dagegen: es widerspricht den Zielen ihrer Regierung', abstain: 'enthält sich' });
-  }
+  const byActor = councilVotes(world, proposal, impact, get);
   const qmv = qualifiedMajority(Object.values(byActor));
   const counts = tally(byActor);
   return {
@@ -450,6 +441,61 @@ function decideEuStage(world: World, proposal: Proposal, stage: ProcedureStage, 
     note: `${qmv.yesStates} von ${qmv.states} Staaten mit ${Math.round(100 * qmv.yesShare)} % der Bevölkerung dafür (nötig: ${qmv.required} Staaten und 65 %)${qmv.passed ? '.' : '; die Sperrminorität steht.'}`,
     votes: { byActor, ...counts, required: 0.65 * qmv.population, total: qmv.population },
   };
+}
+
+/**
+ * The Council's votes (Art. 16 EUV): the other member states by their
+ * governments, Germany as its government decided. A talk the player's people
+ * held with a government (diplomacy, December 14, 2026) weighs as it does
+ * with a party: added to that government's judgement, and named when it tips
+ * the vote.
+ */
+export function councilVotes(world: World, proposal: Pick<Proposal, 'author' | 'talks'>, impact: ChangeImpact, get: Getter = direct(world)): Record<ActorId, ActorVote> {
+  const eu = model(world).eu;
+  const byActor: Record<ActorId, ActorVote> = {};
+  const governing = (world.meta.governingParties as string[]).includes(proposal.author);
+  byActor.germany = { vote: governing ? 'yes' : 'abstain', weight: GERMANY_POPULATION, reason: governing ? 'Initiative der Bundesregierung' : 'keine Position der Bundesregierung' };
+  const national = nationalImpact(world, impact);
+  const money = Object.keys(impact.course).filter(issue => world.issues[issue]?.level === 'eu');
+  for (const state of actorsOfKind(world, 'member_state')) {
+    const own = money.length ? model(world).legislation.policyWeight * policyGain(world, state, { ...impact, course: Object.fromEntries(money.map(issue => [issue, impact.course[issue]])) }, get) : 0;
+    const gain = analogueGain(world, state, national, get) + own;
+    const talk = talkPressure(world, proposal, state.id);
+    const vote = byGain(gain + talk.value, state.weight, eu.band, { yes: 'dafür: es dient den Zielen ihrer Regierung', no: 'dagegen: es widerspricht den Zielen ihrer Regierung', abstain: 'enthält sich' });
+    const tipped = talk.value && byGain(gain, state.weight, eu.band, { yes: '', no: '', abstain: '' }).vote !== vote.vote;
+    byActor[state.id] = tipped ? { ...vote, reason: `${vote.reason} – nach dem ${talk.reason}` } : vote;
+  }
+  return byActor;
+}
+
+/** Room above the qualified majority at which the Council is safe (states, share of the population; the lead's estimate). */
+const COUNCIL_CUSHION = { states: 2, share: 0.05 };
+
+/**
+ * The member states worth a talk on an EU proposal (diplomacy, December 14,
+ * 2026): at the Council or the treaty stage, the governments that would not
+ * vote yes today, the most populous first (they weigh most against the 65 %
+ * or, under unanimity, each can block alone). None when the Council carries
+ * it with room to spare, or when more governments hold out under unanimity
+ * than talks could reach.
+ */
+export function euHoldouts(world: World, proposal: Proposal, kind: 'council' | 'member_states', ratification = false, get: Getter = direct(world), limit = 3): ActorId[] {
+  const impact = changeImpact(world, proposal.changes);
+  const votes: Record<ActorId, ActorVote> = kind === 'council'
+    ? councilVotes(world, proposal, impact, get)
+    : Object.fromEntries(actorsOfKind(world, 'member_state').map(state => [state.id, memberStateStance(world, state, impact, get, ratification, talkPressure(world, proposal, state.id).value)]));
+  const holdouts = Object.entries(votes)
+    .filter(([id, vote]) => id !== 'germany' && vote.vote !== 'yes' && world.actors[id]?.kind === 'member_state')
+    .sort((a, b) => b[1].weight - a[1].weight || a[0].localeCompare(b[0]));
+  if (kind === 'council') {
+    // A Council that carries the proposal with room to spare needs no diplomacy; one that misses or only just makes it does.
+    const qmv = qualifiedMajority(Object.values(votes));
+    if (qmv.passed && qmv.yesStates >= qmv.required + COUNCIL_CUSHION.states && qmv.yesShare >= 0.65 + COUNCIL_CUSHION.share) return [];
+  } else if (holdouts.length > limit) {
+    // Under unanimity every holdout must be won: more than a few talks can reach is no opening.
+    return [];
+  }
+  return holdouts.slice(0, limit).map(([id]) => id);
 }
 
 /**
@@ -955,8 +1001,9 @@ function oppositionVote(world: World, score: number, lines: LineCrossing[], poli
  * hurdle every treaty change must clear; in ratification also against the
  * risk that it fails at home (parliament, referendum).
  */
-export function memberStateStance(world: World, state: Actor, impact: ChangeImpact, get: Getter = direct(world), ratification = false): ActorVote {
-  const gain = model(world).legislation.policyWeight * policyGain(world, state, impact, get);
+export function memberStateStance(world: World, state: Actor, impact: ChangeImpact, get: Getter = direct(world), ratification = false, talk = 0): ActorVote {
+  // A talk with the government (diplomacy, December 14) weighs like a gain of its own; a referendum or a parliament at home it does not move.
+  const gain = model(world).legislation.policyWeight * policyGain(world, state, impact, get) + (ratification ? 0 : talk);
   const aversion = state.traits.treatyAversion ?? 0;
   const risk = ratification ? state.traits.ratificationRisk ?? 0 : 0;
   const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
@@ -1308,7 +1355,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     // Every other member state must agree: at the intergovernmental conference and again in ratification.
     const ratification = stage.rule === 'ratification';
     const byActor: Record<ActorId, ActorVote> = {};
-    for (const state of actorsOfKind(world, 'member_state')) byActor[state.id] = memberStateStance(world, state, impact, get, ratification);
+    for (const state of actorsOfKind(world, 'member_state')) byActor[state.id] = memberStateStance(world, state, impact, get, ratification, talkPressure(world, proposal, state.id).value);
     const states = Object.keys(byActor);
     const against = states.filter(id => byActor[id].vote !== 'yes');
     const counts = tally(byActor);

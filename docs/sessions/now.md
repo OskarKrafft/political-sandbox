@@ -1,6 +1,6 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 14, 2026, Claude** (the world outside: foreign policy and crises).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 14, 2026, Claude** (media, courts, associations and EU deepened in the builder and in play; the world outside: foreign policy and crises).
 
 ## The world outside (December 14, 2026, Claude)
 
@@ -18,7 +18,12 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 **Third slice (December 14): talks in the builder.** "Wen schickst du ins Gespräch?": one card per decider with the team's best free negotiator, its effect on the gates shown live, −3 points, at most two; held as ordinary talk assignments when the package goes in. Branches from now on: `feat/`, `fix/`, `chore/`, `docs/` + kebab-case (owner, December 14). The repo is public since December 14, so GitHub Actions runs again.
 
-**Courts (December 14, thread "media, courts, associations, EU"): Karlsruhe is a real threat.** A builder package that breaks a review rule meets a Bundesverfassungsgericht gate after the last vote (who would sue, whether the court voids it today; `courtGate`, `courtOutlook`), and the idea mode runs on until the ruling (`IdeaRun.court`; „Gekippt“ in the debrief, 0 points). Associations are negotiating partners in the builder too: „Wer macht mobil?“ shows the campaigns and offers the groups against a price from their own interests (`groupOffersFor`). Next in that thread: media texts held to the computed tone, EU member states that bargain.
+**Media, courts, associations, EU (December 14, Claude; PRs #31, #32, #33, #35).** The owner named these areas thin. Each is now felt in play:
+- **Courts (#31):** a builder package that breaks a review rule meets a Bundesverfassungsgericht gate after the last vote (`courtGate`, `courtOutlook`: who would sue, whether the court voids it today). The idea mode runs on until the ruling (`IdeaRun.court`), with „Gekippt“ in the debrief and 0 points.
+- **Associations (#32):** „Wer macht mobil?“ shows the campaigns a package draws and offers the groups against it a price from their own interests (`groupOffersFor`); with the price in the bill, the lobbying mechanic starts no campaign.
+- **Media (#33):** the narrator's headlines carry and keep the tone the world computed for each paper (`headlineTones`, checked in `parseGmNarration`); the press office reads the release first, computes each paper's tone with `outletTone`, then lets the papers write in it (retry once, then withheld).
+- **EU (#35):** in a tight Council (or with at most three holdouts under unanimity) the holdout governments are talk targets (`euHoldouts`, `councilVotes`); a talk weighs as with a party, never in ratification.
+- **Open next in these areas:** the opposition player filing a Normenkontrolle (G48, coordinate with the opposition-builder thread); Organstreit and constitutional complaints (G19); groups that ask for support, not only silence, and sue (G21); a reading of the text itself, not only its declared tone, and the coalition partner's negotiation voice (G16); package deals and blocs in the Council (G23). Branches of merged PRs can't be deleted from the cloud session (proxy 403): `feat/karlsruhe-gate`, `feat/association-deals` and the others wait for the owner or a local agent.
 
 **Second slice (same day, own PR): "knapp" is a real risk.** The coalition committee now decides with each partner's *form on the day* (`legislation.dayForm` ±0.1, seeded per party and month, in every mode). The builder shows each tight coalition gate's chance as a meter and the package's odds ("Zitterpartie: 74 %", "im Schnitt 74"); the best package is chosen by expected score; the debrief and the share text say "🎲 Zitterpartie gewonnen/verloren". Tight Bundestag/Bundesrat gates are still certain in their month (G49).
 
