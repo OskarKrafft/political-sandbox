@@ -30,9 +30,9 @@ const TIER_STYLE: Record<MilestoneStatus['tier'], string> = {
  * legacy with the moments, the milestones and a text to share. Everything is
  * read from the world (`eraBalance`); nothing is decided here.
  */
-export function EraEnd({ state, onDetails, onRestart }: { state: GameState; onDetails: () => void; onRestart: () => void }) {
+export function EraEnd({ state, onDetails, onRestart, atLegacy = false }: { state: GameState; onDetails: () => void; onRestart: () => void; /** Back from the details: open on the legacy. */ atLegacy?: boolean }) {
   const era = useMemo(() => eraBalance(state), [state]);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(atLegacy ? SCENES.length - 1 : 0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   useEffect(() => {
@@ -48,7 +48,7 @@ export function EraEnd({ state, onDetails, onRestart }: { state: GameState; onDe
   const last = index === SCENES.length - 1;
   const go = (to: number) => { moved.current = true; setIndex(Math.max(0, Math.min(SCENES.length - 1, to))); };
   const content = sceneText(era, scene);
-  const nextLabel: Record<SceneId, string> = { verdict: 'Was sich verändert hat', changes: 'Für wen', whom: 'Zu welchem Preis', price: 'Was die Zeitungen schreiben', press: 'Dein Vermächtnis', legacy: '' };
+  const nextLabel: Record<SceneId, string> = { verdict: 'Was sich verändert hat', changes: 'Für wen', whom: 'Zu welchem Preis', price: 'Die Zeitungen', press: 'Dein Vermächtnis', legacy: '' };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -92,12 +92,12 @@ export function EraEnd({ state, onDetails, onRestart }: { state: GameState; onDe
           <div role="img" aria-label={`Szene ${index + 1} von ${SCENES.length}`} className="flex gap-1.5">
             {SCENES.map((id, at) => <span key={id} className={cn('h-1.5 w-3 rounded-full sm:w-4', at <= index ? 'bg-primary' : 'bg-border')} />)}
           </div>
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
             {index > 0 && <Button variant="ghost" className="h-11 gap-1.5 px-3" onClick={() => go(index - 1)}><ArrowLeft className="h-4 w-4" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Zurück</span></Button>}
             {!last && index < SCENES.length - 2 && <Button variant="ghost" className="hidden h-11 px-3 sm:inline-flex" onClick={() => go(SCENES.length - 1)}>Überspringen</Button>}
             {last
               ? <Button size="lg" className="h-11" onClick={onDetails}>Alle Details</Button>
-              : <Button size="lg" className="group h-11 gap-1" onClick={() => go(index + 1)}><span className="max-w-[13rem] truncate sm:max-w-none">{nextLabel[scene]}</span><ChevronRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>}
+              : <Button size="lg" className="group h-11 min-w-0 gap-1 px-5" onClick={() => go(index + 1)}><span className="max-w-[13rem] truncate sm:max-w-none">{nextLabel[scene]}</span><ChevronRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>}
           </div>
         </div>
       </footer>
@@ -240,8 +240,8 @@ function ForWhom({ era }: { era: EraBalance }) {
       {rows.length ? (
         <ul className="space-y-2.5" aria-label="Netto pro Haushalt und Monat">
           {rows.map(row => (
-            <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 text-sm">
-              <span className="truncate" title={row.label}>{row.label}</span>
+            <li key={row.id} className="grid items-center gap-x-3 gap-y-0.5 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <span>{row.label}</span>
               <span className="flex items-center gap-2">
                 <span className="relative h-4 flex-1 overflow-hidden rounded-sm bg-muted" aria-hidden="true">
                   <span className={cn('absolute inset-y-0 left-0 rounded-sm', row.euros >= 0 ? 'bg-success' : 'bg-destructive')} style={{ width: `${Math.max(3, Math.abs(row.euros) / largest * 100)}%` }} />

@@ -199,6 +199,11 @@ describe('campaign decisions and review', () => {
     // A second term behind the player, in opposition (the record as the game keeps it).
     const state = { ...ended, campaign: { ...ended.campaign, terms: [term, { ...term, number: 2, from: term.election.round, governing: false }] } };
     renderWithI18n(<CampaignEnd state={state} onRestart={vi.fn()} />);
+    // The era in scenes comes first (December 14, 2026); the full balance waits behind „Alle Details“.
+    expect(screen.getByText('Urteil')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+    expect(screen.getByRole('region', { name: 'Teilen' })).toHaveTextContent('Mehrheiten · Meine Ära');
+    fireEvent.click(within(screen.getByRole('region', { name: 'Teilen' })).getByRole('button', { name: 'Alle Details' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
     expect(screen.getByText(/Deine Bilanz in der Opposition/)).toBeInTheDocument();
     expect(screen.getByText(/Sperrklausel 5 %/)).toBeInTheDocument();

@@ -1,5 +1,17 @@
 # Changelog
 
+## Das Spielende als Ära, Meilensteine und eine Sammlung (14. Dez. 2026)
+
+- **Warum:** Owner: Das Spielende und Spielziele (Meilensteinsystem) sind dünn. Bisher endete das Spiel nur, wenn der Spieler nach einer Wahl aufhörte oder die Basis ihn stürzte, mit einer trockenen Liste der eigenen Ziele. Vision Abschnitt 8 verlangt am Ende eine ehrliche Rechnung, was sich für wen zu welchem Preis verändert hat; 9.1 verlangt sichtbare Meilensteine für lange Vorhaben.
+- **Gebaut:**
+  - **Deine Ära** (`components/ending/EraEnd.tsx`, `lib/game-engine/legacy.ts`): Das Spielende in sechs Szenen in der Grammatik des Wahlabends (eine Aussage, ein Bild, eine Stimme, ein Weg weiter): das Urteil (Charakter der Jahre, z. B. „Die Jahre des Umbaus“, Rang und Punkte), was sich verändert hat (Regeln gegenüber 2025, wer sie geändert hat, wie weit im Spielraum), für wen (Netto je Haushaltsgruppe, entschärfte und verschärfte Probleme), zu welchem Preis (Schulden, Gruppen im Minus, Basis, gescheiterte Entwürfe, Zugeständnisse, Karlsruhe, gebrochene Versprechen, das Wahlergebnis), was BILD, taz und FAZ titeln (Vorlagen in ihrem Ton über berechnete Zahlen, als Fiktion markiert) und das Vermächtnis (die Momente als Zeitleiste, alle Meilensteine, ein Text zum Teilen). Die bisherige Bilanz bleibt hinter „Alle Details“.
+  - **Meilensteine** (`lib/game-engine/milestones.ts`): 32 in sechs Gruppen, Bronze/Silber/Gold (10/25/50 Punkte), vom ersten Gesetz über „Die Länder überzeugt“ und „Das Grundgesetz geändert“ bis „Die Regierung gestürzt“ und „Ein Jahrzehnt“. Sie belohnen das Handwerk, keine Richtung. Rang-Leiter von „Eine Fußnote“ bis „Ein Wendepunkt der Republik“.
+  - **Im Cockpit:** „Dein Vermächtnis“ (Rang, Punkte bis zum nächsten Rang, die drei nächsten Meilensteine mit Fortschritt und was fehlt), eine Feier, sobald ein Meilenstein erreicht ist, und der Dialog mit allen Meilensteinen.
+  - **Abtreten:** Der Spieler kann jederzeit abtreten und die Bilanz ziehen (`GameLoop.resign`, Grund `resignation`).
+  - **Die Sammlung** (`lib/era-collection.ts`, `components/landing/CollectionCard.tsx`): Meilensteine über alle Spiele und die besten Ären auf der Startseite; vor dem ersten Spiel nennt sie, was es zu erreichen gibt.
+- **Tests:** milestones.test.ts (nichts zu Beginn, erstes Gesetz in einem simulierten Jahr mit Monat, keine Änderung am Spiel und gleiche Antwort zweimal, Rangbänder, Archetypen, Register der Zeitungen, Abtreten), era-collection.test.ts, CampaignPanel.test.tsx (die Ära vor den Details), e2e `era-end.spec.ts` (Grüne in der Opposition: Vermächtnis im Cockpit, Abtreten, sechs Szenen, Details und zurück, Sammlung auf der Startseite). Self-Play-Fingerprints unverändert (keine Weltmechanik geändert).
+- **Entschieden (Lead):** `CampaignResult.reason` um `'resignation'` erweitert; Meilensteine, Ränge und die Ära-Bilanz sind reine Projektionen (keine neue Art im Weltvertrag, data_model 2.8a). Punkte je Stufe, die Rangbänder (0/50/130/250/420/650) und die Reihenfolge der Archetypen sind Schätzungen, kalibriert an zwei Self-Play-Läufen (G50). Die Schlagzeilen sind Vorlagen statt Game-Master-Texte, damit das Spielende nichts kostet.
+
 ## Docs pruned: outdated context removed (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: veraltete und unnötige Dokumentation soll weg, damit Agenten nur aktuellen Kontext lesen. Git behält alles; Links auf Entferntes zeigen jetzt auf den Stand `dcd748f` auf GitHub.

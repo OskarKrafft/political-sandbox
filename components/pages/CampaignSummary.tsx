@@ -40,6 +40,7 @@ const closingNote = (state: GameState) => {
  */
 export function CampaignEnd({ state, onRestart }: { state: GameState; onRestart: () => void }) {
   const [details, setDetails] = useState(false);
+  const [returned, setReturned] = useState(false);
   const night = closingNight(state);
   const result = state.campaign.result!;
   const key = `${result.endedAt.year}-${result.endedAt.month}:${state.world?.log.length ?? state.campaign.decisions.length}`;
@@ -47,8 +48,8 @@ export function CampaignEnd({ state, onRestart }: { state: GameState; onRestart:
   const setSeen = useUiPreferences(store => store.setNightSeen);
   // After an election the world held, the night was told before the player chose to stop.
   if (night && !seen && !heldElection(state)) return <ElectionNight night={night} kicker="Wahlabend · Ende der Legislatur" continueLabel="Zur Bilanz der Legislatur" onContinue={() => setSeen(key)} note={CLOSING_NOTE} />;
-  if (!details && state.world) return <EraEnd state={state} onDetails={() => { setDetails(true); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} onRestart={onRestart} />;
-  return <CampaignSummary state={state} onRestart={onRestart} onEra={state.world ? () => setDetails(false) : undefined} />;
+  if (!details && state.world) return <EraEnd state={state} onDetails={() => { setDetails(true); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} onRestart={onRestart} atLegacy={returned} />;
+  return <CampaignSummary state={state} onRestart={onRestart} onEra={state.world ? () => { setReturned(true); setDetails(false); } : undefined} />;
 }
 
 const seatsText = (seats: number) => `${seats} ${seats === 1 ? 'Sitz' : 'Sitze'}`;

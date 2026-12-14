@@ -17,6 +17,7 @@
 - **Any idea, in your own words.** An AI Game Master reads the idea and drafts the bill. If the world has no rule for it yet, it drafts a new one, which then plays like any other.
 - **The majority builder.** Choose how much of the idea to keep, which concessions to offer and whom to talk to. Every step of the procedure turns green, amber ("tight") or red as you tap, and a tight vote really can fail on the day.
 - **Daily challenge ("Mehrheit des Tages").** One idea a day in the same seeded world for everyone, scored, with a shareable result and no AI calls.
+- **An ending with weight.** Step down whenever you like, or stop after an election: your era is told in scenes (what changed, for whom, at what price, what the papers write) with a verdict and a text to share. 32 milestones give a long game direction and are collected across games.
 - **Full campaigns.** Play the SPD, CDU/CSU, Greens, Die Linke or AfD from election night: coalition talks, your team, budgets, crises, Länder and Landtag elections, the Federal Constitutional Court, and the next election in 2029.
 - **A world model, not a script.** Effects flow through laws, actors, voter groups and the economy. Every change can be traced to its cause ("Warum?"), and contested assumptions are settings you can change.
 - **Even the rules are rules.** Electoral law, the Bundesrat's veto or the two-thirds majority for constitutional amendments can be changed in play, with the actors deciding whether it works.
