@@ -18,6 +18,7 @@ import type { WorldChange } from '@/lib/types/world';
 import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { DailyCard } from '@/components/idea/DailyCard';
+import { CollectionCard } from '@/components/landing/CollectionCard';
 import type { DailyChallenge } from '@/lib/game-engine/daily';
 
 interface LandingPageProps {
@@ -110,6 +111,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
             </div>
             <p className="mt-4 text-sm text-muted-foreground">{t('reassure')}</p>
             <ContinuePanel />
+            <CollectionCard />
           </div>
 
           <div className="min-w-0 rounded-[28px] border border-border bg-card-elevated px-4 pb-6 pt-5 shadow-[0_1px_2px_hsl(220_25%_12%/0.04),0_12px_40px_-12px_hsl(220_25%_12%/0.12)] sm:px-8 sm:pt-7">

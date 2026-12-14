@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import { PARTY_COLORS, partyDisplayName } from '@/lib/types/enums';
 import type { Party } from '@/lib/types/enums';
@@ -15,6 +16,7 @@ import { closingNight } from '@/lib/game-engine/election';
 import { calendarYear, monthLabel } from '@/lib/game-engine/world/fiscal';
 import { ElectionNight } from '@/components/election/ElectionNight';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
+import { EraEnd } from '@/components/ending/EraEnd';
 
 /** What the end-of-term numbers are, said once for the night and the summary. */
 const CLOSING_NOTE = 'Die Spielumfragen am Ende, auf 100 % normiert – keine Prognose. Sitze nach dem Wahlrecht von 2023 (Sainte-Laguë, Fünf-Prozent-Hürde, SSW befreit; Grundmandatsklausel nicht modelliert). Veränderung gegenüber 2025 in Prozentpunkten.';
@@ -32,8 +34,12 @@ const closingNote = (state: GameState) => {
     : CLOSING_NOTE;
 };
 
-/** The end of a campaign: election night first (once), then the balance of the term. */
+/**
+ * The end of a campaign: election night first (once), then the era in scenes
+ * (`EraEnd`), and the full balance of the term behind „Alle Details“.
+ */
 export function CampaignEnd({ state, onRestart }: { state: GameState; onRestart: () => void }) {
+  const [details, setDetails] = useState(false);
   const night = closingNight(state);
   const result = state.campaign.result!;
   const key = `${result.endedAt.year}-${result.endedAt.month}:${state.world?.log.length ?? state.campaign.decisions.length}`;
@@ -41,7 +47,8 @@ export function CampaignEnd({ state, onRestart }: { state: GameState; onRestart:
   const setSeen = useUiPreferences(store => store.setNightSeen);
   // After an election the world held, the night was told before the player chose to stop.
   if (night && !seen && !heldElection(state)) return <ElectionNight night={night} kicker="Wahlabend · Ende der Legislatur" continueLabel="Zur Bilanz der Legislatur" onContinue={() => setSeen(key)} note={CLOSING_NOTE} />;
-  return <CampaignSummary state={state} onRestart={onRestart} />;
+  if (!details && state.world) return <EraEnd state={state} onDetails={() => { setDetails(true); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }} onRestart={onRestart} />;
+  return <CampaignSummary state={state} onRestart={onRestart} onEra={state.world ? () => setDetails(false) : undefined} />;
 }
 
 const seatsText = (seats: number) => `${seats} ${seats === 1 ? 'Sitz' : 'Sitze'}`;
@@ -58,7 +65,7 @@ const FISCAL_SUMMARY: { id: string; label: string; format: (value: number) => st
   { id: 'macro.bondYield', label: 'Rendite zehnjähriger Bundesanleihen', format: value => `${de(value)} %` },
 ];
 
-export function CampaignSummary({ state, onRestart }: { state: GameState; onRestart: () => void }) {
+export function CampaignSummary({ state, onRestart, onEra }: { state: GameState; onRestart: () => void; onEra?: () => void }) {
   const result = state.campaign.result!;
   const reforms = REFORM_CARDS.filter(card => reformStatus(state, card) === 'enacted');
   const world = state.world;
@@ -91,12 +98,14 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
   const reached = goals.filter(goal => goal.met).length;
   const title = result.reason === 'coalition_collapse' ? 'Die Koalition ist zerbrochen'
     : result.reason === 'party_revolt' ? 'Die Basis entzieht dir das Mandat'
+    : result.reason === 'resignation' ? 'Du trittst ab'
     : 'Bilanz der Legislatur';
   const held = heldElection(state);
   const terms = state.campaign.terms ?? [];
   const governing = terms.at(-1)?.governing ?? true;
   const description = result.reason === 'coalition_collapse' ? 'Der Koalitionspartner hat die Regierung verlassen. Deine Regierungszeit endet vorzeitig.'
     : result.reason === 'party_revolt' ? 'Die Mitgliederzustimmung ist unter die Schmerzgrenze der Partei gefallen. Sie verlangt eine neue Führung.'
+    : result.reason === 'resignation' && world ? `Du hast dein Amt im ${monthLabel(world, world.meta.round)} abgegeben, mitten in der Legislatur.`
     : `Die Legislatur ist mit der Wahl im ${held && world ? monthLabel(world, held.round) : 'September 2029'} beendet.`;
   const night = closingNight(state);
   const balance = goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht.` : 'Für diese Regierung waren keine eigenen Ziele erfasst.';
@@ -106,7 +115,10 @@ export function CampaignSummary({ state, onRestart }: { state: GameState; onRest
       <h1 className="font-display text-4xl font-semibold">{title}</h1>
       <p className="text-muted-foreground max-w-3xl">{description} {balance}</p>
       {settingChanges > 0 && <p className="text-sm text-warning max-w-3xl" role="note">Gespielt mit eigenen Modellwerten ({settingChanges} {settingChanges === 1 ? 'Änderung' : 'Änderungen'}): Das Ergebnis gilt für diese Werte, nicht für die des Szenarios.</p>}
-      <Button onClick={onRestart}>Neue Kampagne starten</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onRestart}>Neue Kampagne starten</Button>
+        {onEra && <Button variant="outline" onClick={onEra}>Zurück zu deiner Ära</Button>}
+      </div>
     </header>
     {world && terms.length > 1 && <section className="glass-card rounded-xl p-6" aria-label="Deine Legislaturen">
       <h2 className="font-display text-xl font-semibold mb-4">Deine Legislaturen</h2>
