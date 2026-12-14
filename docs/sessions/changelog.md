@@ -1,5 +1,13 @@
 # Changelog
 
+## Diplomatie im Rat der EU: Gespräche mit Mitgliedstaaten (14. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 14. Dezember: Die EU ist dünn. Mitgliedstaaten urteilten nur nach Regeln; man konnte im Rat niemanden umstimmen (G23). Eine deutsche Initiative, die an einer Sperrminorität hing, war ohne Zug verloren.
+- **Gebaut:**
+  - **Gespräche mit Regierungen** (`councilVotes`, `euHoldouts` in legislation.ts; `talkTargets` in people.ts): Fehlt einer Initiative im Rat die qualifizierte Mehrheit oder trägt sie nur knapp (weniger als zwei Staaten oder fünf Punkte über 55 %/65 %), sind die bevölkerungsreichsten Staaten, die heute nicht zustimmen, Gesprächspartner: im Baukasten als Karten („Gespräch mit Frankreich“, Grund: „Stimme im Rat der EU nötig“), im Spiel als gewöhnliche Gesprächsaufträge. Bei Vertragsänderungen (Einstimmigkeit) nur, wenn höchstens drei Regierungen fehlen. Ein Gespräch wiegt im Urteil der Regierung wie bei einer Partei (`talkPressure`) und wird genannt, wenn es die Stimme kippt („enthält sich – nach dem Gespräch mit …“). In der Ratifikation zählt es nicht: Parlamente und Referenden daheim überzeugt kein Besuch aus Berlin.
+- **Tests:** eu-diplomacy.test.ts (keine Diplomatie bei sicherer Mehrheit; knapper Rat: Gegner, Karten, Gespräch kippt die Stimme; Mehrmonatstest: geplante Gespräche werden geführt und im Ratsprotokoll genannt, Replay identisch). Selbstspiel-Suite siehe PR.
+- **Entschieden (Lead):** keine neue Art im Weltvertrag; Gespräche mit Mitgliedstaaten nutzen die bestehenden `talks` eines Entwurfs. Polster des Rats (zwei Staaten, fünf Prozentpunkte), höchstens drei Gesprächspartner und keine Wirkung in der Ratifikation sind Schätzungen. G23 verengt.
+
 ## Karlsruhe als echte Drohung: das Verfassungsgericht im Mehrheitsbaukasten und im Spiel (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: Gerichte sind dünn. Karlsruhe kannte zwar Prüfmaßstäbe, aber im Baukasten endete der Weg beim letzten Votum, und der Ideen-Modus hörte beim Beschluss auf. Ein Gesetz, das das Grundgesetz bricht, war ein voller Sieg.
