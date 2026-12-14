@@ -10,7 +10,7 @@ import { model } from './settings';
 import { pensionOutlook } from './pensions';
 
 /** Without random shocks, so that the comparison isolates the change. */
-const calm = (world: World): World => ({ ...world, shocks: [] });
+const calm = (world: World): World => ({ ...world, shocks: [], crises: [] });
 /** A rule set directly (as if enacted and in force), to compare the fund with and without it. */
 const withRule = (world: World, institution: string, parameter: string, value: number): World => {
   const current = world.institutions[institution];

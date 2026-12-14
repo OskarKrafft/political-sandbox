@@ -38,7 +38,9 @@ describe('delegation on the screen: month by month through the store, the Game M
   }, 30_000);
 
   it('stops after the month under way when the player asks', async () => {
-    const start = withGoals(governmentState(1, 42));
+    // From the second month, so that nothing else asks to stop first: since the world outside arrived (December 14) the advisers'
+    // housing bill from the first month fails in the coalition committee, and a failed bill hands back before the player's stop.
+    const start = withGoals(governmentState(2, 42));
     const { io, now } = game(start, 1);
     const summary = await runDelegation(io, 6, { bills: true });
     expect(summary.months).toHaveLength(1);

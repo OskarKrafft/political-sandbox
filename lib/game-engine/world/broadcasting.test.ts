@@ -15,7 +15,7 @@ import { settingDefinitions } from './settings';
 const months = (world: World, count: number) => { let current = world; for (let month = 0; month < count; month++) current = stepWorld(current); return current; };
 const set = (parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution: 'public_broadcasting', parameter, value });
 /** A rule enacted and implemented (its lag is three months). */
-const enacted = (world: World, change: WorldChange) => months(enactChanges({ ...world, shocks: [] }, [change], { id: 'test', title: 'Test' }).world, 4);
+const enacted = (world: World, change: WorldChange) => months(enactChanges({ ...world, shocks: [], crises: [] }, [change], { id: 'test', title: 'Test' }).world, 4);
 /** A story about a party, as every outlet covers it before any capture. */
 const story = (subject: string): Narrative => ({ id: 'n', round: 0, title: 't', issue: 'democracy_society', subject, frame: 'accountability', stance: null, channel: 'press', intensity: 1, sourceLogId: 'n', tones: { oer: -0.2, bild: -0.2, faz: -0.2, taz: -0.2, social: -0.2 } });
 
@@ -75,7 +75,7 @@ describe('public broadcasting: a rule of the Länder that shapes an outlet (L7)'
   it('lets an AfD government in one Land table abolishing the fee, and the other Länder refuse it over nine months (multi-round, replayed)', () => {
     const start = governmentState(3, 5).world!;
     // A test of the mechanism: Sachsen-Anhalt governed by the AfD alone.
-    const world: World = { ...start, shocks: [], actors: { ...start.actors, 'land.st': { ...start.actors['land.st'], government: ['AFD'] } } };
+    const world: World = { ...start, shocks: [], crises: [], actors: { ...start.actors, 'land.st': { ...start.actors['land.st'], government: ['AFD'] } } };
     expect(governmentOnlyReason(world, 'AFD', 'state_treaty')).toBeNull();
     let current = applyActs(world, 'AFD', [{ kind: 'propose', title: 'Rundfunkbeitrag abschaffen', changes: [set('feeEur', 0)] }], { id: 'afd', title: 'AfD' }).world;
     const bill = (at: World) => at.proposals!.find(proposal => proposal.changes.some(change => change.institution === 'public_broadcasting'))!;

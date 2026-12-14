@@ -13,7 +13,7 @@ import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availab
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Coins, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { BookOpen, Coins, Globe2, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, SlidersHorizontal, Sun, Users } from 'lucide-react';
 import { SavesDialog } from '@/components/saves/SavesDialog';
 import { ResumeRecap } from '@/components/saves/ResumeRecap';
 import { CockpitTour } from '@/components/cockpit/CockpitTour';
@@ -38,6 +38,7 @@ import { LegislationPanel } from '@/components/game/LegislationPanel';
 import { BudgetPanel } from '@/components/game/BudgetPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
 import { WorldPanel } from '@/components/game/WorldPanel';
+import { WorldAffairsPanel, WorldGlance } from '@/components/game/WorldAffairsPanel';
 import { BillWorkshop } from '@/components/game/BillWorkshop';
 import { capacity, workshopBlockReason, type BillDraft } from '@/lib/game-engine/bills';
 import { stagePhrase } from '@/lib/game-engine/world/legislation';
@@ -431,6 +432,7 @@ export const GameDashboard = () => {
           {world?.people && area('team', 'Team', Users, desk.freeAssignments || null)}
           {world?.fiscal && area('budget', 'Haushalt & Wirtschaft', Coins)}
           {world && area('laender', 'Länder', MapIcon)}
+          {world?.crises && area('world', 'Welt & Sicherheit', Globe2)}
           {world && area('situation', 'Lage & Akteure', FileText)}
           {world && area('why', 'Warum?', HelpCircle)}
           {area('chronicle', 'Chronik', HistoryIcon)}
@@ -588,6 +590,7 @@ export const GameDashboard = () => {
                 {world && <MilestoneCard state={state} onResign={resign} />}
                 <PollsCard state={state} onHistory={() => setShowPolls(true)} />
                 {world && <BundesratCard state={state} onOpen={() => setView('laender')} />}
+                {world?.crises && <WorldGlance world={world} onOpen={() => setView('world')} />}
                 {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
               </section>
             </div>
@@ -604,6 +607,7 @@ export const GameDashboard = () => {
               {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
               {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
               <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><LaenderPanel world={world} /></TabsContent>
+              {world.crises && <TabsContent value="world" className="mt-0 tab-in"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
               <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
               <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
               {level === 'expert' && <TabsContent value="model" className="mt-0 tab-in"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}

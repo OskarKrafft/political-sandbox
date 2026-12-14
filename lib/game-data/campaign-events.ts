@@ -1,4 +1,5 @@
 import type { CampaignDilemma, DilemmaChoice, PendingDilemma } from '../types/campaign';
+import { CRISIS_PREFIX, crisisDilemma, NATO_SUMMIT, natoSummitDilemma } from './crisis-events';
 import type { ActorAct, Proposal, World, WorldChange } from '../types/world';
 import { describeBill } from '../game-engine/world/parties';
 import { subjectName, verbFor } from '../game-engine/world/party-names';
@@ -385,6 +386,9 @@ export const DILEMMAS_BY_ID: Record<string, CampaignDilemma> = Object.fromEntrie
 
 /** The situation a pending dilemma stands for: authored, a partner initiative, or the budget draft built from its stored numbers. */
 export function dilemmaFor(pending: PendingDilemma, world: World | null | undefined): CampaignDilemma | null {
+  // The world outside (December 14): a foreign crisis and the NATO summit, built from the world.
+  if (world && pending.dilemmaId.startsWith(CRISIS_PREFIX)) return crisisDilemma(world, pending);
+  if (world && pending.dilemmaId.startsWith(NATO_SUMMIT)) return natoSummitDilemma(world, pending);
   if (isBudgetDilemma(pending)) return world && pending.params ? budgetDilemma(world, pending.params as unknown as BudgetParams) : null;
   // The opposition's situations (December 2026): built from the world for any party.
   if (world && pending.dilemmaId.startsWith('wedge:')) return wedgeDilemma(world, pending);

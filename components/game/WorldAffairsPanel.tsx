@@ -1,0 +1,158 @@
+"use client";
+
+import { useMemo } from 'react';
+import type { World } from '@/lib/types/world';
+import { worldAffairs, type GaugeView, type WorldAffairs } from '@/lib/game-engine/world/geopolitics';
+import { monthLabel } from '@/lib/game-engine/world/fiscal';
+import { cn } from '@/lib/utils';
+
+const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { maximumFractionDigits: digits });
+
+/** Whether a gauge has moved for the better or the worse since the start (for its colour and arrow). */
+function direction(gauge: GaugeView): 'better' | 'worse' | 'same' {
+  const moved = gauge.value - gauge.start;
+  if (Math.abs(moved) < 0.03) return 'same';
+  return (moved > 0) === (gauge.good === 'up') ? 'better' : 'worse';
+}
+
+/** A 0–1 gauge with its start marked, its reading in words and whether it got better or worse (never colour alone). */
+export function Gauge({ gauge, compact }: { gauge: GaugeView; compact?: boolean }) {
+  const moved = direction(gauge);
+  const at = (value: number) => `${Math.max(0, Math.min(1, value)) * 100}%`;
+  const trend = moved === 'better' ? '↑ besser als zu Beginn' : moved === 'worse' ? '↓ schlechter als zu Beginn' : 'wie zu Beginn';
+  return (
+    <div className={cn('space-y-1', compact && 'space-y-0.5')}>
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className={cn('font-medium', compact && 'text-xs')}>{gauge.label}</span>
+        <span className={cn('text-xs font-semibold', moved === 'worse' ? 'text-destructive' : moved === 'better' ? 'text-success' : 'text-muted-foreground')}>{gauge.words}</span>
+      </div>
+      <div className="relative h-2 rounded-full bg-muted" role="img" aria-label={`${gauge.label}: ${gauge.words}, ${trend}`}>
+        <span className={cn('absolute inset-y-0 left-0 rounded-full', moved === 'worse' ? 'bg-destructive/70' : moved === 'better' ? 'bg-success/70' : 'bg-muted-foreground/50')} style={{ width: at(gauge.value) }} />
+        <span className="absolute -top-0.5 h-3 w-0.5 rounded bg-foreground/60" style={{ left: at(gauge.start) }} title="Stand zu Beginn" />
+      </div>
+      {!compact && <p className="text-[11px] text-muted-foreground">{trend}</p>}
+    </div>
+  );
+}
+
+const MOOD_STYLE: Record<string, string> = {
+  'eng verbunden': 'bg-success/15 text-success', freundlich: 'bg-success/10 text-success',
+  abwartend: 'bg-muted text-muted-foreground', verstimmt: 'bg-destructive/10 text-destructive', feindselig: 'bg-destructive/15 text-destructive',
+};
+
+/**
+ * The world outside (December 14, 2026): what the United States, Russia,
+ * China and Ukraine are doing and how they see Berlin, the four readings that
+ * matter for Germany, the crises of the last year and the rules the world
+ * outside reads — every number from the `geopolitics` mechanic.
+ */
+export function WorldAffairsPanel({ world, onAssumption }: { world: World; onAssumption?: (id: string, option: string) => void }) {
+  const affairs = useMemo(() => worldAffairs(world), [world]);
+  if (!affairs) return <p className="text-sm text-muted-foreground">Dieser Spielstand kennt die Welt außerhalb Deutschlands noch nicht. Ein neues Spiel bringt sie mit.</p>;
+  const assumptions = ['countertariff_response', 'russia_escalation'].map(id => world.assumptions[id]).filter(Boolean);
+  const gap = affairs.defence.demand - affairs.defence.pctGdp;
+  return (
+    <section aria-label="Welt und Sicherheit" className="space-y-6">
+      <div>
+        <h2 className="font-display text-xl font-semibold">Welt & Sicherheit</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          Vier Regierungen handeln nach eigenen Motiven. Was sie tun, hängt auch davon ab, was Berlin tut: Waffen, Geld, Zölle, Gesten. Krisen kommen nicht nach Drehbuch – ihre Wahrscheinlichkeit folgt der Lage.
+        </p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {affairs.powers.map(power => (
+          <article key={power.id} className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="font-display text-lg font-semibold">{power.name}</h3>
+              <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', MOOD_STYLE[power.mood])} title="Wie diese Regierung Berlin gerade sieht: aus den Gesten der Bundesregierung, die mit der Zeit verblassen">{power.mood}</span>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{power.doing}</p>
+          </article>
+        ))}
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
+        <h3 className="font-display text-base font-semibold">Die Lage</h3>
+        <div className="grid gap-4 sm:grid-cols-2">{affairs.gauges.map(gauge => <Gauge key={gauge.id} gauge={gauge} />)}</div>
+        {affairs.looming && (
+          <p className="rounded-lg bg-destructive/5 p-3 text-sm"><span className="font-medium">Am ehesten droht als Nächstes:</span> {affairs.looming.title} (etwa {Math.max(1, Math.round(affairs.looming.chance * 100))} % im Monat)</p>
+        )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+          <h3 className="font-display text-base font-semibold">Deine Hebel</h3>
+          <p className="text-sm">
+            Verteidigung: <strong className="font-numeric">{de(affairs.defence.pctGdp)} %</strong> des BIP, die NATO verlangt <strong className="font-numeric">{de(affairs.defence.demand)} %</strong>.
+            {gap > 0.05 ? ` Die Lücke von ${de(gap)} Punkten hält den Druck aus Washington hoch.` : ' Das Ziel ist erreicht.'}
+          </p>
+          <dl className="divide-y divide-border text-sm">
+            {affairs.levers.map(lever => (
+              <div key={`${lever.institution}:${lever.label}`} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+                <dt>{lever.label}</dt>
+                <dd className="font-numeric font-medium">{lever.value}{lever.value !== lever.start && <span className="ml-1 text-xs font-normal text-muted-foreground">(Start: {lever.start})</span>}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-muted-foreground">Ändern kannst du sie in der Gesetzeswerkstatt oder wenn eine Krise dich fragt. Hilfe und Taurus entscheidet die Bundesregierung, Verteidigungsausgaben der Bundestag, Gegenzölle die EU.</p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+          <h3 className="font-display text-base font-semibold">Krisen der letzten zwölf Monate</h3>
+          {affairs.crises.length ? (
+            <ol className="space-y-2">
+              {affairs.crises.map(crisis => (
+                <li key={crisis.id} className="text-sm">
+                  <p className="font-medium">{crisis.title}</p>
+                  <p className="text-xs text-muted-foreground">{monthLabel(world, crisis.round)}{crisis.power ? ` · ${crisis.power}` : ''}</p>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="text-sm text-muted-foreground">Bisher ruhig. Das bleibt nicht so: Je mehr Druck sich aufbaut, desto eher kommt die nächste.</p>}
+        </div>
+      </div>
+
+      {assumptions.length > 0 && (
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
+          <div>
+            <h3 className="font-display text-base font-semibold">Umstritten: Wie reagieren die anderen?</h3>
+            <p className="text-sm text-muted-foreground">Darüber streiten Fachleute. Du entscheidest, in welcher Welt du spielst.</p>
+          </div>
+          {assumptions.map(assumption => (
+            <fieldset key={assumption.id} className="space-y-1.5">
+              <legend className="text-sm font-medium">{assumption.question}</legend>
+              <div className="flex flex-wrap gap-2">
+                {assumption.options.map(option => (
+                  <button key={option.id} type="button" aria-pressed={assumption.current === option.id} disabled={!onAssumption}
+                    onClick={() => onAssumption?.(assumption.id, option.id)} title={option.rationale}
+                    className={cn('rounded-lg border px-3 py-1.5 text-sm', assumption.current === option.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted')}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">{assumption.options.find(option => option.id === assumption.current)?.rationale}</p>
+            </fieldset>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The world outside at a glance, for the month's side column: three readings and the latest crisis. */
+export function WorldGlance({ world, onOpen }: { world: World; onOpen?: () => void }) {
+  const affairs: WorldAffairs | null = useMemo(() => worldAffairs(world), [world]);
+  if (!affairs) return null;
+  const latest = affairs.crises[0];
+  return (
+    <section aria-label="Weltlage" className="rounded-2xl border border-border bg-card p-4 space-y-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="font-display text-base font-semibold">Weltlage</h3>
+        {onOpen && <button type="button" onClick={onOpen} className="text-xs font-medium text-primary hover:underline">Welt & Sicherheit →</button>}
+      </div>
+      {affairs.gauges.slice(0, 3).map(gauge => <Gauge key={gauge.id} gauge={gauge} compact />)}
+      {latest && <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Zuletzt:</span> {latest.title}</p>}
+    </section>
+  );
+}

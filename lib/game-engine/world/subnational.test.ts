@@ -11,7 +11,7 @@ import { model } from './settings';
 const months = (world: World, count: number) => { let current = world; for (let month = 0; month < count; month++) current = stepWorld(current); return current; };
 const nudged = (world: World, id: string, by: number): World => ({ ...world, variables: { ...world.variables, [id]: world.variables[id] + by } });
 /** Without random shocks, so that the comparison isolates the change. */
-const calm = (world: World): World => ({ ...world, shocks: [] });
+const calm = (world: World): World => ({ ...world, shocks: [], crises: [] });
 /** A rule set directly (as if enacted and in force), to compare budgets with and without it. */
 const withRule = (world: World, institution: string, parameter: string, value: number): World => {
   const current = world.institutions[institution];

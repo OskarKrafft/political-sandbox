@@ -185,6 +185,28 @@ export function scenarioAssumptions(): Assumption[] {
         { id: 'long', label: 'Vier Monate', value: 4, rationale: 'Erzählungen verfestigen sich.', sources: ['Autorenschätzung'] },
       ],
     },
+    {
+      id: 'countertariff_response',
+      question: 'Wie antwortet Washington, wenn die EU mit Gegenzöllen antwortet?',
+      usedBy: ['geopolitics'],
+      defaultOption: 'mixed',
+      options: [
+        { id: 'backs_down', label: 'Es lenkt ein', value: -1, rationale: 'Wer glaubhaft zurückschlägt, wird ernst genommen: Gegenzölle auf politisch sensible Waren brachten die USA 2018–2021 an den Verhandlungstisch.', sources: ['Fajgelbaum et al. (2020), Quarterly Journal of Economics', 'EU-Gegenzölle auf Bourbon und Motorräder 2018, Einigung 2021'] },
+        { id: 'mixed', label: 'Mal so, mal so', value: 0, rationale: 'Gegenzölle verbessern die Verhandlungsposition, provozieren aber auch neue Drohungen; unterm Strich ändern sie wenig am Druck.', sources: ['Autorenschätzung'] },
+        { id: 'escalates', label: 'Es eskaliert', value: 1, rationale: 'Eine Regierung, die Zölle als Machtmittel versteht, antwortet auf Widerstand mit höheren Zöllen; 2025 setzte die EU ihre vorbereiteten Gegenzölle deshalb aus.', sources: ['Einigung EU–USA vom 27. Juli 2025 (15 % Basiszoll)', 'Autorenschätzung'] },
+      ],
+    },
+    {
+      id: 'russia_escalation',
+      question: 'Wie hart antwortet Moskau auf mehr Waffen für die Ukraine?',
+      usedBy: ['geopolitics'],
+      defaultOption: 'measured',
+      options: [
+        { id: 'bluff', label: 'Vor allem mit Worten', value: 0.3, rationale: 'Russlands rote Linien haben sich wiederholt als verschiebbar erwiesen: Panzer, F-16 und ATACMS kamen, ohne dass die angedrohte Eskalation folgte.', sources: ['Autorenschätzung nach dem Verlauf 2022–2024'] },
+        { id: 'measured', label: 'Spürbar, im Verborgenen', value: 1, rationale: 'Moskau antwortet unterhalb der Schwelle zum Krieg: Sabotage, Drohnen, Cyberangriffe und Desinformation in den Ländern, die liefern.', sources: ['Bundesamt für Verfassungsschutz, Verfassungsschutzbericht 2024'] },
+        { id: 'escalates', label: 'Mit offener Eskalation', value: 2, rationale: 'Weitreichende Waffen gelten in Moskau als Kriegsbeteiligung; die Antwort trifft den Lieferanten direkt und härter.', sources: ['Erklärungen der russischen Regierung zu Taurus, 2024', 'Autorenschätzung'] },
+      ],
+    },
   ];
   return list.map(assumption => ({ ...assumption, current: assumption.defaultOption }));
 }

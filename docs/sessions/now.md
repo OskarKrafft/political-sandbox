@@ -1,6 +1,14 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 14, 2026, Claude** (media, courts, associations and EU deepened in the builder and in play).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 14, 2026, Claude** (media, courts, associations and EU deepened in the builder and in play; the world outside: foreign policy and crises).
+
+## The world outside (December 14, 2026, Claude)
+
+**State.** Foreign and security policy is playable (branch `feat/foreign-policy-crises`). The United States, Russia, China and Ukraine are `foreign_power` actors whose behaviour is the `geopolitics` mechanic (`lib/game-engine/world/geopolitics.ts`); six crises are drawn from the state of the world (about 1.3 a year at the start) and become situations the month after (`lib/game-data/crisis-events.ts`), plus the NATO summit in June/July. Levers: `defence_budget`, `ukraine_aid` (amount, Taurus), `eu_countertariffs`, `china_derisking`. Screen: „Welt & Sicherheit“ and the „Weltlage“ card. Gap G51. Self-play fingerprints changed on purpose (a new mechanic, a new issue).
+
+**Next steps here:** (1) the Game Master voices foreign governments (statements, a reason in the crisis text); (2) crisis answers as packages in the majority builder (Taurus through the coalition with a price); (3) a persona quick check of a crisis month (~$0.10); (4) the owner's ballot card for the „Welt & Sicherheit“ screen on the phone.
+
+**How to test.** `npx vitest run lib/game-engine/world/geopolitics.test.ts lib/game-engine/crisis-events.test.ts components/game/WorldAffairsPanel.test.tsx`. A calm test world sets `shocks: [], crises: []`; a test that rebuilds a world must keep `crises` (a rebuild starts from the scenario).
 
 ## Handoff (December 13, 2026, Claude)
 

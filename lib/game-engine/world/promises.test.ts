@@ -11,7 +11,7 @@ import { previewBill } from '../bills';
 import { worldWatch } from '../briefing';
 
 const months = (world: World, count: number) => { let current = world; for (let month = 0; month < count; month++) current = stepWorld(current); return current; };
-const calm = (world: World): World => ({ ...world, shocks: [] });
+const calm = (world: World): World => ({ ...world, shocks: [], crises: [] });
 const withRecord = (world: World, party: string, value: number): World => ({ ...world, variables: { ...world.variables, [`promises.${party}`]: value } });
 
 /** A law enacted this month by the given votes in the Bundestag (as the legislation would leave it). */

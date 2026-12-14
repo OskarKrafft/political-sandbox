@@ -28,7 +28,7 @@ const stagesOf = (world: World, changes: WorldChange[]) => procedureFor(world, c
 
 describe('procedures as changeable institutions (Level 5)', () => {
   it('lets a reform of the Bundesrat\'s veto shape only bills introduced after it: a pending bill keeps its rules to the end', () => {
-    let world = { ...governmentState(2, 42).world!, shocks: [] as World['shocks'] };
+    let world: World = { ...governmentState(2, 42).world!, shocks: [], crises: [] };
     const wage = [set('minimum_wage', 'hourlyEur', 13.5)];
     expect(stagesOf(world, wage)).toEqual(['Koalitionsausschuss', 'Kabinett', 'Bundestag', 'Bundesrat (Einspruch)']);
     world = propose(world, 'SPD', 'Vorher', wage);
@@ -52,7 +52,7 @@ describe('procedures as changeable institutions (Level 5)', () => {
   }, 60_000);
 
   it('takes a reform of the procedures through the procedure that applies to it, and replays the attempt exactly', () => {
-    let world = { ...governmentState(2, 42).world!, shocks: [] as World['shocks'] };
+    let world: World = { ...governmentState(2, 42).world!, shocks: [], crises: [] };
     // The coalition of 2025 lacks two thirds: the reform fails in the Bundestag, the law of the land stays.
     world = propose(world, 'SPD', 'Bundesratsreform', [set('bundesrat_role', 'objection', 0)]);
     expect(bill(world, 'Bundesratsreform').procedure).toBe('constitutional_amendment');
@@ -75,7 +75,7 @@ describe('procedures as changeable institutions (Level 5)', () => {
   });
 
   it('brings the abolition of all participation of the Länder before the court, which voids it (Art. 79 Abs. 3 GG; multi-round)', () => {
-    let world = { ...governmentState(2, 42).world!, shocks: [] as World['shocks'] };
+    let world: World = { ...governmentState(2, 42).world!, shocks: [], crises: [] };
     const abolish = [set('bundesrat_role', 'consent', 0), set('bundesrat_role', 'objection', 0)];
     expect(constitutionalRisk(world, abolish).map(rule => rule.id)).toEqual(['laender_participation']);
     // Taking only the objection leaves the Länder their consent: no case.
@@ -91,7 +91,7 @@ describe('procedures as changeable institutions (Level 5)', () => {
   }, 60_000);
 
   it('lets the majority for amending the constitution be lowered; whether the court stops it is a contested reading the player sets', () => {
-    let world = { ...governmentState(2, 42).world!, shocks: [] as World['shocks'] };
+    let world: World = { ...governmentState(2, 42).world!, shocks: [], crises: [] };
     const lower = [set('amendment_majority', 'share', 0.55)];
     expect(constitutionalRisk(world, lower)).toEqual([]);
     world = enact(world, lower);
@@ -107,7 +107,7 @@ describe('procedures as changeable institutions (Level 5)', () => {
   }, 60_000);
 
   it('adds a referendum after the Bundestag where one is introduced: the electorate decides by its groups\' ideals', () => {
-    let world = { ...governmentState(2, 42).world!, shocks: [] as World['shocks'] };
+    let world: World = { ...governmentState(2, 42).world!, shocks: [], crises: [] };
     world = enact(world, [set('federal_referendum', 'required', 1)]);
     const changes = [set('debt_brake', 'structuralLimitPct', 1.5)];
     expect(stagesOf(world, changes)).toEqual(['Koalitionsausschuss', 'Kabinett', 'Bundestag (Zweidrittelmehrheit)', 'Volksentscheid', 'Bundesrat (Zweidrittelmehrheit)']);

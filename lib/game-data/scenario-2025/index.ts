@@ -13,6 +13,7 @@ import { BUNDESTAG_SEATS_2025, courtActors, electorateActor, landActors, PROCEDU
 import { FISCAL_2025 } from './finances';
 import { commissionActor, ecbActor, EU_PROCEDURES, europeanParliamentActors, memberStateActors } from './europe';
 import { figuresFor, peopleFor, talentPoolFor } from './people';
+import { foreignActors, GEO_2025 } from './world-affairs';
 import type { Party } from '@/lib/types/enums';
 
 export { PLAYABLE_PARTIES };
@@ -36,7 +37,7 @@ export function scenario2025(player: Party = 'SPD'): ScenarioDefinition {
     basePolicy: BASE_POLICY,
     initialProblems: INITIAL_PROBLEMS,
     competence: COMPETENCE,
-    actors: () => [...partyActors(), ...segmentActors(), ...wingActors(player), ...outletActors(), ...landActors(), ...courtActors(), electorateActor(), ...interestGroupActors(), ecbActor(), ...memberStateActors(), commissionActor(), ...europeanParliamentActors()],
+    actors: () => [...partyActors(), ...segmentActors(), ...wingActors(player), ...outletActors(), ...landActors(), ...courtActors(), electorateActor(), ...interestGroupActors(), ecbActor(), ...memberStateActors(), commissionActor(), ...europeanParliamentActors(), ...foreignActors()],
     institutions: scenarioInstitutions,
     assumptions: scenarioAssumptions,
     shocks: SHOCKS,
@@ -55,6 +56,7 @@ export function scenario2025(player: Party = 'SPD'): ScenarioDefinition {
     people: peopleFor(player),
     figures: figuresFor(player),
     talentPool: talentPoolFor(player),
+    geo: GEO_2025,
   };
 }
 

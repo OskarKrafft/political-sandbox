@@ -52,7 +52,7 @@ describe('the start calibrated to how groups voted in February 2025 (G14)', () =
 
   it('keeps the first months close to the start, and replays the fit exactly', () => {
     const world = governmentState(3, 4).world!;
-    let current: World = { ...world, shocks: [] };
+    let current: World = { ...world, shocks: [], crises: [] };
     for (let month = 0; month < 3; month++) current = stepWorld(current);
     for (const party of partyIds(world)) expect(Math.abs(current.variables[`poll.${party}`] - world.variables[`poll.${party}`])).toBeLessThan(1.5);
     const again = governmentState(3, 4).world!;

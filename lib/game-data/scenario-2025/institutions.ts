@@ -414,6 +414,38 @@ const SPECS: Spec[] = [
     problems: [{ issue: 'security_defence', parameter: 'pctGdp', perUnit: -0.002 }],
     costs: [{ parameter: 'pctGdp', bnPerUnit: 1, line: 'defence', perGdpPercent: true }],
   },
+  // Foreign and security policy as rules (December 14, 2026): what the `geopolitics` mechanic reads to compute what the United
+  // States, Russia, China and Ukraine do. Magnitudes are game estimates.
+  {
+    id: 'ukraine_aid', label: 'Militärhilfe für die Ukraine', legalLevel: 'regulation', issue: 'ukraine_russia', lag: 2,
+    description: 'Waffen, Munition und Ausbildung für die Ukraine aus dem Bundeshaushalt (Ertüchtigungsinitiative) und ob Deutschland Marschflugkörper mit großer Reichweite liefert. 2025 waren rund 8 Mrd. € eingeplant; Taurus lieferte Deutschland nicht.',
+    parameters: {
+      bnPerYear: p('Umfang', 'Mrd. €/Jahr', 8, 0, 30),
+      longRange: p('Weitreichende Waffen (Taurus)', 'Anteil 0–1', 0, 0, 1),
+    },
+    positions: [
+      { issue: 'ukraine_russia', parameter: 'bnPerYear', perUnit: 0.012 },
+      { issue: 'ukraine_russia', parameter: 'longRange', perUnit: 0.12 },
+      { issue: 'security_defence', parameter: 'bnPerYear', perUnit: 0.003 },
+    ],
+    costs: [{ parameter: 'bnPerYear', bnPerUnit: 1, line: 'defence' }],
+  },
+  {
+    id: 'eu_countertariffs', label: 'EU-Gegenzölle auf US-Waren', legalLevel: 'eu_secondary_law', issue: 'economy_industry', lag: 1,
+    description: 'Zusätzliche Zölle der EU auf Waren aus den USA als Antwort auf US-Zölle. 2025 bereitete die EU Gegenzölle auf Waren im Wert von rund 93 Mrd. € vor und setzte sie für Verhandlungen aus.',
+    parameters: { pct: p('Zollsatz', '%', 0, 0, 50) },
+    positions: [{ issue: 'economy_industry', parameter: 'pct', perUnit: 0.004 }],
+  },
+  {
+    id: 'china_derisking', label: 'De-Risking gegenüber China', legalLevel: 'statute', issue: 'economy_industry', lag: 12,
+    description: 'Wie weit Deutschland Abhängigkeiten von China abbaut: Investitionsprüfung, Ausschluss von Bauteilen aus kritischer Infrastruktur, Rohstofflager und andere Lieferanten. 2025 galt die China-Strategie von 2023, Huawei-Komponenten sollten bis 2026 aus dem 5G-Kernnetz.',
+    parameters: { level: p('Umfang', 'Index 0–1', 0.3, 0, 1) },
+    positions: [
+      { issue: 'economy_industry', parameter: 'level', perUnit: 0.1 },
+      { issue: 'security_defence', parameter: 'level', perUnit: 0.08 },
+    ],
+    costs: [{ parameter: 'level', bnPerUnit: 5, line: 'other' }],
+  },
   {
     id: 'vat', label: 'Mehrwertsteuer', legalLevel: 'statute', issue: 'budget_taxes', lag: 3,
     description: 'Regelsatz der Umsatzsteuer; eine Gemeinschaftsteuer von Bund, Ländern und Gemeinden.',

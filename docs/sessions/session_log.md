@@ -131,3 +131,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Lenses only: no world mechanic changed; self-play suite green.
 ### Context Handoff
 *   **Branch**: `feat/era-ending-milestones` (PR #36) / **Current State**: green locally (Vitest 788, e2e 10/10, self-play) after merging #33–#35 / **Next Step**: owner ballot card on the era's scenes (screens in project files `screens/2026-12-14/era/`), a persona quick check of a game's end, G50.
+
+## Session 88: The World Outside — Foreign Policy and Crises (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Foreign and security policy as playable decisions (owner, December 14): foreign powers, crises from the state of the world, trade-offs, visible on the phone.
+### Work Log
+*   `geopolitics` mechanic, four `foreign_power` actors, six crises, three new rules, two assumptions, the `ukraine_russia` issue, crisis and NATO-summit situations, „Welt & Sicherheit“ screen. See the changelog entry of December 14 and G51.
+### Context Handoff
+*   **Branch**: `feat/foreign-policy-crises` / **Current State**: merged on green CI / **Next Step**: the Game Master voicing foreign governments; crisis answers in the majority builder; a persona quick check of a crisis month.
+

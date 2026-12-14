@@ -34,6 +34,7 @@ import { pensionsMechanic, withPensionSubsidy } from './pensions';
 import { promisesMechanic } from './promises';
 import { laenderMechanic } from './laender';
 import { agendaMechanic } from './grown-issues';
+import { geopoliticsMechanic } from './geopolitics';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
@@ -303,8 +304,8 @@ const PERSISTENT_SHOCKS = ['trade.usTariff', 'energy.price'];
  */
 const trade: MechanicDefinition = {
   id: 'trade', label: 'Handel, Wechselkurs und Energiepreise', phase: 24,
-  reads: ['trade.*', 'energy.*', 'fx.*', 'ecb.*', 'euro.*', 'reference.*'],
-  writes: ['trade.usTariff', 'trade.exportGap', 'trade.outputImpulse', 'trade.inflationImpulse', 'fx.eurUsd', 'energy.price', 'energy.last'],
+  reads: ['trade.*', 'energy.*', 'fx.*', 'ecb.*', 'euro.*', 'reference.*', 'geo.*'],
+  writes: ['trade.usTariff', 'trade.exportGap', 'trade.outputImpulse', 'trade.inflationImpulse', 'fx.eurUsd', 'energy.price', 'energy.last', 'geo.counterTariffLast'],
   assumptions: [],
   run(ctx) {
     const world = ctx.world;
@@ -323,14 +324,22 @@ const trade: MechanicDefinition = {
     const deviation = before + t.fxAdjustment * (target - before);
     // Exports: towards what tariffs, the euro and foreign demand allow.
     const foreign = world.variables['reference.euro.restOutputGap'] !== undefined ? ctx.get('euro.restOutputGap') - ctx.get('reference.euro.restOutputGap') : 0;
-    const exportsAllowed = -t.tariffElasticity * (tariff - tariffStart) * t.usShare - t.fxElasticity * deviation + t.foreignElasticity * foreign;
+    // The world outside (December 14): tension with China costs exports there; its export controls stall supply chains;
+    // EU counter-tariffs raise import prices once, when they come in.
+    const geo = world.variables['geo.chinaTension'] !== undefined ? model(world).geo : null;
+    const china = geo ? -geo.chinaShare * geo.tensionExports * (ctx.get('geo.chinaTension') - ctx.get('reference.geo.chinaTension')) : 0;
+    const exportsAllowed = -t.tariffElasticity * (tariff - tariffStart) * t.usShare - t.fxElasticity * deviation + t.foreignElasticity * foreign + china;
     const exportsBefore = ctx.get('trade.exportGap');
     const exports = exportsBefore + t.adjustment * (exportsAllowed - exportsBefore);
     const energyGap = energy / 100 - 1;
     const energyGapLast = energyLast / 100 - 1;
+    const supply = geo ? geo.controlsOutput * (ctx.get('geo.supplyHit') - f.gapPersistence * ctx.get('geo.supplyHitLast')) : 0;
+    const counter = geo ? world.institutions.eu_countertariffs?.effective.pct ?? 0 : 0;
+    const counterImpulse = geo ? geo.counterTariffInflation * (counter - ctx.get('geo.counterTariffLast')) : 0;
+    if (geo) ctx.set('geo.counterTariffLast', counter);
     // Level effects on output (the gap's persistence makes them last while the cause does), changes on inflation.
-    ctx.set('trade.outputImpulse', t.valueAddedShare * (exports - f.gapPersistence * exportsBefore) - f.energyShockOutput * (energyGap - f.gapPersistence * energyGapLast));
-    ctx.set('trade.inflationImpulse', t.importPassThrough * (before - deviation) + f.energyShockInflation * (energyGap - energyGapLast));
+    ctx.set('trade.outputImpulse', t.valueAddedShare * (exports - f.gapPersistence * exportsBefore) - f.energyShockOutput * (energyGap - f.gapPersistence * energyGapLast) - supply);
+    ctx.set('trade.inflationImpulse', t.importPassThrough * (before - deviation) + f.energyShockInflation * (energyGap - energyGapLast) + counterImpulse);
     ctx.set('trade.usTariff', tariff);
     ctx.set('trade.exportGap', exports);
     ctx.set('fx.eurUsd', fxStart * (1 + deviation / 100));
@@ -427,7 +436,7 @@ const subnational: MechanicDefinition = {
 
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
-  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate', 'health.rate', 'care.rate'],
+  reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'geo.threat', 'geo.russia', 'geo.ukraine', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate', 'health.rate', 'care.rate'],
   writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
@@ -458,6 +467,14 @@ const problems: MechanicDefinition = {
         const t = model(ctx.world).trade;
         if (world.issues.economy_industry) change.economy_industry += t.industryPressure * Math.max(0, -ctx.get('trade.exportGap'));
         if (world.issues.climate_energy) change.climate_energy += t.energyPressure * Math.max(0, ctx.get('energy.price') / 100 - 1);
+      }
+      // The world outside (December 14): the threat people feel, the war itself and the refugees a weaker Ukraine sends.
+      if (world.variables['geo.threat'] !== undefined) {
+        const g = model(ctx.world).geo;
+        const ref = (id: string) => ctx.get(`reference.${id}`);
+        if (world.issues.security_defence) change.security_defence += g.threatPressure * (ctx.get('geo.threat') - ref('geo.threat'));
+        if (world.issues.ukraine_russia) change.ukraine_russia += g.warPressure * (ctx.get('geo.russia') - ref('geo.russia') + ref('geo.ukraine') - ctx.get('geo.ukraine'));
+        if (world.issues.migration) change.migration += g.refugeePressure * Math.max(0, ref('geo.ukraine') - ctx.get('geo.ukraine'));
       }
       // Contributions above the start raise labour costs (the economy's problem).
       if (world.variables['pension.rate'] !== undefined && world.issues.economy_industry) {
@@ -1175,5 +1192,5 @@ export function mechanicsOf(world: World): MechanicDefinition[] {
 }
 
 export const CORE_MECHANICS: MechanicDefinition[] = [
-  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
+  clock, personsMechanic, partiesMechanic, lobbying, legislation, normsMechanic, promisesMechanic, implementation, shocks, geopoliticsMechanic, trade, economy, monetaryPolicy, pensionsMechanic, healthMechanic, publicFinances, subnational, euFiscalMechanic, problems, emissionsMechanic, policy, agendaMechanic, broadcastingMechanic, media, profiles, stances, competence, distribution, opinion, electionMechanic, party, coalition, personnel, courtMechanic, laenderMechanic,
 ].sort((a, b) => a.phase - b.phase);

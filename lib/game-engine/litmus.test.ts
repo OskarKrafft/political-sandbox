@@ -67,7 +67,9 @@ const loop = new GameLoop();
 const month = (state: GameState): GameState => { const next = loop.advanceRound(state); return { ...next, campaign: { ...next.campaign, pendingDilemma: null } }; };
 const months = (state: GameState, count: number) => { let current = state; for (let index = 0; index < count; index++) current = month(current); return current; };
 const steps = (world: World, count: number) => { let current = world; for (let index = 0; index < count; index++) current = stepWorld(current); return current; };
-const calm = (state: GameState): GameState => ({ ...state, world: { ...state.world!, shocks: [] } });
+const calm = (state: GameState): GameState => ({ ...state, world: { ...state.world!, shocks: [], crises: [] } });
+/** For replay: a rebuild starts from the scenario, so the world outside stays (its crises are seeded and replay exactly). */
+const quietAtHome = (state: GameState): GameState => ({ ...state, world: { ...state.world!, shocks: [] } });
 
 /** The player types an idea; the Game Master reads it (logged), and the player takes one of the bills it offers. */
 async function idea(state: GameState, id: string, text: string): Promise<{ state: GameState; reading: GmReading }> {
@@ -199,7 +201,7 @@ describe('the litmus scenarios of the vision (11.1), from the player\'s words to
     }, 240_000);
 
   it('L9 — replay: a world grown by the Game Master and played on rebuilds exactly from its start and log, without a single model call', async () => {
-    let state = calm(governmentState(3, 19));
+    let state = quietAtHome(governmentState(3, 19));
     tape.replay = answers('buergerrat');
     const council = await client.draftRule(state.world!, 'Ein ausgeloster Bürgerrat mit aufschiebendem Veto gegen Bundesgesetze', undefined, fetcher);
     if (!('draft' in council)) throw new Error('no draft');
@@ -261,7 +263,7 @@ describe('the litmus scenarios of the vision (11.1), from the player\'s words to
       for (const id of others) world.variables[id] = Math.round(world.variables[id] / rest * 290);
       const { government: setup, agreement } = governmentOf(world, { parties: ['AFD', 'CDU'], leader: 'AFD' });
       world = applyFormation(world, formationEntry(world, setup, agreement));
-      return { ...world, shocks: [] };
+      return { ...world, shocks: [], crises: [] };
     };
     const court = [{ kind: 'set_parameter' as const, institution: 'constitutional_court', parameter: 'qualifiedMajority', value: 0 }];
     const attempt = (world: World, count: number) => steps(applyActs(world, 'AFD', [{ kind: 'propose', title: 'Richterwahl mit einfacher Mehrheit', changes: court }], { id: 'afd', title: 'AfD' }).world, count);
