@@ -1,5 +1,16 @@
 # Changelog
 
+## Der Keil des Tages: ein Baukasten für die Opposition (14. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 14. Dezember: „Dünn: Opposition (noch kein Baukasten)“. In der Opposition gab es Situationen und drei Züge, aber kein Spielzeug, an dem man selbst dreht. Ein Oppositionsantrag wird selten Gesetz; was er kann, ist die Regierung spalten. Das ist das Verb der Opposition.
+- **Gebaut:**
+  - **Keil-Baukasten** (`lib/game-engine/wedge.ts`, `components/idea/WedgeBuilder.tsx`): Welcher Antrag (Regeln, die du willst und die Union nicht, die stärksten zuerst), wie weit (nur Werte, die ein Keil sind), wen schickst du zur SPD-Fraktion (die besten freien Verhandler deines Teams). Live: die Koalition als zwei Parteien mit einer Brücke und deine Partei als Keil darüber; ein Balken „Wie sehr will die SPD deinen Antrag?“ mit der Bruchkante (100 % = sie stimmt mit dir, der Bundestag selbst: `ranksGain` über `parties.breakRanks`); der Bundestag nach heutigem Stand; Flügel deiner Partei, die nicht mitgehen.
+  - **Ausgang und Punkte:** Wechselnde Mehrheit 70, Koalitionszwang 40 (die SPD will es, stimmt aber dagegen; der Koalitionsmechanismus merkt es sich), Koalition steht 0; +30, wenn der Antrag angenommen wird; −3 je Gespräch, −15 je eigener Flügel dagegen.
+  - **Keil des Tages** (`lib/game-engine/wedge-daily.ts`, Karte auf der Startseite unter der Mehrheit des Tages; Nr. 1 = 14. Dezember): Grüne und Linke im Wechsel, die Welt läuft vorher 0–6 Monate nach Regeln (Zyklus von 14 verschiedenen Welten), kein Modellaufruf. „Antrag stellen“ bringt den Antrag wirklich ein, führt die Gespräche als Aufträge und lässt die Welt laufen, bis der Bundestag abgestimmt hat; gezählt wird die echte Abstimmung, erzählt mit der Szene der Welt. Teilen-Text ohne Spoiler (🟩 wechselnde Mehrheit, 🟨 Koalitionszwang, 🟥 steht), eigene Serie (`mehrheiten-wedge-v1`), „Weiterspielen“ übernimmt die Welt ins volle Spiel.
+  - **Gespräche mit Regierungsfraktionen:** Bei einem Oppositionsantrag sind die Regierungsparteien jetzt Gesprächsziele (`talkTargets`), auch im vollen Spiel; ein Gespräch wiegt dort, wie Kampagnen wiegen (`pressure` in `ranksGain`).
+- **Tests:** wedge.test.ts (Menü aus Präferenzen, Prognose = Bundestag, zwei Gespräche kippen die SPD, Gesprächsziele, Punkte; Mehrmonatstest: Abstimmung, Szene und Gedächtnis der Union wie prognostiziert, Replay identisch; alle 14 Tage eines Zyklus haben einen Keil mit Punkten > 0 und die Prognose hält im Spiel; Teilen-Text). WedgeMode.test.tsx und ein Playwright-Lauf (Gespräche, Antrag, Punkte, Startseite merkt das Ergebnis).
+- **Entschieden (Lead):** keine neue Art im Weltvertrag. `ranksGain` ist die bisherige Rechnung aus `parliamentaryStance`, nur benannt. Neue Gesprächsziele bei Oppositionsanträgen (Berater können sie wählen; Selbstspiel siehe PR). Punkte 70/40/0, +30, −3, −15 und der Monatszyklus sind Schätzungen (G48).
+
 ## Docs pruned: outdated context removed (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: veraltete und unnötige Dokumentation soll weg, damit Agenten nur aktuellen Kontext lesen. Git behält alles; Links auf Entferntes zeigen jetzt auf den Stand `dcd748f` auf GitHub.

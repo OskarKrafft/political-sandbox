@@ -10,6 +10,8 @@ import { IdeaMode } from '@/components/idea/IdeaMode';
 import { NewTerm } from '@/components/pages/NewTerm';
 import { needsGoals } from '@/lib/game-engine/formation';
 import { useIdeaStore } from '@/lib/store/ideaStore';
+import { useWedgeStore } from '@/lib/store/wedgeStore';
+import { WedgeMode } from '@/components/idea/WedgeMode';
 import { leaveGame, useAutosave } from '@/lib/saves/session';
 import { PlaytestNotes } from '@/components/feedback/PlaytestNotes';
 import { useScreenStore } from '@/lib/feedback/screen';
@@ -19,6 +21,8 @@ export default function Home() {
   const ideaOpen = useIdeaStore(store => store.open);
   const openIdea = useIdeaStore(store => store.openIdea);
   const closeIdea = useIdeaStore(store => store.closeIdea);
+  const wedgeOpen = useWedgeStore(store => store.open);
+  const closeWedge = useWedgeStore(store => store.close);
   const isClient = useSyncExternalStore(
     () => () => undefined,
     () => true,
@@ -28,7 +32,7 @@ export default function Home() {
   // Every game is kept in the browser's library of saves, a moment after each change (October 28).
   useAutosave();
   // Where the player is, for the moment a playtest note keeps (the cockpit names its own areas).
-  const screen = !state.gameStarted ? (ideaOpen ? 'Ideen-Modus' : 'Startseite')
+  const screen = !state.gameStarted ? (wedgeOpen ? 'Keil des Tages' : ideaOpen ? 'Ideen-Modus' : 'Startseite')
     : state.world?.meta.formationPending && !state.campaign.result ? 'Wahlabend und Regierungsbildung'
       : state.round.number === 1 && !state.coalition && state.election ? 'Koalitionsverhandlung'
         : state.world && needsGoals(state.world) && !state.campaign.result ? 'Ziele' : 'Cockpit';
@@ -38,6 +42,11 @@ export default function Home() {
 
   // The saved game lives in the browser: render once it can be read (no flash of a dark screen).
   if (!isClient) return <div className="min-h-screen bg-background" aria-busy="true" />;
+
+  // The opposition's daily (December 14, 2026): the wedge builder, then the vote; the full game can take over its world.
+  if (wedgeOpen && !state.gameStarted) {
+    return withNotes(<WedgeMode onLeave={closeWedge} onContinue={world => { adoptState(world); closeWedge(); }} />);
+  }
 
   // The idea mode (vision Section 10): one idea through the full world; afterwards the full game can take over its world.
   if (ideaOpen && !state.gameStarted) {
@@ -49,7 +58,7 @@ export default function Home() {
     return withNotes(<LandingPage onStartGame={party => startGame(party)} onStartIdea={(text, preset) => {
       openIdea();
       if (text) void useIdeaStore.getState().submitIdea(text, preset);
-    }} onStartDaily={challenge => useIdeaStore.getState().startDaily(challenge)} />);
+    }} onStartDaily={challenge => useIdeaStore.getState().startDaily(challenge)} onStartWedge={challenge => void useWedgeStore.getState().start(challenge)} />);
   }
 
   // An election was held (several terms), or a party other than the SPD opens on election day 2025 (Level 5):

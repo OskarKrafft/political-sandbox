@@ -191,19 +191,24 @@ function blockerOf(world: World, record: StageRecord, seats: GateSeat[]): string
   return record.note;
 }
 
+/** One stage's record as a gate (a stage decided with certainty unless a chance is given). */
+export function recordGate(world: World, record: StageRecord, label: string, phrase: string, options: { chance?: number; tight?: boolean; reached?: boolean } = {}): Gate {
+  const seats = seatsOf(world, record);
+  const chance = options.chance ?? (record.passed ? 1 : 0);
+  const verdict: Gate['verdict'] = !record.passed ? (chance > 0 ? 'long' : 'fail') : options.tight || chance < 1 ? 'tight' : 'pass';
+  return {
+    stage: record.stage, kind: record.kind, label, phrase, verdict, chance, reached: options.reached ?? true,
+    yes: record.votes?.yes ?? 0, no: record.votes?.no ?? 0, required: record.votes?.required ?? 0, total: record.votes?.total ?? 0,
+    rule: ruleOf(record), seats, note: record.note, blocker: blockerOf(world, record, seats),
+  };
+}
+
 /** The gates of a judged package: every stage, as decided today. */
 export function gatesOf(world: World, judged: PackageJudgement): Gate[] {
   let reached = true;
   return judged.records.map(record => {
-    const seats = seatsOf(world, record);
     const chance = judged.chances[record.stage] ?? (record.passed ? 1 : 0);
-    const verdict: Gate['verdict'] = !record.passed ? (chance > 0 ? 'long' : 'fail') : judged.tight.includes(record.stage) || chance < 1 ? 'tight' : 'pass';
-    const gate: Gate = {
-      stage: record.stage, kind: record.kind, label: judged.procedure.stages[record.stage]?.label ?? record.kind,
-      phrase: judged.procedure.stages[record.stage]?.phrase ?? record.kind, verdict, chance, reached,
-      yes: record.votes?.yes ?? 0, no: record.votes?.no ?? 0, required: record.votes?.required ?? 0, total: record.votes?.total ?? 0,
-      rule: ruleOf(record), seats, note: record.note, blocker: blockerOf(world, record, seats),
-    };
+    const gate = recordGate(world, record, judged.procedure.stages[record.stage]?.label ?? record.kind, judged.procedure.stages[record.stage]?.phrase ?? record.kind, { chance, tight: judged.tight.includes(record.stage), reached });
     if (chance <= 0) reached = false;
     return gate;
   });
