@@ -11,6 +11,8 @@ import ReactMarkdown from 'react-markdown';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
+import { useGameStore } from '@/lib/store/gameStore';
+import { outletTone } from '@/lib/game-engine/world/model';
 
 interface PressReleaseModuleProps {
     onClose: () => void;
@@ -41,21 +43,24 @@ export const PressReleaseModule = ({ onClose, onComplete, initialText = '' }: Pr
         setIsLoading(true);
         setErrorMessage(null);
         try {
-            // The press office's model, effort and waiting time (KI-Einstellungen); three papers in parallel, then the analyst.
-            const response = await fetch('/api/simulate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    pressRelease: input,
-                    locale: locale,
-                    ...aiOptions('press'),
-                }),
-                signal: AbortSignal.timeout?.(clientTimeoutMs(2)),
-            });
-
-            const data = await response.json() as MediaSimulationOutput & { error?: string; message?: string };
-            if (!response.ok || data.error) throw new Error(data.message || data.error || 'Simulation failed');
-            setResults(data);
+            // The press office's model, effort and waiting time (KI-Einstellungen). First the analyst reads the release;
+            // the world computes each paper's tone from that reading (the same tone its story gets); then the papers write in it (G16).
+            const ask = async <T,>(body: Record<string, unknown>): Promise<T> => {
+                const response = await fetch('/api/simulate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pressRelease: input, locale, ...aiOptions('press'), ...body }),
+                    signal: AbortSignal.timeout?.(clientTimeoutMs(2)),
+                });
+                const data = await response.json() as T & { error?: string; message?: string };
+                if (!response.ok || data.error) throw new Error(data.message || data.error || 'Simulation failed');
+                return data;
+            };
+            const reading = await ask<Pick<MediaSimulationOutput, 'analyst' | 'interpretation'>>({ step: 'interpret' });
+            const actors = useGameStore.getState().state.world?.actors ?? {};
+            const toneOf = (id: string) => (actors[id] && reading.interpretation ? Math.round(outletTone(actors[id], reading.interpretation) * 100) / 100 : 0);
+            const papers = await ask<Pick<MediaSimulationOutput, 'bild' | 'taz' | 'faz'>>({ step: 'papers', tones: { bild: toneOf('bild'), taz: toneOf('taz'), faz: toneOf('faz') } });
+            setResults({ ...papers, ...reading });
         } catch (error) {
             console.error('Simulation failed:', error);
             setErrorMessage(error instanceof Error ? error.message : 'Simulation failed');
