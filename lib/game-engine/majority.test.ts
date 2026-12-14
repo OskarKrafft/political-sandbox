@@ -36,7 +36,7 @@ describe('the majority builder: the player assembles the package, every gate ans
     expect(pure.failsAt?.label).toBe(preview.failsAt);
     // Every offer is the price of a party that says no somewhere in the pure package.
     const naysayers = new Set(pure.gates.flatMap(gate => gate.seats.filter(seat => seat.vote !== 'yes').map(seat => seat.id.split(':')[0])));
-    for (const offer of offers) expect(naysayers.has(offer.party) || offer.at === 'bundesrat', offer.id).toBe(true);
+    for (const offer of offers.filter(entry => !entry.group)) expect(naysayers.has(offer.party) || offer.at === 'bundesrat', offer.id).toBe(true);
     // Gates after the first failure are marked as not reached.
     const first = pure.gates.findIndex(gate => gate.verdict === 'fail');
     if (first >= 0) expect(pure.gates.slice(first + 1).every(gate => !gate.reached)).toBe(true);

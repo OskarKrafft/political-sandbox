@@ -59,7 +59,7 @@ export type IdeaPhase = 'idea' | 'routes' | 'play' | 'debrief';
  */
 export interface IdeaPlan {
   share: number;
-  offers: Pick<Offer, 'id' | 'partyName' | 'label' | 'cost' | 'color'>[];
+  offers: Pick<Offer, 'id' | 'partyName' | 'label' | 'cost' | 'color' | 'group'>[];
   /** The talks held with the package (absent in older saves). */
   talks?: Pick<TalkCard, 'id' | 'personName' | 'actorName' | 'cost'>[];
   lines: string[];
@@ -233,12 +233,12 @@ export const useIdeaStore = create<IdeaStore>()(
         const run = get().run;
         if (!run?.fork || run.fork.kind !== 'route') return;
         const picked = board.offers.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => !!offer);
-        const label = `Dein Paket: ${Math.round(board.share * 100)} % deiner Idee${picked.length ? ` – ${picked.map(offer => `${offer.label} (Preis ${offer.partyName})`).join('; ')}` : ', ohne Zugeständnis'}`;
+        const label = `Dein Paket: ${Math.round(board.share * 100)} % deiner Idee${picked.length ? ` – ${picked.map(offer => `${offer.label} (${offer.group ? 'für' : 'Preis'} ${offer.partyName})`).join('; ')}` : ', ohne Zugeständnis'}`;
         const held = board.talks.map(id => talks.find(talk => talk.id === id)).filter((talk): talk is TalkCard => !!talk);
         const next = introducePackage(run, board.changes, board.title, label, held.map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${talk.actorName}` })));
         if (next === run) return;
         const plan: IdeaPlan = {
-          share: board.share, offers: picked.map(offer => ({ id: offer.id, partyName: offer.partyName, label: offer.label, cost: offer.cost, color: offer.color })),
+          share: board.share, offers: picked.map(offer => ({ id: offer.id, partyName: offer.partyName, label: offer.label, cost: offer.cost, color: offer.color, ...(offer.group ? { group: true } : {}) })),
           lines: board.lines, conference: board.conference, from: startValues(run.state.world!, run.changes), planned: board.score.total,
           gates: board.gates.map(gate => gate.label), chance: board.chance,
           talks: held.map(talk => ({ id: talk.id, personName: talk.personName, actorName: talk.actorName, cost: talk.cost })),
