@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '../types/game-state';
+import { createInitialState } from './GameState';
+import { GameLoop } from './GameLoop';
+import { openingState } from './government';
+import { changeImpact, draftProposal, policyGain } from './world/legislation';
+import { model } from './world/settings';
+import { talkTargets } from './world/people';
+import { bestWedge, buildWedge, edgePercent, scoreWedge, valueChip, wedgeMenu, wedgeTalks, LAW_POINTS, WING_COST } from './wedge';
+import { playWedge, wedgeChallenge, wedgeNumber, wedgeShareText, wedgeWorld, type WedgeResult } from './wedge-daily';
+
+/*
+ * The wedge builder (December 14, 2026): the opposition's side of the
+ * majority builder. These tests hold the board to the world: its menu is
+ * what the parties' preferences make a wedge, its forecast is the
+ * Bundestag's own decision, a talk moves the junior partner as it does in
+ * play, and the daily's score comes from the vote the world actually held.
+ */
+
+const loop = new GameLoop();
+const opposition = (party: 'GRUNE' | 'LINKE' = 'GRUNE', seed = 7): GameState => loop.formOpposition(openingState(createInitialState(), party, seed));
+const weight = (state: GameState) => model(state.world!).legislation.policyWeight;
+
+describe('the wedge menu', () => {
+  it('offers rules the player wants and the chancellor\'s party rejects, the strongest split first', () => {
+    const state = opposition();
+    const world = state.world!;
+    const menu = wedgeMenu(world);
+    expect(menu.length).toBeGreaterThan(2);
+    expect(menu[0].id).toBe('minimum_wage.hourlyEur');
+    for (const rule of menu) {
+      expect(rule.values).toContain(rule.best);
+      expect(rule.values).not.toContain(rule.current);
+      for (const value of rule.values) {
+        const impact = changeImpact(world, [{ kind: 'set_parameter', institution: rule.institution, parameter: rule.parameter, value }]);
+        expect(weight(state) * policyGain(world, world.actors.GRUNE, impact)).toBeGreaterThan(0);
+        expect(weight(state) * policyGain(world, world.actors.CDU, impact)).toBeLessThan(0);
+      }
+    }
+    expect(valueChip(world, menu[0], 15)).toBe('15 €/h');
+  });
+
+  it('is empty for a government (no coalition to press)', () => {
+    const government = loop.formOpposition(openingState(createInitialState(), 'GRUNE', 7));
+    expect(wedgeMenu({ ...government.world!, meta: { ...government.world!.meta, player: 'CDU' } })).toEqual([]);
+  });
+});
+
+describe('the wedge board', () => {
+  it('forecasts the Bundestag\'s own vote: without talks the SPD stays bound, two talks tip it into a split', () => {
+    const state = opposition();
+    const world = state.world!;
+    const rule = wedgeMenu(world)[0];
+    const talks = wedgeTalks(world);
+    expect(talks.length).toBeGreaterThanOrEqual(2);
+    const alone = buildWedge(world, rule, rule.best)!;
+    expect(alone.junior).toBe('SPD');
+    expect(alone.chancellor).toBe('CDU');
+    expect(alone.outcome).toBe('bound');
+    expect(alone.want).toBeLessThan(alone.breakRanks);
+    expect(alone.juniorWish).toBeGreaterThanOrEqual(alone.stake);
+    const talked = buildWedge(world, rule, rule.best, talks.slice(0, 2))!;
+    expect(talked.want).toBeGreaterThan(alone.want);
+    expect(talked.outcome).toBe('split');
+    expect(edgePercent(talked)).toBeGreaterThanOrEqual(100);
+    expect(talked.gate.seats.some(seat => seat.id === 'SPD:yes')).toBe(true);
+    expect(talked.gate.kind).toBe('bundestag');
+  });
+
+  it('names the governing groups as talk targets on an opposition motion', () => {
+    const world = opposition().world!;
+    const rule = wedgeMenu(world)[0];
+    const drafted = draftProposal(world, 'GRUNE', [{ kind: 'set_parameter', institution: rule.institution, parameter: rule.parameter, value: rule.best }], 'Antrag')!;
+    const targets = talkTargets(world, drafted).map(target => target.actor);
+    expect(targets).toEqual(expect.arrayContaining(['SPD', 'CDU']));
+  });
+
+  it('scores a split above a bound vote above a coalition that stands; law, talks and own wings count', () => {
+    expect(scoreWedge('split', false, []).total).toBe(70);
+    expect(scoreWedge('bound', false, []).total).toBe(40);
+    expect(scoreWedge('holds', false, []).total).toBe(0);
+    expect(scoreWedge('split', true, ['Realos'], [{ personName: 'A', cost: 3 }]).total).toBe(70 + LAW_POINTS - 3 - WING_COST);
+  });
+});
+
+describe('the Keil des Tages', () => {
+  it('numbers the days from December 14, 2026 and alternates the party', () => {
+    expect(wedgeNumber(2026, 12, 14)).toBe(1);
+    expect(wedgeNumber(2026, 12, 20)).toBe(7);
+    expect(wedgeChallenge(1).party).toBe('GRUNE');
+    expect(wedgeChallenge(2).party).toBe('LINKE');
+    expect(new Set(Array.from({ length: 14 }, (_, index) => `${wedgeChallenge(index + 1).party}:${wedgeChallenge(index + 1).months}`)).size).toBe(14);
+  });
+
+  it('plays the motion through the world: the vote, the scene and the coalition\'s memory match the board (multi-round)', () => {
+    const state = wedgeWorld(wedgeChallenge(1));
+    const world = state.world!;
+    const rule = wedgeMenu(world)[0];
+    const talks = wedgeTalks(world).slice(0, 2);
+    const board = buildWedge(world, rule, rule.best, talks)!;
+    expect(board.outcome).toBe('split');
+    const play = playWedge(state, board, talks);
+    expect(play.record?.kind).toBe('bundestag');
+    expect(play.outcome).toBe(board.outcome);
+    expect(play.record!.votes!.byActor.SPD.vote).toBe('yes');
+    expect(play.scene?.title).toMatch(/Wechselnde Mehrheit/);
+    expect(play.score.total).toBe(board.score.total);
+    expect(play.state.round.number).toBeGreaterThan(state.round.number);
+    // The chancellor's party remembers the vote (the coalition mechanic, not the builder).
+    expect(play.state.world!.actors.CDU.memory?.some(entry => entry.from === 'SPD' && entry.round >= world.meta.round)).toBe(true);
+    // Replay: the same motion in the same world gives the same vote.
+    const again = playWedge(wedgeWorld(wedgeChallenge(1)), board, talks);
+    expect(again.record!.votes).toEqual(play.record!.votes);
+  });
+
+  it('every day of a cycle has a wedge worth tabling, and the best board\'s forecast holds in play', () => {
+    for (let number = 1; number <= 14; number++) {
+      const challenge = wedgeChallenge(number);
+      const state = wedgeWorld(challenge);
+      const world = state.world!;
+      const menu = wedgeMenu(world);
+      expect(menu.length, `day ${number}`).toBeGreaterThan(0);
+      const talks = wedgeTalks(world);
+      const best = bestWedge(world, menu, talks)!;
+      expect(best.score.total, `day ${number}`).toBeGreaterThan(0);
+      const play = playWedge(state, best, talks);
+      expect(play.outcome, `day ${number}`).toBe(best.outcome);
+    }
+  }, 120_000);
+
+  it('shares the shape of the fight without the motion', () => {
+    const result: WedgeResult = { number: 3, party: 'GRUNE', outcome: 'split', passes: false, score: 49, talks: 2, wings: 1 };
+    const text = wedgeShareText(wedgeChallenge(3), result, 4);
+    expect(text).toContain('Keil des Tages #3');
+    expect(text).toContain('🟩 Wechselnde Mehrheit');
+    expect(text).toContain('🌻 Grüne gegen Schwarz-Rot');
+    expect(text).toContain('2 Gespräche · 1 Flügel dagegen · 49 Punkte');
+    expect(text).toContain('🔥 4 Tage in Folge');
+    expect(text).not.toMatch(/Mindestlohn/);
+  });
+});
