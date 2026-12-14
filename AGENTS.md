@@ -38,7 +38,7 @@ Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `do
 | `docs/sessions/technical_debt.md` | Gap register (vision) and engineering debt | Whenever a gap is found, closed or created |
 | `docs/playtesting/` | The feedback loop, persona digests (latest run only) and playtest-note reports | Before a playtest or persona run |
 | `docs/reviews/` | Review and measurement reports, `YYYYMMDD_type_subject.md` | When asked for a review |
-| `README.md` | How to run and play (German) | Setup or player-facing rules change |
+| `README.md`, `README.de.md` | Public pitch and quick start (English, German); keep both in step | Setup, features or player-facing rules change |
 
 Do not create new documents when an existing one fits. Temporary planning notes do not belong in the repository.
 
@@ -47,7 +47,7 @@ Do not create new documents when an existing one fits. Temporary planning notes 
 Oskar has a background in data science for public policy and in politics, psychology, law and economics. He understands political theory, agent motivations and data science well, codes himself and relies on agents for boilerplate, syntax and larger implementations ("vibe coding"): fast iteration and visual feedback, with the need for rails against spaghetti code, lost oversight and unrecoverable errors.
 
 - Explain technical choices with bridges to systems thinking and agent-based modelling (motives, incentives, feedback loops).
-- He usually writes in German. Code, docs and commit messages are in English; in-game text is German first, with English via `next-intl`.
+- He usually writes in German. Code, docs and commit messages are in English (the README also in German); in-game text is German first, with English via `next-intl`.
 
 ## 5. Working agreements
 
