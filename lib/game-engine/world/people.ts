@@ -62,6 +62,11 @@ export function talkTargets(world: World, proposal: Proposal): TalkTarget[] {
           if (!governing.includes(party) && seats(party) > 0 && !excluded.has(party)) add(party, `Stimmen im Bundestag nötig (${required} von ${total})`);
         }
       }
+      // An opposition motion (December 14, the wedge builder): the governing parties' groups decide it against their coalition discipline;
+      // a talk can tip one of them into voting with the opposition (`ranksGain` weighs talks as it weighs campaigns).
+      if (!governing.includes(proposal.author as Party)) {
+        for (const party of governing) if (seats(party) > 0 && !excluded.has(party)) add(party, 'Regierungsfraktion: stimmt sie mit dir, bricht sie die Koalitionsdisziplin');
+      }
     } else if (stage.kind === 'bundesrat' && (stage.rule === 'consent' || stage.rule === 'two_thirds_votes')) {
       for (const land of actorsOfKind(world, 'land_government')) {
         for (const party of land.government ?? []) {

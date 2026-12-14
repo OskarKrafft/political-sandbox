@@ -74,3 +74,26 @@ test('the daily challenge is built, played and scored, and the start page rememb
   await expect(page.getByRole('button', { name: /Mehrheit des Tages · Nr\. 1/ })).toContainText('Gespielt:');
   expect(errors).toEqual([]);
 });
+
+test('the Keil des Tages: the opposition tables one motion, two talks split the coalition, the vote is scored and the world goes on', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.clock.setFixedTime(new Date('2026-12-14T10:00:00+01:00'));
+  await page.goto('/de');
+  await page.getByRole('button', { name: /Keil des Tages · Nr\. 1/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Treib einen Keil in Schwarz-Rot');
+  await expect(page.getByRole('radio', { name: /Gesetzlicher Mindestlohn/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText('Koalitionszwang').first()).toBeVisible();
+  // Two talks with the SPD's group bring it over the edge.
+  const talks = page.getByRole('button', { name: /Gespräch mit der SPD-Fraktion/ });
+  await talks.nth(0).click();
+  await talks.nth(1).click();
+  await expect(page.getByText('Wechselnde Mehrheit').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Antrag stellen' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Wechselnde Mehrheit: Die SPD stimmt mit den Grünen');
+  const score = page.getByRole('region', { name: 'Deine Punkte' });
+  await expect(score.getByRole('button', { name: 'Ergebnis teilen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Startseite' }).click();
+  await expect(page.getByRole('button', { name: /Keil des Tages · Nr\. 1/ })).toContainText('Gespielt: 49 Punkte');
+  expect(errors).toEqual([]);
+});

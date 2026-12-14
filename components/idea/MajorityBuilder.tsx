@@ -291,7 +291,7 @@ function CoalitionSeats({ gate }: { gate: Gate }) {
 }
 
 /** The chamber as one bar: yes from the left in the parties' colours, no from the right, the line that must be crossed. */
-function SeatBar({ gate }: { gate: Gate }) {
+export function SeatBar({ gate }: { gate: Gate }) {
   const total = gate.seats.reduce((sum, seat) => sum + seat.weight, 0) || gate.total || 1;
   // "More yes than no": the line is half of the votes cast; otherwise the votes the rule requires.
   const needed = gate.rule === 'Mehr Ja als Nein' ? (gate.yes + gate.no) / 2 : gate.required;
