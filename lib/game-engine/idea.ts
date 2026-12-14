@@ -32,6 +32,7 @@ import { partyGenitive, describeBillWords } from './world/parties';
 import { formatDistribution } from './world/distribution';
 import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
+import { headlineTones } from './press-tone';
 
 const loop = new GameLoop();
 
@@ -740,7 +741,7 @@ export function ideaStances(world: World, changes: WorldChange[]): { pro: { part
 // The narrator (owner: "Yes" to an AI narrator): text only, never read by the world
 // ------------------------------------------------------------------
 
-export type NarrationAsk = Pick<GmNarrateRequest, 'occasion' | 'month' | 'idea' | 'facts' | 'standing' | 'previous' | 'headlines'>;
+export type NarrationAsk = Pick<GmNarrateRequest, 'occasion' | 'month' | 'idea' | 'facts' | 'standing' | 'previous' | 'headlines' | 'tones'>;
 export interface NarrationAnswer { aside: string | null; headlines: { outlet: NarrationOutlet; text: string }[]; provenance: { model: string } }
 
 /** The month marker's index and the end of its segment (the next marker or the end of the feed). */
@@ -793,7 +794,7 @@ export function monthNarration(run: IdeaRun): { at: number; ask: NarrationAsk } 
   if (run.fork) facts.push(`Die Spielerin muss jetzt entscheiden: ${run.fork.title}`);
   return {
     at: marker.round,
-    ask: { occasion: 'month', month: marker.label, idea: run.text.slice(0, 600), facts: facts.slice(0, 30), standing: standingOf(run), previous: previousAsides(run), headlines: facts.length > 1 },
+    ask: { occasion: 'month', month: marker.label, idea: run.text.slice(0, 600), facts: facts.slice(0, 30), standing: standingOf(run), previous: previousAsides(run), headlines: facts.length > 1, tones: headlineTones(world) },
   };
 }
 

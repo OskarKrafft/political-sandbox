@@ -1,5 +1,15 @@
 # Changelog
 
+## Medien halten den berechneten Ton (14. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 14. Dezember: Medien sind dünn. Die Welt rechnet für jede Geschichte den Ton jeder Zeitung (`outletTone`), aber die Texte der Modelle wussten nichts davon (G16): Die Schlagzeilen der Büroleiterin konnten jubeln, wo die BILD laut Welt verreißt, und das Presseamt ließ die Zeitungen schreiben, bevor die Welt die Mitteilung überhaupt gelesen hatte.
+- **Gebaut:**
+  - **Schlagzeilen im Ton der Welt** (`pressTones`, `headlineTones` in press-tone.ts): der nach Aufmerksamkeit gewichtete Ton jeder Zeitung in den Geschichten des Monats über die Seite der Spielerin (die Regierung, wenn sie regiert, sonst ihre Partei). Die Erzähl-Anfrage trägt ihn (`tones`), der Prompt nennt ihn („BILD kritisch (−0,5)“), jede Schlagzeile muss ihren Ton angeben, und `parseGmNarration` verwirft eine Schlagzeile in einem anderen Ton (oder ohne Angabe), wo die Welt einen berechnet hat. Ideen-Modus und volles Spiel.
+  - **Presseamt in zwei Schritten** (`/api/simulate`, `PressReleaseModule`): Erst liest die Analystin die Mitteilung (Thema, Haltung, Rahmung), dann rechnet der Browser mit `outletTone` den Ton jeder Zeitung (derselbe Ton, den die Welt der Geschichte gibt), dann schreiben BILD, taz und FAZ in diesem Ton. Die erste Zeile nennt den Ton; trifft ein Text ihn nicht, bekommt die Zeitung einen zweiten Versuch, danach wird der Text nicht gezeigt. Gleiche Zahl an Modellaufrufen wie vorher (vier), höchstens drei mehr bei Fehlversuchen. Ohne `step` und `tones` läuft der alte Durchgang (Rückwärtskompatibilität der Route).
+  - Bänder: unter −0,2 kritisch, über 0,2 positiv, sonst neutral; nahe einer Grenze zählen beide Wörter (`lib/text/tone.ts`).
+- **Tests:** press-tone.test.ts (Bänder, erklärter Ton, verworfene und behaltene Schlagzeilen, Prompt; Mehrmonatstest: Töne aus den Geschichten des Monats, Replay identisch), route.test.ts (erst Analyse, dann Zeitungen im Ton; Fehlversuch, zweiter Versuch, zurückgehalten).
+- **Entschieden (Lead):** neue optionale Felder im Modellvertrag: `GmNarrateRequest.tones`, `tone` je Schlagzeile, `step` und `tones` im Presse-Request. Bänder ±0,2 und Spielraum 0,1 sind Darstellungsschwellen (Schätzung). Der erklärte Ton ist eine Selbstauskunft des Modells; eine Prüfung des Textes selbst (z. B. durch ein zweites Modell) wäre teurer und steht aus. G16 verengt.
+
 ## Docs pruned: outdated context removed (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: veraltete und unnötige Dokumentation soll weg, damit Agenten nur aktuellen Kontext lesen. Git behält alles; Links auf Entferntes zeigen jetzt auf den Stand `dcd748f` auf GitHub.

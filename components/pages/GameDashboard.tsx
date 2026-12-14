@@ -1,5 +1,6 @@
 "use client";
 
+import { headlineTones } from '@/lib/game-engine/press-tone';
 import { playerRole } from '@/lib/game-engine/world/parties';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
@@ -233,7 +234,8 @@ export const GameDashboard = () => {
       store.setPending(key);
       const previous = Object.values(store.entries).map(entry => entry.aside).filter((line): line is string => !!line).slice(-3);
       const standing = [playerRole(nextWorld), ...cockpitKpis(next).map(kpi => `${kpi.label}: ${kpi.value.toLocaleString('de-DE', { maximumFractionDigits: kpi.digits })}${kpi.unit}`)].join('\n');
-      const answer = await narrate({ occasion: 'month', month: report.month, facts, standing, previous }).catch(() => null);
+      // The papers' headlines keep the tone the world computed for this month (G16).
+      const answer = await narrate({ occasion: 'month', month: report.month, facts, standing, previous, tones: headlineTones(nextWorld) }).catch(() => null);
       useNarrationStore.getState().setPending(null);
       if (answer && (answer.aside || answer.headlines.length)) useNarrationStore.getState().put(key, { aside: answer.aside, headlines: answer.headlines, by: answer.provenance.model });
     } catch {
