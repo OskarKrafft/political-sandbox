@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ChevronDown, Dices, Landmark, MessagesSquare, Plus, Scale, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Dices, Landmark, Megaphone, MessagesSquare, Plus, Scale, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
@@ -10,7 +10,7 @@ import { useIdeaStore } from '@/lib/store/ideaStore';
 import { optionBlock, type IdeaRoute, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { MAX_TALKS, SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalable, shareLabel, talksFor, toggleOffer, type Board, type Gate, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -42,6 +42,8 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
     return [talk.id, before && after ? talkEffect(before, after) : null];
   })), [world, idea, share, offers, chosen, talks, chosenTalks]);
   const presets = useMemo(() => presetsOf(run, offers), [run, offers]);
+  const partyOffers = offers.filter(offer => !offer.group);
+  const groupOffers = offers.filter(offer => offer.group);
   const fork = run.fork;
   const block = board && fork?.kind === 'route' ? optionBlock(run, { id: 'package', label: '', preview: '', action: { kind: 'introduce', draft: { changes: board.changes.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) }, title: board.title } }) : null;
 
@@ -80,11 +82,11 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
           <h2 id="offers-title" className="flex items-center gap-2 font-display text-lg font-bold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Was bietest du an?</h2>
           <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
         </div>
-        {offers.length ? (
+        {partyOffers.length ? (
           <>
             <p className="text-sm text-muted-foreground">Was die Parteien wollen, die noch Nein sagen – aus ihren eigenen Zielen. Jedes Zugeständnis kostet Punkte.</p>
             <ul className="space-y-2.5">
-              {offers.map(offer => (
+              {partyOffers.map(offer => (
                 <li key={offer.id}>
                   <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
                 </li>
@@ -95,6 +97,23 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
           <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Niemand verlangt heute etwas: Wer Nein sagt, will nichts, was du geben könntest – oder alle sind schon dafür.</p>
         )}
       </section>
+
+      {(board.campaigns.length > 0 || groupOffers.length > 0) && (
+        <section aria-labelledby="groups-title" className="space-y-3">
+          <h2 id="groups-title" className="flex items-center gap-2 font-display text-lg font-bold"><Megaphone className="h-5 w-5 text-primary" aria-hidden="true" />Wer macht mobil?</h2>
+          <p className="text-sm text-muted-foreground">Verbände kämpfen für oder gegen dein Paket und ziehen die Parteien mit, die ihnen nahestehen. Ein Angebot kann eine Kampagne verhindern – es steht dann im Gesetz.</p>
+          {board.campaigns.length > 0 && <CampaignList campaigns={board.campaigns} />}
+          {groupOffers.length > 0 && (
+            <ul className="space-y-2.5">
+              {groupOffers.map(offer => (
+                <li key={offer.id}>
+                  <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {talks.length > 0 && (
         <section aria-labelledby="talks-title" className="space-y-3">
@@ -328,6 +347,20 @@ function OfferCard({ offer, selected, full, onToggle }: { offer: Offer; selected
         {selected ? <Check className="h-4 w-4" strokeWidth={3} /> : <Plus className="h-4 w-4" />}
       </span>
     </button>
+  );
+}
+
+/** The campaigns the package draws: against first, each with the parties it pulls. */
+function CampaignList({ campaigns }: { campaigns: CampaignView[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Kampagnen der Verbände">
+      {campaigns.map(campaign => (
+        <li key={campaign.id} className={cn('rounded-2xl border-2 px-3 py-1.5 text-sm transition-colors duration-300', campaign.stance === 'against' ? 'border-nein bg-nein-surface' : 'border-ja bg-ja-surface')}>
+          <span className="font-semibold">{campaign.name}</span> {campaign.stance === 'against' ? 'dagegen' : 'dafür'}
+          {campaign.pulls.length > 0 && <span className="block text-xs text-muted-foreground">zieht {campaign.pulls.join(', ')}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
