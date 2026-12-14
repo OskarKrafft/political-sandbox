@@ -1100,10 +1100,12 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
         ctx.appendLog({
           id: `mediation:${round}:${world.log.length}`, round, kind: 'decision', actor: original.author,
           title: `Vermittlungsausschuss: Kompromiss zu „${original.title}“`,
-          description: `${record.note} Der Ausschuss schlägt eine auf ${Math.round(compromise.scale * 100)} % abgeschwächte Fassung vor; der Bundestag bestätigt sie, der Bundesrat stimmt erneut ab – die Parteien legen ihre Linie neu fest.`,
+          description: compromise.price
+            ? `${record.note} Der Ausschuss schnürt ein Paket mit dem Preis ${withArticle(world.actors[compromise.price]?.displayName ?? compromise.price, 'genitive')}${compromise.scale < 1 ? `, den Entwurf auf ${Math.round(compromise.scale * 100)} % abgeschwächt` : ''}; der Bundestag bestätigt es, der Bundesrat stimmt erneut ab – die Parteien legen ihre Linie neu fest.`
+            : `${record.note} Der Ausschuss schlägt eine auf ${Math.round(compromise.scale * 100)} % abgeschwächte Fassung vor; der Bundestag bestätigt sie, der Bundesrat stimmt erneut ab – die Parteien legen ihre Linie neu fest.`,
           tone: 'neutral',
         });
-        return { ...proposal, title, changes: compromise.changes, lines: undefined, mediated: { round, scale: compromise.scale }, stageStartedRound: round };
+        return { ...proposal, title, changes: compromise.changes, lines: undefined, prices: undefined, mediated: { round, scale: compromise.scale, ...(compromise.price ? { price: compromise.price } : {}) }, stageStartedRound: round };
       }
       record.note = `${record.note} Der Vermittlungsausschuss findet keinen Kompromiss.`;
     }

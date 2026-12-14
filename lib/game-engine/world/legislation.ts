@@ -1243,8 +1243,14 @@ export const MEDIATION_SCALES = [0.75, 0.5, 0.25];
  * that, where possible, the parties whose line refused it would not oppose
  * either. Null if no version would pass.
  */
-export function mediationCompromise(world: World, proposal: Proposal, get: Getter = direct(world)): { scale: number; changes: WorldChange[] } | null {
+export function mediationCompromise(world: World, proposal: Proposal, get: Getter = direct(world)): { scale: number; changes: WorldChange[]; price?: ActorId } | null {
   const refusers = Object.entries(proposal.lines ?? {}).filter(([, line]) => line === 'no').map(([party]) => party as Party);
+  // A price named with the no (December 14, 2026): the committee first tries a package with it — the bill as strong as
+  // possible plus the price — that the government still wants and the Länder carry on their own judgement.
+  for (const party of refusers) {
+    const package_ = pricePackage(world, proposal, proposal.prices?.[party] ?? [], get);
+    if (package_) return { ...package_, price: party };
+  }
   const band = model(world).legislation.abstainBand;
   const candidates = MEDIATION_SCALES.map(scale => ({ scale, changes: scaleChanges(world, proposal.changes, scale) }))
     .filter(candidate => decideStage(world, { ...proposal, changes: candidate.changes, lines: undefined }, get).passed);
@@ -1253,6 +1259,33 @@ export function mediationCompromise(world: World, proposal: Proposal, get: Gette
     return refusers.every(party => oppositionAssessment(world, party, impact, get, 0, NO_LOBBY, undefined, proposal.author).margin >= -band - model(world).legislation.oppositionReluctance);
   });
   return acceptable ?? candidates[0] ?? null;
+}
+
+/**
+ * The bill with a price added (the Bundesrat, December 14, 2026): the least
+ * weakened version the governing parties still want (each judges the package
+ * by its own course: better than no bill) and the Bundesrat passes on the
+ * Länder's own judgement. Null if there is none.
+ */
+export function pricePackage(world: World, proposal: Proposal, price: WorldChange[], get: Getter = direct(world)): { scale: number; changes: WorldChange[] } | null {
+  if (!price.length) return null;
+  const key = (change: WorldChange) => `${change.institution}.${change.parameter}`;
+  const own = new Set(proposal.changes.map(key));
+  const extra = price.filter(change => !own.has(key(change)));
+  if (!extra.length) return null;
+  for (const scale of [1, ...MEDIATION_SCALES]) {
+    const changes = [...(scale < 1 ? scaleChanges(world, proposal.changes, scale) : proposal.changes), ...extra];
+    if (!governmentPays(world, changes, get)) continue;
+    if (decideStage(world, { ...proposal, changes, lines: undefined }, get).passed) return { scale, changes };
+  }
+  return null;
+}
+
+/** Whether every governing party wants a package more than no bill at all (its course, as in the coalition committee's policy part). */
+export function governmentPays(world: World, changes: WorldChange[], get: Getter = direct(world)): boolean {
+  const impact = changeImpact(world, changes);
+  const weight = model(world).legislation.policyWeight;
+  return world.meta.governingParties.every(party => weight * policyGain(world, world.actors[party], impact, get) > 0);
 }
 
 export function scaleChanges(world: World, changes: WorldChange[], scale: number): WorldChange[] {

@@ -147,3 +147,11 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   `GameLoop.tableWedge`, `motionCard` (opposition-cards.ts), `WedgeOverlay`; `WedgeBuilder` takes its texts as props; the menu skips rules tabled recently.
 ### Context Handoff
 *   **Branch**: `feat/wedge-in-game` → PR. **Next Step**: an alliance puzzle with the other opposition party; the concept art only after Oskar's review.
+
+## Session 87: A Price for the Länder's Consent (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Close the G48 gap "no price the Länder can ask in the Bundesrat" (chosen over an alliance puzzle: grounded in the Vermittlungsausschuss).
+### Work Log
+*   `line` act `price`, `Proposal.prices`, `mediated.price`; `pricePackage`, `governmentPays` (legislation.ts); `bundesratPrices` (opposition.ts); the Bundesrat situation's choice "Einen Preis verlangen".
+### Context Handoff
+*   **Branch**: `feat/bundesrat-price` → PR. **Next Step**: a price builder (several prices, show what the government pays); self-play checked in the PR.

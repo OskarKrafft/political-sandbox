@@ -17,7 +17,7 @@ import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
 import { captureAt, mediaRules } from './broadcasting';
 import { mechanicsOf } from './mechanics';
-import { applyChange, formatParameter } from './changes';
+import { applyChange, formatParameter, parameterChangeText } from './changes';
 import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
 import { calendarMonth, calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
 import {
@@ -768,8 +768,13 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
           if (!proposal.title.endsWith('(Kompromiss)')) proposal.title = `${proposal.title} (Kompromiss)`;
         }
         proposal.lines = { ...(proposal.lines ?? {}), [actor]: act.vote };
+        // A no with a price (the Bundesrat, December 14): what the party wants in return; any other line withdraws it.
+        const others = Object.fromEntries(Object.entries(proposal.prices ?? {}).filter(([party]) => party !== actor));
+        if (act.vote === 'no' && act.price?.length) proposal.prices = { ...others, [actor]: act.price };
+        else if (Object.keys(others).length) proposal.prices = others;
+        else delete proposal.prices;
         next.proposals = next.proposals!.map((entry, position) => (position === index ? proposal : entry));
-        facts.push(`Linie ${withArticle(next.actors[actor]?.displayName ?? actor, 'genitive')} zu „${proposal.title}“: ${LINE_LABELS[act.vote]}${act.scale !== undefined && act.scale < 1 ? ` (auf ${Math.round(act.scale * 100)} % abgeschwächt)` : ''}`);
+        facts.push(`Linie ${withArticle(next.actors[actor]?.displayName ?? actor, 'genitive')} zu „${proposal.title}“: ${LINE_LABELS[act.vote]}${act.scale !== undefined && act.scale < 1 ? ` (auf ${Math.round(act.scale * 100)} % abgeschwächt)` : ''}${proposal.prices?.[actor] ? ` – Preis: ${priceWords(next, proposal.prices[actor]!)}` : ''}`);
       }
     } else if (act.kind === 'mobilise') {
       const id = `mobilisation.${actor}`;
@@ -902,3 +907,14 @@ export function replay(initial: World, entries: ReplayEntry[]): World {
 }
 
 export { MODEL };
+
+/** "Mindestlohn: Mindestlohn 12,82 → 15 €/h" for a price named with a line. */
+function priceWords(world: World, changes: WorldChange[]): string {
+  return changes.map(change => {
+    const institution = world.institutions[change.institution];
+    const definition = institution?.parameterDefinitions[change.parameter];
+    if (!institution || !definition) return change.institution;
+    const from = institution.parameters[change.parameter];
+    return `${institution.label}: ${parameterChangeText(definition.label, definition.unit, from, change.kind === 'set_parameter' ? change.value : from + change.by)}`;
+  }).join(', ');
+}

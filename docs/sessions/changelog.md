@@ -1,5 +1,15 @@
 # Changelog
 
+## Ein Preis für die Zustimmung der Länder (14. Dez. 2026)
+
+- **Warum:** G48: „no price the Länder can ask in the Bundesrat or a mediation committee the opposition steers“. In der Opposition konnten die Länder der eigenen Partei ein Zustimmungsgesetz nur blockieren oder durchlassen. In Deutschland ist der Bundesrat das stärkste Werkzeug der Opposition: Sie verhandelt im Vermittlungsausschuss Pakete (Bürgergeld 2022, Wachstumschancengesetz 2024). Ich habe dieses Werkzeug statt des vorgeschlagenen Bündnis-Puzzles gebaut, weil es politisch belegt ist und an vorhandene Mechanik anschließt. Ein gemeinsamer Antrag zweier Oppositionsparteien bräuchte eine Mitantragsteller-Mechanik ohne gute Grundlage.
+- **Gebaut:** Die Situation „Deine Länder entscheiden“ hat eine neue Wahl: **„Einen Preis verlangen: …“**. Deine Länder stimmen nein, und die Linie nennt eine Regel, die deine Partei will (`line`-Akt mit `price`, gespeichert als `Proposal.prices`).
+  - **Der Vermittlungsausschuss** versucht zuerst ein Paket: den möglichst wenig abgeschwächten Entwurf plus Preis. Jede Regierungspartei muss das Paket noch wollen, gemessen an ihrem Kurs: besser als gar kein Gesetz (`governmentPays`). Und die Länder müssen es nach eigenem Urteil tragen (`pricePackage`). Erst wenn das nicht geht, schwächt er den Entwurf ab, wie bisher.
+  - **Die Situation bietet den besten Preis an** (`bundesratPrices`): Regeln per einfachem Gesetz, die gerade in keinem Verfahren stehen; den Wert, den deine Partei am meisten will und den die Regierung noch zahlt.
+  - **Eine andere Linie zieht den Preis zurück.**
+- **Tests:** bundesrat-price.test.ts (Preise, die du willst und die die Regierung zahlt; die Situation bietet den besten an; Mehrmonatstest: Blockade, Paket mit dem Preis, die Länder tragen es, der Preis wird Gesetz; eine andere Linie zieht den Preis zurück).
+- **Entschieden (Lead):** neue Felder im Vertrag: `line.price` (Akt), `Proposal.prices` und `Proposal.mediated.price` (data_model.md). „Die Regierung zahlt, wenn jede Regierungspartei das Paket nach ihrem Kurs will“ ist eine Schätzung: ohne Gesichtswahrung und ohne Gesichtsverlust, ohne Gegenpreis (G48). Ein Baukasten mit mehreren Preisen zur Wahl folgt.
+
 ## Der Keil-Baukasten im vollen Spiel (14. Dez. 2026)
 
 - **Warum:** Der Keil des Tages zeigte den Baukasten nur als Tagesaufgabe. Im vollen Spiel spielte die Karte „Spaltantrag“ immer den einen Antrag, den die Suche fand (G48: „one motion, the best split; no choice among several“).

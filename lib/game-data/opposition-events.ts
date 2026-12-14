@@ -7,7 +7,7 @@ import { changeImpact, policyGain } from '../game-engine/world/legislation';
 import { model } from '../game-engine/world/settings';
 import { wingsOf } from '../game-engine/world/model';
 import { calendarYear } from '../game-engine/world/fiscal';
-import { landsOf, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
+import { bundesratPrices, landsOf, ownIssues, pressedCoalition, sorestIssue } from '../game-engine/opposition';
 import type { Party } from '../types/enums';
 
 /*
@@ -141,6 +141,15 @@ export function bundesratDilemma(world: World, proposal: Proposal): CampaignDile
     ] },
     { id: 'free', title: 'Den Ländern überlassen', description: 'Jede Landesregierung entscheidet nach ihrem eigenen Interesse – auch deine Koalitionspartner in den Ländern.', acts: [line(proposal.id, 'free')] },
   ];
+  // A price for consent (December 14, 2026): the Länder block, and the mediation committee can buy them with a package.
+  const price = bundesratPrices(world, proposal, 1)[0];
+  if (price) {
+    const priceIssue = world.institutions[price.change.institution]?.issue;
+    choices.splice(1, 0, { id: 'price', title: `Einen Preis verlangen: ${world.institutions[price.change.institution]?.label ?? price.change.institution}`, description: `Deine Länder stimmen erst zu, wenn ${price.label} dazukommt. Nach dem Nein schnürt der Vermittlungsausschuss ein Paket${price.scale < 1 ? ` (der Entwurf auf ${Math.round(price.scale * 100)} % abgeschwächt)` : ''}: ${withArticle(author, 'nominative')} ${verbFor(author, 'will', 'wollen')} den Entwurf auch mit diesem Preis. Wer den Entwurf will, nennt es Erpressung – deine Basis nennt es Verhandeln.`, acts: [
+      { kind: 'line', proposal: proposal.id, vote: 'no', price: [price.change] },
+      { kind: 'communicate', issues: priceIssue ? [priceIssue] : issue ? [issue] : [], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
+    ] });
+  }
   return {
     id: `bundesrat:${proposal.id}`, title: `Deine Länder entscheiden: ${proposal.title}`,
     description: `${describeChanges(world, proposal.changes)}. Im Bundesrat kommt es auf die Länder an, in denen ${withArticle(own, 'nominative')} ${verbFor(own, 'mitregiert', 'mitregieren')} (${lands.join(', ')}): Mit ihnen kommt der Entwurf durch, ohne sie scheitert er.${said}${wingsAgainst(world, proposal.changes)}`,
