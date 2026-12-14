@@ -14,7 +14,7 @@ import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { applyActs, makeNarrative } from './engine';
-import { changeImpact, judgeProposal, refusesCooperation, ruleRequired, scaleChanges } from './legislation';
+import { changeImpact, euHoldouts, judgeProposal, refusesCooperation, ruleRequired, scaleChanges } from './legislation';
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
@@ -76,6 +76,11 @@ export function talkTargets(world: World, proposal: Proposal): TalkTarget[] {
     } else if (stage.kind === 'party_conference') {
       const party = (world.actors[proposal.author]?.party ?? proposal.author) as Party;
       for (const wing of wingsOf(world, party)) add(wing.id, 'stimmt auf dem Parteitag ab');
+    } else if (stage.kind === 'council') {
+      // Diplomacy (December 14): the governments that would not vote yes in the Council, the most populous first.
+      for (const state of euHoldouts(world, proposal, 'council')) add(state, 'Stimme im Rat der EU nötig (55 % der Staaten, 65 % der Bevölkerung)');
+    } else if (stage.kind === 'member_states' && stage.rule !== 'ratification') {
+      for (const state of euHoldouts(world, proposal, 'member_states')) add(state, 'kann die Vertragsänderung allein blockieren (Einstimmigkeit)');
     }
   }
   return targets;

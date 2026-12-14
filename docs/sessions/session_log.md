@@ -111,7 +111,18 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: see the PR for checks (Vitest, self-play, Playwright, bench, lint, types).
 *   **Next Step**: the builder inside the full game's opposition (the wedge situation and the wedge card could open it); alliances with the other opposition party as a second puzzle.
 
-## Session 86: The Era's End and Milestones (December 14, 2026)
+## Session 86: Media, Courts, Associations and the EU Felt in Play (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Deepen the areas the owner named thin (media, courts, associations, EU) so that each is felt in play, in small PRs.
+### Work Log
+*   #31 Karlsruhe as a gate in the builder and a ruling in the idea mode (`courtOutlook`, `courtGate`, `IdeaRun.court`).
+*   #32 Associations as negotiating partners: campaigns on the board, offers from the groups' own interests (`groupOffersFor`).
+*   #33 Headlines and press texts held to the tone the world computed (`headlineTones`, two-step press office).
+*   #35 Diplomacy in the EU Council: talks with holdout governments (`euHoldouts`, `councilVotes`). Self-play 24/24 green.
+### Context Handoff
+*   **Branch**: `feat/eu-bargaining` (last of the four) / **Current State**: each PR merged on green CI; no persona run (no model-backed experience change worth $ yet, the headline check only drops text) / **Next Step**: `now.md` "Open next in these areas"; an owner ballot card on the Karlsruhe gate and „Wer macht mobil?“ on the phone.
+
+## Session 87: The Era's End and Milestones (December 14, 2026)
 **Status**: COMPLETED
 **Goal**: The owner asked for an ending with weight and game goals (a milestone system) that give direction and pull players back.
 ### Work Log
@@ -119,4 +130,4 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   32 milestones with a rank ladder (`milestones.ts`), „Dein Vermächtnis“ and a celebration in the cockpit, stepping down at any time (`GameLoop.resign`), a collection across games on the start page (`era-collection.ts`).
 *   Lenses only: no world mechanic changed; self-play suite green.
 ### Context Handoff
-*   **Branch**: `feat/era-ending-milestones` (PR #36) / **Current State**: green locally (Vitest 765, e2e 9/9, self-play) / **Next Step**: owner ballot card on the era's scenes (screens in project files `screens/2026-12-14/era/`), a persona quick check of a game's end, G50.
+*   **Branch**: `feat/era-ending-milestones` (PR #36) / **Current State**: green locally (Vitest 788, e2e 10/10, self-play) after merging #33–#35 / **Next Step**: owner ballot card on the era's scenes (screens in project files `screens/2026-12-14/era/`), a persona quick check of a game's end, G50.
