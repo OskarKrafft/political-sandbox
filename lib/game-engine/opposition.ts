@@ -25,11 +25,14 @@ import type { Party } from '../types/enums';
 import type { CampaignDecision } from '../types/campaign';
 import type { Proposal, World, WorldChange } from '../types/world';
 import { coalitionPair } from './world/formation';
-import { changeImpact, decideStage, isCourtCase, policyGain, refusesCooperation } from './world/legislation';
+import { changeImpact, decideStage, governmentPays, isCourtCase, MEDIATION_SCALES, policyGain, pricePackage, refusesCooperation, scaleChanges } from './world/legislation';
+
+const MEDIATION_PRICE_SCALES = [1, ...MEDIATION_SCALES];
 import { candidateValues, EXCLUDED_PARAMETERS, OPPOSITION_PROCEDURES } from './world/parties';
 import { model } from './world/settings';
 import { issueIds, wingsOf } from './world/model';
 import { calendarMonth, calendarYear } from './world/fiscal';
+import { parameterChangeText } from './world/changes';
 
 /** Months between two wedge situations. */
 export const WEDGE_COOLDOWN = 6;
@@ -205,6 +208,75 @@ export function bundesratLeverage(world: World, decisions: CampaignDecision[]): 
   const governing = world.meta.governingParties as string[];
   return (world.proposals ?? []).find(proposal => proposal.status === 'pending' && governing.includes(proposal.author)
     && stageKind(world, proposal) === 'bundesrat' && !decided(decisions, `bundesrat:${proposal.id}`) && playerDecides(world, proposal)) ?? null;
+}
+
+/** A price the player's party can name for its Länder's consent: the package the mediation committee would carry. */
+export interface BundesratPrice {
+  /** The rule the party wants in return. */
+  change: WorldChange;
+  /** "Mindestlohn: Mindestlohn 12,82 → 15 €/h" */
+  label: string;
+  /** How much of the government's bill survives in the package. */
+  scale: number;
+  /** What the party gains by it (its own course). */
+  gain: number;
+}
+
+const priceMemo = new WeakMap<World, Map<string, BundesratPrice[]>>();
+
+/**
+ * The prices the player's party could name for its Länder's consent to a
+ * government bill (December 14, 2026; Art. 77 Abs. 2 GG): rules by simple
+ * law it wants, not in a procedure now, that the governing parties would
+ * still pay for their bill and with which the Länder pass the package on
+ * their own judgement (`pricePackage`, the mediation committee's own test).
+ * The most valuable first. Only for a consent law not mediated yet.
+ */
+export function bundesratPrices(world: World, proposal: Proposal, limit = 3): BundesratPrice[] {
+  const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
+  if (stage?.kind !== 'bundesrat' || stage.rule !== 'consent' || proposal.mediated || governs(world)) return [];
+  let byProposal = priceMemo.get(world);
+  if (!byProposal) { byProposal = new Map(); priceMemo.set(world, byProposal); }
+  const memoKey = `${proposal.id}:${proposal.stage}:${limit}`;
+  const known = byProposal.get(memoKey);
+  if (known) return known;
+  const player = world.meta.player;
+  const weight = model(world).legislation.policyWeight;
+  const key = (change: { institution: string; parameter: string }) => `${change.institution}.${change.parameter}`;
+  const taken = new Set([
+    ...proposal.changes.map(key),
+    ...(world.proposals ?? []).filter(entry => entry.status === 'pending').flatMap(entry => entry.changes.map(key)),
+  ]);
+  const candidates: { change: WorldChange; gain: number }[] = [];
+  for (const institution of Object.values(world.institutions)) {
+    if (!institution.amendment || !OPPOSITION_PROCEDURES.has(institution.amendment) || institution.amendment === 'constitutional_amendment') continue;
+    if (!world.procedures?.[institution.amendment]) continue;
+    for (const parameter of Object.keys(institution.parameterDefinitions)) {
+      const id = `${institution.id}.${parameter}`;
+      if (EXCLUDED_PARAMETERS.has(id) || taken.has(id)) continue;
+      // The value the party wants most among those the government would still pay with its bill (the course alone, cheap).
+      let best: { change: WorldChange; gain: number } | null = null;
+      for (const value of candidateValues(institution, parameter)) {
+        const change: WorldChange = { kind: 'set_parameter', institution: institution.id, parameter, value };
+        const gain = weight * policyGain(world, world.actors[player], changeImpact(world, [change]));
+        if (gain <= 0 || (best && gain <= best.gain)) continue;
+        if (MEDIATION_PRICE_SCALES.some(scale => governmentPays(world, [...(scale < 1 ? scaleChanges(world, proposal.changes, scale) : proposal.changes), change]))) best = { change, gain };
+      }
+      if (best) candidates.push(best);
+    }
+  }
+  const prices: BundesratPrice[] = [];
+  for (const candidate of candidates.sort((a, b) => b.gain - a.gain || key(a.change).localeCompare(key(b.change))).slice(0, 12)) {
+    const found = pricePackage(world, proposal, [candidate.change]);
+    if (!found) continue;
+    const institution = world.institutions[candidate.change.institution];
+    const definition = institution.parameterDefinitions[candidate.change.parameter];
+    const value = (candidate.change as Extract<WorldChange, { kind: 'set_parameter' }>).value;
+    prices.push({ change: candidate.change, label: `${institution.label}: ${parameterChangeText(definition.label, definition.unit, institution.parameters[candidate.change.parameter], value)}`, scale: found.scale, gain: candidate.gain });
+    if (prices.length >= limit) break;
+  }
+  byProposal.set(memoKey, prices);
+  return prices;
 }
 
 /**

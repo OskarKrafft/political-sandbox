@@ -47,9 +47,11 @@ export type ActorAct =
    * (M3, third slice; owner: the player decides how the SPD votes): in the
    * coalition committee yes or no (with `scale` below 1 it agrees to a
    * softened version: the bill's changes are scaled towards the status quo),
-   * in the Bundestag yes, no or a free vote.
+   * in the Bundestag yes, no or a free vote. In opposition, a no in the
+   * Bundesrat can name a price (December 14, 2026): the rules the party wants
+   * in return, which the mediation committee tries first (Art. 77 Abs. 2 GG).
    */
-  | { kind: 'line'; proposal: string; vote: PartyLine; scale?: number };
+  | { kind: 'line'; proposal: string; vote: PartyLine; scale?: number; price?: WorldChange[] };
 
 /** A party's line on a bill: for, against, or a free vote of its members. */
 export type PartyLine = 'yes' | 'no' | 'free';
