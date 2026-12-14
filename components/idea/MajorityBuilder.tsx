@@ -78,7 +78,7 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
       <section aria-labelledby="offers-title" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="offers-title" className="flex items-center gap-2 font-display text-lg font-bold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Was bietest du an?</h2>
-          <span className="font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
+          <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
         </div>
         {offers.length ? (
           <>
@@ -100,7 +100,7 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
         <section aria-labelledby="talks-title" className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="talks-title" className="flex items-center gap-2 font-display text-lg font-bold"><MessagesSquare className="h-5 w-5 text-primary" aria-hidden="true" />Wen schickst du ins Gespräch?</h2>
-            <span className="font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
+            <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
           </div>
           <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit denen, die entscheiden. Ein gutes Gespräch kann eine Zitterpartie sicher machen – aber es kostet Zeit und Vertrauen.</p>
           <ul className="space-y-2.5">
