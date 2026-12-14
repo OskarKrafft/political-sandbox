@@ -19,16 +19,20 @@ import { saveDailyResult, todayParts } from '@/lib/daily-results';
 export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan }) {
   const world = run.state.world!;
   const bill = world.proposals?.find(proposal => proposal.id === run.proposals.at(-1));
-  const enacted = run.outcome === 'enacted' && bill?.status === 'enacted';
+  // A law Karlsruhe voided counts as nothing enacted (December 14).
+  const enacted = run.outcome === 'enacted' && bill?.status === 'enacted' && !run.court?.voided;
   const share = enacted && bill ? enactedShare(plan.from, run.changes, bill.changes) : null;
   const score = scorePackage(plan.share, plan.offers, plan.lines, plan.conference, enacted ? share ?? 0 : null, plan.talks ?? []);
   const gates: DailyResult['gates'] = useMemo(() => {
     const procedure = bill ? world.procedures?.[bill.procedure] : undefined;
-    return (procedure?.stages ?? []).map((_, index) => {
+    const marks: DailyResult['gates'] = (procedure?.stages ?? []).map((_, index) => {
       const record = bill?.record.find(entry => entry.stage === index);
       return record ? (record.passed ? 'passed' : 'failed') : 'open';
     });
-  }, [bill, world]);
+    // Karlsruhe as one more mark when a case was filed: green when the law stood, red when it was voided.
+    if (run.court?.case) marks.push(run.court.voided === undefined ? 'open' : run.court.voided ? 'failed' : 'passed');
+    return marks;
+  }, [bill, world, run.court]);
   const months = bill ? Math.max(1, (bill.record.at(-1)?.round ?? bill.createdRound) - bill.createdRound + 1) : 0;
   const chance = plan.chance ?? 1;
   const gamble = chance > 0 && chance < 1 ? { chance, won: enacted } : undefined;
