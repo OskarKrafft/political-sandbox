@@ -50,8 +50,10 @@ describe('the idea mode asks the Game Master ahead', () => {
     const round = useIdeaStore.getState().run!.state.round.number;
     await useIdeaStore.getState().advance();
     expect(useIdeaStore.getState().run!.state.round.number).toBe(round + 1);
-    // No second request for the month that was asked ahead.
-    expect(asked.slice(before).filter(entry => entry.task === 'persons' || entry.task === 'judge')).toEqual([]);
+    // No second request for the month that was asked ahead; only the month after may be asked ahead in turn.
+    const after = useIdeaStore.getState().run!;
+    const aheadAgain = after.outcome === 'running' && !after.fork && !nextFork(after);
+    expect(asked.slice(before).filter(entry => entry.task === 'persons')).toHaveLength(aheadAgain ? 1 : 0);
     expect(useIdeaStore.getState().busy).toBeNull();
   }, 60_000);
 

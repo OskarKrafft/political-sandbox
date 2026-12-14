@@ -1,5 +1,15 @@
 # Changelog
 
+## „Knapp“ wird ein Wagnis: die Tagesform im Koalitionsausschuss (13. Dez. 2026)
+
+- **Warum:** „Knapp“ und „mit Puffer“ fühlten sich gleich an. Gemessen: Kein knappes Paket der 18 Tagesaufgaben scheiterte je im Spiel; das Knappe lag immer im Koalitionsausschuss, und dort entschied ein Urteil ohne jede Unsicherheit. Die Vision verlangt, Unsicherheit zu zeigen statt sie zu verstecken (Abschnitt 6, 9.1).
+- **Gebaut:**
+  - **Tagesform** (`dayForm`, `yesChance`, `coalitionChance` in legislation.ts): Wenn der Koalitionsausschuss wirklich entscheidet (der Monatsmechanismus, `decideStage(…, { onTheDay: true })`), kommt zum Urteil des Partners seine Tagesform dazu, ein Zug aus dem Seed je Partei und Monat, gleichverteilt in ±0,1 (kein Zug aus dem Zufallsstrom der Welt). Jenseits dieser Spanne ist das Urteil sicher, innerhalb ist es eine gewichtete Münze; eine überschrittene rote Linie biegt sich nie. Kippt die Tagesform ein Urteil, sagt der Grund es („am Tag der Entscheidung knapp dagegen“). Jede Vorschau zieht nicht, sie zeigt die Chance.
+  - **Der Baukasten zeigt die Chance:** eine knappe Station hat einen Balken mit Prozent („Heute knapp dafür – 74 % Chance, dass es am Tag der Entscheidung hält“); eine knapp scheiternde Station ist ein Wagnis mit Außenseiterchance. Unten steht „Zitterpartie: 74 % Chance“ und „im Schnitt 74“ neben den Punkten.
+  - **Das beste Paket** wiegt die Punkte mit ihrer Chance (sichere 50 schlagen eine Münze um 100 nicht immer: CO₂-Preis 100 % bei 74 % ist im Schnitt 74). Die Bilanz zeigt „Zitterpartie gewonnen/verloren“, der Teilen-Text eine Zeile 🎲.
+- **Tests:** majority.test.ts (Chance nach Formel, Spanne aus, rote Linie; 400 Seeds treffen die Chance des Bretts auf ±8 Punkte, Grund bei gekipptem Urteil; bestes Paket nach Erwartungswert; 🎲 im Teilen-Text). ideaStore-Test: Nach dem Monat darf der nächste Monat vorab gefragt werden (vorher zufällig ausgeschlossen). Selbstspiel und Vitest siehe PR.
+- **Entschieden (Lead):** neuer Modellwert `legislation.dayForm` 0,1 (Schätzung, gleich dem Puffer `bargains.cushionCoalition`, damit „mit Puffer“ „sicher“ heißt; 0 schaltet ihn ab). Keine neue Art im Weltvertrag. Die Tagesform gilt in jedem Modus, nicht nur in der Tagesaufgabe: Regierungen, Berater und Parteien erleben dieselbe Unsicherheit. Bundestag und Bundesrat bleiben ohne Zug (G49).
+
 ## Mehrheiten als Spiel: der Mehrheitsbaukasten und die Mehrheit des Tages (13. Dez. 2026)
 
 - **Warum:** Owner: „very ambitious … great design and focus on playability … creative, out of the box“. Gespielt auf dem Handy wirkte der Ideen-Modus wie ein Rechner: drei feste Wege („Wie willst du es versuchen?“, im Stimmzettel c07/c16 zweimal „Nein“), dann ein langer Verlauf. Der Name des Spiels war kein Verb, das man spielt.

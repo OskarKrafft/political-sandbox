@@ -66,8 +66,10 @@ export interface IdeaPlan {
   /** The board's score and gates when the bill went in. */
   planned: number;
   gates: string[];
-  /** The best score the board knew today (all shares, up to three concessions). */
-  best: { score: number; share: number; offers: string[] } | null;
+  /** The chance the board gave the package (below 1: a gamble on the coalition partners' form on the day). Absent in older saves: 1. */
+  chance?: number;
+  /** The best package the board knew today (all shares, up to three concessions; by score weighted with its chance). */
+  best: { score: number; share: number; offers: string[]; chance?: number } | null;
   daily?: { number: number; seed: number; ideaId: string; title: string; icon: string };
 }
 
@@ -234,7 +236,8 @@ export const useIdeaStore = create<IdeaStore>()(
         const plan: IdeaPlan = {
           share: board.share, offers: picked.map(offer => ({ id: offer.id, partyName: offer.partyName, label: offer.label, cost: offer.cost, color: offer.color })),
           lines: board.lines, conference: board.conference, from: startValues(run.state.world!, run.changes), planned: board.score.total,
-          gates: board.gates.map(gate => gate.label), best: best ? { score: best.score.total, share: best.share, offers: best.offers } : null,
+          gates: board.gates.map(gate => gate.label), chance: board.chance,
+          best: best ? { score: best.score.total, share: best.share, offers: best.offers, chance: best.chance } : null,
           ...(get().daily ? { daily: get().daily! } : {}),
         };
         set({ run: next, plan, phase: next.outcome !== 'running' ? 'debrief' : 'play' });

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { Flame, Trophy } from 'lucide-react';
+import { Dices, Flame, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { IdeaRun } from '@/lib/game-engine/idea';
 import type { IdeaPlan } from '@/lib/store/ideaStore';
 import { enactedShare, scorePackage } from '@/lib/game-engine/majority';
-import { dailyChallenge, dailyNumber, shareText, streakOf, type DailyResult } from '@/lib/game-engine/daily';
+import { dailyChallenge, dailyNumber, percent, shareText, streakOf, type DailyResult } from '@/lib/game-engine/daily';
 import { saveDailyResult, todayParts } from '@/lib/daily-results';
 
 /**
@@ -30,8 +30,14 @@ export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan })
     });
   }, [bill, world]);
   const months = bill ? Math.max(1, (bill.record.at(-1)?.round ?? bill.createdRound) - bill.createdRound + 1) : 0;
+  const chance = plan.chance ?? 1;
+  const gamble = chance > 0 && chance < 1 ? { chance, won: enacted } : undefined;
+  // The coalition partners' verdict on the day, in their own words (says when the form tipped it).
+  const coalition = bill?.record.find(record => record.kind === 'coalition');
+  const onTheDay = coalition ? Object.values(coalition.votes?.byActor ?? {}).find(vote => vote.reason.includes('am Tag der Entscheidung')) : undefined;
   const result: DailyResult | null = plan.daily ? {
     number: plan.daily.number, ideaId: plan.daily.ideaId, enacted, score: score.total, gates, share: share ?? 0, offers: plan.offers.length, months,
+    ...(gamble ? { gamble } : {}),
   } : null;
   const [streak, setStreak] = useState(0);
   useEffect(() => {
@@ -55,6 +61,12 @@ export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan })
           {gates.map((gate, index) => <span key={index}>{gate === 'passed' ? '🟩' : gate === 'failed' ? '🟥' : '⬜'}</span>)}
         </p>
       )}
+      {gamble && (
+        <p className={cn('mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-semibold', gamble.won ? 'bg-success/15 text-success' : 'bg-destructive/10 text-destructive')}>
+          <Dices className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{gamble.won ? `Zitterpartie gewonnen: ${percent(gamble.chance)} % Chance – und es hat gereicht.` : `Zitterpartie verloren: ${percent(gamble.chance)} % Chance haben nicht gereicht.`}{onTheDay ? ' Am Tag der Entscheidung hat die Tagesform den Ausschlag gegeben.' : ''}</span>
+        </p>
+      )}
       <ul className="mt-3 space-y-1 text-sm">
         {score.lines.map((line, index) => (
           <li key={`${index}:${line.label}`} className="flex justify-between gap-3"><span className="text-muted-foreground">{line.label}</span><span className={cn('font-numeric font-bold', line.points < 0 ? 'text-destructive' : 'text-success')}>{line.points > 0 ? '+' : line.points < 0 ? '−' : ''}{Math.abs(line.points)}</span></li>
@@ -63,7 +75,7 @@ export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan })
       {best && (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-card/80 px-3 py-2 text-sm">
           <Trophy className={cn('mt-0.5 h-4 w-4 shrink-0', beatBest ? 'text-success' : 'text-muted-foreground')} aria-hidden="true" />
-          <span>{beatBest ? 'Bestes Paket, das heute denkbar war.' : `Heute wären ${best.score} Punkte denkbar gewesen: ${Math.round(best.share * 100)} % der Idee mit ${best.offers.length} ${best.offers.length === 1 ? 'Zugeständnis' : 'Zugeständnissen'}${best.offers.length ? ` (${best.offers.map(id => plan.offers.find(offer => offer.id === id)?.partyName ?? id.split('|')[0]).filter((name, index, all) => all.indexOf(name) === index).join(', ')})` : ''}.`}</span>
+          <span>{beatBest ? 'Bestes Paket, das heute denkbar war.' : `Heute wären ${best.score} Punkte denkbar gewesen${(best.chance ?? 1) < 1 ? ` (bei ${percent(best.chance!)} % Chance)` : ', sicher'}: ${Math.round(best.share * 100)} % der Idee mit ${best.offers.length} ${best.offers.length === 1 ? 'Zugeständnis' : 'Zugeständnissen'}${best.offers.length ? ` (${best.offers.map(id => plan.offers.find(offer => offer.id === id)?.partyName ?? id.split('|')[0]).filter((name, index, all) => all.indexOf(name) === index).join(', ')})` : ''}.`}</span>
         </p>
       )}
       {result && plan.daily && (

@@ -210,6 +210,7 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'legislation.memoryWeight': ['legislation', 'Gewicht früherer Zugeständnisse und Konflikte'],
   'legislation.oppositionReluctance': ['legislation', 'Zurückhaltung der Opposition'],
   'legislation.abstainBand': ['legislation', 'Spanne, in der sich Akteure enthalten'],
+  'legislation.dayForm': ['legislation', 'Tagesform im Koalitionsausschuss: so weit kann ein knappes Urteil am Tag der Entscheidung kippen'],
   'legislation.conferenceMoodWeight': ['legislation', 'Parteitag: Gewicht der Stimmung'],
   'legislation.fiscalWeight': ['legislation', 'Gewicht der Haushaltsdisziplin'],
   'legislation.fiscalBaseShare': ['legislation', 'Kosten zählen auch bei Spielraum (Anteil)'],

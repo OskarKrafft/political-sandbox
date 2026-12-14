@@ -43,9 +43,14 @@ export interface DailyResult {
   share: number;
   offers: number;
   months: number;
+  /** A package the board gave less than certain odds: its chance, and whether the partners' form on the day carried it. */
+  gamble?: { chance: number; won: boolean };
 }
 
 const MARK = { passed: '🟩', failed: '🟥', open: '⬜' } as const;
+
+/** A chance in whole percent, never 0 or 100 for an open chance. */
+export const percent = (chance: number): number => (chance <= 0 ? 0 : chance >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(chance * 100))));
 
 /** The result as a short text to send, Wordle-style: no spoilers, only the shape of the fight. */
 export function shareText(challenge: DailyChallenge, result: DailyResult, streak: number): string {
@@ -55,6 +60,7 @@ export function shareText(challenge: DailyChallenge, result: DailyResult, streak
     `${result.gates.map(gate => MARK[gate]).join('')} ${result.enacted ? `Gesetz nach ${result.months} ${result.months === 1 ? 'Monat' : 'Monaten'}` : 'Gescheitert'}`,
     `${Math.round(result.share * 100)} % der Idee · ${result.offers} ${result.offers === 1 ? 'Zugeständnis' : 'Zugeständnisse'} · ${result.score} Punkte`,
   ];
+  if (result.gamble) lines.push(`🎲 Zitterpartie ${result.gamble.won ? 'gewonnen' : 'verloren'} (${percent(result.gamble.chance)} %)`);
   if (streak > 1) lines.push(`🔥 ${streak} Tage in Folge`);
   return lines.join('\n');
 }

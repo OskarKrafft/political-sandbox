@@ -60,9 +60,15 @@ export interface Gate {
   label: string;
   /** The label with its preposition ("im Koalitionsausschuss"). */
   phrase: string;
-  /** pass: passes with a cushion; tight: passes today, only just; fail: fails today. */
-  verdict: 'pass' | 'tight' | 'fail';
-  /** Whether every earlier gate passes today (else the bill would never get here). */
+  /**
+   * pass: passes for certain; tight: passes today, only just (in the
+   * coalition committee: it can still tip on the day); long: fails today but
+   * could tip the other way on the day; fail: fails for certain.
+   */
+  verdict: 'pass' | 'tight' | 'long' | 'fail';
+  /** The chance that it passes when it is decided (the coalition partners' form on the day; elsewhere 1 or 0). */
+  chance: number;
+  /** Whether every earlier gate can pass (else the bill would never get here). */
   reached: boolean;
   yes: number;
   no: number;
@@ -87,7 +93,11 @@ export interface Board {
   today: boolean;
   /** … with a cushion at every gate. */
   secure: boolean;
-  /** The first gate that fails today. */
+  /** The chance that the whole procedure passes when its gates are decided. */
+  chance: number;
+  /** The score weighted by that chance (a failure scores 0): what the package is worth before the dice. */
+  expected: number;
+  /** The first gate that fails for certain. */
   failsAt: Gate | null;
   /** The procedure's name ("Zustimmungsgesetz", "Grundgesetzänderung"). */
   procedure: string;
@@ -156,14 +166,15 @@ export function gatesOf(world: World, judged: PackageJudgement): Gate[] {
   let reached = true;
   return judged.records.map(record => {
     const seats = seatsOf(world, record);
-    const verdict: Gate['verdict'] = !record.passed ? 'fail' : judged.tight.includes(record.stage) ? 'tight' : 'pass';
+    const chance = judged.chances[record.stage] ?? (record.passed ? 1 : 0);
+    const verdict: Gate['verdict'] = !record.passed ? (chance > 0 ? 'long' : 'fail') : judged.tight.includes(record.stage) || chance < 1 ? 'tight' : 'pass';
     const gate: Gate = {
       stage: record.stage, kind: record.kind, label: judged.procedure.stages[record.stage]?.label ?? record.kind,
-      phrase: judged.procedure.stages[record.stage]?.phrase ?? record.kind, verdict, reached,
+      phrase: judged.procedure.stages[record.stage]?.phrase ?? record.kind, verdict, chance, reached,
       yes: record.votes?.yes ?? 0, no: record.votes?.no ?? 0, required: record.votes?.required ?? 0, total: record.votes?.total ?? 0,
       rule: ruleOf(record), seats, note: record.note, blocker: blockerOf(world, record, seats),
     };
-    if (!record.passed) reached = false;
+    if (chance <= 0) reached = false;
     return gate;
   });
 }
@@ -249,12 +260,14 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
   if (!judged) return null;
   const gates = gatesOf(world, judged);
   const lines = judged.cost.lines.map(line => line.label);
+  const score = scorePackage(share, picked, lines, judged.cost.conference);
   return {
     share, offers: picked.map(offer => offer.id), changes: judged.changes, title: judged.title, gates,
-    today: judged.today, secure: judged.secure, failsAt: gates.find(gate => gate.verdict === 'fail') ?? null,
+    today: judged.today, secure: judged.secure, chance: judged.chance, expected: Math.round(score.total * judged.chance),
+    failsAt: gates.find(gate => gate.verdict === 'fail') ?? null,
     procedure: judged.procedure.label,
     months: judged.procedure.stages.reduce((sum, stage) => sum + stage.months, 0),
-    score: scorePackage(share, picked, lines, judged.cost.conference), lines, conference: judged.cost.conference,
+    score, lines, conference: judged.cost.conference,
   };
 }
 
@@ -302,9 +315,10 @@ export function enactedShare(from: Record<string, number>, idea: WorldChange[], 
 
 /**
  * The best package the board knows today: every share, every set of up to
- * three concessions (two on the same rule excluded), the highest score that
- * passes every gate today. Bounded (the menu has a few offers per party);
- * the debrief compares the player's package with it.
+ * three concessions (two on the same rule excluded), the highest score
+ * weighted by its chance (a sure 75 beats a coin toss for 100); on a tie the
+ * surer one. Bounded (the menu has a few offers per party); the debrief
+ * compares the player's package with it.
  */
 export function bestBoard(world: World, idea: WorldChange[], offers: Offer[]): Board | null {
   const shares: Share[] = scalable(world, idea) ? [...SHARES] : [1];
@@ -321,7 +335,7 @@ export function bestBoard(world: World, idea: WorldChange[], offers: Offer[]): B
   for (const share of shares) {
     for (const set of sets) {
       const board = buildBoard(world, idea, share, offers, set);
-      if (board?.today && (!best || board.score.total > best.score.total || (board.score.total === best.score.total && board.secure && !best.secure))) best = board;
+      if (board && board.chance > 0 && (!best || board.expected > best.expected || (board.expected === best.expected && (board.chance > best.chance || (board.chance === best.chance && board.secure && !best.secure))))) best = board;
     }
   }
   return best;
