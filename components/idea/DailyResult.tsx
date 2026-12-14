@@ -93,7 +93,7 @@ export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan })
   );
 }
 
-function ShareDaily({ text }: { text: string }) {
+export function ShareDaily({ text }: { text: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const share = async () => {
     const url = typeof window !== 'undefined' ? window.location.origin : '';
@@ -113,7 +113,7 @@ function ShareDaily({ text }: { text: string }) {
 }
 
 /** The score counts up to its value (vision 9.2: numbers count to their new value), at once with reduced motion. */
-function CountUp({ value, className }: { value: number; className?: string }) {
+export function CountUp({ value, className }: { value: number; className?: string }) {
   const still = typeof window === 'undefined' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [shown, setShown] = useState(still ? value : 0);
   useEffect(() => {
