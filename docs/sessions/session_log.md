@@ -99,3 +99,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Removed old persona runs, unused images, superseded reviews and guides, older session-log and changelog entries; links to removed files point to the `dcd748f` permalink on GitHub. See the changelog entry of December 14.
 ### Context Handoff
 *   **Branch**: `docs/prune-outdated` / **Current State**: docs only, no code changes / **Next Step**: `now.md` still carries December 3–7 sections (findings, ballot answers, experience pass) that could be condensed by whoever next owns it.
+
+## Session 85: Media, Courts, Associations and the EU Felt in Play (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Deepen the areas the owner named thin (media, courts, associations, EU) so that each is felt in play, in small PRs.
+### Work Log
+*   #31 Karlsruhe as a gate in the builder and a ruling in the idea mode (`courtOutlook`, `courtGate`, `IdeaRun.court`).
+*   #32 Associations as negotiating partners: campaigns on the board, offers from the groups' own interests (`groupOffersFor`).
+*   #33 Headlines and press texts held to the tone the world computed (`headlineTones`, two-step press office).
+*   #35 Diplomacy in the EU Council: talks with holdout governments (`euHoldouts`, `councilVotes`). Self-play 24/24 green.
+### Context Handoff
+*   **Branch**: `feat/eu-bargaining` (last of the four) / **Current State**: each PR merged on green CI; no persona run (no model-backed experience change worth $ yet, the headline check only drops text) / **Next Step**: `now.md` "Open next in these areas"; an owner ballot card on the Karlsruhe gate and „Wer macht mobil?“ on the phone.
