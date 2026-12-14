@@ -98,7 +98,7 @@ Die schmale Lasche **„Notiz“** am linken Bildschirmrand (oder **Alt+N**) hä
 npm run feedback:report -- mehrheiten-notizen-2026-10-28.json
 ```
 
-einen Bericht (`docs/playtesting/notes/<Datum>/bericht.md`) mit den Aufnahmen und den Spielständen der Momente daneben. Mehr dazu in [docs/playtesting/private-alpha.md](docs/playtesting/private-alpha.md).
+einen Bericht (`docs/playtesting/notes/<Datum>/bericht.md`) mit den Aufnahmen und den Spielständen der Momente daneben. Mehr dazu in [docs/playtesting/feedback-loop.md](docs/playtesting/feedback-loop.md).
 
 ## Qualitätschecks
 
@@ -118,7 +118,5 @@ npm run test:e2e
 ```
 
 Die Browser-Tests bauen die Produktionsversion, starten einen eigenen Server auf Port 3100 und verwenden frische Browser-Spielstände. Ein bereits laufender Server auf diesem Port wird nicht übernommen. Der getestete Pfad benötigt keinen API-Key: Er blockiert API-Aufrufe und ersetzt die Antworten der Zielübersetzung und des Game Masters durch feste Antworten; die vollständige Kampagne läuft ohne Modell und ohne einen einzigen Modellaufruf. Bei Fehlern enthält `playwright-report/` Screenshots und Traces; `npm run test:e2e:report` öffnet den Bericht.
-
-Für eine begleitete Session gibt es eine [kurze Playtest-Anleitung](docs/playtesting/private-alpha.md) mit Aufgaben und Feedback-Fragen.
 
 Die aktuelle Einordnung und die nächsten Schritte stehen in [docs/ai_context/roadmap.md](docs/ai_context/roadmap.md). Das kanonische Datenmodell ist in [docs/ai_context/data_model.md](docs/ai_context/data_model.md) beschrieben. Arbeitsregeln für KI-Agents stehen in [AGENTS.md](AGENTS.md).
