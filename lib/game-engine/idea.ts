@@ -474,11 +474,22 @@ export function choose(run: IdeaRun, optionId: string): IdeaRun {
  * by the same rules as any route (`optionBlock`), recorded as the player's
  * decision. Returns the run unchanged when the bill is blocked.
  */
-export function introducePackage(run: IdeaRun, changes: WorldChange[], title: string, label: string): IdeaRun {
+export function introducePackage(run: IdeaRun, changes: WorldChange[], title: string, label: string, talks: { actor: string; person: string; label: string }[] = []): IdeaRun {
   if (run.fork?.kind !== 'route') return run;
   const draft: BillDraft = { changes: changes.flatMap(change => (change.kind === 'set_parameter' ? [{ institution: change.institution, parameter: change.parameter, value: change.value }] : [])) };
   const option: IdeaOption = { id: 'package', label, preview: '', action: { kind: 'introduce', draft, title } };
-  return choose({ ...run, fork: { ...run.fork, options: [...run.fork.options.filter(entry => entry.id !== 'package'), option] } }, 'package');
+  let next = choose({ ...run, fork: { ...run.fork, options: [...run.fork.options.filter(entry => entry.id !== 'package'), option] } }, 'package');
+  const bill = next.proposals.length > run.proposals.length ? next.proposals.at(-1) : undefined;
+  // The planned talks are held at once, on the bill just introduced: each is the same assignment the fork's talk is, and the bill's next decision weighs it.
+  for (const talk of bill ? talks : []) {
+    const before = next.state.world?.people?.assignments.length ?? 0;
+    const state = loop.assignTask(next.state, talk.person, { kind: 'talk', proposal: bill!, actor: talk.actor });
+    const done = state.world?.people?.assignments;
+    if (!done || done.length === before) continue;
+    const round = next.state.round.number;
+    next = { ...next, state, decisions: [...next.decisions, { round, fork: 'Gespräch', label: talk.label }], feed: [...next.feed, { kind: 'step', round, text: `${talk.label}: ${done.at(-1)!.outcome}`, tone: 'neutral' }] };
+  }
+  return next;
 }
 
 /** Settles situations outside the idea (budgets, the partner's initiatives) by the autopilot's preference. */

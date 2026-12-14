@@ -1,5 +1,12 @@
 # Changelog
 
+## Gespräche als Zug im Mehrheitsbaukasten (14. Dez. 2026)
+
+- **Warum:** Die Tagesform machte „knapp“ zum Wagnis, aber der Spieler konnte nur mit Zugeständnissen dagegenhalten. In der Politik schickt man vor der Abstimmung Leute ins Gespräch; im Spiel gab es das nur als Gabelung nach dem Einbringen.
+- **Gebaut:** „Wen schickst du ins Gespräch?“: für jeden, der über das Paket entscheidet (Koalitionspartner, Parteien, deren Stimmen im Bundestag oder in den Ländern nötig sind, Flügel auf einem Parteitag; `talkTargets`), die beste freie Verhandlerin oder der beste freie Verhandler des Teams. Jede Karte zeigt, was sie an den Stationen ändert („Koalitionsausschuss: 74 % → sicher“), und kostet 3 Punkte. Höchstens zwei Gespräche. Beim Einbringen werden die Gespräche sofort als gewöhnliche Aufträge auf dem neuen Entwurf geführt (`introducePackage`); die nächste Entscheidung wiegt sie, wie ein Gespräch aus der Gabelung. Das beste Paket der Bilanz kennt Gespräche.
+- **Tests:** majority.test.ts (Karte je Entscheider, Chance steigt, Punkte; Mehrmonatstest: das Gespräch steht am Entwurf, der Koalitionsausschuss nennt es, Replay identisch). Vitest 754, Lint, Typen, Playwright 8/8. Selbstspiel unberührt (keine Mechanik geändert).
+- **Entschieden (Lead):** keine Vertragsänderung. `judgePackage` nimmt geplante Gespräche (Projektion). 3 Punkte je Gespräch und höchstens zwei sind Schätzungen (G49).
+
 ## „Knapp“ wird ein Wagnis: die Tagesform im Koalitionsausschuss (13. Dez. 2026)
 
 - **Warum:** „Knapp“ und „mit Puffer“ fühlten sich gleich an. Gemessen: Kein knappes Paket der 18 Tagesaufgaben scheiterte je im Spiel; das Knappe lag immer im Koalitionsausschuss, und dort entschied ein Urteil ohne jede Unsicherheit. Die Vision verlangt, Unsicherheit zu zeigen statt sie zu verstecken (Abschnitt 6, 9.1).

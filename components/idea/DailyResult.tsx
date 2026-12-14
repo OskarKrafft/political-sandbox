@@ -21,7 +21,7 @@ export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan })
   const bill = world.proposals?.find(proposal => proposal.id === run.proposals.at(-1));
   const enacted = run.outcome === 'enacted' && bill?.status === 'enacted';
   const share = enacted && bill ? enactedShare(plan.from, run.changes, bill.changes) : null;
-  const score = scorePackage(plan.share, plan.offers, plan.lines, plan.conference, enacted ? share ?? 0 : null);
+  const score = scorePackage(plan.share, plan.offers, plan.lines, plan.conference, enacted ? share ?? 0 : null, plan.talks ?? []);
   const gates: DailyResult['gates'] = useMemo(() => {
     const procedure = bill ? world.procedures?.[bill.procedure] : undefined;
     return (procedure?.stages ?? []).map((_, index) => {
@@ -75,7 +75,7 @@ export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan })
       {best && (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-card/80 px-3 py-2 text-sm">
           <Trophy className={cn('mt-0.5 h-4 w-4 shrink-0', beatBest ? 'text-success' : 'text-muted-foreground')} aria-hidden="true" />
-          <span>{beatBest ? 'Bestes Paket, das heute denkbar war.' : `Heute wären ${best.score} Punkte denkbar gewesen${(best.chance ?? 1) < 1 ? ` (bei ${percent(best.chance!)} % Chance)` : ', sicher'}: ${Math.round(best.share * 100)} % der Idee mit ${best.offers.length} ${best.offers.length === 1 ? 'Zugeständnis' : 'Zugeständnissen'}${best.offers.length ? ` (${best.offers.map(id => plan.offers.find(offer => offer.id === id)?.partyName ?? id.split('|')[0]).filter((name, index, all) => all.indexOf(name) === index).join(', ')})` : ''}.`}</span>
+          <span>{beatBest ? 'Bestes Paket, das heute denkbar war.' : `Heute wären ${best.score} Punkte denkbar gewesen${(best.chance ?? 1) < 1 ? ` (bei ${percent(best.chance!)} % Chance)` : ', sicher'}: ${Math.round(best.share * 100)} % der Idee mit ${best.offers.length} ${best.offers.length === 1 ? 'Zugeständnis' : 'Zugeständnissen'}${best.offers.length ? ` (${best.offers.map(id => plan.offers.find(offer => offer.id === id)?.partyName ?? world.actors[id.split('|')[0]]?.displayName ?? id.split('|')[0]).filter((name, index, all) => all.indexOf(name) === index).join(', ')})` : ''}${best.talks?.length ? ` und ${best.talks.length === 1 ? 'einem Gespräch' : `${best.talks.length} Gesprächen`}` : ''}.`}</span>
         </p>
       )}
       {result && plan.daily && (
