@@ -43,7 +43,15 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   // Then the moves wait as big buttons under „Druck auf die Koalition“, with the chain to a break (persona run 12).
   const pressure = page.getByRole('region', { name: 'Druck auf die Koalition' });
   await expect(pressure.getByRole('list', { name: 'Der Weg zum Koalitionsbruch' })).toContainText('steigt die SPD aus');
-  await pressure.getByRole('button', { name: /^Spielen: Spaltantrag: / }).click();
+  // The wedge card opens the wedge builder (December 14): two talks with the SPD's group, then the motion goes in.
+  await pressure.getByRole('button', { name: 'Spaltantrag bauen' }).click();
+  const builder = page.getByRole('dialog', { name: 'Spaltantrag bauen' });
+  await expect(builder.getByRole('heading', { level: 1 })).toHaveText('Treib einen Keil in die Koalition');
+  const talks = builder.getByRole('button', { name: /Gespräch mit der SPD-Fraktion/ });
+  await talks.nth(0).click();
+  await talks.nth(1).click();
+  await builder.getByRole('button', { name: 'Antrag stellen' }).click();
+  await expect(builder).toBeHidden();
   await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Antrag gestellt:');
   // Right after the move: what it sets off in the coalition (quick checks 9–13).
   await expect(pressure.getByRole('list', { name: 'Was dein Zug auslöst' })).toContainText('Koalitionszwang');

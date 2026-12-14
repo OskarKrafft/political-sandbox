@@ -139,3 +139,35 @@ describe('the Keil des Tages', () => {
     expect(text).not.toMatch(/Mindestlohn/);
   });
 });
+
+describe('the wedge builder in the full game', () => {
+  it('plays the wedge card with the motion and talks the player built; the Bundestag votes it the month after (multi-round)', () => {
+    const start = opposition();
+    const state = { ...start, campaign: { ...start.campaign, pendingDilemma: null } };
+    const world = state.world!;
+    const rule = wedgeMenu(world)[0];
+    const talks = wedgeTalks(world).slice(0, 2).map(talk => talk.person);
+    // Not a wedge value: refused.
+    expect(loop.tableWedge(state, { institution: rule.institution, parameter: rule.parameter, value: rule.current }, talks)).toBe(state);
+    const value = rule.values.at(-1)!;
+    const tabled = loop.tableWedge(state, { institution: rule.institution, parameter: rule.parameter, value }, talks);
+    expect(tabled.actionPlayed).toBe(true);
+    expect(tabled.discardedActionIds).toContain('opposition-wedge');
+    const bill = tabled.world!.proposals!.at(-1)!;
+    expect(bill.author).toBe('GRUNE');
+    expect(bill.changes[0]).toMatchObject({ institution: rule.institution, parameter: rule.parameter, value });
+    expect(tabled.world!.people!.assignments.filter(entry => entry.task.kind === 'talk' && entry.task.proposal === bill.id)).toHaveLength(2);
+    // One card a month.
+    expect(loop.tableWedge(tabled, { institution: rule.institution, parameter: rule.parameter, value }, [])).toBe(tabled);
+    let next = tabled;
+    for (let month = 0; month < 3; month++) {
+      next = loop.advanceRound({ ...next, campaign: { ...next.campaign, pendingDilemma: null } });
+      if (next.world!.proposals!.find(proposal => proposal.id === bill.id)!.record.some(entry => entry.kind === 'bundestag')) break;
+    }
+    const record = next.world!.proposals!.find(proposal => proposal.id === bill.id)!.record.find(entry => entry.kind === 'bundestag')!;
+    expect(record.votes!.byActor.SPD.vote).toBe('yes');
+    // The rule just tabled is off the menu for a while (the same motion again wears out).
+    expect(wedgeMenu(next.world!).some(entry => entry.id === rule.id)).toBe(false);
+  });
+});
+

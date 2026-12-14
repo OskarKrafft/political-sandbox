@@ -6,6 +6,8 @@ import type { GameState } from '@/lib/types/game-state';
 import { useWedgeStore } from '@/lib/store/wedgeStore';
 import { WedgeBuilder } from './WedgeBuilder';
 import { WedgeResultCard } from './WedgeResult';
+import type { WedgeBoard } from '@/lib/game-engine/wedge';
+import { withArticle } from '@/lib/game-engine/world/party-names';
 
 /**
  * The opposition's daily as a screen of its own (December 14, 2026): the
@@ -13,7 +15,7 @@ import { WedgeResultCard } from './WedgeResult';
  * everyone, so it starts at once and costs nothing.
  */
 export function WedgeMode({ onLeave, onContinue }: { onLeave: () => void; onContinue: (state: GameState) => void }) {
-  const { challenge, state, busy, plan, play } = useWedgeStore();
+  const { challenge, state, busy, plan, play, table } = useWedgeStore();
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
@@ -29,9 +31,22 @@ export function WedgeMode({ onLeave, onContinue }: { onLeave: () => void; onCont
         {challenge && play && plan ? (
           <WedgeResultCard challenge={challenge} board={plan.board} play={play} best={plan.best} onContinue={onContinue} />
         ) : challenge && state ? (
-          <WedgeBuilder state={state} challenge={challenge} />
+          <WedgeBuilder world={state.world!} kicker={`Keil des Tages · Nr. ${challenge.number}`} title="Treib einen Keil in Schwarz-Rot" actionLabel="Antrag stellen"
+            busy={!!busy} onTable={(board, talks) => void table(board, talks)}
+            intro={board => <DailyIntro state={state} months={challenge.months} board={board} />} />
         ) : null}
       </main>
     </div>
+  );
+}
+
+function DailyIntro({ state, months, board }: { state: GameState; months: number; board: WedgeBoard }) {
+  const world = state.world!;
+  const own = world.actors[world.meta.player]?.displayName ?? world.meta.player;
+  return (
+    <>
+      Du führst {withArticle(own, 'accusative')} in der Opposition{months ? `, ${months} ${months === 1 ? 'Monat' : 'Monate'} nach der Wahl` : ', am Tag nach der Wahl'}.
+      {' '}Stell einen Antrag, den {withArticle(board.juniorName, 'nominative')} will und {withArticle(board.chancellorName, 'nominative')} nicht. Dann muss {withArticle(board.juniorName, 'nominative')} Farbe bekennen: mit dir – oder gegen den eigenen Wunsch.
+    </>
   );
 }

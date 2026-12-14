@@ -1,5 +1,12 @@
 # Changelog
 
+## Der Keil-Baukasten im vollen Spiel (14. Dez. 2026)
+
+- **Warum:** Der Keil des Tages zeigte den Baukasten nur als Tagesaufgabe. Im vollen Spiel spielte die Karte „Spaltantrag“ immer den einen Antrag, den die Suche fand (G48: „one motion, the best split; no choice among several“).
+- **Gebaut:** In der Opposition heißt die Karte jetzt „Spaltantrag bauen“ und öffnet den Keil-Baukasten über dem Cockpit (`components/game/WedgeOverlay.tsx`): welcher Antrag, wie weit, wen du zur SPD-Fraktion schickst, mit Bruchkante und Bundestag live, ohne Punkte. „Antrag stellen“ spielt die Monatskarte mit diesem Antrag (`GameLoop.tableWedge`: nur Regeln und Werte, die der Baukasten heute anbietet; Abklingzeit und eine Karte pro Monat wie jede Karte) und führt die Gespräche als gewöhnliche Aufträge. `WedgeBuilder` ist dafür von der Tagesaufgabe gelöst (Überschrift, Einleitung, Knopf und Punkte als Eigenschaften). Der Baukasten bietet keine Regel an, die die eigene Partei gerade erst beantragt hat (`retryCooldown`, wie `findWedge`).
+- **Tests:** wedge.test.ts (Mehrmonatstest: Karte mit gebautem Antrag und zwei Gesprächen, ein falscher Wert wird abgelehnt, eine Karte pro Monat, der Bundestag stimmt mit der SPD, die Regel ist danach vom Menü), OppositionMoves.test.tsx (Karte öffnet den Baukasten, der Baukasten stellt den Antrag mit Gesprächen).
+- **Entschieden (Lead):** keine Vertragsänderung; `tableWedge` ist ein neuer Spielerzug derselben Karte (geloggt über ihre Akte, Replay wie jede Karte).
+
 ## Die Welt da draußen: Außen- und Sicherheitspolitik, Krisen (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: „Fehlt: Außen- und Sicherheitspolitik. Es gibt keine Krisen wie Ukraine, USA oder China, und Verteidigung ist nur ein Haushaltsposten.“

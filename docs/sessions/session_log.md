@@ -140,3 +140,10 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `feat/foreign-policy-crises` / **Current State**: merged on green CI / **Next Step**: the Game Master voicing foreign governments; crisis answers in the majority builder; a persona quick check of a crisis month.
 
+## Session 86: The Wedge Builder in the Full Game (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Let the full game's opposition build its wedge motion (owner: keep pushing the opposition; concept art waits for his review).
+### Work Log
+*   `GameLoop.tableWedge`, `motionCard` (opposition-cards.ts), `WedgeOverlay`; `WedgeBuilder` takes its texts as props; the menu skips rules tabled recently.
+### Context Handoff
+*   **Branch**: `feat/wedge-in-game` → PR. **Next Step**: an alliance puzzle with the other opposition party; the concept art only after Oskar's review.

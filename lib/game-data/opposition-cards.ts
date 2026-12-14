@@ -46,38 +46,49 @@ function bindsLine(world: World, acts: ActorAct[]): string[] {
 
 const name = (world: World, party: string) => world.actors[party]?.displayName ?? party;
 
+const makeCard = (id: (typeof OPPOSITION_CARD_IDS)[number], cardName: string, description: string, preview: string[], acts: ActorAct[], event: { title: string; description: string }, category: ActionCard['category']): ActionCard => ({
+  id, name: cardName, category, description, preview,
+  execution: { kind: 'immediate', outcome: { acts, event: { ...event, type: 'opportunity' } } },
+});
+
+/**
+ * The wedge card for one motion: the situation's own "motion" choice (the
+ * motion and the message that goes with it), as the card the month plays.
+ * The card search picks the motion that splits most; the wedge builder
+ * (December 14) lets the player pick another one (`GameLoop.tableWedge`).
+ */
+export function motionCard(world: World, motion: { institution: string; parameter: string; value: number }, kind: 'wedge' | 'firewall' = 'wedge'): ActionCard | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed) return null;
+  const pending = { instanceId: `card:${kind}`, dilemmaId: `${kind}:${motion.institution}:${motion.parameter}`, round: world.meta.round, params: { value: motion.value } };
+  const dilemma = kind === 'wedge' ? wedgeDilemma(world, pending) : firewallDilemma(world, pending);
+  const choice = dilemma?.choices.find(entry => entry.id === 'motion');
+  if (!dilemma || !choice) return null;
+  const label = world.institutions[motion.institution]?.label ?? motion.institution;
+  const junior = name(world, pressed.junior);
+  const chancellor = name(world, pressed.chancellor);
+  return makeCard('opposition-wedge', kind === 'wedge' ? `Spaltantrag: ${label}` : `Beim Wort nehmen: ${label}`, dilemma.description, [
+    kind === 'wedge' ? `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das, ${withArticle(chancellor, 'nominative')} nicht` : `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst`,
+    'Antrag im Bundestag',
+    // What the motion binds of the faction's capacity until it is decided (quick check 14: it blocked her own bill afterwards).
+    ...bindsLine(world, choice.acts),
+    LEVER['opposition-wedge'],
+  ], choice.acts, { title: `Antrag gestellt: ${label}`, description: choice.description }, 'legislative');
+}
+
 export function oppositionCards(world: World | null | undefined): ActionCard[] {
   if (!world || (world.meta.governingParties as string[]).includes(world.meta.player)) return [];
   const pressed = pressedCoalition(world);
   const cards: ActionCard[] = [];
-  const card = (id: (typeof OPPOSITION_CARD_IDS)[number], cardName: string, description: string, preview: string[], acts: ActorAct[], event: { title: string; description: string }, category: ActionCard['category']): ActionCard => ({
-    id, name: cardName, category, description, preview,
-    execution: { kind: 'immediate', outcome: { acts, event: { ...event, type: 'opportunity' } } },
-  });
+  const card = makeCard;
 
   // The motion that splits the government (or, behind every firewall, takes the chancellor's party at its word).
   if (pressed) {
     const wedge = findWedge(world);
     const firewall = wedge ? null : findFirewallWedge(world);
     const found = wedge ?? firewall;
-    if (found) {
-      const kind = wedge ? 'wedge' : 'firewall';
-      const pending = { instanceId: `card:${kind}`, dilemmaId: `${kind}:${found.institution}:${found.parameter}`, round: world.meta.round, params: { value: found.value } };
-      const dilemma = wedge ? wedgeDilemma(world, pending) : firewallDilemma(world, pending);
-      const motion = dilemma?.choices.find(choice => choice.id === 'motion');
-      const label = world.institutions[found.institution]?.label ?? found.institution;
-      if (dilemma && motion) {
-        const junior = name(world, pressed.junior);
-        const chancellor = name(world, pressed.chancellor);
-        cards.push(card('opposition-wedge', wedge ? `Spaltantrag: ${label}` : `Beim Wort nehmen: ${label}`, dilemma.description, [
-          wedge ? `${subjectName(junior)} ${verbFor(junior, 'will', 'wollen')} das, ${withArticle(chancellor, 'nominative')} nicht` : `${subjectName(chancellor)} ${verbFor(chancellor, 'fordert', 'fordern')} das selbst`,
-          'Antrag im Bundestag',
-          // What the motion binds of the faction's capacity until it is decided (quick check 14: it blocked her own bill afterwards).
-          ...bindsLine(world, motion.acts),
-          LEVER['opposition-wedge'],
-        ], motion.acts, { title: `Antrag gestellt: ${label}`, description: motion.description }, 'legislative'));
-      }
-    }
+    const played = found ? motionCard(world, found, wedge ? 'wedge' : 'firewall') : null;
+    if (played) cards.push(played);
   }
 
   // A debate on the government's weakest point (Aktuelle Stunde).

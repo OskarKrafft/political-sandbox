@@ -49,6 +49,7 @@ import { MonthBriefing } from '@/components/game/MonthBriefing';
 import { Lesson } from '@/components/game/Lesson';
 import { lessonMonth } from '@/lib/game-engine/onboarding';
 import { OppositionMoves } from '@/components/game/OppositionMoves';
+import { WedgeOverlay } from '@/components/game/WedgeOverlay';
 import { AdviserPanel } from '@/components/game/AdviserPanel';
 import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
@@ -100,7 +101,7 @@ const AREA_NAMES: Record<string, string> = {
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState, resign } = useGameStore();
+  const { state, playAction, tableWedge, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState, resign } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   // What the last decision sets off, shown until the month ends (a projection, never game state).
   const [decided, setDecided] = useState<DecidedView | null>(null);
@@ -115,6 +116,7 @@ export const GameDashboard = () => {
   // The Game Master is asked when the month opens and as the move changes it, so the month end rarely waits (pillar 10).
   const [gmMonth] = useState(() => new GameMasterMonth(() => useGameStore.getState().state.world, { recordJudgements, recordPersons }, setGmBusy));
   const [showPolls, setShowPolls] = useState(false);
+  const [wedgeOpen, setWedgeOpen] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
   // The area the player is in, for the moment a playtest note keeps (October 28).
   const setScreen = useScreenStore(store => store.setScreen);
@@ -376,6 +378,7 @@ export const GameDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col pb-16 md:pb-0">
+      {wedgeOpen && <WedgeOverlay state={state} onTable={tableWedge} onClose={() => setWedgeOpen(false)} />}
       {/* The cockpit's header: the month, the numbers that matter, ending the month. Sticky from tablet width up. */}
       <header className="border-b border-border bg-card/90 backdrop-blur-lg md:sticky top-0 z-50">
         <div className="max-w-[1680px] mx-auto w-full px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -521,7 +524,7 @@ export const GameDashboard = () => {
                   )}
 
                   {/* In opposition, the opposition's own moves first, with the chain they press on (persona run 12). */}
-                  {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} />}
+                  {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} onWedge={() => setWedgeOpen(true)} />}
 
                   {level === 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 

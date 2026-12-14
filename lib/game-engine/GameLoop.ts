@@ -22,6 +22,10 @@ import { lineBlockReason } from './motions';
 import { recordIntent, recordJudgements, recordPersons, type JudgedLine } from './world/gm-records';
 import { extendWorld } from './world/extensions';
 import { decisionFirst } from './decision-first';
+import { wedgeMenu } from './wedge';
+import { MAX_TALKS } from './majority';
+import { pressedCoalition } from './opposition';
+import { motionCard } from '../game-data/opposition-cards';
 
 /** What the Game Master adds to a bill: the player's idea and its judgements of red lines on the draft. */
 export interface BillFromGameMaster {
@@ -141,6 +145,36 @@ export class GameLoop {
     if (state.actionPlayed || !heldAction || getCardBlockReason(state, heldAction) || !state.world) return state;
     const outcome = heldAction.execution.kind === 'immediate' ? heldAction.execution.outcome : moduleOutcome;
     if (!outcome) return state;
+    return this.playCard(state, heldAction, outcome, moduleOutcome);
+  }
+
+  /**
+   * The wedge card with the motion the player built (the wedge builder,
+   * December 14, 2026): any rule and value the builder offers today
+   * (`wedgeMenu`), tabled as the card's own motion, then the talks with the
+   * junior partner's group held on it as ordinary assignments. It is the
+   * month's card like any other (cooldown, one card a month).
+   */
+  tableWedge(state: GameState, motion: { institution: string; parameter: string; value: number }, talkPersons: string[] = []): GameState {
+    const world = state.world;
+    const base = findCard('opposition-wedge', world);
+    if (!world || state.actionPlayed || !base || getCardBlockReason(state, base)) return state;
+    const rule = wedgeMenu(world).find(entry => entry.institution === motion.institution && entry.parameter === motion.parameter);
+    if (!rule || !rule.values.some(value => Math.abs(value - motion.value) < 1e-9)) return state;
+    const card = motionCard(world, motion);
+    if (!card || card.execution.kind !== 'immediate') return state;
+    const before = world.proposals?.length ?? 0;
+    let next = this.playCard(state, card, card.execution.outcome);
+    const bill = (next.world?.proposals?.length ?? 0) > before ? next.world!.proposals!.at(-1)! : null;
+    const junior = pressedCoalition(world)?.junior;
+    for (const person of bill && junior ? talkPersons.slice(0, MAX_TALKS) : []) {
+      next = this.assignTask(next, person, { kind: 'talk', proposal: bill!.id, actor: junior! });
+    }
+    return next;
+  }
+
+  private playCard(state: GameState, heldAction: ActionCard, outcome: ActionOutcome, moduleOutcome?: ActionOutcome): GameState {
+    if (!state.world) return state;
 
     const applied = applyActs(state.world, state.world.meta.player, outcome.acts, { id: heldAction.id, title: outcome.event.title });
     const eventId = `${heldAction.id}-round-${state.round.number}`;

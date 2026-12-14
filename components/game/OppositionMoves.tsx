@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ChevronRight, Megaphone, Handshake, Split } from 'lucide-react';
 import type { ActionCard, GameState } from '@/lib/types/game-state';
 import { moveConsequences, oppositionCards, LEVER, OPPOSITION_CARD_IDS as OPPOSITION_IDS, type OPPOSITION_CARD_IDS } from '@/lib/game-data/opposition-cards';
 import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, type BreakChain } from '@/lib/game-engine/opposition';
+import { wedgeMenu } from '@/lib/game-engine/wedge';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
 import { cn } from '@/lib/utils';
 import { adviceFor } from '@/lib/advisers-client';
@@ -26,9 +27,11 @@ const LEVERS = new Set<string>(Object.values(LEVER));
  * here is a projection (opposition-cards.ts, `breakChain`); playing a move is
  * the same `onPlay` as anywhere else.
  */
-export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (card: ActionCard) => void }) {
+export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; onPlay: (card: ActionCard) => void; onWedge?: () => void }) {
   const world = state.world;
   const cards = oppositionCards(world);
+  // The wedge card opens the wedge builder (December 14): the player picks the motion, how far and the talks.
+  const builder = useMemo(() => !!onWedge && !!world && wedgeMenu(world).length > 0, [onWedge, world]);
   const chain = world ? breakChain(world) : null;
   const pending = !!state.campaign.pendingDilemma;
   // The move played this month, if it was one of these: what it sets off in the coalition (quick checks 9–13).
@@ -81,15 +84,16 @@ export function OppositionMoves({ state, onPlay }: { state: GameState; onPlay: (
             const closed = pending || !!reason;
             const Icon = ICON[card.id as MoveId] ?? Split;
             const lever = card.preview.find(line => LEVERS.has(line));
-            const facts = card.preview.filter(line => !LEVERS.has(line));
+            const build = builder && card.id === 'opposition-wedge' && card.name.startsWith('Spaltantrag');
+            const facts = build ? ['Im Baukasten: welcher Antrag, wie weit, wen du zur Fraktion schickst'] : card.preview.filter(line => !LEVERS.has(line));
             return (
               <li key={card.id}>
-                <button type="button" onClick={() => onPlay(card)} disabled={closed} aria-label={`Spielen: ${card.name}`}
+                <button type="button" onClick={() => (build ? onWedge!() : onPlay(card))} disabled={closed} aria-label={build ? 'Spaltantrag bauen' : `Spielen: ${card.name}`}
                   className={cn('flex w-full items-center gap-3 rounded-xl border-2 bg-card p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary',
                     closed ? 'cursor-not-allowed border-border opacity-60' : 'border-primary/40 hover:border-primary')}>
                   <Icon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-snug">{card.name}</span>
+                    <span className="block font-semibold leading-snug">{build ? 'Spaltantrag bauen' : card.name}</span>
                     {facts.length > 0 && <span className="mt-0.5 block text-xs text-muted-foreground">{facts.join(' · ')}</span>}
                     {lever && <span className="mt-1 block text-xs font-medium text-primary">{lever}</span>}
                     {reason && <span className="mt-1 block text-xs text-muted-foreground">{reason}</span>}

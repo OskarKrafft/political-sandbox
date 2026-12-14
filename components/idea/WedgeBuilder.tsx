@@ -1,16 +1,14 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, Gavel, Landmark, MessagesSquare, Plus, Scale, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
-import type { GameState } from '@/lib/types/game-state';
+import type { World } from '@/lib/types/world';
 import { MAX_TALKS } from '@/lib/game-engine/majority';
 import { buildWedge, edgePercent, partyColor, valueChip, wedgeMenu, wedgeTalks, OUTCOME_WORDS, type WedgeBoard, type WedgeOutcome, type WedgeRule, type WedgeTalk } from '@/lib/game-engine/wedge';
-import type { WedgeChallenge } from '@/lib/game-engine/wedge-daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { useWedgeStore } from '@/lib/store/wedgeStore';
 import { SeatBar } from './MajorityBuilder';
 
 /**
@@ -22,10 +20,21 @@ import { SeatBar } from './MajorityBuilder';
  * what the vote would do to the coalition. The engine judges (`buildWedge`);
  * this view only arranges and animates.
  */
-export function WedgeBuilder({ state, challenge }: { state: GameState; challenge: WedgeChallenge }) {
-  const table = useWedgeStore(store => store.table);
-  const busy = useWedgeStore(store => store.busy);
-  const world = state.world!;
+export interface WedgeBuilderProps {
+  world: World;
+  /** The kicker and the heading ("Keil des Tages · Nr. 3", "Treib einen Keil in Schwarz-Rot"). */
+  kicker: string;
+  title: string;
+  /** The lead under the heading, with the board's parties. */
+  intro: (board: WedgeBoard) => ReactNode;
+  actionLabel: string;
+  onTable: (board: WedgeBoard, talks: WedgeTalk[]) => void;
+  busy?: boolean;
+  /** The daily counts points; the full game does not (the world's consequences are the result). */
+  scored?: boolean;
+}
+
+export function WedgeBuilder({ world, kicker, title, intro, actionLabel, onTable, busy = false, scored = true }: WedgeBuilderProps) {
   const menu = useMemo(() => wedgeMenu(world), [world]);
   const talks = useMemo(() => wedgeTalks(world), [world]);
   const [ruleId, setRuleId] = useState(menu[0]?.id ?? '');
@@ -45,7 +54,6 @@ export function WedgeBuilder({ state, challenge }: { state: GameState; challenge
       return [talk.id, before && after ? talkEffect(before, after) : null];
     }));
   }, [world, rule, value, talks, chosen]);
-  const own = world.actors[world.meta.player]?.displayName ?? challenge.party;
 
   if (!rule || !board) {
     return <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Heute findet die Opposition keinen Antrag, der die Koalition trennt: Was die SPD will, will die Union auch – oder du nicht.</p>;
@@ -54,12 +62,9 @@ export function WedgeBuilder({ state, challenge }: { state: GameState; challenge
   return (
     <div className="space-y-6 pb-32">
       <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Keil des Tages · Nr. {challenge.number}</p>
-        <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">Treib einen Keil in Schwarz-Rot</h1>
-        <p className="text-sm text-muted-foreground">
-          Du führst {withArticle(own, 'accusative')} in der Opposition{challenge.months ? `, ${challenge.months} ${challenge.months === 1 ? 'Monat' : 'Monate'} nach der Wahl` : ', am Tag nach der Wahl'}.
-          {' '}Stell einen Antrag, den {withArticle(board.juniorName, 'nominative')} will und {withArticle(board.chancellorName, 'nominative')} nicht. Dann muss {withArticle(board.juniorName, 'nominative')} Farbe bekennen: mit dir – oder gegen den eigenen Wunsch.
-        </p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{kicker}</p>
+        <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{title}</h1>
+        <p className="text-sm text-muted-foreground">{intro(board)}</p>
       </header>
 
       <section aria-label="Die Koalition" className="rounded-[28px] border border-border bg-card p-4 sm:p-6">
@@ -120,7 +125,7 @@ export function WedgeBuilder({ state, challenge }: { state: GameState; challenge
         <p className="text-xs text-muted-foreground">{board.passes ? 'Dein Antrag hätte heute eine Mehrheit.' : 'Eine Mehrheit hat die Opposition allein nicht – darum geht es auch nicht: Es zählt, wie die Koalition abstimmt.'}</p>
       </section>
 
-      <details className="rounded-2xl border border-border bg-card px-4 py-3 text-sm">
+      {scored && <details className="rounded-2xl border border-border bg-card px-4 py-3 text-sm">
         <summary className="cursor-pointer font-semibold">So zählen die Punkte</summary>
         <ul className="mt-2 space-y-1">
           {board.score.lines.map((line, index) => (
@@ -128,15 +133,17 @@ export function WedgeBuilder({ state, challenge }: { state: GameState; challenge
           ))}
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">Wechselnde Mehrheit 70, Koalitionszwang 40, eine Koalition, die steht, 0. Wird dein Antrag angenommen, 30 mehr. Ein Gespräch kostet 3, ein eigener Flügel, der nicht mitgeht, 15. Gezählt wird nach der echten Abstimmung; die Punkte ändern nichts an der Welt.</p>
-      </details>
+      </details>}
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[860px] items-center gap-3">
           <div className="min-w-0 flex-1" aria-live="polite">
             <OutcomeLine outcome={board.outcome} />
-            <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.score.total)}</span> Punkte nach heutigem Stand</p>
+            {scored
+              ? <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.score.total)}</span> Punkte nach heutigem Stand</p>
+              : <p className="line-clamp-1 text-sm text-muted-foreground">{board.motion}</p>}
           </div>
-          <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={!!busy} onClick={() => void table(board, chosen)}>Antrag stellen</Button>
+          <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={busy} onClick={() => onTable(board, chosen)}>{actionLabel}</Button>
         </div>
       </div>
     </div>
