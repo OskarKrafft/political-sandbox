@@ -1,5 +1,26 @@
 # Changelog
 
+## Verbände als Verhandlungspartner im Mehrheitsbaukasten (14. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 14. Dezember: Verbände sind dünn. Sie machten nach einer Regel Kampagne, aber man konnte nicht mit ihnen verhandeln (G21). Im Baukasten wirkte ihr Druck unsichtbar in den Stimmen der Parteien.
+- **Gebaut:**
+  - **„Wer macht mobil?“**: Der Baukasten zeigt die Kampagnen, die das Paket auslöst (dagegen zuerst, mit den Parteien, die ein Verband mitzieht; `Board.campaigns` aus den Kampagnen, die `draftProposal` dem Entwurf gibt).
+  - **Angebote an Verbände** (`groupOffersFor` in majority.ts): Für die bis zu zwei gewichtigsten Verbände, die gegen die Idee mobil machen würden, sucht die Welt den kleinsten Schritt einer anderen Regel (⅛, ¼, ½ ihrer Spanne), nach dem die Klientel des Verbands nicht mehr über seiner Kampagnenschwelle verliert, aus seinen eigenen Interessen über die Verteilungskanäle. Aus den drei billigsten für die eigene Partei nimmt sie den, der die Stationen am besten lässt. Ein Schritt, der eine Prüfregel des Grundgesetzes bräche, wird nie angeboten. Im Paket hat der Verband schlicht keinen Grund mehr zur Kampagne: Die Lobby-Mechanik rechnet seine Haltung auf dem ganzen Gesetz, also hält die Welt den Deal, keine Markierung. Ein Deal kann andere Verbände auf den Plan rufen (Sanierungsförderung für die Wirtschaft macht die Sozialverbände unruhig).
+  - Beispiele (Seed 42): CO₂-Preis 100 € mit Energiepreisentlastung für die Wirtschaftsverbände: Zitterpartie 74 % → sicher. Mietpreisbremse mit schwächerem Steuervollzug für die Wirtschaftsverbände: 37 % → 83 %.
+  - Gleiche Grenze wie Zugeständnisse an Parteien, gleiche Punkte (`offerPrice`), das beste Paket der Bilanz kennt sie.
+- **Tests:** association-deals.test.ts (Angebot aus den Interessen, Kampagne verschwindet, Chance steigt nicht ab; nie verfassungswidrig; Grammatik; Mehrmonatstest: mit Deal startet die Welt keine Kampagne des Verbands, ohne Deal schon, Replay identisch).
+- **Entschieden (Lead):** keine Vertragsänderung an der Welt. `PackageJudgement.campaigns`, `Board.campaigns` und `Offer.group` sind Projektionen. Schritte ⅛/¼/½, höchstens zwei Verbände mit je einem Angebot und drei Kandidaten in der engeren Wahl sind Schätzungen. G21 verengt.
+
+## Karlsruhe als echte Drohung: das Verfassungsgericht im Mehrheitsbaukasten und im Spiel (14. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 14. Dezember: Gerichte sind dünn. Karlsruhe kannte zwar Prüfmaßstäbe, aber im Baukasten endete der Weg beim letzten Votum, und der Ideen-Modus hörte beim Beschluss auf. Ein Gesetz, das das Grundgesetz bricht, war ein voller Sieg.
+- **Gebaut:**
+  - **Die Karlsruhe-Station** (`courtGate` in majority.ts, `courtOutlook` in legislation.ts): Bricht ein Paket eine Prüfregel, kommt nach dem letzten Votum eine Station „Bundesverfassungsgericht“. Sie nennt, wer klagt (ein Viertel des Bundestages, eine Landesregierung, die größte Landesregierung bei Länderrechten, Betroffene über eine Richtervorlage) und ob das Gericht heute für nichtig erklärte (keine Richtermehrheit, die die Regierung allein gewählt hat; keine anerkannte Notlage). Dieselben Antragsteller und derselbe Maßstab wie `newCourtCases` und die Gerichtsstufe, also keine zweite Meinung. Rot: Klage und Nichtigkeit, die Chance des Pakets ist 0. Gelb: angreifbar, aber heute klagt niemand (z. B. eine höhere Sperrklausel: Grüne und Linke haben zusammen kein Viertel, die AfD allein auch nicht). Grün: das Gericht ließe es stehen. Der Anteil der Idee wird so zum Weg, im Grundgesetz zu bleiben (Bürgergeld auf 0,1: ganz und zu drei Vierteln nichtig, zur Hälfte nicht).
+  - **Der Ideen-Modus wartet auf das Urteil** (`IdeaRun.court`, `afterEnactment`, `courtFeed` in idea.ts): Bricht das beschlossene Gesetz eine Prüfregel, läuft das Spiel einen Monat weiter, bis jemand klagt (oder niemand), und dann bis zum Urteil (9 Monate Normenkontrolle, 18 Monate Richtervorlage; das Fenster wächst um höchstens 20 Monate). Der Verlauf sagt „Karlsruhe prüft dein Gesetz …“ und „Karlsruhe kippt dein Gesetz …“. Die Bilanz stempelt „Gekippt“, die Punkte zählen ein gekipptes Gesetz als nicht beschlossen, die Tagesaufgabe zeigt ein Feld mehr.
+  - **Kosten:** Monate, die nur auf das Urteil warten, fragen weder den Game Master noch die Erzählerin; nur die Klage und das Urteil werden erzählt.
+- **Tests:** court-gate.test.ts (Station rot, halber Anteil ohne Station; Antragsteller und gefangenes Gericht; das beste Paket meidet die Nichtigkeit; Mehrmonatstest: Vermögensteuer auf alten Einheitswerten wird beschlossen, vorgelegt, gekippt, die alte Regel gilt, Replay identisch; ein sauberes Gesetz endet beim Beschluss).
+- **Entschieden (Lead):** keine Vertragsänderung an der Welt (`courtOutlook` ist eine Projektion). `IdeaRun.court` ist ein neues Feld des Ideen-Containers (Client, kein Weltzustand; alte Spielstände laufen ohne es). G19 verengt.
+
 ## Docs pruned: outdated context removed (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: veraltete und unnötige Dokumentation soll weg, damit Agenten nur aktuellen Kontext lesen. Git behält alles; Links auf Entferntes zeigen jetzt auf den Stand `dcd748f` auf GitHub.

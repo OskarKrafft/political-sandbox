@@ -427,6 +427,8 @@ export interface PackageJudgement {
   targets: TalkTarget[];
   /** Whose votes are missing, where (the parties a price could win). */
   blockers: { party: ActorId; at: BargainAsk['at'] }[];
+  /** The interest groups' campaigns the package draws (for or against), as the lobbying mechanic starts them when it is introduced. */
+  campaigns: { actor: ActorId; stance: 'for' | 'against'; strength: number }[];
   cost: BargainCost;
   /** The procedure's name and its stages (label, typical months). */
   procedure: { label: string; legalBasis: string; stages: { label: string; phrase: string; months: number }[] };
@@ -448,6 +450,7 @@ export function judgePackage(world: World, idea: WorldChange[], scale: number, a
     chances, chance: chances.reduce((product, chance) => product * chance, 1),
     targets: talkTargets(node.scope, node.proposal),
     blockers: node.blockers.map(blocker => ({ party: blocker.party, at: blocker.at })), cost: node.cost,
+    campaigns: (node.proposal.campaigns ?? []).map(campaign => ({ actor: campaign.actor, stance: campaign.stance, strength: campaign.strength })),
     procedure: (() => {
       const procedure = node.scope.procedures![node.proposal.procedure];
       return { label: procedure.label, legalBasis: procedure.legalBasis, stages: procedure.stages.map(stage => ({ label: stage.label, phrase: atStage(stage), months: stage.months })) };
