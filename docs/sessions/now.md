@@ -6,6 +6,8 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 **State.** PR #25 (the government answers opposition moves) and PR #26 (**the majority builder and "Mehrheit des Tages"**) are merged. PR #26 was merged on local checks with the owner's approval because GitHub Actions did not start (the account's billing blocks CI): Vitest 118 files, lint, types, Playwright 8/8 and the bench were green locally; no world mechanic changed, so self-play fingerprints are untouched. **While CI is blocked, run the full local checks before every merge.**
 
+**Third slice (December 14): talks in the builder.** "Wen schickst du ins Gespräch?": one card per decider with the team's best free negotiator, its effect on the gates shown live, −3 points, at most two; held as ordinary talk assignments when the package goes in. Branches from now on: `feat/`, `fix/`, `chore/`, `docs/` + kebab-case (owner, December 14). The repo is public since December 14, so GitHub Actions runs again.
+
 **Second slice (same day, own PR): "knapp" is a real risk.** The coalition committee now decides with each partner's *form on the day* (`legislation.dayForm` ±0.1, seeded per party and month, in every mode). The builder shows each tight coalition gate's chance as a meter and the package's odds ("Zitterpartie: 74 %", "im Schnitt 74"); the best package is chosen by expected score; the debrief and the share text say "🎲 Zitterpartie gewonnen/verloren". Tight Bundestag/Bundesrat gates are still certain in their month (G49).
 
 **What changed for the player.** The owner asked for ambition, design and playability ("creative, out of the box"). Finding the majority is now the thing you do:
@@ -15,8 +17,8 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 **Next steps, by priority** (owner: "feel over breadth", "out of the box"):
 1. **Owner's taste check on the phone:** the builder screen and the daily card (one ballot card each, live link after the merge). Then a quick persona check of the daily (Lena or Murat, ~$0.10).
-2. **More moves in the builder** (G49): a talk with a named person as a card that moves one gate; the party conference as a gate you can see; what the Länder want in the Bundesrat as offers of their own.
-3. **"Knapp" in the chambers:** the coalition committee's day form is done (second slice). Next: show who could tip a tight Bundestag/Bundesrat gate (named dissenters, a Land coalition at odds), and let a talk in the builder raise a gate's chance.
+2. **More moves in the builder** (G49): the party conference as a gate you can see; what the Länder want in the Bundesrat as offers of their own.
+3. **"Knapp" in the chambers:** the coalition committee's day form and talks in the builder are done. Next: show who could tip a tight Bundestag/Bundesrat gate (named dissenters, a Land coalition at odds).
 4. **Daily for the opposition:** a wedge or alliance puzzle ("Bring die Koalition ins Wanken") with the same board.
 5. Earlier items still open: idea mode's plain-sentence blocker, rule-smith text leaks, court challenge and constructive vote of no confidence as moves (G48).
 

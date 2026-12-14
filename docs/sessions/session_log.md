@@ -426,3 +426,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here;
 *   **Branch**: `claude/project-thread-6haaf0` → PR (see `now.md`).
 *   **Current State**: see the PR for checks (CI blocked; local checks).
 *   **Next Step**: `now.md` handoff item 3 (who could tip a tight Bundestag/Bundesrat gate; talks that raise a gate's chance).
+
+## Session 83: Talks in the Majority Builder (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Let the player work the deciders before the vote, so a talk can turn a "Zitterpartie" into a safe majority.
+### Work Log
+*   PR #27 merged on the owner's approval; the owner made the repo public, so GitHub Actions runs again (main green).
+*   Talk cards in the builder (`talksFor`, `TalkCard`, `judgePackage(..., talks)`), held as talk assignments by `introducePackage`; scored −3 each; the best package knows talks.
+### Context Handoff
+*   **Branch**: `feat/builder-talks` → PR (branch names now `feat/`, `fix/`, `chore/`, `docs/` + kebab-case).
+*   **Current State**: Vitest 754, lint, types, Playwright 8/8 green locally.
+*   **Next Step**: `now.md` handoff items 2–4.

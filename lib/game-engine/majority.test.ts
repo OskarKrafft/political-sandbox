@@ -4,7 +4,7 @@ import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
 import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, yesChance } from './world/legislation';
-import { bestBoard, buildBoard, enactedShare, offersFor, scorePackage, startValues, toggleOffer } from './majority';
+import { MAX_TALKS, TALK_COST, bestBoard, buildBoard, enactedShare, offersFor, scorePackage, startValues, talksFor, toggleOffer } from './majority';
 import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
 import { DAILY_IDEAS } from '../game-data/daily-challenges';
 import { checkInvariants } from './world/engine';
@@ -195,5 +195,53 @@ describe('the partner\'s form on the day: "knapp" is a real risk, and the board 
     expect(percent(1)).toBe(100);
     const text = shareText(challenge, { number: 2, ideaId: challenge.idea.id, enacted: false, score: 0, gates: ['failed', 'open', 'open'], share: 0, offers: 0, months: 1, gamble: { chance: 0.62, won: false } }, 1);
     expect(text).toContain('🎲 Zitterpartie verloren (62 %)');
+  });
+});
+
+describe('talks in the builder: the team works the deciders before the vote (December 14)', () => {
+  it('offers a talk with each decider, with the team\'s best free negotiator, and the gate answers at once', () => {
+    const challenge = dailyChallenge(5);
+    const world = quickGovernment(challenge.seed).world!;
+    const talks = talksFor(world, challenge.idea.changes);
+    const partner = talks.find(talk => talk.actor === 'CDU')!;
+    expect(partner.why).toContain('Koalitionsausschuss');
+    expect(partner.cost).toBe(TALK_COST);
+    const without = buildBoard(world, challenge.idea.changes, 1, [], [])!;
+    const withTalk = buildBoard(world, challenge.idea.changes, 1, [], [], talks, [partner.id])!;
+    const gate = (board: typeof without) => board.gates.find(entry => entry.kind === 'coalition')!;
+    expect(gate(without).chance).toBeLessThan(1);
+    expect(gate(withTalk).chance).toBeGreaterThan(gate(without).chance);
+    expect(withTalk.talks).toEqual([partner.id]);
+    expect(withTalk.score.total).toBe(without.score.total - TALK_COST);
+    expect(withTalk.score.lines.some(line => line.label.startsWith(`Gespräch: ${partner.personName} mit der CDU/CSU`))).toBe(true);
+    // The best package weighs talks like concessions: it may take one, never more than the limit.
+    const best = bestBoard(world, challenge.idea.changes, offersFor(world, challenge.idea.changes), talks)!;
+    expect(best.talks.length).toBeLessThanOrEqual(MAX_TALKS);
+    expect(best.expected).toBeGreaterThanOrEqual(withTalk.expected);
+  });
+
+  it('multi-round: the planned talk is held on the bill as it goes in, the decision weighs it, and replay is identical', () => {
+    const play = () => {
+      const challenge = dailyChallenge(5);
+      const state = quickGovernment(challenge.seed);
+      const world = state.world!;
+      const talks = talksFor(world, challenge.idea.changes);
+      const partner = talks.find(talk => talk.actor === 'CDU')!;
+      let run = startIdea(state, challenge.idea.text, challenge.idea.changes);
+      const board = buildBoard(world, challenge.idea.changes, 1, [], [], talks, [partner.id])!;
+      run = introducePackage(run, board.changes, board.title, 'Dein Paket', [{ actor: partner.actor, person: partner.person, label: `${partner.personName} spricht mit ${partner.actorName}` }]);
+      const bill = () => run.state.world!.proposals!.find(proposal => proposal.id === run.proposals[0])!;
+      expect(bill().talks?.map(talk => [talk.actor, talk.person])).toEqual([[partner.actor, partner.person]]);
+      expect(run.decisions.at(-1)?.fork).toBe('Gespräch');
+      run = playOut(run);
+      checkInvariants(run.state.world!);
+      return { run, record: bill().record };
+    };
+    const first = play();
+    const coalition = first.record.find(record => record.kind === 'coalition')!;
+    expect(coalition.votes!.byActor.CDU.reason).toContain('Gespräch mit');
+    const second = play();
+    expect(second.run.state.world!.log.length).toBe(first.run.state.world!.log.length);
+    expect(second.record.map(record => record.passed)).toEqual(first.record.map(record => record.passed));
   });
 });
