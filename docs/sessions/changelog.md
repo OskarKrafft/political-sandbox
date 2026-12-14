@@ -11,6 +11,7 @@
   - **Die Sammlung** (`lib/era-collection.ts`, `components/landing/CollectionCard.tsx`): Meilensteine über alle Spiele und die besten Ären auf der Startseite; vor dem ersten Spiel nennt sie, was es zu erreichen gibt.
 - **Tests:** milestones.test.ts (nichts zu Beginn, erstes Gesetz in einem simulierten Jahr mit Monat, keine Änderung am Spiel und gleiche Antwort zweimal, Rangbänder, Archetypen, Register der Zeitungen, Abtreten), era-collection.test.ts, CampaignPanel.test.tsx (die Ära vor den Details), e2e `era-end.spec.ts` (Grüne in der Opposition: Vermächtnis im Cockpit, Abtreten, sechs Szenen, Details und zurück, Sammlung auf der Startseite). Self-Play-Fingerprints unverändert (keine Weltmechanik geändert).
 - **Entschieden (Lead):** `CampaignResult.reason` um `'resignation'` erweitert; Meilensteine, Ränge und die Ära-Bilanz sind reine Projektionen (keine neue Art im Weltvertrag, data_model 2.8a). Punkte je Stufe, die Rangbänder (0/50/130/250/420/650) und die Reihenfolge der Archetypen sind Schätzungen, kalibriert an zwei Self-Play-Läufen (G50). Die Schlagzeilen sind Vorlagen statt Game-Master-Texte, damit das Spielende nichts kostet.
+
 ## Verbände als Verhandlungspartner im Mehrheitsbaukasten (14. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 14. Dezember: Verbände sind dünn. Sie machten nach einer Regel Kampagne, aber man konnte nicht mit ihnen verhandeln (G21). Im Baukasten wirkte ihr Druck unsichtbar in den Stimmen der Parteien.
