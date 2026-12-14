@@ -100,7 +100,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `docs/prune-outdated` / **Current State**: docs only, no code changes / **Next Step**: `now.md` still carries December 3–7 sections (findings, ballot answers, experience pass) that could be condensed by whoever next owns it.
 
-## Session 85b: The Era's End and Milestones (December 14, 2026)
+## Session 85: The Era's End and Milestones (December 14, 2026)
 **Status**: COMPLETED
 **Goal**: The owner asked for an ending with weight and game goals (a milestone system) that give direction and pull players back.
 ### Work Log
