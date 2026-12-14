@@ -48,13 +48,14 @@ export function crisisDue(world: World, decisions: CampaignDecision[], round: nu
   return { instanceId: `${dilemmaId}:${round}`, dilemmaId, round };
 }
 
-/** June, a governing player, defence spending below what the alliance asks, and no summit answered this year. */
+/** June (or July, if the budget took June), a governing player, defence spending below what the alliance asks, and no summit answered this year. */
 export function natoSummitDue(world: World, decisions: CampaignDecision[], round: number): PendingDilemma | null {
-  if (calendarMonth(round) !== 6 || !has(world, 'defence_budget') || world.variables['geo.usPressure'] === undefined) return null;
+  const month = calendarMonth(round);
+  if ((month !== 6 && month !== 7) || !has(world, 'defence_budget') || world.variables['geo.usPressure'] === undefined) return null;
   if (!world.meta.governingParties.includes(world.meta.player)) return null;
   const demand = model(world).geo.natoDemandPct;
   if (value(world, 'defence_budget', 'pctGdp') >= demand - 0.05) return null;
-  if (decisions.some(decision => decision.dilemmaId.startsWith(NATO_SUMMIT) && round - decision.round < 12)) return null;
+  if (decisions.some(decision => decision.dilemmaId.startsWith(NATO_SUMMIT) && round - decision.round < 11)) return null;
   const dilemmaId = `${NATO_SUMMIT}${round}`;
   return { instanceId: dilemmaId, dilemmaId, round };
 }

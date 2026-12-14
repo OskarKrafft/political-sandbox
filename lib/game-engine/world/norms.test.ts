@@ -19,7 +19,7 @@ const bill = (world: World) => world.proposals!.find(proposal => proposal.change
 function courtBill(option = 'medium', seed = 3) {
   const loop = new GameLoop();
   let state = governmentState(3, seed);
-  state = { ...state, world: setAssumption({ ...state.world!, shocks: [], crises: [] }, 'norm_punishment', option) };
+  state = { ...state, world: setAssumption({ ...state.world!, shocks: [] }, 'norm_punishment', option) };
   return loop.introduceBill(state, { changes: [COURT] }).world!;
 }
 

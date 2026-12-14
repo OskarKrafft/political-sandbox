@@ -80,12 +80,13 @@ describe('crises from the world outside as the player\'s decisions (vision pilla
     expect(Object.values(state.world!.variables).every(Number.isFinite)).toBe(true);
   }, 120_000);
 
-  it('calls the NATO summit in June while Germany spends less than the alliance asks, once a year', () => {
+  it('calls the NATO summit in June (or July) while Germany spends less than the alliance asks, once a year', () => {
     const state = governmentState(4);
     let june = state.world!.meta.round;
     while (calendarMonth(june) !== 6) june++;
     const world = state.world!;
     expect(natoSummitDue(world, [], june - 1)).toBeNull();
+    expect(natoSummitDue(world, [], june + 2)).toBeNull();
     const pending = natoSummitDue(world, [], june)!;
     expect(pending).not.toBeNull();
     const dilemma = dilemmaFor(pending, world)!;

@@ -180,7 +180,7 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     expect(election.at(-1)).toBeLessThan(0.56);
     expect(tolerances.at(-1)!).toBeLessThan(tolerances[0] * 0.75);
     // Deterministic: the same months give the same values.
-    let again = electionIn(base(), 15);
+    let again = electionIn({ ...base(), crises: [] }, 15);
     for (let month = 0; month < 14; month++) again = stepWorld(again);
     expect(again.variables).toEqual(world.variables);
   });
