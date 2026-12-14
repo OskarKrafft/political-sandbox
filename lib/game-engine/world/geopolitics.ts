@@ -73,11 +73,14 @@ const GESTURE: Record<MemoryEntry['kind'], number> = {
   concession: 0.8, cooperation: 0.5, consultation: 0.3, discipline: -0.3, unilateral: -0.5, public_conflict: -0.8,
 };
 
+/** How a foreign government saw Berlin at the start, −1 to 1 (its trait `relation`; Moscow hostile, Kyiv close). */
+export const baseRelationOf = (world: World, power: string): number => world.actors[power]?.traits.relation ?? 0;
+
 /**
- * How a foreign government sees Berlin today, −1 to 1: the gestures of the
- * governing parties towards it, fading with time.
+ * What the gestures of the governing parties towards a foreign government
+ * have changed in how it sees Berlin, fading with time (0 without any).
  */
-export function relationOf(world: World, power: string): number {
+export function relationShiftOf(world: World, power: string): number {
   const actor = world.actors[power];
   if (!actor) return 0;
   const governing = new Set<string>(world.meta.governingParties);
@@ -86,6 +89,11 @@ export function relationOf(world: World, power: string): number {
     .filter(entry => governing.has(entry.from))
     .reduce((sum, entry) => sum + GESTURE[entry.kind] * entry.size * 0.5 ** ((world.meta.round - entry.round) / halfLife), 0);
   return Math.tanh(score / 2);
+}
+
+/** How a foreign government sees Berlin today, −1 to 1: where it started, moved by the gestures since. */
+export function relationOf(world: World, power: string): number {
+  return Math.max(-1, Math.min(1, baseRelationOf(world, power) + relationShiftOf(world, power)));
 }
 
 /** Europe's deterrence from Germany's defence spending, 0–1: the way from 1 % of GDP to what the alliance asks. */
@@ -156,7 +164,7 @@ export function geoVariables(world: World, setup: GeoSetup, family: (id: string,
   set('geo.supplyHit', 0);
   set('geo.supplyHitLast', 0);
   set('geo.counterTariffLast', effective(world, 'eu_countertariffs', 'pct', 0));
-  for (const power of POWERS) if (world.actors[power]) set(`geo.relation.${power}`, 0);
+  for (const power of POWERS) if (world.actors[power]) set(`geo.relation.${power}`, relationOf(world, power));
   world.crises = structuredClone(setup.crises);
 }
 
@@ -174,8 +182,9 @@ export const geopoliticsMechanic: MechanicDefinition = {
     const ref = (id: string) => get(`reference.${id}`);
     const assumption = (id: string, fallback: number) => (world.assumptions[id] ? ctx.assumption(id) : fallback);
 
-    const relation = Object.fromEntries(POWERS.map(power => [power, relationOf(world, power)])) as Record<PowerId, number>;
-    for (const power of POWERS) if (world.actors[power]) ctx.set(`geo.relation.${power}`, relation[power]);
+    // The drivers read what Berlin's gestures changed, so a world without gestures stays where it started.
+    const relation = Object.fromEntries(POWERS.map(power => [power, relationShiftOf(world, power)])) as Record<PowerId, number>;
+    for (const power of POWERS) if (world.actors[power]) ctx.set(`geo.relation.${power}`, relationOf(world, power));
 
     // Germany's rules as the world outside reads them.
     const aid = effective(world, 'ukraine_aid', 'bnPerYear', 0);

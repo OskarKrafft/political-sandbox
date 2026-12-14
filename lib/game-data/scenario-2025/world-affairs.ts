@@ -15,17 +15,18 @@ import type { Actor, GeoSetup } from '@/lib/types/world';
  * Every number on the 0–1 scales is a game estimate, adjustable.
  */
 
-const power = (id: string, displayName: string, identity: string): Actor => ({
+/** `relation`: how the government saw Berlin in February 2025, −1 (hostile) to 1 (close); gestures move it from there. */
+const power = (id: string, displayName: string, relation: number, identity: string): Actor => ({
   id, kind: 'foreign_power', displayName, identity, weight: 1,
-  preferences: { ideal: {}, salience: {} }, traits: {}, memory: [],
+  preferences: { ideal: {}, salience: {} }, traits: { relation }, memory: [],
 });
 
 export function foreignActors(): Actor[] {
   return [
-    power('usa', 'USA', 'Regierung Donald Trump seit Januar 2025. Will, dass Europa mehr für seine Verteidigung zahlt und weniger in die USA exportiert, als es von dort kauft; Zölle sind ihr Hebel, Deals ihr Ziel. Belohnt Zugeständnisse, antwortet auf Widerstand je nach Lage mit Härte oder Einlenken.'),
-    power('russia', 'Russland', 'Regierung Wladimir Putin, führt seit Februar 2022 einen Angriffskrieg gegen die Ukraine. Drückt, wo der Westen schwach wirkt; antwortet auf Waffen für die Ukraine mit Drohungen, Sabotage, Drohnen und Desinformation; lässt sich durch Stärke abschrecken.'),
-    power('china', 'China', 'Regierung Xi Jinping. Größter Handelspartner, Rivale bei Technologie. Will offene Märkte und keine Eindämmung; antwortet auf Abschottung mit Exportkontrollen für Rohstoffe, die Europas Industrie braucht.'),
-    power('ukraine', 'Ukraine', 'Regierung Wolodymyr Selenskyj. Verteidigt sich seit 2022 gegen Russland und braucht Waffen, Munition und Geld; bittet Deutschland seit 2023 um Marschflugkörper vom Typ Taurus.'),
+    power('usa', 'USA', 0.1, 'Regierung Donald Trump seit Januar 2025. Will, dass Europa mehr für seine Verteidigung zahlt und weniger in die USA exportiert, als es von dort kauft; Zölle sind ihr Hebel, Deals ihr Ziel. Belohnt Zugeständnisse, antwortet auf Widerstand je nach Lage mit Härte oder Einlenken.'),
+    power('russia', 'Russland', -0.7, 'Regierung Wladimir Putin, führt seit Februar 2022 einen Angriffskrieg gegen die Ukraine. Drückt, wo der Westen schwach wirkt; antwortet auf Waffen für die Ukraine mit Drohungen, Sabotage, Drohnen und Desinformation; lässt sich durch Stärke abschrecken.'),
+    power('china', 'China', 0, 'Regierung Xi Jinping. Größter Handelspartner, Rivale bei Technologie. Will offene Märkte und keine Eindämmung; antwortet auf Abschottung mit Exportkontrollen für Rohstoffe, die Europas Industrie braucht.'),
+    power('ukraine', 'Ukraine', 0.5, 'Regierung Wolodymyr Selenskyj. Verteidigt sich seit 2022 gegen Russland und braucht Waffen, Munition und Geld; bittet Deutschland seit 2023 um Marschflugkörper vom Typ Taurus.'),
   ];
 }
 

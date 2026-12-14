@@ -129,5 +129,17 @@ describe('the world outside: foreign powers as actors (vision pillar 6, L6)', ()
       expect(gauge.value).toBeLessThanOrEqual(1);
     }
     expect(affairs.levers.length).toBeGreaterThanOrEqual(3);
+    // How each government sees Berlin at the start: Moscow hostile, Kyiv close, Washington and Beijing waiting.
+    expect(Object.fromEntries(affairs.powers.map(power => [power.id, power.mood]))).toEqual({ usa: 'abwartend', russia: 'feindselig', china: 'abwartend', ukraine: 'eng verbunden' });
   });
+
+  it('remembers Berlin\'s gestures: a concession to Washington warms the relation and eases its pressure, then fades (multi-round)', () => {
+    const start = calm(governmentState(2).world!);
+    const usa = start.actors.usa;
+    const gesture = { ...start, actors: { ...start.actors, usa: { ...usa, memory: [...usa.memory, { id: 'test:deal', round: start.meta.round, from: 'SPD', kind: 'concession' as const, size: 2 as const, issue: 'economy_industry', note: 'Deal' }] } } };
+    const soon = months(gesture, 3);
+    expect(soon.variables['geo.relation.usa']).toBeGreaterThan(months(start, 3).variables['geo.relation.usa'] + 0.2);
+    expect(soon.variables['geo.usPressure']).toBeLessThan(months(start, 3).variables['geo.usPressure']);
+    expect(months(soon, 30).variables['geo.relation.usa']).toBeLessThan(soon.variables['geo.relation.usa']);
+  }, 60_000);
 });
