@@ -637,6 +637,63 @@ export function constitutionalRisk(world: World, changes: WorldChange[]): Review
   return risks;
 }
 
+/** How a law would fare in Karlsruhe once enacted, as the court and the applicants stand today (December 14, 2026). */
+export interface CourtOutlook {
+  institution: Institution;
+  rule: ReviewRule;
+  /** Who brings the law to Karlsruhe: a party or a Land government (abstract review), the court a case reaches (`bverfg`, concrete review), or nobody. */
+  applicant: ActorId | null;
+  procedure: 'abstract_review' | 'concrete_review' | null;
+  /** Whether the court would find it void: no majority of judges elected by the government alone, no recognised exception. */
+  voids: boolean;
+  /** Why the court would not void it, when it would not. */
+  reason: string;
+}
+
+/**
+ * The court's view of a draft before it is enacted: for each review rule the
+ * draft would newly break, who would apply and whether the court would void
+ * it — the same applicants and the same test `newCourtCases` and the court's
+ * stage use once the law is in force. The worst outlook first (sued and
+ * voided, then sued, then unchallenged). A forecast for the builder's
+ * Karlsruhe gate; the world decides in its own months.
+ */
+export function courtOutlook(world: World, changes: WorldChange[], get: Getter = direct(world)): CourtOutlook[] {
+  if (!world.procedures?.abstract_review && !world.procedures?.concrete_review) return [];
+  const impact = changeImpact(world, changes);
+  const outlooks: CourtOutlook[] = [];
+  for (const id of new Set(impact.parameters.map(change => change.institution))) {
+    const institution = world.institutions[id];
+    if (!institution?.review?.length) continue;
+    const values = { ...institution.parameters };
+    for (const change of impact.parameters) if (change.institution === id) values[change.parameter] = change.to;
+    const standing = reviewViolations(institution, institution.parameters, world);
+    for (const rule of reviewViolations(institution, values, world)) {
+      if (standing.some(existing => existing.id === rule.id)) continue;
+      // An applicant asks the court to restore what the voided rules said before: the law's change, reversed.
+      const voided = changeImpact(world, changes.filter(change => change.institution === id && rule.voids.includes(change.parameter)));
+      const revert: ChangeImpact = {
+        course: Object.fromEntries(Object.entries(voided.course).map(([issue, value]) => [issue, -value])),
+        parameters: voided.parameters.map(change => ({ ...change, from: change.to, to: change.from })),
+      };
+      const guardian = rule.standing === 'laender'
+        ? actorsOfKind(world, 'land_government').sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))[0]?.id ?? null : null;
+      const applicant = guardian ?? reviewApplicant(world, revert, get);
+      const procedure = applicant && world.procedures?.abstract_review ? 'abstract_review' : rule.concrete && world.procedures?.concrete_review ? 'concrete_review' : null;
+      const captured = courtCaptured(world, get);
+      const excused = rule.unless === 'recent_crisis' && recentCrisis(world, get);
+      const alignment = courtAlignment(world, get);
+      outlooks.push({
+        institution, rule, applicant: procedure === 'abstract_review' ? applicant : procedure ? 'bverfg' : null, procedure, voids: !captured && !excused,
+        reason: captured ? `Keine Mehrheit für einen Verstoß: ${Math.round(alignment.share * 16)} von 16 Richtern hat eine Regierungsmehrheit mit ${world.actors[alignment.party!]?.displayName ?? alignment.party} allein gewählt (§ 15 Abs. 4 BVerfGG).`
+          : excused ? 'Eine außergewöhnliche Notlage liegt vor: Das Gericht erkennt die Ausnahme an.' : '',
+      });
+    }
+  }
+  const rank = (outlook: CourtOutlook) => (outlook.procedure ? (outlook.voids ? 0 : 1) : 2);
+  return outlooks.sort((a, b) => rank(a) - rank(b));
+}
+
 /** Whether the court would void what a change enacts: it breaks a review rule and the court can still find so. */
 function voidedByCourt(world: World, impact: ChangeImpact, get: Getter): boolean {
   if (courtCaptured(world, get)) return false;

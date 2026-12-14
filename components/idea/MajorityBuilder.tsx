@@ -213,12 +213,13 @@ function GateRow({ gate }: { gate: Gate }) {
         </div>
         {dim ? <p className="mt-1.5 text-xs text-muted-foreground">Käme nach heutigem Stand nicht bis hierher.</p>
           : gate.verdict === 'fail' && gate.blocker ? <p className="mt-1.5 text-sm font-medium text-destructive"><GlossaryText text={gate.blocker} /></p>
+          : gate.kind === 'court' ? <p className={cn('mt-1.5 text-xs font-medium', gate.verdict === 'tight' ? 'text-warning' : 'text-muted-foreground')}><GlossaryText text={gate.note} /></p>
           : odds ? <OddsLine chance={gate.chance} yes={gate.verdict === 'tight'} who={who} />
           : gate.verdict === 'tight' ? <p className="mt-1.5 text-xs font-medium text-warning">Nur knapp: Bis zur Abstimmung kann es kippen.</p> : null}
         {open && (
           <ul className="mt-2 space-y-1 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
             {gate.seats.filter(seat => seat.reason).slice(0, 6).map(seat => <li key={seat.id}><strong className="text-foreground">{seat.name}</strong>: <GlossaryText text={seat.reason} /></li>)}
-            {!gate.seats.some(seat => seat.reason) && <li><GlossaryText text={gate.note} /></li>}
+            {(gate.kind === 'court' || !gate.seats.some(seat => seat.reason)) && <li><GlossaryText text={gate.note} /></li>}
           </ul>
         )}
       </div>
