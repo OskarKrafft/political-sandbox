@@ -83,6 +83,7 @@ import { DelegationDialog, type RunAdvisers } from '@/components/game/Delegation
 import { stopBefore } from '@/lib/game-engine/delegation';
 import { runDelegation } from '@/lib/delegation-run';
 import { movesFor } from '@/lib/advisers-client';
+import { MilestoneCard, MilestoneCelebration } from '@/components/game/Milestones';
 
 /** How long the calendar takes to turn at the end of a month (the world computes meanwhile). */
 const MONTH_TURN_MS = 1_150;
@@ -98,7 +99,7 @@ const AREA_NAMES: Record<string, string> = {
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
-  const { state, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState } = useGameStore();
+  const { state, playAction, introduceBill, advanceRound, resolveDilemma, setAssumption, setModelValue, assignTask, appoint, amendBill, recordIntent, recordJudgements, recordPersons, backContest, setLine, growWorld, adoptState, resign } = useGameStore();
   const [pressDraft, setPressDraft] = useState('');
   // What the last decision sets off, shown until the month ends (a projection, never game state).
   const [decided, setDecided] = useState<DecidedView | null>(null);
@@ -450,6 +451,7 @@ export const GameDashboard = () => {
                 {/* 0. The month as decisions (owner, October 27): what waits for the player, in order, then each decision;
                     the briefing and the statistics follow behind them. */}
                 <Lesson state={state} anchor="lead" />
+                {world && <MilestoneCelebration state={state} />}
                 <MonthAgenda state={state} month={formattedDate} />
                 {pendingDecision && <div id="decision-dilemma" className="scroll-mt-28"><DilemmaPanel state={state} onChoose={(instanceId, choiceId, view) => { setDecided(view ?? null); resolveDilemma(instanceId, choiceId); }} /></div>}
                 {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} onToMove={state.actionPlayed ? undefined : () => document.getElementById('opposition-moves-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
@@ -583,6 +585,7 @@ export const GameDashboard = () => {
 
               {/* 3. The situation at a glance: polls, the Bundesrat, the team on duty. */}
               <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[156px] min-[1400px]:top-[92px] xl:self-start">
+                {world && <MilestoneCard state={state} onResign={resign} />}
                 <PollsCard state={state} onHistory={() => setShowPolls(true)} />
                 {world && <BundesratCard state={state} onOpen={() => setView('laender')} />}
                 {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}

@@ -61,6 +61,8 @@ export interface SelfPlayResult {
    * change can prove it left the simulation untouched.
    */
   fingerprint: string;
+  /** The game as the run left it (for lenses over a whole game, such as the era's balance and the milestones). */
+  final?: GameState;
 }
 
 /** FNV-1a over a string, folded into the running hash. */
@@ -186,6 +188,7 @@ export function selfPlay(config: SelfPlayConfig): SelfPlayResult {
     }
   }
   result.ended = state.campaign.result?.reason ?? null;
+  result.final = state;
   result.fingerprint = hash.toString(16).padStart(8, '0');
   return result;
 }

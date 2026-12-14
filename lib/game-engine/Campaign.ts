@@ -68,7 +68,7 @@ export function concludeCampaign(state: GameState): GameState {
 }
 
 /** The game ends here: the balance of the goals, the shares of the last election (or today's polls). */
-export function withResult(state: GameState, reason: 'election' | 'party_revolt'): GameState {
+export function withResult(state: GameState, reason: 'election' | 'party_revolt' | 'resignation'): GameState {
   const world = state.world;
   const last = world?.meta.elections?.at(-1);
   const voteShares = last && last.round === state.round.number ? last.shares as GameState['polls'] : normalizeVoteShares(state.polls);
