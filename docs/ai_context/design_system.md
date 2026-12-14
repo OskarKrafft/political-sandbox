@@ -589,7 +589,7 @@ Using Tailwind defaults:
 - **Fixed**: tooltips render through a portal (no `<div>` inside a paragraph, not cut off by a container)
 
 ### v0.8: A first month a newcomer can read (Oct 25, 2026)
-- **Changed**: at "Einfach" the move leads with the advisers; the team and the full menu fold behind one line each (month 1: 931 → 650 words, 74 → 49 controls, 4.1 → 2.7 screens; [review](../reviews/20261025_review_new_player_path.md))
+- **Changed**: at "Einfach" the move leads with the advisers; the team and the full menu fold behind one line each (month 1: 931 → 650 words, 74 → 49 controls, 4.1 → 2.7 screens; [review](https://github.com/OskarKrafft/political-sandbox/blob/dcd748f52a43283db91f018c631ca3597881bd32/docs/reviews/20261025_review_new_player_path.md))
 - **Changed**: a motion without a choice is one line, not a ballot
 - **Added**: lessons by the chief of staff, one at a time, next to what they explain
 - **Changed**: the mandate asks two decisions first ("Das Ressort, auf das Sie bestehen" as cards with what each ministry holds and its weight; the line); the full mandate behind "Mandat im Detail anpassen" (40 → 19 controls)

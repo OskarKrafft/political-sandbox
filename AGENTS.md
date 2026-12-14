@@ -19,7 +19,7 @@ A round-based, AI-native political sandbox: any idea a player can articulate can
 
 Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `docs/sessions/technical_debt.md`.
 
-**Taking over from another agent:** `docs/sessions/now.md` opens with a handoff section (state, prioritized next steps, known bugs, how to test). The latest one is from December 7, 2026 (Claude → ChatGPT/Codex). Replace it with your own when you stop.
+**Taking over from another agent:** `docs/sessions/now.md` opens with a handoff section (state, prioritized next steps, known bugs, how to test). Replace it with your own when you stop.
 
 ## 3. Documentation map
 
@@ -36,9 +36,9 @@ Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `do
 | `docs/sessions/session_log.md` | Handoffs between sessions and agents | End of every session |
 | `docs/sessions/changelog.md` | What changed and which decisions were taken | Every merge-worthy change or decision |
 | `docs/sessions/technical_debt.md` | Gap register (vision) and engineering debt | Whenever a gap is found, closed or created |
-| `docs/playtesting/` | Guides for observed playtests | Before a playtest |
-| `docs/reviews/` | Review reports, `YYYYMMDD_type_subject.md` (folder created with the first review) | When asked for a review |
-| `README.md` | How to run and play (German) | Setup or player-facing rules change |
+| `docs/playtesting/` | The feedback loop, persona digests (latest run only) and playtest-note reports | Before a playtest or persona run |
+| `docs/reviews/` | Review and measurement reports, `YYYYMMDD_type_subject.md` | When asked for a review |
+| `README.md`, `README.de.md` | Public pitch and quick start (English, German); keep both in step | Setup, features or player-facing rules change |
 
 Do not create new documents when an existing one fits. Temporary planning notes do not belong in the repository.
 
@@ -47,7 +47,7 @@ Do not create new documents when an existing one fits. Temporary planning notes 
 Oskar has a background in data science for public policy and in politics, psychology, law and economics. He understands political theory, agent motivations and data science well, codes himself and relies on agents for boilerplate, syntax and larger implementations ("vibe coding"): fast iteration and visual feedback, with the need for rails against spaghetti code, lost oversight and unrecoverable errors.
 
 - Explain technical choices with bridges to systems thinking and agent-based modelling (motives, incentives, feedback loops).
-- He usually writes in German. Code, docs and commit messages are in English; in-game text is German first, with English via `next-intl`.
+- He usually writes in German. Code, docs and commit messages are in English (the README also in German); in-game text is German first, with English via `next-intl`.
 
 ## 5. Working agreements
 
