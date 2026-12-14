@@ -18,6 +18,7 @@
 - **The majority builder.** Choose how much of the idea to keep, which concessions to offer and whom to talk to. Every step of the procedure turns green, amber ("tight") or red as you tap, and a tight vote really can fail on the day.
 - **Daily challenge ("Mehrheit des Tages").** One idea a day in the same seeded world for everyone, scored, with a shareable result and no AI calls.
 - **Full campaigns.** Play the SPD, CDU/CSU, Greens, Die Linke or AfD from election night: coalition talks, your team, budgets, crises, Länder and Landtag elections, the Federal Constitutional Court, and the next election in 2029.
+- **The world outside.** The United States, Russia, China and Ukraine act on the state of the world: offensives, sabotage, tariffs, an aid stop, export controls, ceasefire talks. You answer with Taurus or money, defence spending and the NATO summit, EU counter-tariffs or de-risking, and every answer has a price at home.
 - **A world model, not a script.** Effects flow through laws, actors, voter groups and the economy. Every change can be traced to its cause ("Warum?"), and contested assumptions are settings you can change.
 - **Even the rules are rules.** Electoral law, the Bundesrat's veto or the two-thirds majority for constitutional amendments can be changed in play, with the actors deciding whether it works.
 

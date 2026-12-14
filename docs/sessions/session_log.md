@@ -99,3 +99,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Removed old persona runs, unused images, superseded reviews and guides, older session-log and changelog entries; links to removed files point to the `dcd748f` permalink on GitHub. See the changelog entry of December 14.
 ### Context Handoff
 *   **Branch**: `docs/prune-outdated` / **Current State**: docs only, no code changes / **Next Step**: `now.md` still carries December 3–7 sections (findings, ballot answers, experience pass) that could be condensed by whoever next owns it.
+
+## Session 85: The World Outside — Foreign Policy and Crises (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Foreign and security policy as playable decisions (owner, December 14): foreign powers, crises from the state of the world, trade-offs, visible on the phone.
+### Work Log
+*   `geopolitics` mechanic, four `foreign_power` actors, six crises, three new rules, two assumptions, the `ukraine_russia` issue, crisis and NATO-summit situations, „Welt & Sicherheit“ screen. See the changelog entry of December 14 and G50.
+### Context Handoff
+*   **Branch**: `feat/foreign-policy-crises` / **Current State**: merged on green CI / **Next Step**: the Game Master voicing foreign governments; crisis answers in the majority builder; a persona quick check of a crisis month.
+

@@ -18,6 +18,7 @@
 - **Der Mehrheitsbaukasten.** Du wählst, wie viel von der Idee bleibt, welche Zugeständnisse du machst und mit wem du sprichst. Jede Station des Verfahrens wird beim Tippen grün, gelb („knapp“) oder rot – und eine knappe Abstimmung kann am Tag wirklich kippen.
 - **Mehrheit des Tages.** Jeden Tag eine Idee, in derselben Welt für alle, mit Punkten, einem teilbaren Ergebnis und ohne KI-Aufrufe.
 - **Ganze Kampagnen.** Spiele SPD, CDU/CSU, Grüne, Die Linke oder AfD ab dem Wahlabend: Koalitionsverhandlungen, dein Team, Haushalte, Krisen, Länder und Landtagswahlen, das Bundesverfassungsgericht und die nächste Wahl 2029.
+- **Die Welt da draußen.** USA, Russland, China und die Ukraine handeln nach der Lage der Welt: Offensiven, Sabotage, Zölle, ein Hilfestopp, Exportkontrollen, Gespräche über eine Waffenruhe. Du antwortest mit Taurus oder Geld, Verteidigungsausgaben und dem NATO-Gipfel, EU-Gegenzöllen oder De-Risking – und jede Antwort hat zu Hause ihren Preis.
 - **Ein Weltmodell, kein Drehbuch.** Wirkungen laufen über Gesetze, Akteure, Wählergruppen und die Wirtschaft. Jede Veränderung lässt sich auf ihre Ursache zurückführen („Warum?“), und umstrittene Annahmen sind Einstellungen, die du ändern kannst.
 - **Auch die Spielregeln sind Regeln.** Wahlrecht, das Veto des Bundesrates oder die Zweidrittelmehrheit für Grundgesetzänderungen lassen sich im Spiel ändern – ob es gelingt, entscheiden die Akteure.
 
