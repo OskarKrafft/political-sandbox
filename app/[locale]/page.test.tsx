@@ -38,6 +38,7 @@ describe('Landing Page UI', () => {
             resetGame: mockResetGame,
             formGovernment: mockFormGovernment,
             advanceRound: mockAdvanceRound,
+            tableWedge: vi.fn(),
             setHand: vi.fn(),
             drawCard: vi.fn(),
             resolveDilemma: vi.fn(),

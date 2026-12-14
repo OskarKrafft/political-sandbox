@@ -9,6 +9,7 @@ import { governmentState } from '@/lib/game-engine/test-helpers';
 import { findCard } from '@/lib/game-engine/action-availability';
 import { OppositionMoves } from './OppositionMoves';
 import { DecidedCard } from './CampaignPanel';
+import { WedgeOverlay } from './WedgeOverlay';
 
 const opposition = (): GameState => {
   const state = new GameLoop().formOpposition(openingState(createInitialState(), 'GRUNE', 42));
@@ -31,6 +32,35 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(offer).toHaveTextContent('Hebel: Angebote der Opposition');
     fireEvent.click(offer);
     expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ id: 'opposition-offer' }));
+  });
+
+  it('opens the wedge builder from the wedge card when the cockpit offers it (December 14); the overlay tables the built motion', () => {
+    const state = opposition();
+    const onPlay = vi.fn();
+    const onWedge = vi.fn();
+    renderWithI18n(<OppositionMoves state={state} onPlay={onPlay} onWedge={onWedge} />);
+    const build = screen.getByRole('button', { name: 'Spaltantrag bauen' });
+    expect(build).toHaveTextContent('Im Baukasten: welcher Antrag, wie weit, wen du zur Fraktion schickst');
+    fireEvent.click(build);
+    expect(onWedge).toHaveBeenCalled();
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  it('builds the motion in the overlay: two talks tip the SPD, and the tabled motion carries the talks', () => {
+    const state = opposition();
+    const onTable = vi.fn();
+    const onClose = vi.fn();
+    renderWithI18n(<WedgeOverlay state={state} onTable={onTable} onClose={onClose} />);
+    expect(screen.getByRole('dialog', { name: 'Spaltantrag bauen' })).toBeInTheDocument();
+    expect(screen.queryByText('So zählen die Punkte')).not.toBeInTheDocument();
+    const talks = screen.getAllByRole('button', { name: /Gespräch mit der SPD-Fraktion/ });
+    fireEvent.click(talks[0]);
+    fireEvent.click(talks[1]);
+    expect(screen.getAllByText('Wechselnde Mehrheit').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Antrag stellen' }));
+    expect(onTable).toHaveBeenCalledWith({ institution: 'minimum_wage', parameter: 'hourlyEur', value: 18.8 }, expect.arrayContaining([expect.any(String)]));
+    expect(onTable.mock.calls[0][1]).toHaveLength(2);
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('closes the moves while a decision waits, says it once, and folds them away once the month\'s card is played', () => {

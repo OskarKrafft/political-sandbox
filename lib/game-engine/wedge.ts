@@ -132,7 +132,9 @@ export function wedgeMenu(world: World, limit = 6): WedgeRule[] {
   const player = world.meta.player;
   if (refusesCooperation(world, pressed.junior, player)) return [];
   const weight = model(world).legislation.policyWeight;
-  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending')
+  // Not a rule in a procedure now, nor one the player tabled recently (the same motion again wears out; as `findWedge`).
+  const retry = model(world).parties.retryCooldown;
+  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending' || (proposal.author === player && world.meta.round - proposal.createdRound < retry))
     .flatMap(proposal => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`)));
   const rules: WedgeRule[] = [];
   const strengths = new Map<string, number>();
