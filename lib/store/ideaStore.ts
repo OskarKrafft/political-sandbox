@@ -47,7 +47,8 @@ function gameMasterTurn(world: NonNullable<GameState['world']>): GameMasterTurn 
 /** Asks the Game Master about the month ahead while the player reads this one. */
 function prefetchTurn(run: IdeaRun): void {
   // A fork ahead changes the world before the month runs: asking now would pay for an answer nobody uses.
-  if (run.outcome === 'running' && !run.fork && run.state.world && gameMasterAvailable() && !nextFork(run) && !useIdeaStore.getState().daily) gameMasterTurn(run.state.world);
+  // While Karlsruhe decides on the enacted law, the months only wait for the ruling: no model calls (cost rules).
+  if (run.outcome === 'running' && !run.fork && !run.court && run.state.world && gameMasterAvailable() && !nextFork(run) && !useIdeaStore.getState().daily) gameMasterTurn(run.state.world);
 }
 
 export type IdeaPhase = 'idea' | 'routes' | 'play' | 'debrief';
@@ -264,7 +265,7 @@ export const useIdeaStore = create<IdeaStore>()(
         const fork = nextFork(start);
         if (fork) { set({ run: { ...start, fork } }); return; }
         let run = start;
-        if (gameMasterAvailable() && run.state.world && !get().daily) {
+        if (gameMasterAvailable() && run.state.world && !get().daily && !run.court) {
           const turn = gameMasterTurn(run.state.world);
           let settled = false;
           void turn.done.then(() => { settled = true; });

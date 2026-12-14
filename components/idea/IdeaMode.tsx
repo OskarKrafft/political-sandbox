@@ -497,7 +497,9 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
   const bundesrat = bill?.record.find(record => record.kind === 'bundesrat' && record.votes);
   // The play phase leaves the page scrolled to its end; the verdict starts at the top (phone shots, Dec 3).
   useEffect(() => { window.scrollTo?.({ top: 0 }); }, []);
-  const enacted = run.outcome === 'enacted';
+  // A law Karlsruhe voided is not a success: the stamp says so (December 14).
+  const voided = run.court?.voided === true;
+  const enacted = run.outcome === 'enacted' && !voided;
   const top = [...result.effects].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 3);
   return (
     <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-6 px-4 py-8 sm:px-6">
@@ -508,7 +510,7 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
       <section aria-label="Ergebnis" className={cn('animate-fade-in space-y-3 rounded-[28px] border-2 p-6 sm:p-8', enacted ? 'border-success bg-success/5' : 'border-destructive/70 bg-destructive/5')}>
         <p className="text-sm text-muted-foreground">Auswertung nach {result.months} {result.months === 1 ? 'Monat' : 'Monaten'}</p>
         <p className={cn('inline-block -rotate-2 rounded-md border-4 px-3 py-1 font-display text-2xl font-black uppercase tracking-widest sm:text-3xl', enacted ? 'border-success text-success' : 'border-destructive text-destructive')}>
-          {enacted ? 'Beschlossen' : result.title.startsWith('Gescheitert') || result.lead.startsWith('Gescheitert') ? 'Gescheitert' : 'Offen'}
+          {enacted ? 'Beschlossen' : voided ? 'Gekippt' : result.title.startsWith('Gescheitert') || result.lead.startsWith('Gescheitert') ? 'Gescheitert' : 'Offen'}
         </p>
         <h1 className="sr-only">{result.title}</h1>
         <p className="max-w-3xl text-lg font-medium">{result.lead}</p>

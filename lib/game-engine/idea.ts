@@ -23,7 +23,7 @@ import { resolveReading } from './game-master';
 import { assignmentBlockReason } from './world/people';
 import { teamBlockReason } from './GameLoop';
 import { findBargains, describeBargain, type Bargain } from './bargains';
-import { atStage, changeImpact, draftProposal, formatPreview, judgeProposal, previewActs, previewProcedure, scaleChanges, type ProcedurePreview } from './world/legislation';
+import { atStage, changeImpact, draftProposal, formatPreview, isCourtCase, judgeProposal, previewActs, previewProcedure, reviewViolations, scaleChanges, type ProcedurePreview } from './world/legislation';
 import { describeChanges, talkPreview, talkPrice } from './world/people';
 import { motionView, pendingMotions } from './motions';
 import { suggestedTalk } from './team';
@@ -190,6 +190,12 @@ export interface IdeaRun {
   history: IdeaPoint[];
   /** What the player decided, for the debrief. */
   decisions: { round: number; fork: string; label: string }[];
+  /**
+   * Karlsruhe after the vote (December 14, 2026): a law that breaks a review
+   * rule is watched on until the court has ruled — the case once it is filed
+   * and whether the court voided the law. Absent when the law was clean.
+   */
+  court?: { since: number; case?: string; voided?: boolean; basis?: string };
 }
 
 const partnerOf = (state: GameState) => state.world?.meta.partner ?? 'CDU';
@@ -615,13 +621,82 @@ export function stepMonth(run: IdeaRun): IdeaRun {
   next.feed = [...run.feed, { kind: 'month', round: next.state.round.number, label: monthLabel(world, world.meta.round) }, ...monthFeed(beforeWorld, world, run.proposals)];
   next.history = [...run.history, point(next)];
   const bill = latest(next);
-  if (bill?.status === 'enacted') next.outcome = 'enacted';
-  else if (bill?.status === 'failed') next.fork = failedFork(next, bill);
-  if (next.outcome === 'running' && next.state.round.number - next.startRound >= IDEA_MONTHS) next.outcome = 'timeout';
+  if (bill?.status === 'enacted') {
+    next.outcome = afterEnactment(next, bill);
+    next.feed = [...next.feed, ...courtFeed(run, next)];
+  } else if (bill?.status === 'failed') next.fork = failedFork(next, bill);
+  // A case in Karlsruhe takes its months (9 for an abstract review, 18 for a referral): the window waits for the ruling.
+  const window = IDEA_MONTHS + (next.court ? COURT_MONTHS : 0);
+  if (next.outcome === 'running' && next.state.round.number - next.startRound >= window) next.outcome = 'timeout';
   if (next.state.campaign.result) next.outcome = 'timeout';
   // An election (after a broken coalition) ends the idea's window: a new government is the full game's business.
   if (next.state.world?.meta.formationPending || next.baseline.world?.meta.formationPending) next.outcome = 'timeout';
   return next;
+}
+
+/** Months the idea's window grows while Karlsruhe decides on its law (the longest review is 18 months). */
+export const COURT_MONTHS = 20;
+
+const ruleKeys = (changes: WorldChange[]) => new Set(changes.map(change => `${change.institution}.${change.parameter}`));
+
+/** The review rules the enacted law breaks now (the court can void the rules it changed). */
+function brokenRules(world: World, bill: Proposal) {
+  const keys = ruleKeys(bill.changes);
+  return [...new Set(bill.changes.map(change => change.institution))].flatMap(id => {
+    const institution = world.institutions[id];
+    return institution ? reviewViolations(institution, institution.parameters, world).filter(rule => rule.voids.some(parameter => keys.has(`${id}.${parameter}`))) : [];
+  });
+}
+
+/** The court case on the idea's law, filed after it was enacted. */
+function caseOn(world: World, bill: Proposal): Proposal | undefined {
+  const keys = ruleKeys(bill.changes);
+  const enacted = bill.record.at(-1)?.round ?? bill.createdRound;
+  return (world.proposals ?? []).find(proposal => isCourtCase(world, proposal) && proposal.createdRound >= enacted && proposal.changes.some(change => keys.has(`${change.institution}.${change.parameter}`)));
+}
+
+/**
+ * Whether the idea is decided once its law is enacted: at once when the law
+ * breaks no review rule; otherwise the run waits a month for an applicant
+ * (the world files cases at the start of a month) and, if one comes, for the
+ * ruling. The world decides; the builder only forecast it.
+ */
+function afterEnactment(run: IdeaRun, bill: Proposal): IdeaRun['outcome'] {
+  const world = run.state.world!;
+  if (!run.court) {
+    const broken = brokenRules(world, bill);
+    if (!broken.length) return 'enacted';
+    run.court = { since: run.state.round.number, basis: broken[0].basis };
+    return 'running';
+  }
+  const filed = run.court.case ? world.proposals?.find(proposal => proposal.id === run.court!.case) : caseOn(world, bill);
+  if (!filed) return run.state.round.number - run.court.since >= 1 ? 'enacted' : 'running';
+  run.court = { ...run.court, case: filed.id };
+  if (filed.status === 'pending') return 'running';
+  run.court = { ...run.court, voided: filed.status === 'enacted' };
+  return 'enacted';
+}
+
+/** What Karlsruhe did this month to the idea's law: a case filed, a ruling. */
+function courtFeed(before: IdeaRun, after: IdeaRun): IdeaFeedItem[] {
+  const world = after.state.world!;
+  const round = after.state.round.number;
+  const items: IdeaFeedItem[] = [];
+  if (after.court?.case && after.court.case !== before.court?.case) {
+    const filed = world.proposals?.find(proposal => proposal.id === after.court!.case);
+    const procedure = filed ? world.procedures?.[filed.procedure] : undefined;
+    const applicant = filed && filed.author !== 'bverfg' ? world.actors[filed.author]?.displayName ?? filed.author : null;
+    items.push({ kind: 'step', round, tone: 'negative', text: `Karlsruhe prüft dein Gesetz: ${procedure?.label ?? 'Normenkontrolle'}${applicant ? ` auf Antrag von ${applicant}` : ', ein Gericht hat es vorgelegt'}. Das Urteil kommt in rund ${procedure?.stages[0]?.months ?? 9} Monaten.` });
+  } else if (after.court && !before.court) {
+    items.push({ kind: 'step', round, tone: 'neutral', text: `Dein Gesetz ist verfassungsrechtlich angreifbar: ${after.court.basis}. Wer klagt?` });
+  }
+  if (after.court?.voided !== undefined && before.court?.voided === undefined) {
+    items.push(after.court.voided
+      ? { kind: 'step', round, tone: 'negative', text: `Karlsruhe kippt dein Gesetz: verfassungswidrig und nichtig, ein Verstoß gegen ${after.court.basis}. Die alte Regel gilt wieder.` }
+      : { kind: 'step', round, tone: 'positive', text: 'Karlsruhe lässt dein Gesetz stehen.' });
+  }
+  if (after.court && !after.court.case && after.outcome === 'enacted') items.push({ kind: 'step', round, tone: 'positive', text: 'Niemand zieht nach Karlsruhe: Dein Gesetz bleibt.' });
+  return items;
 }
 
 export interface IdeaDebrief {
@@ -686,13 +761,21 @@ export function debrief(run: IdeaRun): IdeaDebrief {
     if (!search.bargains.length && search.partial[0]) conditions.push(`Kein Paket trägt heute. Am weitesten käme: ${conditionText(world, search.partial[0])}`);
     if (!search.secure && !search.bargains.length && !search.partial.length) conditions.push('Wer blockiert, will nichts, was diese Welt im Tausch anbieten kann: Es bräuchte andere Mehrheiten.');
   }
-  const title = bill?.status === 'enacted' ? `Beschlossen nach ${months} ${months === 1 ? 'Monat' : 'Monaten'}`
+  const voided = bill?.status === 'enacted' && run.court?.voided === true;
+  if (bill && run.court?.case) {
+    const ruling = world.proposals?.find(proposal => proposal.id === run.court!.case)?.record.find(record => record.kind === 'court');
+    path.push({ label: 'Bundesverfassungsgericht', state: ruling ? (ruling.passed ? 'failed' : 'passed') : 'open', note: ruling?.note ?? 'in Prüfung' });
+  }
+  const title = voided ? 'In Karlsruhe gekippt'
+    : bill?.status === 'enacted' ? `Beschlossen nach ${months} ${months === 1 ? 'Monat' : 'Monaten'}`
     : run.outcome === 'stopped' ? 'Abgebrochen'
     : bill?.status === 'failed' ? 'Gescheitert'
     : 'Noch nicht entschieden';
   // The changes as they were before the idea (the world without it still has the old rules).
   const today = bill ? previewActs(world, world.meta.player, [{ kind: 'propose', changes: bill.changes, title: bill.title }])[0] : undefined;
-  const lead = bill?.status === 'enacted'
+  const lead = voided
+    ? `„${bill!.title}“ wurde Gesetz – bis das Bundesverfassungsgericht es für nichtig erklärte, als Verstoß gegen ${run.court!.basis}. Die alte Regel gilt wieder.`
+    : bill?.status === 'enacted'
     ? `„${bill.title}“ ist Gesetz${bill.changes.length > 1 ? ` – ${bill.changes.length} Regeln ändern sich` : ''}.`
     : bill?.status === 'failed' && failureSentence(world, bill) ? failureSentence(world, bill)
     : bill && today ? `„${bill.title}“: ${formatPreview(today, true)}.`
@@ -701,7 +784,7 @@ export function debrief(run: IdeaRun): IdeaDebrief {
   const before = run.baseline.world ?? world;
   // The idea itself with its numbers (they are the player's policy); a bargain's prices in words, the numbers on tap (owner's ballot, Dec 3 2026).
   const own = new Set(run.changes.map(change => `${change.institution}.${change.parameter}`));
-  const changes = bill?.status === 'enacted' ? bill.changes.map(change => (change.kind === 'set_parameter' && !own.has(`${change.institution}.${change.parameter}`) ? describeBillWords(before, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value }) : describeChanges(before, [change]))) : [];
+  const changes = bill?.status === 'enacted' && !voided ? bill.changes.map(change => (change.kind === 'set_parameter' && !own.has(`${change.institution}.${change.parameter}`) ? describeBillWords(before, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value }) : describeChanges(before, [change]))) : [];
   return { title, lead, changes, path, effects, lessons, conditions, decisions: run.decisions, months };
 }
 
@@ -788,6 +871,8 @@ export function monthNarration(run: IdeaRun): { at: number; ask: NarrationAsk } 
   const [start, end] = segmentOf(run.feed, marker.round);
   const items = run.feed.slice(start + 1, end);
   if (items.some(item => item.kind === 'press' || (item.kind === 'aside' && item.by))) return null;
+  // Months that only wait for Karlsruhe's ruling need no narrator (cost rules); the filing and the ruling do.
+  if (run.court && !items.some(item => item.kind === 'step')) return null;
   const world = run.state.world!;
   const facts = items.map(factOf).filter((fact): fact is string => !!fact);
   if (bill.status === 'pending') facts.push(`„${bill.title}“ liegt jetzt ${atStage(world.procedures?.[bill.procedure]?.stages[bill.stage])}.`);
@@ -837,6 +922,7 @@ export function epilogueOf(run: IdeaRun, written?: { text: string; by: string } 
   if (written) return written;
   const bill = latest(run);
   if (run.outcome === 'running' && bill?.status === 'failed') return { text: 'Gescheitert ist eine Idee erst, wenn niemand mehr über sie redet. Über diese wird noch geredet.' };
+  if (run.court?.voided) return { text: 'Mehrheit ist nicht alles. Karlsruhe hat das letzte Wort – und hat es gesprochen.' };
   return { text: EPILOGUES[run.outcome] };
 }
 

@@ -8,6 +8,8 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 **Third slice (December 14): talks in the builder.** "Wen schickst du ins Gespräch?": one card per decider with the team's best free negotiator, its effect on the gates shown live, −3 points, at most two; held as ordinary talk assignments when the package goes in. Branches from now on: `feat/`, `fix/`, `chore/`, `docs/` + kebab-case (owner, December 14). The repo is public since December 14, so GitHub Actions runs again.
 
+**Courts (December 14, thread "media, courts, associations, EU"): Karlsruhe is a real threat.** A builder package that breaks a review rule meets a Bundesverfassungsgericht gate after the last vote (who would sue, whether the court voids it today; `courtGate`, `courtOutlook`), and the idea mode runs on until the ruling (`IdeaRun.court`; „Gekippt“ in the debrief, 0 points). Next in that thread: associations as negotiating partners in the builder, media texts held to the computed tone, EU member states that bargain.
+
 **Second slice (same day, own PR): "knapp" is a real risk.** The coalition committee now decides with each partner's *form on the day* (`legislation.dayForm` ±0.1, seeded per party and month, in every mode). The builder shows each tight coalition gate's chance as a meter and the package's odds ("Zitterpartie: 74 %", "im Schnitt 74"); the best package is chosen by expected score; the debrief and the share text say "🎲 Zitterpartie gewonnen/verloren". Tight Bundestag/Bundesrat gates are still certain in their month (G49).
 
 **What changed for the player.** The owner asked for ambition, design and playability ("creative, out of the box"). Finding the majority is now the thing you do:

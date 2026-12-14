@@ -16,6 +16,13 @@
  * deciders before the vote; each talk adds what it would add in play
  * (`talkValue`, the same talk the fork offers), and the gates answer at once.
  *
+ * Karlsruhe (December 14): a package that breaks a review rule of the
+ * constitution gets one more gate after the last vote — who would sue and
+ * whether the court, as it stands today, would void the law (`courtOutlook`,
+ * the same test the court's stage applies once the law is in force). A law
+ * Karlsruhe voids scores nothing, so the share control becomes the way to
+ * stay within what the Basic Law allows.
+ *
  * Stepping stone (gap G49): the builder covers the player's own bill in
  * government. Opposition motions and constitutional complaints as builder
  * moves are later slices.
@@ -25,7 +32,7 @@ import type { ActorId, StageRecord, World, WorldChange } from '../types/world';
 import { PARTY_COLORS } from '../types/enums';
 import { bargainCost, findBargains, judgePackage, priceMenu, type BargainAsk, type PackageJudgement } from './bargains';
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
-import { scaleChanges } from './world/legislation';
+import { courtOutlook, scaleChanges } from './world/legislation';
 import { withArticle } from './world/party-names';
 import { model } from './world/settings';
 import { teamOffices } from './team';
@@ -209,6 +216,37 @@ export function gatesOf(world: World, judged: PackageJudgement): Gate[] {
   });
 }
 
+/**
+ * The Karlsruhe gate after the last vote: shown only when the package breaks
+ * a review rule. Fails when someone would bring it to the court and the court
+ * would void it today; "tight" when it is open to attack but nobody would
+ * apply today (a later Bundestag or Land government still can); passes when
+ * the court would let it stand (a captured court, a recognised emergency).
+ */
+export function courtGate(world: World, changes: WorldChange[], stage: number, reached: boolean): Gate | null {
+  const outlook = courtOutlook(world, changes)[0];
+  if (!outlook) return null;
+  const { rule, applicant, procedure, voids } = outlook;
+  const sued = !!procedure;
+  const verdict: Gate['verdict'] = sued && voids ? 'fail' : sued ? 'pass' : 'tight';
+  const who = applicant && applicant !== 'bverfg' ? world.actors[applicant] : undefined;
+  const whoName = who?.displayName ?? (procedure === 'concrete_review' ? 'Betroffene vor Gericht' : '');
+  const colourParty = who?.kind === 'party' ? applicant : who?.party;
+  const color = (colourParty && PARTY_COLORS[colourParty as keyof typeof PARTY_COLORS]) || 'var(--color-muted-foreground)';
+  const basis = rule.basis.split(' (')[0];
+  const label = procedure === 'abstract_review' ? `Klage: ${whoName}` : procedure === 'concrete_review' ? 'Klage: Betroffene, ein Gericht legt vor' : 'Angreifbar, doch heute klagt niemand';
+  const seats: GateSeat[] = sued ? [{ id: `${applicant}:no`, name: whoName, color, vote: 'no', weight: 1, reason: procedure === 'abstract_review' ? `beantragt eine Normenkontrolle (${rule.basis})` : `klagen; ein Gericht legt das Gesetz in Karlsruhe vor (${rule.basis})` }] : [];
+  const note = voids
+    ? `${rule.basis}. ${rule.precedent}`
+    : `${outlook.reason} ${rule.basis}.`.trim();
+  return {
+    stage, kind: 'court', label: 'Bundesverfassungsgericht', phrase: 'in Karlsruhe', verdict, chance: verdict === 'fail' ? 0 : 1, reached,
+    yes: 0, no: 0, required: 0, total: 0, rule: label, seats,
+    note: sued ? note : `Verstößt gegen ${rule.basis} – doch heute fehlt, wer klagt: kein Viertel des Bundestages, keine Landesregierung, kein Gericht, das vorlegen müsste. Nach einer Wahl kann sich das ändern.`,
+    blocker: verdict === 'fail' ? `${procedure === 'abstract_review' ? `${whoName} klagt` : 'Betroffene klagen'} – und Karlsruhe kippt es: ${basis}.` : null,
+  };
+}
+
 /** New borrowing a package adds each year (€ bn): what counts against the debt brake and what it exempts — debt either way. */
 const debtOf = (cost: ReturnType<typeof bargainCost>): number => (cost.budget ? Math.max(0, cost.budget.counted) + cost.budget.exempt : 0);
 
@@ -322,11 +360,14 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
   // A talk with someone who has no say on this package (another procedure) does nothing and costs nothing.
   const held = planned.filter(talk => judged.targets.some(target => target.actor === talk.actor));
   const gates = gatesOf(world, judged);
+  const court = courtGate(world, judged.changes, gates.length, gates.every(gate => gate.chance > 0));
+  if (court) gates.push(court);
+  const chance = judged.chance * (court?.chance ?? 1);
   const lines = judged.cost.lines.map(line => line.label);
   const score = scorePackage(share, picked, lines, judged.cost.conference, undefined, held);
   return {
     share, offers: picked.map(offer => offer.id), talks: held.map(talk => talk.id), changes: judged.changes, title: judged.title, gates,
-    today: judged.today, secure: judged.secure, chance: judged.chance, expected: Math.round(score.total * judged.chance),
+    today: judged.today && court?.verdict !== 'fail', secure: judged.secure && (!court || court.verdict === 'pass'), chance, expected: Math.round(score.total * chance),
     failsAt: gates.find(gate => gate.verdict === 'fail') ?? null,
     procedure: judged.procedure.label,
     months: judged.procedure.stages.reduce((sum, stage) => sum + stage.months, 0),
