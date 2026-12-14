@@ -158,6 +158,41 @@ describe('POST /api/simulate', () => {
         expect(data.analyst.summary).toContain('Fehler');
     });
 
+    it('G16: the analyst reads the release first, and the papers write in the tone the world computed', async () => {
+        mockCreate.mockImplementation(async (params) => ({
+            choices: [{ message: { content: params.response_format?.type === 'json_object'
+                ? JSON.stringify({ analysis: { summary: 'S' }, interpretation: { issue: 'housing', stance: 0.8, frame: 'promise' } })
+                : 'TON: kritisch\nMIETEN-CHAOS!\nDer Text.' } }],
+        }));
+        const interpret = await (await POST(new NextRequest('http://localhost/api/simulate', {
+            method: 'POST', body: JSON.stringify({ pressRelease: 'Test', locale: 'de', step: 'interpret' }),
+        }))).json();
+        expect(interpret.interpretation).toEqual({ issue: 'housing', stance: 0.8, frame: 'promise' });
+        expect(interpret).not.toHaveProperty('bild');
+        expect(mockCreate).toHaveBeenCalledTimes(1);
+
+        mockCreate.mockClear();
+        const papers = await (await POST(new NextRequest('http://localhost/api/simulate', {
+            method: 'POST', body: JSON.stringify({ pressRelease: 'Test', locale: 'de', step: 'papers', tones: { bild: -0.5, taz: -0.3, faz: -0.6 } }),
+        }))).json();
+        expect(papers.bild).toEqual({ headline: 'MIETEN-CHAOS!', text: 'Der Text.', sentiment: 'negative' });
+        expect(mockCreate).toHaveBeenCalledTimes(3);
+        // The computed tone is in every paper's instructions.
+        expect(JSON.stringify(mockCreate.mock.calls[0][0])).toContain('vom Weltmodell berechnet: kritisch');
+    });
+
+    it('G16: a paper whose text misses the computed tone gets one more try, then is withheld', async () => {
+        mockCreate.mockResolvedValue({ choices: [{ message: { content: 'TON: positiv\nJUBEL!\nText.' } }] });
+        const papers = await (await POST(new NextRequest('http://localhost/api/simulate', {
+            method: 'POST', body: JSON.stringify({ pressRelease: 'Test', locale: 'de', step: 'papers', tones: { bild: -0.5, taz: 0.5, faz: -0.6 } }),
+        }))).json();
+        expect(papers.taz.headline).toBe('JUBEL!');
+        expect(papers.bild.headline).toBe('Kein Text im berechneten Ton');
+        expect(papers.bild.sentiment).toBe('negative');
+        // Two tries for each paper that missed, one for the paper that kept its tone.
+        expect(mockCreate).toHaveBeenCalledTimes(5);
+    });
+
     it('should handle internal server errors', async () => {
         // Force an error in flow
         mockCreate.mockRejectedValue(new Error('OpenAI Down'));
