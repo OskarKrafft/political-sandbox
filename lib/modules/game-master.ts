@@ -34,6 +34,7 @@
 import { z } from 'zod';
 import type { AssignmentTask, GmMove, GmReading } from '@/lib/types/world';
 import { FIGURES_2025, PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
+import { toneWord, toneWords, type ToneWord } from '@/lib/text/tone';
 
 // ------------------------------------------------------------------
 // The vocabulary: what the model may refer to
@@ -611,13 +612,19 @@ export const gmNarrateRequestSchema = z.object({
   /** The narrator's own last lines, so that she does not repeat herself. */
   previous: z.array(text(300)).max(4).default([]),
   headlines: z.boolean().default(true),
+  /**
+   * How each paper covers the player this month, as the world computed it
+   * (−1 to 1; `pressTones`, G16). A headline must declare its tone and keep
+   * to it; a paper left out is not held to a tone.
+   */
+  tones: z.object({ BILD: z.number().min(-1).max(1).optional(), taz: z.number().min(-1).max(1).optional(), FAZ: z.number().min(-1).max(1).optional() }).optional(),
   model: z.string().optional(),
 });
 export type GmNarrateRequest = z.infer<typeof gmNarrateRequestSchema>;
 
 const narrateAnswerSchema = z.object({
   aside: z.string().max(600).nullable().default(null),
-  headlines: z.array(z.object({ outlet: z.string(), text: z.string().max(400) })).max(6).default([]),
+  headlines: z.array(z.object({ outlet: z.string(), text: z.string().max(400), tone: z.string().optional() })).max(6).default([]),
 });
 
 export interface ParsedNarration {
@@ -658,7 +665,7 @@ const numbersIn = (value: string): string[] =>
  * number the world did not give (vision 11.2: no invented figures) or a paper
  * the game does not know. One headline per paper.
  */
-export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, 'facts' | 'standing' | 'month' | 'idea' | 'headlines'>): ParsedNarration | null {
+export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, 'facts' | 'standing' | 'month' | 'idea' | 'headlines' | 'tones'>): ParsedNarration | null {
   const parsed = narrateAnswerSchema.safeParse(raw);
   if (!parsed.success) return null;
   const given = new Set([...KNOWN_NUMBERS, ...[...request.facts, request.standing, request.month, request.idea ?? ''].flatMap(numbersIn)]);
@@ -685,6 +692,13 @@ export function parseGmNarration(raw: unknown, request: Pick<GmNarrateRequest, '
       if (number) { dropped.push(`Eine Schlagzeile (${outlet}) nannte eine Zahl, die die Welt nicht hergibt (${number}).`); continue; }
       const person = stranger(value);
       if (person) { dropped.push(`Eine Schlagzeile (${outlet}) nannte eine Person, die in den Fakten nicht vorkommt (${person}).`); continue; }
+      // The world computed how this paper covers the player: a headline in another tone is the model's opinion, not the paper's (G16).
+      const computed = request.tones?.[outlet];
+      if (computed !== undefined) {
+        const declared = headline.tone?.trim().toLowerCase();
+        const allowed = toneWords(computed);
+        if (!declared || !allowed.includes(declared as ToneWord)) { dropped.push(`Eine Schlagzeile (${outlet}) hatte nicht den Ton, den die Welt berechnet hat (${declared || 'ohne Angabe'} statt ${toneWord(computed)}).`); continue; }
+      }
       headlines.push({ outlet, text: value });
     }
   }
@@ -698,12 +712,13 @@ export function gmNarrateSystemPrompt(): string {
     'Aufgabe:',
     '- "aside": ein bis zwei Sätze (höchstens 220 Zeichen) zum Monat (occasion "month"), zum Ende der Idee (occasion "debrief") oder am Wahlabend (occasion "election"), direkt an die Spielerin. Kommentiere, was geschehen ist und was es für die Idee heißt; wiederhole dich nicht (deine letzten Sätze stehen dabei).',
     '- "headlines": wenn der Monat Berichtenswertes hat, je eine Schlagzeile von BILD (Boulevard, emotional, Großbuchstaben, Ausrufezeichen), taz (links-alternativ, ironisch, gern ein Wortspiel) und FAZ (nüchtern, bürgerlich, ordnungspolitisch), höchstens 100 Zeichen. Sonst eine leere Liste.',
+    '- Der Ton jeder Zeitung gegenüber der Spielerin ist berechnet („Ton der Zeitungen“): Schreib jede Schlagzeile in genau diesem Ton und gib ihn als "tone" an ("kritisch", "neutral" oder "positiv"). Eine Zeitung, die laut Welt kritisch berichtet, jubelt nicht; eine wohlwollende spottet nicht über die Spielerin. Steht für eine Zeitung kein Ton da, wähle ihn nach den Fakten.',
     'Regeln:',
     '- Nur, was in den Fakten steht. Erfinde keine Ereignisse, Personen, Zitate oder Zahlen; Zahlen nur, wie sie in den Fakten oder im Stand stehen. Nenne nur Personen, die in den Fakten vorkommen.',
     '- Du entscheidest nichts und sagst keine Wirkungen voraus (keine Umfragewerte, keine Prozente, die nicht dastehen).',
     '- Reale Personen bleiben erkennbar und werden nicht lächerlich gemacht; keine Aussagen über Privatleben, keine erfundenen wörtlichen Zitate.',
     '- Keine Parteinahme gegen Gruppen; Spott gilt dem Betrieb, nicht Menschen.',
-    'Antworte nur mit JSON: {"aside": string, "headlines": [{"outlet": "BILD" | "taz" | "FAZ", "text": string}]}',
+    'Antworte nur mit JSON: {"aside": string, "headlines": [{"outlet": "BILD" | "taz" | "FAZ", "text": string, "tone": "kritisch" | "neutral" | "positiv"}]}',
   ].join('\n');
 }
 
@@ -715,6 +730,9 @@ export function gmNarrateUserPrompt(request: GmNarrateRequest): string {
     `Stand:\n${request.standing}`,
     request.previous.length ? `Deine letzten Sätze:\n${request.previous.map(line => `- ${line}`).join('\n')}` : 'Deine letzten Sätze: (keine)',
     request.headlines ? 'Schlagzeilen: ja, wenn berichtenswert.' : 'Schlagzeilen: nein (leere Liste).',
+    ...(request.headlines && request.tones && Object.keys(request.tones).length
+      ? [`Ton der Zeitungen gegenüber der Spielerin (von der Welt berechnet, −1 bis 1): ${NARRATION_OUTLETS.filter(outlet => request.tones![outlet] !== undefined).map(outlet => `${outlet} ${toneWord(request.tones![outlet]!)} (${request.tones![outlet]!.toLocaleString('de-DE')})`).join(', ')}.`]
+      : []),
   ].join('\n\n');
 }
 
