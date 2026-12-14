@@ -1030,10 +1030,20 @@ function parliamentaryStance(world: World, party: Party, impact: ChangeImpact, g
   if (coalitionBill) return { vote: 'yes', weight: 0, reason: 'Koalitionsdisziplin' };
   // The player's party leaves the coalition line only by the player's decision (owner: "Sie, als Entscheidung").
   if (party === world.meta.player) return { vote: 'no', weight: 0, reason: `Koalitionsdisziplin: ohne andere Entscheidung der Parteiführung ${verbFor(ownName(world), 'lehnt', 'lehnen')} ${withArticle(ownName(world), 'nominative')} Anträge der Opposition mit der Koalition ab` };
-  const gain = cooperation * (model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact, get) + powerStake(world, party, impact, proposal?.author ?? null, get).value + lobby.value);
+  const gain = ranksGain(world, party, impact, get, lobby, proposal ?? null, cooperation);
   return gain > model(world).parties.breakRanks
     ? { vote: 'yes', weight: 0, reason: `stimmt mit der Opposition – der Antrag ist ihr wichtiger als die Koalitionsdisziplin${lobby.reason ? ` (${lobby.reason})` : ''}` }
     : { vote: 'no', weight: 0, reason: 'Koalitionsdisziplin: Anträge der Opposition lehnt die Koalition gemeinsam ab' };
+}
+
+/**
+ * How much a governing party wants an opposition motion, in the measure the
+ * Bundestag weighs against its coalition discipline: above
+ * `parties.breakRanks` it votes with the opposition (the wedge builder's
+ * meter reads the same number).
+ */
+export function ranksGain(world: World, party: string, impact: ChangeImpact, get: Getter = direct(world), lobby: Lobby = NO_LOBBY, proposal: Pick<Proposal, 'author'> | null = null, cooperation = proposal ? cooperationWith(world, party, proposal.author) : 1): number {
+  return cooperation * (model(world).legislation.policyWeight * policyGain(world, world.actors[party], impact, get) + powerStake(world, party, impact, proposal?.author ?? null, get).value + lobby.value);
 }
 
 /** Procedures only a government can start: its own regulations, the budget, emergency credit, an initiative for an EU treaty change. */

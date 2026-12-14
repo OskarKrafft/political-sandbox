@@ -100,7 +100,18 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `docs/prune-outdated` / **Current State**: docs only, no code changes / **Next Step**: `now.md` still carries December 3–7 sections (findings, ballot answers, experience pass) that could be condensed by whoever next owns it.
 
-## Session 85: The Era's End and Milestones (December 14, 2026)
+## Session 85: The Wedge Builder and the Keil des Tages (December 14, 2026)
+**Status**: COMPLETED
+**Goal**: Give the opposition a builder and a daily challenge of its own (owner: "Opposition – noch kein Baukasten").
+### Work Log
+*   `lib/game-engine/wedge.ts` (menu, board, talks, score, best), `wedge-daily.ts` (the day's world, the play through the real Bundestag, share text), `ranksGain` named in legislation.ts, governing groups as talk targets on opposition motions.
+*   `WedgeBuilder`, `WedgeResult`, `WedgeMode`, `WedgeCard` on the start page; `wedgeStore` (memory only); results in `mehrheiten-wedge-v1`.
+### Context Handoff
+*   **Branch**: `feat/opposition-builder` → PR.
+*   **Current State**: see the PR for checks (Vitest, self-play, Playwright, bench, lint, types).
+*   **Next Step**: the builder inside the full game's opposition (the wedge situation and the wedge card could open it); alliances with the other opposition party as a second puzzle.
+
+## Session 86: The Era's End and Milestones (December 14, 2026)
 **Status**: COMPLETED
 **Goal**: The owner asked for an ending with weight and game goals (a milestone system) that give direction and pull players back.
 ### Work Log

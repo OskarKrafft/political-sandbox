@@ -1,0 +1,266 @@
+/**
+ * The wedge builder (Keil-Baukasten; December 14, 2026): the majority
+ * builder's opposition side. In opposition a motion rarely passes; what it
+ * can do is split the government. The player picks a rule and how far to
+ * push it, and sees at once how the Bundestag would vote and what the vote
+ * does to the coalition:
+ *
+ * - the junior partner votes with the opposition (wechselnde Mehrheit) when
+ *   it wants the rule more than its coalition discipline is worth
+ *   (`ranksGain` above `parties.breakRanks`, the Bundestag's own measure);
+ * - it votes against its own wish (Koalitionszwang) when it wants the rule
+ *   (`parties.disciplineStake`) but not enough — the coalition mechanic
+ *   remembers that against the chancellor's party;
+ * - otherwise the coalition stands.
+ *
+ * Nothing here writes game state: the menu reads the parties' preferences
+ * over the rule set (as `findWedge` does), the vote is the Bundestag stage
+ * decided today (`decideStage`), the strain is what `coalitionStrain` will
+ * remember. The score is a lens on the result and never touches the world.
+ *
+ * Talks: the player's people can work the junior partner's group before the
+ * vote (`talkTargets` lists the governing groups on an opposition motion);
+ * each talk adds what it adds in play, and a split may need one.
+ *
+ * Stepping stone (gap G48): one motion, voted in the Bundestag; the timing
+ * before a Landtag election and a campaign around the vote are not builder
+ * moves yet.
+ */
+
+import type { Party } from '../types/enums';
+import { PARTY_COLORS } from '../types/enums';
+import type { StageRecord, World, WorldChange } from '../types/world';
+import { pressedCoalition } from './opposition';
+import { changeImpact, decideStage, draftProposal, policyGain, pressure, ranksGain, refusesCooperation } from './world/legislation';
+import { candidateValues, describeBill, EXCLUDED_PARAMETERS, OPPOSITION_PROCEDURES } from './world/parties';
+import { billTitle } from './bills';
+import { model } from './world/settings';
+import { wingsOf } from './world/model';
+import { recordGate, TALK_COST, MAX_TALKS, type Gate } from './majority';
+import { teamOffices } from './team';
+import { officeTitle } from './world/people-core';
+import { talkValue } from './world/people';
+import { formatParameter, parameterChangeWords } from './world/changes';
+import { withoutNumbers } from '../text/model-numbers';
+
+/** A rule the opposition could table, with the values it could ask for. */
+export interface WedgeRule {
+  /** institution.parameter */
+  id: string;
+  institution: string;
+  parameter: string;
+  /** "Gesetzlicher Mindestlohn: Mindestlohn" in words. */
+  label: string;
+  /** The rule ("Gesetzlicher Mindestlohn") and what the motion sets ("Mindestlohn"). */
+  topic: string;
+  measure: string;
+  /** The value the rule has today. */
+  current: number;
+  /** The values that make a wedge: the player's party wants them, the chancellor's party does not (ascending). */
+  values: number[];
+  /** The value that splits the government most (the menu's suggestion). */
+  best: number;
+}
+
+export type WedgeOutcome = 'split' | 'bound' | 'holds';
+
+/** A talk with the junior partner's group: one person of the player's team. */
+export interface WedgeTalk { id: string; person: string; personName: string; office: string; cost: number }
+
+/** The team's free negotiators, most skilled first, at most `MAX_TALKS` (a person once). */
+export function wedgeTalks(world: World): WedgeTalk[] {
+  return teamOffices(world).filter(entry => entry.person && entry.free > 0)
+    .sort((a, b) => b.person!.skills.negotiation - a.person!.skills.negotiation || a.person!.name.localeCompare(b.person!.name))
+    .filter((entry, index, all) => all.findIndex(other => other.person!.id === entry.person!.id) === index)
+    .slice(0, MAX_TALKS + 1)
+    .map(entry => ({ id: entry.person!.id, person: entry.person!.id, personName: entry.person!.name, office: officeTitle(entry.office), cost: TALK_COST }));
+}
+
+export interface WedgeBoard {
+  rule: string;
+  value: number;
+  changes: WorldChange[];
+  title: string;
+  /** "Mindestlohn: Stundenlohn 12,82 → 15 €/h" */
+  motion: string;
+  junior: Party;
+  juniorName: string;
+  chancellor: Party;
+  chancellorName: string;
+  /** How much the junior partner wants it, in the Bundestag's measure; the meter's marks are `stake` and `breakRanks`. */
+  want: number;
+  stake: number;
+  breakRanks: number;
+  /** What the junior partner makes of the rule alone (at `stake` or above it wants it: a no is Koalitionszwang). */
+  juniorWish: number;
+  /** What the chancellor's party makes of it (below 0: against). */
+  chancellorWant: number;
+  /** The talks held with the junior partner's group (ids). */
+  talks: string[];
+  /** The Bundestag vote, decided today. */
+  gate: Gate;
+  passes: boolean;
+  outcome: WedgeOutcome;
+  /** How much the player's own party wants it, and its wings that do not. */
+  ownWant: number;
+  wingsAgainst: string[];
+  score: WedgeScore;
+}
+
+export interface WedgeScore { total: number; lines: { label: string; points: number }[] }
+
+const OUTCOME_POINTS: Record<WedgeOutcome, number> = { split: 70, bound: 40, holds: 0 };
+/** Points if the motion becomes law (only with a split: the coalition has the majority). */
+export const LAW_POINTS = 30;
+/** Points per own wing that does not want the motion. */
+export const WING_COST = 15;
+
+export const OUTCOME_WORDS: Record<WedgeOutcome, string> = {
+  split: 'Wechselnde Mehrheit',
+  bound: 'Koalitionszwang',
+  holds: 'Die Koalition steht',
+};
+
+/**
+ * The rules worth a wedge today: by simple law, not in a procedure, wanted
+ * by the player's party and the junior partner, rejected by the chancellor's
+ * party (for some value). The strongest splits first, at most `limit`.
+ */
+export function wedgeMenu(world: World, limit = 6): WedgeRule[] {
+  const pressed = pressedCoalition(world);
+  if (!pressed || !world.procedures) return [];
+  const player = world.meta.player;
+  if (refusesCooperation(world, pressed.junior, player)) return [];
+  const weight = model(world).legislation.policyWeight;
+  const pending = new Set((world.proposals ?? []).filter(proposal => proposal.status === 'pending')
+    .flatMap(proposal => proposal.changes.map(change => `${change.institution}.${'parameter' in change ? change.parameter : ''}`)));
+  const rules: WedgeRule[] = [];
+  const strengths = new Map<string, number>();
+  for (const institution of Object.values(world.institutions)) {
+    if (!institution.amendment || !OPPOSITION_PROCEDURES.has(institution.amendment) || institution.amendment === 'constitutional_amendment') continue;
+    if (!world.procedures[institution.amendment]) continue;
+    for (const parameter of Object.keys(institution.parameterDefinitions)) {
+      const id = `${institution.id}.${parameter}`;
+      if (EXCLUDED_PARAMETERS.has(id) || pending.has(id)) continue;
+      const values: number[] = [];
+      let best: number | null = null;
+      let strength = 0;
+      for (const value of candidateValues(institution, parameter)) {
+        const impact = changeImpact(world, [{ kind: 'set_parameter', institution: institution.id, parameter, value }]);
+        if (weight * policyGain(world, world.actors[player], impact) <= 0) continue;
+        if (weight * policyGain(world, world.actors[pressed.chancellor], impact) >= 0) continue;
+        values.push(value);
+        const junior = weight * policyGain(world, world.actors[pressed.junior], impact);
+        if (junior > strength) { strength = junior; best = value; }
+      }
+      if (best === null) continue;
+      const definition = institution.parameterDefinitions[parameter];
+      rules.push({
+        id, institution: institution.id, parameter, label: `${institution.label}: ${definition.label}`, topic: institution.label, measure: definition.label,
+        current: institution.parameters[parameter], values: values.sort((a, b) => a - b), best,
+      });
+      strengths.set(id, strength);
+    }
+  }
+  return rules.sort((a, b) => strengths.get(b.id)! - strengths.get(a.id)! || a.id.localeCompare(b.id)).slice(0, limit);
+}
+
+/** The motion at a value, voted in the Bundestag today, and what the vote does to the coalition. */
+export function buildWedge(world: World, rule: Pick<WedgeRule, 'institution' | 'parameter'>, value: number, talks: WedgeTalk[] = []): WedgeBoard | null {
+  const pressed = pressedCoalition(world);
+  if (!pressed) return null;
+  const player = world.meta.player;
+  const changes: WorldChange[] = [{ kind: 'set_parameter', institution: rule.institution, parameter: rule.parameter, value }];
+  const title = billTitle(world, changes);
+  const drafted = draftProposal(world, player, changes, title);
+  if (!drafted) return null;
+  const people = world.people?.persons ?? {};
+  const held = talks.filter(talk => people[talk.person]).slice(0, MAX_TALKS)
+    .map(talk => ({ actor: pressed.junior as string, person: talk.person, round: world.meta.round, value: talkValue(world, people[talk.person], drafted, pressed.junior) }));
+  const proposal = held.length ? { ...drafted, talks: held } : drafted;
+  const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
+  if (stage?.kind !== 'bundestag') return null;
+  const record: StageRecord = decideStage(world, proposal);
+  const impact = changeImpact(world, changes);
+  const weight = model(world).legislation.policyWeight;
+  const p = model(world).parties;
+  const want = ranksGain(world, pressed.junior, impact, undefined, pressure(world, proposal, pressed.junior), proposal);
+  const juniorVote = record.votes?.byActor[pressed.junior]?.vote;
+  const juniorWish = weight * policyGain(world, world.actors[pressed.junior], impact);
+  const outcome: WedgeOutcome = juniorVote === 'yes' ? 'split' : juniorWish >= p.disciplineStake ? 'bound' : 'holds';
+  const ownWant = weight * policyGain(world, world.actors[player], impact);
+  const wingsAgainst = wingsOf(world, player as Party).filter(wing => weight * policyGain(world, wing, impact) < -p.wingStake).map(wing => wing.displayName);
+  const passes = record.passed;
+  const name = (party: string) => world.actors[party]?.displayName ?? party;
+  return {
+    rule: `${rule.institution}.${rule.parameter}`, value, changes, title,
+    motion: describeBill(world, { kind: 'bill', institution: rule.institution, parameter: rule.parameter, value }),
+    junior: pressed.junior, juniorName: name(pressed.junior), chancellor: pressed.chancellor, chancellorName: name(pressed.chancellor),
+    want, juniorWish, stake: p.disciplineStake, breakRanks: p.breakRanks,
+    chancellorWant: weight * policyGain(world, world.actors[pressed.chancellor], impact),
+    talks: held.map(talk => talk.person),
+    gate: recordGate(world, record, stage.label, 'im Bundestag'),
+    passes, outcome, ownWant, wingsAgainst,
+    score: scoreWedge(outcome, passes, wingsAgainst, talks.filter(talk => held.some(entry => entry.person === talk.person))),
+  };
+}
+
+/**
+ * A value as a chip: "18,8 €/h", or in words on an index scale ("deutlich
+ * höher"), against the rule's value today.
+ */
+export function valueChip(world: World, rule: Pick<WedgeRule, 'institution' | 'parameter'>, value: number): string {
+  const institution = world.institutions[rule.institution];
+  const definition = institution?.parameterDefinitions[rule.parameter];
+  if (!institution || !definition) return String(value);
+  if (definition.unit === '0/1') return value >= 0.5 ? 'ja' : 'nein';
+  if (/\d\s*[–-]\s*\d/.test(definition.unit)) {
+    if (Math.abs(value - institution.parameters[rule.parameter]) < 1e-9) return `${formatParameter(value, definition.unit)} (${definition.unit})`;
+    return withoutNumbers(parameterChangeWords('', definition.unit, institution.parameters[rule.parameter], value, definition.min, definition.max)).trim();
+  }
+  return `${formatParameter(value, definition.unit)}${definition.unit && definition.unit !== 'Jahr' ? ` ${definition.unit}` : ''}`;
+}
+
+/** How close the junior partner comes to breaking ranks, in percent of the Bundestag's threshold (100: it votes with you). */
+export const edgePercent = (board: Pick<WedgeBoard, 'want' | 'breakRanks'>): number => Math.max(0, Math.round((board.want / board.breakRanks) * 100));
+
+/**
+ * The score of a wedge: 70 for a split (the junior partner votes with the
+ * opposition), 40 for a vote against its own wish, nothing when the coalition
+ * stands; 30 more if the motion becomes law; minus 15 per own wing that does
+ * not want it. After the play it is scored from the real vote.
+ */
+export function scoreWedge(outcome: WedgeOutcome, passes: boolean, wingsAgainst: string[], talks: Pick<WedgeTalk, 'personName' | 'cost'>[] = []): WedgeScore {
+  const lines = [{ label: OUTCOME_WORDS[outcome], points: OUTCOME_POINTS[outcome] }];
+  if (passes) lines.push({ label: 'Mehrheit für deinen Antrag', points: LAW_POINTS });
+  for (const talk of talks) lines.push({ label: `Gespräch: ${talk.personName}`, points: -talk.cost });
+  for (const wing of wingsAgainst) lines.push({ label: `Eigener Flügel dagegen: ${wing}`, points: -WING_COST });
+  return { total: lines.reduce((sum, line) => sum + line.points, 0), lines };
+}
+
+/** The outcome of a decided motion from its Bundestag record (after the play). */
+export function wedgeOutcomeOf(world: World, record: StageRecord, changes: WorldChange[]): WedgeOutcome {
+  const pressed = pressedCoalition(world);
+  if (!pressed) return 'holds';
+  if (record.votes?.byActor[pressed.junior]?.vote === 'yes') return 'split';
+  const wish = model(world).legislation.policyWeight * policyGain(world, world.actors[pressed.junior], changeImpact(world, changes));
+  return wish >= model(world).parties.disciplineStake ? 'bound' : 'holds';
+}
+
+/** The best wedge the menu knows today (every rule, every value): the highest score. */
+export function bestWedge(world: World, menu: WedgeRule[], talks: WedgeTalk[] = []): WedgeBoard | null {
+  const sets: WedgeTalk[][] = [[]];
+  for (const talk of talks) {
+    const count = sets.length;
+    for (let index = 0; index < count; index++) if (sets[index].length < MAX_TALKS) sets.push([...sets[index], talk]);
+  }
+  let best: WedgeBoard | null = null;
+  for (const rule of menu) for (const value of rule.values) for (const set of sets) {
+    const board = buildWedge(world, rule, value, set);
+    if (board && (!best || board.score.total > best.score.total)) best = board;
+  }
+  return best;
+}
+
+/** The party colour of an actor (for the meter and the cards). */
+export const partyColor = (party: string): string => PARTY_COLORS[party as keyof typeof PARTY_COLORS] ?? 'var(--color-muted-foreground)';
