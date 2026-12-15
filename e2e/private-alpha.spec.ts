@@ -364,13 +364,17 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(worked.world!.people!.assignments).toEqual([expect.objectContaining({ person: secretaryId, task: { kind: 'appearance', issue: 'housing' } })]);
     expect(lastInput(worked)).toMatchObject({ kind: 'assignment', person: secretaryId });
 
+    // The team screen (concept art round 5): pick a person from the reserve, choose a role, read the consequences, reshuffle.
     await page.getByRole('tab', { name: 'Team' }).click();
-    const office = page.getByRole('listitem', { name: 'Amt: Generalsekretariat' });
-    await office.getByText('Umbesetzen …').click();
-    await office.getByLabel('Neu besetzen: Generalsekretariat').selectOption('talent-hartwig');
-    await expect(office.getByRole('list', { name: 'Folgen der Umbesetzung' })).toContainText(`${secretary} verliert das Amt`);
-    await office.getByRole('button', { name: 'Umbesetzen' }).click();
-    await expect(office.getByRole('article', { name: 'Person: Lena Hartwig' })).toBeVisible();
+    const fullReserve = page.getByRole('button', { name: /^Ganze Reserve/ });
+    if (await fullReserve.count()) await fullReserve.click();
+    await page.locator('[data-person-id="talent-hartwig"]').click();
+    const hartwig = page.getByRole('region', { name: 'Person: Lena Hartwig' });
+    await hartwig.getByRole('button', { name: /Rolle wählen/ }).click();
+    await page.getByRole('button', { name: /Generalsekretariat/ }).first().click();
+    await expect(page.getByRole('list', { name: 'Folgen' })).toContainText(secretary);
+    await page.getByRole('button', { name: 'Umbesetzen' }).click();
+    await expect(page.getByRole('region', { name: 'Person: Lena Hartwig' })).toBeVisible();
     const reshuffled = await savedGame(page);
     expect(reshuffled.world!.people!.offices.general_secretary.holder).toBe('talent-hartwig');
     expect(lastInput(reshuffled)).toMatchObject({ kind: 'appointment', office: 'general_secretary', person: 'talent-hartwig', from: secretaryId });
@@ -415,6 +419,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     // An expert sets a model value; it is logged like an assumption.
     await page.getByRole('button', { name: 'Einstellungen' }).click();
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).getByRole('radio', { name: 'Experte' }).click();
+    await page.getByRole('tab', { name: 'Spiel', exact: true }).click();
     const values = page.getByRole('region', { name: 'Modellwerte' });
     await values.getByRole('searchbox').fill('Faktor Krise');
     const firmness = values.getByLabel('Rote Linien: Faktor Krise (genauer Wert)');

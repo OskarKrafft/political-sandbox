@@ -195,7 +195,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(assignTask).toHaveBeenCalledWith('spd-miersch', expect.objectContaining({ kind: 'appearance' }));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Team' }));
-        expect(screen.getByRole('region', { name: 'Dein Team' })).toHaveTextContent('Ohne Amt');
+        expect(screen.getByRole('region', { name: 'Team' })).toHaveTextContent('Reserve');
     });
 
     it('plays a card straight from the menu and then lets the player end the month, with its report', async () => {
@@ -288,6 +288,7 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.click(screen.getByRole('button', { name: /An den Game Master/ }));
         await waitFor(() => expect((screen.getByLabelText('Ich möchte …') as HTMLTextAreaElement).value).toBe('die Mietpreisbremse verschärfen'));
         fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Darstellung' }));
         expect(screen.getByRole('radiogroup', { name: 'Detailstufe' })).toBeDefined();
     }, 20_000);
 
@@ -348,6 +349,7 @@ describe('the game screen (Lagezentrum)', () => {
         useUiPreferences.setState({ detailLevel: 'expert' });
         const { unmount } = renderWithI18n(<GameDashboard />);
         fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Spiel' }));
         const panel = screen.getByRole('region', { name: 'Modellwerte' });
         fireEvent.change(within(panel).getByRole('searchbox'), { target: { value: 'Faktor Krise' } });
         const firmness = within(panel).getByLabelText('Rote Linien: Faktor Krise (genauer Wert)');

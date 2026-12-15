@@ -65,8 +65,12 @@ components/
   game/team/                   PersonCard (monogram, skills as pips, mood, growth), ContestCard (a challenge for the chair:
                                forecast, the manager's options), TeamMoves (who still has assignments,
                                this month's results), AssignmentDialog (who, what, preview, the answer and a talk's
-                               price), TeamPanel (offices, history, reshuffles with their consequences, the bench,
-                               convictions and their source, warnings of what persons might do, the other parties' figures)
+                               price)
+  screens/                     The concept-art screens (round 5), one per tab, on shared parts (parts.tsx: ScreenHeader,
+                               Panel, SubTabs, Segmented, NumberedChoice, GmMove, ShareBar). team/TeamScreen: Ämter
+                               (board with links and their actions, the person, RoleDialog), Struktur (government,
+                               group, party, youth × Bund, Länder, Kommunen; the Länder detail), Flügel, Beziehungen,
+                               Nachwuchs; projection in lib/game-engine/team-screen.ts
   game/                        GameMasterPanel ("Ich möchte …": the reading, routes and moves with the world's
                                previews, red lines with an optional judgement, gaps, earlier ideas; voiced by the
                                chief of staff), RuleSmith (GrowWorld, RuleDraftCard: a rule drafted for a gap, taken

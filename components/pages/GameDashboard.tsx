@@ -51,13 +51,13 @@ import { WedgeOverlay } from '@/components/game/WedgeOverlay';
 import { AdviserPanel } from '@/components/game/AdviserPanel';
 import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
-import { ModelSettingsPanel } from '@/components/game/ModelSettingsPanel';
 import { DetailLevelSwitch, WelcomeDialog } from '@/components/game/DetailLevel';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { ToneIcon } from '@/components/game/ReportList';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { TeamMoves } from '@/components/game/team/TeamMoves';
-import { TeamPanel } from '@/components/game/team/TeamPanel';
+import { TeamScreen } from '@/components/screens/team/TeamScreen';
+import { SettingsScreen } from '@/components/screens/settings/SettingsScreen';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
@@ -390,6 +390,17 @@ export const GameDashboard = () => {
     else if (action.kind === 'intent') { setView('lage'); setIntent(current => ({ text: action.text, key: (current?.key ?? 0) + 1 })); }
     else openArea(action.view);
   };
+  // The app's own game controls; the settings screen shows them under "Spiel".
+  const gameControls = (
+    <Panel title="Spiel">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setSavesOpen(true)} className="gap-2"><FolderOpen className="h-4 w-4" aria-hidden="true" />Spielstände</Button>
+        {world && <Button variant="outline" size="sm" onClick={() => { setView('lage'); setTourAsked(true); }}>Rundgang starten</Button>}
+        {world && <Button variant="outline" size="sm" onClick={() => { setIntroDone(false); setView('lage'); }}>Einstieg Schritt für Schritt</Button>}
+        <Button variant="outline" size="sm" onClick={() => void leaveGame()} className="gap-2"><Home className="h-4 w-4" aria-hidden="true" />{t('reset')}</Button>
+      </div>
+    </Panel>
+  );
   const findingsFor = (area: string) => findings.filter(finding => finding.area === area);
   /** "Eigener Zug": the player's own words go to the Game Master on the Lage tab, which reads them at once. */
   const toGameMaster = (text: string) => { setView('lage'); setIntent(current => ({ text, key: (current?.key ?? 0) + 1, ask: true })); };
@@ -673,10 +684,10 @@ export const GameDashboard = () => {
           </Tabs>
         </TabsContent>
 
-        {/* Team thread: replace with <TeamScreen/> (Ämter, Struktur, Flügel, Beziehungen, Nachwuchs). */}
         <TabsContent value="team" className="mt-0 tab-in space-y-5">
-          <PageHeader eyebrow="Team" title={<>Wer für dich <Accent>arbeitet</Accent></>} />
-          {world?.people ? <TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /> : <p className="text-sm text-muted-foreground">In diesem älteren Spielstand nicht verfügbar.</p>}
+          {world?.people
+            ? <TeamScreen world={world} actions={{ blocked: teamBlocked, onAppoint: appoint, onAssign: assignTask, onAssignment: openAssignment, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} />
+            : <><PageHeader eyebrow="Team" title={<>Wer für dich <Accent>arbeitet</Accent></>} /><p className="text-sm text-muted-foreground">In diesem älteren Spielstand nicht verfügbar.</p></>}
         </TabsContent>
 
         {/* Presse thread: replace with <PresseScreen/>. */}
@@ -701,28 +712,26 @@ export const GameDashboard = () => {
           </Panel>
         </TabsContent>
 
-        {/* Settings thread: replace with <SettingsScreen/> (Annahmen, Spieldynamik, Game Master). */}
         <TabsContent value="settings" className="mt-0 tab-in space-y-5">
-          <PageHeader eyebrow="Einstellungen" title="Wie du spielst" />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Darstellung">
-              <div className="space-y-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3"><span>Detailstufe</span><DetailLevelSwitch /></div>
-                <div className="flex flex-wrap items-center justify-between gap-3"><span>Hell oder dunkel</span><ThemeSwitch /></div>
-                <div className="flex flex-wrap items-center justify-between gap-3"><span>KI-Modell und Game Master</span><AiSettingsButton /></div>
+          {world ? (
+            <SettingsScreen world={world} actions={{ onAssumption: setAssumption, onModelValue: setModelValue }}
+              game={<>{gameControls}<GameRules state={state} /></>} />
+          ) : (
+            <>
+              <PageHeader eyebrow="Einstellungen" title="Wie du spielst" />
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Panel title="Darstellung">
+                  <div className="space-y-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3"><span>Detailstufe</span><DetailLevelSwitch /></div>
+                    <div className="flex flex-wrap items-center justify-between gap-3"><span>Hell oder dunkel</span><ThemeSwitch /></div>
+                    <div className="flex flex-wrap items-center justify-between gap-3"><span>KI-Modell und Game Master</span><AiSettingsButton /></div>
+                  </div>
+                </Panel>
+                {gameControls}
               </div>
-            </Panel>
-            <Panel title="Spiel">
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={() => setSavesOpen(true)} className="gap-2"><FolderOpen className="h-4 w-4" aria-hidden="true" />Spielstände</Button>
-                {world && <Button variant="outline" size="sm" onClick={() => { setView('lage'); setTourAsked(true); }}>Rundgang starten</Button>}
-                {world && <Button variant="outline" size="sm" onClick={() => { setIntroDone(false); setView('lage'); }}>Einstieg Schritt für Schritt</Button>}
-                <Button variant="outline" size="sm" onClick={() => void leaveGame()} className="gap-2"><Home className="h-4 w-4" aria-hidden="true" />{t('reset')}</Button>
-              </div>
-            </Panel>
-          </div>
-          {world && level === 'expert' && <ModelSettingsPanel world={world} onChange={setModelValue} />}
-          <GameRules state={state} />
+              <GameRules state={state} />
+            </>
+          )}
         </TabsContent>
       </AppShell>
 

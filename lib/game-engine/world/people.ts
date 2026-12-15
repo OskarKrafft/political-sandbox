@@ -18,7 +18,7 @@ import { changeImpact, euHoldouts, judgeProposal, refusesCooperation, ruleRequir
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
-import { rivals, shiftRelation } from './relations';
+import { relation, rivals, shiftRelation } from './relations';
 
 /**
  * Parties the player's party does not negotiate with: those it refuses to
@@ -109,6 +109,8 @@ export function taskOffice(world: World, personId: PersonId, task: AssignmentTas
   if (task.kind === 'ministry') return held.find(office => office.kind === 'minister') ?? null;
   // A parliamentary question is the group's: its chair files it.
   if (task.kind === 'inquiry') return held.find(office => office.kind === 'group_leader') ?? null;
+  // An Aussprache is the party's business: its chair or general secretary calls it.
+  if (task.kind === 'reconcile') return held.find(office => (office.kind === 'party_chair' || office.kind === 'general_secretary') && freeSlots(world, office) > 0) ?? held.find(office => office.kind === 'party_chair' || office.kind === 'general_secretary') ?? null;
   return held.find(office => freeSlots(world, office) > 0) ?? held[0] ?? null;
 }
 
@@ -204,6 +206,10 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
     return task.kind === 'group' ? 'Gespräche mit anderen Fraktionen führt die Opposition; in der Regierung verhandelst du im Koalitionsausschuss und über deine Entwürfe.' : 'Anfragen stellt die Opposition; die Regierung beantwortet sie.';
   }
   if (task.kind === 'inquiry' && !officesOf(people, personId).some(held => held.kind === 'group_leader')) return 'Anfragen stellt die Fraktion: Das ist Sache des Fraktionsvorsitzes.';
+  if (task.kind === 'reconcile') {
+    const reason = reconcileBlockReason(world, personId, task.a, task.b);
+    if (reason) return reason;
+  }
   const office = taskOffice(world, personId, task)!;
   if (!freeSlots(world, office)) return `${person.name} hat diesen Monat keine freien Aufträge mehr${officesOf(people, personId).length > 1 ? ' – zwei Ämter, ein Kalender' : ''}.`;
   if (task.kind === 'talk') {
@@ -231,6 +237,26 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
     if (office.kind !== 'minister') return 'Ressortarbeit leisten nur Ministerinnen und Minister.';
     if (!implementationsInProgress(world, office).length) return 'Im Ressort läuft gerade keine Umsetzung.';
   }
+  return null;
+}
+
+/**
+ * Why the chair or general secretary cannot call this Aussprache now, or
+ * null: only the party's leadership calls one, for two different people of
+ * the squad who do not trust each other already, and not again for the same
+ * pair within the cooldown.
+ */
+export function reconcileBlockReason(world: World, personId: PersonId, a: PersonId, b: PersonId): string | null {
+  const people = world.people;
+  if (!people) return 'In diesem älteren Spielstand nicht verfügbar.';
+  if (a === b || !people.persons[a] || !people.persons[b]) return 'Eine Aussprache braucht zwei Menschen aus deinem Team.';
+  if (people.persons[a].left || people.persons[b].left) return 'Wer die Partei verlassen hat, kommt nicht mehr an den Tisch.';
+  if (!officesOf(people, personId).some(held => held.kind === 'party_chair' || held.kind === 'general_secretary')) return 'Zu einer Aussprache lädt der Parteivorsitz oder das Generalsekretariat ein.';
+  const p = model(world).people;
+  if (Math.min(relation(people, a, b), relation(people, b, a)) >= 0.4) return `${people.persons[a].name} und ${people.persons[b].name} vertrauen sich schon.`;
+  const recent = people.assignments.some(entry => entry.task.kind === 'reconcile' && world.meta.round - entry.round < p.reconcileCooldown
+    && ((entry.task.a === a && entry.task.b === b) || (entry.task.a === b && entry.task.b === a)));
+  if (recent) return `Die beiden saßen gerade erst zusammen; eine neue Aussprache hat frühestens nach ${p.reconcileCooldown} Monaten Sinn.`;
   return null;
 }
 
@@ -339,6 +365,21 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     tone = level === 'low' ? 'neutral' : 'positive';
     growSkill(next, person, 'expertise');
     person.satisfaction = clampMood(person.satisfaction + 2);
+  } else if (task.kind === 'reconcile') {
+    const gain = model(next).people.reconcileGain * person.skills.negotiation / 20;
+    const a = people.persons[task.a];
+    const b = people.persons[task.b];
+    shiftRelation(a, b.id, gain);
+    shiftRelation(b, a.id, gain);
+    for (const side of [a, b]) if (side.id !== personId) side.satisfaction = clampMood(side.satisfaction + 2);
+    const direct = personId === a.id || personId === b.id;
+    const other = personId === a.id ? b : a;
+    outcome = direct
+      ? `${person.name} sucht die Aussprache mit ${other.name}: ${gain >= 0.2 ? 'Man kommt sich spürbar näher.' : 'Ein Anfang, mehr nicht.'}`
+      : `${person.name} holt ${a.name} und ${b.name} an einen Tisch: ${gain >= 0.2 ? 'Sie gehen versöhnlicher auseinander.' : 'Die Stimmung bleibt kühl, aber man redet.'}`;
+    tone = gain >= 0.2 ? 'positive' : 'neutral';
+    growSkill(next, person, 'negotiation');
+    person.satisfaction = clampMood(person.satisfaction + 1);
   } else {
     const p2 = model(next).people;
     const pushed: string[] = [];
