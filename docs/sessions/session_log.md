@@ -186,3 +186,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: all merged to `main`.
 *   **Current State**: Team/Settings (PR #43) and Atlas (PR #44) mount into the shell's marked spots after merging main. API in `now.md` ("The app frame").
 *   **Next Step**: decision card with image and gate list; pre-game screens (election night, talks, goals) in the new look; fictional cast (G52) still shows real politicians in the Team rail; the owner's phone check of Lage and Kalender.
+
+## Session 91: Fictional Cast, Calm Talks, "Dein Gesetz" (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Close the open points after the app frame (owner: "Bisschen kannst du noch weitermachen").
+### Work Log
+*   PR #49: light-mode contrast (tokens darkened, axe clean).
+*   PR #50: fictional people in real parties everywhere (G52): new ids and names, backgrounds without real dates, guard list for the Game Master, everyone drawn as an illustrated bust, "Nachwuchs" badge.
+*   PR #51: coalition talk screens in the calm sage accent.
+*   PR #52: „Dein Gesetz“ focus card on Lage.
+### Context Handoff
+*   **Branch**: all merged to `main`.
+*   **Current State**: old saves keep the old names; a new game shows the fictional cast.
+*   **Next Step**: decision card with an image (generated art, cost rules in now.md), election night and goal screens in the new look, owner's phone check.
