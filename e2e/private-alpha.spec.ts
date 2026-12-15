@@ -624,9 +624,10 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await expect(page.getByRole('region', { name: 'Gesetzgebung' })).toContainText('Bildungschancen-Gesetz');
   expect((await savedGame(page)).campaign).toEqual(chosen.campaign);
   expect((await savedGame(page)).world).toEqual(chosen.world);
-  // The Länder and the Bundesrat on a map.
-  await page.getByRole('tab', { name: 'Länder' }).click();
-  await expect(page.getByRole('group', { name: 'Bundesrat nach Regierungen' })).toBeVisible();
+  // The Länder and the Bundesrat on the Atlas.
+  await page.getByRole('tab', { name: 'Atlas' }).click();
+  await expect(page.getByRole('img', { name: /^Karte: / })).toBeVisible();
+  await expect(page.getByTestId('atlas-map').locator('path[data-region="nw"]')).toBeVisible();
   await page.getByRole('tab', { name: 'Dein Monat' }).click();
 
   const labels: Record<ActionDeckId, string> = { government: 'Regierungsgeschäfte', party: 'Parteiinternes', media: 'Medien & Öffentlichkeit', economy: 'Wirtschaftspolitik' };

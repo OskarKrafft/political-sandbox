@@ -66,7 +66,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await check('month 1, Einfach');
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).first().getByRole('radio', { name: 'Fortgeschritten' }).click();
     await check('month 1, Fortgeschritten');
-    for (const area of ['Gesetzgebung', 'Haushalt', 'Länder', 'Lage & Akteure', 'Team']) {
+    for (const area of ['Gesetzgebung', 'Haushalt', 'Atlas', 'Lage & Akteure', 'Team']) {
       await page.getByRole('tab', { name: new RegExp(area) }).first().click();
       await check(area);
     }

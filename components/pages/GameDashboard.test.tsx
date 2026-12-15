@@ -220,7 +220,7 @@ describe('the game screen (Lagezentrum)', () => {
         const assessment = await screen.findByRole('region', { name: 'Lagebeurteilung' });
         expect(within(assessment).getByRole('heading', { name: 'Was die Lage von dir verlangt' })).toBeDefined();
         expect(within(assessment).getAllByRole('listitem', { name: /^(Gefahr|Handlungsbedarf|Chance|Auf Kurs): / }).length).toBeGreaterThan(0);
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Länder' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Atlas' }));
         expect((await screen.findAllByRole('listitem', { name: /^Handlungsbedarf: Im Bundesrat fehlen dir \d+ sichere Stimmen/ })).length).toBeGreaterThan(0);
         // No link from the Länder to the Länder.
         expect(screen.queryByRole('button', { name: /Wie die Länder heute stimmen würden/ })).toBeNull();
