@@ -176,7 +176,8 @@ export const GameDashboard = () => {
     if (sub) setAnalysis(sub);
   }, []);
   // Once the month's card is played, the menu folds away (it would only list cards for next month).
-  const [menuShownRound, setMenuShownRound] = useState<number | null>(null);
+  // Opened for this round and this state of the move: playing the month's card folds it again.
+  const [menuShown, setMenuShown] = useState<string | null>(null);
   const level = useUiPreferences(preferences => preferences.detailLevel);
   const welcomed = useUiPreferences(preferences => preferences.welcomed);
   const tourDone = useUiPreferences(preferences => preferences.tourDone);
@@ -376,10 +377,11 @@ export const GameDashboard = () => {
   const endMonthReason = pendingDecision ? decisionFirst(state) : judging ? 'Der Game Master wägt ab: rote Linien und was die Personen tun …' : null;
   // What only the player may decide comes first: then the advisers wait (lib/game-engine/delegation.ts).
   const delegateReason = !world ? 'In diesem älteren Spielstand nicht verfügbar.' : endMonthReason ?? stopBefore(state)?.text ?? null;
-  // At the simple level the advisers lead the move and the full menu waits behind one line (vision 9.1: decisions
-  // first, depth by choice); at the other levels it stays open until the month's card is played.
-  const openActions = level === 'simple' ? Object.values(actionMenu(state)).flat().filter(entry => !entry.blocked).length : 0;
-  const menuOpen = level === 'simple' ? menuShownRound === state.round.number : !state.actionPlayed || menuShownRound === state.round.number;
+  // The advisers lead the move and the full menu waits behind one line at every level (vision 9.1 and 9.4, concept
+  // board 2: Lage shows what needs a decision; the audit of December 15 counted ~12 phone screens with the menu open).
+  const openActions = Object.values(actionMenu(state)).flat().filter(entry => !entry.blocked).length;
+  const menuKey = `${state.round.number}:${state.actionPlayed ? 'played' : 'open'}`;
+  const menuOpen = menuShown === menuKey;
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
   /** The waiting decision's card sits in the month: switch there from any area, then scroll to it (persona run 8). */
@@ -557,14 +559,14 @@ export const GameDashboard = () => {
                 {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
                 {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
-                {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact={level === 'simple'} freeClassName="xl:hidden" />}
+                {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact freeClassName="xl:hidden" />}
 
                 {!pendingDecision && (
                   <div>
                     <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                       <h3 className="font-display text-base font-semibold">Alle Aktionen</h3>
-                      {(state.actionPlayed || level === 'simple') && (
-                        <Button variant="ghost" size="sm" aria-expanded={menuOpen} aria-controls="action-menu" onClick={() => setMenuShownRound(menuOpen ? null : state.round.number)}>
+                      {(
+                        <Button variant="ghost" size="sm" aria-expanded={menuOpen} aria-controls="action-menu" onClick={() => setMenuShown(menuOpen ? null : menuKey)}>
                           {menuOpen ? 'Ausblenden' : state.actionPlayed ? 'Für den nächsten Monat ansehen' : `Alle ${openActions} Aktionen ansehen`}
                         </Button>
                       )}
@@ -600,7 +602,7 @@ export const GameDashboard = () => {
                 {world && <MonthVoice state={state} />}
                 <Lesson state={state} anchor="briefing" />
                 <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} />
-                <InsightList items={findings} onAction={act} limit={4}
+                <InsightList items={findings} onAction={act} limit={2}
                   lead="Aus den Zahlen gelesen: wo du gegen deine Ziele und die Grenzen der Welt stehst – und welcher Zug darauf antwortet." />
               </section>
             </div>

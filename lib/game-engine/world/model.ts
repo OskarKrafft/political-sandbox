@@ -255,19 +255,65 @@ export interface OpinionParams {
   normPunishment?: number;
   /** How strongly voters hold broken promises against a party (the `promise_punishment` assumption; 0 without it). */
   promisePunishment?: number;
+  /** How far voters credit the government with what its laws did (the `credit_for_results` assumption; 0 without it). */
+  credit?: number;
+}
+
+/**
+ * Whose laws act on each issue (G58, credit claiming): for every rule in force
+ * that moves a problem, the party whose enacted bill set it last, weighted by
+ * how much the rule moves the problem. Shares per issue; changes no bill made
+ * (the start, a court, the Game Master) belong to no one.
+ */
+export function lawAuthors(world: World): Record<string, Record<string, number>> {
+  const authorOf = new Map<string, string>();
+  for (const proposal of world.proposals ?? []) if (proposal.status === 'enacted' && proposal.sourceLogId) authorOf.set(proposal.sourceLogId, proposal.author);
+  const weights: Record<string, Record<string, number>> = {};
+  const totals: Record<string, number> = {};
+  for (const institution of Object.values(world.institutions)) {
+    for (const effect of institution.problemEffects) {
+      const definition = institution.parameterDefinitions[effect.parameter];
+      const size = Math.abs(effect.perUnit * (institution.effective[effect.parameter] - (definition?.reference ?? 0)));
+      if (size < 1e-12) continue;
+      totals[effect.issue] = (totals[effect.issue] ?? 0) + size;
+      const last = institution.history.findLast(entry => entry.parameter === effect.parameter);
+      const author = last ? authorOf.get(last.sourceLogId) : undefined;
+      if (author) (weights[effect.issue] ??= {})[author] = (weights[effect.issue]?.[author] ?? 0) + size;
+    }
+  }
+  return Object.fromEntries(Object.entries(weights).map(([issue, byParty]) =>
+    [issue, Object.fromEntries(Object.entries(byParty).map(([party, weight]) => [party, weight / totals[issue]]))]));
+}
+
+/** The record of an issue (G58): the relief the government's laws built up; 0 in saves from before it. */
+const recordOf = (world: World, get: Getter, issue: string): number => world.variables[`record.${issue}`] === undefined ? 0 : get(`record.${issue}`);
+
+/**
+ * Wear of office as a logit: the honeymoon fades by `approvalAttrition` a
+ * month at first, less and less as it ends, and levels off at attrition ×
+ * `approvalHoneymoonMonths` (G58: linear wear kept growing and drowned out
+ * what a government did).
+ */
+export function attritionAt(world: World, months: number): number {
+  const m = model(world);
+  return m.approvalAttrition * m.approvalHoneymoonMonths * (1 - Math.exp(-months / m.approvalHoneymoonMonths));
 }
 
 /** Logit components of a segment's approval of the government (without the calibration constant). */
-export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number, pocketbook = 0): Record<string, number> {
+export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number, pocketbook = 0, credit = 0): Record<string, number> {
   const groups: Record<string, number> = {};
+  let record = 0;
   for (const issue of issueIds(world)) {
     const ideal = segment.preferences.ideal[issue];
     const base = get(`reference.policy.${issue}`);
     groups[`pos:${issue}`] = model(world).approvalPositionWeight * salience[issue] * ((ideal - base) ** 2 - (ideal - get(`policy.${issue}`)) ** 2);
     groups[`prob:${issue}`] = model(world).approvalProblemWeight * salience[issue] * (get(`reference.problem.${issue}`) - get(`problem.${issue}`));
+    if (credit) record += salience[issue] * recordOf(world, get, issue);
   }
   groups.media = model(world).approvalMediaWeight * governmentTone(world, exposure);
-  groups.attrition = -model(world).approvalAttrition * months;
+  groups.attrition = -attritionAt(world, months);
+  // What the laws did against the problems, beyond the problems' level (which also moves with what no government steers).
+  groups.record = model(world).record.approvalWeight * credit * record;
   // Pocketbook: the change of the segment's own net household income (percent), weighted by the assumption's level
   // and the situation (tight budgets, losses, the cost of living, the coming election).
   if (pocketbook && segment.household) {
@@ -284,18 +330,26 @@ export interface PartyView {
   mobilisation: number;
   governing: boolean;
   responsibility: number;
+  /** The party's share of the record per issue: by the laws it authored and the ministry it runs. */
+  record: Record<string, number>;
 }
 
-export function partyView(world: World, get: Getter, party: Party): PartyView {
+export function partyView(world: World, get: Getter, party: Party, authors: Record<string, Record<string, number>> = lawAuthors(world)): PartyView {
   const stance: Record<string, number> = {};
   const competence: Record<string, number> = {};
+  const record: Record<string, number> = {};
+  const governing = world.meta.governingParties.includes(party);
   for (const issue of issueIds(world)) {
     stance[issue] = get(`stance.${party}.${issue}`);
     competence[issue] = get(`competence.${party}.${issue}`);
+    // The ministry answers for the issue; the party whose bill it is claims its share of the credit, in or out of government.
+    const authored = authors[issue]?.[party] ?? 0;
+    const claim = model(world).record.authorShare * authored + (1 - model(world).record.authorShare) * (governing ? issueResponsibility(world, party, issue) : 0);
+    record[issue] = claim ? claim * recordOf(world, get, issue) : 0;
   }
   return {
     stance, competence, mobilisation: get(`mobilisation.${party}`),
-    governing: world.meta.governingParties.includes(party), responsibility: overallResponsibility(world, party),
+    governing, responsibility: overallResponsibility(world, party), record,
   };
 }
 
@@ -313,11 +367,15 @@ export function partyUtilityGroups(
   exposure: Exposure, segmentApproval: number, params: OpinionParams, view: PartyView = partyView(world, get, party),
 ): Record<string, number> {
   const groups: Record<string, number> = {};
+  let credited = 0;
   for (const issue of issueIds(world)) {
     const ideal = segment.preferences.ideal[issue];
     groups[groupKey('prox', issue)] = -model(world).proximityWeight * salience[issue] * (ideal - view.stance[issue]) ** 2;
     groups[groupKey('comp', issue)] = model(world).competenceWeight * salience[issue] * (view.competence[issue] - 0.5);
+    if (params.credit) credited += salience[issue] * view.record[issue];
   }
+  // Credit claiming (G58): the party that runs the ministry is credited most with what its laws did.
+  groups.credit = model(world).record.partyWeight * (params.credit ?? 0) * credited;
   groups.retro = view.governing ? params.retrospective * view.responsibility * (segmentApproval - get(`reference.approval.${segment.id}`)) : 0;
   groups.ruling = view.governing ? -params.costOfRuling * params.months : 0;
   groups.media = model(world).partyMediaWeight * (exposure.tone[party] ?? 0);

@@ -41,6 +41,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // G58 (December 15, 2026): without it a strong term and a weak one ended in the same polls.
+      id: 'credit_for_results',
+      question: 'Rechnen Wählerinnen und Wähler einer Regierung an, was ihre Gesetze gegen die Probleme bewirken?',
+      usedBy: ['opinion'],
+      defaultOption: 'moderate',
+      options: [
+        { id: 'none', label: 'Nein', value: 0, rationale: 'Wähler sehen nur, wie es ihnen geht, nicht, wer etwas dagegen getan hat; sie strafen und belohnen auch für Dinge, die keine Regierung beeinflusst.', sources: ['Achen & Bartels (2016): Democracy for Realists'] },
+        { id: 'moderate', label: 'Teilweise', value: 1, rationale: 'Sichtbare Gesetze mit spürbarer Wirkung bringen Ansehen, vor allem der Partei, die das Ressort führt; vergessen wird, was lange zurückliegt.', sources: ['Mayhew (1974): Congress. The Electoral Connection (credit claiming)', 'Healy & Malhotra (2009), American Political Science Review'] },
+        { id: 'strong', label: 'Weitgehend', value: 2, rationale: 'Wähler verfolgen, was die Regierung angepackt hat, und urteilen nach der Bilanz.', sources: ['Fiorina (1981): Retrospective Voting in American National Elections'] },
+      ],
+    },
+    {
       id: 'rent_control_supply',
       question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
       usedBy: ['problems'],

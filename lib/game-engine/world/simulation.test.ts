@@ -75,12 +75,18 @@ describe('seeded campaigns', () => {
   }, 60000);
 
   it('keeps a cooperative government together and rewards it over passivity', () => {
+    const gaps: number[] = [];
     for (const seed of seeds) {
       const cooperative = play(COOPERATE, seed);
       const passive = play(PASSIVE, seed);
       expect(cooperative.campaign.result?.reason).toBe('election');
       expect(cooperative.coalition!.stability).toBeGreaterThan(30);
-      expect(cooperative.campaign.result!.voteShares.SPD - passive.campaign.result!.voteShares.SPD).toBeGreaterThan(2);
+      // The passive SPD still enacts the coalition agreement (21 own laws at seed 8, more than the cooperative 19), and since
+      // the record of a term (G58, December 15) voters credit those laws too: the gap there fell from 3.1 to 1.9 points while
+      // it grew from 5.5 to 8.3 at seed 3. Playing must still pay at every seed, and clearly on average.
+      const gap = cooperative.campaign.result!.voteShares.SPD - passive.campaign.result!.voteShares.SPD;
+      expect(gap).toBeGreaterThan(1.5);
+      gaps.push(gap);
       expect(cooperative.campaign.decisions.length).toBeGreaterThan(12);
       expect(cooperative.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
       // Every year a budget passed; the debt brake held at the end of the term, debt stayed plausible.
@@ -97,6 +103,7 @@ describe('seeded campaigns', () => {
       // guards against runaway values, not against that.
       for (const share of shares) expect(Math.abs(share)).toBeLessThan(13);
     }
+    expect(gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length).toBeGreaterThan(3);
   }, 60000);
 
   it('starts a negotiated government from its agreement and keeps it playable', () => {

@@ -256,3 +256,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: onboarding findings went to the playtest-readiness thread (`fix/newcomer-path`).
 *   **Next Step**: G58 (plan for opinion calibration first); Lage as board 2 (move the full card menu and the team grid off Lage, G53).
 
+## Session 97: A Good Term Shows in the Polls (G58), Lage as Board 2 (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Coordinator, on Oskar's line that Claude leads: slim Lage to the concept, then plan and build G58 so that a good term shows in the polls, proven with self-play.
+### Work Log
+*   Lage: the full card menu and the team list wait behind one line at every level; phone 10,608 → 7,495 px.
+*   Decomposed the opinion drivers after 48 months: problems rise in every run, attrition grew without end, laws reached opinion only through the problem level; credit went to the ministry, not the bill's author.
+*   Built the record of a term (`record.*`), credit to approval and to the bill's party and the ministry (`credit_for_results`), a fading honeymoon. Self-play over 12 terms: strongest four 21.4 % vs. weakest four 18.7 % (before 18.1 vs. 17.3). Test `world/record.test.ts`; passivity guard in `simulation.test.ts` adjusted with its reason.
+### Context Handoff
+*   **Branch**: `claude/project-thread-y5ev7m` → PR, merged on green CI.
+*   **Current State**: self-play fingerprints changed on purpose.
+*   **Next Step**: show the record on screen (month's report, end of term), calibrate against German approval series (G58 rest).
+
