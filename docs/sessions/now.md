@@ -1,11 +1,11 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (redesign pass: Lage, scenes, portraits, persona run).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (G58: the record of a term; Lage as board 2).
 
 
-## Audit: purpose, clicks, reward (December 15, 2026, Claude)
+## Audit: purpose, clicks, reward → G58 and Lage as board 2 (December 15, 2026, Claude)
 
-Report: `docs/reviews/20261215_review_purpose-and-reward.md`. Verdict: purposeful and meaningful (decisions change how many laws pass), difficult (approval falls in every run), **not yet rewarding in the numbers on top** (poll ends where it started: G58), and **Lage shows too much** (~90 controls, ~12 phone screens; G53). Fixed in this change: Chronik visible again, team once per screen, one confirmation per move, vote options with gain and price, the media echo's story in the report. **Next here:** a plan for G58 (attrition and the government's record vs. German approval series) before any model change; Lage as board 2 (full card menu to Vorhaben, team grid to Team).
+Report: `docs/reviews/20261215_review_purpose-and-reward.md`. **Done since:** Lage as board 2 (full card menu and team list behind one line; phone 10,608 → 7,495 px) and **the record of a term** (G58, stepping stone): `record.<issue>` is what the laws in force do against the problems, built up over months; voters credit it to the government and to the party whose bill it is (assumption `credit_for_results`), and wear of office levels off after a 24-month honeymoon. Self-play, 12 terms of 48 months: the four strongest terms end at 21.4 %, the four weakest at 18.7 % (before 18.1 vs. 17.3); approval still falls in every run. Self-play fingerprints changed on purpose. **Next here:** show the record on screen (the month's report: „Bilanz der Gesetze“ is already a named driver; an end-of-term balance sheet against a world without the laws, G50); calibrate against German approval series.
 
 ## The Atlas (December 15, 2026, Claude)
 

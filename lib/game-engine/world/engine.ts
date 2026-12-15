@@ -153,6 +153,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
   family(world, 'policy.*', 'Regierungskurs', 'Position 0–1', 0, 1, 'derived', 'policy');
   family(world, 'problem.*', 'Problemdruck', 'Index 0–1', 0, 1, 'state', 'problems');
   family(world, 'problemDelta.*', 'Veränderung des Problemdrucks', 'Index', -1, 1, 'derived', 'problems');
+  family(world, 'record.*', 'Bilanz der Gesetze: Entlastung, die Wähler der Regierung anrechnen', 'Index', -50, 50, 'state', 'problems');
   family(world, 'shock.*', 'Exogener Schock', 'Index', 0, 1, 'state', 'shocks');
   family(world, 'salience.*', 'Öffentliche Wichtigkeit', 'Anteil', 0, 1, 'derived', 'opinion');
   family(world, 'attention.*', 'Aufmerksamkeit für ein neues Thema', 'Anteil', 0, 1, 'state', 'agenda');
@@ -204,6 +205,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, `problem.${issue}`, scenario.initialProblems[issue]);
     define(world, `reference.problem.${issue}`, scenario.initialProblems[issue]);
     define(world, `problemDelta.${issue}`, 0);
+    define(world, `record.${issue}`, 0);
     define(world, `shock.${issue}`, 0);
     define(world, `salience.${issue}`, 0);
   }

@@ -12,7 +12,7 @@ import { model } from './settings';
 import { clamp, decayFactor, sigmoid, sigmoidSlope, softmax } from './math';
 import {
   actorsOfKind, approvalGroups, issueIds, issueResponsibility, memoryWeight, partyIds, partyUtilityGroups,
-  outletTone, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
+  outletTone, lawAuthors, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
 import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases, powerStake } from './legislation';
 import { campaignStances, householdIncomes, householdSegments, RULES_OF_COMPETITION } from './distribution';
@@ -437,17 +437,20 @@ const subnational: MechanicDefinition = {
 const problems: MechanicDefinition = {
   id: 'problems', label: 'Problemlagen', phase: 30,
   reads: ['problem.*', 'shock.*', 'budget.*', 'macro.*', 'line.interest', 'reference.*', 'port.problem.*', 'trade.exportGap', 'energy.price', 'geo.threat', 'geo.russia', 'geo.ukraine', 'laender.stress', 'laender.cuts', 'laender.spending', 'kommunen.stress', 'pension.rate', 'health.rate', 'care.rate'],
-  writes: ['problem.*', 'problemDelta.*', 'fiscal.programmeCosts'],
+  writes: ['problem.*', 'problemDelta.*', 'record.*', 'fiscal.programmeCosts'],
   assumptions: ['rent_control_supply', 'wealth_tax_yield', 'minimum_wage_employment', GROWN_ASSUMPTIONS],
   run(ctx) {
     const world = ctx.world;
     const change: Record<string, number> = Object.fromEntries(issueIds(world).map(issue => [issue, world.issues[issue].problemTrend]));
+    // What the rules changed since the start do to each problem this month: the government's record (G58).
+    const byLaw: Record<string, number> = {};
     let costs = 0;
     for (const institution of Object.values(world.institutions)) {
       for (const effect of institution.problemEffects) {
         const units = institution.effective[effect.parameter] - institution.parameterDefinitions[effect.parameter].reference;
         const scale = effect.assumption ? ctx.assumption(effect.assumption) : 1;
         change[effect.issue] = (change[effect.issue] ?? 0) + effect.perUnit * units * scale;
+        byLaw[effect.issue] = (byLaw[effect.issue] ?? 0) + effect.perUnit * units * scale;
       }
       for (const cost of institution.costs) {
         costs += cost.bnPerUnit * (institution.effective[cost.parameter] - institution.parameterDefinitions[cost.parameter].reference);
@@ -500,17 +503,21 @@ const problems: MechanicDefinition = {
       ctx.set('fiscal.programmeCosts', costs);
       if (world.issues.budget_taxes) change.budget_taxes += costs * model(ctx.world).fiscalCostPressure;
     }
+    const fade = Math.pow(0.5, 1 / model(ctx.world).record.halfLife);
     for (const issue of issueIds(world)) {
       const current = ctx.get(`problem.${issue}`);
       // What mechanics the Game Master wrote feed into the problem (architecture B.7).
       const raw = change[issue] + portSum(world, ctx.get, 'problem', issue);
       const taper = model(ctx.world).problemTaper;
-      const tapered = raw < 0
-        ? raw * (current / (current + taper)) * (1 + taper)
-        : raw * ((1 - current) / (1 - current + taper)) * (1 + taper);
-      const next = clamp(current + tapered + ctx.get(`shock.${issue}`), 0.02, 0.98);
+      const factor = raw < 0
+        ? (current / (current + taper)) * (1 + taper)
+        : ((1 - current) / (1 - current + taper)) * (1 + taper);
+      const next = clamp(current + raw * factor + ctx.get(`shock.${issue}`), 0.02, 0.98);
       ctx.set(`problem.${issue}`, next);
       ctx.set(`problemDelta.${issue}`, next - current);
+      // The record: the relief the laws bring each month, as it builds up into credit (a law in force levels off at its
+      // monthly relief × 1/(1 − fade); a repealed one is forgotten at the same pace). Saves from before it have none.
+      if (world.variables[`record.${issue}`] !== undefined) ctx.set(`record.${issue}`, ctx.get(`record.${issue}`) * fade - (byLaw[issue] ?? 0) * factor);
     }
   },
 };
@@ -622,9 +629,9 @@ const distribution: MechanicDefinition = {
 
 const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
-  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*'],
+  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*', 'record.*'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
-  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment'],
+  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment', 'credit_for_results'],
   capabilities: ['trace', 'termCache'],
   run(ctx) {
     const world = ctx.world;
@@ -640,6 +647,7 @@ const opinion: MechanicDefinition = {
     const pocketbook = world.assumptions.pocketbook_voting ? ctx.assumption('pocketbook_voting') : 0;
     const normPunishment = world.assumptions.norm_punishment ? ctx.assumption('norm_punishment') : 0;
     const promisePunishment = world.assumptions.promise_punishment ? ctx.assumption('promise_punishment') : 0;
+    const credit = world.assumptions.credit_for_results ? ctx.assumption('credit_for_results') : 0;
     const previous = world.termCache.opinion;
     const cache: Record<string, number[]> = {};
     const views: SegmentView[] = [];
@@ -655,7 +663,7 @@ const opinion: MechanicDefinition = {
       const exposure = segmentExposure(world, segment);
       const salience = segmentSalience(world, get, segment, exposure);
       views.push({ exposure, salience });
-      const groups = approvalGroups(world, get, segment, salience, exposure, months, pocketbook);
+      const groups = approvalGroups(world, get, segment, salience, exposure, months, pocketbook, credit);
       for (const issue of issues) publicSalience[issue] += segment.weight * salience[issue];
       const z = get('calibration.gov') + sumValues(groups);
       for (const [key, value] of Object.entries(groups)) (approvalByGroup[key] ??= [])[k] = value;
@@ -685,7 +693,7 @@ const opinion: MechanicDefinition = {
           drivers.push({ id: key, label: `${world.issues[issue].label}: ${label}`, value });
         }
       }
-      for (const [key, label] of [['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt'], ['income', 'Einkommen der Haushalte']] as const) {
+      for (const [key, label] of [['record', 'Bilanz der Gesetze'], ['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt'], ['income', 'Einkommen der Haushalte']] as const) {
         const value = 100 * inertia * segments.reduce((sum, segment, k) => sum + segment.weight * slope[k] * ((approvalByGroup[key]?.[k] ?? 0) - (previous[`a:${key}`]?.[k] ?? 0)), 0);
         drivers.push({ id: key, label, value });
       }
@@ -702,11 +710,12 @@ const opinion: MechanicDefinition = {
     const utilities: number[][] = [];
     const shares: number[][] = [];
     const playerGroups: Record<string, number[]> = {};
-    const partyViews = Object.fromEntries(parties.map(party => [party, partyView(world, get, party)]));
+    const authors = lawAuthors(world);
+    const partyViews = Object.fromEntries(parties.map(party => [party, partyView(world, get, party, authors)]));
     segments.forEach((segment, k) => {
       const { exposure, salience } = views[k];
       const row = parties.map(party => {
-        const groups = partyUtilityGroups(world, get, segment, party, salience, exposure, segmentApproval[k], { months, costOfRuling, retrospective, normPunishment, promisePunishment }, partyViews[party]);
+        const groups = partyUtilityGroups(world, get, segment, party, salience, exposure, segmentApproval[k], { months, costOfRuling, retrospective, normPunishment, promisePunishment, credit }, partyViews[party]);
         const base = (segment.affinity?.[party] ?? 0) + get(`calibration.intercept.${party}`) + (world.variables[`calibration.segment.${segment.id}.${party}`] ?? 0);
         if (party === player) for (const [key, value] of Object.entries(groups)) (playerGroups[key] ??= [])[k] = value;
         return base + sumValues(groups);
@@ -733,6 +742,7 @@ const opinion: MechanicDefinition = {
         drivers.push({ id: `comp:${issue}`, label: `${world.issues[issue].label}: Kompetenz & Themenlage`, value: own(`comp:${issue}`) });
       }
       drivers.push({ id: 'retro', label: 'Regierungsbilanz', value: own('retro') });
+      drivers.push({ id: 'credit', label: 'Eigene Erfolge: was deine Gesetze bewirken', value: own('credit') });
       drivers.push({ id: 'ruling', label: 'Abnutzung im Amt', value: own('ruling') });
       drivers.push({ id: 'media', label: 'Medienecho', value: own('media') });
       drivers.push({ id: 'mobil', label: 'Mobilisierung', value: own('mobil') });

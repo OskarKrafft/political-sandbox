@@ -22,8 +22,15 @@ export const MODEL = {
   approvalProblemWeight: 5,
   /** Government approval per unit of experienced media tone. */
   approvalMediaWeight: 0.5,
-  /** Fading honeymoon: approval logit lost per month in office. */
+  /** Fading honeymoon: approval logit lost per month in office at the start of a term. */
   approvalAttrition: 0.006,
+  /**
+   * The honeymoon is over after about this many months: the loss per month
+   * shrinks with e^(−months/this), so wear levels off at attrition × this
+   * instead of growing without end (G58, December 15, 2026). Governments lose
+   * most of their standing in the first two years (Mueller 1970; Stimson 1976).
+   */
+  approvalHoneymoonMonths: 24,
 
   /** Share of a governing party's perceived stance that reflects the government record. */
   accountability: 0.5,
@@ -841,6 +848,22 @@ export const MODEL = {
     maxReach: 1.3,
     /** Decision units a party gains from full control of an outlet that reaches the whole public (× its share of the boards × the outlet's audience). */
     powerWeight: 6,
+  },
+  /**
+   * The government's record (G58, December 15, 2026): what its laws did
+   * against the problems people feel, as voters credit it (× the
+   * `credit_for_results` assumption). Authored estimates, tuned with
+   * self-play so that a strong term ends a few points above a weak one.
+   */
+  record: {
+    /** Months until half of a law's monthly relief has turned into credit (and half of a repealed law's credit is forgotten). */
+    halfLife: 12,
+    /** Government approval (logit) per unit of the record, weighted by the issue's salience. */
+    approvalWeight: 12,
+    /** Share of an issue's credit that goes to the parties whose bills set the rules; the rest follows the ministries. */
+    authorShare: 0.5,
+    /** Party utility (logit) per unit of the record, × the party's claim on the issue and its salience. */
+    partyWeight: 12,
   },
   /** Norm-breaking as voters and civil society see it (L7, October 26): estimates, adjustable. */
   /** Broken promises (October 27): what voters hold against a party that crosses its own red lines. Authored estimates. */

@@ -13,6 +13,8 @@ const DRIVER_ASSUMPTIONS: Record<string, string[]> = {
   partner_catch_up: ['opinion_inertia'],
   media: ['news_half_life'],
   income: ['pocketbook_voting'],
+  record: ['credit_for_results'],
+  credit: ['credit_for_results'],
 };
 
 /** Drivers that run through an issue's problem stock or competence. */
@@ -59,6 +61,8 @@ const GENERAL: Record<string, string> = {
   start: 'Erster Monat: Die Meinung bewegt sich zum Stand, den die Lage nahelegt',
   interaction: 'Wechselwirkungen',
   retro: 'Regierungsbilanz',
+  record: 'Bilanz der Gesetze',
+  credit: 'Eigene Erfolge: was deine Gesetze bewirken',
   ruling: 'Abnutzung im Amt',
   mobil: 'Mobilisierung',
   competitors: 'Bewegung anderer Parteien',

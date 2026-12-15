@@ -122,7 +122,7 @@ export function addIssue(world: World, grown: GrownIssue, origin: 'generated' | 
   for (const variable of [`policy.${id}`, `reference.policy.${id}`, `reference.course.${id}`]) set(world, variable, grown.course);
   set(world, `problem.${id}`, grown.problem);
   set(world, `reference.problem.${id}`, grown.problem);
-  for (const variable of [`problemDelta.${id}`, `shock.${id}`, `salience.${id}`, `attention.${id}`]) set(world, variable, 0);
+  for (const variable of [`problemDelta.${id}`, `record.${id}`, `shock.${id}`, `salience.${id}`, `attention.${id}`]) set(world, variable, 0);
   const weight = grown.related.reduce((sum, entry) => sum + Math.abs(entry.weight), 0);
   for (const party of partyIds(world)) {
     // Competence on a new dimension: what voters credit the party with on the related issues, closer to the middle the looser the relation.

@@ -112,6 +112,10 @@ export type SettingGroup = typeof SETTING_GROUPS[number]['id'];
 
 /** German labels of the model's coefficients, by path, with their group. */
 const LABELS: Record<string, [SettingGroup, string]> = {
+  'record.halfLife': ['voters', 'Bilanz der Gesetze: Monate, bis die Hälfte der Entlastung einer Regel als Erfolg zählt'],
+  'record.approvalWeight': ['voters', 'Bilanz der Gesetze: Gewicht für die Zustimmung zur Regierung'],
+  'record.partyWeight': ['voters', 'Bilanz der Gesetze: Gewicht für die Parteien, deren Gesetze es sind und die das Ressort führen'],
+  'record.authorShare': ['voters', 'Bilanz der Gesetze: Anteil des Erfolgs, den die Partei des Gesetzes für sich verbucht (Rest: das Ressort)'],
   'promises.halfLife': ['voters', 'Wahlversprechen: Monate, bis Wähler einen Bruch zur Hälfte vergessen'],
   'promises.voterWeight': ['voters', 'Wahlversprechen: Abzug je Bruch bei eng verbundenen Wählern (Logit)'],
   'promises.othersShare': ['voters', 'Wahlversprechen: Anteil, den auch ungebundene Wähler anrechnen'],
@@ -179,7 +183,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   approvalPositionWeight: ['voters', 'Zustimmung: Gewicht des Regierungskurses'],
   approvalProblemWeight: ['voters', 'Zustimmung: Gewicht der Problemlage'],
   approvalMediaWeight: ['voters', 'Zustimmung: Gewicht der Medien'],
-  approvalAttrition: ['voters', 'Abnutzung im Amt pro Monat'],
+  approvalAttrition: ['voters', 'Abnutzung im Amt pro Monat (zu Beginn der Amtszeit)'],
+  approvalHoneymoonMonths: ['voters', 'Abnutzung im Amt: Monate, bis die Schonzeit vorbei ist und die Abnutzung abflacht'],
   accountability: ['voters', 'Anteil des Regierungshandelns am Bild einer Regierungspartei'],
   ministryResponsibility: ['voters', 'Verantwortung des Ressorts für sein Thema'],
   credibilityGap: ['voters', 'Abschlag für Worte ohne Taten'],
@@ -503,9 +508,9 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['promises.halfLife', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'parties.responseCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.motionCooldown', 'persons.delegates', 'people.reconcileCooldown', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
+const INTEGER = new Set(['promises.halfLife', 'record.halfLife', 'approvalHoneymoonMonths', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'parties.responseCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.motionCooldown', 'persons.delegates', 'people.reconcileCooldown', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
-const SHARE = new Set(['promises.othersShare', 'bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
+const SHARE = new Set(['promises.othersShare', 'record.authorShare', 'bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
   'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.rally','agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'geo.ukraineAdjust', 'geo.russiaAdjust', 'geo.hybridAdjust', 'geo.usAdjust', 'geo.commitmentAdjust', 'geo.chinaAdjust', 'geo.controlsDecay', 'geo.resilience', 'geo.chinaShare', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare', 'broadcasting.independenceLine', 'pensions.grantRateElasticity', 'pensions.agePensioners', 'pensions.ageContributors']);
 
