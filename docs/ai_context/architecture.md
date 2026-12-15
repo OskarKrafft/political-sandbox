@@ -206,6 +206,7 @@ lib/
   evals/                       the Game Master's eval (outside the unit tests, `vitest.eval.config.ts`): example ideas
                                through client, route and parsers, live or on recorded answers, with a report
   game-data/portraits.*        AI-generated portraits of the fictional cast (public/portraits/, made by scripts/images/generate-portraits.py)
+  game-data/scenes.ts          scene photos for the screens (public/scenes/, key → src and alt; scripts/images/generate-scenes.py)
   game-data/geo/laender.ts     the Länder outlines (deutschlandGeoJSON, public domain), projected once to SVG paths
   game-master-client.ts        calls from the game screen (availability once per session, fallbacks, the judgements
                                and the persons' choices); network and time live here, never in the engine
