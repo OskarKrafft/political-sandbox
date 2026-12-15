@@ -1,11 +1,23 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 14, 2026, Claude** (media, courts, associations and EU deepened in the builder and in play; the world outside: foreign policy and crises).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (the app frame of concept art Round 5: tokens, mark, six tabs, calendar, plans, guided start).
 
 
 ## The target picture (December 15, 2026, Claude)
 
 The owner approved the Round 5 concept art and asked to build it: **[`docs/concept-art/`](../concept-art/README.md)** and **[vision Section 9.4](../product_vision.md)** are now the target for every screen (tabs Lage · Kalender · Vorhaben · Analyse with Atlas · Team · Presse · Einstellungen, events as their own screens, guided start, "Eigener Zug" on every choice). Gap G53. **People are fictional from now on** (owner's decision, vision Section 12, gap G52): no new real politicians in content, screens or tests.
+## The app frame (December 15, 2026, Claude; PR #41, #42)
+
+The cockpit is now the concept's frame. **Build every new screen into it, not beside it:**
+- `components/shell/AppShell.tsx`: `<AppShell view onView tabs party month actions home>`; `ShellTab` = `lage | kalender | vorhaben | analyse | team | presse`, `ShellView` adds `settings` (gear). `tabs[tab]` = `{ badge, locked, next }`. Children are Radix `TabsContent` with those values (in `components/pages/GameDashboard.tsx`). Old area ids map through `AREA_HOME` (e.g. `laender` → Analyse › Atlas).
+- Mount spots in `GameDashboard.tsx`: Team tab (`TeamScreen`, Team thread), Presse tab (`PresseScreen`), gear (`SettingsScreen`), Analyse › Atlas (`AtlasScreen`, Atlas thread). Each is marked with a comment.
+- Primitives (`components/shell/primitives.tsx`): `Eyebrow`, `Accent` (italic serif word), `PageHeader`, `Panel` (`tone` card | paper | plain), `Segmented`, `Meter`, `GateIcon` (done | open | no | waiting), **`GmMove`** (the dashed „Eigener Zug“; `onSubmit(text)` → `act({ kind: 'intent', text, label: 'Eigener Zug' })` or the dashboard's `toGameMaster`).
+- Tokens (`app/globals.css`, palette v5): `bg-background`, `bg-card`, `bg-paper` + `text-paper-foreground`, `text-primary` (sage), `text-warn`, `text-dim`; titles `font-serif` (Newsreader, one weight). See `docs/ai_context/design_system.md`.
+- Calendar: `monthCalendar(state, round)`, `upcoming`, `termProgress` in `lib/game-engine/calendar.ts` (read only); real dates in `lib/game-data/parliament-calendar.ts`.
+- Guided start: `components/shell/GuidedStart.tsx` (`useGuidedStart`), steps in `uiPreferences`.
+
+**Next here:** the decision card as the concept's single focus card (image, gates, numbered answers); the start page and pre-game screens in the new look; the poll chart's colours; owner's ballot card on Lage and Kalender (phone). Gap G53.
+
 ## The world outside (December 14, 2026, Claude)
 
 **State.** Foreign and security policy is playable (branch `feat/foreign-policy-crises`). The United States, Russia, China and Ukraine are `foreign_power` actors whose behaviour is the `geopolitics` mechanic (`lib/game-engine/world/geopolitics.ts`); six crises are drawn from the state of the world (about 1.3 a year at the start) and become situations the month after (`lib/game-data/crisis-events.ts`), plus the NATO summit in June/July. Levers: `defence_budget`, `ukraine_aid` (amount, Taurus), `eu_countertariffs`, `china_derisking`. Screen: „Welt & Sicherheit“ and the „Weltlage“ card. Gap G51. Self-play fingerprints changed on purpose (a new mechanic, a new issue).

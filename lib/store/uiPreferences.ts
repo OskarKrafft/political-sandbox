@@ -39,6 +39,11 @@ interface UiPreferences {
   playtestNotes: boolean;
   /** The tour of the cockpit has been taken or skipped (October 28; per browser). */
   tourDone: boolean;
+  /** The guided start through the tabs (concept art round 5): the steps taken, and whether all tabs are open. */
+  introSteps: string[];
+  introDone: boolean;
+  /** The game the steps belong to: a new game starts the guided start afresh (unless the player opened all tabs). */
+  introGame: string | null;
   setDetailLevel: (level: DetailLevel) => void;
   setWelcomed: (welcomed: boolean) => void;
   setReportSeen: (round: number) => void;
@@ -47,6 +52,8 @@ interface UiPreferences {
   setLessonsOff: (off: boolean) => void;
   setPlaytestNotes: (shown: boolean) => void;
   setTourDone: (done: boolean) => void;
+  markIntroStep: (step: string, game: string | null) => void;
+  setIntroDone: (done: boolean) => void;
 }
 
 export const useUiPreferences = create<UiPreferences>()(
@@ -61,6 +68,9 @@ export const useUiPreferences = create<UiPreferences>()(
       lessonsOff: false,
       playtestNotes: true,
       tourDone: false,
+      introSteps: [],
+      introDone: false,
+      introGame: null,
       setDetailLevel: (detailLevel) => set({ detailLevel }),
       setWelcomed: (welcomed) => set({ welcomed }),
       setReportSeen: (reportSeenRound) => set({ reportSeenRound }),
@@ -69,6 +79,11 @@ export const useUiPreferences = create<UiPreferences>()(
       setLessonsOff: (lessonsOff) => set({ lessonsOff }),
       setPlaytestNotes: (playtestNotes) => set({ playtestNotes }),
       setTourDone: (tourDone) => set({ tourDone }),
+      markIntroStep: (step, game) => set(state => {
+        const steps = state.introGame === game ? state.introSteps : [];
+        return steps.includes(step) ? { introGame: game, introSteps: steps } : { introGame: game, introSteps: [...steps, step] };
+      }),
+      setIntroDone: (introDone) => set(introDone ? { introDone } : { introDone, introSteps: [] }),
     }),
     { name: 'political-sandbox-ui', version: 1 },
   ),

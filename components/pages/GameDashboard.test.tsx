@@ -95,7 +95,8 @@ describe('the game screen (Lagezentrum)', () => {
         // Every action is in the menu, with its procedure today.
         expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toHaveTextContent(/Einspruchsgesetz: /);
         // Dossiers: the situation with its assumptions, and why things changed.
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lage & Akteure' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyse' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Akteure' }));
         expect(screen.getByRole('region', { name: 'Lagebild' })).toBeDefined();
         fireEvent.change(screen.getByLabelText('Bremst strengere Mietregulierung den Wohnungsneubau?'), { target: { value: 'strong' } });
         expect(setAssumption).toHaveBeenCalledWith('rent_control_supply', 'strong');
@@ -220,11 +221,12 @@ describe('the game screen (Lagezentrum)', () => {
         const assessment = await screen.findByRole('region', { name: 'Lagebeurteilung' });
         expect(within(assessment).getByRole('heading', { name: 'Was die Lage von dir verlangt' })).toBeDefined();
         expect(within(assessment).getAllByRole('listitem', { name: /^(Gefahr|Handlungsbedarf|Chance|Auf Kurs): / }).length).toBeGreaterThan(0);
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Länder' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyse' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Atlas' }));
         expect((await screen.findAllByRole('listitem', { name: /^Handlungsbedarf: Im Bundesrat fehlen dir \d+ sichere Stimmen/ })).length).toBeGreaterThan(0);
         // No link from the Länder to the Länder.
         expect(screen.queryByRole('button', { name: /Wie die Länder heute stimmen würden/ })).toBeNull();
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lage & Akteure' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Akteure' }));
         const situation = await screen.findByRole('region', { name: 'Lagebeurteilung' });
         expect(within(situation).getByRole('heading', { name: 'Wo deine Chancen und Schwächen liegen' })).toBeDefined();
         fireEvent.click(within(situation).getAllByRole('button', { name: 'Den Game Master fragen' })[0]);
@@ -268,6 +270,27 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getByRole('button', { name: 'Gesetzentwurf schreiben' })).toBeEnabled();
     });
 
+    it('frames the game in six tabs and a gear: the calendar, the plans, and an own move handed to the Game Master (concept art round 5)', async () => {
+        const loop = new GameLoop();
+        const state = loop.advanceRound(governmentState(8, 4));
+        store({ ...state, campaign: { ...state.campaign, pendingDilemma: null } }, { recordIntent: vi.fn(() => null) });
+        renderWithI18n(<GameDashboard />);
+        const areas = screen.getByRole('tablist', { name: 'Bereiche' });
+        expect(within(areas).getAllByRole('tab').map(tab => tab.textContent?.replace(/\d+$/, ''))).toEqual(['Lage', 'Kalender', 'Vorhaben', 'Analyse', 'Team', 'Presse']);
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Kalender' }));
+        expect(screen.getByRole('group', { name: /^Kalender Oktober 2025$/ })).toBeDefined();
+        expect(screen.getAllByText('Bundesrat').length).toBeGreaterThan(0);
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Vorhaben' }));
+        expect(screen.getByRole('heading', { level: 1, name: 'Was du durchsetzen willst' })).toBeDefined();
+        // "Eigener Zug": the player's words go to the Game Master's field on the Lage tab.
+        fireEvent.click(screen.getByRole('button', { name: /Ich will, dass/ }));
+        fireEvent.change(screen.getByPlaceholderText('Ich will, dass …'), { target: { value: 'die Mietpreisbremse verschärfen' } });
+        fireEvent.click(screen.getByRole('button', { name: /An den Game Master/ }));
+        await waitFor(() => expect((screen.getByLabelText('Ich möchte …') as HTMLTextAreaElement).value).toBe('die Mietpreisbremse verschärfen'));
+        fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }));
+        expect(screen.getByRole('radiogroup', { name: 'Detailstufe' })).toBeDefined();
+    }, 20_000);
+
     it('puts a pending decision first: the month cannot end, and its button leads to the decision from any area', () => {
         vi.useFakeTimers();
         const state = governmentState(4);
@@ -279,7 +302,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getAllByText('Erst entscheidest du: „Die ersten 100 Tage: Profil oder Kompromiss?“ – die Karte steht oben im Monat.').length).toBeGreaterThan(0);
         expect(screen.queryByRole('region', { name: 'Empfehlungen der Berater' })).toBeNull();
         // From another area (persona run 8: the Länder), the button switches back to the month.
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Gesetzgebung' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Vorhaben' }));
         expect(screen.queryByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeNull();
         fireEvent.click(screen.getAllByRole('button', { name: 'Zur Entscheidung' })[0]);
         expect(screen.getByRole('heading', { name: 'Die ersten 100 Tage: Profil oder Kompromiss?' })).toBeDefined();
@@ -324,7 +347,7 @@ describe('the game screen (Lagezentrum)', () => {
         store(governmentState(4), { setModelValue });
         useUiPreferences.setState({ detailLevel: 'expert' });
         const { unmount } = renderWithI18n(<GameDashboard />);
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Modellwerte' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }));
         const panel = screen.getByRole('region', { name: 'Modellwerte' });
         fireEvent.change(within(panel).getByRole('searchbox'), { target: { value: 'Faktor Krise' } });
         const firmness = within(panel).getByLabelText('Rote Linien: Faktor Krise (genauer Wert)');
@@ -338,7 +361,7 @@ describe('the game screen (Lagezentrum)', () => {
         const welcome = screen.getByRole('dialog', { name: 'Wie möchtest du regieren?' });
         fireEvent.click(within(welcome).getByRole('button', { name: 'Spielen mit Detailstufe Einfach' }));
         expect(useUiPreferences.getState()).toMatchObject({ welcomed: true, detailLevel: 'simple' });
-        expect(screen.queryByRole('tab', { name: 'Modellwerte' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'Modellwerte' })).toBeNull();
     // Renders the expert level's every model value, twice: slower than the default five seconds on a loaded machine.
     }, 15_000);
 });
