@@ -13,7 +13,7 @@ import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availab
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Coins, Globe2, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { BookOpen, Coins, Globe2, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, Settings, SlidersHorizontal, Sun, Users } from 'lucide-react';
 import { SavesDialog } from '@/components/saves/SavesDialog';
 import { ResumeRecap } from '@/components/saves/ResumeRecap';
 import { CockpitTour } from '@/components/cockpit/CockpitTour';
@@ -60,6 +60,7 @@ import { ToneIcon } from '@/components/game/ReportList';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { TeamMoves } from '@/components/game/team/TeamMoves';
 import { TeamScreen } from '@/components/screens/team/TeamScreen';
+import { SettingsScreen } from '@/components/screens/settings/SettingsScreen';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
@@ -441,6 +442,7 @@ export const GameDashboard = () => {
           {area('chronicle', 'Chronik', HistoryIcon)}
           {area('rules', 'Spielregeln', BookOpen)}
           {world && level === 'expert' && area('model', 'Modellwerte', SlidersHorizontal)}
+          {world && area('settings', 'Einstellungen', Settings)}
         </TabsList>
         {/* The detail level: in the rail from laptop width (in the header on wide screens), at the end of the month on a phone. */}
         <div className="hidden lg:block 2xl:hidden">
@@ -613,6 +615,7 @@ export const GameDashboard = () => {
               {world.crises && <TabsContent value="world" className="mt-0 tab-in"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
               <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
               <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
+              <TabsContent value="settings" className="mt-0 tab-in"><SettingsScreen world={world} actions={{ onAssumption: setAssumption, onModelValue: setModelValue }} /></TabsContent>
               {level === 'expert' && <TabsContent value="model" className="mt-0 tab-in"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
             </>
           )}

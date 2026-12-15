@@ -194,7 +194,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(assignTask).toHaveBeenCalledWith('spd-miersch', expect.objectContaining({ kind: 'appearance' }));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Team' }));
-        expect(screen.getByRole('region', { name: 'Dein Team' })).toHaveTextContent('Ohne Amt');
+        expect(screen.getByRole('region', { name: 'Team' })).toHaveTextContent('Reserve');
     });
 
     it('plays a card straight from the menu and then lets the player end the month, with its report', async () => {
