@@ -31,7 +31,7 @@ export function PageHeader({ eyebrow, title, lead, right, className, id }: {
         <h1 id={id} className="mt-1 font-serif text-[2.1rem] leading-[1.04] sm:text-[2.75rem]">{title}</h1>
         {lead && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{lead}</p>}
       </div>
-      {right && <div className="min-w-0">{right}</div>}
+      {right && <div className="max-w-full">{right}</div>}
     </header>
   );
 }

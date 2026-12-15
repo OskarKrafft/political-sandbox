@@ -436,7 +436,7 @@ export const GameDashboard = () => {
             lead={<span className="hidden sm:inline">{termNumber(world)}. Legislatur{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</span>}
             right={
               <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-                <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="-mx-2.5 max-w-full" />
+                <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="max-w-full" />
                 <span className="md:hidden">{endButton('gap-2')}</span>
               </div>
             } />
