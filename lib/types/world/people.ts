@@ -150,8 +150,20 @@ export interface Office {
 export type AssignmentTask =
   /** Talk to an actor who decides a stage of a pending bill. */
   | { kind: 'talk'; proposal: string; actor: ActorId }
-  /** Appear in the media on an issue. */
-  | { kind: 'appearance'; issue: IssueId }
+  /**
+   * Appear in the media on an issue: the month's prominent TV slot. With
+   * `answers` it is a live interview (December 2026, press screen): each
+   * answer is a message of its own on its question's issue, in the line the
+   * player chose; without, the person states the party's platform.
+   */
+  | { kind: 'appearance'; issue: IssueId; answers?: InterviewAnswer[] }
+  /**
+   * A statement to the press on a story (December 2026, press screen): a
+   * message on one issue in the chosen line, on the press channel. Any
+   * person in office with a free assignment can give one; it does not take
+   * the month's TV slot and reaches less far than prime time.
+   */
+  | { kind: 'statement'; issue: IssueId; line: InterviewAnswer['line'] }
   /** Work with a wing of the party, or mobilise the members. */
   | { kind: 'base'; target: ActorId | 'members' }
   /** Push the implementation of enacted rules in the ministry's fields. */
@@ -177,6 +189,20 @@ export type AssignmentTask =
    * but it no longer turns into a rivalry so easily.
    */
   | { kind: 'reconcile'; a: PersonId; b: PersonId };
+
+/**
+ * One answer in a TV interview: the issue the question was about and the
+ * line taken. 'course' states the party's platform; 'bridge' meets the
+ * partner the answer reaches out to halfway (a stance between both ideals,
+ * told as unity); 'sharpen' stakes out a position further from the partner
+ * than the platform, to mobilise the party's own people.
+ */
+export interface InterviewAnswer {
+  issue: IssueId;
+  line: 'course' | 'bridge' | 'sharpen';
+  /** Whom a 'bridge' or 'sharpen' answer is measured against (a party); defaults to the player's main partner or rival. */
+  partner?: ActorId;
+}
 
 export interface Assignment {
   id: string;

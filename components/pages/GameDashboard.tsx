@@ -58,6 +58,7 @@ import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { TeamMoves } from '@/components/game/team/TeamMoves';
 import { TeamScreen } from '@/components/screens/team/TeamScreen';
 import { SettingsScreen } from '@/components/screens/settings/SettingsScreen';
+import { PresseScreen } from '@/components/screens/press/PresseScreen';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
@@ -690,11 +691,10 @@ export const GameDashboard = () => {
             : <><PageHeader eyebrow="Team" title={<>Wer für dich <Accent>arbeitet</Accent></>} /><p className="text-sm text-muted-foreground">In diesem älteren Spielstand nicht verfügbar.</p></>}
         </TabsContent>
 
-        {/* Presse thread: replace with <PresseScreen/>. */}
         <TabsContent value="presse" className="mt-0 tab-in space-y-5">
-          <PageHeader eyebrow="Presse" title={<>Was über dich <Accent>geschrieben</Accent> wird</>} />
-          {world && <MonthVoice state={state} />}
-          <Panel title="Schlagzeilen zu deinen Zügen">
+          {world ? (
+            <PresseScreen world={world} narrated={narrationEntry?.headlines} dateLabel={formattedDate} voice={<MonthVoice state={state} />}
+              mirror={state.mediaNarratives.length ? <Panel title="Echo deiner Pressemitteilungen">
             {state.mediaNarratives.length ? (
               <ul className="divide-y divide-border">
                 {[...state.mediaNarratives].reverse().slice(0, 8).map(narrative => (
@@ -709,7 +709,11 @@ export const GameDashboard = () => {
                 ))}
               </ul>
             ) : <p className="text-sm text-muted-foreground">Noch keine Pressemitteilung, über die berichtet wurde.</p>}
-          </Panel>
+          </Panel> : undefined}
+              actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} />
+          ) : (
+            <PageHeader eyebrow="Presse" title={<>Was über dich <Accent>berichtet</Accent> wird</>} />
+          )}
         </TabsContent>
 
         <TabsContent value="settings" className="mt-0 tab-in space-y-5">
