@@ -14,6 +14,13 @@
   - **Namensfehler** aus der fiktiven Besetzung: Die Bauministerin (`spd-brandt`) hieß versehentlich wie eine CDU-Nachwuchskraft „Hanna Vogt“; sie heißt wie in der Concept Art Lea Brandt.
 - **Tests:** Vitest (Dashboard, Spielkomponenten, Seiten, Koalition), tsc, Lint, Rundgang mit Screenshots.
 - **Entschieden (Lead):** `CoalitionFrame` mit optionalem Neustart und `stepsShown`; Schritt „Ziele“ in `FORMATION_STEPS`. Keine Änderung am Datenvertrag.
+## Gesichter für die ganze Besetzung (15. Dez. 2026)
+
+- **Warum:** Wunsch des Eigentümers (15. Dez.): Bilder für die Politikerinnen und Politiker, so wie in der Concept Art, „sehr engaging“. Bisher waren alle Personen gezeichnete Büsten.
+- **Gebaut:** 96 Porträts (alle Personen aus `people.ts` und `rosters.ts`) als `public/portraits/<id>.webp`, 384 px, zusammen 1,3 MB, eingetragen in `lib/game-data/portraits.json`; `Portrait.tsx` zeigt sie ohne Änderung. Erzeugt mit gpt-image-2 als Kontaktbögen zu je neun Studioporträts (gleiches Licht, gleicher schiefergrauer Hintergrund wie die Concept Art), zerschnitten an den weißen Fugen: `scripts/images/generate-portraits.py`, Aussehen je Person in `scripts/images/cast.py`. Kosten: 12 Aufrufe in mittlerer Qualität, rund 19.000 Bild-Tokens, etwa 0,60 $.
+- **Keine Ähnlichkeit mit realen Personen:** Der Prompt nennt weder Namen noch Partei noch Amt; das Aussehen ist bewusst anders als das der realen Amtsinhaber von 2025, deren Rolle die Figur spiegelt (Haar, Alter, Bart).
+- **Entfernt:** `scripts/fetch-portraits.mjs` (holte Fotos realer Politiker von Wikimedia; seit der fiktiven Besetzung falsch).
+- **Entschieden (Lead):** Lizenzangabe „Eigenes Werk“, Autor „KI-generiert (gpt-image-2)“; Nachwuchs, den die Welt später erzeugt, bleibt gezeichnet.
 
 ## Der Parteitag: Flügel stellen Anträge, 600 Delegierte stimmen ab (15. Dez. 2026)
 
