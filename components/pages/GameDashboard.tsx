@@ -59,7 +59,7 @@ import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { ToneIcon } from '@/components/game/ReportList';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { TeamMoves } from '@/components/game/team/TeamMoves';
-import { TeamPanel } from '@/components/game/team/TeamPanel';
+import { TeamScreen } from '@/components/screens/team/TeamScreen';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
@@ -607,7 +607,7 @@ export const GameDashboard = () => {
                 {world.procedures && <LegislationPanel world={world} />}
                 <ImplementationQueue world={world} />
               </TabsContent>
-              {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
+              {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamScreen world={world} actions={{ blocked: teamBlocked, onAppoint: appoint, onAssign: assignTask, onAssignment: openAssignment, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} /></TabsContent>}
               {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
               <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><LaenderPanel world={world} /></TabsContent>
               {world.crises && <TabsContent value="world" className="mt-0 tab-in"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}

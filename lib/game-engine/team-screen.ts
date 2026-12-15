@@ -213,10 +213,11 @@ export function reconcileHost(world: World, a: PersonId, b: PersonId): { host: P
 export function personWants(world: World, person: Person): string {
   const people = world.people!;
   const office = officeOf(people, person.id);
-  const ambitious = person.ambition >= 14;
-  const unhappy = person.satisfaction < 35;
+  const ambitious = person.ambition > 10 && (person.ambition >= 14 || !officeOf(world.people!, person.id));
+  const unhappy = person.satisfaction < 40;
   const loyal = person.loyalty >= 14;
   if (!office) {
+    if (unhappy) return `Fühlt sich übergangen und will zurück in ein Amt${loyal ? '; bleibt dabei loyal' : '. Bleibt das aus, sucht sich die Unruhe eine Bühne'}.`;
     if (ambitious) return `Will ein Amt. Wer so ehrgeizig ist und übergangen wird, wird unruhig${loyal ? ', bleibt aber loyal' : ' und sucht sich eine Bühne'}.`;
     return 'Hat kein Amt und drängt auch nicht danach. Bereit, wenn du ruft.';
   }
