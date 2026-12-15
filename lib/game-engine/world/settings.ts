@@ -133,6 +133,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'people.grudgeCriticism': ['people', 'Beziehungen: Groll nach öffentlicher Kritik'],
   'people.bondSupport': ['people', 'Beziehungen: Bindung, wenn jemand dem Vorsitz den Rücken stärkt'],
   'people.rivalryThreshold': ['people', 'Beziehungen: ab hier Rivalität'],
+  'people.reconcileGain': ['people', 'Aussprache: Annäherung beider Seiten bei bester Verhandlungskunst'],
+  'people.reconcileCooldown': ['people', 'Aussprache: Monate, bis dieselben zwei wieder an einen Tisch kommen'],
   'people.rivalryCriticism': ['people', 'Rivalität: Gewicht auf dem Motiv, den Vorsitz zu kritisieren'],
   'people.rivalryChallenge': ['people', 'Rivalität: Gewicht auf dem Motiv, den Vorsitz herauszufordern'],
   'people.rivalrySatisfaction': ['people', 'Rivalität: Zufriedenheit je Monat, in dem ein Rivale höher steht'],

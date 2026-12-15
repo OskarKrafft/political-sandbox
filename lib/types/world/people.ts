@@ -168,7 +168,15 @@ export type AssignmentTask =
    * on an issue: the government has to answer, and the press reports its
    * course on the issue critically (a conflict story about the government).
    */
-  | { kind: 'inquiry'; issue: IssueId };
+  | { kind: 'inquiry'; issue: IssueId }
+  /**
+   * An Aussprache (December 2026, team screen): the party's chair or general
+   * secretary brings two people of the squad together — or talks it out
+   * with one of them. Their relation moves towards trust by the mediator's
+   * negotiation skill; tension over a bill stays (convictions do not move),
+   * but it no longer turns into a rivalry so easily.
+   */
+  | { kind: 'reconcile'; a: PersonId; b: PersonId };
 
 export interface Assignment {
   id: string;

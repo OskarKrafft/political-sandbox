@@ -376,6 +376,9 @@ export const MODEL = {
     bondSupport: 0.15,
     /** At or below this relation two persons are rivals. */
     rivalryThreshold: -0.3,
+    /** An Aussprache: the shift towards trust at the mediator's best negotiation skill (20), both ways; months before the same pair talks again. */
+    reconcileGain: 0.3,
+    reconcileCooldown: 3,
     /** A rival as chair: weight on the motive to criticise and to challenge; satisfaction lost each month while a rival holds higher office. */
     rivalryCriticism: 1,
     rivalryChallenge: 0.6,
