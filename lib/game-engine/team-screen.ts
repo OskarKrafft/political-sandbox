@@ -277,7 +277,7 @@ export interface StructureCell {
   /** Wing shares of the people in the cell (or the party's, marked `fromParty`). */
   wings: { id: string; share: number }[];
   fromParty?: boolean;
-  /** Not modelled as its own level yet (gap G54): shown honestly, not invented. */
+  /** Not modelled as its own level yet (gap G57): shown honestly, not invented. */
   unmodelled?: boolean;
   /** A detail view exists for this cell. */
   detail?: 'laender';
