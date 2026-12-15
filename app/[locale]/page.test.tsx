@@ -68,7 +68,7 @@ describe('Landing Page UI', () => {
     it('opens with the player\'s idea, then the game\'s core: majorities', () => {
         renderWithI18n(<Home />);
         // The idea is the main entrance (owner, December 3, 2026).
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('What would you change in Germany?');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Every idea needs a majority.');
         expect(screen.getByRole('heading', { name: 'Or lead a whole party' })).toBeDefined();
         expect(screen.getByText(/Governing means finding majorities/)).toBeDefined();
         expect(screen.getByRole('heading', { name: 'How a month plays' })).toBeDefined();

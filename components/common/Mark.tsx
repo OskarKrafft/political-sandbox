@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 export function Mark({ className, tile = true }: { className?: string; tile?: boolean }) {
   return (
     <svg viewBox="0 0 36 24" className={cn('shrink-0', className)} aria-hidden="true">
-      {tile && <rect x="0" y="0" width="36" height="24" rx="6.5" fill="#E7E3D9" />}
+      {tile && <rect x="0.5" y="0.5" width="35" height="23" rx="6" fill="#E7E3D9" stroke="#1D252C" strokeOpacity="0.14" />}
       <path d="M5.5 19.5a12.5 12.5 0 0 1 25 0" fill="none" stroke="#15181B" strokeWidth="3.4" strokeLinecap="round" />
       <path d="M11.5 19.5a6.5 6.5 0 0 1 13 0" fill="none" stroke="#D5372E" strokeWidth="3.4" strokeLinecap="round" />
       <line x1="18" y1="4.5" x2="18" y2="19.5" stroke="#E0A21C" strokeWidth="2.3" strokeLinecap="round" />

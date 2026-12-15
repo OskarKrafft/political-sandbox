@@ -87,8 +87,8 @@
   /* Paper (palette v5): a light card on the dark base, used sparingly (a decision, a document). */
   --color-paper: #DCD8CE;
   --color-paper-foreground: #1D252C;
-  --color-paper-muted: #5A636C;
-  --color-paper-accent: #2A6E65;
+  --color-paper-muted: #4A535B;
+  --color-paper-accent: #235F57;
   --color-paper-line: #C9C4B8;
   /* The quiet third level of text (dim) and the lines of the shell. */
   --color-dim: #7A848D;
