@@ -89,5 +89,5 @@ def countries(name, tol, bbox=None):
     return out
 
 
-write('europe.json', {'countries': countries('ne_50m_admin_0_countries.geojson', 0.02, (-26, 30, 46, 72))})
+write('europe.json', {'countries': countries('ne_50m_admin_0_countries.geojson', 0.02, (-60, 24, 82, 76))})
 write('world.json', {'countries': countries('ne_110m_admin_0_countries.geojson', 0.15)})
