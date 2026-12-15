@@ -6,13 +6,13 @@ Instructions for every AI agent working in this repository: Claude Code, Codex/C
 
 A round-based, AI-native political sandbox: any idea a player can articulate can be proposed, fought for and enacted, and once enacted it changes how the world works — including the rules of the game themselves.
 
-**The [product vision](docs/ai_context/product_vision.md) is the benchmark for all work.** Before you design or implement any mechanic, read its Sections 3 (pillars), 5 (Game Master) and 11 (litmus scenarios, forbidden shortcuts, maturity ladder, definition of done), and check your plan against them. If you have to build a stepping stone that falls short, say so, label it in the code or doc, and add the gap to the register in `docs/sessions/technical_debt.md`. Never weaken the vision to fit the code.
+**The [product vision](docs/product_vision.md) is the benchmark for all work.** Before you design or implement any mechanic, read its Sections 3 (pillars), 5 (Game Master) and 11 (litmus scenarios, forbidden shortcuts, maturity ladder, definition of done), and check your plan against them. If you have to build a stepping stone that falls short, say so, label it in the code or doc, and add the gap to the register in `docs/sessions/technical_debt.md`. Never weaken the vision to fit the code.
 
 ## 2. Read first
 
 1. `docs/sessions/now.md` — priorities, work in flight and the next steps (one page, always current)
 2. `docs/sessions/session_log.md` — the latest handoffs
-3. `docs/ai_context/product_vision.md` — the target and the benchmark
+3. `docs/product_vision.md` — the target and the benchmark (with `docs/concept-art/`, the target picture of the interface)
 4. `docs/ai_context/roadmap.md` — the current milestone
 5. `docs/ai_context/data_model.md` — the canonical contracts
 6. `docs/ai_context/architecture.md` — what runs today and the target layers
@@ -25,7 +25,8 @@ Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `do
 
 | File | Purpose | Update when |
 |---|---|---|
-| `docs/ai_context/product_vision.md` | North Star and benchmark | Only with the owner's explicit decision |
+| `docs/product_vision.md` | North Star and benchmark; the one document the owner reviews | Only with the owner's explicit decision |
+| `docs/concept-art/` | Approved target picture of the interface (Round 5, December 2026), clearly labelled as concept | A new concept round the owner approves |
 | `docs/ai_context/data_model.md` | Meta-model and current types | Any change to types, state or AI contracts |
 | `docs/ai_context/architecture.md` | Current implementation and target layers | Structural changes, decisions in B.7 |
 | `docs/ai_context/roadmap.md` | Milestones along the maturity ladder | Milestone scope or status changes |
@@ -37,7 +38,7 @@ Then, as needed: `testing_strategy.md`, `design_system.md`, `docs/modules/`, `do
 | `docs/sessions/changelog.md` | What changed and which decisions were taken | Every merge-worthy change or decision |
 | `docs/sessions/technical_debt.md` | Gap register (vision) and engineering debt | Whenever a gap is found, closed or created |
 | `docs/playtesting/` | The feedback loop, persona digests (latest run only) and playtest-note reports | Before a playtest or persona run |
-| `docs/reviews/` | Review and measurement reports, `YYYYMMDD_type_subject.md` | When asked for a review |
+| `docs/reviews/` | Review and measurement reports, `YYYYMMDD_type_subject.md` (older ones live in git history) | When asked for a review |
 | `README.md`, `README.de.md` | Public pitch and quick start (English, German); keep both in step | Setup, features or player-facing rules change |
 
 Do not create new documents when an existing one fits. Temporary planning notes do not belong in the repository.
@@ -72,7 +73,7 @@ Oskar has a background in data science for public policy and in politics, psycho
 
 The owner delegated leadership to the AI agents so that the game moves fast without him as a gate: *"push the project forward as ambitiously as you can … you have the permission to remove any obstacles … including my governance and me as a bottleneck … I really want to only review later."*
 
-- **The owner decides** the vision (`docs/ai_context/product_vision.md`) and gives taste and player-experience feedback. He reviews afterwards, never as a gate.
+- **The owner decides** the vision (`docs/product_vision.md`) and gives taste and player-experience feedback. He reviews afterwards, never as a gate.
 - **The lead agent decides** everything else that serves the vision: plans, new kinds and fields in the data contract, model values and start values, merges to `main` on green CI. A change that would trade away a pillar is a vision question and goes to the owner.
 - **The lead agent is whichever agent is working now.** The owner alternates between Claude and ChatGPT/Codex as his budgets run out; an agent may arrive after another one changed things. Every agent starts by reading `docs/sessions/now.md` and `git log --oneline -20 origin/main`, and leaves `now.md` current before it stops. Same rights, same rules, no tool-specific files.
 - **No more "Noch zu bestätigen" lists.** Each changelog entry ends with **„Entschieden (Lead):“** naming the contract changes and estimates the lead took, so the owner can object in his review. An objection reverts or changes the item in the next change.
@@ -114,5 +115,5 @@ Where the world lives: meta-model types in `lib/types/world/`, the engine and me
 ## 8. German political context
 
 - In-game AI voices write in German and keep an authentic register. Media personas live in `lib/personas.ts`: **BILD** (tabloid, emotional, all-caps headlines), **taz** (left-alternative, ironic, social justice), **FAZ** (conservative-liberal, sober, economic). The **analyst** returns feedback text and an *interpretation* (issue, stance, frame) — never metric changes; the world computes the effects.
-- Real parties, institutions and politicians appear as they were at the scenario's start date. What they do in the game is fiction and must be presented as such.
+- Real parties and institutions appear as they were at the scenario's start date; **people are fictional** (owner's decision, December 15, 2026): invented names, faces and biographies, no real politicians. What happens in the game is fiction and must be presented as such.
 - The world model is ideologically open: no party line is built in. Contested assumptions are player settings.
