@@ -236,9 +236,9 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
             </div>
           )}
         </div>
-        <aside aria-label={detail ? detail.title : 'Überblick'} aria-live="polite" className="rounded-2xl border border-border bg-card p-5 lg:min-h-[688px]">
+        <div role="region" aria-label={detail ? detail.title : 'Überblick'} aria-live="polite" data-testid="atlas-panel" className="rounded-2xl border border-border bg-card p-5 lg:min-h-[688px]">
           {panel}
-        </aside>
+        </div>
       </div>
     </section>
   );
