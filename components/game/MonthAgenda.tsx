@@ -22,6 +22,7 @@ const STATUS: Record<MonthDecision['status'], { label: string; Icon: typeof Circ
 export function MonthAgenda({ state, month }: { state: GameState; month: string }) {
   const decisions = useMemo(() => monthDecisions(state), [state]);
   const decided = decisions.filter(decision => decision.status === 'decided').length;
+  const open = decisions.filter(decision => decision.status === 'open').length;
   const go = (anchor: string) => (event: React.MouseEvent) => {
     const target = document.getElementById(anchor);
     if (!target) return;
@@ -30,12 +31,13 @@ export function MonthAgenda({ state, month }: { state: GameState; month: string 
     target.querySelector<HTMLElement>('button:not([disabled]), [href], input, textarea')?.focus({ preventScroll: true });
   };
   return (
-    <nav aria-label="Deine Entscheidungen" data-tour="agenda" className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">Deine Entscheidungen im {month}</h2>
-        <span className="text-xs text-muted-foreground tabular-nums">{decided} von {decisions.length} entschieden</span>
+    <nav aria-label="Deine Entscheidungen" data-tour="agenda" className="rounded-2xl border border-border bg-card px-3 py-3 sm:px-4">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-2">
+        <h2 className="eyebrow">Jetzt entscheiden</h2>
+        <span className="text-xs text-muted-foreground">{open ? `${open} ${open === 1 ? 'Sache braucht' : 'Dinge brauchen'} dich im ${month}` : `Alles entschieden im ${month}`}</span>
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">{decided} von {decisions.length} entschieden</span>
       </div>
-      <ol className="mt-3 space-y-1">
+      <ol className="mt-2 space-y-0.5">
         {decisions.map((decision, at) => {
           const status = STATUS[decision.status];
           const body = (

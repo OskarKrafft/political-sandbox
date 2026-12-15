@@ -82,7 +82,7 @@ function CellDetail({ world, cell }: { world: World; cell: StructureCell }) {
           ))}
         </ul>
       )}
-      {cell.unmodelled && <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">Diese Ebene hat im Spiel noch keine eigene Mechanik. Sie wirkt bisher nur über die Mitglieder und die Personen, die hier herkommen (Lücke G54).</p>}
+      {cell.unmodelled && <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">Diese Ebene hat im Spiel noch keine eigene Mechanik. Sie wirkt bisher nur über die Mitglieder und die Personen, die hier herkommen (Lücke G57).</p>}
       {cell.fromParty && <p className="text-xs text-muted-foreground">Der Flügel-Balken zeigt hier den Durchschnitt der Partei, weil niemand aus dem Team hier sitzt.</p>}
       {!world.people && null}
     </Panel>

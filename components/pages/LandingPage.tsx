@@ -18,6 +18,7 @@ import type { WorldChange } from '@/lib/types/world';
 import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
 import { gameMasterAvailable } from '@/lib/game-master-client';
 import { DailyCard } from '@/components/idea/DailyCard';
+import { Accent, Eyebrow } from '@/components/shell/primitives';
 import { CollectionCard } from '@/components/landing/CollectionCard';
 import { WedgeCard } from '@/components/idea/WedgeCard';
 import type { WedgeChallenge } from '@/lib/game-engine/wedge-daily';
@@ -190,39 +191,46 @@ function IdeaHero({ onStartIdea, onStartDaily, onStartWedge }: { onStartIdea: (t
   return (
     <section aria-labelledby="idea-title" className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-14 lg:pb-20 lg:pt-12">
       <div className="min-w-0">
-        <h1 id="idea-title" className="font-display text-[clamp(2.6rem,9vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.035em]">{t('ideaTitle')}</h1>
-        <p className="mt-5 max-w-2xl text-lg leading-snug text-muted-foreground sm:text-xl">{t('ideaLead')}</p>
+        <Eyebrow>{t('ideaEyebrow')}</Eyebrow>
+        <h1 id="idea-title" className="mt-3 font-serif text-[clamp(2.6rem,8vw,4.6rem)] leading-[1.0] tracking-[-0.02em]">{t('ideaTitle')} <Accent>{t('ideaTitleAccent')}</Accent></h1>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('ideaLead')}</p>
         <form className="mt-8 max-w-2xl" onSubmit={event => { event.preventDefault(); submit(); }}>
           <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
-          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-2 shadow-[0_12px_40px_-16px_hsl(220_25%_12%/0.25)] focus-within:border-primary sm:flex-row sm:items-end">
-            <textarea id="idea-text" value={text} onChange={event => setText(event.target.value)} rows={2}
+          <div className="flex flex-col gap-3 rounded-2xl border border-input bg-card p-2 focus-within:border-primary sm:flex-row sm:items-center">
+            <textarea id="idea-text" value={text} onChange={event => setText(event.target.value)} rows={1}
               onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submit(); } }}
               placeholder={t('ideaPlaceholder')}
-              className="min-h-[3.5rem] flex-1 resize-none bg-transparent px-3 py-2.5 text-lg leading-snug outline-none placeholder:text-muted-foreground/70" />
+              className="min-h-[3rem] flex-1 resize-none bg-transparent px-3 py-3 text-base leading-snug outline-none placeholder:text-muted-foreground sm:text-lg" />
             <Button type="submit" size="lg" className="h-12 gap-2 px-6 text-base" disabled={!text.trim()}>
               {t('ideaSubmit')}<ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </form>
-        {onStartDaily && <DailyCard onStart={onStartDaily} />}
-        {onStartWedge && <WedgeCard onStart={onStartWedge} />}
-        <p className="mt-6 text-sm font-semibold">{t('ideaExamples')}</p>
-        <ul className="mt-2 flex max-w-2xl flex-wrap gap-2">
-          {examples.map(example => (
-            <li key={example.label}>
-              <button type="button" onClick={() => onStartIdea(example.text, example.changes.length ? example.changes : undefined)}
-                className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-primary">
-                {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <a href="#partei" className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-foreground/80 px-4 py-2 text-sm font-semibold transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-primary">
+        <div className="mt-3 flex max-w-2xl flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground">{t('ideaExamples')}</p>
+          <ul className="contents">
+            {examples.map(example => (
+              <li key={example.label}>
+                <button type="button" onClick={() => onStartIdea(example.text, example.changes.length ? example.changes : undefined)}
+                  className="flex items-center gap-1.5 rounded-full border border-input px-3 py-1 text-[13px] transition-colors hover:border-foreground/50 focus-visible:outline-2 focus-visible:outline-primary">
+                  {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {(onStartDaily || onStartWedge) && (
+          <div className="mt-8 grid max-w-2xl gap-3 sm:grid-cols-2">
+            {onStartDaily && <DailyCard onStart={onStartDaily} />}
+            {onStartWedge && <WedgeCard onStart={onStartWedge} />}
+          </div>
+        )}
+        <a href="#partei" className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl border border-input px-4 py-2 text-sm font-semibold transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-primary">
           {t('campaignJump')}<span aria-hidden="true">↓</span>
         </a>
       </div>
       <div role="region" aria-labelledby="path-title" className="min-w-0 self-center rounded-[28px] border border-border bg-card-elevated p-6 sm:p-8">
-        <h2 id="path-title" className="font-display text-lg font-semibold">{t('pathTitle')}</h2>
+        <h2 id="path-title" className="font-serif text-xl">{t('pathTitle')}</h2>
         <ol className="relative mt-5 space-y-5">
           <span className="absolute bottom-3 left-[7px] top-3 w-px bg-border" aria-hidden="true" />
           {PATH.map((step, index) => (

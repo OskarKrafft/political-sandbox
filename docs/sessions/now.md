@@ -3,6 +3,14 @@
 One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (the app frame of concept art Round 5: tokens, mark, six tabs, calendar, plans, guided start).
 
 
+## The Atlas (December 15, 2026, Claude)
+
+**State.** Analyse › Atlas from the concept art is in the game (Analyse › Atlas, with the Game Master's „Eigener Zug“ for the selected place; `components/atlas/AtlasScreen.tsx`, projection `lib/game-engine/atlas.ts`): Welt (globe, the four powers, the ECB), Europa (governments, Council weight, euro, a Council vote), Deutschland (a pending bill in the Bundesrat, arithmetic, governments, polls, Landtag elections; Kreise as lines) and Kommune (a Kreis with its neighbours). Map/Satellit/Nacht layers, zoom and pan, hover card, side panel that pages through the places that matter. Gap G54 (no state per Kreis yet).
+
+**Next steps here:** (1) a talk with a Land's government as a second action in the panel; (2) Kreis-level state in the world (rents, social housing) so the Kommune level has its own numbers; (3) an owner ballot card on the Atlas on the phone.
+
+**How to test.** `npx vitest run lib/game-engine/atlas.test.ts components/atlas`. Geodata: `python3 scripts/geo/build_atlas_geo.py <folder>`; imagery: `python3 scripts/geo/build_atlas_imagery.py`.
+
 ## The target picture (December 15, 2026, Claude)
 
 The owner approved the Round 5 concept art and asked to build it: **[`docs/concept-art/`](../concept-art/README.md)** and **[vision Section 9.4](../product_vision.md)** are now the target for every screen (tabs Lage · Kalender · Vorhaben · Analyse with Atlas · Team · Presse · Einstellungen, events as their own screens, guided start, "Eigener Zug" on every choice). Gap G53. **People are fictional from now on** (owner's decision, vision Section 12, gap G52): no new real politicians in content, screens or tests.
@@ -12,7 +20,7 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 - `components/shell/AppShell.tsx`: `<AppShell view onView tabs party month actions home>`; `ShellTab` = `lage | kalender | vorhaben | analyse | team | presse`, `ShellView` adds `settings` (gear). `tabs[tab]` = `{ badge, locked, next }`. Children are Radix `TabsContent` with those values (in `components/pages/GameDashboard.tsx`). Old area ids map through `AREA_HOME` (e.g. `laender` → Analyse › Atlas).
 - Mount spots in `GameDashboard.tsx`: Team tab (`TeamScreen`, Team thread), Presse tab (`PresseScreen`), gear (`SettingsScreen`), Analyse › Atlas (`AtlasScreen`, Atlas thread). Each is marked with a comment.
 - Primitives (`components/shell/primitives.tsx`): `Eyebrow`, `Accent` (italic serif word), `PageHeader`, `Panel` (`tone` card | paper | plain), `Segmented`, `Meter`, `GateIcon` (done | open | no | waiting), **`GmMove`** (the dashed „Eigener Zug“; `onSubmit(text)` → `act({ kind: 'intent', text, label: 'Eigener Zug' })` or the dashboard's `toGameMaster`).
-- Tokens (`app/globals.css`, palette v5): `bg-background`, `bg-card`, `bg-paper` + `text-paper-foreground`, `text-primary` (sage), `text-warn`, `text-dim`; titles `font-serif` (Newsreader, one weight). See `docs/ai_context/design_system.md`.
+- Tokens (`app/globals.css`, palette v5): `bg-background`, `bg-card`, `bg-paper` + `text-paper-foreground`, `text-primary` (sage), `text-warning`, `text-dim`; titles `font-serif` (Newsreader, one weight). See `docs/ai_context/design_system.md`.
 - Calendar: `monthCalendar(state, round)`, `upcoming`, `termProgress` in `lib/game-engine/calendar.ts` (read only); real dates in `lib/game-data/parliament-calendar.ts`.
 - Guided start: `components/shell/GuidedStart.tsx` (`useGuidedStart`), steps in `uiPreferences`.
 
@@ -21,7 +29,7 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 ## Team, Presse, Parteitag, Einstellungen (December 15, 2026, Claude; PR #43, #46, #47)
 
 **State.** The concept art's team, press, conference and settings screens are in the app frame, each backed by engine state:
-- **Team** (`components/screens/team/`, projection `lib/game-engine/team-screen.ts`): Ämter with links drawn only from the world (relations, opposite stakes in a pending bill, a shared wing) and actions on them, Struktur (Bund/Länder/Kommunen × Regierung/Fraktion/Partei/Jugend; levels below the Bund are G54), Flügel, Beziehungen, Nachwuchs. New task `reconcile` (Aussprache).
+- **Team** (`components/screens/team/`, projection `lib/game-engine/team-screen.ts`): Ämter with links drawn only from the world (relations, opposite stakes in a pending bill, a shared wing) and actions on them, Struktur (Bund/Länder/Kommunen × Regierung/Fraktion/Partei/Jugend; levels below the Bund are G57), Flügel, Beziehungen, Nachwuchs. New task `reconcile` (Aussprache).
 - **Einstellungen** (`components/screens/settings/`, `lib/game-engine/settings-screen.ts`): assumptions as cards, the month's loop, what the Game Master may do, the game controls, the detail level in the header.
 - **Presse** (`components/screens/press/`, `lib/game-engine/press-screen.ts`): stories from `world.narratives` with every outlet's reading, reactions as assignments (new task `statement`), media climate; **TV interview** „Klartext um zehn“ as an event screen (`appearance.answers`: course / bridge / sharpen per question). G55.
 - **Parteitag** (`components/screens/conference/`, mechanic `lib/game-engine/world/conference.ts`): wings file motions that bind the leadership on a bill; 600 delegates vote wing by wing; the leadership answers with task `conference` (speech, amend, refer). Opened from a card on Lage. G56. Self-play fingerprints change on purpose (a new mechanic).

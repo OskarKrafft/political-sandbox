@@ -73,7 +73,7 @@ import { gameMasterAvailable, narrate } from '@/lib/game-master-client';
 import { GameMasterMonth } from '@/lib/game-master-month';
 import { KpiStrip } from '@/components/cockpit/KpiStrip';
 import { BundesratCard, PollsCard, TeamOnDuty } from '@/components/cockpit/ContextColumn';
-import { LaenderPanel } from '@/components/cockpit/LaenderPanel';
+import { AtlasScreen } from '@/components/atlas/AtlasScreen';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { MonthTurn, canAnimate } from '@/components/cockpit/MonthTurn';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
@@ -451,7 +451,7 @@ export const GameDashboard = () => {
             lead={<span className="hidden sm:inline">{termNumber(world)}. Legislatur{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</span>}
             right={
               <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-                <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="-mx-2.5 max-w-full" />
+                <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="max-w-full" />
                 <span className="md:hidden">{endButton('gap-2')}</span>
               </div>
             } />
@@ -673,8 +673,8 @@ export const GameDashboard = () => {
             {world && (
               <>
                 {world.fiscal && <TabsContent value="haushalt" className="mt-5 space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
-                {/* Atlas thread: replace the Länder panel with the Atlas screen (world, Europe, Germany, Kommune). */}
-                <TabsContent value="atlas" className="mt-5 space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><LaenderPanel world={world} /></TabsContent>
+                {/* The Atlas (concept art board 5): world, Europe, Germany, Kommune, with the Game Master's own move for the place selected. */}
+                <TabsContent value="atlas" className="mt-5 space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><AtlasScreen world={world} action={({ detail }) => <GmMove compact title={`Eigener Zug für ${detail.title}`} context={`Im Atlas, zu ${detail.title}`} onSubmit={toGameMaster} />} /></TabsContent>
                 {world.crises && <TabsContent value="welt" className="mt-5"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
                 <TabsContent value="akteure" className="mt-5 space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
                 <TabsContent value="warum" className="mt-5"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>

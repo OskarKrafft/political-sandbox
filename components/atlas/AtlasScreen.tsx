@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { World } from '@/lib/types/world';
+import { ATLAS_LEVELS, atlasLayer, type AtlasDetail, type AtlasFill, type AtlasLayer, type AtlasLevel, type AtlasRow, type AtlasSummary, type AtlasTone, type KreisInfo } from '@/lib/game-engine/atlas';
+import { AtlasMap, ATLAS, fillColor, type Imagery } from './AtlasMap';
+import { LAND_CAPITAL_KREIS, loadGermany } from './geo';
+import { cn } from '@/lib/utils';
+
+const TONE_BADGE: Record<AtlasTone, string> = {
+  yes: 'bg-[rgba(140,207,193,.18)] text-[#8CCFC1] border-[rgba(140,207,193,.4)]',
+  open: 'bg-[#DDAE66] text-[#1A1406] border-[#DDAE66]',
+  no: 'bg-[rgba(214,112,100,.18)] text-[#E68C80] border-[rgba(214,112,100,.45)]',
+  neutral: 'bg-muted text-muted-foreground border-border',
+};
+
+/** A small trend line (presentation of a variable's history; no axis, the value stands beside it). */
+export function Sparkline({ values, className }: { values: number[]; className?: string }) {
+  const w = 92, h = 28;
+  const min = Math.min(...values), max = Math.max(...values);
+  const span = max - min || 1;
+  const points = values.map((value, index) => [2 + index / (values.length - 1) * (w - 6), h - 4 - (value - min) / span * (h - 8)] as const);
+  const last = points[points.length - 1];
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className={cn('shrink-0 text-muted-foreground', className)} aria-hidden="true">
+      <path d={`M${points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}`} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" />
+      <circle cx={last[0]} cy={last[1]} r={2.6} fill="currentColor" />
+    </svg>
+  );
+}
+
+function Rows({ rows }: { rows: AtlasRow[] }) {
+  if (!rows.length) return null;
+  return (
+    <dl className="divide-y divide-border">
+      {rows.map(row => (
+        <div key={row.label} className="flex items-center gap-3 py-2.5">
+          <div className="min-w-0 flex-1">
+            <dt className="text-xs text-muted-foreground">{row.label}</dt>
+            <dd className="font-numeric text-base font-semibold tabular-nums">{row.value}{row.note && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{row.note}</span>}</dd>
+          </div>
+          {row.trend && <Sparkline values={row.trend} />}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The Bundesrat's 69 (or the Council's 27) as cells, the threshold marked. */
+export function Tally({ tally, compact }: { tally: NonNullable<AtlasSummary['tally']>; compact?: boolean }) {
+  return (
+    <div className="relative" role="img" aria-label={`${tally.yes} von ${tally.required} nötigen ${tally.unit}, ${tally.total} insgesamt`}>
+      <div className="flex gap-[2px]">
+        {Array.from({ length: tally.total }, (_, index) => (
+          <i key={index} className={cn('flex-1 rounded-[2px]', compact ? 'h-2.5' : 'h-3')}
+            style={{ background: index < tally.yes ? 'rgba(140,207,193,.8)' : 'repeating-linear-gradient(45deg,rgba(150,160,170,.45) 0 1px,rgba(150,160,170,.08) 1px 4px)' }} />
+        ))}
+      </div>
+      <span className="absolute -bottom-1 -top-1 w-0.5 rounded bg-foreground" style={{ left: `calc(${tally.required / tally.total * 100}% - 1px)` }} />
+    </div>
+  );
+}
+
+function Swatch({ fill }: { fill: AtlasFill }) {
+  const style = fill.kind === 'open'
+    ? { background: 'repeating-linear-gradient(45deg,rgba(152,162,172,.9) 0 1px,transparent 1px 4px)', border: '1px solid rgba(152,162,172,.7)' }
+    : { background: fillColor(fill, ''), border: '1px solid rgba(237,240,242,.3)' };
+  return <i className="inline-block h-2.5 w-2.5 rounded-[2px]" style={style} />;
+}
+
+function DetailView({ detail, pager, onClose, action }: { detail: AtlasDetail; pager?: { label: string; index: number; count: number; go: (step: number) => void }; onClose: () => void; action?: ReactNode }) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{pager ? `${pager.label} · ${pager.index + 1} von ${pager.count}` : detail.eyebrow}</p>
+        <span className="flex-1" />
+        {pager && pager.count > 1 && (
+          <span className="flex gap-1">
+            <button type="button" aria-label="Vorheriges" onClick={() => pager.go(-1)} className="grid h-7 w-7 place-items-center rounded-full border border-border text-sm hover:bg-muted">‹</button>
+            <button type="button" aria-label="Nächstes" onClick={() => pager.go(1)} className="grid h-7 w-7 place-items-center rounded-full border border-border text-sm hover:bg-muted">›</button>
+          </span>
+        )}
+        <button type="button" aria-label="Schließen" onClick={onClose} className="grid h-7 w-7 place-items-center rounded-full text-muted-foreground hover:bg-muted">×</button>
+      </div>
+      <h3 className="mt-2 font-serif text-[28px] leading-tight lg:text-[32px]" style={{ fontFamily: 'var(--font-serif, var(--font-display))' }}>{detail.title}</h3>
+      {detail.badge && <p className="mt-2"><span className={cn('inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold', TONE_BADGE[detail.badge.tone])}>{detail.badge.text}</span></p>}
+      {detail.sentence && <p className="mt-3 text-sm leading-relaxed text-foreground/85">{detail.sentence}</p>}
+      <div className="mt-2"><Rows rows={detail.rows} /></div>
+      {detail.note && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{detail.note}</p>}
+      {action && <div className="mt-auto pt-3">{action}</div>}
+    </div>
+  );
+}
+
+function SummaryView({ summary, legend }: { summary: AtlasSummary; legend: AtlasLayer['legend'] }) {
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{summary.eyebrow}</p>
+      <div className="mt-1 flex items-start gap-3">
+        <h3 className="flex-1 text-base font-bold leading-snug">{summary.title}</h3>
+        {summary.tally && <b className="font-numeric text-2xl tabular-nums">{summary.tally.yes}<span className="text-sm font-semibold text-muted-foreground">/{summary.tally.required}</span></b>}
+      </div>
+      {summary.tally && <div className="mt-3"><Tally tally={summary.tally} compact /></div>}
+      <p className="mt-3 text-sm leading-relaxed">{summary.sentence}</p>
+      {summary.rows && <div className="mt-1"><Rows rows={summary.rows} /></div>}
+      {legend.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Legende">
+          {legend.map(entry => <li key={entry.label} className="flex items-center gap-1.5"><Swatch fill={entry.fill} />{entry.label}</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const SEG = 'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-[13px]';
+
+/**
+ * Analyse › Atlas (concept art round 5): the map from the world to the town,
+ * with the game's state on it. Levels (Welt, Europa, Deutschland, Kommune), a
+ * theme per level, the map or a muted satellite/night layer, a panel that
+ * pages through the places that matter (desktop beside the map, phone below
+ * it). Self-contained: it needs only the world; `action` adds a move for the
+ * selected place (the Game Master's "Eigener Zug", a talk) when the shell
+ * provides one.
+ */
+export function AtlasScreen({ world, initialLevel = 'deutschland', action, className }: {
+  world: World;
+  initialLevel?: AtlasLevel;
+  action?: (selection: { level: AtlasLevel; id: string; detail: AtlasDetail }) => ReactNode;
+  className?: string;
+}) {
+  const [level, setLevel] = useState<AtlasLevel>(initialLevel);
+  const [themes, setThemes] = useState<Partial<Record<AtlasLevel, string>>>({});
+  const [imagery, setImagery] = useState<Imagery>('map');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [kreis, setKreis] = useState<KreisInfo | null>(null);
+  // The Land whose capital the Kommune level opens on (the Land selected when going down).
+  const [downFrom, setDownFrom] = useState<string | null>(null);
+
+  // The Kommune level opens on a Kreis: the one picked, else the capital of the selected Land, else Berlin.
+  useEffect(() => {
+    if (level !== 'kommune' || kreis) return;
+    let live = true;
+    loadGermany().then(geo => {
+      const id = LAND_CAPITAL_KREIS[downFrom ?? ''] ?? '11000';
+      const found = geo.kreise.find(entry => entry.id === id);
+      if (live && found) setKreis({ id: found.id, name: found.name, bez: found.bez, land: found.land });
+    }, () => undefined);
+    return () => { live = false; };
+  }, [level, kreis, downFrom]);
+
+  const layer = useMemo(() => atlasLayer(world, level, themes[level], kreis ?? undefined), [world, level, themes, kreis]);
+  // The Kommune level shows its Kreis unless a neighbour is picked.
+  const shownId = selected ?? (level === 'kommune' ? kreis?.id ?? null : null);
+  const region = shownId ? layer.regions[shownId] ?? null : null;
+  const marker = shownId ? layer.markers.find(entry => entry.id === shownId) ?? null : null;
+  const detail = region?.detail ?? marker?.detail ?? null;
+  const index = selected ? layer.focus.ids.indexOf(selected) : -1;
+
+  const changeLevel = (next: AtlasLevel) => {
+    if (next === level) return;
+    // Going down from a Land opens its capital's Kreis; elsewhere the selection does not carry over.
+    if (next === 'kommune' && level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected] && kreis?.land !== selected) { setKreis(null); setDownFrom(selected); }
+    setLevel(next);
+    setSelected(null);
+  };
+  const pickKreis = (info: KreisInfo) => { setKreis(info); setSelected(null); };
+  const go = (step: number) => {
+    const ids = layer.focus.ids;
+    if (!ids.length) return;
+    setSelected(ids[((index < 0 ? 0 : index + step) % ids.length + ids.length) % ids.length]);
+  };
+
+  const pager = index >= 0 ? { label: layer.focus.label, index, count: layer.focus.ids.length, go } : undefined;
+  const kreisButton = level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected]
+    ? <button type="button" onClick={() => { setKreis(null); setDownFrom(selected); setSelected(null); setLevel('kommune'); }} className="w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">Kreise und Städte ansehen ›</button>
+    : null;
+  const extra = detail && shownId && action ? action({ level, id: shownId, detail }) : null;
+  const panelAction = extra || kreisButton ? <div className="space-y-2">{kreisButton}{extra}</div> : undefined;
+
+  const panel = detail
+    ? <DetailView detail={detail} pager={pager} onClose={() => (level === 'kommune' ? setLevel('deutschland') : setSelected(null))} action={panelAction} />
+    : (
+      <div className="flex h-full flex-col">
+        <SummaryView summary={layer.summary} legend={layer.legend} />
+        {layer.focus.ids.length > 0 && level !== 'kommune' && (
+          <button type="button" onClick={() => setSelected(layer.focus.ids[0])} className="mt-4 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+            {layer.focus.label} ansehen ›
+          </button>
+        )}
+      </div>
+    );
+
+  return (
+    <section aria-label="Atlas" className={cn('space-y-4', className)}>
+      <header>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Analyse › Atlas · {layer.summary.eyebrow}</p>
+        <h2 className="mt-1 text-2xl leading-tight sm:text-3xl" style={{ fontFamily: 'var(--font-serif, var(--font-display))' }}>{HEADLINE[level](layer)}</h2>
+      </header>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="relative h-[62vh] min-h-[380px] overflow-hidden rounded-2xl border border-border lg:h-[688px]" style={{ background: ATLAS.bg }}>
+          <AtlasMap layer={layer} kreis={kreis?.id} imagery={imagery} selected={level === 'kommune' ? (selected === kreis?.id ? null : selected) : selected}
+            onSelect={setSelected} onKreis={(id, info) => pickKreis({ id, name: info.name, bez: info.bez, land: info.land })} />
+          <div className="absolute left-2 right-2 top-2 z-[4] flex flex-wrap items-start gap-1.5 text-[#EDF0F2] sm:left-3 sm:right-3 sm:top-3 sm:gap-2">
+            <div role="tablist" aria-label="Ebene" className="flex rounded-xl border border-white/10 bg-[rgba(12,16,20,.84)] p-0.5 backdrop-blur">
+              {ATLAS_LEVELS.map(entry => (
+                <button key={entry.id} type="button" role="tab" aria-selected={level === entry.id} onClick={() => changeLevel(entry.id)}
+                  className={cn(SEG, level === entry.id ? 'bg-[rgba(140,207,193,.2)] text-[#EDF0F2]' : 'text-[#98A2AC] hover:text-[#EDF0F2]')}>{entry.label}</button>
+              ))}
+            </div>
+            {layer.themes.length > 1 && (
+              <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-[rgba(12,16,20,.84)] px-2.5 py-1.5 text-xs backdrop-blur sm:px-3" aria-label="Thema">
+                <span className="hidden text-[#98A2AC] sm:inline">Thema</span>
+                <select value={layer.theme} onChange={event => { setThemes(previous => ({ ...previous, [level]: event.target.value })); setSelected(null); }}
+                  className="max-w-[104px] truncate bg-transparent sm:max-w-[170px] font-semibold text-[#EDF0F2] outline-none [&>option]:bg-[#171E24]">
+                  {layer.themes.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+                </select>
+              </label>
+            )}
+            <span className="hidden flex-1 sm:block" />
+            <div role="group" aria-label="Kartenbild" className="flex rounded-xl border border-white/10 bg-[rgba(12,16,20,.84)] p-0.5 backdrop-blur">
+              {([['map', 'Karte'], ['day', 'Satellit'], ['night', 'Nacht']] as const).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={imagery === id} onClick={() => setImagery(id)}
+                  className={cn(SEG, imagery === id ? 'bg-[rgba(140,207,193,.2)] text-[#EDF0F2]' : 'text-[#98A2AC] hover:text-[#EDF0F2]')}>{label}</button>
+              ))}
+            </div>
+          </div>
+          {layer.summary.tally && (
+            <div className="absolute bottom-3 left-3 z-[3] hidden w-[330px] rounded-xl border border-white/10 bg-[rgba(12,16,20,.86)] px-3.5 py-3 text-[#EDF0F2] backdrop-blur lg:block">
+              <div className="flex text-xs"><b className="font-semibold">{layer.summary.tally.yes} von {layer.summary.tally.required} {layer.summary.tally.unit}</b><span className="flex-1" /><span className="text-[#98A2AC]">{layer.summary.tally.total} {level === 'europa' ? 'im Rat' : 'im Bundesrat'}</span></div>
+              <div className="mt-2.5 [--color-foreground:#fff]"><Tally tally={layer.summary.tally} compact /></div>
+              <ul className="mt-2.5 flex gap-3.5 text-[11px] text-[#98A2AC]">
+                {layer.legend.map(entry => <li key={entry.label} className="flex items-center gap-1.5"><Swatch fill={entry.fill} />{entry.label}</li>)}
+                <li className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-0.5 bg-white" />{layer.summary.tally.required} nötig</li>
+              </ul>
+            </div>
+          )}
+        </div>
+        <div role="region" aria-label={detail ? detail.title : 'Überblick'} aria-live="polite" data-testid="atlas-panel" className="rounded-2xl border border-border bg-card p-5 lg:min-h-[688px]">
+          {panel}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const HEADLINE: Record<AtlasLevel, (layer: AtlasLayer) => ReactNode> = {
+  welt: () => <>Was draußen <em className="text-primary">wirkt</em></>,
+  europa: layer => layer.theme.startsWith('rat:') ? <>Wer im Rat <em className="text-primary">fehlt</em></> : <>Europa, <em className="text-primary">27 Regierungen</em></>,
+  deutschland: layer => layer.theme.startsWith('bundesrat:') ? <>Wo fehlen die <em className="text-primary">Stimmen?</em></>
+    : layer.theme === 'bloecke' ? <>Wer trägt den <em className="text-primary">Bundesrat?</em></>
+      : layer.theme === 'wahlen' ? <>Wo als Nächstes <em className="text-primary">gewählt</em> wird</>
+        : layer.theme === 'umfragen' ? <>Wo deine Partei <em className="text-primary">stark</em> ist</> : <>Wer in den Ländern <em className="text-primary">regiert</em></>,
+  kommune: layer => <>{layer.summary.title === 'Wähle einen Kreis' ? 'Vor Ort' : layer.summary.title}, <em className="text-primary">vor Ort</em></>,
+};
