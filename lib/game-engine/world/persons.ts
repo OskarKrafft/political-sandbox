@@ -715,7 +715,7 @@ export const personsMechanic: MechanicDefinition = {
       const decided = decideMotion(working, motion, proposals, narratives, (wing, kind, size, note) =>
         ctx.remember(wing, { id: `motion:${round}:${wing}`, round, from: player, kind, size, note }));
       proposalsChanged = true;
-      if (decided) ctx.appendLog({ id: `person:${round}:motion`, round, kind: 'decision', actor: player, ...decided });
+      if (decided) ctx.appendLog({ id: `conference:${round}:decided`, round, kind: 'decision', actor: player, ...decided });
     }
     // A wing that wants a bill of the party and distrusts the leadership files a motion for next month's conference.
     const filed = motionToFile(working, people, proposals);
@@ -724,7 +724,7 @@ export const personsMechanic: MechanicDefinition = {
       people.lastMotion = round;
       const mover = filed.mover ? people.persons[filed.mover] : null;
       narratives.push(story(world, { id: filed.id, round, title: filed.title, issue: null, subject: player as Party, frame: 'conflict', stance: null, channel: 'party', intensity: 0.15 }));
-      ctx.appendLog({ id: `person:${round}:motion-filed`, round, kind: 'decision', actor: player, title: filed.title,
+      ctx.appendLog({ id: `conference:${round}:filed`, round, kind: 'decision', actor: player, title: filed.title,
         description: `${mover ? `${mover.name} bringt ihn ein. ` : ''}Der Parteitag stimmt im nächsten Monat ab. Du kannst selbst ans Pult gehen, einen Änderungsantrag einbringen lassen oder ihn an den Vorstand überweisen.`, tone: 'negative' });
     }
     const options = personOptions(working, round);
