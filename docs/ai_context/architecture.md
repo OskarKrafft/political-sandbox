@@ -75,7 +75,10 @@ components/
                                a minister answers, let it run, own move), the TV request, media climate, line of the
                                week; press/TvInterview: the live interview as an event screen (portal over the app);
                                projection in lib/game-engine/press-screen.ts. settings/SettingsScreen: assumptions,
-                               the month's loop, the Game Master, the game, appearance
+                               the month's loop, the Game Master, the game, appearance. conference/ConferenceScreen:
+                               the party conference as an event screen (motion, 600 delegates wing by wing, speakers,
+                               the leadership's moves with their forecast) and MotionCard on the Lage tab; projection
+                               in lib/game-engine/conference-screen.ts, mechanic in lib/game-engine/world/conference.ts
   game/                        GameMasterPanel ("Ich möchte …": the reading, routes and moves with the world's
                                previews, red lines with an optional judgement, gaps, earlier ideas; voiced by the
                                chief of staff), RuleSmith (GrowWorld, RuleDraftCard: a rule drafted for a gap, taken

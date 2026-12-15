@@ -157,6 +157,8 @@ export interface Proposal {
   prices?: Partial<Record<ActorId, WorldChange[]>>;
   /** The player's idea in their own words, when the bill came from the Game Master. */
   intent?: { id: string; text: string };
+  /** What the party conference decided on a wing's motion about this bill (December 2026); 'adopted' binds the leadership: no amendment that softens it. */
+  conference?: { wing: ActorId; round: number; outcome: 'adopted' | 'amended' | 'rejected' | 'referred' };
   /**
    * What the bill gives its author in the rules of competition (seats, the
    * court; decision units at the polls of the month it was introduced): a
