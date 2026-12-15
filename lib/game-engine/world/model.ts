@@ -273,7 +273,8 @@ export function lawAuthors(world: World): Record<string, Record<string, number>>
   for (const institution of Object.values(world.institutions)) {
     for (const effect of institution.problemEffects) {
       const definition = institution.parameterDefinitions[effect.parameter];
-      const size = Math.abs(effect.perUnit * (institution.effective[effect.parameter] - (definition?.reference ?? 0)));
+      const announced = model(world).record.announcedShare * (institution.parameters[effect.parameter] - institution.effective[effect.parameter]);
+      const size = Math.abs(effect.perUnit * (institution.effective[effect.parameter] - (definition?.reference ?? 0) + announced));
       if (size < 1e-12) continue;
       totals[effect.issue] = (totals[effect.issue] ?? 0) + size;
       const last = institution.history.findLast(entry => entry.parameter === effect.parameter);
@@ -300,7 +301,7 @@ export function attritionAt(world: World, months: number): number {
 }
 
 /** Logit components of a segment's approval of the government (without the calibration constant). */
-export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number, pocketbook = 0, credit = 0): Record<string, number> {
+export function approvalGroups(world: World, get: Getter, segment: Actor, salience: Record<string, number>, exposure: Exposure, months: number, pocketbook = 0, credit = 0, unity = 0): Record<string, number> {
   const groups: Record<string, number> = {};
   let record = 0;
   for (const issue of issueIds(world)) {
@@ -314,6 +315,10 @@ export function approvalGroups(world: World, get: Getter, segment: Actor, salien
   groups.attrition = -attritionAt(world, months);
   // What the laws did against the problems, beyond the problems' level (which also moves with what no government steers).
   groups.record = model(world).record.approvalWeight * credit * record;
+  // A coalition seen fighting loses standing, a united one gains (G58): stability against where the coalition began. Saves without the reference: none.
+  groups.unity = unity && world.variables['coalition.stability'] !== undefined && world.variables['reference.coalition.stability'] !== undefined
+    ? model(world).unity.approvalWeight * unity * (get('coalition.stability') - get('reference.coalition.stability')) / 100
+    : 0;
   // Pocketbook: the change of the segment's own net household income (percent), weighted by the assumption's level
   // and the situation (tight budgets, losses, the cost of living, the coming election).
   if (pocketbook && segment.household) {

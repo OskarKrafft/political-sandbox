@@ -317,6 +317,7 @@ export function createWorld(scenario: ScenarioDefinition, start: WorldStart): Wo
     define(world, 'calibration.partner', logit(satisfaction / 100));
     const stability = clamp(start.targets.stability, 5, 95);
     define(world, 'coalition.stability', stability);
+    define(world, 'reference.coalition.stability', stability);
     define(world, 'calibration.stability', logit(stability / 100) - model(world).stabilityPartnerWeight * (satisfaction - 50) / 50 - model(world).stabilityMembersWeight * (world.variables[`members.${player}`] - 50) / 50);
   }
 
