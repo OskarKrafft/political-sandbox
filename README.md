@@ -24,7 +24,20 @@
 - **A world model, not a script.** Effects flow through laws, actors, voter groups and the economy. Every change can be traced to its cause ("Warum?"), and contested assumptions are settings you can change.
 - **Even the rules are rules.** Electoral law, the Bundesrat's veto or the two-thirds majority for constitutional amendments can be changed in play, with the actors deciding whether it works.
 
-Real parties, institutions and politicians appear as they were at the start of the scenario (February 2025). What they do in the game is fiction.
+Real parties and institutions appear as they were at the start of the scenario (February 2025). Every person is invented: names, faces and biographies. What happens in the game is fiction.
+
+## How to play
+
+Without any prior knowledge, from the start page to the end:
+
+1. **Start page: three ways in.** Type an idea in your own words at the top (or tap a suggestion) and press „Durchspielen“: a round of a few minutes. Below are the daily puzzles *Mehrheit des Tages* and *Keil des Tages*. For the full game, pick a party further down and press „Regierung bilden“ (SPD) or your party's button.
+2. **An idea in one round.** In the majority builder you choose how much of the idea to keep, which concessions to make and whom to talk to. Every gate (coalition, cabinet, Bundestag, Bundesrat, court) turns green, amber or red. „Einbringen“ plays the real procedure; you get points and a text to share.
+3. **The full game starts on election night 2025.** A few scenes (result, seats, Länder, a phone call), then the Union's invitation. You give your delegation a mandate (which ministry matters most, how hard to negotiate) and let it negotiate, quickly or yourself. Then you staff your team („Team vorschlagen“ fills every post sensibly) and pick at least one goal for the 2029 election (a suggestion or your own words).
+4. **Every month has three steps.** *Read the situation*: your gauges at the top (polls, approval, party base, coalition); tap one and it explains itself. *Decide*: „Jetzt entscheiden“ lists what needs you; a decision marked „hält den Monat an“ must be taken, everything else has a default. *One move*: a card (the advisers recommend three), your own bill, or your „Eigener Zug“ in your own words. Then „Monat beenden“: the month report shows what moved and why.
+5. **The tabs at the bottom** can wait: *Kalender* (what comes when), *Vorhaben* (your bills and where they are stuck), *Analyse* (Warum?, actors, Atlas), *Team* (assignments for your people), *Presse*. The gear at the top switches the detail level; „Einfach“ is enough to begin.
+6. **The end.** After 56 months comes election night 2029. Then you stop or go on into the next term. You can step down at any time under „Dein Vermächtnis“ › „Alle Meilensteine“. The game ends with your era in six scenes: what changed, for whom, at what price, what the papers write and which milestones you reached. „Neue Kampagne starten“ begins again.
+
+The game saves in the browser. `?seed=42` in the address makes the world reproducible.
 
 ## Quick start
 

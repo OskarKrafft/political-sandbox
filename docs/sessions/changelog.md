@@ -7,6 +7,13 @@
 - **Befund:** Entscheidungen verändern die Legislatur (5 gegen 19 eigene Gesetze), aber Umfrage und Zustimmung enden in jedem Lauf gleich: neue Lücke G58. Die Lage zeigt noch fast alles auf einmal (G53).
 - **Entschieden (Lead):** keine Vertragsänderung; `leadStory` in `briefing.ts` ist eine Projektion (stärkste Geschichte über die eigene Partei oder die Regierung mit passendem Ton). Optionstexte sagen nur, was die Welt tatsächlich merkt (kein Nein-Gedächtnis der Flügel bei Zustimmung oder Freigabe).
 
+## Bereit zum Spieltest: der Weg eines Neulings, eine Spielanleitung (15. Dez. 2026)
+
+- **Warum:** Oskar (15. Dez.): „Prüf bitte noch einmal ob alles ready ist für playtesting“ und „Wenn ich nichts über das Spiel wüsste, wie finde ich mich zurecht von Startseite bis endgame“.
+- **Geprüft:** Lint, Typen, Vitest (852), Build, Playwright 10/10; auf dem Handy-Viewport vom Start über Wahlabend, Mandat, Verhandlung, Kabinett, Ziele, Rundgang und erste Monatsbilanz, dann die ganze Legislatur bis zum Wahlabend 2029 (jede anhaltende Entscheidung mit der ersten Antwort), Bilanz, Ära in sechs Szenen, „Neue Kampagne starten“: kein Hänger, keine Fehler in der Konsole.
+- **Behoben:** (1) Ein Neuladen auf dem Weg zur Regierung (Einladung, Mandat, Vertrag, Team) warf zurück an den Wahlabend; der Schritt bleibt jetzt für den Tab erhalten (`sessionStorage`, 6 h, nur Oberfläche). (2) Der Meilenstein „Zweite Legislatur“ galt schon, wenn man am Wahlabend aufhörte; er zählt jetzt erst mit der neuen Regierung (wie die Ära-Bilanz). (3) Zielbeschriftungen ohne Doppelung („Gesetzlicher Mindestlohn: mindestens 15 €/h“ statt „…: Mindestlohn: …“). (4) „So spielst du“ / „How to play“ in beiden READMEs; der Hinweis auf reale Politikerinnen und Politiker dort war veraltet (Personen sind seit PR #50 erfunden).
+- **Entschieden (Lead):** keine Vertragsänderung; der Formationsschritt ist UI-Zustand, nicht Spielzustand.
+
 ## Warum es scheitert, was hilft, wann wieder Kraft frei ist (15. Dez. 2026)
 
 - **Warum:** Die drei offenen Funde des Persona-Laufs vom 15. Dez.: Gründe fürs Scheitern zu technisch („CDU/CSU: gegen ihre Linie, Druck von Wirtschaftsverbände · greift in ihr Vertragsfeld ein“), die Werkstatt bei 0 Gestaltungskraft eine Sackgasse (Jonas #32), Verhandlungstexte technisch („Zustimmung bei 62 % des Vorhabens“, „Preis der CDU/CSU: …“, „Index 0–1“).

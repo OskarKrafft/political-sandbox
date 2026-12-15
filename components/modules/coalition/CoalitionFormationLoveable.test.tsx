@@ -22,6 +22,7 @@ const mockElection: ElectionResult = {
 
 describe('CoalitionFormationLoveable Smoke Tests', () => {
     beforeEach(() => {
+        window.sessionStorage.clear();
         vi.useFakeTimers();
     });
 
@@ -99,5 +100,23 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         const start = screen.getByRole('region', { name: 'Startbedingungen' });
         expect(within(start).getByRole('group', { name: 'Mitgliedervotum' })).toHaveTextContent('% Ja');
         expect(screen.getByRole('list', { name: 'Verhandlungsverlauf' }).children.length).toBeGreaterThan(2);
+    });
+
+    it('keeps the way to the government across a reload (a phone that drops the page)', () => {
+        const first = renderWithI18n(<CoalitionFormationLoveable election={ELECTION_2025} onCoalitionFormed={() => {}} />);
+        act(() => { vi.advanceTimersByTime(200); });
+        fireEvent.click(screen.getByRole('button', { name: 'Zu den Zahlen' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Rangehen' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Weiter zur Einladung' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Einladung annehmen' }));
+        expect(screen.getByRole('region', { name: 'Verhandlungslage' })).toBeInTheDocument();
+        first.unmount();
+
+        // The reload: a fresh component opens at the mandate, not on election night.
+        renderWithI18n(<CoalitionFormationLoveable election={ELECTION_2025} onCoalitionFormed={() => {}} />);
+        act(() => { vi.advanceTimersByTime(200); });
+        expect(screen.getByRole('region', { name: 'Verhandlungslage' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Zu den Zahlen' })).not.toBeInTheDocument();
     });
 });

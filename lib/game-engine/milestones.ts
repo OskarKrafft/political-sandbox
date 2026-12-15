@@ -420,7 +420,8 @@ function yearOf(world: World, round: number): number {
 }
 
 function termsReached(facts: MilestoneFacts, n: number) {
-  const reached = (facts.state.campaign.terms ?? []).length + 1;
+  // A game stopped on election night has not begun the next term (as in the era's balance).
+  const reached = Math.max(1, (facts.state.campaign.terms ?? []).length + (facts.world.meta.formationPending ? 0 : 1));
   const term = (facts.state.campaign.terms ?? [])[n - 2];
   return { done: reached >= n, progress: Math.min(1, reached / n), round: term?.election.round, hint: reached >= n ? `${reached}. Legislatur` : `Jetzt die ${reached}. von ${n}` };
 }

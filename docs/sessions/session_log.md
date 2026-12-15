@@ -235,6 +235,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: every screen in the concept look as far as the audit found; new names need a new game.
 *   **Next Step**: a persona quick check of the new texts; the chance in per cent on the decision card.
 
+## Session 95: Ready for Playtesting, the Newcomer's Path (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Owner: check that everything is ready for playtesting; how does a newcomer find their way from the start page to the end?
+### Work Log
+*   Full checks green; a phone-viewport walk from the start page through a whole term to the era's end and „Neue Kampagne starten“ (no blocker, no console error).
+*   Fixed: formation step survives a reload; „Zweite Legislatur“ only with the new government; goal labels without the repeated parameter name; „So spielst du“ in both READMEs.
+### Context Handoff
+*   **Branch**: `fix/newcomer-path` → PR. **Current State**: merged on green CI. **Next Step**: one persona quick check of a newcomer (~$0.10), if the audit thread has not run one.
+
 ## Session 96: Audit of Purpose, Clicks and Reward (December 15, 2026)
 **Status**: COMPLETED
 **Goal**: Oskar: does every element and action have a purpose, is it understandable, meaningful, difficult yet rewarding, are there unnecessary clicks?
