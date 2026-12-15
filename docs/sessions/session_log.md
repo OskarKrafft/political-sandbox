@@ -166,3 +166,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `docs/central-vision`, merged on green.
 *   **Current State**: docs only; implementation of the concept art runs in parallel threads (app shell, Atlas, Team/Presse/Parteitag).
 *   **Next Step**: the owner's review of `docs/product_vision.md`; switching the cast to fictional persons (G52).
+
+## Session 89: Team, Presse, Parteitag and Einstellungen from the concept art (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Build the concept art's team, press (with the TV interview), party conference and settings screens into the new app frame, backed by engine state.
+### Work Log
+*   PR #43: `TeamScreen` (Ämter with grounded links and actions, Struktur, Flügel, Beziehungen, Nachwuchs; task `reconcile`) and `SettingsScreen` (assumptions, loop, Game Master); replaces `TeamPanel`; mounted in the six-tab shell.
+*   PR #46: `PresseScreen` and `TvInterview` (`appearance.answers`, task `statement`). Studio photo AI-generated without people.
+*   PR #47: party-conference motions (`world/conference.ts`, task `conference`, `Proposal.conference`) and `ConferenceScreen`; the motion in the month's decisions.
+### Context Handoff
+*   **Branch**: `feat/team-screen` → `feat/press-screen` → `feat/party-conference` (stacked; merge in that order).
+*   **Current State**: see `docs/sessions/now.md`, section "Team, Presse, Parteitag, Einstellungen".
+*   **Next Step**: the fictional cast (G52); owner's ballot cards on the phone for the four screens.
