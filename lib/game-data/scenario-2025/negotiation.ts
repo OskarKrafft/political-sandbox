@@ -64,7 +64,7 @@ export interface NegotiationParameters {
  * (Verkehr and Gesundheit instead of Umwelt and Entwicklung); the default quick
  * game ends with 7 SPD portfolios and 83 % approval. The portfolio interests
  * stand for what the parties revealed in 2025 (the SPD's claim to the Finance
- * Ministry, Pistorius in Defence; the CDU's return to the Foreign Office and
+ * Ministry, Becker in Defence; the CDU's return to the Foreign Office and
  * Economy, the CSU's Interior, Agriculture and Research). Because the scenario
  * is calibrated to this outcome, reproducing it is not evidence for the model.
  */
@@ -103,11 +103,11 @@ export const DEFAULT_MANDATE: NegotiationPrepData = {
     aussen_europa_verteidigung: { ambition: 70, guideline: '' },
   },
   leadNegotiators: {
-    wirtschaft_arbeit_finanzen: 'spd-klingbeil',
-    klima_umwelt_infrastruktur: 'spd-miersch',
-    staat_gesellschaft_recht: 'spd-wiese',
-    bildung_zukunft_innovation: 'spd-esken',
-    aussen_europa_verteidigung: 'spd-pistorius',
+    wirtschaft_arbeit_finanzen: 'spd-lorenz',
+    klima_umwelt_infrastruktur: 'spd-weidner',
+    staat_gesellschaft_recht: 'spd-dietrich',
+    bildung_zukunft_innovation: 'spd-kessler',
+    aussen_europa_verteidigung: 'spd-becker',
   },
   generalStrategy: '',
   stance: 50,

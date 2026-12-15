@@ -43,7 +43,7 @@ describe('election night in scenes (owner: "best of both worlds")', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Zum Telefon' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Telefon klingelt.');
-    expect(screen.getByRole('img', { name: 'Eingehender Anruf von Friedrich Merz, CDU, Kanzlerkandidat' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Eingehender Anruf von Konrad Berger, CDU, Kanzlerkandidat' })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Nachrichten' })).toHaveTextContent('Opposition jetzt!');
     fireEvent.click(screen.getByRole('button', { name: 'Erst die Partei hören' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Drei Flügel, drei Meinungen.');

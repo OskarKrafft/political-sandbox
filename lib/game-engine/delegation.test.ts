@@ -84,8 +84,8 @@ describe('delegation: the advisers play the routine, the player keeps the judgem
     expect(held.state).toBe(state);
 
     const plain = governmentState(4, 4);
-    const contested = { ...plain, world: { ...plain.world!, people: { ...plain.world!.people!, contest: { challenger: 'spd-pistorius', holder: 'spd-esken', challengerOffice: 'minister:Verteidigung', round: 4 } as never } } };
-    expect(stopBefore(contested)).toMatchObject({ reason: 'contest', text: expect.stringMatching(/^Boris Pistorius kandidiert/) });
+    const contested = { ...plain, world: { ...plain.world!, people: { ...plain.world!.people!, contest: { challenger: 'spd-becker', holder: 'spd-kessler', challengerOffice: 'minister:Verteidigung', round: 4 } as never } } };
+    expect(stopBefore(contested)).toMatchObject({ reason: 'contest', text: expect.stringMatching(/^Torsten Becker kandidiert/) });
   });
 
   it('hands back when a bill of the player\'s fails, not when it passes', () => {

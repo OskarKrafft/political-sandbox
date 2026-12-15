@@ -126,7 +126,7 @@ const FORBEARANCE: Partial<Record<Party, number>> = { AFD: 0.35 };
  * Whom a party would govern with, where that differs from its firewall on
  * votes (`coalition_<party>`, read before `cooperation_<party>` when
  * coalitions form): the BSW ruled out a coalition with the AfD in 2024
- * (Sahra Wagenknecht before the eastern Landtag elections) while voting on
+ * (Katja Wendland before the eastern Landtag elections) while voting on
  * motions case by case.
  */
 const COALITION: Partial<Record<Party, Partial<Record<Party, number>>>> = {

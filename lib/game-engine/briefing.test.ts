@@ -19,14 +19,14 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const introduced = loop.introduceBill(governmentState(4, 4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
     const ruled = monthReport(month(introduced))!;
     expect(ruled.personsBy).toBe('rules');
-    expect(ruled.persons.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Markus Söder stellt sich gegen „/)]));
-    expect(ruled.events.some(line => line.text.startsWith('Markus Söder'))).toBe(false);
+    expect(ruled.persons.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Maximilian Huber stellt sich gegen „/)]));
+    expect(ruled.events.some(line => line.text.startsWith('Maximilian Huber'))).toBe(false);
 
     const proposal = introduced.world!.proposals!.at(-1)!;
-    const chosen = loop.recordPersons(introduced, [{ person: 'linke-reichinnek', action: { kind: 'statement', proposal: proposal.id, stance: 'for' }, reason: 'Wer viel hat, kann mehr beitragen.' }], undefined, { model: 'stub', hash: '1' });
+    const chosen = loop.recordPersons(introduced, [{ person: 'linke-lehmann', action: { kind: 'statement', proposal: proposal.id, stance: 'for' }, reason: 'Wer viel hat, kann mehr beitragen.' }], undefined, { model: 'stub', hash: '1' });
     const report = monthReport(month(chosen))!;
     expect(report.personsBy).toBe('model');
-    expect(report.persons).toEqual([expect.objectContaining({ tone: 'neutral', text: expect.stringMatching(/^Heidi Reichinnek wirbt für „/), detail: expect.stringContaining('„Wer viel hat, kann mehr beitragen.“') })]);
+    expect(report.persons).toEqual([expect.objectContaining({ tone: 'neutral', text: expect.stringMatching(/^Jana Lehmann wirbt für „/), detail: expect.stringContaining('„Wer viel hat, kann mehr beitragen.“') })]);
   });
 
   it('reports what the other parties did, and puts their motions on the agenda with the SPD\'s line (M3, third slice)', () => {

@@ -226,7 +226,7 @@ describe('the litmus scenarios of the vision (11.1), from the player\'s words to
   it('L5 — a party split without an authored event: a wing in revolt behind an ambitious chair founds a party of its own (multi-round)', () => {
     let world = governmentState(2, 4).world!;
     // The dispositions and the mood of a revolt, set as logged model values (as a player in expert mode may set them).
-    for (const [id, value] of [['persons.splitMood', 100], ['persons.defectSatisfaction', 100], ['persons.foundPopularity', 0], ['person.spd-tuermer.loyalty', 1], ['person.spd-tuermer.ambition', 19], ['person.spd-tuermer.followers', 12]] as [string, number][]) {
+    for (const [id, value] of [['persons.splitMood', 100], ['persons.defectSatisfaction', 100], ['persons.foundPopularity', 0], ['person.spd-haddad.loyalty', 1], ['person.spd-haddad.ambition', 19], ['person.spd-haddad.followers', 12]] as [string, number][]) {
       world = setModelValue(world, id, value);
     }
     const before = Object.keys(world.actors).filter(id => world.actors[id].kind === 'party').length;

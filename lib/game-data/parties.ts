@@ -88,7 +88,7 @@ export const PARTY_IDENTITIES: Record<Party, PartyIdentity> = {
   },
   BSW: {
     id: 'BSW',
-    displayName: 'Bündnis Sahra Wagenknecht',
+    displayName: 'Bündnis Katja Wendland',
     corePhilosophy: 'Left-wing economics, conservative social values. Peace with Russia. Stop uncontrolled migration.',
     rhetoricGuidelines: 'Intellectual populism, sharp critique of "Lifestyle Leftists". Focus on "Common Sense" and "Peace".',
     redLines: [

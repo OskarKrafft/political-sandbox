@@ -61,7 +61,7 @@ export function PersonCard({ person, role, compact = false, className, beliefs, 
       <div className="flex items-start gap-3">
         <Monogram person={person} />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold leading-tight">{person.name}{!person.real && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[10px] font-normal text-muted-foreground align-middle">fiktiv</span>}</p>
+          <p className="font-semibold leading-tight">{person.name}{!person.real && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 text-[10px] font-normal text-muted-foreground align-middle">Nachwuchs</span>}</p>
           {role && <p className="text-xs text-foreground/80 mt-0.5">{role}</p>}
           <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{person.background}{wing ? ` · steht der ${wing} nahe` : ''}</p>
         </div>
