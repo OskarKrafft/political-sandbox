@@ -64,7 +64,7 @@ export function Portrait({ person, size = 'md', className }: { person: PortraitP
 
   if (photo) {
     return (
-      <span className={frame} style={{ width: px, height: px, boxShadow: `0 0 0 2px ${ring}` }} title={`Foto: ${photo.author}, ${photo.license}`} aria-hidden="true">
+      <span className={frame} style={{ width: px, height: px, boxShadow: `0 0 0 2px ${ring}` }} title={`Bild: ${photo.author}, ${photo.license}`} aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- local, licensed thumbnails; no optimisation service offline */}
         <img src={`/portraits/${photo.file}`} alt="" width={px} height={px} className="h-full w-full object-cover" loading="lazy" />
       </span>
