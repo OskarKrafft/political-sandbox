@@ -23,12 +23,13 @@ export function MonthBriefing({ state, onShowReport }: { state: GameState; onSho
   const led = brief.agenda.some(line => line.lead);
   const agenda = brief.agenda.filter(line => !line.lead);
   return (
-    <section aria-label="Lagevortrag" className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-l-[6px] border-l-party-spd px-6 pt-5 pb-4">
+    <section aria-label="Lagevortrag" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
         <div>
-          <p className="text-sm text-muted-foreground">{brief.clock}</p>
-          <h2 className="font-display text-4xl font-semibold tracking-tight mt-1">{brief.month}</h2>
-          <p className="text-base text-muted-foreground mt-1">{brief.title}</p>
+          {/* The month's name is the page's title already; the briefing keeps it for screen readers only. */}
+          <h2 className="sr-only">{brief.month}</h2>
+          <p className="eyebrow">Lagevortrag · {brief.clock}</p>
+          <p className="mt-1 font-serif text-xl leading-snug">{brief.title}</p>
         </div>
         {onShowReport && state.world && state.world.meta.round > state.world.meta.startRound && (
           <Button variant="outline" size="sm" className="gap-2" onClick={onShowReport}>
@@ -36,19 +37,19 @@ export function MonthBriefing({ state, onShowReport }: { state: GameState; onSho
           </Button>
         )}
       </div>
-      <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-8 gap-y-6 px-6 pb-6 pt-2">
+      <div className="grid gap-x-8 gap-y-6 px-5 pb-5 pt-2 sm:px-6 sm:pb-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
-          <h3 className="font-display text-base font-semibold mb-3">{led ? 'Auch auf dem Tisch' : 'Auf dem Tisch'}</h3>
+          <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{led ? 'Auch auf dem Tisch' : 'Auf dem Tisch'}</h3>
           <ReportList lines={agenda} numbered label="Auf dem Tisch" showDetail={level !== 'simple' || agenda.length <= 3}
             empty={led ? 'Sonst nichts Dringendes.' : 'Nichts Dringendes. Ein guter Monat, um eigene Vorhaben anzustoßen.'} />
         </div>
         <div className="space-y-6">
           <div>
-            <h3 className="font-display text-base font-semibold mb-3">Im Blick</h3>
+            <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Im Blick</h3>
             <ReportList lines={brief.watch} label="Im Blick" showDetail={level !== 'simple'} />
           </div>
           <div>
-            <h3 className="font-display text-base font-semibold mb-3">Deine Ziele</h3>
+            <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Deine Ziele</h3>
             <ReportList lines={goals} label="Deine Ziele" empty="Keine eigenen Ziele erfasst." />
           </div>
         </div>

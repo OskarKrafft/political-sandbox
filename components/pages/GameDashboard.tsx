@@ -37,7 +37,7 @@ import { LegislationPanel } from '@/components/game/LegislationPanel';
 import { BudgetPanel } from '@/components/game/BudgetPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
 import { WorldPanel } from '@/components/game/WorldPanel';
-import { WorldAffairsPanel, WorldGlance } from '@/components/game/WorldAffairsPanel';
+import { WorldAffairsPanel } from '@/components/game/WorldAffairsPanel';
 import { BillWorkshop } from '@/components/game/BillWorkshop';
 import { capacity, workshopBlockReason, type BillDraft } from '@/lib/game-engine/bills';
 import { stagePhrase } from '@/lib/game-engine/world/legislation';
@@ -72,7 +72,7 @@ import { GameMasterPanel } from '@/components/game/GameMasterPanel';
 import { gameMasterAvailable, narrate } from '@/lib/game-master-client';
 import { GameMasterMonth } from '@/lib/game-master-month';
 import { KpiStrip } from '@/components/cockpit/KpiStrip';
-import { BundesratCard, PollsCard, TeamOnDuty } from '@/components/cockpit/ContextColumn';
+import { PollsCard, TeamOnDuty } from '@/components/cockpit/ContextColumn';
 import { AtlasScreen } from '@/components/atlas/AtlasScreen';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { MonthTurn, canAnimate } from '@/components/cockpit/MonthTurn';
@@ -598,7 +598,7 @@ export const GameDashboard = () => {
               </section>
             </div>
 
-            {/* The situation at a glance: the days ahead, the team, the polls, the Bundesrat, the papers. */}
+            {/* The situation at a glance (concept art board 2): the days ahead, the papers, the team, the polls. The Bundesrat lives in the Atlas, the world in Analyse › Welt, the milestones in Vorhaben › Partei. */}
             <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[84px] xl:self-start">
               <Panel title="Was ansteht" action={<PanelLink onClick={() => setView('kalender')}>Kalender</PanelLink>}>
                 {coming.length ? (
@@ -615,11 +615,6 @@ export const GameDashboard = () => {
                   </ul>
                 ) : <p className="text-sm text-muted-foreground">Keine Sitzung, die eines deiner Vorhaben entscheidet.</p>}
               </Panel>
-              {world && <MilestoneCard state={state} onResign={resign} />}
-              {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
-              <PollsCard state={state} onHistory={() => setShowPolls(true)} />
-              {world && <BundesratCard state={state} onOpen={() => openArea('laender')} />}
-              {world?.crises && <WorldGlance world={world} onOpen={() => openArea('world')} />}
               {narration.length > 0 && (
                 <Panel title="Presse heute" action={<PanelLink onClick={() => setView('presse')}>Presse</PanelLink>}>
                   <ul className="divide-y divide-border">
@@ -632,6 +627,8 @@ export const GameDashboard = () => {
                   </ul>
                 </Panel>
               )}
+              {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
+              <PollsCard state={state} onHistory={() => setShowPolls(true)} />
             </section>
           </div>
         </TabsContent>

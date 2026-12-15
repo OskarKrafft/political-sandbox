@@ -48,9 +48,12 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
   const bundesrat = all.some(view => view.chamber === 'bundesrat');
   const title = opposition ? (bundesrat ? 'Abstimmungen in Bundestag und Bundesrat' : 'Abstimmungen im Bundestag') : 'Anträge der Opposition';
   return (
-    <section aria-label={title} className={cn('rounded-2xl bg-card space-y-6', choice ? 'border-2 p-5 shadow-sm sm:p-7' : 'border border-border p-5')} style={choice ? { borderColor: 'var(--color-majority)' } : undefined}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold" style={choice ? { color: 'var(--color-majority-ink)' } : undefined}>{choice ? 'Jetzt entscheiden · ' : ''}<GlossaryText text={title} /></p>
+    <section aria-label={title} className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="rounded-md border border-border px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-foreground">Abstimmung</span>
+          <GlossaryText text={title} />
+        </p>
         {choice && <span className="text-xs text-muted-foreground">{opposition ? `Ohne deine Entscheidung ${verb('stimmt', 'stimmen')} ${ownNominative} nach eigener Linie.` : `Ohne deine Entscheidung ${verb('lehnt', 'lehnen')} ${ownNominative} mit der Koalition ab.`}</span>}
       </div>
       {open.map((view, at) => {
@@ -61,8 +64,8 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
           <article key={proposal.id} aria-label={proposal.title} className={cn('space-y-3', at > 0 && 'border-t border-border pt-5')}>
             <div>
               <p className="text-xs text-muted-foreground">{view.chamber === 'bundesrat' ? 'Bundesrat' : 'Abstimmung'} {view.decides}</p>
-              <h2 className={cn('mt-1 font-display font-bold leading-tight', lead ? 'text-[clamp(1.5rem,2.8vw,2.1rem)]' : 'text-lg')}>
-                {proposal.title}<span className="block text-muted-foreground">{view.chamber === 'bundesrat' ? `Wie stimmen die Länder, in denen ${ownNominative} ${verb('regiert', 'regieren')}?` : `Wie ${verb('stimmt', 'stimmen')} ${ownNominative}?`}</span>
+              <h2 className={cn('mt-1 font-serif leading-tight', lead ? 'text-2xl sm:text-[1.75rem]' : 'text-lg')}>
+                {proposal.title}<span className="block text-muted-foreground italic">{view.chamber === 'bundesrat' ? `Wie stimmen die Länder, in denen ${ownNominative} ${verb('regiert', 'regieren')}?` : `Wie ${verb('stimmt', 'stimmen')} ${ownNominative}?`}</span>
               </h2>
               {view.chamber === 'bundesrat' && (
                 <p className="mt-2 text-sm text-foreground/80">
@@ -73,14 +76,15 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
               <p className="mt-2 text-sm text-foreground/80">{view.changes}.{level !== 'simple' && (view.wingsFor.length > 0 || view.wingsAgainst.length > 0) && <> In {withArticle(own, 'dative')} {view.wingsFor.length ? `dafür: ${view.wingsFor.join(', ')}` : 'niemand dafür'}{view.wingsAgainst.length ? `; dagegen: ${view.wingsAgainst.join(', ')}` : ''}.</>}</p>
             </div>
             <ul className="space-y-2" aria-label={`Linie ${withArticle(own, 'genitive')} zu ${proposal.title}`}>
-              {view.options.map(option => {
+              {view.options.map((option, number) => {
                 const chosen = option.vote === current;
                 const described = `${id}-${proposal.id}-${option.vote}`;
                 return (
                   <li key={option.vote}>
                     <button type="button" aria-pressed={chosen} aria-label={option.label} aria-describedby={described} disabled={!!blocked || chosen} onClick={() => onLine(proposal.id, option.vote)}
-                      className={cn('grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-xl border-2 p-3.5 text-left transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center',
-                        chosen ? 'border-foreground bg-muted/50' : 'border-border bg-card hover:border-primary', blocked && !chosen && 'cursor-not-allowed opacity-60')}>
+                      className={cn('grid w-full grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-xl border p-3.5 text-left transition-colors sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:items-center',
+                        chosen ? 'border-primary/60 bg-primary/10' : 'border-border bg-background/40 hover:border-primary/60', blocked && !chosen && 'cursor-not-allowed opacity-60')}>
+                      <span className="mt-0.5 w-4 font-numeric text-xs text-muted-foreground sm:mt-0" aria-hidden="true">{String(number + 1).padStart(2, '0')}</span>
                       <span className="mt-0.5 flex h-7 w-5 items-center justify-center rounded-[3px] sm:mt-0" style={{ background: CARD[option.vote].background, border: CARD[option.vote].border ? `1.5px solid ${CARD[option.vote].border}` : undefined }} aria-hidden="true">
                         {chosen && <Check className={cn('h-3.5 w-3.5', option.vote === 'free' ? 'text-foreground' : 'text-white')} />}
                       </span>
@@ -88,7 +92,7 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
                         <span className="block font-semibold">{option.label}</span>
                         <span id={described} className="block text-sm text-muted-foreground">{option.consequence} <span className="sm:hidden">Heute: {option.outcome}</span></span>
                       </span>
-                      <span className={cn('col-start-2 text-sm sm:col-start-auto sm:text-right', option.passes ? 'text-success' : 'text-muted-foreground')} aria-hidden="true">
+                      <span className={cn('col-start-3 text-sm sm:col-start-auto sm:text-right', option.passes ? 'text-success' : 'text-muted-foreground')} aria-hidden="true">
                         <span className="hidden text-xs sm:block">Heute</span>
                         <span className="hidden font-numeric font-semibold sm:block">{option.outcome}</span>
                       </span>
