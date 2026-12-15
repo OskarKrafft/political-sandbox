@@ -235,7 +235,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: every screen in the concept look as far as the audit found; new names need a new game.
 *   **Next Step**: a persona quick check of the new texts; the chance in per cent on the decision card.
 
-## Session 95: Audit of Purpose, Clicks and Reward (December 15, 2026)
+## Session 96: Audit of Purpose, Clicks and Reward (December 15, 2026)
 **Status**: COMPLETED
 **Goal**: Oskar: does every element and action have a purpose, is it understandable, meaningful, difficult yet rewarding, are there unnecessary clicks?
 ### Work Log
