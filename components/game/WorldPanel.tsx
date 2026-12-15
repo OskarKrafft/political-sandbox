@@ -71,7 +71,7 @@ export function WorldPanel({ world, onAssumption }: { world: World; onAssumption
   const standings = new Map(issueStandings(world).map(row => [row.issue, row]));
 
   return (
-    <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Lagebild">
+    <section className="rounded-2xl border border-border bg-card p-5 space-y-5" aria-label="Lagebild">
       <h2 className="font-display text-lg font-semibold">Lagebild</h2>
 
       <div>

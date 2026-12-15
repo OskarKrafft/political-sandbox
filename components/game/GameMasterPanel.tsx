@@ -163,7 +163,7 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
   };
 
   return (
-    <section aria-labelledby="gm-title" className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-background to-background p-4 sm:p-5 space-y-4">
+    <section aria-labelledby="gm-title" className="space-y-4 rounded-xl border border-dashed border-primary/45 bg-background/40 p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="gm-title" className="font-display text-base font-semibold flex items-center gap-2">
           <MessageSquareText className="w-4 h-4 text-primary" aria-hidden="true" />Deine Büroleiterin

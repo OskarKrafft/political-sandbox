@@ -28,7 +28,7 @@ export const ResourcePanel = ({ resources, className }: ResourcePanelProps) => {
         return (
           <div 
             key={config.key}
-            className="glass-card rounded-lg p-4 animate-scale-in opacity-0"
+            className="rounded-xl border border-border bg-card p-4 animate-scale-in opacity-0"
             style={{ animationDelay: `${index * 100}ms` }}
           >
             <div className="flex items-start justify-between mb-3">

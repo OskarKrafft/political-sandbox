@@ -2,6 +2,8 @@
 
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Mark } from '@/components/common/Mark';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 import type { GameState } from '@/lib/types/game-state';
 import { useWedgeStore } from '@/lib/store/wedgeStore';
 import { WedgeBuilder } from './WedgeBuilder';
@@ -18,10 +20,18 @@ export function WedgeMode({ onLeave, onContinue }: { onLeave: () => void; onCont
   const { challenge, state, busy, plan, play, table } = useWedgeStore();
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[860px] items-center justify-between gap-3 px-4 py-2.5">
-          <Button variant="ghost" size="sm" className="gap-1.5" onClick={onLeave}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Startseite</Button>
-          <p className="text-sm font-semibold text-muted-foreground">Opposition</p>
+      {/* The same frame as the idea mode and the formation: the mark, where the player is, the theme, the way home. */}
+      <header className="sticky top-0 z-20 border-b border-border bg-card/80 backdrop-blur-lg">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Mark className="h-6 w-9" />
+            <span className="font-display text-lg font-semibold">Mehrheiten</span>
+            <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">Keil des Tages · Opposition</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeSwitch />
+            <Button variant="ghost" size="sm" className="gap-1.5" onClick={onLeave}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Startseite</Button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-[860px] px-4 py-6">

@@ -130,7 +130,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
 export function ImplementationQueue({ world }: { world: World }) {
   const queue = implementationQueue(world);
   if (!queue.length) return null;
-  return <section className="glass-card rounded-xl p-5" aria-label="In Umsetzung">
+  return <section className="rounded-2xl border border-border bg-card p-5" aria-label="In Umsetzung">
     <h2 className="font-display text-lg font-semibold">Beschlossen, aber noch in Umsetzung</h2>
     <div className="grid md:grid-cols-2 gap-3 mt-3">{queue.map(item => {
       const date = roundDate(item.fullRound);
@@ -166,7 +166,7 @@ function ProceduresToday({ world }: { world: World }) {
 
 /** How the game works, in plain language, and the cabinet the player formed. */
 export function GameRules({ state }: { state: GameState }) {
-  return <section className="glass-card rounded-xl p-5 space-y-3 text-sm text-muted-foreground max-w-4xl" aria-label="So funktioniert das Spiel">
+  return <section className="rounded-2xl border border-border bg-card p-5 space-y-3 text-sm text-muted-foreground max-w-4xl" aria-label="So funktioniert das Spiel">
     <h2 className="font-display text-lg font-semibold text-foreground">So funktioniert das Spiel</h2>
     <p>Jeder Monat beginnt mit dem Lagevortrag: was auf dem Tisch liegt, was du im Blick behalten solltest, wie es um deine Ziele steht. Dann machst du deinen Zug: Pro Monat spielst du eine Karte aus dem Aktionsmenü. Eigene Gesetzentwürfe aus der Gesetzeswerkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind. Mit „Monat beenden“ rechnet die Welt einen Monat weiter; die Monatsbilanz zeigt, was deine Züge bewirkt haben.</p>
     <p>Karten und Entscheidungen setzen keine Werte: Du bringst Gesetzentwürfe ein, senden Botschaften und prägen den Umgang mit anderen Akteuren. Wie Wählergruppen, Parteiflügel und die anderen Parteien darauf reagieren, berechnet das Weltmodell. Die Beraterprognose ist eine Schätzung unter den aktuellen Annahmen, kein Versprechen.</p>

@@ -10,7 +10,7 @@ import { ScenePhoto } from '@/components/common/ScenePhoto';
 import type { SceneKey } from '@/lib/game-data/scenes';
 
 /** The way from election night to the government, in words (design: steps you can read, not dots). */
-export const FORMATION_STEPS = ['Wahlabend', 'Einladung', 'Mandat', 'Verhandlung', 'Vertrag', 'Team'] as const;
+export const FORMATION_STEPS = ['Wahlabend', 'Einladung', 'Mandat', 'Verhandlung', 'Vertrag', 'Team', 'Ziele'] as const;
 export type FormationStep = (typeof FORMATION_STEPS)[number];
 
 /**
@@ -18,8 +18,8 @@ export type FormationStep = (typeof FORMATION_STEPS)[number];
  * night, the idea mode and the cockpit: the mark, where the player is on the
  * way to a government, the theme and a restart.
  */
-export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbildung 2025', backdrop = 'koalitionsverhandlung' }: { step: FormationStep; onReset: () => void; children: ReactNode; title?: string; backdrop?: SceneKey }) {
-  const current = FORMATION_STEPS.indexOf(step);
+export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbildung 2025', stepsShown = FORMATION_STEPS, backdrop = 'koalitionsverhandlung' }: { step: FormationStep; onReset?: () => void; children: ReactNode; title?: string; stepsShown?: readonly FormationStep[]; backdrop?: SceneKey }) {
+  const current = stepsShown.indexOf(step);
   const steps = useRef<HTMLOListElement>(null);
   // On a phone the steps scroll sideways; keep the current one in view (without moving the page).
   useEffect(() => {
@@ -42,7 +42,7 @@ export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbil
             <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">{title}</span>
           </div>
           <ol ref={steps} aria-label="Regierungsbildung" className="order-3 flex w-full items-center gap-x-4 gap-y-1 overflow-x-auto text-sm lg:order-2 lg:w-auto">
-            {FORMATION_STEPS.map((label, index) => (
+            {stepsShown.map((label, index) => (
               <li key={label} aria-current={index === current ? 'step' : undefined}
                 className={cn('flex shrink-0 items-center gap-2', index === current ? 'font-semibold text-foreground' : index < current ? 'text-foreground' : 'text-muted-foreground')}>
                 <span className={cn('h-2 w-2 rounded-full', index <= current ? 'bg-primary' : 'bg-border')} aria-hidden="true" />{label}
@@ -51,9 +51,11 @@ export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbil
           </ol>
           <div className="order-2 flex items-center gap-2 lg:order-3">
             <ThemeSwitch />
-            <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-foreground" onClick={onReset}>
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />Neustart
-            </Button>
+            {onReset && (
+              <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-foreground" onClick={onReset}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />Neustart
+              </Button>
+            )}
           </div>
         </div>
       </header>
