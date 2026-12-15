@@ -39,6 +39,7 @@ import { model } from './world/settings';
 import { teamOffices } from './team';
 import { officeTitle } from './world/people-core';
 import { withoutNumbers } from '@/lib/text/model-numbers';
+import { blockSentence, remedyOf } from './reason-words';
 
 /** How much of the idea the player can push: the whole, three quarters, half, a quarter. */
 export const SHARES = [1, 0.75, 0.5, 0.25] as const;
@@ -122,6 +123,8 @@ export interface Gate {
   note: string;
   /** Who blocks here, in one sentence, when the gate fails. */
   blocker: string | null;
+  /** The lever that answers the weightiest no, in one sentence (null when none is clear). */
+  remedy: string | null;
 }
 
 export interface Board {
@@ -193,7 +196,8 @@ function seatsOf(world: World, record: StageRecord): GateSeat[] {
 function blockerOf(world: World, record: StageRecord, seats: GateSeat[]): string | null {
   if (record.passed) return null;
   const against = seats.filter(seat => seat.vote !== 'yes' && seat.reason);
-  if (record.kind === 'coalition' && against[0]) return `${against[0].name}: ${against[0].reason}`;
+  // Plain words (persona run Dec 15): "CDU/CSU sagt Nein – der Inhalt passt nicht zu ihr", not the reason list.
+  if (record.kind === 'coalition' && against[0]) return blockSentence(against[0].name, against[0].reason, '');
   if (record.kind === 'bundesrat') {
     const missing = record.votes ? record.votes.required - record.votes.yes : 0;
     return missing > 0 ? `Es fehlen ${missing} Stimmen der Länder.` : record.note;
@@ -206,6 +210,14 @@ function blockerOf(world: World, record: StageRecord, seats: GateSeat[]): string
   return record.note;
 }
 
+/** The lever against the weightiest no at a failing stage (the Bundesrat: the Länder's parties). */
+function remedyOfGate(record: StageRecord, seats: GateSeat[]): string | null {
+  if (record.passed) return null;
+  if (record.kind === 'bundesrat') return 'Ein Angebot an eine Partei, die in den fehlenden Ländern mitregiert, oder weniger deiner Idee.';
+  const weightiest = seats.filter(seat => seat.vote !== 'yes' && seat.reason).sort((a, b) => b.weight - a.weight)[0];
+  return weightiest ? remedyOf(weightiest.reason) : null;
+}
+
 /** One stage's record as a gate (a stage decided with certainty unless a chance is given). */
 export function recordGate(world: World, record: StageRecord, label: string, phrase: string, options: { chance?: number; tight?: boolean; reached?: boolean } = {}): Gate {
   const seats = seatsOf(world, record);
@@ -214,7 +226,7 @@ export function recordGate(world: World, record: StageRecord, label: string, phr
   return {
     stage: record.stage, kind: record.kind, label, phrase, verdict, chance, reached: options.reached ?? true,
     yes: record.votes?.yes ?? 0, no: record.votes?.no ?? 0, required: record.votes?.required ?? 0, total: record.votes?.total ?? 0,
-    rule: ruleOf(record), seats, note: record.note, blocker: blockerOf(world, record, seats),
+    rule: ruleOf(record), seats, note: record.note, blocker: blockerOf(world, record, seats), remedy: remedyOfGate(record, seats),
   };
 }
 
@@ -257,6 +269,7 @@ export function courtGate(world: World, changes: WorldChange[], stage: number, r
     yes: 0, no: 0, required: 0, total: 0, rule: label, seats,
     note: sued ? note : `Verstößt gegen ${rule.basis} – doch heute fehlt, wer klagt: kein Viertel des Bundestages, keine Landesregierung, kein Gericht, das vorlegen müsste. Nach einer Wahl kann sich das ändern.`,
     blocker: verdict === 'fail' ? `${procedure === 'abstract_review' ? `${whoName} klagt` : 'Betroffene klagen'} – und Karlsruhe kippt es: ${basis}.` : null,
+    remedy: null,
   };
 }
 

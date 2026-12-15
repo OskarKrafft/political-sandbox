@@ -28,11 +28,15 @@ import { describeChanges, talkPreview, talkPrice } from './world/people';
 import { motionView, pendingMotions } from './motions';
 import { suggestedTalk } from './team';
 import { PARTY_COLORS, partyDisplayName } from '../types/enums';
-import { partyGenitive, describeBillWords } from './world/parties';
+import { describeBillWords } from './world/parties';
+import { withArticle } from './world/party-names';
 import { formatDistribution } from './world/distribution';
 import type { GmNarrateRequest, NarrationOutlet } from '../modules/game-master';
 import { landsView, type LandView } from './laender-view';
 import { headlineTones } from './press-tone';
+import { reasonWords, blockSentence } from './reason-words';
+
+export { reasonWords } from './reason-words';
 
 const loop = new GameLoop();
 
@@ -111,8 +115,9 @@ export function ideaRoutes(world: World, changes: WorldChange[]): IdeaRoute[] {
     const ideaPart = changesOf.filter(change => !priced.has(`${change.institution}.${change.parameter}`));
     // Who gets what, by the rules' names (the numbers are a detail): the headline names the price, so that two bargains read differently.
     const takers = [...new Set(bargain.asks.map(ask => ask.party))];
-    const price = takers.map(party => `Preis ${partyGenitive(world, party)}: ${shortList([...new Set(bargain.asks.filter(ask => ask.party === party).map(ask => world.institutions[ask.change.institution]?.label ?? ask.label))])}`);
-    const headline = `${bargain.scale < 1 ? 'Deine Idee zur Hälfte' : 'Deine Idee ganz'} – ${price.join(' · ') || 'ohne Preis'}`;
+    // In words a newcomer reads (persona run Dec 15: "Preis der CDU/CSU: …" read as technical): whom you meet halfway, and where.
+    const price = takers.map(party => `${withArticle(world.actors[party]?.displayName ?? party, 'dative')} bei ${shortList([...new Set(bargain.asks.filter(ask => ask.party === party).map(ask => world.institutions[ask.change.institution]?.label ?? ask.label))])}`);
+    const headline = `${bargain.scale < 1 ? 'Deine Idee zur Hälfte' : 'Deine Idee ganz'}${price.length ? `, dafür kommst du ${price.join(' und ')} entgegen` : ', ohne Preis'}`;
     const before = routes.length;
     // A package is titled after the idea, as German omnibus laws are ("… und weiterer Gesetze").
     add(`bargain:${bargains}`, bargain.secure ? 'Tauschgeschäft' : 'Tauschgeschäft, unsicher', changesOf, {
@@ -282,7 +287,7 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
     const preview = talkPreview(world, bill, talk.actor, talk.person);
     options.push({
       id: 'talk', label: `${talk.person.name} spricht mit ${talk.actorName}`,
-      preview: preview.after?.vote === 'yes' ? `Danach: ${talk.actorName} stimmt zu.` : preview.price !== null ? `Danach: Zustimmung bei ${Math.round(preview.price * 100)} % des Vorhabens.` : 'Auch nach dem Gespräch ist kein Kompromiss in Sicht.',
+      preview: preview.after?.vote === 'yes' ? `Danach: ${talk.actorName} stimmt zu.` : preview.price !== null ? `Danach ginge ${talk.actorName} mit, wenn du auf ${Math.round(preview.price * 100)} % abschwächst.` : 'Auch nach dem Gespräch ist kein Kompromiss in Sicht.',
       action: { kind: 'talk', proposal: bill.id, actor: talk.actor, person: talk.person.id },
     });
   }
@@ -296,13 +301,22 @@ export function nextFork(run: IdeaRun): IdeaFork | null {
       action: { kind: 'amend', proposal: bill.id, actor: held.actor, person: held.person, scale: price },
     });
   }
-  options.push({ id: 'proceed', label: 'Abstimmen lassen', preview: `Nach heutigem Stand scheitert der Entwurf ${atStage(stage)}: ${record.note ?? ''}`, action: { kind: 'proceed' } });
+  // Plain words, not the engine's reason list (persona run Dec 15: "say at once why").
+  const why = stageBlock(world, record);
+  options.push({ id: 'proceed', label: 'Abstimmen lassen', preview: `Nach heutigem Stand scheitert der Entwurf ${atStage(stage)}. ${why}`, action: { kind: 'proceed' } });
   return {
     id, kind: 'before', round,
     title: `${stage.label}: dein Entwurf würde heute scheitern`,
-    body: `„${bill.title}“ wird diesen Monat ${atStage(stage)} entschieden. ${record.note ?? ''} Ein Paket mit anderen Regeln kannst du erst einbringen, wenn dieser Entwurf entschieden ist.`,
+    body: `„${bill.title}“ wird diesen Monat ${atStage(stage)} entschieden. ${why} Ein Paket mit anderen Regeln kannst du erst einbringen, wenn dieser Entwurf entschieden ist.`,
     options,
   };
+}
+
+/** Who says no at a stage today and why, in one plain sentence (the engine's note when no vote explains it). */
+function stageBlock(world: World, record: StageRecord): string {
+  const [actor, vote] = Object.entries(record.votes?.byActor ?? {}).filter(([, entry]) => entry.vote !== 'yes').sort((a, b) => b[1].weight - a[1].weight)[0] ?? [];
+  if (!actor || !vote?.reason) return record.note ?? '';
+  return blockSentence(world.actors[actor]?.displayName ?? actor, vote.reason);
 }
 
 /**
@@ -326,56 +340,13 @@ export function failureSentence(world: World, bill: Proposal): string {
   return `Gescheitert ${atStage(stage)}: ${name}${others} sagt Nein${why ? ` – ${why}` : ''}.`;
 }
 
-/** Reasons that speak for a bill: they do not explain a no. */
-const FOR_REASONS = /^(inhaltlich vertretbar|gutes Koalitionsklima|frühere Zugeständnisse|hilft, die Schuldenbremse einzuhalten|stärkt die Schuldenbremse|Notlage anerkannt|im Koalitionsvertrag vereinbart|Rückenwind von .+|dafür: .+)$/;
-
-/**
- * A decider's reason list (`gegen ihre Linie, Druck von …, Stimmen aus den eigenen
- * Reihen (dagegen: …) · greift in ihr Vertragsfeld ein`) as a short clause a
- * player reads at once: the reasons against, in words, at most three (persona run 5, December 4).
- */
-export function reasonWords(reason: string): string {
-  const parts: string[] = [];
-  let depth = 0, current = '';
-  const text = reason.replace('hilft, die Schuldenbremse', 'hilft\u0000 die Schuldenbremse');
-  for (let index = 0; index < text.length; index++) {
-    const char = text[index];
-    if (char === '(') depth++;
-    if (char === ')') depth = Math.max(0, depth - 1);
-    const separator = depth === 0 && (text.startsWith(', ', index) || text.startsWith('; ', index) || text.startsWith(' · ', index));
-    if (separator) { parts.push(current); current = ''; index += text.startsWith(' · ', index) ? 2 : 1; continue; }
-    current += char;
-  }
-  parts.push(current);
-  const words = parts.map(part => part.replace('\u0000', ',').trim()).filter(Boolean).flatMap(part => {
-    const voices = part.match(/^Stimmen aus den eigenen Reihen \((.+)\)$/);
-    if (voices) {
-      const against = voices[1].match(/dagegen: ([^;]+)/)?.[1]?.split(', ') ?? [];
-      return against.length ? [`${against.join(' und ')} ${against.length === 1 ? 'ist' : 'sind'} dagegen`] : [];
-    }
-    if (FOR_REASONS.test(part)) return [];
-    if (part === 'gegen ihre Linie') return ['der Inhalt passt nicht zu ihr'];
-    if (part === 'greift in ihr Vertragsfeld ein') return ['laut Koalitionsvertrag ist das ihr Feld'];
-    if (part.startsWith('geht über den Koalitionsvertrag hinaus')) return ['es geht über den Koalitionsvertrag hinaus'];
-    if (part.startsWith('nicht gegenfinanziert')) return ['das Geld dafür fehlt im Haushalt'];
-    if (part === 'lockert die Schuldenbremse') return ['es lockert die Schuldenbremse'];
-    if (part === 'keine außergewöhnliche Notlage erkennbar') return ['sie sieht keine Notlage'];
-    if (part === 'angespanntes Koalitionsklima') return ['das Koalitionsklima ist angespannt'];
-    if (part === 'offene Rechnungen') return ['es gibt offene Rechnungen'];
-    const pressure = part.match(/^Druck von (.+)$/);
-    if (pressure) return [`Druck von außen (${pressure[1]})`];
-    return [part.charAt(0).toLowerCase() + part.slice(1)];
-  }).slice(0, 3);
-  return words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} und ${words.at(-1)}`;
-}
-
 /** After a defeat: start again with a package, smaller, or stop and look at what happened. */
 function failedFork(run: IdeaRun, bill: Proposal): IdeaFork {
   const world = run.state.world!;
   const stage = world.procedures?.[bill.procedure]?.stages[bill.record.at(-1)?.stage ?? bill.stage];
   const routes = ideaRoutes(world, run.changes).filter(route => route.id !== 'drafted' || run.proposals.length === 0);
   const options: IdeaOption[] = routes.map(route => ({
-    id: route.id, label: `Neu ansetzen – ${route.kicker}: ${route.headline}`, preview: route.verdict, details: routeDetails(route),
+    id: route.id, label: `Neu ansetzen: ${route.kicker}`, preview: `${route.headline}. ${route.verdict}`, details: routeDetails(route),
     action: { kind: 'introduce' as const, draft: route.draft, title: route.title },
   }));
   options.push({ id: 'stop', label: 'Aufhören und auswerten', preview: 'Die Auswertung zeigt, woran es lag und was es gebraucht hätte.', action: { kind: 'stop' } });

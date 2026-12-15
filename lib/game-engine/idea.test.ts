@@ -47,7 +47,7 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(bargain?.prices?.[0].who).toContain('CDU/CSU');
     // Each route says in one line what it means; a bargain names who gets what, so that no two read the same.
     expect(routes[1].headline).toBe('Vermögensteuer: Steuersatz 0 → 0,5 %');
-    expect(bargain?.headline).toMatch(/^Deine Idee (ganz|zur Hälfte) – Preis der CDU\/CSU: [^→]+$/);
+    expect(bargain?.headline).toMatch(/^Deine Idee (ganz|zur Hälfte), dafür kommst du der CDU\/CSU bei [^→]+ entgegen$/);
     expect(new Set(routes.map(route => route.headline)).size).toBe(routes.length);
     expect(bargain?.details?.length).toBeGreaterThan(1);
     expect(run.fork!.options.map(option => option.id)).toEqual(routes.map(route => route.id));

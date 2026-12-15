@@ -27,9 +27,9 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 - Lage opens with **„Dein Gesetz“** (`components/screens/FocusBill.tsx`, PR #52): the player's bill that needs them most, its stage track and gates. Coalition talks use the sage accent, not party red (PR #51).
 
 - **Redesign pass (PR #54, #58, December 15):** Lage as concept board 2 (calm vote card, Lagevortrag, right column: Was ansteht with scene thumbnails, Presse heute, Team im Dienst, Vermächtnis, Umfragen); goals inside the formation frame; wedge mode with the idea mode's header; no `glass-card` left. Scene images (`components/common/ScenePhoto.tsx`, keys in `lib/game-data/scenes.ts`) on „Dein Gesetz“, the decision card, election night, start page, formation. Portraits for all 96 people (`lib/game-data/portraits.json`). The idea mode's decision card is the calm card too.
-- **Persona run (December 15, build `1040e70`, $0.86):** `docs/playtesting/personas/2026-12-15/digest.md`. Open: reasons for failure earlier and in plain words; the workshop at 0 Gestaltungskraft is a dead end (offer a next step: withdraw a procedure, wait a month); negotiation paths read technical.
+- **Persona run (December 15, build `1040e70`, $0.86):** `docs/playtesting/personas/2026-12-15/digest.md`. Its three open findings are answered in `fix/plain-reasons` (plain failure reasons with „Was hilft“ via `lib/game-engine/reason-words.ts`, the workshop's full-agenda panel, plainer talk and bargain texts).
 
-**Next here:** the chance in per cent on the decision card; the three open persona findings above; owner's ballot card on Lage and Kalender (phone). Gap G53.
+**Next here:** the chance in per cent on the decision card; a persona quick check of the new failure texts; owner's ballot card on Lage and Kalender (phone). Gap G53.
 
 ## Team, Presse, Parteitag, Einstellungen (December 15, 2026, Claude; PR #43, #46, #48)
 

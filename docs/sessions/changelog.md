@@ -1,5 +1,11 @@
 # Changelog
 
+## Warum es scheitert, was hilft, wann wieder Kraft frei ist (15. Dez. 2026)
+
+- **Warum:** Die drei offenen Funde des Persona-Laufs vom 15. Dez.: Gründe fürs Scheitern zu technisch („CDU/CSU: gegen ihre Linie, Druck von Wirtschaftsverbände · greift in ihr Vertragsfeld ein“), die Werkstatt bei 0 Gestaltungskraft eine Sackgasse (Jonas #32), Verhandlungstexte technisch („Zustimmung bei 62 % des Vorhabens“, „Preis der CDU/CSU: …“, „Index 0–1“).
+- **Gebaut:** `lib/game-engine/reason-words.ts` (aus `idea.ts` herausgelöst): `reasonWords`, `blockSentence` („CDU/CSU sagt heute Nein – der Inhalt passt nicht zu ihr …“) und `remedyOf` (der eine Hebel gegen den gewichtigsten Grund: weniger der Idee, ein Angebot, ein Gespräch, Verbündete mobilisieren). Der Mehrheits-Baukasten zeigt unter dem Nein ein „Was hilft:“ (`Gate.remedy`), die Entscheidungskarte im Ideen-Modus und die Gesprächsvorschläge des Teams sagen den Grund in Worten. Gespräche: „Danach ginge die CDU/CSU mit, wenn du auf 62 % abschwächst.“ Tauschgeschäfte: „Deine Idee zur Hälfte, dafür kommst du der CDU/CSU bei … entgegen“; Modellzahlen in den Details erst auf Antippen. Die Werkstatt sagt bei voller Agenda, welcher Entwurf als Nächstes entschieden wird und Kraft zurückgibt, und dass Gespräche, Presse und Aktionen keine brauchen (`capacityRelief`, `cheapestDraft`).
+- **Entschieden (Lead):** neues Feld `Gate.remedy` (Projektion, nicht im Spielzustand); die Hebel-Sätze nennen nur Hebel, die es im Spiel gibt; das Bundesverfassungsgericht bekommt keinen Hebel-Satz (keiner ist sicher).
+
 ## Persona-Lauf nach dem Umbau, Entscheidungskarte der Idee im Konzept-Look (15. Dez. 2026)
 
 - **Warum:** Oskar (15. Dez.): „mache bitte am Ende auch ein paar Playtests und Spielmechanik-Tests“. Ein voller Persona-Lauf auf dem Stand nach #54 und #58 (0,86 $, sechs Personas, Wiederkommen 6–7/10, fünf von sechs erreichen ihr Ziel; Digest in `docs/playtesting/personas/2026-12-15/digest.md`).

@@ -473,7 +473,7 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
                 <span className="block font-semibold">{option.label}</span>
                 <span className="block text-sm text-muted-foreground"><GlossaryText text={option.preview} /></span>
                 {option.details && option.details.length > 0 && (
-                  <span className="block space-y-0.5 text-sm">{option.details.map(line => <span key={line} className="block">{line}</span>)}</span>
+                  <span className="block space-y-0.5 text-sm">{option.details.map(line => <span key={line} className="block"><GlossaryText text={line} /></span>)}</span>
                 )}
                 {block && <span className="block text-xs text-warning">{block}</span>}
               </span>
