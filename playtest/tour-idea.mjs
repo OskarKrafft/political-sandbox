@@ -19,7 +19,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['lapto
     await before.getByRole('button', { name: /^Abstimmen lassen/ }).click();
     const failed = page.getByRole('group', { name: 'Gescheitert im Koalitionsausschuss' });
     await failed.waitFor({ timeout: 60000 }); await shot('04-defeat');
-    await failed.getByRole('button', { name: /^Neu ansetzen – Tauschgeschäft/ }).first().click();
+    await failed.getByRole('button', { name: /^Neu ansetzen: Tauschgeschäft/ }).first().click();
     await page.getByRole('button', { name: 'Bis zur nächsten Entscheidung' }).click();
     await page.getByRole('region', { name: 'Mit deiner Idee und ohne' }).waitFor({ timeout: 180000 }); await page.waitForTimeout(800); await page.screenshot({ path: `${out}/${label}-idea-05-debrief.png`, fullPage: true });
     await page.getByRole('button', { name: 'In dieser Welt weiterregieren' }).click(); await shot('06-goals');
