@@ -1,9 +1,9 @@
 # Changelog
 
-## Szenenbilder auf den Screens (15. Dez. 2026)
+## Die Szenen im Spiel: Gesetz, Entscheidung, Wahlabend, Start, Termine (15. Dez. 2026)
 
 - **Warum:** Oskar (15. Dez.): „auch mit den Szenen und den Bildern … so wie im Concept Art, sehr engaging“. Die Bilder kommen aus `lib/game-data/scenes.ts` (KI-generiert, keine echten Personen).
-- **Gebaut:** `components/common/ScenePhoto.tsx` wählt die Szene aus der Welt: bei einem Gesetz das Thema, das es am stärksten bewegt (`changeImpact`), bei einer Entscheidung ihre Familie (Bundesrat, Koalitionskrise, Abstimmungen im Plenum, Haushalt) oder was ihre Antworten ändern. Bild links auf „Dein Gesetz“ und auf der Entscheidungskarte (wie Tafel 2), gedimmter Plenarsaal hinter dem Start (Tafel 1), Wahlabend hinter dem Wahlabend, Verhandlungsraum hinter der Regierungsbildung. Die Bilder sind Dekoration (leerer Alt-Text): Nichts, was der Screen braucht, steht nur im Bild.
+- **Gebaut:** `components/common/ScenePhoto.tsx` wählt die Szene aus der Welt: bei einem Gesetz das Thema, das es am stärksten bewegt (`changeImpact`), bei einer Entscheidung ihre Familie (Bundesrat, Koalitionskrise, Abstimmungen im Plenum, Haushalt) oder was ihre Antworten ändern. Bild links auf „Dein Gesetz“ und auf der Entscheidungskarte (wie Tafel 2), gedimmter Plenarsaal hinter dem Start (Tafel 1), Wahlabend hinter dem Wahlabend, Verhandlungsraum hinter der Regierungsbildung, kleine Bilder neben den Terminen auf der Lage. Die Bilder sind Dekoration (leerer Alt-Text): Nichts, was der Screen braucht, steht nur im Bild.
 - **Nebenbei:** Die Zeitung in der Ära-Bilanz schreibt „EIN JAHR“ statt „1 JAHRE“; die Chronik blendet ihre Einträge mit höchstens 0,64 s Verzögerung ein (vorher 150 ms je Eintrag, bei langen Chroniken sekundenlang leer).
 - **Entschieden (Lead):** Zuordnung Thema → Szene (z. B. Steuern & Haushalt → Kabinett, Migration → Sicherheit, Infrastruktur → Baustelle) als Ansicht, nicht im Datenvertrag.
 
@@ -35,13 +35,6 @@
 - **Keine Ähnlichkeit mit realen Personen:** Der Prompt nennt weder Namen noch Partei noch Amt; das Aussehen ist bewusst anders als das der realen Amtsinhaber von 2025, deren Rolle die Figur spiegelt (Haar, Alter, Bart).
 - **Entfernt:** `scripts/fetch-portraits.mjs` (holte Fotos realer Politiker von Wikimedia; seit der fiktiven Besetzung falsch).
 - **Entschieden (Lead):** Lizenzangabe „Eigenes Werk“, Autor „KI-generiert (gpt-image-2)“; Nachwuchs, den die Welt später erzeugt, bleibt gezeichnet.
-## Szenenbilder für die Screens (15. Dez. 2026)
-
-- **Warum:** Wunsch des Eigentümers (15. Dez.): Szenen und Bilder wie in der Concept Art, „sehr engaging“. Der Redesign-Thread bindet sie in die Screens ein.
-- **Gebaut:** 14 Fotos als `public/scenes/<key>.jpg` (1536 × 1024, zusammen 2,1 MB): Bundestag, Bundesrat, Kabinett, Wahlabend, Koalitionsverhandlung, Pressekonferenz, Landtag, Parteizentrale, Europa und die Themen Wohnungsbau, Klima, Wirtschaft, Sozialpolitik, Sicherheit. `lib/game-data/scenes.ts` liefert je Schlüssel Pfad, deutschen Alt-Text, Maße und Nachweis (`sceneOf`). Erzeugt mit gpt-image-2 (`scripts/images/generate-scenes.py`, mittlere Qualität, etwa 0,60 $): dokumentarischer Stil, Menschen nur von hinten, fern oder unscharf, kein Text, keine Logos.
-- **Tests:** scenes.test.ts (jede Datei existiert, jeder Alt-Text ist gesetzt).
-- **Entschieden (Lead):** Schlüssel wie oben; ein Bild trägt nie Information, die der Screen braucht.
-
 ## Der Parteitag: Flügel stellen Anträge, 600 Delegierte stimmen ab (15. Dez. 2026)
 
 - **Warum:** Concept Art Runde 5, „Parteitag“: ein Antrag der Jusos will die Führung auf einen Entwurf festlegen, die Delegierten stehen Flügel für Flügel im Balken, die Führung hat drei Züge und einen eigenen. Bisher entschied ein Parteitag nur Kampfkandidaturen und Satzungsänderungen.
