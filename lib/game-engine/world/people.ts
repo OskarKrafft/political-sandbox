@@ -19,6 +19,7 @@ import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
 import { relation, rivals, shiftRelation } from './relations';
+import { conferenceBlockReason, genitiveWing } from './conference';
 
 /**
  * Parties the player's party does not negotiate with: those it refuses to
@@ -109,6 +110,9 @@ export function taskOffice(world: World, personId: PersonId, task: AssignmentTas
   if (task.kind === 'ministry') return held.find(office => office.kind === 'minister') ?? null;
   // A parliamentary question is the group's: its chair files it.
   if (task.kind === 'inquiry') return held.find(office => office.kind === 'group_leader') ?? null;
+  // At the party conference the chair speaks; a referral is the leadership's (chair or general secretary).
+  if (task.kind === 'conference' && task.move === 'speech') return held.find(office => office.kind === 'party_chair') ?? null;
+  if (task.kind === 'conference' && task.move === 'refer') return held.find(office => (office.kind === 'party_chair' || office.kind === 'general_secretary') && freeSlots(world, office) > 0) ?? held.find(office => office.kind === 'party_chair' || office.kind === 'general_secretary') ?? null;
   // An Aussprache is the party's business: its chair or general secretary calls it.
   if (task.kind === 'reconcile') return held.find(office => (office.kind === 'party_chair' || office.kind === 'general_secretary') && freeSlots(world, office) > 0) ?? held.find(office => office.kind === 'party_chair' || office.kind === 'general_secretary') ?? null;
   return held.find(office => freeSlots(world, office) > 0) ?? held[0] ?? null;
@@ -206,6 +210,10 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
     return task.kind === 'group' ? 'Gespräche mit anderen Fraktionen führt die Opposition; in der Regierung verhandelst du im Koalitionsausschuss und über deine Entwürfe.' : 'Anfragen stellt die Opposition; die Regierung beantwortet sie.';
   }
   if (task.kind === 'inquiry' && !officesOf(people, personId).some(held => held.kind === 'group_leader')) return 'Anfragen stellt die Fraktion: Das ist Sache des Fraktionsvorsitzes.';
+  if (task.kind === 'conference') {
+    const reason = conferenceBlockReason(world, personId, task.move);
+    if (reason) return reason;
+  }
   if (task.kind === 'reconcile') {
     const reason = reconcileBlockReason(world, personId, task.a, task.b);
     if (reason) return reason;
@@ -355,6 +363,8 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     const { stance, frame } = answerLine(world, { issue: task.issue, line: task.line });
     acts = [{ kind: 'communicate', issues: [task.issue], stance, frame, intensity: lowerIntensity(media >= p.appearanceHigh ? 'high' : media >= p.appearanceMedium ? 'medium' : 'low', 1), channel: 'press', subject: 'self' }];
     title = `${name}: Erklärung zu ${world.issues[task.issue].label}`;
+  } else if (task.kind === 'conference') {
+    title = `${name}: ${task.move === 'speech' ? 'Rede auf dem Parteitag' : task.move === 'amend' ? 'Änderungsantrag auf dem Parteitag' : 'Antrag an den Parteivorstand überweisen'}`;
   } else if (task.kind === 'base') {
     const organisation = original.skills.organisation;
     if (task.target === 'members') {
@@ -413,6 +423,23 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     tone = level === 'low' ? 'neutral' : 'positive';
     growSkill(next, person, 'media');
     person.satisfaction = clampMood(person.satisfaction + 2);
+  } else if (task.kind === 'conference') {
+    const motion = people.motion!;
+    motion.response = { move: task.move, person: personId };
+    const wing = next.actors[motion.wing];
+    const proposal = next.proposals?.find(entry => entry.id === motion.proposal);
+    if (task.move === 'speech') {
+      // Overruling the movers in public: their wing remembers it.
+      wing?.memory.push({ id: `conference:${round}:${motion.wing}`, round, from: player, kind: 'unilateral', size: 1, note: `${person.name} spricht auf dem Parteitag gegen den Antrag` });
+      outcome = `${person.name} geht ans Pult und wirbt gegen die Bindung: ${proposal ? `„${proposal.title}“ braucht Spielraum.` : ''}`.trim();
+      growSkill(next, person, 'media');
+    } else if (task.move === 'amend') {
+      outcome = `${person.name} bringt einen Änderungsantrag ein: Ziel ja, Weg offen.`;
+      growSkill(next, person, 'negotiation');
+    } else {
+      outcome = `${person.name} lässt den Antrag an den Parteivorstand überweisen. Heute Ruhe, morgen Ärger.`;
+    }
+    tone = 'neutral';
   } else if (task.kind === 'statement') {
     const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
     outcome = `${person.name} gibt eine Erklärung zu ${next.issues[task.issue].label} ab: ${LINE_WORDS[task.line]} (${level === 'high' ? 'große' : level === 'medium' ? 'solide' : 'geringe'} Reichweite).`;
@@ -677,6 +704,7 @@ export function amendmentBlockReason(world: World, proposalId: string, scale: nu
   if (!proposal || proposal.status !== 'pending') return 'Dieser Entwurf ist nicht mehr im Verfahren.';
   if (proposal.author !== world.meta.player) return 'Nur eigene Entwürfe lassen sich ändern.';
   if (!(scale > 0 && scale < 1)) return 'Eine Änderung schwächt den Entwurf ab, ohne ihn aufzugeben.';
+  if (proposal.conference?.outcome === 'adopted') return `Der Parteitag hat die Parteiführung gebunden: keine Abstriche an diesem Entwurf (Antrag ${genitiveWing(world.actors[proposal.conference.wing]?.displayName ?? proposal.conference.wing)}).`;
   return null;
 }
 
