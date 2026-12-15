@@ -75,6 +75,7 @@ import { Mark } from '@/components/common/Mark';
 import { KpiStrip } from '@/components/cockpit/KpiStrip';
 import { BundesratCard, PollsCard, TeamOnDuty } from '@/components/cockpit/ContextColumn';
 import { AtlasScreen } from '@/components/atlas/AtlasScreen';
+import { GmMove } from '@/components/shell/primitives';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { MonthTurn, canAnimate } from '@/components/cockpit/MonthTurn';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
@@ -609,7 +610,7 @@ export const GameDashboard = () => {
               </TabsContent>
               {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamPanel world={world} onAppoint={appoint} blocked={teamBlocked} /></TabsContent>}
               {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
-              <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><AtlasScreen world={world} /></TabsContent>
+              <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><AtlasScreen world={world} action={({ detail }) => <GmMove compact title={`Eigener Zug für ${detail.title}`} context={`Im Atlas, zu ${detail.title}`} onSubmit={text => act({ kind: 'intent', text, label: 'Eigener Zug' })} />} /></TabsContent>
               {world.crises && <TabsContent value="world" className="mt-0 tab-in"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
               <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
               <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
