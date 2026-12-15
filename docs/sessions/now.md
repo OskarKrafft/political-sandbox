@@ -13,7 +13,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 ## The target picture (December 15, 2026, Claude)
 
-The owner approved the Round 5 concept art and asked to build it: **[`docs/concept-art/`](../concept-art/README.md)** and **[vision Section 9.4](../product_vision.md)** are now the target for every screen (tabs Lage · Kalender · Vorhaben · Analyse with Atlas · Team · Presse · Einstellungen, events as their own screens, guided start, "Eigener Zug" on every choice). Gap G53. **People are fictional from now on** (owner's decision, vision Section 12, gap G52): no new real politicians in content, screens or tests.
+The owner approved the Round 5 concept art and asked to build it: **[`docs/concept-art/`](../concept-art/README.md)** and **[vision Section 9.4](../product_vision.md)** are now the target for every screen (tabs Lage · Kalender · Vorhaben · Analyse with Atlas · Team · Presse · Einstellungen, events as their own screens, guided start, "Eigener Zug" on every choice). Gap G53. **People are fictional** (owner's decision, vision Section 12, gap G52, done in PR #50): every person in the game has an invented name and background; parties and institutions stay real. `lib/modules/real-politicians.ts` is a guard list the Game Master validator rejects. Saves from before December 15 keep the old names until a new game.
 ## The app frame (December 15, 2026, Claude; PR #41, #42)
 
 The cockpit is now the concept's frame. **Build every new screen into it, not beside it:**
@@ -24,7 +24,9 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 - Calendar: `monthCalendar(state, round)`, `upcoming`, `termProgress` in `lib/game-engine/calendar.ts` (read only); real dates in `lib/game-data/parliament-calendar.ts`.
 - Guided start: `components/shell/GuidedStart.tsx` (`useGuidedStart`), steps in `uiPreferences`.
 
-**Next here:** the decision card as the concept's single focus card (image, gates, numbered answers); the start page and pre-game screens in the new look; the poll chart's colours; owner's ballot card on Lage and Kalender (phone). Gap G53.
+- Lage opens with **„Dein Gesetz“** (`components/screens/FocusBill.tsx`, PR #52): the player's bill that needs them most, its stage track and gates. Coalition talks use the sage accent, not party red (PR #51).
+
+**Next here:** the decision card with an image (needs generated, licensable art; no photos yet) and a chance in per cent; election night and goal screens in the new look; the poll chart's colours; owner's ballot card on Lage and Kalender (phone). Gap G53.
 
 ## Team, Presse, Parteitag, Einstellungen (December 15, 2026, Claude; PR #43, #46, #48)
 
