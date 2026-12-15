@@ -58,6 +58,17 @@ export function dilemmaScene(world: World | null | undefined, pending: PendingDi
   return changes.length ? issueScene(mainIssue(world, changes)) : 'kabinett';
 }
 
+/** A thumbnail for a date in the calendar, read from its words (the Bundesrat, a cabinet meeting, a summit); none if nothing fits. */
+export function dateScene(text: string): SceneKey | null {
+  if (/Bundesrat/.test(text)) return 'bundesrat';
+  if (/Kabinett/.test(text)) return 'kabinett';
+  if (/EU-|Europ/.test(text)) return 'europa';
+  if (/Landtag/.test(text)) return 'landtag';
+  if (/Bundestag|Antrag|Abstimmung|Plenar/.test(text)) return 'bundestag-plenum';
+  if (/Wahl/.test(text)) return 'wahlabend';
+  return null;
+}
+
 /**
  * The photo, cropped to its box. `tone` dims it for text on top
  * (`backdrop`), or keeps it as a picture beside the text (`picture`).

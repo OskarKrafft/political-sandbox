@@ -1,6 +1,7 @@
 "use client";
 
 import { headlineTones } from '@/lib/game-engine/press-tone';
+import { ScenePhoto, dateScene } from '@/components/common/ScenePhoto';
 import { playerRole } from '@/lib/game-engine/world/parties';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
@@ -606,10 +607,11 @@ export const GameDashboard = () => {
                     {coming.map((entry, index) => (
                       <li key={index} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
                         <span className="w-8 shrink-0 text-center font-numeric text-lg font-bold leading-tight">{entry.date ? Number(entry.date.slice(8, 10)) : '·'}</span>
-                        <span className="min-w-0">
+                        <span className="min-w-0 flex-1">
                           <span className={cn('block text-sm font-semibold leading-snug', entry.own && 'text-primary')}>{entry.title}</span>
                           <span className="block text-xs text-muted-foreground">{[entry.date ? format.dateTime(new Date(`${entry.date}T12:00:00Z`), { month: 'long' }) : null, entry.note].filter(Boolean).join(' · ')}</span>
                         </span>
+                        {(() => { const scene = dateScene(`${entry.title} ${entry.note ?? ''}`); return scene && <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-md"><ScenePhoto scene={scene} className="absolute inset-0" /></span>; })()}
                       </li>
                     ))}
                   </ul>
