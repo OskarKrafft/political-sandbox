@@ -35,7 +35,7 @@ const partyConfig: Record<string, {
   cdu: {
     label: 'Union',
     color: 'hsl(var(--party-cdu))',
-    strokeColor: 'hsl(0 0% 20%)'
+    strokeColor: 'hsl(var(--foreground) / 0.78)'
   },
   afd: {
     label: 'AfD',
@@ -101,13 +101,9 @@ export const PollTrendChart = ({
   const sortedPolls = [...currentPolls].sort((a, b) => b.percentage - a.percentage);
   return <div className={cn("space-y-4", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl text-foreground">
-      </h3>
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-          <span>Aktuell</span>
-          <span className="text-muted-foreground/50">seit 2024</span>
-        </div>
+      <div className="flex items-center justify-end gap-4 text-xs text-muted-foreground">
+        <span>Aktuell</span>
+        <span>seit 2024</span>
       </div>
 
       {/* Chart */}
@@ -159,9 +155,8 @@ export const PollTrendChart = ({
         const config = partyConfig[toChartKey(poll.party)];
         if (!config) return null;
         return <div key={poll.party} className="text-center">
-              <div className="text-sm font-semibold" style={{
-            color: config.strokeColor
-          }}>
+              <div className="flex items-center justify-center gap-1.5 text-sm font-semibold text-foreground">
+                <i className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: config.strokeColor }} aria-hidden="true" />
                 {config.label}
               </div>
               <div className="flex items-center justify-center gap-1 mt-1">

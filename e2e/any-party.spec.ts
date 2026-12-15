@@ -32,8 +32,8 @@ test('plays the Greens from election night into opposition', async ({ page }) =>
   await page.getByRole('button', { name: /beginnen$/ }).first().click();
   const welcome = page.getByRole('dialog');
   if (await welcome.isVisible().catch(() => false)) await welcome.getByRole('button').first().click();
-  await expect(page.getByRole('banner')).toContainText('Grüne in Umfragen');
-  await expect(page.getByRole('banner')).toContainText('in der Opposition');
+  await expect(page.getByRole('main')).toContainText('Grüne in Umfragen');
+  await expect(page.getByRole('main')).toContainText('in der Opposition');
   // The opposition's own moves are open from the first month (persona run 10): a wedge motion, computed from the world.
   const tour = page.getByRole('button', { name: 'Überspringen' });
   if (await tour.isVisible().catch(() => false)) await tour.click();
