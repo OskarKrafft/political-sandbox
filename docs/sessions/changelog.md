@@ -1,5 +1,12 @@
 # Changelog
 
+## Szenenbilder für die Screens (15. Dez. 2026)
+
+- **Warum:** Wunsch des Eigentümers (15. Dez.): Szenen und Bilder wie in der Concept Art, „sehr engaging“. Der Redesign-Thread bindet sie in die Screens ein.
+- **Gebaut:** 14 Fotos als `public/scenes/<key>.jpg` (1536 × 1024, zusammen 2,1 MB): Bundestag, Bundesrat, Kabinett, Wahlabend, Koalitionsverhandlung, Pressekonferenz, Landtag, Parteizentrale, Europa und die Themen Wohnungsbau, Klima, Wirtschaft, Sozialpolitik, Sicherheit. `lib/game-data/scenes.ts` liefert je Schlüssel Pfad, deutschen Alt-Text, Maße und Nachweis (`sceneOf`). Erzeugt mit gpt-image-2 (`scripts/images/generate-scenes.py`, mittlere Qualität, etwa 0,60 $): dokumentarischer Stil, Menschen nur von hinten, fern oder unscharf, kein Text, keine Logos.
+- **Tests:** scenes.test.ts (jede Datei existiert, jeder Alt-Text ist gesetzt).
+- **Entschieden (Lead):** Schlüssel wie oben; ein Bild trägt nie Information, die der Screen braucht.
+
 ## Gesichter für die ganze Besetzung (15. Dez. 2026)
 
 - **Warum:** Wunsch des Eigentümers (15. Dez.): Bilder für die Politikerinnen und Politiker, so wie in der Concept Art, „sehr engaging“. Bisher waren alle Personen gezeichnete Büsten.
