@@ -446,6 +446,27 @@ export const MODEL = {
     challengerWing: 0.3,
     /** At the vote on a challenge: decision units per 100 points of popularity between holder and challenger. */
     challengerPopularity: 0.5,
+    /**
+     * Party-conference motions (December 2026): a wing files one on the party's own pending bill when the bill
+     * gains it at least `motionGain` decision units and its mood is below `motionMood`; not again within
+     * `motionCooldown` months, and once per bill. The delegates: `delegates` in all, split by the wings' weights.
+     * A wing's support for binding the leadership: what the bill gains it (× `motionPolicy`), its distrust
+     * ((50 − mood)/50 × `motionMoodWeight`), `motionOwnWing` for the movers, through a logistic of steepness
+     * `motionSteepness`; `motionOpen` of a wing's delegates are undecided at an even lean (fewer at a clear one).
+     * The chair's speech moves every wing by `speechWeight` × media skill/20 (half for the movers); an amendment
+     * that keeps the goal adds `amendBonus` for every wing.
+     */
+    motionGain: 0.05,
+    motionMood: 55,
+    motionCooldown: 6,
+    delegates: 600,
+    motionPolicy: 1,
+    motionMoodWeight: 0.6,
+    motionOwnWing: 0.6,
+    motionSteepness: 2.5,
+    motionOpen: 0.5,
+    speechWeight: 0.6,
+    amendBonus: 0.5,
     /** Other parties: a challenge or a chair's resignation needs the party's poll this share below its start. */
     pollDrop: 0.25,
     /** Leaving the party: loyalty below this, satisfaction below the second value, and another party closer to the person's convictions by the third (salience-weighted distance). */

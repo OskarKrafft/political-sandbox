@@ -32,6 +32,7 @@ import { combine, electionCloseness, recentCrisis, type Situational } from './si
 import { loggedPersons } from './gm-records';
 import { foundingFor } from './founding';
 import { relation, shiftRelation } from './relations';
+import { decideMotion, motionToFile } from './conference';
 
 // ------------------------------------------------------------------
 // Who the persons are and what they believe
@@ -706,10 +707,31 @@ export const personsMechanic: MechanicDefinition = {
       delete people.contest;
       applyContest(working, contest, decided, ctx, narratives);
     }
+    // A party-conference motion filed last month: the delegates decide before the bills' stages (December 2026).
+    let proposalsChanged = false;
+    if (people.motion && people.motion.decides <= round) {
+      const motion = people.motion;
+      delete people.motion;
+      const decided = decideMotion(working, motion, proposals, narratives, (wing, kind, size, note) =>
+        ctx.remember(wing, { id: `motion:${round}:${wing}`, round, from: player, kind, size, note }));
+      proposalsChanged = true;
+      if (decided) ctx.appendLog({ id: `conference:${round}:decided`, round, kind: 'decision', actor: player, ...decided });
+    }
+    // A wing that wants a bill of the party and distrusts the leadership files a motion for next month's conference.
+    const filed = motionToFile(working, people, proposals);
+    if (filed) {
+      people.motion = filed;
+      people.lastMotion = round;
+      const mover = filed.mover ? people.persons[filed.mover] : null;
+      narratives.push(story(world, { id: filed.id, round, title: filed.title, issue: null, subject: player as Party, frame: 'conflict', stance: null, channel: 'party', intensity: 0.15 }));
+      ctx.appendLog({ id: `conference:${round}:filed`, round, kind: 'decision', actor: player, title: filed.title,
+        description: `${mover ? `${mover.name} bringt ihn ein. ` : ''}Der Parteitag stimmt im nächsten Monat ab. Du kannst selbst ans Pult gehen, einen Änderungsantrag einbringen lassen oder ihn an den Vorstand überweisen.`, tone: 'negative' });
+    }
     const options = personOptions(working, round);
     const choices = logged ? validChoices(working, round, logged.choices, options) : ruleChoices(working, round, options);
     if (!choices.length) {
       ctx.setPeople(people);
+      if (proposalsChanged) ctx.setProposals(proposals);
       if (narratives.length) ctx.setNarratives([...world.narratives, ...narratives]);
       return;
     }

@@ -188,7 +188,15 @@ export type AssignmentTask =
    * negotiation skill; tension over a bill stays (convictions do not move),
    * but it no longer turns into a rivalry so easily.
    */
-  | { kind: 'reconcile'; a: PersonId; b: PersonId };
+  | { kind: 'reconcile'; a: PersonId; b: PersonId }
+  /**
+   * The leadership's answer to the pending party-conference motion
+   * (December 2026): the chair speaks at the lectern ('speech'), a person
+   * moves an amendment that keeps the goal without binding the leadership
+   * ('amend'), or the chair or general secretary refers it to the executive
+   * committee ('refer'). One answer per motion.
+   */
+  | { kind: 'conference'; move: ConferenceMove };
 
 /**
  * One answer in a TV interview: the issue the question was about and the
@@ -228,6 +236,10 @@ export interface PeopleState {
   talentPool?: TalentPool;
   /** A challenge for an office of the party that the delegates have yet to decide (G29). */
   contest?: Contest;
+  /** A motion a wing filed for the next party conference, on one of the party's own pending bills (December 2026). */
+  motion?: ConferenceMotion;
+  /** The round of the last party-conference motion (filed), for the cooldown. */
+  lastMotion?: number;
   /**
    * The party chair holds a second office the party's statute bars (after the
    * statute changed, or a challenger won the chair): by `deadline` one of the
@@ -253,6 +265,30 @@ export interface Contest {
   /** The manager's public backing: a person, or null for staying neutral; absent until the manager says. */
   backing?: PersonId | null;
 }
+
+/**
+ * A motion to the party conference (December 2026, concept art round 5,
+ * "Parteitag"): a wing that wants one of the party's own pending bills and
+ * distrusts the leadership moves to bind it — no compromise below the bill
+ * as drafted. The delegates vote in the step of `decides`, wing by wing; the
+ * leadership can answer before (`response`, an assignment): the chair speaks,
+ * someone moves an amendment that keeps the goal and frees the way, or the
+ * leadership refers it to the executive committee.
+ */
+export interface ConferenceMotion {
+  id: string;
+  wing: ActorId;
+  /** A person of that wing in the squad who moves it, if there is one. */
+  mover: PersonId | null;
+  proposal: string;
+  title: string;
+  filed: number;
+  /** The round in whose step the delegates decide. */
+  decides: number;
+  response?: { move: ConferenceMove; person: PersonId };
+}
+
+export type ConferenceMove = 'speech' | 'amend' | 'refer';
 
 export interface TalentPool {
   first: string[];

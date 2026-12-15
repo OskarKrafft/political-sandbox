@@ -407,6 +407,17 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'persons.backingWeight': ['persons_agency', 'Parteitag: Gewicht deiner Unterstützung'],
   'persons.contestDefeat': ['persons_agency', 'Unterlegene Herausforderung: Verlust an Zufriedenheit'],
   'persons.challengerWing': ['persons_agency', 'Kampfkandidatur: Neigung der Flügel zu ihren eigenen Leuten'],
+  'persons.motionGain': ['persons_agency', 'Parteitagsantrag: Mindestgewinn des Flügels aus dem Entwurf'],
+  'persons.motionMood': ['persons_agency', 'Parteitagsantrag: Stimmung des Flügels, unter der er die Führung binden will'],
+  'persons.motionCooldown': ['persons_agency', 'Parteitagsantrag: Monate bis zum nächsten Antrag'],
+  'persons.delegates': ['persons_agency', 'Parteitag: Delegierte'],
+  'persons.motionPolicy': ['persons_agency', 'Parteitagsantrag: Gewicht dessen, was der Entwurf dem Flügel bringt'],
+  'persons.motionMoodWeight': ['persons_agency', 'Parteitagsantrag: Gewicht des Misstrauens gegen die Führung'],
+  'persons.motionOwnWing': ['persons_agency', 'Parteitagsantrag: Neigung der Antragsteller'],
+  'persons.motionSteepness': ['persons_agency', 'Parteitagsantrag: Steilheit der Zustimmung'],
+  'persons.motionOpen': ['persons_agency', 'Parteitagsantrag: Anteil Unentschiedener bei offener Lage'],
+  'persons.speechWeight': ['persons_agency', 'Parteitag: Wirkung der Rede des Vorsitzes (bei bester Medienkunst)'],
+  'persons.amendBonus': ['persons_agency', 'Parteitag: Zustimmung für einen Änderungsantrag, der das Ziel hält'],
   'persons.challengerPopularity': ['persons_agency', 'Kampfkandidatur: Gewicht des Unterschieds an Beliebtheit'],
   'persons.pollDrop': ['persons_agency', 'Andere Parteien: Umfrageverlust für Machtkämpfe und Rücktritte (Anteil)'],
   'persons.defectLoyalty': ['persons_agency', 'Parteiwechsel: Loyalität unter'],
@@ -492,7 +503,7 @@ for (const [level, label] of Object.entries(INTENSITY)) {
 for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedureCost.${id}`] = ['situation', `Gestaltungskraft: Kosten eines Entwurfs (${label})`];
 
 /** Coefficients that only take whole numbers. */
-const INTEGER = new Set(['promises.halfLife', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'parties.responseCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
+const INTEGER = new Set(['promises.halfLife', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'parties.responseCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.motionCooldown', 'persons.delegates', 'people.reconcileCooldown', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['promises.othersShare', 'bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
   'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',

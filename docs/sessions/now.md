@@ -26,6 +26,18 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 
 **Next here:** the decision card as the concept's single focus card (image, gates, numbered answers); the start page and pre-game screens in the new look; the poll chart's colours; owner's ballot card on Lage and Kalender (phone). Gap G53.
 
+## Team, Presse, Parteitag, Einstellungen (December 15, 2026, Claude; PR #43, #46, #48)
+
+**State.** The concept art's team, press, conference and settings screens are in the app frame, each backed by engine state:
+- **Team** (`components/screens/team/`, projection `lib/game-engine/team-screen.ts`): Ämter with links drawn only from the world (relations, opposite stakes in a pending bill, a shared wing) and actions on them, Struktur (Bund/Länder/Kommunen × Regierung/Fraktion/Partei/Jugend; levels below the Bund are G57), Flügel, Beziehungen, Nachwuchs. New task `reconcile` (Aussprache).
+- **Einstellungen** (`components/screens/settings/`, `lib/game-engine/settings-screen.ts`): assumptions as cards, the month's loop, what the Game Master may do, the game controls, the detail level in the header.
+- **Presse** (`components/screens/press/`, `lib/game-engine/press-screen.ts`): stories from `world.narratives` with every outlet's reading, reactions as assignments (new task `statement`), media climate; **TV interview** „Klartext um zehn“ as an event screen (`appearance.answers`: course / bridge / sharpen per question). G55.
+- **Parteitag** (`components/screens/conference/`, mechanic `lib/game-engine/world/conference.ts`): wings file motions that bind the leadership on a bill; 600 delegates vote wing by wing; the leadership answers with task `conference` (speech, amend, refer). Opened from a card on Lage. G56. Self-play fingerprints change on purpose (a new mechanic).
+
+**Next here:** (1) owner's ballot cards on the phone for Team, Presse, TV, Parteitag; (2) the Game Master writes the host's questions and the motions (G55, G56); (3) the mediation committee reads a conference's binding (G56). The cast is fictional since PR #50 (G52).
+
+**How to test.** `npx vitest run lib/game-engine/team-screen.test.ts lib/game-engine/press-screen.test.ts lib/game-engine/world/conference.test.ts components/screens components/game/team`. A test world with a motion: an SPD `public_housing` bill, `wing.jusos` = 40, one `stepWorld` (see `conference.test.ts`).
+
 ## The world outside (December 14, 2026, Claude)
 
 **State.** Foreign and security policy is playable (branch `feat/foreign-policy-crises`). The United States, Russia, China and Ukraine are `foreign_power` actors whose behaviour is the `geopolitics` mechanic (`lib/game-engine/world/geopolitics.ts`); six crises are drawn from the state of the world (about 1.3 a year at the start) and become situations the month after (`lib/game-data/crisis-events.ts`), plus the NATO summit in June/July. Levers: `defence_budget`, `ukraine_aid` (amount, Taurus), `eu_countertariffs`, `china_derisking`. Screen: „Welt & Sicherheit“ and the „Weltlage“ card. Gap G51. Self-play fingerprints changed on purpose (a new mechanic, a new issue).

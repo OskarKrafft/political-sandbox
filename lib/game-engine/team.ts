@@ -362,6 +362,7 @@ export function assignmentTitle(world: World, personId: string, task: Assignment
   const name = world.people?.persons[personId]?.name ?? personId;
   if (task.kind === 'talk') return `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;
   if (task.kind === 'appearance') return task.answers ? `${name}: Interview zu ${world.issues[task.issue]?.label ?? task.issue}` : `${name}: Auftritt zu ${world.issues[task.issue]?.label ?? task.issue}`;
+  if (task.kind === 'conference') return `${name}: ${task.move === 'speech' ? 'Rede auf dem Parteitag' : task.move === 'amend' ? 'Änderungsantrag auf dem Parteitag' : 'Antrag an den Vorstand überweisen'}`;
   if (task.kind === 'statement') return `${name}: Erklärung zu ${world.issues[task.issue]?.label ?? task.issue}`;
   if (task.kind === 'base') return task.target === 'members' ? `${name}: Mitglieder mobilisieren` : `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
   if (task.kind === 'group') return `${name}: Gespräch mit der Fraktion ${world.actors[task.party]?.displayName ?? task.party}`;

@@ -186,3 +186,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: all merged to `main`.
 *   **Current State**: Team/Settings (PR #43) and Atlas (PR #44) mount into the shell's marked spots after merging main. API in `now.md` ("The app frame").
 *   **Next Step**: decision card with image and gate list; pre-game screens (election night, talks, goals) in the new look; fictional cast (G52) still shows real politicians in the Team rail; the owner's phone check of Lage and Kalender.
+
+## Session 91: Team, Presse, Parteitag and Einstellungen from the concept art (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Build the concept art's team, press (with the TV interview), party conference and settings screens into the new app frame, backed by engine state.
+### Work Log
+*   PR #43: `TeamScreen` (Ämter with grounded links and actions, Struktur, Flügel, Beziehungen, Nachwuchs; task `reconcile`) and `SettingsScreen` (assumptions, loop, Game Master); replaces `TeamPanel`; mounted in the six-tab shell.
+*   PR #46: `PresseScreen` and `TvInterview` (`appearance.answers`, task `statement`). Studio photo AI-generated without people.
+*   PR #48: party-conference motions (`world/conference.ts`, task `conference`, `Proposal.conference`) and `ConferenceScreen`; the motion in the month's decisions.
+### Context Handoff
+*   **Branch**: `feat/team-screen` → `feat/press-screen` → `feat/party-conference` (stacked; merge in that order).
+*   **Current State**: see `docs/sessions/now.md`, section "Team, Presse, Parteitag, Einstellungen".
+*   **Next Step**: the fictional cast (G52); owner's ballot cards on the phone for the four screens.
