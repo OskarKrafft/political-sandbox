@@ -598,7 +598,7 @@ export const GameDashboard = () => {
               </section>
             </div>
 
-            {/* The situation at a glance (concept art board 2): the days ahead, the papers, the team, the polls. The Bundesrat lives in the Atlas, the world in Analyse › Welt, the milestones in Vorhaben › Partei. */}
+            {/* The situation at a glance (concept art board 2): the days ahead, the papers, the team, the legacy, the polls. The Bundesrat lives in the Atlas, the world in Analyse › Welt. */}
             <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[84px] xl:self-start">
               <Panel title="Was ansteht" action={<PanelLink onClick={() => setView('kalender')}>Kalender</PanelLink>}>
                 {coming.length ? (
@@ -628,6 +628,7 @@ export const GameDashboard = () => {
                 </Panel>
               )}
               {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
+              {world && <MilestoneCard state={state} onResign={resign} />}
               <PollsCard state={state} onHistory={() => setShowPolls(true)} />
             </section>
           </div>

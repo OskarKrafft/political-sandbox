@@ -6,7 +6,8 @@
 - **Gebaut:**
   - **Abstimmungskarte** ruhig: Rahmen wie jede Karte, Etikett „Abstimmung“, Serif-Titel, nummerierte Antworten (01, 02, 03), die gewählte in Salbei.
   - **Lagevortrag** ohne roten Balken und ohne zweiten Monatsnamen (bleibt für Screenreader), kleine Zwischenzeilen.
-  - **Rechte Spalte** wie im Konzept: Was ansteht, Presse heute, Team, Umfragen. Bundesrat (Atlas), Weltlage (Analyse › Welt) und Vermächtnis (Vorhaben › Partei) stehen dort, wo sie hingehören.
+  - **Rechte Spalte** näher am Konzept: Was ansteht, Presse heute, Team, Vermächtnis, Umfragen. Bundesrat (Atlas) und Weltlage (Analyse › Welt) stehen dort, wo sie hingehören.
+  - **Keil des Tages** im selben Rahmen wie der Ideen-Modus (Zeichen, Titel, Thema, Startseite).
   - **Ziele** im selben Rahmen wie Wahlabend und Gespräche, mit dem neuen Schritt „Ziele“; in der Opposition nur „Wahlabend · Ziele“.
   - **Alte Karten** (`glass-card`, die noch die alte HSL-Palette las) auf die v5-Karten umgestellt; Game-Master-Feld gestrichelt in Salbei statt Verlauf; Umfrageverlauf mit den v5-Farben.
   - Fußzeile der Startseite: Parteien echt, Personen erfunden.
