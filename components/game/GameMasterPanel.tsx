@@ -96,16 +96,19 @@ export function ModelConnection({ onResult }: { onResult?: (configured: boolean)
 export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
   state: GameState;
   /** A sentence handed over by the situation assessment, taken once into the field. */
-  intent?: { text: string; key: number } | null;
+  /** A sentence handed in from elsewhere; `ask`: read it at once ("Eigener Zug", concept art round 5). */
+  intent?: { text: string; key: number; ask?: boolean } | null;
   onIntentTaken?: () => void;
 } & GameMasterHandlers) {
   const level = useDetailLevel();
   const [text, setText] = useState('');
   // A finding of the situation assessment can hand the player a sentence to start from ("Den Game Master fragen").
+  const [queued, setQueued] = useState<string | null>(null);
   useEffect(() => {
     if (!intent) return;
     const frame = requestAnimationFrame(() => {
       setText(intent.text);
+      if (intent.ask) setQueued(intent.text);
       const field = document.getElementById('gm-intent');
       field?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
       (field as HTMLTextAreaElement | null)?.focus();
@@ -128,8 +131,6 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
   }, [current, state.round.number]);
   useEffect(() => { if (current) headingRef.current?.focus(); }, [current]);
 
-  if (!world) return null;
-
   const ask = async (intent: string) => {
     const trimmed = intent.trim();
     if (trimmed.length < 3 || busy) return;
@@ -144,6 +145,16 @@ export function GameMasterPanel({ state, intent, onIntentTaken, ...handlers }: {
       setBusy(false);
     }
   };
+
+  // An "Eigener Zug" from another screen: read it as soon as the panel has it.
+  useEffect(() => {
+    if (!queued || !world) return;
+    setQueued(null);
+    void ask(queued);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queued]);
+
+  if (!world) return null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

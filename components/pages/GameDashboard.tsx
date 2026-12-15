@@ -5,7 +5,6 @@ import { playerRole } from '@/lib/game-engine/world/parties';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/store/gameStore';
 import { EventFeed } from '@/components/game/EventFeed';
-import { NewsTicker } from '@/components/game/NewsTicker';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { RealityComparison } from '@/components/game/RealityComparison';
 import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
@@ -13,7 +12,7 @@ import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availab
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Coins, Globe2, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, Newspaper, Settings, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { FolderOpen, Home, Users } from 'lucide-react';
 import { SavesDialog } from '@/components/saves/SavesDialog';
 import { ResumeRecap } from '@/components/saves/ResumeRecap';
 import { CockpitTour } from '@/components/cockpit/CockpitTour';
@@ -44,7 +43,6 @@ import { capacity, workshopBlockReason, type BillDraft } from '@/lib/game-engine
 import { stagePhrase } from '@/lib/game-engine/world/legislation';
 import { FilePen } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { ComponentType } from 'react';
 import { MonthBriefing } from '@/components/game/MonthBriefing';
 import { Lesson } from '@/components/game/Lesson';
 import { lessonMonth } from '@/lib/game-engine/onboarding';
@@ -53,7 +51,6 @@ import { WedgeOverlay } from '@/components/game/WedgeOverlay';
 import { AdviserPanel } from '@/components/game/AdviserPanel';
 import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
-import { ModelSettingsPanel } from '@/components/game/ModelSettingsPanel';
 import { DetailLevelSwitch, WelcomeDialog } from '@/components/game/DetailLevel';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { ToneIcon } from '@/components/game/ReportList';
@@ -73,7 +70,6 @@ import type { AssignmentTask } from '@/lib/types/world';
 import { GameMasterPanel } from '@/components/game/GameMasterPanel';
 import { gameMasterAvailable, narrate } from '@/lib/game-master-client';
 import { GameMasterMonth } from '@/lib/game-master-month';
-import { Mark } from '@/components/common/Mark';
 import { KpiStrip } from '@/components/cockpit/KpiStrip';
 import { BundesratCard, PollsCard, TeamOnDuty } from '@/components/cockpit/ContextColumn';
 import { LaenderPanel } from '@/components/cockpit/LaenderPanel';
@@ -88,6 +84,13 @@ import { stopBefore } from '@/lib/game-engine/delegation';
 import { runDelegation } from '@/lib/delegation-run';
 import { movesFor } from '@/lib/advisers-client';
 import { MilestoneCard, MilestoneCelebration } from '@/components/game/Milestones';
+import { AppShell, type ShellView } from '@/components/shell/AppShell';
+import { Accent, Eyebrow, GmMove, PageHeader, Panel, PanelLink } from '@/components/shell/primitives';
+import { CalendarScreen } from '@/components/screens/CalendarScreen';
+import { PlansScreen } from '@/components/screens/PlansScreen';
+import { termProgress, upcoming } from '@/lib/game-engine/calendar';
+import { GuidedStart, useGuidedStart } from '@/components/shell/GuidedStart';
+import { cn } from '@/lib/utils';
 
 /** How long the calendar takes to turn at the end of a month (the world computes meanwhile). */
 const MONTH_TURN_MS = 1_150;
@@ -95,10 +98,26 @@ const MONTH_TURN_MS = 1_150;
 /** How long the move rests before the Game Master is asked about it (a burst of moves is one question). */
 const GM_SYNC_DELAY_MS = 1_200;
 
-const AREA_NAMES: Record<string, string> = {
-  month: 'Dein Monat', legislation: 'Gesetzgebung', team: 'Team', budget: 'Haushalt & Wirtschaft', laender: 'Länder', situation: 'Lage & Akteure',
-  why: 'Warum?', chronicle: 'Chronik', rules: 'Spielregeln', model: 'Modellwerte',
+const AREA_NAMES: Record<ShellView, string> = {
+  lage: 'Lage', kalender: 'Kalender', vorhaben: 'Vorhaben', analyse: 'Analyse', team: 'Team', presse: 'Presse', settings: 'Einstellungen',
 };
+
+/** The Analyse tab's views (concept art round 5: numbers only, the Atlas as a sub-view). */
+type AnalysisView = 'zahlen' | 'haushalt' | 'atlas' | 'welt' | 'akteure' | 'warum' | 'chronik';
+const ANALYSIS: { value: AnalysisView; label: string }[] = [
+  { value: 'zahlen', label: 'Zahlen' }, { value: 'haushalt', label: 'Haushalt' }, { value: 'atlas', label: 'Atlas' }, { value: 'welt', label: 'Welt' },
+  { value: 'akteure', label: 'Akteure' }, { value: 'warum', label: 'Warum?' }, { value: 'chronik', label: 'Chronik' },
+];
+
+/** Where an older area name (findings, the tour, the briefing's links) lives in the new frame. */
+const AREA_HOME: Record<string, [ShellView, AnalysisView?]> = {
+  month: ['lage'], legislation: ['vorhaben'], team: ['team'], budget: ['analyse', 'haushalt'], laender: ['analyse', 'atlas'],
+  world: ['analyse', 'welt'], situation: ['analyse', 'akteure'], why: ['analyse', 'warum'], chronicle: ['analyse', 'chronik'],
+  rules: ['settings'], model: ['settings'],
+};
+
+/** The party colour token of each party (the frame shows the own party only as a dot). */
+const PARTY_TOKEN: Record<string, string> = { SPD: 'spd', CDU: 'cdu', CSU: 'cdu', GRUENE: 'greens', LINKE: 'linke', AFD: 'afd', BSW: 'bsw', SSW: 'ssw', FDP: 'fdp' };
 
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
@@ -130,7 +149,7 @@ export const GameDashboard = () => {
   const [turning, setTurning] = useState<{ from: string; to: string } | null>(null);
   const skipWait = useRef<(() => void) | null>(null);
   // A sentence a finding hands to the Game Master's field ("Den Game Master fragen").
-  const [intent, setIntent] = useState<{ text: string; key: number } | null>(null);
+  const [intent, setIntent] = useState<{ text: string; key: number; ask?: boolean } | null>(null);
   const takeIntent = useCallback(() => setIntent(null), []);
   // How long the month end has been waiting for the Game Master (shown with "Nicht länger warten").
   const [waited, setWaited] = useState(0);
@@ -139,8 +158,15 @@ export const GameDashboard = () => {
   const [delegating, setDelegating] = useState(false);
   const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   // The cockpit's areas (design: one stage, depth one click away): the month first.
-  const [view, setView] = useState('month');
-  useEffect(() => { setScreen(`Cockpit: ${AREA_NAMES[view] ?? view}`); }, [view, setScreen]);
+  const [view, setView] = useState<ShellView>('lage');
+  const [analysis, setAnalysis] = useState<AnalysisView>('zahlen');
+  useEffect(() => { setScreen(`Cockpit: ${AREA_NAMES[view] ?? view}${view === 'analyse' ? ` · ${ANALYSIS.find(entry => entry.value === analysis)?.label}` : ''}`); }, [view, analysis, setScreen]);
+  /** Opens an area by its older name, in the tab (and Analyse view) where it lives now. */
+  const openArea = useCallback((area: string) => {
+    const [tab, sub] = AREA_HOME[area] ?? ['lage'];
+    setView(tab);
+    if (sub) setAnalysis(sub);
+  }, []);
   // Once the month's card is played, the menu folds away (it would only list cards for next month).
   const [menuShownRound, setMenuShownRound] = useState<number | null>(null);
   const level = useUiPreferences(preferences => preferences.detailLevel);
@@ -161,8 +187,12 @@ export const GameDashboard = () => {
   }, [welcomed, inOpposition, setDetailLevel, setWelcomed]);
 
   const world = state.world;
-  // The narrator's headlines for the month, when the AI wrote them (the press screen matches them to stories).
-  const narrated = useNarrationStore(store => (world ? store.entries[narrationKey(world)]?.headlines : undefined));
+  // The guided start (concept art round 5): which tabs are still locked, which is next, and the steps taken.
+  const guided = useGuidedStart(state);
+  const markIntroStep = useUiPreferences(preferences => preferences.markIntroStep);
+  const setIntroDone = useUiPreferences(preferences => preferences.setIntroDone);
+  useEffect(() => { if (guided.active && view !== 'lage' && view !== 'settings') markIntroStep(view, state.gameId ?? null); }, [guided.active, view, markIntroStep, state.gameId]);
+  const narrationEntry = useNarrationStore(store => (world ? store.entries[narrationKey(world)] : undefined));
   // The game screen opens at its top: the briefing comes first.
   useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
   // The Game Master judges red lines of bills decided next month and decides which of the actions on offer persons and
@@ -197,13 +227,14 @@ export const GameDashboard = () => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       await new Promise(resolve => setTimeout(resolve, 280));
     }
+    if (guided.active) markIntroStep('month', state.gameId ?? null);
     advanceRound();
     if (animate) {
       await new Promise(resolve => setTimeout(resolve, Math.max(0, MONTH_TURN_MS - (Date.now() - started))));
       setTurning(null);
     }
     setReportOpen(true);
-    setView('month');
+    setView('lage');
     void narrateMonth();
   };
 
@@ -222,7 +253,7 @@ export const GameDashboard = () => {
       }, limit, policy);
     } finally {
       setDelegating(false);
-      setView('month');
+      setView('lage');
       // The narrator speaks once, on the last month played.
       if (useGameStore.getState().state.round.number !== startRound) void narrateMonth();
     }
@@ -344,7 +375,7 @@ export const GameDashboard = () => {
   const teamBlocked = world?.people ? teamBlockReason(state) : null;
   const openAssignment = (initial?: { person?: string; task?: AssignmentTask }) => setAssignment(current => ({ open: true, key: current.key + 1, initial }));
   /** The waiting decision's card sits in the month: switch there from any area, then scroll to it (persona run 8). */
-  const goToDecision = () => { setView('month'); scrollToDecision(); };
+  const goToDecision = () => { setView('lage'); scrollToDecision(); };
   // While a decision waits, the month's button leads to it instead of standing greyed (persona runs 1 and 8).
   const decisionButton = (className: string) => (
     <Button data-tour="end" onClick={goToDecision} className={className}>Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
@@ -357,10 +388,23 @@ export const GameDashboard = () => {
     else if (action.kind === 'talk') openAssignment({ person: action.person, task: { kind: 'talk', proposal: action.proposal, actor: action.actor } });
     else if (action.kind === 'assignment') openAssignment({ person: action.person, task: action.task });
     else if (action.kind === 'workshop') openWorkshop();
-    else if (action.kind === 'intent') { setView('month'); setIntent(current => ({ text: action.text, key: (current?.key ?? 0) + 1 })); }
-    else setView(action.view === 'month' ? 'month' : action.view);
+    else if (action.kind === 'intent') { setView('lage'); setIntent(current => ({ text: action.text, key: (current?.key ?? 0) + 1 })); }
+    else openArea(action.view);
   };
+  // The app's own game controls; the settings screen shows them under "Spiel".
+  const gameControls = (
+    <Panel title="Spiel">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setSavesOpen(true)} className="gap-2"><FolderOpen className="h-4 w-4" aria-hidden="true" />Spielstände</Button>
+        {world && <Button variant="outline" size="sm" onClick={() => { setView('lage'); setTourAsked(true); }}>Rundgang starten</Button>}
+        {world && <Button variant="outline" size="sm" onClick={() => { setIntroDone(false); setView('lage'); }}>Einstieg Schritt für Schritt</Button>}
+        <Button variant="outline" size="sm" onClick={() => void leaveGame()} className="gap-2"><Home className="h-4 w-4" aria-hidden="true" />{t('reset')}</Button>
+      </div>
+    </Panel>
+  );
   const findingsFor = (area: string) => findings.filter(finding => finding.area === area);
+  /** "Eigener Zug": the player's own words go to the Game Master on the Lage tab, which reads them at once. */
+  const toGameMaster = (text: string) => { setView('lage'); setIntent(current => ({ text, key: (current?.key ?? 0) + 1, ask: true })); };
   // An introduced bill is confirmed where the player acted (the status in the move).
   const handleIntroduce = (draft: BillDraft) => { introduceBill(draft); };
   const introduced = world ? (world.proposals ?? []).filter(proposal => proposal.author === world.meta.player && proposal.createdRound === world.meta.round) : [];
@@ -371,277 +415,329 @@ export const GameDashboard = () => {
   const monthsLeft = monthsUntilElection(state);
   const role = world && !playerGoverns(world) ? ' · in der Opposition' : '';
 
-  const area = (value: string, label: string, Icon: ComponentType<{ className?: string }>, badge?: number | string | null) => (
-    <TabsTrigger value={value}
-      className="justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm lg:w-full">
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{label}</span>
-      {badge ? <span aria-hidden="true" className="ml-auto rounded-full bg-primary/15 px-1.5 text-[11px] font-semibold tabular-nums text-primary">{badge}</span> : null}
-    </TabsTrigger>
+
+
+  const term = termProgress(state);
+  const party = { name: world?.actors[world.meta.player]?.displayName ?? state.party ?? 'SPD', color: `var(--color-party-${PARTY_TOKEN[world?.meta.player ?? state.party ?? 'SPD'] ?? 'spd'})` };
+  const shortDate = format.dateTime(currentDate, { month: 'short', year: 'numeric' });
+  const endButton = (className: string) => pendingDecision && !judging ? decisionButton(className) : (
+    <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} variant="outline" className={className}>
+      {judging ? `Game Master wägt ab … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+    </Button>
   );
+  const coming = upcoming(state, 2).filter(entry => entry.date || entry.own).slice(0, 4);
+  const narration = narrationEntry?.headlines ?? [];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col pb-16 md:pb-0">
+    <>
       {wedgeOpen && <WedgeOverlay state={state} onTable={tableWedge} onClose={() => setWedgeOpen(false)} />}
-      {/* The cockpit's header: the month, the numbers that matter, ending the month. Sticky from tablet width up. */}
-      <header className="border-b border-border bg-card/90 backdrop-blur-lg md:sticky top-0 z-50">
-        <div className="max-w-[1680px] mx-auto w-full px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <Mark className="h-6 w-9" />
-            <div className="min-w-0">
-              <h1 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('title')}</h1>
-              <p className="font-display text-lg font-bold leading-tight">{formattedDate}</p>
-              <p className="hidden sm:block text-[11px] text-muted-foreground">{termNumber(world)}. Legislatur{role}{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</p>
-            </div>
-          </div>
-          <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => setView('why')} className="order-3 w-full min-[1400px]:order-2 min-[1400px]:w-auto min-[1400px]:flex-1" />
-          <div className="order-2 min-[1400px]:order-3 ml-auto flex items-center gap-2">
-            <DetailLevelSwitch className="hidden 2xl:flex" />
-            <ThemeSwitch />
-            <AiSettingsButton />
-            <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => setSavesOpen(true)} title="Spielstände: speichern, laden, als Datei mitnehmen" aria-label="Spielstände">
-              <FolderOpen className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => void leaveGame()} title={t('reset')} aria-label={t('resetShort')}>
-              <Home className="w-4 h-4" />
-            </Button>
-            {judging && <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={() => skipWait.current?.()} title="Antworten, die noch unterwegs sind, verfallen; für diesen Monat entscheiden die Regeln.">Nicht länger warten</Button>}
-            {pendingDecision && !judging ? decisionButton('hidden md:inline-flex gap-2') : (
-              <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} className="hidden md:inline-flex gap-2">
-                {judging ? `Game Master wägt ab … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-        </div>
-      </header>
+      <AppShell view={view} onView={next => setView(next)} party={party} month={formattedDate} monthShort={shortDate}
+        home={{ onClick: () => void leaveGame(), label: t('resetShort'), title: t('reset') }}
+        tabs={{ ...guided.tabs, lage: { ...guided.tabs.lage, badge: deskCount || null }, team: { ...guided.tabs.team, badge: desk.freeAssignments || null } }}
+        actions={
+          <>
+            {judging && <Button variant="outline" size="sm" className="h-8" onClick={() => skipWait.current?.()} title="Antworten, die noch unterwegs sind, verfallen; für diesen Monat entscheiden die Regeln.">Nicht länger warten</Button>}
+            {/* Ending the month (or going to the decision that holds it) stays one click away from every tab. */}
+            <span className="hidden md:inline-flex">{endButton('h-9 gap-2')}</span>
+          </>
+        }>
 
-      {/* On a phone, ending the month sits at the thumb: a bar at the bottom. */}
-      <div className="md:hidden fixed inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 border-t border-border bg-card/95 px-4 py-2.5 backdrop-blur-lg">
-        <span className="min-w-0 text-xs text-muted-foreground">{endMonthReason ?? `${formattedDate} · Monat ${state.round.number}`}</span>
-        {judging && <Button variant="outline" size="sm" className="shrink-0" onClick={() => skipWait.current?.()}>Nicht warten</Button>}
-        {pendingDecision && !judging ? decisionButton('shrink-0 gap-2') : (
-          <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} className="shrink-0 gap-2">
-            {judging ? `Game Master … ${waited ? `${waited} s` : ''}` : 'Monat beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Button>
-        )}
-      </div>
+        {/* Lage: the month's business, one decision in focus (concept art round 5, docs/concept-art/2-lage.jpg). */}
+        <TabsContent value="lage" className="mt-0 tab-in space-y-6">
+          <PageHeader eyebrow={`Lage · Monat ${term.month} von ${term.of}${role}`} title={formattedDate}
+            lead={<span className="hidden sm:inline">{termNumber(world)}. Legislatur{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</span>}
+            right={
+              <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="-mx-2.5 max-w-full" />
+                <span className="md:hidden">{endButton('gap-2')}</span>
+              </div>
+            } />
 
-      {/* One main landmark for the cockpit's content (accessibility, vision 9.1): headlines, the areas and the month. */}
-      <main className="flex-1 w-full flex flex-col">
-      <NewsTicker headlines={state.events.length ? state.events.slice(-5).reverse().map(event => event.title) : ['Neue Regierung vereidigt · Dein Koalitionsvertrag bestimmt die verfügbaren Reformen.']} />
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="min-w-0 space-y-5">
+              <Lesson state={state} anchor="lead" />
+              {tourDone && <GuidedStart state={state} onOpen={tab => setView(tab)} />}
+              {world && <MilestoneCelebration state={state} />}
+              <MonthAgenda state={state} month={formattedDate} />
+              {pendingDecision && (
+                <div id="decision-dilemma" className="scroll-mt-28 space-y-2">
+                  <DilemmaPanel state={state} onChoose={(instanceId, choiceId, view) => { setDecided(view ?? null); resolveDilemma(instanceId, choiceId); }} />
+                  {world && <GmMove context="Zur offenen Entscheidung dieses Monats" onSubmit={toGameMaster} />}
+                </div>
+              )}
+              {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} onToMove={state.actionPlayed ? undefined : () => document.getElementById('opposition-moves-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
+              {world?.procedures && desk.motions > 0 && (
+                <div id="decision-motions" className="scroll-mt-28">
+                  <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? decisionFirst(state) : null} />
+                </div>
+              )}
+              {world?.people?.contest && <div id="decision-contest" className="scroll-mt-28"><ContestCard world={world} onBack={backContest} blocked={teamBlocked} /></div>}
 
-      <Tabs value={view} onValueChange={setView} orientation="vertical" className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-        {/* The areas: a rail on the left from laptop width, a scrolling row on a phone. */}
-        <div className="min-w-0 lg:space-y-6 lg:sticky lg:top-[156px] min-[1400px]:top-[92px] lg:self-start">
-        <TabsList aria-label="Bereiche" data-tour="areas" className="h-auto w-full flex-row justify-start gap-1 overflow-x-auto bg-muted/60 p-1 lg:flex-col lg:items-stretch lg:overflow-visible lg:bg-transparent lg:p-0">
-          {area('month', 'Dein Monat', Sun, deskCount || null)}
-          {world && area('legislation', 'Gesetzgebung', Gavel, desk.bills || null)}
-          {world?.people && area('team', 'Team', Users, desk.freeAssignments || null)}
-          {world?.fiscal && area('budget', 'Haushalt & Wirtschaft', Coins)}
-          {world && area('laender', 'Länder', MapIcon)}
-          {world?.crises && area('world', 'Welt & Sicherheit', Globe2)}
-          {world && area('situation', 'Lage & Akteure', FileText)}
-          {world && area('why', 'Warum?', HelpCircle)}
-          {area('chronicle', 'Chronik', HistoryIcon)}
-          {area('rules', 'Spielregeln', BookOpen)}
-          {world && level === 'expert' && area('model', 'Modellwerte', SlidersHorizontal)}
-          {world && area('presse', 'Presse', Newspaper)}
-          {world && area('settings', 'Einstellungen', Settings)}
-        </TabsList>
-        {/* The detail level: in the rail from laptop width (in the header on wide screens), at the end of the month on a phone. */}
-        <div className="hidden lg:block 2xl:hidden">
-          <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">Detailstufe</p>
-          <DetailLevelSwitch className="flex w-full [&>button]:flex-1 [&>button]:px-1" />
-        </div>
-        </div>
+              {/* 2. The player's move */}
+              <section id="decision-move" aria-labelledby="move-title" className="scroll-mt-28 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6">
+                <div className="flex flex-wrap items-start justify-between gap-4" data-tour="move">
+                  <div>
+                    <h2 id="move-title" className="font-display text-2xl font-semibold">Dein Zug im {formattedDate}</h2>
+                    <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+                      {pendingDecision ? 'Oben wartet eine politische Entscheidung. Wähl einen Kurs; danach kannst du deinen Monatszug machen.'
+                        : state.actionPlayed ? 'Deine Karte für diesen Monat ist gespielt. Du kannst noch Gesetzentwürfe einbringen und dann den Monat beenden.'
+                        : level === 'simple' ? 'Eine Karte pro Monat. Deine Beraterinnen und Berater schlagen drei vor; alle anderen öffnest du weiter unten.'
+                        : 'Eine Karte pro Monat. Gesetzentwürfe aus der Werkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind.'}
+                    </p>
+                  </div>
+                  {world?.procedures && (
+                    <div className="flex flex-col items-end gap-1.5">
+                      <Button variant="outline" onClick={() => openWorkshop()} disabled={!!unavailable} className="gap-2"><FilePen className="w-4 h-4" aria-hidden="true" />Gesetzentwurf schreiben</Button>
+                      {free && <span className="text-xs text-muted-foreground tabular-nums" aria-label="Freie Gestaltungskraft">Gestaltungskraft: {Math.round(free.free)} von {Math.round(free.total.value)} frei</span>}
+                      {unavailable && <span className="text-xs text-muted-foreground max-w-xs text-right">{unavailable}</span>}
+                    </div>
+                  )}
+                </div>
 
-        <div className="min-w-0">
-          <TabsContent value="month" className="mt-0 tab-in">
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-              <div className="min-w-0 space-y-6">
-                {/* 0. The month as decisions (owner, October 27): what waits for the player, in order, then each decision;
-                    the briefing and the statistics follow behind them. */}
-                <Lesson state={state} anchor="lead" />
-                {world && <MilestoneCelebration state={state} />}
-                <MonthAgenda state={state} month={formattedDate} />
-                {pendingDecision && <div id="decision-dilemma" className="scroll-mt-28"><DilemmaPanel state={state} onChoose={(instanceId, choiceId, view) => { setDecided(view ?? null); resolveDilemma(instanceId, choiceId); }} /></div>}
-                {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} onToMove={state.actionPlayed ? undefined : () => document.getElementById('opposition-moves-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
-                {world?.procedures && desk.motions > 0 && (
-                  <div id="decision-motions" className="scroll-mt-28">
-                    <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? decisionFirst(state) : null} />
+                <Lesson state={state} anchor="move" />
+                <Lesson state={state} anchor="workshop" />
+
+                {playedEvent && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 p-3" role="status" aria-label="Gespielt">
+                    <ToneIcon tone="positive" className="mt-0.5" />
+                    <div>
+                      <p className="text-sm font-medium">Gespielt: {playedEvent.title}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}Was daraus wird, zeigt die Monatsbilanz.</p>
+                    </div>
                   </div>
                 )}
-                {world?.people?.contest && <div id="decision-contest" className="scroll-mt-28"><ContestCard world={world} onBack={backContest} blocked={teamBlocked} /></div>}
+
+                {world && introduced.length > 0 && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status" aria-label="Eingebracht">
+                    <ToneIcon tone="neutral" className="mt-0.5" />
+                    <ul className="space-y-1">
+                      {introduced.map(proposal => (
+                        <li key={proposal.id} className="text-sm">
+                          <span className="font-medium">Eingebracht: {proposal.title}</span>
+                          <span className="text-xs text-muted-foreground"> – die nächste Entscheidung fällt {stagePhrase(world, proposal)}.</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* In opposition, the opposition's own moves first, with the chain they press on (persona run 12). */}
+                {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} onWedge={() => setWedgeOpen(true)} />}
+
+                {level === 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
+
+                <Lesson state={state} anchor="gm" />
+                {world && (
+                  <GameMasterPanel
+                    state={state}
+                    intent={intent} onIntentTaken={takeIntent}
+                    onRecordIntent={recordIntent}
+                    onGrowWorld={growWorld}
+                    onIntroduce={(draft, gm) => { introduceBill(draft, gm); }}
+                    onOpenWorkshop={draft => openWorkshop(draft)}
+                    onPlayCard={handlePlayCard}
+                    onAssign={assignTask}
+                    onAppoint={appoint}
+                  />
+                )}
+
+                {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
+
+                {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
+                {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact={level === 'simple'} />}
+
+                {!pendingDecision && (
+                  <div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                      <h3 className="font-display text-base font-semibold">Alle Aktionen</h3>
+                      {(state.actionPlayed || level === 'simple') && (
+                        <Button variant="ghost" size="sm" aria-expanded={menuOpen} aria-controls="action-menu" onClick={() => setMenuShownRound(menuOpen ? null : state.round.number)}>
+                          {menuOpen ? 'Ausblenden' : state.actionPlayed ? 'Für den nächsten Monat ansehen' : `Alle ${openActions} Aktionen ansehen`}
+                        </Button>
+                      )}
+                    </div>
+                    {state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Deine Karte für diesen Monat ist gespielt. Im nächsten Monat stehen die Aktionen wieder offen.</p>}
+                    {!state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Regierung, Partei, Medien, Wirtschaft: jede Karte mit ihrem Verfahren und wie sie heute ausginge.</p>}
+                    {menuOpen && <div id="action-menu"><ActionMenu state={state} onPlay={handlePlayCard} /></div>}
+                  </div>
+                )}
+
+                <Lesson state={state} anchor="end" />
+                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+                  {world && (
+                    <Button variant="ghost" onClick={() => setDelegation(current => ({ open: true, key: current.key + 1 }))} disabled={!!delegateReason}
+                      title={delegateReason ?? 'Die Berater spielen die nächsten Monate nach deinen Zielen und geben zurück, sobald du gebraucht wirst.'} className="mr-auto gap-2">
+                      <Users className="w-4 h-4" aria-hidden="true" />Den Beratern übergeben
+                    </Button>
+                  )}
+                  {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
+                  <span role="status" className="text-xs text-muted-foreground">{gmBusy && !endMonthReason ? 'Der Game Master wägt im Hintergrund ab.' : ''}</span>
+                  {pendingDecision && !judging
+                    ? <Button onClick={goToDecision} className="gap-2">Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
+                    : <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
+                        {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </Button>}
+                </div>
+              </section>
+
+
+              {/* What runs without the player but acts on them: the narrator, the briefing, the findings. */}
+              <section aria-label="Das läuft gerade" className="space-y-4">
+                <Eyebrow tone="muted">Das läuft gerade</Eyebrow>
                 {world && <MonthVoice state={state} />}
-                {/* 1. Orientation: the month's briefing */}
                 <Lesson state={state} anchor="briefing" />
                 <MonthBriefing state={state} onShowReport={() => setReportOpen(true)} />
-
-                {/* 1b. The situation assessment: what the numbers ask of the player, each finding ending in its moves. */}
                 <InsightList items={findings} onAction={act} limit={4}
                   lead="Aus den Zahlen gelesen: wo du gegen deine Ziele und die Grenzen der Welt stehst – und welcher Zug darauf antwortet." />
-
-                {/* 2. The player's move */}
-                <section id="decision-move" aria-labelledby="move-title" className="scroll-mt-28 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6 shadow-sm">
-                  <div className="flex flex-wrap items-start justify-between gap-4" data-tour="move">
-                    <div>
-                      <h2 id="move-title" className="font-display text-2xl font-semibold">Dein Zug im {formattedDate}</h2>
-                      <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-                        {pendingDecision ? 'Oben wartet eine politische Entscheidung. Wähl einen Kurs; danach kannst du deinen Monatszug machen.'
-                          : state.actionPlayed ? 'Deine Karte für diesen Monat ist gespielt. Du kannst noch Gesetzentwürfe einbringen und dann den Monat beenden.'
-                          : level === 'simple' ? 'Eine Karte pro Monat. Deine Beraterinnen und Berater schlagen drei vor; alle anderen öffnest du weiter unten.'
-                          : 'Eine Karte pro Monat. Gesetzentwürfe aus der Werkstatt kosten keinen Monat, binden aber Gestaltungskraft, bis sie entschieden sind.'}
-                      </p>
-                    </div>
-                    {world?.procedures && (
-                      <div className="flex flex-col items-end gap-1.5">
-                        <Button variant="outline" onClick={() => openWorkshop()} disabled={!!unavailable} className="gap-2"><FilePen className="w-4 h-4" aria-hidden="true" />Gesetzentwurf schreiben</Button>
-                        {free && <span className="text-xs text-muted-foreground tabular-nums" aria-label="Freie Gestaltungskraft">Gestaltungskraft: {Math.round(free.free)} von {Math.round(free.total.value)} frei</span>}
-                        {unavailable && <span className="text-xs text-muted-foreground max-w-xs text-right">{unavailable}</span>}
-                      </div>
-                    )}
-                  </div>
-
-                  <Lesson state={state} anchor="move" />
-                  <Lesson state={state} anchor="workshop" />
-
-                  {playedEvent && (
-                    <div className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 p-3" role="status" aria-label="Gespielt">
-                      <ToneIcon tone="positive" className="mt-0.5" />
-                      <div>
-                        <p className="text-sm font-medium">Gespielt: {playedEvent.title}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}Was daraus wird, zeigt die Monatsbilanz.</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {world && introduced.length > 0 && (
-                    <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3" role="status" aria-label="Eingebracht">
-                      <ToneIcon tone="neutral" className="mt-0.5" />
-                      <ul className="space-y-1">
-                        {introduced.map(proposal => (
-                          <li key={proposal.id} className="text-sm">
-                            <span className="font-medium">Eingebracht: {proposal.title}</span>
-                            <span className="text-xs text-muted-foreground"> – die nächste Entscheidung fällt {stagePhrase(world, proposal)}.</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* In opposition, the opposition's own moves first, with the chain they press on (persona run 12). */}
-                  {!delegating && world && <OppositionMoves state={state} onPlay={handlePlayCard} onWedge={() => setWedgeOpen(true)} />}
-
-                  {level === 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
-
-                  <Lesson state={state} anchor="gm" />
-                  {world && (
-                    <GameMasterPanel
-                      state={state}
-                      intent={intent} onIntentTaken={takeIntent}
-                      onRecordIntent={recordIntent}
-                      onGrowWorld={growWorld}
-                      onIntroduce={(draft, gm) => { introduceBill(draft, gm); }}
-                      onOpenWorkshop={draft => openWorkshop(draft)}
-                      onPlayCard={handlePlayCard}
-                      onAssign={assignTask}
-                      onAppoint={appoint}
-                    />
-                  )}
-
-                  {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
-
-                  {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
-                  {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact={level === 'simple'} />}
-
-                  {!pendingDecision && (
-                    <div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-                        <h3 className="font-display text-base font-semibold">Alle Aktionen</h3>
-                        {(state.actionPlayed || level === 'simple') && (
-                          <Button variant="ghost" size="sm" aria-expanded={menuOpen} aria-controls="action-menu" onClick={() => setMenuShownRound(menuOpen ? null : state.round.number)}>
-                            {menuOpen ? 'Ausblenden' : state.actionPlayed ? 'Für den nächsten Monat ansehen' : `Alle ${openActions} Aktionen ansehen`}
-                          </Button>
-                        )}
-                      </div>
-                      {state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Deine Karte für diesen Monat ist gespielt. Im nächsten Monat stehen die Aktionen wieder offen.</p>}
-                      {!state.actionPlayed && !menuOpen && <p className="text-sm text-muted-foreground">Regierung, Partei, Medien, Wirtschaft: jede Karte mit ihrem Verfahren und wie sie heute ausginge.</p>}
-                      {menuOpen && <div id="action-menu"><ActionMenu state={state} onPlay={handlePlayCard} /></div>}
-                    </div>
-                  )}
-
-                  <Lesson state={state} anchor="end" />
-                  <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
-                    {world && (
-                      <Button variant="ghost" onClick={() => setDelegation(current => ({ open: true, key: current.key + 1 }))} disabled={!!delegateReason}
-                        title={delegateReason ?? 'Die Berater spielen die nächsten Monate nach deinen Zielen und geben zurück, sobald du gebraucht wirst.'} className="mr-auto gap-2">
-                        <Users className="w-4 h-4" aria-hidden="true" />Den Beratern übergeben
-                      </Button>
-                    )}
-                    {endMonthReason && <span className="text-xs text-muted-foreground">{endMonthReason}</span>}
-                    <span role="status" className="text-xs text-muted-foreground">{gmBusy && !endMonthReason ? 'Der Game Master wägt im Hintergrund ab.' : ''}</span>
-                    {pendingDecision && !judging
-                      ? <Button onClick={goToDecision} className="gap-2">Zur Entscheidung <ArrowUp className="w-4 h-4" aria-hidden="true" /></Button>
-                      : <Button onClick={() => void endMonth()} disabled={!!endMonthReason} variant={state.actionPlayed ? 'default' : 'outline'} className="gap-2">
-                          {judging ? 'Game Master wägt ab …' : state.actionPlayed ? 'Monat beenden' : 'Monat ohne Karte beenden'} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                        </Button>}
-                  </div>
-                </section>
-
-                <div className="lg:hidden flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>Detailstufe</span>
-                  <DetailLevelSwitch />
-                </div>
-              </div>
-
-              {/* 3. The situation at a glance: polls, the Bundesrat, the team on duty. */}
-              <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[156px] min-[1400px]:top-[92px] xl:self-start">
-                {world && <MilestoneCard state={state} onResign={resign} />}
-                <PollsCard state={state} onHistory={() => setShowPolls(true)} />
-                {world && <BundesratCard state={state} onOpen={() => setView('laender')} />}
-                {world?.crises && <WorldGlance world={world} onOpen={() => setView('world')} />}
-                {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
               </section>
             </div>
-          </TabsContent>
 
-          {/* The areas: depth on demand. */}
-          {world && (
+            {/* The situation at a glance: the days ahead, the team, the polls, the Bundesrat, the papers. */}
+            <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[84px] xl:self-start">
+              <Panel title="Was ansteht" action={<PanelLink onClick={() => setView('kalender')}>Kalender</PanelLink>}>
+                {coming.length ? (
+                  <ul className="divide-y divide-border">
+                    {coming.map((entry, index) => (
+                      <li key={index} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
+                        <span className="w-8 shrink-0 text-center font-numeric text-lg font-bold leading-tight">{entry.date ? Number(entry.date.slice(8, 10)) : '·'}</span>
+                        <span className="min-w-0">
+                          <span className={cn('block text-sm font-semibold leading-snug', entry.own && 'text-primary')}>{entry.title}</span>
+                          <span className="block text-xs text-muted-foreground">{[entry.date ? format.dateTime(new Date(`${entry.date}T12:00:00Z`), { month: 'long' }) : null, entry.note].filter(Boolean).join(' · ')}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-muted-foreground">Keine Sitzung, die eines deiner Vorhaben entscheidet.</p>}
+              </Panel>
+              {world && <MilestoneCard state={state} onResign={resign} />}
+              {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
+              <PollsCard state={state} onHistory={() => setShowPolls(true)} />
+              {world && <BundesratCard state={state} onOpen={() => openArea('laender')} />}
+              {world?.crises && <WorldGlance world={world} onOpen={() => openArea('world')} />}
+              {narration.length > 0 && (
+                <Panel title="Presse heute" action={<PanelLink onClick={() => setView('presse')}>Presse</PanelLink>}>
+                  <ul className="divide-y divide-border">
+                    {narration.map(item => (
+                      <li key={item.outlet} className="py-2 first:pt-0 last:pb-0">
+                        <p className="text-[10.5px] font-bold tracking-[0.12em] text-muted-foreground">{item.outlet}</p>
+                        <p className="font-serif text-[15px] leading-snug">{item.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+            </section>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="kalender" className="mt-0 tab-in">
+          <CalendarScreen state={state} onGameMaster={toGameMaster} onOpenLage={() => setView('lage')} />
+        </TabsContent>
+
+        <TabsContent value="vorhaben" className="mt-0 tab-in space-y-6">
+          <PlansScreen state={state} onGameMaster={toGameMaster} onWorkshop={() => openWorkshop()} workshopBlocked={unavailable}
+            party={world ? (
+              <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+                <div className="space-y-4">
+                  <MilestoneCard state={state} onResign={resign} />
+                  <InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" />
+                </div>
+                <GmMove title="Eigene Linie für die Partei" hint="Programm, Mitglieder, Nachwuchs: Sag, was du mit der Partei vorhast. Der Game Master übersetzt es ins Spiel." onSubmit={toGameMaster} />
+              </div>
+            ) : null} />
+          {world?.procedures && <><InsightList items={findingsFor('legislation')} onAction={act} here="legislation" level={2} title="Was deine Entwürfe brauchen" /><LegislationPanel world={world} /></>}
+          {world && <ImplementationQueue world={world} />}
+        </TabsContent>
+
+        {/* Analyse: the numbers, the map, the world outside, the actors, the causes, the record. */}
+        <TabsContent value="analyse" className="mt-0 tab-in space-y-5">
+          <PageHeader eyebrow="Analyse" title={<>Was die Zahlen <Accent>sagen</Accent></>} />
+          <Tabs value={analysis} onValueChange={value => setAnalysis(value as AnalysisView)}>
+            <TabsList aria-label="Analyse" className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
+              {ANALYSIS.filter(entry => entry.value === 'zahlen' || entry.value === 'chronik' || (world && (entry.value !== 'haushalt' || world.fiscal) && (entry.value !== 'welt' || world.crises))).map(entry => (
+                <TabsTrigger key={entry.value} value={entry.value}
+                  className="relative rounded-none border-0 bg-transparent px-3 pb-2.5 pt-2 text-[13px] font-medium text-muted-foreground shadow-none after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 after:rounded after:bg-primary after:opacity-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:opacity-100">
+                  {entry.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value="zahlen" className="mt-5 space-y-5">
+              <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => setAnalysis('warum')} />
+              <Panel title="Umfragen im Verlauf"><PollTrendChart pollHistory={state.pollHistory} currentPolls={latestPolls} /></Panel>
+              {world && <RealityComparison world={world} />}
+            </TabsContent>
+            {world && (
+              <>
+                {world.fiscal && <TabsContent value="haushalt" className="mt-5 space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
+                {/* Atlas thread: replace the Länder panel with the Atlas screen (world, Europe, Germany, Kommune). */}
+                <TabsContent value="atlas" className="mt-5 space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><LaenderPanel world={world} /></TabsContent>
+                {world.crises && <TabsContent value="welt" className="mt-5"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
+                <TabsContent value="akteure" className="mt-5 space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
+                <TabsContent value="warum" className="mt-5"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
+              </>
+            )}
+            <TabsContent value="chronik" className="mt-5">
+              <section className="rounded-2xl border border-border bg-card p-5" aria-label="Chronik">
+                <h2 className="font-display text-lg font-semibold mb-3">Chronik der Legislatur</h2>
+                <EventFeed events={[...state.events].reverse()} />
+              </section>
+            </TabsContent>
+          </Tabs>
+        </TabsContent>
+
+        <TabsContent value="team" className="mt-0 tab-in space-y-5">
+          {world?.people
+            ? <TeamScreen world={world} actions={{ blocked: teamBlocked, onAppoint: appoint, onAssign: assignTask, onAssignment: openAssignment, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} />
+            : <><PageHeader eyebrow="Team" title={<>Wer für dich <Accent>arbeitet</Accent></>} /><p className="text-sm text-muted-foreground">In diesem älteren Spielstand nicht verfügbar.</p></>}
+        </TabsContent>
+
+        <TabsContent value="presse" className="mt-0 tab-in space-y-5">
+          {world ? (
+            <PresseScreen world={world} narrated={narrationEntry?.headlines} dateLabel={formattedDate} voice={<MonthVoice state={state} />}
+              mirror={state.mediaNarratives.length ? <Panel title="Echo deiner Pressemitteilungen">
+            {state.mediaNarratives.length ? (
+              <ul className="divide-y divide-border">
+                {[...state.mediaNarratives].reverse().slice(0, 8).map(narrative => (
+                  <li key={narrative.id} className="grid gap-3 py-3 first:pt-0 sm:grid-cols-3">
+                    {(['bild', 'taz', 'faz'] as const).map(outlet => (
+                      <div key={outlet}>
+                        <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{outlet === 'bild' ? 'BILD' : outlet === 'taz' ? 'taz' : 'FAZ'}</p>
+                        <p className="font-serif text-[15px] leading-snug">{narrative.reactions[outlet].headline}</p>
+                      </div>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-muted-foreground">Noch keine Pressemitteilung, über die berichtet wurde.</p>}
+          </Panel> : undefined}
+              actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} />
+          ) : (
+            <PageHeader eyebrow="Presse" title={<>Was über dich <Accent>berichtet</Accent> wird</>} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="settings" className="mt-0 tab-in space-y-5">
+          {world ? (
+            <SettingsScreen world={world} actions={{ onAssumption: setAssumption, onModelValue: setModelValue }}
+              game={<>{gameControls}<GameRules state={state} /></>} />
+          ) : (
             <>
-              <TabsContent value="legislation" className="mt-0 tab-in space-y-6">
-                <InsightList items={findingsFor('legislation')} onAction={act} here="legislation" level={2} title="Was deine Entwürfe brauchen" />
-                {world.procedures && <LegislationPanel world={world} />}
-                <ImplementationQueue world={world} />
-              </TabsContent>
-              {world.people && <TabsContent value="team" className="mt-0 tab-in"><TeamScreen world={world} actions={{ blocked: teamBlocked, onAppoint: appoint, onAssign: assignTask, onAssignment: openAssignment, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} /></TabsContent>}
-              {world.fiscal && <TabsContent value="budget" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
-              <TabsContent value="laender" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><LaenderPanel world={world} /></TabsContent>
-              {world.crises && <TabsContent value="world" className="mt-0 tab-in"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
-              <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
-              <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
-              <TabsContent value="presse" className="mt-0 tab-in"><PresseScreen world={world} narrated={narrated} dateLabel={formattedDate} voice={<MonthVoice state={state} />} actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} /></TabsContent>
-              <TabsContent value="settings" className="mt-0 tab-in"><SettingsScreen world={world} actions={{ onAssumption: setAssumption, onModelValue: setModelValue }} /></TabsContent>
-              {level === 'expert' && <TabsContent value="model" className="mt-0 tab-in"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
+              <PageHeader eyebrow="Einstellungen" title="Wie du spielst" />
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Panel title="Darstellung">
+                  <div className="space-y-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3"><span>Detailstufe</span><DetailLevelSwitch /></div>
+                    <div className="flex flex-wrap items-center justify-between gap-3"><span>Hell oder dunkel</span><ThemeSwitch /></div>
+                    <div className="flex flex-wrap items-center justify-between gap-3"><span>KI-Modell und Game Master</span><AiSettingsButton /></div>
+                  </div>
+                </Panel>
+                {gameControls}
+              </div>
+              <GameRules state={state} />
             </>
           )}
-          <TabsContent value="chronicle" className="mt-0 tab-in">
-            <section className="rounded-2xl border border-border bg-card p-5" aria-label="Chronik">
-              <h2 className="font-display text-lg font-semibold mb-3">Chronik der Legislatur</h2>
-              <EventFeed events={[...state.events].reverse()} />
-            </section>
-          </TabsContent>
-          <TabsContent value="rules" className="mt-0 tab-in space-y-4">
-            {world && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-                <p className="text-sm"><span className="font-semibold">Rundgang durchs Cockpit</span> <span className="text-muted-foreground">– sechs Schritte, zwei Minuten: Anzeigen, Entscheidungen, Zug, Dossiers, Lage, Monatsende.</span></p>
-                <Button size="sm" variant="outline" onClick={() => { setView('month'); setTourAsked(true); }}>Rundgang starten</Button>
-              </div>
-            )}
-            <GameRules state={state} />
-          </TabsContent>
-        </div>
-      </Tabs>
-      </main>
+        </TabsContent>
+      </AppShell>
 
       {/* Polls Modal */}
       <Dialog open={showPolls} onOpenChange={setShowPolls}>
@@ -706,7 +802,7 @@ export const GameDashboard = () => {
       <WelcomeDialog open={!welcomed && !inOpposition} opposition={inOpposition} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
       {welcomed && <ResumeRecap state={state} />}
-      <CockpitTour short={!tourAsked} open={!!world && welcomed && (!tourDone || tourAsked) && view === 'month' && !reportOpen && !recapOpen && !turning && !delegating}
+      <CockpitTour short={!tourAsked} open={!!world && welcomed && (!tourDone || tourAsked) && view === 'lage' && !reportOpen && !recapOpen && !turning && !delegating}
         opposition={!!world && !world.meta.governingParties.includes(world.meta.player)}
         decision={waitingDecision(state)}
         onClose={() => {
@@ -717,13 +813,6 @@ export const GameDashboard = () => {
           if (!useUiPreferences.getState().lessonsSeen.includes('move')) useUiPreferences.getState().dismissLesson('move', lessonMonth(state));
         }} />
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-card/50 py-4">
-        <div className="max-w-[1800px] mx-auto w-full px-6 flex items-center justify-between text-xs text-muted-foreground">
-          <span>Mehrheiten · Kampagnen-Alpha</span>
-          <span>Fiktive Szenarien · Modell mit ausgewiesenen Annahmen</span>
-        </div>
-      </footer>
-    </div>
+    </>
   );
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, Cpu, Settings } from 'lucide-react';
 import type { World } from '@/lib/types/world';
 import { Button } from '@/components/ui/button';
@@ -138,7 +138,11 @@ function GmCard({ world, actions }: { world: World; actions: SettingsActions }) 
  * sources (vision pillar 4), the month as a loop that shows where an
  * assumption acts, what the Game Master may do, and the game's presentation.
  */
-export function SettingsScreen({ world, actions }: { world: World; actions: SettingsActions }) {
+export function SettingsScreen({ world, actions, game }: {
+  world: World; actions: SettingsActions;
+  /** The app's own game controls (saves, tour, step-by-step start, leave the game, the rules), shown under "Spiel". */
+  game?: ReactNode;
+}) {
   const views = useMemo(() => assumptionViews(world), [world]);
   const [view, setView] = useState<View>('annahmen');
   const [theme, setTheme] = useState<AssumptionTheme | 'all'>('all');
@@ -153,6 +157,7 @@ export function SettingsScreen({ world, actions }: { world: World; actions: Sett
     <section aria-label="Einstellungen" className="space-y-5">
       <ScreenHeader eyebrow={<><Settings className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Einstellungen · Modell und Game Master</>} title="Wie die Welt" accent="rechnet"
         right={<>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">Detailstufe <DetailLevelSwitch className="flex" /></span>
           <span className="text-xs text-muted-foreground">Seed <span className="font-semibold tabular-nums text-foreground">{world.meta.seed}</span> · gleiche Wahl, gleiche Welt</span>
           <Button variant="outline" size="sm" disabled={!changed.length} onClick={() => changed.forEach(entry => actions.onAssumption(entry.assumption.id, entry.assumption.defaultOption))}>Auf Standard zurück</Button>
         </>} />
@@ -234,11 +239,12 @@ export function SettingsScreen({ world, actions }: { world: World; actions: Sett
       {view === 'gm' && <div className="max-w-2xl"><GmCard world={world} actions={actions} /></div>}
       {view === 'spiel' && (
         <div className="space-y-4">
+          {game}
           <Panel label="Spiel">
             <PanelTitle>Diese Welt</PanelTitle>
             <p className="text-sm">Seed <span className="font-semibold tabular-nums">{world.meta.seed}</span>: Mit demselben Seed und denselben Entscheidungen entsteht dieselbe Welt. Eine neue Welt mit diesem Seed startest du über <code>?seed={world.meta.seed}</code> in der Adresse.</p>
           </Panel>
-          <Panel label="Modellwerte">
+          <Panel>
             <PanelTitle>Modellwerte</PanelTitle>
             <p className="mb-3 text-sm text-muted-foreground">Für Fortgeschrittene: Koeffizienten, Haltungen der Akteure, Fähigkeiten. Jede Änderung wird gespeichert und in der Bilanz genannt.</p>
             <ModelSettingsPanel world={world} onChange={actions.onModelValue} />
@@ -248,7 +254,7 @@ export function SettingsScreen({ world, actions }: { world: World; actions: Sett
       {view === 'darstellung' && (
         <Panel label="Darstellung" className="max-w-2xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-sm">Hell, dunkel oder wie das Gerät</span><ThemeSwitch /></div>
-          <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-sm">Detailstufe</span><DetailLevelSwitch className="flex" /></div>
+          <p className="text-xs text-muted-foreground">Die Detailstufe wählst du oben auf dieser Seite: Sie gilt für alle Reiter.</p>
         </Panel>
       )}
     </section>

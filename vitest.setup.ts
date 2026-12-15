@@ -25,6 +25,10 @@ vi.mock('next/navigation', () => ({
 
 // jsdom does not lay out pages; the game screen scrolls to its top on mount.
 if (typeof window !== 'undefined') window.scrollTo = (() => {}) as typeof window.scrollTo;
+// jsdom has no ResizeObserver; Radix sliders and the team screen's lines measure with it.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+    globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+}
 
 // React's development warnings that point at real bugs fail the test that triggers them (the browser shows them as errors
 // in the dev overlay; production builds stay silent, so the end-to-end tests cannot catch them).
