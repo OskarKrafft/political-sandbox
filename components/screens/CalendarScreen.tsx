@@ -111,9 +111,9 @@ export function CalendarScreen({ state, onGameMaster, onOpenLage }: {
               {(['parliament', 'government', 'party', 'media', 'eu_land'] as CalendarKind[]).map(kind => <span key={kind} className="flex items-center gap-1.5"><i className={cn('h-1.5 w-1.5 rounded-full', KIND[kind].dot)} />{KIND[kind].label}</span>)}
               <span className="ml-auto flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-primary/60" />Sitzungswoche des Bundestags</span>
             </div>
-            <div className="hidden overflow-hidden rounded-2xl border border-border bg-card sm:block" role="grid" aria-label={`Kalender ${calendar.label}`}>
-              <div className="grid grid-cols-7 border-b border-border" role="row">
-                {WEEKDAYS.map(day => <span key={day} role="columnheader" className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{day}</span>)}
+            <div className="hidden overflow-hidden rounded-2xl border border-border bg-card sm:block" role="group" aria-label={`Kalender ${calendar.label}`}>
+              <div className="grid grid-cols-7 border-b border-border">
+                {WEEKDAYS.map(day => <span key={day} className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{day}</span>)}
               </div>
               <div className="grid grid-cols-7">
                 {cells.map((day, at) => {
@@ -122,7 +122,7 @@ export function CalendarScreen({ state, onGameMaster, onOpenLage }: {
                   const entries = valid ? calendar.entries.filter(entry => entry.date === date) : [];
                   const sitting = valid && inWeek(date, calendar.weeks);
                   return (
-                    <div key={at} role="gridcell" className={cn('min-h-[92px] border-b border-r border-border p-2 [&:nth-child(7n)]:border-r-0', !valid && 'bg-foreground/[0.015]', sitting && 'border-t-2 border-t-primary/45')}>
+                    <div key={at} className={cn('min-h-[92px] border-b border-r border-border p-2 [&:nth-child(7n)]:border-r-0', !valid && 'bg-foreground/[0.015]', sitting && 'border-t-2 border-t-primary/45')}>
                       {valid && (
                         <>
                           <span className="font-numeric text-sm font-bold">{day}</span>

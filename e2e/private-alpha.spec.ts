@@ -327,8 +327,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('tab', { name: 'Analyse' }).click();
     await page.getByRole('tab', { name: 'Chronik' }).click();
     await expect(page.getByRole('heading', { name: 'Mindestlohn-Paket vorgelegt' })).toBeVisible();
-    // The player's poll in the header opens the history of all parties.
-    // The player's poll explains itself and opens the history of all parties.
+    // The player's poll in the Lage header explains itself and opens the history of all parties.
+    await page.getByRole('tab', { name: 'Lage', exact: true }).click();
     await page.getByRole('main').getByRole('button', { name: /SPD in Umfragen/ }).first().click();
     await page.getByRole('button', { name: 'Verlauf aller Parteien' }).click();
     await expect(page.getByRole('dialog', { name: 'Umfragetrends' })).toBeVisible();

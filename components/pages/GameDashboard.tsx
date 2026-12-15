@@ -420,7 +420,8 @@ export const GameDashboard = () => {
     <>
       {wedgeOpen && <WedgeOverlay state={state} onTable={tableWedge} onClose={() => setWedgeOpen(false)} />}
       <AppShell view={view} onView={next => setView(next)} party={party} month={formattedDate} monthShort={shortDate}
-        tabs={{ ...guided.tabs, lage: { badge: deskCount || null }, team: { ...guided.tabs.team, badge: desk.freeAssignments || null } }}
+        home={{ onClick: () => void leaveGame(), label: t('resetShort'), title: t('reset') }}
+        tabs={{ ...guided.tabs, lage: { ...guided.tabs.lage, badge: deskCount || null }, team: { ...guided.tabs.team, badge: desk.freeAssignments || null } }}
         actions={
           <>
             {judging && <Button variant="outline" size="sm" className="h-8" onClick={() => skipWait.current?.()} title="Antworten, die noch unterwegs sind, verfallen; für diesen Monat entscheiden die Regeln.">Nicht länger warten</Button>}

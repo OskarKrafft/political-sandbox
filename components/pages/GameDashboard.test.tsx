@@ -278,7 +278,7 @@ describe('the game screen (Lagezentrum)', () => {
         const areas = screen.getByRole('tablist', { name: 'Bereiche' });
         expect(within(areas).getAllByRole('tab').map(tab => tab.textContent?.replace(/\d+$/, ''))).toEqual(['Lage', 'Kalender', 'Vorhaben', 'Analyse', 'Team', 'Presse']);
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Kalender' }));
-        expect(screen.getByRole('grid', { name: /^Kalender Oktober 2025$/ })).toBeDefined();
+        expect(screen.getByRole('group', { name: /^Kalender Oktober 2025$/ })).toBeDefined();
         expect(screen.getAllByText('Bundesrat').length).toBeGreaterThan(0);
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Vorhaben' }));
         expect(screen.getByRole('heading', { level: 1, name: 'Was du durchsetzen willst' })).toBeDefined();

@@ -6,7 +6,7 @@
  * government's bills, "Partei" the party's own line (its record, its milestones). A view of the world: every number
  * here is the world's own (`previewProcedure` reads today's majorities), never an estimate made up for the screen.
  *
- * Stepping stone (gap G52): the concept's coalition agreement as a list of 48 named projects does not exist in the
+ * Stepping stone (gap G53): the concept's coalition agreement as a list of 48 named projects does not exist in the
  * world yet; the bar counts the bills the government has brought in.
  */
 
