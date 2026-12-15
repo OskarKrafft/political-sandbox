@@ -266,5 +266,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `claude/project-thread-y5ev7m` → PR, merged on green CI.
 *   **Current State**: self-play fingerprints changed on purpose.
-*   **Next Step**: show the record on screen (month's report, end of term), calibrate against German approval series (G58 rest).
+*   **Next Step**: calibrate against German approval series (G58 rest).
+*   **Follow-up (same day):** „Deine Bilanz“ on screen (Analyse › Übersicht, end of term), PR after #63.
 
