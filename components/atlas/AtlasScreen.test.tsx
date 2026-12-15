@@ -24,7 +24,7 @@ describe('Analyse › Atlas', () => {
     expect(screen.getByRole('region', { name: 'Überblick' })).toHaveTextContent(/von 35|Stimmen/);
   }, 20_000);
 
-  it('switches levels and themes: Europe by its governments, the world with the ECB', async () => {
+  it('switches levels and themes: Europe by its governments, the world by its powers', async () => {
     const { container } = renderWithI18n(<AtlasScreen world={governmentState(2, 42).world!} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Europa' }));
     await waitFor(() => expect(container.querySelector('path[data-region="FR"]')).not.toBeNull(), { timeout: 10_000 });
@@ -32,7 +32,7 @@ describe('Analyse › Atlas', () => {
     expect(screen.getByRole('region', { name: 'Überblick' })).toHaveTextContent('Wer zahlt mit dem Euro?');
     fireEvent.click(screen.getByRole('tab', { name: 'Welt' }));
     await waitFor(() => expect(container.querySelector('path[data-region="RU"]')).not.toBeNull(), { timeout: 10_000 });
-    expect(screen.getByRole('region', { name: 'Überblick' })).toHaveTextContent('Zinsen der EZB');
+    expect(screen.getByRole('region', { name: 'Überblick' })).toHaveTextContent('US-Zoll auf EU-Waren');
     fireEvent.click(screen.getByRole('button', { name: 'Satellit' }));
     expect(container.querySelector('image')?.getAttribute('href')).toBe('/atlas/globe-day.jpg');
   }, 20_000);

@@ -211,3 +211,12 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: all merged to `main`.
 *   **Current State**: old saves keep the old names; a new game shows the fictional cast.
 *   **Next Step**: decision card with an image (generated art, cost rules in now.md), election night and goal screens in the new look, owner's phone check.
+
+## Session 93: Atlas after the owner's feedback (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Act on Oskar's Atlas feedback: less ECB, a world map with more than three countries, softer contrast.
+### Work Log
+*   World level: themes Mächte und Krisen, Handelspartner, Bündnisse; reference facts of 2024 in `scenario-2025/world-reference.ts`; ECB marker removed (rates stay under Europa › Euro); fill kind `plain`.
+*   Softer map palette (slate `#141B21`), imagery rebuilt on the new background and widened for wide frames; Europe geometry clipped wider.
+### Context Handoff
+*   **Branch**: `fix/atlas-world-contrast` → PR. **Current State**: merged on green CI. **Next Step**: trade per country in the world model if a mechanic needs it (G54); a rotatable globe.

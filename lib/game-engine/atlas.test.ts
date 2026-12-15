@@ -80,14 +80,32 @@ describe('the Atlas (Analyse › Atlas)', () => {
     expect(atlasLayer(world, 'europa', 'gewicht').focus.ids[0]).toBe('FR');
   });
 
-  it('shows the world outside from the geopolitics mechanic and the ECB, never numbers of its own', () => {
+  it('shows the world outside: the powers from the geopolitics mechanic, partners and clubs as facts of 2024', () => {
     const world = fresh();
     const layer = atlasLayer(world, 'welt');
-    expect(layer.markers.map(marker => marker.id).sort()).toEqual(['china', 'ecb', 'russia', 'ukraine', 'usa']);
-    const ecb = layer.markers.find(marker => marker.id === 'ecb')!;
-    expect(ecb.pill).toBe(`EZB · Zins ${world.variables['ecb.policyRate'].toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`);
+    expect(layer.themes.map(theme => theme.id)).toEqual(['weltlage', 'handel', 'buendnisse']);
+    expect(layer.markers.map(marker => marker.id).sort()).toEqual(['china', 'russia', 'ukraine', 'usa']);
+    expect(layer.summary.rows?.map(row => row.label)).not.toContain('Zinsen der EZB');
     expect(layer.regions.RU.fill).toEqual({ kind: 'diverging', t: world.variables['geo.relation.russia'] });
     expect(layer.regions.UA.tone).toBe(world.variables['geo.relation.ukraine'] >= 0.15 ? 'yes' : 'neutral');
+    // More than the powers: allies, partners and the G20 can be tapped.
+    expect(Object.keys(layer.regions).length).toBeGreaterThan(40);
+    expect(layer.regions.FR.fill).toEqual({ kind: 'scale', t: 0.12 });
+    expect(layer.regions.IN.fill.kind).toBe('plain');
+    expect(layer.regions.IN.detail.rows).toContainEqual({ label: 'Gemeinsam mit Deutschland in', value: 'G20' });
+
+    const trade = atlasLayer(world, 'welt', 'handel');
+    expect(trade.focus.ids.slice(0, 3)).toEqual(['US', 'CN', 'NL']);
+    expect(trade.regions.US.fill).toEqual({ kind: 'scale', t: 1 });
+    expect(trade.regions.NL.pill).toBe('NL 205 Mrd. €');
+    expect(trade.regions.US.detail.rows.map(row => row.label)).toEqual(expect.arrayContaining(['US-Zoll auf EU-Waren', 'Exporte dorthin (2024)']));
+    expect(trade.regions.NL.detail.note).toMatch(/Statistisches Bundesamt/);
+    expect(trade.markers).toHaveLength(0);
+
+    const clubs = atlasLayer(world, 'welt', 'buendnisse');
+    expect(clubs.regions.FR.fill).toEqual({ kind: 'scale', t: 1 });
+    expect(clubs.regions.NO.fill).toEqual({ kind: 'scale', t: 0.25 });
+    expect(clubs.summary.sentence).toContain('Frankreich');
   });
 
   it('shows a Kreis with its Land and says that the world has no numbers per Kreis yet (G52)', () => {

@@ -18,11 +18,11 @@ OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'atlas')
 os.makedirs(OUT, exist_ok=True)
 WMS = 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&CRS=EPSG:4326&FORMAT=image/jpeg'
 LAYERS = {'day': 'BlueMarble_NextGeneration', 'night': 'VIIRS_Black_Marble'}
-BG = np.array([10, 13, 16], np.float32)  # the map card's background, #0A0D10
+BG = np.array([20, 27, 33], np.float32)  # the map card's background, #141B21
 GLOBE_CENTER = (10, 38)  # lon, lat at the globe's centre
 GLOBE_SIZE = 1000
 # lon0, lat0, lon1, lat1, width, height
-CROPS = {'europe': (-26, 30, 46, 72, 2400, 1400 * 1), 'germany': (2, 45.5, 19, 56.5, 2550, 1650)}
+CROPS = {'europe': (-60, 24, 82, 76, 3550, 1300), 'germany': (-6, 44, 27, 58, 3630, 1540)}  # wide enough for a wide desktop frame
 
 
 def fetch(layer, lon0, lat0, lon1, lat1, w, h):

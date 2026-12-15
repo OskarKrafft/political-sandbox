@@ -53,7 +53,7 @@ export function Tally({ tally, compact }: { tally: NonNullable<AtlasSummary['tal
       <div className="flex gap-[2px]">
         {Array.from({ length: tally.total }, (_, index) => (
           <i key={index} className={cn('flex-1 rounded-[2px]', compact ? 'h-2.5' : 'h-3')}
-            style={{ background: index < tally.yes ? 'rgba(140,207,193,.8)' : 'repeating-linear-gradient(45deg,rgba(150,160,170,.45) 0 1px,rgba(150,160,170,.08) 1px 4px)' }} />
+            style={{ background: index < tally.yes ? 'rgba(140,207,193,.68)' : 'repeating-linear-gradient(45deg,rgba(150,160,170,.45) 0 1px,rgba(150,160,170,.08) 1px 4px)' }} />
         ))}
       </div>
       <span className="absolute -bottom-1 -top-1 w-0.5 rounded bg-foreground" style={{ left: `calc(${tally.required / tally.total * 100}% - 1px)` }} />
@@ -64,7 +64,7 @@ export function Tally({ tally, compact }: { tally: NonNullable<AtlasSummary['tal
 function Swatch({ fill }: { fill: AtlasFill }) {
   const style = fill.kind === 'open'
     ? { background: 'repeating-linear-gradient(45deg,rgba(152,162,172,.9) 0 1px,transparent 1px 4px)', border: '1px solid rgba(152,162,172,.7)' }
-    : { background: fillColor(fill, ''), border: '1px solid rgba(237,240,242,.3)' };
+    : { background: fillColor(fill, ''), border: '1px solid rgba(217,222,226,.25)' };
   return <i className="inline-block h-2.5 w-2.5 rounded-[2px]" style={style} />;
 }
 
@@ -201,32 +201,32 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
         <div className="relative h-[62vh] min-h-[380px] overflow-hidden rounded-2xl border border-border lg:h-[688px]" style={{ background: ATLAS.bg }}>
           <AtlasMap layer={layer} kreis={kreis?.id} imagery={imagery} selected={level === 'kommune' ? (selected === kreis?.id ? null : selected) : selected}
             onSelect={setSelected} onKreis={(id, info) => pickKreis({ id, name: info.name, bez: info.bez, land: info.land })} />
-          <div className="absolute left-2 right-2 top-2 z-[4] flex flex-wrap items-start gap-1.5 text-[#EDF0F2] sm:left-3 sm:right-3 sm:top-3 sm:gap-2">
-            <div role="tablist" aria-label="Ebene" className="flex rounded-xl border border-white/10 bg-[rgba(12,16,20,.84)] p-0.5 backdrop-blur">
+          <div className="absolute left-2 right-2 top-2 z-[4] flex flex-wrap items-start gap-1.5 text-[#D9DEE2] sm:left-3 sm:right-3 sm:top-3 sm:gap-2">
+            <div role="tablist" aria-label="Ebene" className="flex rounded-xl border border-white/10 bg-[rgba(24,32,39,.84)] p-0.5 backdrop-blur">
               {ATLAS_LEVELS.map(entry => (
                 <button key={entry.id} type="button" role="tab" aria-selected={level === entry.id} onClick={() => changeLevel(entry.id)}
-                  className={cn(SEG, level === entry.id ? 'bg-[rgba(140,207,193,.2)] text-[#EDF0F2]' : 'text-[#98A2AC] hover:text-[#EDF0F2]')}>{entry.label}</button>
+                  className={cn(SEG, level === entry.id ? 'bg-[rgba(140,207,193,.2)] text-[#D9DEE2]' : 'text-[#98A2AC] hover:text-[#D9DEE2]')}>{entry.label}</button>
               ))}
             </div>
             {layer.themes.length > 1 && (
-              <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-[rgba(12,16,20,.84)] px-2.5 py-1.5 text-xs backdrop-blur sm:px-3" aria-label="Thema">
+              <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-[rgba(24,32,39,.84)] px-2.5 py-1.5 text-xs backdrop-blur sm:px-3" aria-label="Thema">
                 <span className="hidden text-[#98A2AC] sm:inline">Thema</span>
                 <select value={layer.theme} onChange={event => { setThemes(previous => ({ ...previous, [level]: event.target.value })); setSelected(null); }}
-                  className="max-w-[104px] truncate bg-transparent sm:max-w-[170px] font-semibold text-[#EDF0F2] outline-none [&>option]:bg-[#171E24]">
+                  className="max-w-[104px] truncate bg-transparent sm:max-w-[170px] font-semibold text-[#D9DEE2] outline-none [&>option]:bg-[#171E24]">
                   {layer.themes.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
                 </select>
               </label>
             )}
             <span className="hidden flex-1 sm:block" />
-            <div role="group" aria-label="Kartenbild" className="flex rounded-xl border border-white/10 bg-[rgba(12,16,20,.84)] p-0.5 backdrop-blur">
+            <div role="group" aria-label="Kartenbild" className="flex rounded-xl border border-white/10 bg-[rgba(24,32,39,.84)] p-0.5 backdrop-blur">
               {([['map', 'Karte'], ['day', 'Satellit'], ['night', 'Nacht']] as const).map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={imagery === id} onClick={() => setImagery(id)}
-                  className={cn(SEG, imagery === id ? 'bg-[rgba(140,207,193,.2)] text-[#EDF0F2]' : 'text-[#98A2AC] hover:text-[#EDF0F2]')}>{label}</button>
+                  className={cn(SEG, imagery === id ? 'bg-[rgba(140,207,193,.2)] text-[#D9DEE2]' : 'text-[#98A2AC] hover:text-[#D9DEE2]')}>{label}</button>
               ))}
             </div>
           </div>
           {layer.summary.tally && (
-            <div className="absolute bottom-3 left-3 z-[3] hidden w-[330px] rounded-xl border border-white/10 bg-[rgba(12,16,20,.86)] px-3.5 py-3 text-[#EDF0F2] backdrop-blur lg:block">
+            <div className="absolute bottom-3 left-3 z-[3] hidden w-[330px] rounded-xl border border-white/10 bg-[rgba(24,32,39,.86)] px-3.5 py-3 text-[#D9DEE2] backdrop-blur lg:block">
               <div className="flex text-xs"><b className="font-semibold">{layer.summary.tally.yes} von {layer.summary.tally.required} {layer.summary.tally.unit}</b><span className="flex-1" /><span className="text-[#98A2AC]">{layer.summary.tally.total} {level === 'europa' ? 'im Rat' : 'im Bundesrat'}</span></div>
               <div className="mt-2.5 [--color-foreground:#fff]"><Tally tally={layer.summary.tally} compact /></div>
               <ul className="mt-2.5 flex gap-3.5 text-[11px] text-[#98A2AC]">
@@ -245,7 +245,8 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
 }
 
 const HEADLINE: Record<AtlasLevel, (layer: AtlasLayer) => ReactNode> = {
-  welt: () => <>Was draußen <em className="text-primary">wirkt</em></>,
+  welt: layer => layer.theme === 'handel' ? <>Mit wem wir <em className="text-primary">handeln</em></>
+    : layer.theme === 'buendnisse' ? <>Mit wem wir <em className="text-primary">verbündet</em> sind</> : <>Was draußen <em className="text-primary">wirkt</em></>,
   europa: layer => layer.theme.startsWith('rat:') ? <>Wer im Rat <em className="text-primary">fehlt</em></> : <>Europa, <em className="text-primary">27 Regierungen</em></>,
   deutschland: layer => layer.theme.startsWith('bundesrat:') ? <>Wo fehlen die <em className="text-primary">Stimmen?</em></>
     : layer.theme === 'bloecke' ? <>Wer trägt den <em className="text-primary">Bundesrat?</em></>

@@ -29,7 +29,7 @@ export const loadWorld = () => once('world', async () => (await import('@/lib/ga
 export type Box = [number, number, number, number];
 
 /** The muted imagery (public/atlas), plate carrée crops; the globe is pre-rendered around GLOBE_CENTER. */
-export const IMAGERY: Record<'europe' | 'germany', Box> = { europe: [-26, 30, 46, 72], germany: [2, 45.5, 19, 56.5] };
+export const IMAGERY: Record<'europe' | 'germany', Box> = { europe: [-60, 24, 82, 76], germany: [-6, 44, 27, 58] };
 export const GLOBE_CENTER: [number, number] = [10, 38];
 /** The globe image is GLOBE_PX square with the disc's radius GLOBE_PX / 2 − 1. */
 const GLOBE_PX = 1000;
