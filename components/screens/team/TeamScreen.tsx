@@ -39,7 +39,7 @@ function WingsView({ world, actions }: { world: World; actions: TeamActions }) {
             <li key={wing.id}>
               <Panel label={wing.name} className="h-full space-y-3">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="flex items-center gap-2 font-serif text-xl"><span aria-hidden="true" className={cn('h-2.5 w-2.5 rounded-full', wingBg(wing.id))} />{wing.name}</h3>
+                  <h2 className="flex items-center gap-2 font-serif text-xl"><span aria-hidden="true" className={cn('h-2.5 w-2.5 rounded-full', wingBg(wing.id))} />{wing.name}</h2>
                   <span className="text-sm tabular-nums text-muted-foreground">{Math.round(wing.share * 100)} %</span>
                 </div>
                 <p className="text-sm">Stimmung: <span className={cn('font-medium', wing.mood < 45 ? 'text-warning' : 'text-primary')}>{moodWord(wing.mood)}</span> <span className="tabular-nums text-muted-foreground">({Math.round(wing.mood)})</span></p>
