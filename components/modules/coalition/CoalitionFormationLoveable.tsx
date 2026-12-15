@@ -95,13 +95,16 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const night = useMemo(() => openingNight(election), [election]);
 
   useEffect(() => {
-    const saved = readFormation();
-    if (saved) {
-      setPrepData(saved.prepData);
-      setNegotiationResult(saved.agreement);
-      setStep(saved.step);
-    }
-    setTimeout(() => setIsLoaded(true), 100);
+    const timer = setTimeout(() => {
+      const saved = readFormation();
+      if (saved) {
+        setPrepData(saved.prepData);
+        setNegotiationResult(saved.agreement);
+        setStep(saved.step);
+      }
+      setIsLoaded(true);
+    }, 100);
+    return () => clearTimeout(timer);
   }, []);
 
   // Keep the way to the government across a reload (talks in progress resume at their outcome or the mandate).
