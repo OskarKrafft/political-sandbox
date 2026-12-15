@@ -138,7 +138,7 @@ export function eraVoices(facts: { winners: EraGroup[]; losers: EraGroup[]; sign
   const bild = loser && loser.euros <= -100 ? `${short(loser.label).toUpperCase()} ZAHLEN DIE ZECHE: ${Math.abs(Math.round(loser.euros))} € WENIGER IM MONAT!`
     : winner && winner.euros >= 50 ? `JUBEL BEI DEN ${short(winner.label).toUpperCase()}: ${Math.round(winner.euros)} € MEHR IM MONAT!`
     : facts.signature ? `${facts.signature.rule.toUpperCase()}: DAS HABEN SIE DARAUS GEMACHT!`
-    : `${facts.years} JAHRE – UND WAS HAT ES GEBRACHT?`;
+    : `${facts.years === 1 ? 'EIN JAHR' : `${facts.years} JAHRE`} – UND WAS HAT ES GEBRACHT?`;
   const precarious = [...facts.winners, ...facts.losers].find(group => group.id === 'precarious');
   const taz = facts.archetype.id === 'blockade' ? 'Viel gewollt, wenig gekonnt'
     : facts.archetype.id === 'resistance' ? 'Der Sturz als Programm'

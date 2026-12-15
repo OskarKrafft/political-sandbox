@@ -40,7 +40,7 @@ export const EventFeed = ({ events, className }: EventFeedProps) => {
                 "p-4 rounded-lg border border-border bg-card hover:bg-card-elevated transition-colors cursor-pointer",
                 "motion-safe:animate-slide-in-up motion-safe:opacity-0"
               )}
-              style={{ animationDelay: `${index * 150}ms` }}
+              style={{ animationDelay: `${Math.min(index, 8) * 80}ms` }}
             >
               <div className="flex gap-3">
                 <div className={cn("p-2 rounded-lg shrink-0", config.bgColor)}>

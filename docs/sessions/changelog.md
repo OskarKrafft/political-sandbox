@@ -6,6 +6,13 @@ Oskars Rückmeldung zum Atlas: die EZB stand auf der Weltkarte zu sehr im Vorder
 
 **Entschieden (Lead):** neue Füllart `plain` im Atlas-Vertrag (Land ohne Wert im Thema, aber antippbar); Referenzdaten `lib/game-data/scenario-2025/world-reference.ts` (Destatis-Warenhandel 2024, gerundet; NATO 32, G7, G20) als beschriftete Fakten, nicht als Weltzustand — G54 nennt die Lücke (kein Handel je Land im Modell).
 
+## Die Szenen im Spiel: Gesetz, Entscheidung, Wahlabend, Start, Termine (15. Dez. 2026)
+
+- **Warum:** Oskar (15. Dez.): „auch mit den Szenen und den Bildern … so wie im Concept Art, sehr engaging“. Die Bilder kommen aus `lib/game-data/scenes.ts` (KI-generiert, keine echten Personen).
+- **Gebaut:** `components/common/ScenePhoto.tsx` wählt die Szene aus der Welt: bei einem Gesetz das Thema, das es am stärksten bewegt (`changeImpact`), bei einer Entscheidung ihre Familie (Bundesrat, Koalitionskrise, Abstimmungen im Plenum, Haushalt) oder was ihre Antworten ändern. Bild links auf „Dein Gesetz“ und auf der Entscheidungskarte (wie Tafel 2), gedimmter Plenarsaal hinter dem Start (Tafel 1), Wahlabend hinter dem Wahlabend, Verhandlungsraum hinter der Regierungsbildung, kleine Bilder neben den Terminen auf der Lage. Die Bilder sind Dekoration (leerer Alt-Text): Nichts, was der Screen braucht, steht nur im Bild.
+- **Nebenbei:** Die Zeitung in der Ära-Bilanz schreibt „EIN JAHR“ statt „1 JAHRE“; die Chronik blendet ihre Einträge mit höchstens 0,64 s Verzögerung ein (vorher 150 ms je Eintrag, bei langen Chroniken sekundenlang leer).
+- **Entschieden (Lead):** Zuordnung Thema → Szene (z. B. Steuern & Haushalt → Kabinett, Migration → Sicherheit, Infrastruktur → Baustelle) als Ansicht, nicht im Datenvertrag.
+
 ## Die Lage wie im Konzept, Ziele im Rahmen der Regierungsbildung (15. Dez. 2026)
 
 - **Warum:** Oskar (15. Dez.): „ganz viel ist noch im alten Design … schau, dass du alles umdesignst“. Die Lage war die Seite, die am weitesten von Concept Art Runde 5 (Tafel 2) entfernt war: goldener Rahmen um die Abstimmungen, ein Lagevortrag mit rotem Balken und doppeltem Monatsnamen, rechts sieben Kästen.
@@ -35,7 +42,6 @@ Oskars Rückmeldung zum Atlas: die EZB stand auf der Weltkarte zu sehr im Vorder
 - **Keine Ähnlichkeit mit realen Personen:** Der Prompt nennt weder Namen noch Partei noch Amt; das Aussehen ist bewusst anders als das der realen Amtsinhaber von 2025, deren Rolle die Figur spiegelt (Haar, Alter, Bart).
 - **Entfernt:** `scripts/fetch-portraits.mjs` (holte Fotos realer Politiker von Wikimedia; seit der fiktiven Besetzung falsch).
 - **Entschieden (Lead):** Lizenzangabe „Eigenes Werk“, Autor „KI-generiert (gpt-image-2)“; Nachwuchs, den die Welt später erzeugt, bleibt gezeichnet.
-
 ## Der Parteitag: Flügel stellen Anträge, 600 Delegierte stimmen ab (15. Dez. 2026)
 
 - **Warum:** Concept Art Runde 5, „Parteitag“: ein Antrag der Jusos will die Führung auf einen Entwurf festlegen, die Delegierten stehen Flügel für Flügel im Balken, die Führung hat drei Züge und einen eigenen. Bisher entschied ein Parteitag nur Kampfkandidaturen und Satzungsänderungen.
