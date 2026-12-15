@@ -85,6 +85,7 @@ import { runDelegation } from '@/lib/delegation-run';
 import { movesFor } from '@/lib/advisers-client';
 import { MilestoneCard, MilestoneCelebration } from '@/components/game/Milestones';
 import { AppShell, type ShellView } from '@/components/shell/AppShell';
+import { FocusBill } from '@/components/screens/FocusBill';
 import { Accent, Eyebrow, GmMove, PageHeader, Panel, PanelLink } from '@/components/shell/primitives';
 import { CalendarScreen } from '@/components/screens/CalendarScreen';
 import { PlansScreen } from '@/components/screens/PlansScreen';
@@ -465,6 +466,7 @@ export const GameDashboard = () => {
                   {world && <GmMove context="Zur offenen Entscheidung dieses Monats" onSubmit={toGameMaster} />}
                 </div>
               )}
+              {world && <FocusBill world={world} onOpen={() => setView('vorhaben')} onGm={toGameMaster} />}
               {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} onToMove={state.actionPlayed ? undefined : () => document.getElementById('opposition-moves-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
               {world?.procedures && desk.motions > 0 && (
                 <div id="decision-motions" className="scroll-mt-28">

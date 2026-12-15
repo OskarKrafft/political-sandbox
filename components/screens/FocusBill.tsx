@@ -1,0 +1,65 @@
+"use client";
+
+/**
+ * „Dein Gesetz“ on the Lage tab (concept art round 5, board 2-lage): the
+ * player's own bill that needs them most — the one that would fail today, or
+ * else the one furthest along — as one calm card with its gates, today's
+ * outlook and the two ways to act on it (look closer, or an own move to the
+ * Game Master). A view: every word comes from `previewProcedure`, the world's
+ * own reading of today's majorities.
+ *
+ * Stepping stone (gap G53): the concept's card has a photo and a chance in
+ * per cent; the world has no probability for a whole procedure (only tight
+ * coalition gates carry a day form), and the game has no licensed images yet.
+ */
+
+import { useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
+import type { Proposal, World } from '@/lib/types/world';
+import { previewProcedure, remainingMonths } from '@/lib/game-engine/world/legislation';
+import { monthLabel } from '@/lib/game-engine/world/fiscal';
+import { GlossaryText } from '@/components/game/GlossaryText';
+import { GmMove } from '@/components/shell/primitives';
+import { StageTrack } from '@/components/screens/PlansScreen';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+/** The player's pending bill to show: one that fails today first, then the one furthest along. */
+export function focusBill(world: World): { proposal: Proposal; preview: ReturnType<typeof previewProcedure> } | null {
+  const own = (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && proposal.author === world.meta.player && world.procedures?.[proposal.procedure]);
+  if (!own.length) return null;
+  const read = own.map(proposal => ({ proposal, preview: previewProcedure(world, proposal) }));
+  read.sort((a, b) => Number(b.preview.some(entry => !entry.passed)) - Number(a.preview.some(entry => !entry.passed))
+    || b.proposal.stage - a.proposal.stage || a.proposal.createdRound - b.proposal.createdRound || a.proposal.id.localeCompare(b.proposal.id));
+  return read[0];
+}
+
+export function FocusBill({ world, onOpen, onGm, className }: { world: World; onOpen: () => void; onGm: (text: string) => void; className?: string }) {
+  const focus = useMemo(() => focusBill(world), [world]);
+  if (!focus) return null;
+  const { proposal, preview } = focus;
+  const procedure = world.procedures![proposal.procedure];
+  const stage = procedure.stages[proposal.stage];
+  const failed = preview.find(entry => !entry.passed);
+  const months = remainingMonths(world, proposal);
+  const line = failed
+    ? `Nach heutigem Stand scheitert der Entwurf im ${procedure.stages[failed.stage]?.label}: ${failed.note}`
+    : `Nach heutigem Stand trägt die Mehrheit durch alle Stufen.${months ? ` Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}.` : ''}`;
+  return (
+    <section aria-labelledby="focus-bill-title" className={cn('relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6', className)}>
+      <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-[3px]', failed ? 'bg-warning/70' : 'bg-primary/60')} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="rounded-md border border-primary/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-primary">Dein Gesetz</span>
+        <span className="text-xs text-muted-foreground">{stage?.label} · seit {monthLabel(world, proposal.stageStartedRound)}</span>
+        <span className={cn('ml-auto text-sm font-semibold', failed ? 'text-warning' : 'text-primary')}>{failed ? 'knapp' : 'Mehrheit'}</span>
+      </div>
+      <h2 id="focus-bill-title" className="mt-2 font-serif text-[1.6rem] leading-tight">{proposal.title}</h2>
+      <p className={cn('mt-2 max-w-2xl text-sm leading-relaxed', failed ? 'text-foreground/85' : 'text-muted-foreground')}><GlossaryText text={line} /></p>
+      <div className="mt-4"><StageTrack world={world} proposal={proposal} preview={preview} /></div>
+      <div className="mt-4 flex flex-wrap items-start gap-2">
+        <Button size="sm" className="h-9 gap-1.5" onClick={onOpen}>Im Detail<ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
+        <GmMove compact className="min-w-[12rem] flex-1" context={`Zu deinem Entwurf „${proposal.title}“`} onSubmit={onGm} />
+      </div>
+    </section>
+  );
+}

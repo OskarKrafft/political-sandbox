@@ -30,7 +30,7 @@ const shortMonth = (round: number) => SHORT_MONTHS[round % 12];
 type Filter = 'all' | 'own' | 'risk';
 
 /** A bill's path: each stage with its month, passed (with its record) or ahead (with today's outlook). */
-function StageTrack({ world, proposal, preview }: { world: World; proposal: Proposal; preview: ReturnType<typeof previewProcedure> }) {
+export function StageTrack({ world, proposal, preview }: { world: World; proposal: Proposal; preview: ReturnType<typeof previewProcedure> }) {
   const procedure = world.procedures?.[proposal.procedure];
   if (!procedure) return null;
   const from = firstStageFor(world, proposal.author, procedure);
