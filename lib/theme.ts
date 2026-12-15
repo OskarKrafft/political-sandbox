@@ -22,9 +22,10 @@ const notify = () => listeners.forEach(listener => listener());
 function readChoice(): ThemeChoice {
   try {
     const value = window.localStorage.getItem(THEME_KEY);
-    return value === 'light' || value === 'dark' ? value : 'system';
+    // Nothing stored: the calm dark base of palette v5 (December 15, 2026). "system" is an explicit choice.
+    return value === 'light' || value === 'dark' || value === 'system' ? value : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
@@ -52,11 +53,11 @@ function subscribe(listener: () => void): () => void {
 
 /** The player's choice, the theme in effect, and a setter. */
 export function useTheme(): { choice: ThemeChoice; theme: Theme; setChoice: (choice: ThemeChoice) => void } {
-  const choice = useSyncExternalStore(subscribe, readChoice, () => 'system' as ThemeChoice);
+  const choice = useSyncExternalStore(subscribe, readChoice, () => 'dark' as ThemeChoice);
   const prefersDark = useSyncExternalStore(subscribe, systemDark, () => false);
   const setChoice = useCallback((next: ThemeChoice) => {
     try {
-      if (next === 'system') window.localStorage.removeItem(THEME_KEY); else window.localStorage.setItem(THEME_KEY, next);
+      window.localStorage.setItem(THEME_KEY, next);
     } catch {
       // Storage may be blocked; the theme still changes for this page.
     }
