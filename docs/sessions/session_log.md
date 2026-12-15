@@ -166,3 +166,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `docs/central-vision`, merged on green.
 *   **Current State**: docs only; implementation of the concept art runs in parallel threads (app shell, Atlas, Team/Presse/Parteitag).
 *   **Next Step**: the owner's review of `docs/product_vision.md`; switching the cast to fictional persons (G52).
+
+## Session: The app frame of concept art Round 5 (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Build the foundation of the Round 5 concept art (owner, December 15: "ambitioniert umsetzen"), which the Team, Presse, Atlas and Einstellungen threads build on.
+### Work Log
+*   PR #41: palette v5 tokens (dark default), Newsreader titles, the adapted mark (two arcs and the majority line on a paper tile), shell primitives with `GmMove`.
+*   PR #42: six tabs and a gear (`AppShell`), Lage, Kalender (real 2025/26 dates, read-only projection), Vorhaben, Analyse sub-views, guided start; e2e and axe green.
+*   PR #45: start page ("Jede Idee braucht eine *Mehrheit.*", calm daily cards), the month's decision as one calm card, KPI strip wraps.
+### Context Handoff
+*   **Branch**: all merged to `main`.
+*   **Current State**: Team/Settings (PR #43) and Atlas (PR #44) mount into the shell's marked spots after merging main. API in `now.md` ("The app frame").
+*   **Next Step**: decision card with image and gate list; pre-game screens (election night, talks, goals) in the new look; fictional cast (G52) still shows real politicians in the Team rail; the owner's phone check of Lage and Kalender.
