@@ -122,6 +122,9 @@ const AREA_HOME: Record<string, [ShellView, AnalysisView?]> = {
 /** The party colour token of each party (the frame shows the own party only as a dot). */
 const PARTY_TOKEN: Record<string, string> = { SPD: 'spd', CDU: 'cdu', CSU: 'cdu', GRUENE: 'greens', LINKE: 'linke', AFD: 'afd', BSW: 'bsw', SSW: 'ssw', FDP: 'fdp' };
 
+/** The event of the card played this month, if one was played. */
+const playedEventOf = (state: GameState) => state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
+
 export const GameDashboard = () => {
   const t = useTranslations('GameDashboard');
   const format = useFormatter();
@@ -367,7 +370,7 @@ export const GameDashboard = () => {
   if (state.campaign.result) return <CampaignEnd state={state} onRestart={() => void leaveGame()} />;
 
   const pendingDecision = !!state.campaign.pendingDilemma;
-  const playedEvent = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
+  const playedEvent = playedEventOf(state);
   const unavailable = world?.procedures ? workshopBlockReason(state) : 'In diesem älteren Spielstand nicht verfügbar.';
   const free = world?.procedures ? capacity(world) : null;
   const endMonthReason = pendingDecision ? decisionFirst(state) : judging ? 'Der Game Master wägt ab: rote Linien und was die Personen tun …' : null;
@@ -412,7 +415,10 @@ export const GameDashboard = () => {
   const toGameMaster = (text: string) => { setView('lage'); setIntent(current => ({ text, key: (current?.key ?? 0) + 1, ask: true })); };
   // An introduced bill is confirmed where the player acted (the status in the move).
   const handleIntroduce = (draft: BillDraft) => { introduceBill(draft); };
-  const introduced = world ? (world.proposals ?? []).filter(proposal => proposal.author === world.meta.player && proposal.createdRound === world.meta.round) : [];
+  const introducedAll = world ? (world.proposals ?? []).filter(proposal => proposal.author === world.meta.player && proposal.createdRound === world.meta.round) : [];
+  // The bill the played card introduced is said once, in the "Gespielt" line with its next step (audit, December 15).
+  const playedBill = playedEventOf(state) && introducedAll.find(proposal => playedEventOf(state)!.title.includes(proposal.title));
+  const introduced = introducedAll.filter(proposal => proposal !== playedBill);
   const formattedDate = format.dateTime(currentDate, { month: 'long', year: 'numeric' });
   const kpis = cockpitKpis(state);
   const desk = deskCounts(state);
@@ -509,7 +515,7 @@ export const GameDashboard = () => {
                     <ToneIcon tone="positive" className="mt-0.5" />
                     <div>
                       <p className="text-sm font-medium">Gespielt: {playedEvent.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}Was daraus wird, zeigt die Monatsbilanz.</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}{playedBill && world ? `Die nächste Entscheidung fällt ${stagePhrase(world, playedBill)}.` : 'Was daraus wird, zeigt die Monatsbilanz.'}</p>
                     </div>
                   </div>
                 )}
@@ -551,7 +557,7 @@ export const GameDashboard = () => {
                 {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
                 {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
-                {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact={level === 'simple'} />}
+                {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact={level === 'simple'} freeClassName="xl:hidden" />}
 
                 {!pendingDecision && (
                   <div>
@@ -629,7 +635,8 @@ export const GameDashboard = () => {
                   </ul>
                 </Panel>
               )}
-              {world?.people && <TeamOnDuty state={state} onAssign={person => openAssignment({ person })} />}
+              {/* Beside the month on wide screens only: narrower screens list the same people once, in the move (audit, December 15). */}
+              {world?.people && <div className="hidden xl:block"><TeamOnDuty state={state} onAssign={person => openAssignment({ person })} /></div>}
               {world && <MilestoneCard state={state} onResign={resign} />}
               <PollsCard state={state} onHistory={() => setShowPolls(true)} />
             </section>
@@ -685,7 +692,7 @@ export const GameDashboard = () => {
             <TabsContent value="chronik" className="mt-5">
               <section className="rounded-2xl border border-border bg-card p-5" aria-label="Chronik">
                 <h2 className="font-display text-lg font-semibold mb-3">Chronik der Legislatur</h2>
-                <EventFeed events={[...state.events].reverse()} />
+                <EventFeed events={[...state.events].reverse()} when={world ? round => monthLabel(world, round) : undefined} />
               </section>
             </TabsContent>
           </Tabs>

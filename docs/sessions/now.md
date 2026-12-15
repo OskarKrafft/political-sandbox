@@ -3,6 +3,10 @@
 One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (redesign pass: Lage, scenes, portraits, persona run).
 
 
+## Audit: purpose, clicks, reward (December 15, 2026, Claude)
+
+Report: `docs/reviews/20261215_review_purpose-and-reward.md`. Verdict: purposeful and meaningful (decisions change how many laws pass), difficult (approval falls in every run), **not yet rewarding in the numbers on top** (poll ends where it started: G58), and **Lage shows too much** (~90 controls, ~12 phone screens; G53). Fixed in this change: Chronik visible again, team once per screen, one confirmation per move, vote options with gain and price, the media echo's story in the report. **Next here:** a plan for G58 (attrition and the government's record vs. German approval series) before any model change; Lage as board 2 (full card menu to Vorhaben, team grid to Team).
+
 ## The Atlas (December 15, 2026, Claude)
 
 **State.** Analyse › Atlas from the concept art is in the game (Analyse › Atlas, with the Game Master's „Eigener Zug“ for the selected place; `components/atlas/AtlasScreen.tsx`, projection `lib/game-engine/atlas.ts`): Welt (globe with three themes: Mächte und Krisen from the geopolitics mechanic, Handelspartner and Bündnisse as labelled facts of 2024; the ECB lives only under Europa › Euro since the owner's feedback of December 15), Europa (governments, Council weight, euro, a Council vote), Deutschland (a pending bill in the Bundesrat, arithmetic, governments, polls, Landtag elections; Kreise as lines) and Kommune (a Kreis with its neighbours). Map/Satellit/Nacht layers, zoom and pan, hover card, side panel that pages through the places that matter. Gap G54 (no state per Kreis yet). The map palette is deliberately soft (slate `#141B21`, off-white ink, quiet lines; owner: black and white was too strong).

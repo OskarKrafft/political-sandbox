@@ -73,6 +73,9 @@ export function MotionsCard({ world, onLine, blocked }: { world: World; onLine: 
                   {subjectName(own)} {verb('regiert', 'regieren')} mit in {view.lands.map(land => `${land.name} (${land.votes})`).join(', ')}. Deine Linie bindet {withArticle(own, 'accusative')} in diesen Landesregierungen; zieht ein Partner nicht mit, enthält sich das Land – bei einem Zustimmungsgesetz zählt das wie ein Nein.
                 </p>
               )}
+              {view.options.length > 1 && view.options.every(option => option.passes === view.options[0].passes) && (
+                <p className="mt-2 text-sm font-medium">{view.options[0].passes ? 'Der Antrag geht so oder so durch' : 'Der Antrag scheitert so oder so'}: Deine Linie entscheidet, wen du verärgerst und wer sich an dich erinnert.</p>
+              )}
               <p className="mt-2 text-sm text-foreground/80">{view.changes}.{level !== 'simple' && (view.wingsFor.length > 0 || view.wingsAgainst.length > 0) && <> In {withArticle(own, 'dative')} {view.wingsFor.length ? `dafür: ${view.wingsFor.join(', ')}` : 'niemand dafür'}{view.wingsAgainst.length ? `; dagegen: ${view.wingsAgainst.join(', ')}` : ''}.</>}</p>
             </div>
             <ul className="space-y-2" aria-label={`Linie ${withArticle(own, 'genitive')} zu ${proposal.title}`}>

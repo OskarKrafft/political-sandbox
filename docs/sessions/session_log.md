@@ -244,3 +244,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `fix/newcomer-path` → PR. **Current State**: merged on green CI. **Next Step**: one persona quick check of a newcomer (~$0.10), if the audit thread has not run one.
 
+## Session 96: Audit of Purpose, Clicks and Reward (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Oskar: does every element and action have a purpose, is it understandable, meaningful, difficult yet rewarding, are there unnecessary clicks?
+### Work Log
+*   Played a fresh SPD game on desktop and phone, every tab; self-play 48 months with first vs last option (two seeds).
+*   Fixed: invisible Chronik, team listed twice on Lage, the played bill confirmed twice, vote options without their gain, the report's media echo without its story.
+*   Report `docs/reviews/20261215_review_purpose-and-reward.md`; gap G58 (a good term is not rewarded in public standing).
+### Context Handoff
+*   **Branch**: `claude/project-thread-y5ev7m` → PR, merged on green CI.
+*   **Current State**: onboarding findings went to the playtest-readiness thread (`fix/newcomer-path`).
+*   **Next Step**: G58 (plan for opinion calibration first); Lage as board 2 (move the full card menu and the team grid off Lage, G53).
+

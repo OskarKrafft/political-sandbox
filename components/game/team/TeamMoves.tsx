@@ -7,19 +7,25 @@ import { Button } from '@/components/ui/button';
 import { assignmentTitle, freeAssignments, teamOffices } from '@/lib/game-engine/team';
 import { ToneIcon } from '../ReportList';
 import { GlossaryText } from '../GlossaryText';
+import { cn } from '@/lib/utils';
 
 /**
  * "Between the cards" (owner, October 2026: your people are your budget):
  * who in the team still has assignments this month, and what this month's
  * assignments achieved. A talk's price can be paid here as well.
  */
-export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false }: {
+export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false, freeClassName }: {
   world: World;
   onOpen: (person?: string) => void;
   onAmend: (proposal: string, actor: string, person: string, scale: number) => void;
   blocked: string | null;
   /** At the simple level the team waits behind one line (the team on duty is beside the month anyway); results always show. */
   compact?: boolean;
+  /**
+   * Classes for the list of who is free (audit, December 15): where "Dein Team im Dienst" stands beside the month
+   * (wide screens), the same people would be listed twice, so the dashboard hides this list there. Results always show.
+   */
+  freeClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   if (!world.people) return null;
@@ -29,6 +35,7 @@ export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false }: 
   const folded = compact && !open && !blocked && free.length > 0;
   return (
     <section aria-label="Aufträge an dein Team" className="space-y-3">
+      <div className={cn('space-y-3', freeClassName)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-display text-base font-semibold flex items-center gap-2"><Handshake className="w-4 h-4" aria-hidden="true" />Aufträge an dein Team</h3>
         <span className="text-xs text-muted-foreground tabular-nums">{total} {total === 1 ? 'Auftrag' : 'Aufträge'} frei in diesem Monat</span>
@@ -52,6 +59,7 @@ export function TeamMoves({ world, onOpen, onAmend, blocked, compact = false }: 
           ))}
         </ul>
       ) : <p className="text-sm text-muted-foreground">Dein Team hat alle Aufträge dieses Monats vergeben.</p>}
+      </div>
       {done.length > 0 && (
         <ul className="space-y-2" aria-label="Aufträge dieses Monats">
           {done.map(entry => {

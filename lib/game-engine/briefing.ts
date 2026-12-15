@@ -161,6 +161,30 @@ export function nextMoves(stage: string, note: string): string {
   return 'Möglich: einen anderen Weg zum Ziel prüfen.';
 }
 
+/**
+ * The story behind "Medienecho" (audit, December 15: the report named the cause but not what the papers wrote about):
+ * the most present story about the player's party or the government whose tone points the same way as the change.
+ */
+export function leadStory(world: World, sign: number): string | null {
+  const subjects = new Set<string>([world.meta.player, 'government', ...(playerGoverns(world) ? world.meta.governingParties : [])]);
+  const weighed = world.narratives
+    .filter(narrative => subjects.has(narrative.subject))
+    .map(narrative => {
+      const tones = Object.values(narrative.tones);
+      const tone = tones.length ? tones.reduce((sum, value) => sum + value, 0) / tones.length : 0;
+      return { title: narrative.title, weight: narrative.intensity * tone };
+    })
+    .filter(entry => Math.sign(entry.weight) === sign && Math.abs(entry.weight) > 0.01)
+    .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight));
+  return weighed[0]?.title ?? null;
+}
+
+/** A driver as the report says it: the media's echo names its lead story. */
+function driverText(world: World, driver: { id: string; label: string; value: number }): string {
+  const story = driver.id === 'media' ? leadStory(world, Math.sign(driver.value)) : null;
+  return `${driver.label}${story ? ` zu „${story}“` : ''} (${signed(driver.value)})`;
+}
+
 function numberLines(world: World, round: number): ReportLine[] {
   const lines: ReportLine[] = [];
   // In opposition the government's cohesion is reported with its quarrels (coalitionLines).
@@ -175,7 +199,7 @@ function numberLines(world: World, round: number): ReportLine[] {
     lines.push({
       tone: delta > 0 ? 'positive' : 'negative',
       text: `${headline.label} ${signed(delta)}`,
-      detail: drivers.length ? `Vor allem: ${drivers.map(driver => `${driver.label} (${signed(driver.value)})`).join(', ')}.` : undefined,
+      detail: drivers.length ? `Vor allem: ${drivers.map(driver => driverText(world, driver)).join(', ')}.` : undefined,
     });
   }
   const partner = world.meta.partner;

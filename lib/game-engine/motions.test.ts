@@ -121,3 +121,19 @@ describe('the SPD in opposition through the Länder it governs (vision 4.2: oppo
     expect(reasons).not.toMatch(/SPD: Linie der Bundespartei: Ablehnung/);
   });
 });
+
+describe('an opposition motion while the player governs (audit, December 15: every option names its gain and its price)', () => {
+  it('says who stays calm with a yes or a free vote, and that the coalition holds with a no', () => {
+    const world = governmentState(2, 42).world!;
+    const draft = draftProposal(world, 'LINKE', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1.5 }], 'Antrag der Linken: Vermögensteuer')!;
+    const stage = world.procedures![draft.procedure].stages.findIndex(entry => entry.kind === 'bundestag');
+    const proposal: Proposal = { ...draft, id: 'linke-motion', sourceLogId: 'linke-motion', stage, stageStartedRound: world.meta.round };
+    const view = motionView({ ...world, proposals: [...(world.proposals ?? []), proposal] }, proposal);
+    const [no, yes, free] = view.options;
+    expect(no.consequence).toMatch(/sich das Nein; die Koalition bleibt geschlossen\./);
+    expect(yes.consequence).toMatch(/bleib(t|en) ruhig; die CDU\/CSU nimmt die wechselnde Mehrheit übel/);
+    expect(free.consequence).toMatch(/bleib(t|en) ruhig; die CDU\/CSU nimmt es übel/);
+    // The outcome is the same either way: the card says the line decides whom the player annoys.
+    expect(view.options.every(option => !option.passes)).toBe(true);
+  });
+});

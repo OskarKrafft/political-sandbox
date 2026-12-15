@@ -351,7 +351,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const secretaryId = before.world!.people!.offices.general_secretary.holder!;
     const secretary = before.world!.people!.persons[secretaryId].name;
     const moves = page.getByRole('region', { name: 'Aufträge an dein Team' });
-    await moves.getByRole('button', { name: `Auftrag an ${secretary}` }).click();
+    // On a wide screen the free team stands once, beside the month ("Dein Team im Dienst").
+    await page.getByRole('region', { name: 'Dein Team im Dienst' }).getByRole('button', { name: new RegExp(`^${secretary},`) }).click();
     const dialog = page.getByRole('dialog', { name: 'Auftrag an dein Team' });
     await dialog.getByLabel('Auftritt in den Medien').check();
     await dialog.getByLabel('Thema', { exact: true }).selectOption('housing');
@@ -594,7 +595,10 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
     await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt das Ministerium Umwelt in deiner Hand');
     await page.getByRole('button', { name: 'Bildungschancen-Gesetz spielen' }).click();
     expect((await savedGame(page)).discardedActionIds).toContain('reform-education');
-    await expect(page.getByRole('status', { name: 'Eingebracht' })).toContainText('Bildungschancen-Gesetz');
+    // One confirmation: the played card names the bill it introduced and its next step (audit, December 15).
+    await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Bildungschancen');
+    await expect(page.getByRole('status', { name: 'Gespielt' })).toContainText('Die nächste Entscheidung fällt');
+    await expect(page.getByRole('status', { name: 'Eingebracht' })).toHaveCount(0);
     // With the month's card played, the menu folds away; it can be opened to plan ahead.
     await expect(page.getByRole('listitem', { name: 'Aktion: Bildungschancen-Gesetz' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Für den nächsten Monat ansehen' }).click();

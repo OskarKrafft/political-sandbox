@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../types/game-state';
 import { ACTION_DECKS } from '../game-data/action-cards';
 import { GameLoop } from './GameLoop';
-import { briefing, goalLines, monthReport, phaseTitle, recommendations, worldWatch } from './briefing';
+import { briefing, goalLines, leadStory, monthReport, phaseTitle, recommendations, worldWatch } from './briefing';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
 import { partyOptions } from './world/parties';
@@ -183,3 +183,14 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
   });
 });
 
+
+describe('the media echo names its story (audit, December 15)', () => {
+  it('picks the most present story about the player whose tone points the way the number moved', () => {
+    const world = governmentState(2, 42).world!;
+    const story = (id: string, title: string, intensity: number, tone: number, subject = world.meta.player) => ({ id, round: world.meta.round, title, issue: null, subject, frame: 'conflict' as const, stance: null, channel: 'press' as const, intensity, tones: { bild: tone, faz: tone } });
+    const withStories = { ...world, narratives: [story('a', 'Kleiner Erfolg', 0.2, 0.3), story('b', 'Großer Erfolg', 0.6, 0.4), story('c', 'Ärger', 0.9, -0.5), story('d', 'Über die AfD', 1, 0.9, 'AFD')] };
+    expect(leadStory(withStories, 1)).toBe('Großer Erfolg');
+    expect(leadStory(withStories, -1)).toBe('Ärger');
+    expect(leadStory({ ...world, narratives: [] }, 1)).toBeNull();
+  });
+});
