@@ -96,6 +96,18 @@ describe('the era’s balance', () => {
     expect(era.moments.map(moment => moment.round)).toEqual([...era.moments.map(moment => moment.round)].sort((a, b) => a - b));
   });
 
+  it('counts a second term only once its government is formed, not on election night', () => {
+    const term = { number: 1, from: 1, election: { round: 55, early: false }, government: ['CDU/CSU', 'SPD'], chancellor: 'CDU/CSU', governing: true, goals: [] } as unknown as NonNullable<GameState['campaign']['terms']>[number];
+    const withTerm = (formationPending: boolean): GameState => ({
+      ...later,
+      campaign: { ...later.campaign, terms: [term] },
+      world: { ...later.world!, meta: { ...later.world!.meta, formationPending } },
+    });
+    const twoTerms = (state: GameState) => milestones(state).find(status => status.id === 'two-terms')!;
+    expect(twoTerms(withTerm(true)).done).toBe(false);
+    expect(twoTerms(withTerm(false)).done).toBe(true);
+  });
+
   it('ends with the player stepping down, mid-term', () => {
     const ended = loop.resign(later);
     expect(ended.campaign.result?.reason).toBe('resignation');

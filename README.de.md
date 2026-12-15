@@ -24,7 +24,20 @@
 - **Ein Weltmodell, kein Drehbuch.** Wirkungen laufen über Gesetze, Akteure, Wählergruppen und die Wirtschaft. Jede Veränderung lässt sich auf ihre Ursache zurückführen („Warum?“), und umstrittene Annahmen sind Einstellungen, die du ändern kannst.
 - **Auch die Spielregeln sind Regeln.** Wahlrecht, das Veto des Bundesrates oder die Zweidrittelmehrheit für Grundgesetzänderungen lassen sich im Spiel ändern – ob es gelingt, entscheiden die Akteure.
 
-Reale Parteien, Institutionen und Politikerinnen und Politiker erscheinen, wie sie zum Start des Szenarios (Februar 2025) waren. Was sie im Spiel tun, ist Fiktion.
+Reale Parteien und Institutionen erscheinen, wie sie zum Start des Szenarios (Februar 2025) waren. Alle Personen sind erfunden: Namen, Gesichter und Lebensläufe. Was im Spiel geschieht, ist Fiktion.
+
+## So spielst du
+
+Ohne Vorwissen, von der Startseite bis zum Ende:
+
+1. **Startseite: drei Wege hinein.** Schreib oben eine Idee in eigenen Worten (oder tipp einen Vorschlag an) und drück „Durchspielen“: Das ist eine Runde von wenigen Minuten. Darunter stehen die *Mehrheit des Tages* und der *Keil des Tages*, je ein kurzes Rätsel. Für das ganze Spiel wählst du weiter unten eine Partei und drückst „Regierung bilden“ (SPD) oder den Knopf deiner Partei.
+2. **Die Idee in einer Runde.** Im Mehrheitsbaukasten entscheidest du, wie viel von der Idee bleibt, welche Zugeständnisse du machst und mit wem du sprichst. Jede Station (Koalition, Kabinett, Bundestag, Bundesrat, Gericht) wird grün, gelb oder rot. „Einbringen“ spielt das echte Verfahren; am Ende stehen Punkte und ein Text zum Teilen.
+3. **Das ganze Spiel beginnt am Wahlabend 2025.** Ein paar Szenen (Ergebnis, Sitze, Länder, ein Anruf), dann die Einladung der Union. Du gibst deiner Delegation ein Mandat (welches Ministerium dir am wichtigsten ist, wie hart sie verhandelt) und lässt sie verhandeln, schnell oder selbst. Danach besetzt du dein Team („Team vorschlagen“ füllt alles sinnvoll) und wählst mindestens ein Ziel bis zur Wahl 2029 (aus den Vorschlägen oder in eigenen Worten).
+4. **Jeder Monat hat drei Schritte.** *Lage lesen*: Oben stehen deine Anzeigen (Umfrage, Zustimmung, Basis, Koalition); tipp eine an, und sie erklärt sich. *Entscheiden*: Unter „Jetzt entscheiden“ steht, was dich braucht; eine Entscheidung mit „hält den Monat an“ musst du treffen, alles andere hat einen Standard. *Ein Zug*: eine Karte (die Berater empfehlen drei), ein eigener Gesetzentwurf oder dein „Eigener Zug“ in eigenen Worten. Dann „Monat beenden“: Die Monatsbilanz zeigt, was sich bewegt hat und warum.
+5. **Die Reiter unten** brauchst du nicht sofort: *Kalender* (was wann ansteht), *Vorhaben* (deine Gesetze und wo sie hängen), *Analyse* (Warum?, Akteure, Atlas), *Team* (Aufträge an deine Leute), *Presse*. Das Zahnrad oben stellt die Detailstufe um; „Einfach“ reicht zum Anfangen.
+6. **Das Ende.** Nach 56 Monaten kommt der Wahlabend 2029. Danach kannst du aufhören oder in die nächste Legislatur gehen. Abtreten kannst du jederzeit unter „Dein Vermächtnis“ › „Alle Meilensteine“. Das Spiel endet mit deiner Ära in sechs Szenen: was sich verändert hat, für wen, zu welchem Preis, was die Zeitungen schreiben und welche Meilensteine du erreicht hast. „Neue Kampagne starten“ beginnt von vorn.
+
+Das Spiel speichert im Browser. `?seed=42` in der Adresse macht die Welt wiederholbar.
 
 ## Schnellstart
 

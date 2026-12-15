@@ -31,7 +31,7 @@ describe('player-defined goals', () => {
     ]));
     const wage = goalVocabulary(world).find(option => option.ref === 'minimum_wage.hourlyEur')!;
     expect(wage).toMatchObject({ unit: '€/h', current: 12.82 });
-    expect(describeCondition(world, WAGE.conditions[0])).toBe('Gesetzlicher Mindestlohn: Mindestlohn: mindestens 15 €/h');
+    expect(describeCondition(world, WAGE.conditions[0])).toBe('Gesetzlicher Mindestlohn: mindestens 15 €/h');
   });
 
   it('rejects conditions on unknown measures or outside their range, and empty goals', () => {
