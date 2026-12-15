@@ -383,7 +383,7 @@ export const GameDashboard = () => {
       <header className="border-b border-border bg-card/90 backdrop-blur-lg md:sticky top-0 z-50">
         <div className="max-w-[1680px] mx-auto w-full px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
           <div className="flex items-center gap-3 min-w-0">
-            <Mark className="h-5 w-9 shrink-0" />
+            <Mark className="h-6 w-9" />
             <div className="min-w-0">
               <h1 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('title')}</h1>
               <p className="font-display text-lg font-bold leading-tight">{formattedDate}</p>
