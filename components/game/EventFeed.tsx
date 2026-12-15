@@ -38,7 +38,7 @@ export const EventFeed = ({ events, className }: EventFeedProps) => {
               key={event.id}
               className={cn(
                 "p-4 rounded-lg border border-border bg-card hover:bg-card-elevated transition-colors cursor-pointer",
-                "animate-slide-in-up opacity-0"
+                "motion-safe:animate-slide-in-up motion-safe:opacity-0"
               )}
               style={{ animationDelay: `${index * 150}ms` }}
             >

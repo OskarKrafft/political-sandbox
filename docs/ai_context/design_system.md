@@ -26,11 +26,11 @@ The owner approved concept art round 5 (`docs/concept-art/`, target UI in `docs/
 | `card` | #171E24 (s1) | #F8F7F3 | panels |
 | `card-elevated`, `popover`, `raised` | #1D252C (s2) | #FFFFFF | inner surfaces, menus |
 | `border` / `input` | #252C33 / #303841 | #D8D3C8 / #C9C4B8 | hairlines (≈ white 7.5 % / 13 %) |
-| `foreground` / `muted-foreground` / `dim` | #E4E8EB / #97A1AA / #6B757F | #1D252C / #59626B | ink, mute, dim |
-| `primary`, `success`, `ja` | #8CCFC1 | #2A6E65 | the accent; yes and done |
+| `foreground` / `muted-foreground` / `dim` | #E4E8EB / #97A1AA / #6B757F | #1D252C / #4F5861 | ink, mute, dim |
+| `primary`, `success`, `ja` | #8CCFC1 | #235F57 | the accent; yes and done |
 | `warning`, `signal`, `majority` | #DDAE66 | #8A5A12 | open, tight, "knapp" |
 | `destructive`, `nein` | #DB8086 | #A8424B | no |
-| `paper` / `paper-foreground` / `paper-muted` / `paper-accent` / `paper-line` | #DCD8CE / #1D252C / #4A535B / #2A6E65 / #C9C4B8 | same | the paper card |
+| `paper` / `paper-foreground` / `paper-muted` / `paper-accent` / `paper-line` | #DCD8CE / #1D252C / #4A535B / #235F57 / #C9C4B8 | same | the paper card |
 | `party-spd` | #D9443A | #C8362D | own-party dot only |
 
 **Type.** Titles in **Newsreader** (`font-serif`, also `font-display`, h1 and h2), with one italic sage accent word (`<Accent>`). Everything else in **Archivo** (`font-sans`; h3–h6 stay Archivo so cards read as interface). Numbers condensed and tabular (`font-numeric`). Uppercase eyebrow labels (`.eyebrow`, 10.5 px, tracking .16em) above titles and panels.
