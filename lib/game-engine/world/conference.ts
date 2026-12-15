@@ -143,6 +143,9 @@ export function motionToFile(world: World, people: PeopleState, proposals: Propo
   };
 }
 
+/** Wings named in the plural ("die Jusos wollen"). */
+export const wingIsPlural = (name: string): boolean => /^(Jusos|Realos|Reformer|Nationalkonservative)/.test(name);
+
 /** "der Jusos", "der Parlamentarischen Linken", "des Seeheimer Kreises": a wing's name in the genitive. */
 export function genitiveWing(name: string): string {
   const masculine = /^(Seeheimer Kreis|Lager|Wirtschaftsflügel)/.exec(name);

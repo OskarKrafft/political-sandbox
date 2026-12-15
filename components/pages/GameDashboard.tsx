@@ -59,6 +59,7 @@ import { TeamMoves } from '@/components/game/team/TeamMoves';
 import { TeamScreen } from '@/components/screens/team/TeamScreen';
 import { SettingsScreen } from '@/components/screens/settings/SettingsScreen';
 import { PresseScreen } from '@/components/screens/press/PresseScreen';
+import { ConferenceScreen, MotionCard } from '@/components/screens/conference/ConferenceScreen';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
@@ -156,6 +157,8 @@ export const GameDashboard = () => {
   // Handing the routine to the advisers (vision pillar 8, 9.1): months played through the store, the Game Master in between.
   const [delegation, setDelegation] = useState({ open: false, key: 0 });
   const [delegating, setDelegating] = useState(false);
+  // The party conference as an event screen (concept art round 5).
+  const [conferenceOpen, setConferenceOpen] = useState(false);
   const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   // The cockpit's areas (design: one stage, depth one click away): the month first.
   const [view, setView] = useState<ShellView>('lage');
@@ -472,6 +475,7 @@ export const GameDashboard = () => {
                 </div>
               )}
               {world?.people?.contest && <div id="decision-contest" className="scroll-mt-28"><ContestCard world={world} onBack={backContest} blocked={teamBlocked} /></div>}
+              {world?.people?.motion && <div id="decision-motion" className="scroll-mt-28"><MotionCard world={world} onOpen={() => setConferenceOpen(true)} /></div>}
 
               {/* 2. The player's move */}
               <section id="decision-move" aria-labelledby="move-title" className="scroll-mt-28 rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-6">
@@ -790,6 +794,10 @@ export const GameDashboard = () => {
       {turning && <MonthTurn from={turning.from} to={turning.to} />}
       <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} next={findings} onAction={act} />
       {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
+      {conferenceOpen && world?.people?.motion && (
+        <ConferenceScreen world={world} onClose={() => setConferenceOpen(false)} onAssign={assignTask}
+          onOwnMove={text => { setConferenceOpen(false); act({ kind: 'intent', text, label: 'Eigener Zug' }); }} />
+      )}
       {world?.people && (
         <AssignmentDialog key={`assignment:${assignment.key}`} world={world} open={assignment.open} initial={assignment.initial} blocked={teamBlocked}
           decision={waitingDecision(state)}
