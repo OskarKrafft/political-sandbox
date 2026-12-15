@@ -34,37 +34,37 @@ const partyConfig: Record<string, {
 }> = {
   cdu: {
     label: 'Union',
-    color: 'hsl(var(--party-cdu))',
-    strokeColor: 'hsl(var(--foreground) / 0.78)'
+    color: 'var(--color-party-cdu)',
+    strokeColor: 'color-mix(in oklab, var(--color-foreground) 78%, transparent)'
   },
   afd: {
     label: 'AfD',
-    color: 'hsl(var(--party-afd))',
+    color: 'var(--color-party-afd)',
     strokeColor: 'hsl(210 80% 50%)'
   },
   spd: {
     label: 'SPD',
-    color: 'hsl(var(--party-spd))',
+    color: 'var(--color-party-spd)',
     strokeColor: 'hsl(0 72% 51%)'
   },
   greens: {
     label: 'Grüne',
-    color: 'hsl(var(--party-greens))',
+    color: 'var(--color-party-greens)',
     strokeColor: 'hsl(142 55% 40%)'
   },
   linke: {
     label: 'Linke',
-    color: 'hsl(var(--party-linke))',
+    color: 'var(--color-party-linke)',
     strokeColor: 'hsl(330 70% 45%)'
   },
   bsw: {
     label: 'BSW',
-    color: 'hsl(var(--party-bsw))',
+    color: 'var(--color-party-bsw)',
     strokeColor: 'hsl(280 50% 40%)'
   },
   fdp: {
     label: 'FDP',
-    color: 'hsl(var(--party-fdp))',
+    color: 'var(--color-party-fdp)',
     strokeColor: 'hsl(48 95% 45%)'
   }
 };
@@ -116,29 +116,29 @@ export const PollTrendChart = ({
           bottom: 0
         }}>
             <XAxis dataKey="month" axisLine={{
-            stroke: 'hsl(var(--border))'
+            stroke: 'var(--color-border)'
           }} tickLine={false} tick={{
-            fill: 'hsl(var(--muted-foreground))',
+            fill: 'var(--color-muted-foreground)',
             fontSize: 11
           }} dy={10} />
             <YAxis domain={[0, 35]} axisLine={false} tickLine={false} tick={{
-            fill: 'hsl(var(--muted-foreground))',
+            fill: 'var(--color-muted-foreground)',
             fontSize: 11
           }} tickFormatter={value => `${value}%`} width={40} />
             <Tooltip contentStyle={{
-            backgroundColor: 'hsl(var(--popover))',
-            border: '1px solid hsl(var(--border))',
+            backgroundColor: 'var(--color-popover)',
+            border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius)',
             fontSize: '12px'
           }} labelStyle={{
-            color: 'hsl(var(--foreground))',
+            color: 'var(--color-foreground)',
             fontWeight: 600
           }} itemStyle={{
-            color: 'hsl(var(--foreground))'
+            color: 'var(--color-foreground)'
           }} />
             
             {/* Reference lines for grid */}
-            {[5, 10, 15, 20, 25, 30].map(val => <ReferenceLine key={val} y={val} stroke="hsl(var(--border))" strokeDasharray="3 3" strokeOpacity={0.5} />)}
+            {[5, 10, 15, 20, 25, 30].map(val => <ReferenceLine key={val} y={val} stroke="var(--color-border)" strokeDasharray="3 3" strokeOpacity={0.5} />)}
 
             {/* Party trend lines */}
             {partyOrder.map(party => <Line key={party} type="monotone" dataKey={party} stroke={partyConfig[party].strokeColor} strokeWidth={2.5} dot={false} activeDot={{

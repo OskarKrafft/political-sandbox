@@ -297,7 +297,7 @@ export function LegislationPanel({ world }: { world: World }) {
   const enacted = laws.filter(proposal => proposal.status === 'enacted').length;
   const rulings = decided.length - laws.length;
   return (
-    <section className="glass-card rounded-xl p-5" aria-label="Gesetzgebung">
+    <section className="rounded-2xl border border-border bg-card p-5" aria-label="Gesetzgebung">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Gesetzgebung</h2>
         <span className="text-xs text-muted-foreground">{pending.length} im Verfahren · {enacted} beschlossen · {laws.length - enacted} gescheitert{rulings ? ` · ${rulings} ${rulings === 1 ? 'Urteil' : 'Urteile'} aus Karlsruhe` : ''}</span>

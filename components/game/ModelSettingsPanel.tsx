@@ -29,7 +29,7 @@ export function ModelSettingsPanel({ world, onChange }: { world: World; onChange
   const needle = query.trim().toLowerCase();
   const visible = needle ? definitions.filter(definition => `${definition.actor ?? ''} ${definition.label} ${definition.id}`.toLowerCase().includes(needle)) : definitions;
   return (
-    <section aria-label="Modellwerte" className="glass-card rounded-xl p-5 space-y-4">
+    <section aria-label="Modellwerte" className="rounded-2xl border border-border bg-card p-5 space-y-4">
       <div>
         <h2 className="font-display text-lg font-semibold">Modellwerte</h2>
         <p className="text-sm text-muted-foreground mt-1 max-w-3xl">Jeder Wert, mit dem das Weltmodell rechnet. Eine Änderung gilt ab der nächsten Berechnung, steht im Protokoll und lässt sich nachspielen; die Bilanz weist aus, dass die Partie mit eigenen Werten lief. Umstrittene Annahmen stellst du im Dossier „Lage &amp; Akteure“ ein.</p>

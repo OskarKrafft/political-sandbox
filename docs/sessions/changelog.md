@@ -1,5 +1,19 @@
 # Changelog
 
+## Die Lage wie im Konzept, Ziele im Rahmen der Regierungsbildung (15. Dez. 2026)
+
+- **Warum:** Oskar (15. Dez.): „ganz viel ist noch im alten Design … schau, dass du alles umdesignst“. Die Lage war die Seite, die am weitesten von Concept Art Runde 5 (Tafel 2) entfernt war: goldener Rahmen um die Abstimmungen, ein Lagevortrag mit rotem Balken und doppeltem Monatsnamen, rechts sieben Kästen.
+- **Gebaut:**
+  - **Abstimmungskarte** ruhig: Rahmen wie jede Karte, Etikett „Abstimmung“, Serif-Titel, nummerierte Antworten (01, 02, 03), die gewählte in Salbei.
+  - **Lagevortrag** ohne roten Balken und ohne zweiten Monatsnamen (bleibt für Screenreader), kleine Zwischenzeilen.
+  - **Rechte Spalte** näher am Konzept: Was ansteht, Presse heute, Team, Vermächtnis, Umfragen. Bundesrat (Atlas) und Weltlage (Analyse › Welt) stehen dort, wo sie hingehören.
+  - **Keil des Tages** im selben Rahmen wie der Ideen-Modus (Zeichen, Titel, Thema, Startseite).
+  - **Ziele** im selben Rahmen wie Wahlabend und Gespräche, mit dem neuen Schritt „Ziele“; in der Opposition nur „Wahlabend · Ziele“.
+  - **Alte Karten** (`glass-card`, die noch die alte HSL-Palette las) auf die v5-Karten umgestellt; Game-Master-Feld gestrichelt in Salbei statt Verlauf; Umfrageverlauf mit den v5-Farben.
+  - Fußzeile der Startseite: Parteien echt, Personen erfunden.
+  - **Namensfehler** aus der fiktiven Besetzung: Die Bauministerin (`spd-brandt`) hieß versehentlich wie eine CDU-Nachwuchskraft „Hanna Vogt“; sie heißt wie in der Concept Art Lea Brandt.
+- **Tests:** Vitest (Dashboard, Spielkomponenten, Seiten, Koalition), tsc, Lint, Rundgang mit Screenshots.
+- **Entschieden (Lead):** `CoalitionFrame` mit optionalem Neustart und `stepsShown`; Schritt „Ziele“ in `FORMATION_STEPS`. Keine Änderung am Datenvertrag.
 ## Szenenbilder für die Screens (15. Dez. 2026)
 
 - **Warum:** Wunsch des Eigentümers (15. Dez.): Szenen und Bilder wie in der Concept Art, „sehr engaging“. Der Redesign-Thread bindet sie in die Screens ein.

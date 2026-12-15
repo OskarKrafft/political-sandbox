@@ -85,7 +85,7 @@ export function BudgetPanel({ world }: { world: World }) {
   const procedure = v['eu.excessiveDeficit'] >= 0.5;
 
   return (
-    <section className="glass-card rounded-xl p-5 space-y-5" aria-label="Haushalt und Konjunktur">
+    <section className="rounded-2xl border border-border bg-card p-5 space-y-5" aria-label="Haushalt und Konjunktur">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Haushalt und Konjunktur</h2>
         <span className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-xs', provisional ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success')}>
