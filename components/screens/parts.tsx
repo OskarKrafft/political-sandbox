@@ -87,7 +87,7 @@ export function NumberedChoice({ index, title, hint, detail, selected, disabled,
       <span className="min-w-0">
         <span className="block text-sm font-semibold leading-snug">{title}</span>
         {hint && <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>}
-        {detail && <span className="mt-1 block text-xs text-muted-foreground/80">{detail}</span>}
+        {detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}
       </span>
     </button>
   );
