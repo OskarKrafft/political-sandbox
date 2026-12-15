@@ -65,7 +65,7 @@ Next.js 16, React 19 and TypeScript; Tailwind CSS 4; Zustand for client state; n
 
 ## Documentation
 
-- [Product vision](docs/ai_context/product_vision.md): what the game aims to be, and the benchmark for all work
+- [Product vision](docs/product_vision.md): what the game aims to be, and the benchmark for all work
 - [Roadmap](docs/ai_context/roadmap.md), [architecture](docs/ai_context/architecture.md) and [data model](docs/ai_context/data_model.md)
 - [Current status and next steps](docs/sessions/now.md)
 

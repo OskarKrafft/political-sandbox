@@ -1,13 +1,37 @@
-# Political Sandbox — Product Vision
+# Mehrheiten — Product Vision
 
-**Status:** North Star and benchmark. This document describes the target, not the current state.
+**Status:** North Star and benchmark. This document describes the target, not the current state. It is the one document to read and review; everything else in `docs/` is working material for the agents who build the game.
 **Owner:** Oskar
-**Last updated:** October 28, 2026. Saves and continuity (Section 9.1) and look and feel as part of done (Section 9.2) added by owner decision; player-experience ambition added by owner decision on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
+**Last updated:** December 15, 2026. The game on screen (Section 9.4), the third choice (Section 5), party structures (Section 4.1) and the ways in (Section 10) added from the December 2026 concept art the owner approved; **awaiting the owner's review**. Earlier: saves and continuity (9.1) and look and feel as part of done (9.2) on October 28, player-experience ambition on October 12. Replaces the December 2025 vision ("Progressive Politics Sandbox" / "Digital Decision Room").
 
 > **To every AI agent working in this repository (Claude, Codex/ChatGPT, Gemini, others):**
 > This document is the bar your work is measured against. Do not lower it to match what is easy to build.
 > Stepping stones are fine, but label them as stepping stones, name the gap to this vision, and record it in the gap register (`docs/sessions/technical_debt.md`).
 > Never reinterpret the vision to fit the implementation. If a design choice trades away one of the pillars in Section 3, stop and ask the owner.
+
+---
+
+## At a glance
+
+*A one-page summary for review. The numbered sections below are the full text and the benchmark.*
+
+**What it is.** *Mehrheiten* ("majorities") is a political sandbox set in Germany from 2025. Any idea a player can put into words can be proposed, fought for and enacted, and once enacted it changes how the world works, including the rules of the game. The core verb is **finding a majority**: who agrees, what it costs, and where it breaks.
+
+**Who it is for.** People of all ages across Germany who want to explore political ideas and set-ups, see what is possible and where things break, understand how politics works, and enjoy trying to make the world better. A newcomer must never feel overwhelmed; an expert must never hit a floor.
+
+**What you do.** Lead a party (start: the SPD in the 2025 Schwarz-Rot coalition) month by month through a legislative period and beyond, or come with one idea and play it through. You manage people, wings and structures from the federal level down to the town hall; steer bills through coalition committee, cabinet, Bundestag, Bundesrat and court; and face the press, the party conference and the world outside.
+
+**What makes it different.**
+1. **There is always a third choice.** Every decision offers the game's options *and* "Eigener Zug": say in your own words what you want to do, and the Game Master turns it into rules, proposals and actors the world understands (Section 5).
+2. **Nothing is scripted.** Effects flow through actors, institutions and the economy, never through "+5 approval". Every number can be asked "why?" (Pillars 3 and 8).
+3. **The rules are part of the world.** The debt brake, the electoral law or the ECB's independence can be changed in play, by you and by every other actor (Pillar 2).
+4. **Contested assumptions are settings.** Where experts disagree, you choose the school the model follows, and the game shows which assumption drove an outcome (Pillar 4).
+
+**How it looks** (Section 9.4 and the [concept art](concept-art/README.md)). A calm app of tabs instead of one crowded cockpit: **Lage** (what needs you this month), **Kalender**, **Vorhaben** (coalition agreement and party plans), **Analyse** (numbers only, with the **Atlas** from world to town), **Team** (offices, structures, wings, relations, the next generation), **Presse**, and **Einstellungen** behind the gear. Big moments, such as the TV interview, the party conference or a vote, open as their own full screens with photos and drama. A guided start opens one tab after another. Dark, calm base, one sage accent, serif headlines; the abstract Bundestag mark as logo.
+
+**What is not negotiable.** The ten pillars (Section 3), the Game Master's prohibition on deciding outcomes (Section 5) and the forbidden shortcuts (Section 11.2).
+
+**People are fictional, parties are real** (owner's decision, December 15, 2026; Section 12).
 
 ---
 
@@ -74,6 +98,8 @@ Reward comes from agency, discovery, growing competence, relationships and meani
 - **Wings and factions** as actors with demands, red lines, memories of betrayal and the power to rebel, split or take over.
 - **Members and base:** mood, mobilisation, generational change, recruitment.
 - **Organisation:** finances, donors, youth organisation, Länder associations, programme commissions, the party conference.
+- **Structures by level** (added December 15, 2026, from the owner's concept-art feedback): a party is not one body. The player sees and works with its **government** posts (where it governs), its **parliamentary groups**, the **party** organisation and its **youth organisation**, each at the **federal, Land and municipal** level: cabinet and Land governments down to town halls and district councils; Bundestag group, Landtag groups and local councils; executive board, Land associations and local branches; the youth organisation's own boards, motions and campaigns. Wings and personal relationships run across this matrix and stay as important as before.
+- **The next generation:** young politicians rise through these structures. Who is promoted grows; who is passed over leaves or turns against you.
 
 ### 4.2 Government — or opposition
 - **Coalition formation** and the coalition agreement as a living contract that can be renegotiated or broken.
@@ -104,6 +130,8 @@ The Game Master (GM) is the AI layer between the player's imagination and the si
 5. **Explainer.** Answers "why did this happen?" by walking the causal trace.
 
 **The prohibition: the GM never decides outcomes by fiat.** It does not decide whether a law passes, how voters react or what inflation will be. It shapes the rules and gives the world a voice; the simulation computes what happens. A GM that assigns effects directly is a bug, not a shortcut.
+
+**There is always a third choice** (added December 15, 2026, owner's decision). Wherever the game offers options — a situation in the month, a question in a TV interview, a vote at the party conference, a move in the majority builder, a structure in the team — the player can also answer in their own words ("Eigener Zug"). The GM translates that answer into the game's dynamics: a proposal, an actor's decision, a new rule, a talk, a statement. The authored options are shortcuts, never the limit (Pillar 1). The GM's translation obeys the same prohibition as everything else it does: it shapes what is attempted, and the world decides what happens. The player sees what the GM made of their move, and how much freedom the GM has is a setting (Section 9.4, Einstellungen).
 
 **AI-controlled actors are not the GM.** A coalition partner's negotiator or a rival party may use a language model to choose among its legal actions, grounded in its identity, memory and state. That is an actor's decision, just like a player's, not GM fiat. It is recorded so that replays reuse it.
 
@@ -184,8 +212,31 @@ For each substantial mechanic or flow, state **who is playing, what they are try
 
 Keep the category benchmark current: when designing a major flow, examine relevant contemporary strategy, political-simulation and management games and accessible interaction practices. Record the references, the specific experience they solve well and the reason a pattern fits this game. Compare by player task rather than copying a surface style. "State of the art" is an ongoing ambition to substantiate, not a claim that the current build already meets it.
 
+### 9.4 The game on screen (added December 15, 2026, from the approved concept art)
+
+The [concept art of December 2026](concept-art/README.md) (Round 5) is the target picture of the interface. It is concept, not specification: texts, people and numbers in it are placeholders. What it established, and the owner endorsed:
+
+- **An app of tabs, not one cockpit.** Complexity is split by the question the player has, so no screen shows everything at once:
+  - **Lage** — the day-to-day: the two or three things that need a decision this month, each with its stakes and its third choice; what runs in the background without needing you ("Das läuft gerade", with how much attention it draws); this week's dates; a proposal from your team; today's press. "Monat beenden" ends the round.
+  - **Kalender** — the real rhythm of politics: sitting weeks of Bundestag and Bundesrat, cabinet, party events, TV dates, Land elections; what lies ahead and what it is for.
+  - **Vorhaben** — long-term strategy: the coalition agreement as an expandable list, each project with its path through the gates (coalition committee, cabinet, Bundestag, Bundesrat, court); the party's own plans; long lines to the end of the term; and new ideas the GM has translated. From here the **majority builder** ("Mehrheit finden") opens: share of the idea, concessions, whom to send into talks, every gate answering live.
+  - **Analyse** — numbers only: polls, party base, coalition, government, the economy, the budget, who gains and loses by household group, each with its trend; the **Atlas** as a sub-view.
+  - **Atlas** — one map from the world to Europe, Germany and the town: Bundesrat majorities, polls, rents, households; calm, framed, with a muted satellite image and the decisive places highlighted.
+  - **Team** — offices (who holds which post), structures (Section 4.1, as a matrix of government, group, party and youth organisation by level), wings, relationships (with the cause of a conflict and actions on it) and the next generation.
+  - **Presse** — what the papers and channels say about you, in their own voices and tones, and what you can do about it.
+  - **Einstellungen** (behind the gear) — the contested assumptions with their options, reasons and sources (Pillar 4); a picture of the game's dynamics (how parliament, laws, money, households, opinion, parties and media feed each other each month, and where an assumption acts); the Game Master's room for own moves, its log and its model; the seed; presentation.
+- **Events are their own screens.** The TV interview, the party conference, a vote in the Bundestag or Bundesrat and other moments of drama leave the tabs and fill the screen, with photos, a clock and numbered answers plus the third choice. The party conference shows delegates and wings as bars, never as a parliament.
+- **Calm by default, flashy when it matters.** The everyday screens are quiet: a dark, soft-contrast base, one sage accent, warm amber for warnings, light paper cards only for what needs a decision, serif headlines with one italic word, plain UI type. Colour carries meaning, never decoration; party colours appear as small marks. The big moments — an event, a vote, a milestone, the era's end — are allowed to be loud: photos, motion, sound in future.
+- **A guided start.** The first months open one tab after another: read the situation, set three goals, choose the negotiating team, end the first month. Locked tabs say when they open; a coach mark points the way; experienced players can open everything at once, and the guide stays in the settings.
+- **The third choice is always visible** as a dashed "Eigener Zug" next to the given options (Section 5).
+- **Phone first, desktop rich.** Every screen works on a phone with a bottom tab bar; the desktop uses its width for context beside the decision, never for more clutter.
+- **Brand.** The logo is the abstract Bundestag mark (arcs and the majority line), black-red-gold in spirit, fitted to the calm palette.
+
+`docs/ai_context/design_system.md` turns this into tokens and components; where the two disagree, this section and the concept art lead until the design system is updated.
+
 ## 10. Players and modes
 
+- **Ways in** (added December 15, 2026): the start page leads with one field — "Jede Idee braucht eine Mehrheit." — where a player types an idea and plays it through; beside it, the game in progress ("Weiterspielen") and two daily puzzles, the same for everyone, model-free and shareable: **Mehrheit des Tages** (find a majority for one idea) and **Keil des Tages** (split the governing coalition from the opposition). The full legislative period is one tap away.
 - **Single player** as any party. Start with the SPD; the target is every party in the Bundestag, plus new parties founded during play.
 - **Idea mode** (added October 14, 2026, owner's decision): a second way into the same world for players who come with one idea rather than a whole programme — "Why doesn't the SPD just introduce a wealth tax?", "abolish the debt brake", "what if a minister said X tomorrow?". The Game Master reads the idea; the game plays it forward in the full world on autopilot — reactions of parties, persons, media, interest groups and markets, the procedure stage by stage, the effects over time compared with a world without the idea — and stops at the forks where the idea is at stake (blocked, compromise, going public, waiting for the election), with the options previewed. It ends with a debrief: who or what stood in the way, what it would take, the second-order effects. Same world, same rules, same actors as the full game; nothing is simplified underneath, only the player's attention is focused. The player can continue in the full game from where the idea left the world.
 - **Co-op:** several people share one party (e.g., chancellor, party leader, general secretary) or play coalition partners.
@@ -242,7 +293,7 @@ An implementation that does any of the following does not meet this vision, no m
 | 4 | Growing world | The GM creates new variables, actors, institutions and sandboxed mechanics that persist and replay deterministically. |
 | 5 | Mutable institutions everywhere | Any actor can change any institution through due process; multiplayer and AI parties operate on the same footing; all litmus scenarios pass. |
 
-**Current status:** see [roadmap.md](roadmap.md) — the roadmap records which level the code has reached and which gaps remain.
+**Current status:** see [roadmap.md](ai_context/roadmap.md) — the roadmap records which level the code has reached and which gaps remain.
 
 The ladder describes simulation capabilities. Player-experience quality is a requirement at **every level**, with the playable scope and remaining experience gaps stated explicitly; it is not postponed until Level 5.
 
@@ -268,22 +319,25 @@ Use these alongside the simulation litmus scenarios. Observe actual players on t
 4. **A rewarding stretch of play:** across several rounds, players can identify decisions they cared about, moments of progress, tension or discovery, and reasons to continue or change strategy. Record boredom, overload and frustration as carefully as enthusiasm; winning alone is not evidence of enjoyment.
 5. **Return and access:** a returning player — after a break, or after loading a save — can recover their aims, pending commitments and next choices. The critical path remains usable with the supported input and accessibility settings, including keyboard navigation, zoom and reduced motion.
 
-Record the build, player context, expectations, unaided actions, points of confusion, assistance and the player's own account of the experience. Capture feedback where it arises: players and observers can write or speak a note inside the game, and the note keeps its moment — the game, the month, the screen and a save point of that state — so that every observation can be reloaded and examined in the world the player saw. Separate observation from interpretation and proposed fixes. Automated tests establish functional behaviour; observed play establishes whether people can understand and enjoy it. Use [testing_strategy.md](testing_strategy.md) and the guides in `docs/playtesting/`; track unmet criteria in the gap register.
+Record the build, player context, expectations, unaided actions, points of confusion, assistance and the player's own account of the experience. Capture feedback where it arises: players and observers can write or speak a note inside the game, and the note keeps its moment — the game, the month, the screen and a save point of that state — so that every observation can be reloaded and examined in the world the player saw. Separate observation from interpretation and proposed fixes. Automated tests establish functional behaviour; observed play establishes whether people can understand and enjoy it. Use [testing_strategy.md](ai_context/testing_strategy.md) and the guides in `docs/playtesting/`; track unmet criteria in the gap register.
 
 ## 12. Boundaries
 
 - **Not a forecast.** The game models plausible dynamics under explicit assumptions. It does not predict real elections or real policy outcomes, and it says so.
 - **Open on goals, honest on facts.** Every political goal is playable. Empirical facts and accounting identities are not negotiable; contested assumptions are.
-- **Real people and institutions** appear as they are at the scenario's start date. Everything they do in the game is fiction and is presented as such.
+- **Real parties and institutions** appear as they are at the scenario's start date. Everything they do in the game is fiction and is presented as such.
+- **People are fictional** (owner's decision, December 15, 2026). Politicians, journalists and other persons are invented — names, faces, biographies — and act inside real parties, institutions, Land governments and procedures. This frees persons to grow, fail and scheme without putting words in real people's mouths, and matches the concept art. (Until then real politicians appeared as at the start date; the game's cast is being switched, gap register.)
 - **Simulation, not instruction.** The game can simulate democratic backsliding, violence or crime as political processes and consequences. It does not produce operational guidance for real-world harm.
 
 ## 13. Related documents
 
 This vision supersedes any conflicting statement elsewhere.
 
-- [`data_model.md`](data_model.md) — the meta-model that implements Sections 3–6: the grammar is fixed, the vocabulary is open.
-- [`architecture.md`](architecture.md) — what runs today (Level 0) and the target layers.
-- [`roadmap.md`](roadmap.md) — milestones as steps on the maturity ladder.
-- [`testing_strategy.md`](testing_strategy.md) — how determinism, invariants, long runs and litmus scenarios are tested.
-- [`technical_debt.md`](../sessions/technical_debt.md) — the gap register.
-- [`AGENTS.md`](../../AGENTS.md) — working rules for every AI agent in this repository.
+- [`concept-art/`](concept-art/README.md) — the target picture of the interface (December 2026), clearly concept.
+- [`design_system.md`](ai_context/design_system.md) — tokens and components that implement Section 9.4.
+- [`data_model.md`](ai_context/data_model.md) — the meta-model that implements Sections 3–6: the grammar is fixed, the vocabulary is open.
+- [`architecture.md`](ai_context/architecture.md) — what runs today (Level 0) and the target layers.
+- [`roadmap.md`](ai_context/roadmap.md) — milestones as steps on the maturity ladder.
+- [`testing_strategy.md`](ai_context/testing_strategy.md) — how determinism, invariants, long runs and litmus scenarios are tested.
+- [`technical_debt.md`](sessions/technical_debt.md) — the gap register.
+- [`AGENTS.md`](../AGENTS.md) — working rules for every AI agent in this repository.
