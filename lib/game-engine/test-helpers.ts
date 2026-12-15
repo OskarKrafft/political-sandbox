@@ -6,6 +6,8 @@ import { startWorld } from './world/start';
 import { quickGovernment } from './quick-start';
 import { DEFAULT_MANDATE } from '../game-data/scenario-2025/negotiation';
 import type { NegotiationPrepData } from '../types/negotiation';
+import type { Proposal, World, WorldChange } from '../types/world';
+import { enactChanges, stepWorld } from './world/engine';
 
 /** A CDU-led coalition with a typical SPD ministry share, as the quick negotiation produces it. */
 export function testCoalition(stability = 70): { coalition: CoalitionState; agreement: CoalitionAgreement } {
@@ -38,3 +40,20 @@ export function governmentState(round = 2, seed = 7, stability = 70): GameState 
 export function negotiatedState(seed = 7, mandate: NegotiationPrepData = DEFAULT_MANDATE): GameState {
   return quickGovernment(seed, mandate);
 }
+
+const HOUSING: WorldChange[] = [
+  { kind: 'set_parameter', institution: 'budget_law', parameter: 'enactedForYear', value: 2026 },
+  { kind: 'set_parameter', institution: 'public_housing', parameter: 'bnPerYear', value: 10 },
+];
+
+/** G58 tests: the housing programme (10 bn €, funded) as an enacted bill of `author` (none: no bill), `count` months on. */
+export function housingTerm(author: string | null, count = 24): World {
+  const start = governmentState(2, 4).world!;
+  const next = enactChanges(start, HOUSING, { id: 'housing', title: 'Wohnungsbauprogramm' }).world;
+  const sourceLogId = next.institutions.public_housing.history.at(-1)!.sourceLogId;
+  const bill = { id: 'bill:housing', title: 'Wohnungsbauprogramm', author: author ?? 'nobody', changes: HOUSING, status: 'enacted', record: [], createdRound: next.meta.round, sourceLogId } as unknown as Proposal;
+  let world = author ? { ...next, proposals: [...(next.proposals ?? []), bill] } : next;
+  for (let i = 0; i < count; i++) world = stepWorld(world);
+  return world;
+}
+

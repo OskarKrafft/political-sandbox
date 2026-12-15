@@ -17,6 +17,7 @@ import { calendarYear, monthLabel } from '@/lib/game-engine/world/fiscal';
 import { ElectionNight } from '@/components/election/ElectionNight';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { EraEnd } from '@/components/ending/EraEnd';
+import { RecordPanel } from '@/components/screens/analysis/RecordPanel';
 
 /** What the end-of-term numbers are, said once for the night and the summary. */
 const CLOSING_NOTE = 'Die Spielumfragen am Ende, auf 100 % normiert – keine Prognose. Sitze nach dem Wahlrecht von 2023 (Sainte-Laguë, Fünf-Prozent-Hürde, SSW befreit; Grundmandatsklausel nicht modelliert). Veränderung gegenüber 2025 in Prozentpunkten.';
@@ -134,6 +135,7 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
         </li>;
       })}</ol>
     </section>}
+    {world && <RecordPanel world={world} final />}
     <section className="rounded-2xl border border-border bg-card p-6" aria-label="Bilanz deiner Ziele">
       <h2 className="font-display text-xl font-semibold mb-4">Deine Ziele</h2>
       <GoalsProgress state={state} evaluations={goals} final />

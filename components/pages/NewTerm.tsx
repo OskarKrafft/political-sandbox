@@ -22,6 +22,7 @@ import { CabinetSelectionView } from '@/components/modules/coalition/CabinetSele
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { RecordPanel } from '@/components/screens/analysis/RecordPanel';
 
 type Step = 'night' | 'balance' | 'formation' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
 
@@ -140,6 +141,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
           <SceneHead kicker={`${term?.number ?? 1}. Legislatur · bis ${monthLabel(world, record.round)}`}
             title={term?.governing ? 'Deine Regierungsbilanz' : 'Deine Bilanz in der Opposition'}
             lead={`${goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht. ` : ''}${ownSubject} ${verbFor(own, 'erhält', 'erhalten')} ${pct(share)} % und ${record.seats[player] ?? 0} von ${record.totalSeats} Sitzen.`} />
+          {world && <RecordPanel world={world} final />}
           {goals.length > 0 && (
             <Panel title="Deine Ziele" label="Bilanz deiner Ziele">
               <GoalsProgress state={state} evaluations={goals} final />

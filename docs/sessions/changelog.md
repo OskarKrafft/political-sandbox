@@ -1,5 +1,11 @@
 # Changelog
 
+## „Deine Bilanz“ auf dem Bildschirm (15. Dez. 2026)
+
+- **Warum:** Nach G58 rechnet die Welt einer Regierung an, was ihre Gesetze gegen die Probleme bewirken; der Spieler sah davon nur einen Treiber in der Erklärung. Auftrag: „Deine Bilanz“ im Look der Konzepttafel Analyse.
+- **Gebaut:** Projektion `lib/game-engine/term-record.ts` (`termRecord(world, party)`: je Thema die angerechnete Entlastung in Punkten Problemdruck, die Gesetze dahinter mit Urheber und ob sie noch einlaufen, der eigene Anteil aus Gesetz und Ressort, dazu der Wert in der Umfrage und bei der Zustimmung, linearisiert aus den Logit-Gruppen des letzten Monats). Panel `components/screens/analysis/RecordPanel.tsx` im Stil von „Wer gewinnt durch dein Gesetz?“: in Analyse › Übersicht (mit Link zur Annahme) und auf der Bilanz am Ende der Legislatur (`NewTerm`, `CampaignSummary`).
+- **Entschieden (Lead):** keine Vertragsänderung; die Punkte für Umfrage und Zustimmung sind eine Näherung (Steigung der Logistik am erreichten Stand) und so beschriftet („verglichen mit einer Welt, in der Wähler sie nicht anrechnen“).
+
 ## Eine gute Amtszeit zeigt sich in den Umfragen (G58), die Lage als Brett 2 (15. Dez. 2026)
 
 - **Warum:** Das Audit (G58) fand: Ob die SPD in 48 Monaten 5 oder 19 eigene Gesetze durchbringt, die Umfrage endet fast gleich (16,5–19,0 %). Ursache im Modell: Die Probleme wachsen in jedem Lauf (Trends, Weltlage), die Abnutzung im Amt wuchs ohne Ende (−0,006 Logit je Monat), und Gesetze erreichten die Meinung nur über den Problemstand und das Echo des Augenblicks; den Erfolg eines Gesetzes bekam das Ressort, nicht die Partei, die es geschrieben hat.

@@ -8,6 +8,7 @@ import { useGameStore } from '@/lib/store/gameStore';
 import { EventFeed } from '@/components/game/EventFeed';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { RealityComparison } from '@/components/game/RealityComparison';
+import { RecordPanel } from '@/components/screens/analysis/RecordPanel';
 import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
 import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
@@ -678,6 +679,8 @@ export const GameDashboard = () => {
             </TabsList>
             <TabsContent value="zahlen" className="mt-5 space-y-5">
               <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => setAnalysis('warum')} />
+              {/* Deine Bilanz (G58): what the laws in force do against the problems and what voters credit for it. */}
+              {world && <RecordPanel world={world} onSettings={() => setView('settings')} />}
               <Panel title="Umfragen im Verlauf"><PollTrendChart pollHistory={state.pollHistory} currentPolls={latestPolls} /></Panel>
               {world && <RealityComparison world={world} />}
             </TabsContent>
