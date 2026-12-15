@@ -1,12 +1,12 @@
 /**
- * Licensed photos of real politicians for their portraits (owner: "portraits
- * of politicians"). Each entry names the file under `public/portraits/`, its
- * author, licence and source page; the portrait shows author and licence in
- * its title, the credits list them all. Fill it with
- * `node scripts/fetch-portraits.mjs` on a machine that reaches Wikimedia
- * Commons, check the result, and commit files and list together. Without an
- * entry a real person is shown as a monogram of their initials, never as a made-up
- * likeness.
+ * Portraits of the fictional cast (owner, December 15, 2026: everyone is
+ * invented; "Bilder für die jeweiligen Politiker, so wie im Concept Art").
+ * Each entry names the file under `public/portraits/`, its author, licence
+ * and source; the portrait shows author and licence in its title, the
+ * credits list them all. `scripts/images/generate-portraits.py` makes them
+ * with gpt-image-2 (studio headshots in the concept art's style, looks in
+ * `scripts/images/cast.py`) and writes this list. A person without an entry
+ * (a newcomer the world generates later) is drawn as an illustrated bust.
  */
 
 import manifest from './portraits.json';
