@@ -1,6 +1,7 @@
 "use client";
 
 import { Portrait } from '@/components/people/Portrait';
+import { ScenePhoto } from '@/components/common/ScenePhoto';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { landStory, nightStory, type ElectionNight as Night, type NightVoice } from '@/lib/game-engine/election';
@@ -175,7 +176,12 @@ export function ElectionNight({ night, kicker, continueLabel, onContinue, note, 
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="relative isolate flex min-h-screen flex-col bg-background text-foreground">
+      {/* The room on election night (scene photo, dimmed): the party's supporters before the big screen. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
+        <ScenePhoto scene="wahlabend" tone="backdrop" priority className="opacity-30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/55" />
+      </div>
       <header className="border-b border-border bg-card/90 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 lg:px-12">
           <div className="flex items-center gap-3">

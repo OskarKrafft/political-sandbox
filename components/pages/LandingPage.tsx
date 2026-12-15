@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { ScenePhoto } from '@/components/common/ScenePhoto';
 import { useTranslations } from 'next-intl';
 import type { Party } from '@/lib/types/enums';
 import { PARTY_COLORS } from '@/lib/types/enums';
@@ -71,7 +72,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
   const startLabel = FORMS_GOVERNMENT.has(party) ? t('start') : t('startOpposition');
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="relative isolate min-h-screen bg-background text-foreground">
+      {/* The plenary hall behind the first screen (concept art board 1): dimmed, fading into the page. */}
+      {onStartIdea && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[820px] overflow-hidden">
+          <ScenePhoto scene="bundestag-plenum" tone="backdrop" priority className="opacity-35" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/70 to-background" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-background/40 to-transparent" />
+        </div>
+      )}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <span className="flex items-center gap-2.5 font-sans text-[17px] font-bold tracking-tight">
           <Mark className="h-[26px] w-10" />

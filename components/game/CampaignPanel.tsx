@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { ScenePhoto, dilemmaScene } from '@/components/common/ScenePhoto';
 import type { GameState } from '@/lib/types/game-state';
 import type { World } from '@/lib/types/world';
 import { dilemmaFor } from '@/lib/game-data/campaign-events';
@@ -92,12 +93,18 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
   // The month's lead (design: one decision in focus with its stakes, as in the design canvas).
   return <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-7" aria-labelledby="dilemma-title">
     <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Jetzt entscheiden · {kind}</p>
-      <p className="text-xs text-muted-foreground">Der Monat geht erst danach weiter.</p>
+    {/* The decision's scene (concept art board 2): the photo beside the question, the answers below. */}
+    <div className="grid gap-5 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
+      <div className="relative h-32 overflow-hidden rounded-xl md:h-auto md:min-h-[150px]"><ScenePhoto scene={dilemmaScene(world, pending, dilemma)} className="absolute inset-0" /></div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Jetzt entscheiden · {kind}</p>
+          <p className="text-xs text-muted-foreground">Der Monat geht erst danach weiter.</p>
+        </div>
+        <h2 id="dilemma-title" className="mt-3 font-serif text-[clamp(1.6rem,3vw,2.2rem)] leading-tight">{dilemma.title}</h2>
+        <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">{dilemma.description}</p>
+      </div>
     </div>
-    <h2 id="dilemma-title" className="mt-3 font-serif text-[clamp(1.6rem,3vw,2.2rem)] leading-tight">{dilemma.title}</h2>
-    <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">{dilemma.description}</p>
     <div className="mt-5 grid gap-3 xl:grid-cols-3">
       {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id, choiceViews ? {
         round: state.round.number, title: dilemma.title, choiceTitle: choice.title,

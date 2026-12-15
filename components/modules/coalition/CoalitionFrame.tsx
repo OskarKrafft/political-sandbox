@@ -6,6 +6,8 @@ import { Mark } from '@/components/common/Mark';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { ScenePhoto } from '@/components/common/ScenePhoto';
+import type { SceneKey } from '@/lib/game-data/scenes';
 
 /** The way from election night to the government, in words (design: steps you can read, not dots). */
 export const FORMATION_STEPS = ['Wahlabend', 'Einladung', 'Mandat', 'Verhandlung', 'Vertrag', 'Team'] as const;
@@ -16,7 +18,7 @@ export type FormationStep = (typeof FORMATION_STEPS)[number];
  * night, the idea mode and the cockpit: the mark, where the player is on the
  * way to a government, the theme and a restart.
  */
-export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbildung 2025' }: { step: FormationStep; onReset: () => void; children: ReactNode; title?: string }) {
+export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbildung 2025', backdrop = 'koalitionsverhandlung' }: { step: FormationStep; onReset: () => void; children: ReactNode; title?: string; backdrop?: SceneKey }) {
   const current = FORMATION_STEPS.indexOf(step);
   const steps = useRef<HTMLOListElement>(null);
   // On a phone the steps scroll sideways; keep the current one in view (without moving the page).
@@ -26,7 +28,12 @@ export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbil
     if (list && active && list.scrollWidth > list.clientWidth) list.scrollLeft = active.offsetLeft - list.offsetLeft - (list.clientWidth - active.offsetWidth) / 2;
   }, [current]);
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="relative isolate flex min-h-screen flex-col bg-background text-foreground">
+      {/* The talks' room behind the page head (scene photo, dimmed, fading into the page). */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] overflow-hidden">
+        <ScenePhoto scene={backdrop} tone="backdrop" priority className="opacity-25" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
+      </div>
       <header className="border-b border-border bg-card/90 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
