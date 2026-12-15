@@ -1,5 +1,12 @@
 # Changelog
 
+## Persona-Lauf nach dem Umbau, Entscheidungskarte der Idee im Konzept-Look (15. Dez. 2026)
+
+- **Warum:** Oskar (15. Dez.): „mache bitte am Ende auch ein paar Playtests und Spielmechanik-Tests“. Ein voller Persona-Lauf auf dem Stand nach #54 und #58 (0,86 $, sechs Personas, Wiederkommen 6–7/10, fünf von sechs erreichen ihr Ziel; Digest in `docs/playtesting/personas/2026-12-15/digest.md`).
+- **Gebaut:** Die Entscheidungskarte im Ideen-Modus war noch der gelbe Kasten von früher: jetzt ruhige Karte mit warmer Kante, Serif-Titel, nummerierten Optionen und „Eigener Zug“ als gestrichelte letzte Option (wie Tafel 2). Die Knöpfe „Pause“ und „Bis zur nächsten Entscheidung“ brechen auf dem Handy um, statt rechts aus dem Bild zu laufen (Murat #6).
+- **Offen aus dem Lauf:** Gründe des Scheiterns noch früher und einfacher (Lena, Gisela); eine volle Gesetzeswerkstatt bei 0 Gestaltungskraft ist eine harte Sperre ohne nächsten Schritt (Jonas #32); Verhandlungspfade technisch formuliert (Katrin).
+- **Entschieden (Lead):** keine Vertragsänderung; nur Ansicht.
+
 ## Die Szenen im Spiel: Gesetz, Entscheidung, Wahlabend, Start, Termine (15. Dez. 2026)
 
 - **Warum:** Oskar (15. Dez.): „auch mit den Szenen und den Bildern … so wie im Concept Art, sehr engaging“. Die Bilder kommen aus `lib/game-data/scenes.ts` (KI-generiert, keine echten Personen).

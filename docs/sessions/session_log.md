@@ -211,3 +211,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: all merged to `main`.
 *   **Current State**: old saves keep the old names; a new game shows the fictional cast.
 *   **Next Step**: decision card with an image (generated art, cost rules in now.md), election night and goal screens in the new look, owner's phone check.
+
+## Session 93: Redesign Pass, Scenes and a Persona Run (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Owner: "ganz viel ist noch im alten Design … alles umdesignen", scenes and images, then playtests and mechanic tests.
+### Work Log
+*   PR #54: Lage as concept board 2, goals in the formation frame, wedge header, `glass-card` gone, Lea Brandt (duplicate name fixed).
+*   PR #55, #56 (image thread): portraits for all 96 people, 14 scene images. PR #58: scenes placed in the game.
+*   Tests: Vitest 850/850, Playwright 10/10, self-play suite (21 runs, no errors), full persona run ($0.86).
+*   This branch: the idea mode's decision card in the calm look, wrapping fast-forward controls (persona findings).
+### Context Handoff
+*   **Branch**: `fix/persona-findings` (then all on `main`).
+*   **Current State**: every screen in the concept look as far as the audit found; new names need a new game.
+*   **Next Step**: the open persona findings in now.md (failure reasons, workshop dead end at 0 Gestaltungskraft, negotiation wording).
+
