@@ -167,7 +167,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: docs only; implementation of the concept art runs in parallel threads (app shell, Atlas, Team/Presse/Parteitag).
 *   **Next Step**: the owner's review of `docs/product_vision.md`; switching the cast to fictional persons (G52).
 
-## Session 89: The App Frame of Concept Art Round 5 (December 15, 2026)
+## Session 89: The Atlas (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: Build Analyse › Atlas from concept art board 5 in the real game, with the game's state on the map.
+### Work Log
+*   `atlasLayer` (projection), `components/atlas/` (screen, map, geo), geodata from BKG VG250 2026 and Natural Earth, NASA imagery; the „Länder“ tab is now „Atlas“. Gap G54.
+### Context Handoff
+*   **Branch**: `feat/atlas-map` → PR. **Current State**: self-contained `AtlasScreen({ world, action? })`. **Next Step**: the shell mounts it under Analyse; Kreis-level state in the world.
+
+## Session 90: The App Frame of Concept Art Round 5 (December 15, 2026)
 **Status**: COMPLETED
 **Goal**: Build the foundation of the Round 5 concept art (owner, December 15: "ambitioniert umsetzen"), which the Team, Presse, Atlas and Einstellungen threads build on.
 ### Work Log

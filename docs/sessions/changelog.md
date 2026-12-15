@@ -1,5 +1,16 @@
 # Changelog
 
+## Der Atlas: eine Karte von der Welt bis zum Kreis (15. Dez. 2026)
+
+- **Warum:** Der Eigentümer hat die Concept Art (Runde 5) freigegeben und will sie „ambitioniert“ umgesetzt sehen; der Atlas unter Analyse war ihm wichtig („mit diesem Atlas … richtig so“). Vision 9.4: „one map from the world to Europe, Germany and the town … calm, framed, with a muted satellite image“.
+- **Gebaut:**
+  - **`lib/game-engine/atlas.ts`** (`atlasLayer`): eine reine Projektion der Welt in vier Ebenen. *Deutschland*: ein Entwurf des Spielers im Bundesrat (die Vorschau aus `previewEveryStage`: Ja, Enthaltung, Nein mit dem Grund je Land, „Es fehlen N Stimmen … X allein würde reichen“), die Bundesrat-Arithmetik, die Landesregierungen, die eigene Partei in den Ländern (`landPoll`) und die nächsten Landtagswahlen („Wahl heute“). *Europa*: die Regierungen (nach `analogue`), das Stimmgewicht im Rat, der Euro und ein EU-Vorhaben im Rat (`qualifiedMajority`). *Welt*: die vier Mächte aus `worldAffairs` und die EZB in Frankfurt. *Kommune*: ein Kreis mit seinem Land und den bundesweiten Zahlen der Kommunen. Keine Zahl entsteht in der Karte.
+  - **`components/atlas/`**: `AtlasScreen` (Ebenen, Thema, Karte/Satellit/Nacht, Seitenpanel mit „Offene Länder · 1 von 9“ und Sparklines, auf dem Handy darunter), `AtlasMap` (SVG, Zoom mit Rad, Ziehen, zwei Fingern und Knöpfen, Infokarte beim Überfahren, Etiketten ohne Überlappung, ausgewähltes Gebiet in Gold), `geo.ts` (Projektionen; der Globus mit d3-geo).
+  - **Geodaten** (`lib/game-data/geo/atlas/`, nachgeladen je Ebene): 401 Kreise und die 16 Länder als deren Vereinigung aus BKG VG250, Stand 1. 1. 2026 (© GeoBasis-DE / BKG, dl-de/by-2-0, über das Paket *kreisgrenzen*); Europa (1:50 m) und Welt (1:110 m) aus Natural Earth (gemeinfrei). Bilder in `public/atlas/` aus NASA Blue Marble und Black Marble (gemeinfrei), gedämpft. Beides reproduzierbar mit `scripts/geo/`.
+  - Eingehängt unter **Analyse › Atlas** in der neuen App-Hülle, statt des alten Länder-Panels (`LaenderPanel` entfernt); im Panel des ausgewählten Orts steht der **„Eigene Zug“** an den Game Master („Im Atlas, zu Nordrhein-Westfalen: …“).
+- **Tests:** `lib/game-engine/atlas.test.ts` (Geodaten decken alle Länder, Mitgliedsstaaten und Mächte; Bundesrat-Vorschau stimmt mit `previewEveryStage` überein; Themen; Europa; Welt; Kreis; der Atlas schreibt nichts in die Welt), `components/atlas/AtlasScreen.test.tsx` (Land antippen und blättern; Ebenen und Themen; vom Land in die Landeshauptstadt und zum Nachbarkreis).
+- **Entschieden (Lead):** keine Vertragsänderung (nur Projektion). Neue Abhängigkeit `d3-geo` (ISC) für den Globus. Satellit nur aus NASA-Quellen statt Sentinel-2 cloudless (CC BY-NC-SA, nicht für ein Produkt). Die Karte ist immer dunkel (wie die Concept Art), das Panel folgt den Tokens. Lücke G54.
+
 ## Der neue App-Rahmen nach Concept Art Runde 5 (15. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 15. Dezember zur Concept Art Runde 5: „sehr cool … bitte fang es jetzt an, ambitioniert umzusetzen“; das frühere Logo (abstrakter Bundestag, „nicht so gestückelt“) soll in den neuen Look passen.
