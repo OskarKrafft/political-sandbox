@@ -64,11 +64,19 @@ for (const scheme of ['light', 'dark'] as const) {
     await check('month 1, Einfach, tour');
     await page.getByRole('dialog', { name: 'Deine Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click().catch(() => {});
     await check('month 1, Einfach');
+    await page.getByRole('button', { name: 'Einstellungen' }).click();
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).first().getByRole('radio', { name: 'Fortgeschritten' }).click();
+    await check('Einstellungen');
+    await page.getByRole('tab', { name: 'Lage', exact: true }).click();
     await check('month 1, Fortgeschritten');
-    for (const area of ['Gesetzgebung', 'Haushalt', 'Atlas', 'Lage & Akteure', 'Team']) {
+    for (const area of ['Kalender', 'Vorhaben', 'Analyse', 'Team', 'Presse']) {
       await page.getByRole('tab', { name: new RegExp(area) }).first().click();
       await check(area);
+    }
+    for (const view of ['Haushalt', 'Atlas', 'Akteure']) {
+      await page.getByRole('tab', { name: 'Analyse' }).click();
+      await page.getByRole('tab', { name: view, exact: true }).click();
+      await check(`Analyse: ${view}`);
     }
     expect(found).toEqual({});
   });
