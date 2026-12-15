@@ -228,9 +228,10 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   PR #54: Lage as concept board 2, goals in the formation frame, wedge header, `glass-card` gone, Lea Brandt (duplicate name fixed).
 *   PR #55, #56 (image thread): portraits for all 96 people, 14 scene images. PR #58: scenes placed in the game.
 *   Tests: Vitest 850/850, Playwright 10/10, self-play suite (21 runs, no errors), full persona run ($0.86).
-*   This branch: the idea mode's decision card in the calm look, wrapping fast-forward controls (persona findings).
+*   PR #59: the idea mode's decision card in the calm look, wrapping fast-forward controls (persona findings).
+*   `fix/plain-reasons`: failure reasons in words with „Was hilft“, the workshop's full-agenda panel, plainer talk and bargain texts.
 ### Context Handoff
-*   **Branch**: `fix/persona-findings` (then all on `main`).
+*   **Branch**: `fix/plain-reasons` (then all on `main`).
 *   **Current State**: every screen in the concept look as far as the audit found; new names need a new game.
-*   **Next Step**: the open persona findings in now.md (failure reasons, workshop dead end at 0 Gestaltungskraft, negotiation wording).
+*   **Next Step**: a persona quick check of the new texts; the chance in per cent on the decision card.
 

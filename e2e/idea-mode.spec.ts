@@ -26,7 +26,7 @@ test('an idea is played through the world, debriefed, and the full game continue
   const failed = page.getByRole('group', { name: 'Gescheitert im Koalitionsausschuss' });
   await expect(failed).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('img', { name: /^Abstimmung: Koalitionsausschuss/ })).toBeVisible();
-  await failed.getByRole('button', { name: /^Neu ansetzen – Tauschgeschäft/ }).first().click();
+  await failed.getByRole('button', { name: /^Neu ansetzen: Tauschgeschäft/ }).first().click();
   await page.getByRole('button', { name: 'Bis zur nächsten Entscheidung' }).click();
 
   // The debrief, with and without the idea.

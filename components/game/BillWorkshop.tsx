@@ -4,7 +4,7 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Institution } from '@/lib/types/world';
 import {
-  billActs, billBlockReason, clashText, draftableInstitutions, pendingClash, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, type BillChange, type BillDraft,
+  billActs, billBlockReason, clashText, draftableInstitutions, pendingClash, draftableParameters, monthLabel, parameterStep, pendingPhrase, previewBill, capacityRelief, cheapestDraft, type BillChange, type BillDraft,
 } from '@/lib/game-engine/bills';
 import { formatFactors } from '@/lib/game-engine/world/situation';
 import { laenderCutsFor } from '@/lib/game-engine/world/fiscal';
@@ -120,6 +120,23 @@ export function BillWorkshop({ state, open, onOpenChange, onIntroduce, initialDr
                 </div>
                 <p className="text-muted-foreground mt-1">{preview.capacity.pending.length ? `${pendingPhrase(preview.capacity.pending.length)} ${Math.round(preview.capacity.bound)}.` : 'Kein eigener Entwurf im Verfahren.'} {opposition ? 'In der Opposition entwirft deine Fraktion die Anträge, ohne Ministerien' : 'Sie hängt von deinen Ministerien und der Stabilität der Koalition ab'}{level === 'simple' ? '.' : `: ${Math.round(preview.capacity.total.base)} × ${formatFactors(preview.capacity.total.factors)}.`}</p>
               </div>
+            )}
+            {preview && preview.capacity.free + 1e-9 < cheapestDraft(world) && (
+              // Persona run Dec 15 (Jonas #32): with nothing free the workshop was a dead end. Say when it comes back and what works meanwhile.
+              <section aria-label="Wann wieder Kraft frei wird" className="space-y-2 rounded-xl border border-warning/40 bg-warning/[0.06] p-3 text-sm">
+                <p className="font-semibold">Gerade ist alles gebunden.</p>
+                <p className="text-muted-foreground">Ein Entwurf gibt seine Kraft zurück, sobald er beschlossen ist oder scheitert. Als Nächstes entschieden:</p>
+                <ul className="space-y-1">
+                  {capacityRelief(world).slice(0, 3).map(entry => (
+                    <li key={entry.id} className="flex flex-wrap justify-between gap-x-3 rounded-lg border border-border bg-card px-3 py-2">
+                      <span className="min-w-0 font-medium">„{entry.title}“</span>
+                      <span className="text-xs text-muted-foreground">{entry.stage ? `${entry.stage} ` : ''}{entry.months === 0 ? 'diesen Monat' : entry.months === 1 ? 'in 1 Monat' : `in ${entry.months} Monaten`} · bindet {Math.round(entry.cost)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-muted-foreground">Bis dahin brauchen Gespräche im Team, die Presse und die Aktionen des Monats keine Gestaltungskraft.</p>
+                <Button size="sm" variant="outline" onClick={() => onOpenChange(false)}>Zurück zur Lage</Button>
+              </section>
             )}
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex-1 min-w-[14rem] text-xs text-muted-foreground">

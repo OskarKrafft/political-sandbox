@@ -158,6 +158,27 @@ const whole = (value: number) => Math.round(value).toLocaleString('de-DE');
 export const pendingPhrase = (count: number): string =>
   count === 1 ? '1 laufendes Verfahren bindet' : `${count} laufende Verfahren binden`;
 
+/** What the cheapest draft binds (a Verordnung without size): below this nothing fits. */
+export const cheapestDraft = (world: World): number => billCost(world, 'executive', {});
+
+/** When the Gestaltungskraft comes back: each pending bill of the player's, its next decision and what it binds. */
+export interface CapacityRelief { id: string; title: string; cost: number; stage: string; months: number }
+
+/**
+ * The player's pending bills by their next decision (persona run Dec 15: with
+ * nothing free the workshop was a dead end). A bill frees what it binds once it
+ * is decided for good: passed at its last stage or stopped at any.
+ */
+export function capacityRelief(world: World): CapacityRelief[] {
+  const cap = capacity(world);
+  return cap.pending.map(entry => {
+    const proposal = world.proposals?.find(candidate => candidate.id === entry.id);
+    const stage = proposal ? world.procedures?.[proposal.procedure]?.stages[proposal.stage] : undefined;
+    const months = proposal && stage ? Math.max(0, proposal.stageStartedRound + stage.months - 1 - world.meta.round) : 0;
+    return { id: entry.id, title: entry.title, cost: entry.cost, stage: stage?.label ?? '', months };
+  }).sort((a, b) => a.months - b.months);
+}
+
 /** Why the player cannot introduce any bill now (whatever it says), or null. */
 export function workshopBlockReason(state: GameState): string | null {
   if (!state.world?.procedures) return 'In diesem älteren Spielstand nicht verfügbar.';

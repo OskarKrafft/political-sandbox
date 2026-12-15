@@ -7,6 +7,7 @@
  * changes the world.
  */
 
+import { blockSentence } from './reason-words';
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
 import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
@@ -345,11 +346,11 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
       if (!best) continue;
       const preview = talkPreview(world, proposal, target.actor, best.person!);
       const reasons = [
-        `${target.label} lehnt „${proposal.title}“ heute ab: ${verdict.reason}`,
+        `${blockSentence(target.label, verdict.reason).replace(/\.$/, '')} („${proposal.title}“)`,
         `${best.person!.name} (${officeTitle(best.office)}) verhandelt ${skillLevel(best.person!.skills.negotiation)}`,
       ];
       const risk = preview.after?.vote === 'yes' ? undefined
-        : preview.price !== null ? `Danach wäre ein Kompromiss nötig: ${Math.round(preview.price * 100)} % des Vorhabens`
+        : preview.price !== null ? `Danach ginge ${target.label} mit, wenn der Entwurf auf ${Math.round(preview.price * 100)} % abgeschwächt wird`
         : 'Auch nach dem Gespräch ist kein Kompromiss in Sicht';
       return { person: best.person!, office: best.office, proposal, actor: target.actor, actorName: target.label, reasons, risk };
     }

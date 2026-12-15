@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
-import { billActs, billBlockReason, billTiming, billTitle, capacity, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, previewBill, type BillDraft } from './bills';
+import { billActs, billBlockReason, billTiming, billTitle, capacity, capacityRelief, cheapestDraft, draftableInstitutions, draftableParameters, draftChanges, monthLabel, parameterStep, previewBill, type BillDraft } from './bills';
 import { rebuildWorld } from './world/counterfactual';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
 import type { GameState } from '../types/game-state';
@@ -96,6 +96,12 @@ describe('the bill workshop (maturity level 2: players set real instruments)', (
     expect(billBlockReason(state, treaty)).toBeNull();
     expect(billBlockReason(wage, treaty)).toMatch(/^Zu wenig Gestaltungskraft: Der Entwurf bindet \d+, frei sind \d+ von \d+ – 2 laufende Verfahren binden den Rest\.$/);
     expect(loop.introduceBill(wage, treaty)).toBe(wage);
+    // When it comes back: each pending bill's next decision, soonest first (the workshop's answer to a full agenda).
+    const relief = capacityRelief(wage.world!);
+    expect(relief.map(entry => entry.id).sort()).toEqual(capacity(wage.world!).pending.map(entry => entry.id).sort());
+    expect(relief[0]).toMatchObject({ stage: expect.any(String), months: expect.any(Number), cost: expect.any(Number) });
+    expect(relief.every((entry, index) => index === 0 || relief[index - 1].months <= entry.months)).toBe(true);
+    expect(cheapestDraft(wage.world!)).toBeGreaterThan(0);
     // Nothing while a decision waits, no second bill on the same rule.
     expect(billBlockReason({ ...state, campaign: { ...state.campaign, pendingDilemma: { instanceId: 'x', dilemmaId: 'x', round: 4 } } }, wealthTax)).toMatch(/^Erst entscheidest du: „.+“ – die Karte steht oben im Monat\.$/);
     expect(billBlockReason(introduced, { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 2 }] })).toMatch(/^Dein Gesetzentwurf „Gesetz zur Änderung: Vermögensteuer“ ändert diese Regel schon und ist im Verfahren; die nächste Entscheidung fällt .+\. Bis dahin geht kein zweiter Entwurf auf dieselbe Regel: Nimm sie aus dem Entwurf oder wähl eine andere\.$/);
