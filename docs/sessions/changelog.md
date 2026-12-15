@@ -1,5 +1,18 @@
 # Changelog
 
+## Das Team als eigener Screen: Ämter, Struktur, Flügel, Beziehungen, Nachwuchs (15. Dez. 2026)
+
+- **Warum:** Der Eigentümer hat die Concept Art (Runde 5) abgenommen und will sie „ambitioniert umsetzen“. Das Team ist dort „Wer trägt *was?*“: Ämter mit Beziehungslinien und Aktionen auf den Linien, eine Struktur von Bund bis Kommune, Flügel und Nachwuchs.
+- **Gebaut:**
+  - **Ämter:** Spitze, Kabinett, Reserve als Kacheln. Wer ausgewählt ist, zeigt nur seine Verbindungen: Vertrauen durchgezogen, Spannung gestrichelt, Rivalität rot. Ein Tipp auf das Etikett einer Linie bietet **Aussprache**, **Versetzen** und den **Eigenen Zug** an den Game Master. Rechts die Person: Fähigkeiten mit Zahlen, Beziehungen, „Was … will“, „Rolle wählen“ mit den Folgen vor der Bestätigung.
+  - **Struktur:** Regierung, Fraktion, Partei und Jugend für Bund, Länder und Kommunen, mit Gesichtern und Flügel-Balken. Die Länder-Ansicht zeigt, wo die Partei mitregiert, wer führt und wie jedes Land heute über den Bundesratsentwurf der Partei abstimmen würde.
+  - **Flügel, Beziehungen, Nachwuchs** als eigene Ansichten mit ihren Zügen (Gespräch mit dem Flügel, Aussprache, Rolle wählen).
+  - **Neu in der Engine: die Aussprache** (`reconcile`): Vorsitz oder Generalsekretariat holen zwei Leute an einen Tisch. Die Beziehung rückt Richtung Vertrauen, je nach Verhandlungsgeschick.
+  - **Verbindungen kommen nur aus der Welt:** aus dem, was im Spiel passiert ist, aus gegensätzlichen Überzeugungen zu einem laufenden Entwurf der Partei, oder aus demselben Flügel. Nichts ist ausgedacht.
+  - Das alte `TeamPanel` ist durch `TeamScreen` ersetzt.
+- **Tests:** team-screen.test.ts (Reihen und Flügel; Verbindungen nur aus der Geschichte, einem Entwurf oder dem Flügel; die Aussprache rückt beide Seiten näher, nicht zweimal in drei Monaten, nur durch Vorsitz oder Generalsekretariat; ein Monat Fortschreibung; Struktur mit zwölf Zellen; Nachwuchs). Team.test.tsx (Unruhe, Rolle wählen mit Folgen, Köpfe der anderen Parteien, Struktur mit Ländern, Flügel, Nachwuchs, eine Rivalität mit Aussprache).
+- **Entschieden (Lead):** neue Auftragsart `reconcile` im Vertrag, mit den Modellwerten `people.reconcileGain` (0,3) und `people.reconcileCooldown` (3 Monate); beide sind Schätzungen. Lücke G54: Ebenen unter dem Bund sind noch nicht modelliert und werden als „noch nicht im Modell“ gezeigt.
+
 ## Eine Produktvision zum Review, die Concept Art im Repo, aufgeräumte Docs (15. Dez. 2026)
 
 - **Warum:** Der Eigentümer am 15. Dezember: ein zentrales Dokument zur Produktvision, das er reviewen kann; die Concept Art klar als Konzept in den Docs; den Docs-Ordner aufräumen.
