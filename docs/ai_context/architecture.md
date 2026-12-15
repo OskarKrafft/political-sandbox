@@ -70,7 +70,12 @@ components/
                                Panel, SubTabs, Segmented, NumberedChoice, GmMove, ShareBar). team/TeamScreen: Ämter
                                (board with links and their actions, the person, RoleDialog), Struktur (government,
                                group, party, youth × Bund, Länder, Kommunen; the Länder detail), Flügel, Beziehungen,
-                               Nachwuchs; projection in lib/game-engine/team-screen.ts
+                               Nachwuchs; projection in lib/game-engine/team-screen.ts. press/PresseScreen: theme of
+                               the week, the running stories with every outlet's reading and reactions (statement,
+                               a minister answers, let it run, own move), the TV request, media climate, line of the
+                               week; press/TvInterview: the live interview as an event screen (portal over the app);
+                               projection in lib/game-engine/press-screen.ts. settings/SettingsScreen: assumptions,
+                               the month's loop, the Game Master, the game, appearance
   game/                        GameMasterPanel ("Ich möchte …": the reading, routes and moves with the world's
                                previews, red lines with an optional judgement, gaps, earlier ideas; voiced by the
                                chief of staff), RuleSmith (GrowWorld, RuleDraftCard: a rule drafted for a gap, taken

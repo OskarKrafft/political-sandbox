@@ -1,5 +1,15 @@
 # Changelog
 
+## Presse als eigener Screen und das TV-Interview „Klartext um zehn“ (15. Dez. 2026)
+
+- **Warum:** Concept Art Runde 5: „Was über dich *berichtet* wird“ mit Schlagzeilen, Reaktionen, Medienklima und dem Fernsehinterview als eigenem Ereignis-Screen. Bisher zeigte die Presse nur das Echo der Pressemitteilungen.
+- **Gebaut:**
+  - **Presse-Screen:** Thema der Woche (Anteil an allen laufenden Berichten), die Geschichten der Welt mit der Lesart jedes Mediums, „Wie reagierst du?“ mit Statement, Fachministerin oder Fachminister, Nicht reagieren und Eigenem Zug. Rechts die Anfrage für den Sendeplatz des Monats, das Medienklima pro Medium, dein Satz der Woche, „Eigenen Auftritt planen“. Das Echo der Pressemitteilungen bleibt als „Pressespiegel“.
+  - **TV-Interview** als Ereignis-Screen: drei Fragen aus den laufenden Gesetzen der Partei und den lautesten Geschichten, je drei Linien (Kurs halten, Brücke zum Partner, Zuspitzen) mit dem, was Medien, Flügel und Partner davon halten, und eine eigene Antwort für den Game Master. Die Notiz des Generalsekretariats empfiehlt eine Linie. Fiktive Sendung, fiktive Moderatorin, KI-generiertes Studio ohne Personen.
+  - **Engine:** `appearance` nimmt Interview-Antworten; neue Auftragsart `statement` (Erklärung an die Presse). Jede Antwort ist eine eigene Botschaft mit eigener Haltung und eigenem Frame; die Welt rechnet die Folgen.
+- **Tests:** press-screen.test.ts (Anteile und Lesarten aus den Geschichten; Brücke und Zuspitzung bewegen die Haltung in entgegengesetzte Richtungen; ein Interview belegt den Sendeplatz, eine Botschaft pro Antwort, später schwächer; Erklärung trotzdem möglich; drei Monate Fortschreibung). PresseScreen.test.tsx (Screen, Statement, Interview bis „Abschließen“).
+- **Entschieden (Lead):** `appearance.answers` und die Auftragsart `statement` im Vertrag; `InterviewAnswer` als neuer Typ; Modellwerte `people.bridgeShare` (0,5) und `people.sharpenStep` (0,15), beides Schätzungen; eine Erklärung wirkt eine Stufe schwächer als ein Fernsehauftritt. Lücke G55 (Fragen und Hinweise sind Vorlagen und eine Heuristik).
+
 ## Einstellungen als eigener Screen: Annahmen, Spieldynamik, Game Master (15. Dez. 2026)
 
 - **Warum:** Concept Art Runde 5, „Wie die Welt *rechnet*“: Die strittigen Annahmen des Modells, der Kreislauf eines Monats und was der Game Master darf, gehören hinter das Zahnrad, nicht in einen Dialog.
