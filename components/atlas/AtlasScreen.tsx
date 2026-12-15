@@ -134,18 +134,20 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
   const [imagery, setImagery] = useState<Imagery>('map');
   const [selected, setSelected] = useState<string | null>(null);
   const [kreis, setKreis] = useState<KreisInfo | null>(null);
+  // The Land whose capital the Kommune level opens on (the Land selected when going down).
+  const [downFrom, setDownFrom] = useState<string | null>(null);
 
   // The Kommune level opens on a Kreis: the one picked, else the capital of the selected Land, else Berlin.
   useEffect(() => {
     if (level !== 'kommune' || kreis) return;
     let live = true;
     loadGermany().then(geo => {
-      const id = LAND_CAPITAL_KREIS[selected ?? ''] ?? '11000';
+      const id = LAND_CAPITAL_KREIS[downFrom ?? ''] ?? '11000';
       const found = geo.kreise.find(entry => entry.id === id);
       if (live && found) setKreis({ id: found.id, name: found.name, bez: found.bez, land: found.land });
     }, () => undefined);
     return () => { live = false; };
-  }, [level, kreis, selected]);
+  }, [level, kreis, downFrom]);
 
   const layer = useMemo(() => atlasLayer(world, level, themes[level], kreis ?? undefined), [world, level, themes, kreis]);
   // The Kommune level shows its Kreis unless a neighbour is picked.
@@ -158,11 +160,11 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
   const changeLevel = (next: AtlasLevel) => {
     if (next === level) return;
     // Going down from a Land opens its capital's Kreis; elsewhere the selection does not carry over.
-    if (next === 'kommune' && level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected] && kreis?.land !== selected) setKreis(null);
+    if (next === 'kommune' && level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected] && kreis?.land !== selected) { setKreis(null); setDownFrom(selected); }
     setLevel(next);
-    setSelected(next === 'kommune' ? null : null);
+    setSelected(null);
   };
-  const pickKreis = (info: KreisInfo) => { setKreis(info); setSelected(info.id); };
+  const pickKreis = (info: KreisInfo) => { setKreis(info); setSelected(null); };
   const go = (step: number) => {
     const ids = layer.focus.ids;
     if (!ids.length) return;
@@ -171,7 +173,7 @@ export function AtlasScreen({ world, initialLevel = 'deutschland', action, class
 
   const pager = index >= 0 ? { label: layer.focus.label, index, count: layer.focus.ids.length, go } : undefined;
   const kreisButton = level === 'deutschland' && selected && LAND_CAPITAL_KREIS[selected]
-    ? <button type="button" onClick={() => { setKreis(null); setLevel('kommune'); }} className="w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">Kreise und Städte ansehen ›</button>
+    ? <button type="button" onClick={() => { setKreis(null); setDownFrom(selected); setSelected(null); setLevel('kommune'); }} className="w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:bg-muted">Kreise und Städte ansehen ›</button>
     : null;
   const extra = detail && shownId && action ? action({ level, id: shownId, detail }) : null;
   const panelAction = extra || kreisButton ? <div className="space-y-2">{kreisButton}{extra}</div> : undefined;

@@ -3,6 +3,14 @@
 One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 14, 2026, Claude** (media, courts, associations and EU deepened in the builder and in play; the world outside: foreign policy and crises).
 
 
+## The Atlas (December 15, 2026, Claude)
+
+**State.** Analyse › Atlas from the concept art is in the game (tab „Atlas“, `components/atlas/AtlasScreen.tsx`, projection `lib/game-engine/atlas.ts`): Welt (globe, the four powers, the ECB), Europa (governments, Council weight, euro, a Council vote), Deutschland (a pending bill in the Bundesrat, arithmetic, governments, polls, Landtag elections; Kreise as lines) and Kommune (a Kreis with its neighbours). Map/Satellit/Nacht layers, zoom and pan, hover card, side panel that pages through the places that matter. Gap G54 (no state per Kreis yet).
+
+**Next steps here:** (1) the app shell mounts `<AtlasScreen world={world} action={…} />` under Analyse and fills `action` with the Game Master's „Eigener Zug“ and a talk with the Land; (2) Kreis-level state in the world (rents, social housing) so the Kommune level has its own numbers; (3) an owner ballot card on the Atlas on the phone.
+
+**How to test.** `npx vitest run lib/game-engine/atlas.test.ts components/atlas`. Geodata: `python3 scripts/geo/build_atlas_geo.py <folder>`; imagery: `python3 scripts/geo/build_atlas_imagery.py`.
+
 ## The target picture (December 15, 2026, Claude)
 
 The owner approved the Round 5 concept art and asked to build it: **[`docs/concept-art/`](../concept-art/README.md)** and **[vision Section 9.4](../product_vision.md)** are now the target for every screen (tabs Lage · Kalender · Vorhaben · Analyse with Atlas · Team · Presse · Einstellungen, events as their own screens, guided start, "Eigener Zug" on every choice). Gap G53. **People are fictional from now on** (owner's decision, vision Section 12, gap G52): no new real politicians in content, screens or tests.

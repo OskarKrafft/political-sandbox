@@ -103,13 +103,18 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
   const geo = useGeo(level);
   const uid = useId().replace(/:/g, '');
   const hatch = `${uid}-hatch`, hatchSel = `${uid}-hatch-sel`;
-  const [view, setView] = useState<Transform>(IDENTITY);
+  // A new level or Kreis starts unzoomed: the transform belongs to the view it was made in.
+  const viewKey = `${level}:${kreis ?? ''}`;
+  const [viewState, setViewState] = useState<{ key: string; t: Transform }>({ key: viewKey, t: IDENTITY });
+  const view = viewState.key === viewKey ? viewState.t : IDENTITY;
+  const setView = useCallback((next: Transform | ((t: Transform) => Transform)) => setViewState(previous => {
+    const current = previous.key === viewKey ? previous.t : IDENTITY;
+    return { key: viewKey, t: typeof next === 'function' ? next(current) : next };
+  }), [viewKey]);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ moved: boolean; start: Transform; origin: { x: number; y: number }; pinch?: { distance: number; mid: { x: number; y: number } } } | null>(null);
 
-  // A new level or Kreis starts unzoomed.
-  useEffect(() => { setView(IDENTITY); setHover(null); }, [level, kreis]);
 
   const kreisShape = useMemo(() => (kreis ? geo.germany?.kreise.find(entry => entry.id === kreis) : undefined), [geo.germany, kreis]);
 
@@ -158,7 +163,7 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
     const k = Math.max(1, Math.min(8, t.k * factor));
     const f = k / t.k;
     return clamp({ k, x: px - (px - t.x) * f, y: py - (py - t.y) * f });
-  }), [clamp]);
+  }), [clamp, setView]);
   const local = (event: { clientX: number; clientY: number }) => {
     const rect = ref.current?.getBoundingClientRect();
     return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
@@ -265,8 +270,8 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
   return (
     <div
       ref={ref}
-      className={cn('relative h-full w-full touch-none select-none overflow-hidden', className)}
-      style={{ background: ATLAS.bg, cursor: gesture.current?.moved ? 'grabbing' : 'grab' }}
+      className={cn('relative h-full w-full cursor-grab touch-none select-none overflow-hidden active:cursor-grabbing', className)}
+      style={{ background: ATLAS.bg }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
       onPointerLeave={() => setHover(null)}
       data-testid="atlas-map"
