@@ -30,7 +30,7 @@ export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbil
       <header className="border-b border-border bg-card/90 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Mark className="h-5 w-9 text-foreground" />
+            <Mark className="h-6 w-9" />
             <span className="font-display text-lg font-semibold">Mehrheiten</span>
             <span className="hidden rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground sm:inline">{title}</span>
           </div>
