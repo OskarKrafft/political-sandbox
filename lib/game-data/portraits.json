@@ -1,1 +1,578 @@
-{}
+{
+  "afd-brenner": {
+    "file": "afd-brenner.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-hahn": {
+    "file": "afd-hahn.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-krueger": {
+    "file": "afd-krueger.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-pfeiffer": {
+    "file": "afd-pfeiffer.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-richter": {
+    "file": "afd-richter.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-schreiber": {
+    "file": "afd-schreiber.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-seifert": {
+    "file": "afd-seifert.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-von-haller": {
+    "file": "afd-von-haller.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "afd-ziegler": {
+    "file": "afd-ziegler.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-ahrens": {
+    "file": "cdu-ahrens.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-berger": {
+    "file": "cdu-berger.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-boehm": {
+    "file": "cdu-boehm.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-brandes": {
+    "file": "cdu-brandes.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-dahl": {
+    "file": "cdu-dahl.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-ebert": {
+    "file": "cdu-ebert.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-hesse": {
+    "file": "cdu-hesse.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-jensen": {
+    "file": "cdu-jensen.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-kraus": {
+    "file": "cdu-kraus.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-lohmann": {
+    "file": "cdu-lohmann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-pohl": {
+    "file": "cdu-pohl.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-reuter": {
+    "file": "cdu-reuter.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-sander": {
+    "file": "cdu-sander.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-sauer": {
+    "file": "cdu-sauer.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-thiel": {
+    "file": "cdu-thiel.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "cdu-winter": {
+    "file": "cdu-winter.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "csu-gruber": {
+    "file": "csu-gruber.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "csu-hoelzl": {
+    "file": "csu-hoelzl.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "csu-huber": {
+    "file": "csu-huber.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-arslan": {
+    "file": "gruene-arslan.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-behrendt": {
+    "file": "gruene-behrendt.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-busch": {
+    "file": "gruene-busch.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-frank": {
+    "file": "gruene-frank.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-hellwig": {
+    "file": "gruene-hellwig.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-jaspers": {
+    "file": "gruene-jaspers.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-kuehn": {
+    "file": "gruene-kuehn.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-lindemann": {
+    "file": "gruene-lindemann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-moser": {
+    "file": "gruene-moser.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-ott": {
+    "file": "gruene-ott.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-petrovic": {
+    "file": "gruene-petrovic.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-rahimi": {
+    "file": "gruene-rahimi.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-reinhold": {
+    "file": "gruene-reinhold.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-sadeghi": {
+    "file": "gruene-sadeghi.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-seidel": {
+    "file": "gruene-seidel.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "gruene-wieland": {
+    "file": "gruene-wieland.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-adler": {
+    "file": "linke-adler.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-de-vries": {
+    "file": "linke-de-vries.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-fiedler": {
+    "file": "linke-fiedler.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-hartung": {
+    "file": "linke-hartung.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-kern": {
+    "file": "linke-kern.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-kunze": {
+    "file": "linke-kunze.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-lehmann": {
+    "file": "linke-lehmann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-ludwig": {
+    "file": "linke-ludwig.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "linke-paulsen": {
+    "file": "linke-paulsen.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-albers": {
+    "file": "spd-albers.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-aziz": {
+    "file": "spd-aziz.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-becker": {
+    "file": "spd-becker.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-brandt": {
+    "file": "spd-brandt.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-brauer": {
+    "file": "spd-brauer.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-dietrich": {
+    "file": "spd-dietrich.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-feld": {
+    "file": "spd-feld.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-haddad": {
+    "file": "spd-haddad.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-hartmann": {
+    "file": "spd-hartmann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-hoffmann": {
+    "file": "spd-hoffmann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-kaiser": {
+    "file": "spd-kaiser.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-kessler": {
+    "file": "spd-kessler.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-kroeger": {
+    "file": "spd-kroeger.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-lorenz": {
+    "file": "spd-lorenz.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-moeller": {
+    "file": "spd-moeller.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-nowak": {
+    "file": "spd-nowak.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-ostermann": {
+    "file": "spd-ostermann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-sommer": {
+    "file": "spd-sommer.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-voss": {
+    "file": "spd-voss.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-weidner": {
+    "file": "spd-weidner.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "spd-wendt": {
+    "file": "spd-wendt.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-afd-gross": {
+    "file": "talent-afd-gross.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-afd-lenz": {
+    "file": "talent-afd-lenz.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-afd-reimann": {
+    "file": "talent-afd-reimann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-afd-rieger": {
+    "file": "talent-afd-rieger.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-cdu-auer": {
+    "file": "talent-cdu-auer.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-cdu-hagemann": {
+    "file": "talent-cdu-hagemann.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-cdu-vogt": {
+    "file": "talent-cdu-vogt.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-cdu-wessels": {
+    "file": "talent-cdu-wessels.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-demir": {
+    "file": "talent-demir.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-gruene-albrecht": {
+    "file": "talent-gruene-albrecht.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-gruene-bayer": {
+    "file": "talent-gruene-bayer.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-gruene-haas": {
+    "file": "talent-gruene-haas.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-gruene-lindqvist": {
+    "file": "talent-gruene-lindqvist.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-hartwig": {
+    "file": "talent-hartwig.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-kraemer": {
+    "file": "talent-kraemer.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-linke-koenig": {
+    "file": "talent-linke-koenig.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-linke-mertens": {
+    "file": "talent-linke-mertens.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-linke-ruhland": {
+    "file": "talent-linke-ruhland.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-linke-sahin": {
+    "file": "talent-linke-sahin.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-petersen": {
+    "file": "talent-petersen.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-schulte": {
+    "file": "talent-schulte.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  },
+  "talent-yildiz": {
+    "file": "talent-yildiz.webp",
+    "author": "KI-generiert (gpt-image-2)",
+    "license": "Eigenes Werk",
+    "source": "scripts/images/generate-portraits.py"
+  }
+}
