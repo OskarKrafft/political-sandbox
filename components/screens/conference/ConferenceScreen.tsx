@@ -84,7 +84,7 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
       <img src="/events/parteitag.jpg" alt="" className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-45" />
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#0b0f13]/90 via-[#0b0f13]/55 to-[#0b0f13]/80" />
       <div className="relative mx-auto max-w-7xl px-4 py-4 sm:px-8 sm:py-6">
-        <header className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             <span className="rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em]">Bundesparteitag · Samstag</span>
             <span className="rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em]">Antrag {genitiveWing(wing.displayName)}</span>
@@ -92,7 +92,7 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
           <button type="button" onClick={onClose} className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm font-semibold hover:bg-black/70">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />Zurück
           </button>
-        </header>
+        </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_34rem]">
           <div className="space-y-6">
@@ -167,7 +167,7 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
             </div>
           </section>
         </div>
-        <p className="mt-4 text-right text-[10px] uppercase tracking-[0.16em] text-white/40">Fiktive Personen · Prognose aus dem Modell</p>
+        <p className="mt-4 text-right text-[10px] uppercase tracking-[0.16em] text-white/60">Fiktive Personen · Prognose aus dem Modell</p>
       </div>
     </div>
   );

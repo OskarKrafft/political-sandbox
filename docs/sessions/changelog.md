@@ -1,5 +1,15 @@
 # Changelog
 
+## Der Parteitag: Flügel stellen Anträge, 600 Delegierte stimmen ab (15. Dez. 2026)
+
+- **Warum:** Concept Art Runde 5, „Parteitag“: ein Antrag der Jusos will die Führung auf einen Entwurf festlegen, die Delegierten stehen Flügel für Flügel im Balken, die Führung hat drei Züge und einen eigenen. Bisher entschied ein Parteitag nur Kampfkandidaturen und Satzungsänderungen.
+- **Gebaut:**
+  - **Neue Mechanik** (`world/conference.ts`): Ein Flügel, dem ein laufender Entwurf der Partei viel bringt, stellt einen Antrag „keine Abstriche“, wenn eine Stufe den Entwurf heute ablehnen würde (ein Kompromiss liegt in der Luft) oder wenn er der Führung misstraut. Im nächsten Monat stimmen 600 Delegierte ab, jeder Flügel nach dem, was ihm der Entwurf bringt, nach seinem Misstrauen und als Antragsteller. Angenommen bindet der Antrag die Führung: keine Änderung, die den Entwurf abschwächt.
+  - **Die Züge der Führung** sind Aufträge: Selbst ans Pult (der Vorsitz holt Unentschiedene, die Antragsteller nehmen es übel), Änderungsantrag „Ziel ja, Weg offen“ (aus einem anderen Flügel; bindet niemanden), An den Parteivorstand überweisen (heute Ruhe, die Antragsteller sind verärgert, die Presse spricht vom Kneifen). Dazu der Eigene Zug an den Game Master.
+  - **Parteitag als Ereignis-Screen** mit Redeliste, Delegiertenbalken, Flügelzeilen, „wer entscheidet“ und der Prognose nach jedem Zug; eine Karte auf der Lage führt hinein.
+- **Tests:** conference.test.ts (600 Delegierte nach Gewicht; Antrag aus Stake und Misstrauen; angenommen bindet; Rede, Änderungsantrag und Überweisung wirken wie beschrieben; ein Antrag pro Entwurf, Abklingzeit; mehrere Monate Fortschreibung). ConferenceScreen.test.tsx. Selbstspiel-Suite.
+- **Entschieden (Lead):** neue Art im Vertrag: `ConferenceMotion` (`PeopleState.motion`, `lastMotion`), `Proposal.conference`, Auftragsart `conference`. Modellwerte `persons.motionGain` (0,05), `motionMood` (55), `motionCooldown` (6), `delegates` (600), `motionPolicy` (1), `motionMoodWeight` (0,6), `motionOwnWing` (0,6), `motionSteepness` (2,5), `motionOpen` (0,5), `speechWeight` (0,6), `amendBonus` (0,5), alles Schätzungen. Lücke G56.
+
 ## Presse als eigener Screen und das TV-Interview „Klartext um zehn“ (15. Dez. 2026)
 
 - **Warum:** Concept Art Runde 5: „Was über dich *berichtet* wird“ mit Schlagzeilen, Reaktionen, Medienklima und dem Fernsehinterview als eigenem Ereignis-Screen. Bisher zeigte die Presse nur das Echo der Pressemitteilungen.
