@@ -108,7 +108,7 @@ export interface PersonLink {
 const KIND_ORDER: Record<LinkKind, number> = { rivalry: 0, tension: 1, trust: 2, affinity: 3 };
 
 /** The player's own bills still in their procedure. */
-function ownPending(world: World): Proposal[] {
+export function ownPending(world: World): Proposal[] {
   return (world.proposals ?? []).filter(proposal => proposal.status === 'pending' && proposal.author === world.meta.player);
 }
 

@@ -11,7 +11,7 @@
 
 import { withArticle } from './party-names';
 import type { Party } from '@/lib/types/enums';
-import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
+import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { applyActs, makeNarrative } from './engine';
 import { changeImpact, euHoldouts, judgeProposal, refusesCooperation, ruleRequired, scaleChanges } from './legislation';
@@ -218,7 +218,12 @@ export function assignmentBlockReason(world: World, personId: PersonId, task: As
     if (!talkTargets(world, proposal).some(target => target.actor === task.actor)) return `Mit ${world.actors[task.actor]?.displayName ?? task.actor} ist zu diesem Entwurf nichts zu entscheiden.`;
     if ((proposal.talks ?? []).some(talk => talk.actor === task.actor && talk.person === personId)) return `${person.name} hat dieses Gespräch schon geführt.`;
   }
-  if ((task.kind === 'appearance' || task.kind === 'inquiry') && !world.issues[task.issue]) return 'Unbekanntes Thema.';
+  if ((task.kind === 'appearance' || task.kind === 'inquiry' || task.kind === 'statement') && !world.issues[task.issue]) return 'Unbekanntes Thema.';
+  if (task.kind === 'appearance' && task.answers) {
+    if (!task.answers.length || task.answers.length > INTERVIEW_MAX_ANSWERS) return `Ein Interview hat eine bis ${INTERVIEW_MAX_ANSWERS} Antworten.`;
+    if (task.answers.some(answer => !world.issues[answer.issue] || !ANSWER_LINES.includes(answer.line))) return 'Eine Antwort passt zu keinem Thema.';
+  }
+  if (task.kind === 'statement' && !ANSWER_LINES.includes(task.line)) return 'Unbekannte Linie.';
   const thisMonth = people.assignments.filter(entry => entry.round === world.meta.round);
   if (task.kind === 'group') {
     const reason = groupBlockReason(world, task.party);
@@ -260,6 +265,50 @@ export function reconcileBlockReason(world: World, personId: PersonId, a: Person
   return null;
 }
 
+/** At most this many answers in one interview. */
+export const INTERVIEW_MAX_ANSWERS = 5;
+const ANSWER_LINES: InterviewAnswer['line'][] = ['course', 'bridge', 'sharpen'];
+const LINE_WORDS: Record<InterviewAnswer['line'], string> = { course: 'Kurs gehalten', bridge: 'Brücke gebaut', sharpen: 'zugespitzt' };
+const INTENSITIES: Intensity[] = ['low', 'medium', 'high'];
+const lowerIntensity = (level: Intensity, steps: number): Intensity => INTENSITIES[Math.max(0, INTENSITIES.indexOf(level) - steps)];
+
+/**
+ * The party an answer reaches out to or sets itself apart from: the given
+ * one, else in government the largest coalition partner, in opposition the
+ * chancellor's party (the one the player has to beat or win over).
+ */
+export function answerCounterpart(world: World, partner?: ActorId): ActorId | null {
+  const player = world.meta.player;
+  if (partner && partner !== player && world.actors[partner]) return partner;
+  const governing = world.meta.governingParties as string[];
+  if (governing.includes(player)) {
+    return governing.filter(party => party !== player)
+      .sort((a, b) => (world.variables[`seats.${b}`] ?? 0) - (world.variables[`seats.${a}`] ?? 0) || a.localeCompare(b))[0] ?? null;
+  }
+  return world.meta.chancellorParty && world.actors[world.meta.chancellorParty] ? world.meta.chancellorParty : null;
+}
+
+/**
+ * The stance and frame of an answer (or statement) on its issue: the
+ * platform; a bridge part of the way to the counterpart's ideal, told as
+ * unity; or a sharpened position beyond the platform, away from the
+ * counterpart, told to mobilise. Without a counterpart a bridge or a
+ * sharpening falls back to the platform's stance.
+ */
+export function answerLine(world: World, answer: InterviewAnswer): { stance: number; frame: NarrativeFrame; counterpart: ActorId | null } {
+  const p = model(world).people;
+  const own = world.actors[world.meta.player].preferences.ideal[answer.issue] ?? 0.5;
+  const counterpart = answer.line === 'course' ? null : answerCounterpart(world, answer.partner);
+  const other = counterpart ? world.actors[counterpart].preferences.ideal[answer.issue] ?? own : own;
+  const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+  if (answer.line === 'bridge') return { stance: clamp01(own + (other - own) * p.bridgeShare), frame: 'unity', counterpart };
+  if (answer.line === 'sharpen') {
+    const away = own === other ? (own >= 0.5 ? 1 : -1) : Math.sign(own - other);
+    return { stance: clamp01(own + away * p.sharpenStep), frame: 'mobilisation', counterpart };
+  }
+  return { stance: own, frame: 'profile', counterpart: null };
+}
+
 const growSkill = (world: World, person: Person, skill: keyof Person['skills']) => {
   person.skills[skill] = Math.min(20, person.skills[skill] + model(world).people.practiceGrowth * Math.max(0, person.potential - person.skills[skill]));
 };
@@ -288,8 +337,24 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     title = `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;
   } else if (task.kind === 'appearance') {
     const media = original.skills.media;
-    acts = [{ kind: 'communicate', issues: [task.issue], stance: 'platform', frame: 'profile', intensity: media >= p.appearanceHigh ? 'high' : media >= p.appearanceMedium ? 'medium' : 'low', channel: 'tv', subject: 'self' }];
-    title = `${name}: Auftritt zu ${world.issues[task.issue].label}`;
+    const level: Intensity = media >= p.appearanceHigh ? 'high' : media >= p.appearanceMedium ? 'medium' : 'low';
+    if (task.answers) {
+      // A live interview: every answer is its own message; the first carries the person's full weight, each later one a level less (attention fades).
+      acts = task.answers.map((answer, index) => {
+        const { stance, frame } = answerLine(world, answer);
+        return { kind: 'communicate', issues: [answer.issue], stance, frame, intensity: lowerIntensity(level, index), channel: 'tv', subject: 'self' } as ActorAct;
+      });
+      title = `${name}: Interview zu ${[...new Set(task.answers.map(answer => world.issues[answer.issue].label))].join(', ')}`;
+    } else {
+      acts = [{ kind: 'communicate', issues: [task.issue], stance: 'platform', frame: 'profile', intensity: level, channel: 'tv', subject: 'self' }];
+      title = `${name}: Auftritt zu ${world.issues[task.issue].label}`;
+    }
+  } else if (task.kind === 'statement') {
+    // A statement to the press reaches less far than prime time: one level below the person's TV weight.
+    const media = original.skills.media;
+    const { stance, frame } = answerLine(world, { issue: task.issue, line: task.line });
+    acts = [{ kind: 'communicate', issues: [task.issue], stance, frame, intensity: lowerIntensity(media >= p.appearanceHigh ? 'high' : media >= p.appearanceMedium ? 'medium' : 'low', 1), channel: 'press', subject: 'self' }];
+    title = `${name}: Erklärung zu ${world.issues[task.issue].label}`;
   } else if (task.kind === 'base') {
     const organisation = original.skills.organisation;
     if (task.target === 'members') {
@@ -342,10 +407,18 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
   } else if (task.kind === 'appearance') {
     const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
     person.popularity = Math.min(100, person.popularity + p.popularityGain * (person.skills.media / 20) * (1 - person.popularity / 100));
-    outcome = `${person.name} vertritt die Position ${withArticle(next.actors[next.meta.player]?.displayName ?? next.meta.player, 'genitive')} zu ${next.issues[task.issue].label} im Fernsehen (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung).`;
+    outcome = task.answers
+      ? `${person.name} stellt sich im Fernsehen den Fragen zu ${[...new Set(task.answers.map(answer => next.issues[answer.issue].label))].join(', ')} (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung; ${task.answers.map(answer => LINE_WORDS[answer.line]).join(', ')}).`
+      : `${person.name} vertritt die Position ${withArticle(next.actors[next.meta.player]?.displayName ?? next.meta.player, 'genitive')} zu ${next.issues[task.issue].label} im Fernsehen (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung).`;
     tone = level === 'low' ? 'neutral' : 'positive';
     growSkill(next, person, 'media');
     person.satisfaction = clampMood(person.satisfaction + 2);
+  } else if (task.kind === 'statement') {
+    const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
+    outcome = `${person.name} gibt eine Erklärung zu ${next.issues[task.issue].label} ab: ${LINE_WORDS[task.line]} (${level === 'high' ? 'große' : level === 'medium' ? 'solide' : 'geringe'} Reichweite).`;
+    tone = level === 'low' ? 'neutral' : 'positive';
+    growSkill(next, person, 'media');
+    person.satisfaction = clampMood(person.satisfaction + 1);
   } else if (task.kind === 'base') {
     const act = acts[0];
     outcome = act.kind === 'mobilise'

@@ -13,7 +13,7 @@ import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availab
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Coins, Globe2, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, Settings, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { BookOpen, Coins, Globe2, FileText, FolderOpen, Gavel, HelpCircle, History as HistoryIcon, Home, Map as MapIcon, Newspaper, Settings, SlidersHorizontal, Sun, Users } from 'lucide-react';
 import { SavesDialog } from '@/components/saves/SavesDialog';
 import { ResumeRecap } from '@/components/saves/ResumeRecap';
 import { CockpitTour } from '@/components/cockpit/CockpitTour';
@@ -61,6 +61,7 @@ import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { TeamMoves } from '@/components/game/team/TeamMoves';
 import { TeamScreen } from '@/components/screens/team/TeamScreen';
 import { SettingsScreen } from '@/components/screens/settings/SettingsScreen';
+import { PresseScreen } from '@/components/screens/press/PresseScreen';
 import { ContestCard } from '@/components/game/team/ContestCard';
 import { MotionsCard } from '@/components/game/MotionsCard';
 import { MonthAgenda } from '@/components/game/MonthAgenda';
@@ -160,6 +161,8 @@ export const GameDashboard = () => {
   }, [welcomed, inOpposition, setDetailLevel, setWelcomed]);
 
   const world = state.world;
+  // The narrator's headlines for the month, when the AI wrote them (the press screen matches them to stories).
+  const narrated = useNarrationStore(store => (world ? store.entries[narrationKey(world)]?.headlines : undefined));
   // The game screen opens at its top: the briefing comes first.
   useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
   // The Game Master judges red lines of bills decided next month and decides which of the actions on offer persons and
@@ -442,6 +445,7 @@ export const GameDashboard = () => {
           {area('chronicle', 'Chronik', HistoryIcon)}
           {area('rules', 'Spielregeln', BookOpen)}
           {world && level === 'expert' && area('model', 'Modellwerte', SlidersHorizontal)}
+          {world && area('presse', 'Presse', Newspaper)}
           {world && area('settings', 'Einstellungen', Settings)}
         </TabsList>
         {/* The detail level: in the rail from laptop width (in the header on wide screens), at the end of the month on a phone. */}
@@ -615,6 +619,7 @@ export const GameDashboard = () => {
               {world.crises && <TabsContent value="world" className="mt-0 tab-in"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
               <TabsContent value="situation" className="mt-0 tab-in space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
               <TabsContent value="why" className="mt-0 tab-in"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
+              <TabsContent value="presse" className="mt-0 tab-in"><PresseScreen world={world} narrated={narrated} dateLabel={formattedDate} voice={<MonthVoice state={state} />} actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} /></TabsContent>
               <TabsContent value="settings" className="mt-0 tab-in"><SettingsScreen world={world} actions={{ onAssumption: setAssumption, onModelValue: setModelValue }} /></TabsContent>
               {level === 'expert' && <TabsContent value="model" className="mt-0 tab-in"><ModelSettingsPanel world={world} onChange={setModelValue} /></TabsContent>}
             </>

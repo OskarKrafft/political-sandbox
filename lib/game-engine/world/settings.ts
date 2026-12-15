@@ -135,6 +135,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'people.rivalryThreshold': ['people', 'Beziehungen: ab hier Rivalität'],
   'people.reconcileGain': ['people', 'Aussprache: Annäherung beider Seiten bei bester Verhandlungskunst'],
   'people.reconcileCooldown': ['people', 'Aussprache: Monate, bis dieselben zwei wieder an einen Tisch kommen'],
+  'people.bridgeShare': ['people', 'TV-Interview: wie weit eine Brücke auf den Partner zugeht'],
+  'people.sharpenStep': ['people', 'TV-Interview: wie weit eine Zuspitzung über das Programm hinausgeht'],
   'people.rivalryCriticism': ['people', 'Rivalität: Gewicht auf dem Motiv, den Vorsitz zu kritisieren'],
   'people.rivalryChallenge': ['people', 'Rivalität: Gewicht auf dem Motiv, den Vorsitz herauszufordern'],
   'people.rivalrySatisfaction': ['people', 'Rivalität: Zufriedenheit je Monat, in dem ein Rivale höher steht'],

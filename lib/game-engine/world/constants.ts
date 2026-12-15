@@ -379,6 +379,10 @@ export const MODEL = {
     /** An Aussprache: the shift towards trust at the mediator's best negotiation skill (20), both ways; months before the same pair talks again. */
     reconcileGain: 0.3,
     reconcileCooldown: 3,
+    /** TV interview (press screen): how far a bridging answer moves from the platform towards the partner (0 = not at all, 1 = all the way). */
+    bridgeShare: 0.5,
+    /** TV interview: how far a sharpened answer stakes out a position beyond the platform, away from the partner (0–1 scale of the issue). */
+    sharpenStep: 0.15,
     /** A rival as chair: weight on the motive to criticise and to challenge; satisfaction lost each month while a rival holds higher office. */
     rivalryCriticism: 1,
     rivalryChallenge: 0.6,

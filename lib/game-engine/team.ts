@@ -361,7 +361,8 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
 export function assignmentTitle(world: World, personId: string, task: AssignmentTask): string {
   const name = world.people?.persons[personId]?.name ?? personId;
   if (task.kind === 'talk') return `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;
-  if (task.kind === 'appearance') return `${name}: Auftritt zu ${world.issues[task.issue]?.label ?? task.issue}`;
+  if (task.kind === 'appearance') return task.answers ? `${name}: Interview zu ${world.issues[task.issue]?.label ?? task.issue}` : `${name}: Auftritt zu ${world.issues[task.issue]?.label ?? task.issue}`;
+  if (task.kind === 'statement') return `${name}: Erklärung zu ${world.issues[task.issue]?.label ?? task.issue}`;
   if (task.kind === 'base') return task.target === 'members' ? `${name}: Mitglieder mobilisieren` : `${name}: Gespräch mit ${world.actors[task.target]?.displayName ?? task.target}`;
   if (task.kind === 'group') return `${name}: Gespräch mit der Fraktion ${world.actors[task.party]?.displayName ?? task.party}`;
   if (task.kind === 'inquiry') return `${name}: Kleine Anfrage zu ${world.issues[task.issue]?.label ?? task.issue}`;

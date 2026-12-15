@@ -1,0 +1,357 @@
+/**
+ * The press screen (concept art round 5, "Was über dich berichtet wird"):
+ * read-only projections of `world.narratives`, the outlets and the party's
+ * people. What the papers say comes from the stories the world computed and
+ * their tones per outlet; the interview's options are the lines the engine
+ * knows (`answerLine`), and their hints are the outlets' and wings' own
+ * judgement of each stance. Nothing here writes the world.
+ */
+
+import type { Actor, InterviewAnswer, IssueId, Narrative, NarrativeFrame, Person, PersonId, World } from '@/lib/types/world';
+import { actorsOfKind, outletTone, wingsOf } from './world/model';
+import { answerCounterpart, answerLine, assignmentBlockReason } from './world/people';
+import { freeSlots, ministryFields, officesOf } from './world/people-core';
+import { model } from './world/settings';
+import { toneWord, type ToneWord } from '@/lib/text/tone';
+import { ownPending } from './team-screen';
+import { changeImpact } from './world/legislation';
+
+/** The fictional prime-time interview and its host (owner's decision of December 15: no real people). */
+export const TV_SHOW = { name: 'Klartext', accent: 'um zehn', host: 'Nina Brückner', time: '21:45' } as const;
+
+export const FRAME_WORDS: Record<NarrativeFrame, string> = {
+  profile: 'Profil', promise: 'Versprechen', achievement: 'Erfolg', conflict: 'Konflikt', unity: 'Geschlossenheit',
+  accountability: 'Rechenschaft', listening: 'Zuhören', crisis: 'Krise', mobilisation: 'Mobilisierung',
+};
+
+/** How each outlet sounds at a tone (a presentation of the computed tone, in the outlet's voice). */
+const VOICES: Record<string, Record<ToneWord, string>> = {
+  bild: { kritisch: 'aufgeregt', neutral: 'laut', positiv: 'jubelnd' },
+  taz: { kritisch: 'spöttisch', neutral: 'gemischt', positiv: 'wohlwollend' },
+  faz: { kritisch: 'skeptisch', neutral: 'nüchtern', positiv: 'anerkennend' },
+  oer: { kritisch: 'kritisch', neutral: 'sachlich', positiv: 'freundlich' },
+  social: { kritisch: 'empört', neutral: 'gespalten', positiv: 'begeistert' },
+};
+export const outletVoice = (outlet: string, tone: number): string => VOICES[outlet]?.[toneWord(tone)] ?? toneWord(tone);
+
+/** Stories still running (attention left). */
+const LIVE = 0.02;
+const live = (world: World): Narrative[] => (world.narratives ?? []).filter(story => story.intensity > LIVE);
+
+const subjectName = (world: World, subject: string): string =>
+  subject === 'government' ? 'Bundesregierung' : world.actors[subject]?.displayName ?? subject;
+
+/** The player's side in the papers: the party, and the government while the party governs. */
+export function playerSubjects(world: World): Set<string> {
+  const governing = (world.meta.governingParties as string[]).includes(world.meta.player);
+  return new Set<string>([world.meta.player, ...(governing ? ['government'] : [])]);
+}
+
+export interface PressTopic { issue: IssueId | null; label: string; share: number }
+
+/** The share of all running coverage by issue, largest first (stories on no issue count as "Allgemein"). */
+export function pressTopics(world: World, limit = 4): PressTopic[] {
+  const totals = new Map<IssueId | null, number>();
+  for (const story of live(world)) totals.set(story.issue, (totals.get(story.issue) ?? 0) + story.intensity);
+  const sum = [...totals.values()].reduce((a, b) => a + b, 0);
+  if (!sum) return [];
+  return [...totals.entries()]
+    .map(([issue, value]) => ({ issue, label: issue ? world.issues[issue]?.label ?? issue : 'Allgemein', share: value / sum }))
+    .sort((a, b) => b.share - a.share || a.label.localeCompare(b.label))
+    .slice(0, limit);
+}
+
+export interface OutletReading { id: string; name: string; tone: number; voice: string }
+
+export interface PressItem {
+  id: string;
+  title: string;
+  issue: IssueId | null;
+  issueLabel: string;
+  subject: string;
+  subjectName: string;
+  about: 'player' | 'other';
+  frame: string;
+  round: number;
+  intensity: number;
+  /** The outlet that writes it loudest (the largest tone either way). */
+  lead: OutletReading;
+  readings: OutletReading[];
+  /** A headline the narrator wrote for this outlet this month, when there is one. */
+  headline?: string;
+}
+
+/**
+ * The running stories, loudest first, each with the outlet that writes it
+ * most strongly and every outlet's reading. Headlines the narrator wrote for
+ * the month are matched to stories about the player's side by outlet name.
+ */
+export function pressItems(world: World, narrated: { outlet: string; text: string }[] = [], limit = 6): PressItem[] {
+  const outlets = actorsOfKind(world, 'media_outlet');
+  const mine = playerSubjects(world);
+  const stories = live(world).sort((a, b) => b.round - a.round || b.intensity - a.intensity || a.id.localeCompare(b.id));
+  // One story per title, issue and subject: a repeated card is one story, not two.
+  const seen = new Set<string>();
+  const unique = stories.filter(story => {
+    const key = `${story.title}|${story.issue}|${story.subject}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => b.intensity - a.intensity || b.round - a.round || a.id.localeCompare(b.id)).slice(0, limit);
+  const used = new Set<string>();
+  return unique.map(story => {
+    const readings = outlets.filter(outlet => story.tones[outlet.id] !== undefined)
+      .map(outlet => ({ id: outlet.id, name: outlet.displayName, tone: story.tones[outlet.id], voice: outletVoice(outlet.id, story.tones[outlet.id]) }));
+    const lead = [...readings].sort((a, b) => Math.abs(b.tone) - Math.abs(a.tone) || a.name.localeCompare(b.name))[0]
+      ?? { id: 'oer', name: 'ARD/ZDF', tone: 0, voice: 'sachlich' };
+    const about = mine.has(story.subject) ? 'player' as const : 'other' as const;
+    const match = about === 'player' && story.round === world.meta.round
+      ? narrated.find(entry => !used.has(entry.outlet) && entry.outlet.toLowerCase() === lead.name.toLowerCase()) : undefined;
+    if (match) used.add(match.outlet);
+    return {
+      id: story.id, title: story.title, issue: story.issue, issueLabel: story.issue ? world.issues[story.issue]?.label ?? story.issue : 'Allgemein',
+      subject: story.subject, subjectName: subjectName(world, story.subject), about, frame: FRAME_WORDS[story.frame], round: story.round,
+      intensity: story.intensity, lead, readings, ...(match ? { headline: match.text } : {}),
+    };
+  });
+}
+
+export interface OutletClimate { id: string; name: string; tone: number | null; voice: string; spread: [number, number] | null }
+
+/** Every outlet's running tone towards the player's side (intensity-weighted), with the range of its stories. */
+export function mediaClimate(world: World): OutletClimate[] {
+  const mine = playerSubjects(world);
+  const stories = live(world).filter(story => mine.has(story.subject));
+  return actorsOfKind(world, 'media_outlet').map(outlet => {
+    let weight = 0;
+    let sum = 0;
+    let low = Infinity;
+    let high = -Infinity;
+    for (const story of stories) {
+      const tone = story.tones[outlet.id];
+      if (tone === undefined) continue;
+      weight += story.intensity;
+      sum += story.intensity * tone;
+      low = Math.min(low, tone);
+      high = Math.max(high, tone);
+    }
+    const tone = weight ? Math.round((sum / weight) * 100) / 100 : null;
+    return { id: outlet.id, name: outlet.displayName, tone, voice: tone === null ? 'still' : outletVoice(outlet.id, tone), spread: weight ? [low, high] as [number, number] : null };
+  });
+}
+
+/** The player's own loudest story of the month and how the outlets read it, or null. */
+export function lineOfTheWeek(world: World): { title: string; issueLabel: string; frame: string; best: OutletReading | null; worst: OutletReading | null } | null {
+  const own = (world.narratives ?? []).filter(story => story.subject === world.meta.player && story.round === world.meta.round)
+    .sort((a, b) => b.intensity - a.intensity || a.id.localeCompare(b.id))[0];
+  if (!own) return null;
+  const readings = actorsOfKind(world, 'media_outlet').filter(outlet => own.tones[outlet.id] !== undefined)
+    .map(outlet => ({ id: outlet.id, name: outlet.displayName, tone: own.tones[outlet.id], voice: outletVoice(outlet.id, own.tones[outlet.id]) }))
+    .sort((a, b) => b.tone - a.tone || a.name.localeCompare(b.name));
+  return {
+    title: own.title, issueLabel: own.issue ? world.issues[own.issue]?.label ?? own.issue : 'Allgemein', frame: FRAME_WORDS[own.frame],
+    best: readings[0] ?? null, worst: readings.length > 1 ? readings[readings.length - 1] : null,
+  };
+}
+
+/** The party's appearances and statements so far, latest first. */
+export function ownAppearances(world: World, limit = 8) {
+  return (world.people?.assignments ?? [])
+    .filter(entry => entry.task.kind === 'appearance' || entry.task.kind === 'statement')
+    .slice().reverse().slice(0, limit)
+    .map(entry => ({ id: entry.id, round: entry.round, person: world.people!.persons[entry.person]?.name ?? entry.person, outcome: entry.outcome, tone: entry.tone, tv: entry.task.kind === 'appearance' }));
+}
+
+// ------------------------------------------------------------------
+// Who speaks: the TV slot and statements
+// ------------------------------------------------------------------
+
+/** People in office who could still take on something this month, best on camera first. */
+export function speakers(world: World): Person[] {
+  const people = world.people;
+  if (!people) return [];
+  return Object.values(people.persons)
+    .filter(person => !person.left && officesOf(people, person.id).some(office => freeSlots(world, office) > 0))
+    .sort((a, b) => b.skills.media - a.skills.media || a.name.localeCompare(b.name));
+}
+
+export interface TvSlot {
+  /** Who already used the month's slot, if anyone. */
+  usedBy: string | null;
+  chair: Person | null;
+  /** The best on camera among those with a free assignment, when it is not the chair. */
+  best: Person | null;
+  /** Why the chair cannot go, or null. */
+  chairBlocked: string | null;
+}
+
+/** The month's prime-time slot: who could take it and whether it is gone. */
+export function tvSlot(world: World): TvSlot {
+  const people = world.people;
+  if (!people) return { usedBy: null, chair: null, best: null, chairBlocked: 'In diesem älteren Spielstand nicht verfügbar.' };
+  const used = people.assignments.find(entry => entry.round === world.meta.round && entry.task.kind === 'appearance');
+  const chairId = Object.values(people.offices).find(office => office.kind === 'party_chair')?.holder ?? null;
+  const chair = chairId ? people.persons[chairId] : null;
+  const anyIssue = Object.keys(world.issues)[0];
+  const chairBlocked = chair ? assignmentBlockReason(world, chair.id, { kind: 'appearance', issue: anyIssue }) : 'Die Partei hat gerade keinen Vorsitz.';
+  const best = speakers(world).find(person => person.id !== chairId && !assignmentBlockReason(world, person.id, { kind: 'appearance', issue: anyIssue })) ?? null;
+  return { usedBy: used ? people.persons[used.person]?.name ?? used.person : null, chair, best, chairBlocked };
+}
+
+/** The strength a person brings on camera, in words. */
+export function mediaStrength(world: World, person: Person): 'stark' | 'solide' | 'schwach' {
+  const p = model(world).people;
+  return person.skills.media >= p.appearanceHigh ? 'stark' : person.skills.media >= p.appearanceMedium ? 'solide' : 'schwach';
+}
+
+// ------------------------------------------------------------------
+// The interview
+// ------------------------------------------------------------------
+
+export interface InterviewOption {
+  line: InterviewAnswer['line'];
+  title: string;
+  quote: string;
+  /** What the world's actors make of this stance, in a few words. */
+  hints: string[];
+  stance: number;
+  frame: NarrativeFrame;
+  /** A score for the adviser's note (higher is better; see `adviserNote`). */
+  score: number;
+}
+
+export interface InterviewQuestion {
+  issue: IssueId;
+  label: string;
+  /** The question up to the addressee's name. */
+  lead: string;
+  options: InterviewOption[];
+}
+
+const pole = (world: World, issue: IssueId, stance: number): string =>
+  stance >= 0.5 ? world.issues[issue].highPole : world.issues[issue].lowPole;
+
+/** The question's subject matter, in order: the party's own pending bills, the loudest running stories, the party's most salient issues. */
+function interviewIssues(world: World, count: number): { issue: IssueId; bill?: { title: string; bundesrat: boolean } ; conflict?: boolean }[] {
+  const picked: { issue: IssueId; bill?: { title: string; bundesrat: boolean }; conflict?: boolean }[] = [];
+  const has = (issue: IssueId) => picked.some(entry => entry.issue === issue);
+  for (const proposal of ownPending(world)) {
+    const course = changeImpact(world, proposal.changes).course;
+    const issue = Object.entries(course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0]))[0]?.[0];
+    if (!issue || !world.issues[issue] || has(issue)) continue;
+    const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
+    picked.push({ issue, bill: { title: proposal.title, bundesrat: stage?.kind === 'bundesrat' || !!world.procedures?.[proposal.procedure]?.stages.slice(proposal.stage).some(entry => entry.kind === 'bundesrat') } });
+    if (picked.length >= count) return picked;
+  }
+  for (const topic of pressTopics(world, 8)) {
+    if (!topic.issue || !world.issues[topic.issue] || has(topic.issue)) continue;
+    const conflict = live(world).some(story => story.issue === topic.issue && story.frame === 'conflict' && story.subject === 'government');
+    picked.push({ issue: topic.issue, conflict });
+    if (picked.length >= count) return picked;
+  }
+  const salience = world.actors[world.meta.player].preferences.salience;
+  for (const issue of Object.keys(world.issues).sort((a, b) => (salience[b] ?? 0) - (salience[a] ?? 0) || a.localeCompare(b))) {
+    if (has(issue) || world.issues[issue].level === 'eu' || world.issues[issue].provenance === 'generated') continue;
+    picked.push({ issue });
+    if (picked.length >= count) break;
+  }
+  return picked;
+}
+
+function optionHints(world: World, issue: IssueId, stance: number, frame: NarrativeFrame, counterpart: string | null): { hints: string[]; score: number } {
+  const readings = actorsOfKind(world, 'media_outlet').map(outlet => ({ name: outlet.displayName, tone: outletTone(outlet, { issue, stance, frame }) }))
+    .sort((a, b) => b.tone - a.tone || a.name.localeCompare(b.name));
+  const hints: string[] = [];
+  const best = readings[0];
+  const worst = readings[readings.length - 1];
+  if (best && best.tone >= 0.2) hints.push(`${best.name} wohlwollend`);
+  if (worst && worst.tone <= -0.2) hints.push(`${worst.name} kritisch`);
+  const wings = wingsOf(world, world.meta.player).map(wing => ({ wing, distance: Math.abs((wing.preferences.ideal[issue] ?? 0.5) - stance) }))
+    .sort((a, b) => a.distance - b.distance || a.wing.id.localeCompare(b.wing.id));
+  const close = wings[0];
+  const far = wings[wings.length - 1];
+  if (far && far.distance > 0.25) hints.push(`Unmut bei ${shortWing(far.wing)}`);
+  else if (close && close.distance < 0.08) hints.push(`${shortWing(close.wing)} zufrieden`);
+  let counterpartScore = 0;
+  if (counterpart) {
+    const distance = Math.abs((world.actors[counterpart].preferences.ideal[issue] ?? 0.5) - stance);
+    const name = world.actors[counterpart].displayName;
+    if (distance < 0.15) hints.push(`${name} kann mitgehen`);
+    else if (distance > 0.3) hints.push(`${name}: zu weit weg`);
+    counterpartScore = 0.5 - distance;
+  }
+  const meanTone = readings.reduce((sum, entry) => sum + entry.tone, 0) / Math.max(1, readings.length);
+  const wingScore = -wings.reduce((sum, entry) => sum + entry.distance * entry.wing.weight, 0);
+  return { hints: hints.slice(0, 3), score: meanTone + wingScore + counterpartScore };
+}
+
+const shortWing = (wing: Actor): string => wing.displayName.replace(/ Kreis$/, '');
+
+/** The questions of an interview with this person, each with the three lines the engine knows. */
+export function interviewQuestions(world: World, personId: PersonId, count = 3): InterviewQuestion[] {
+  const counterpart = answerCounterpart(world);
+  const counterpartName = counterpart ? world.actors[counterpart].displayName : null;
+  const governing = (world.meta.governingParties as string[]).includes(world.meta.player);
+  void personId;
+  return interviewIssues(world, count).map(({ issue, bill, conflict }) => {
+    const label = world.issues[issue].label;
+    const lead = bill
+      ? bill.bundesrat
+        ? `Ihr Gesetz „${bill.title}“ braucht noch die Länder. Wer zahlt am Ende`
+        : `„${bill.title}“ liegt im Verfahren. Was sagen Sie denen, die das für falsch halten`
+      : conflict
+        ? `Die Koalition streitet über ${label}. Wer setzt sich durch`
+        : `Viele Menschen sorgen sich um ${world.issues[issue].problemLabel}. Was ist Ihre Antwort`;
+    const lines: InterviewAnswer['line'][] = counterpart ? ['course', 'bridge', 'sharpen'] : ['course', 'sharpen'];
+    const options = lines.map(line => {
+      const { stance, frame, counterpart: other } = answerLine(world, { issue, line });
+      const { hints, score } = optionHints(world, issue, stance, frame, counterpart);
+      const title = line === 'course' ? 'Kurs halten' : line === 'bridge' ? `Brücke zu ${counterpartName}` : 'Zuspitzen';
+      const quote = line === 'course'
+        ? `Bei ${label} bleiben wir klar: ${pole(world, issue, stance)}.`
+        : line === 'bridge'
+          ? `${governing ? 'Wir regieren zusammen' : 'Wir reichen die Hand'}: Bei ${label} gibt es einen Weg, den ${other ? world.actors[other].displayName : 'alle'} und wir tragen können.`
+          : `Wer bei ${label} bremst, muss es den Leuten erklären. Wir geben da nicht nach.`;
+      return { line, title, quote, hints, stance, frame, score };
+    });
+    return { issue, label, lead, options };
+  });
+}
+
+/** The general secretary's (or chair's) whispered advice: the option that scores best on the outlets, the wings and the counterpart together. */
+export function adviserNote(world: World, interviewee: PersonId, question: InterviewQuestion): { by: Person | null; text: string } {
+  const people = world.people;
+  const offices = people ? Object.values(people.offices) : [];
+  const byId = offices.find(office => office.kind === 'general_secretary' && office.holder && office.holder !== interviewee)?.holder
+    ?? offices.find(office => office.kind === 'party_chair' && office.holder && office.holder !== interviewee)?.holder ?? null;
+  const by = byId && people ? people.persons[byId] : null;
+  const best = [...question.options].sort((a, b) => b.score - a.score)[0];
+  const why = best.hints[0] ? ` Das trägt: ${best.hints.slice(0, 2).join(', ')}.` : '';
+  return { by, text: `Bei ${question.label}: ${best.title}.${why}` };
+}
+
+export interface Responder { person: Person; blocked: string | null; role: string }
+
+/**
+ * Who can answer a story with a statement: the general secretary (the
+ * party's voice) and the minister whose ministry covers the issue, else the
+ * best free speaker. Each with the reason it cannot, if any.
+ */
+export function responders(world: World, issue: IssueId): { voice: Responder | null; expert: Responder | null } {
+  const people = world.people;
+  if (!people || !world.issues[issue]) return { voice: null, expert: null };
+  const offices = Object.values(people.offices);
+  const make = (personId: PersonId | null | undefined, role: string): Responder | null => {
+    const person = personId ? people.persons[personId] : null;
+    if (!person || person.left) return null;
+    return { person, role, blocked: assignmentBlockReason(world, person.id, { kind: 'statement', issue, line: 'course' }) };
+  };
+  const definition = world.issues[issue];
+  const voice = make(offices.find(office => office.kind === 'general_secretary')?.holder, 'Generalsekretariat')
+    ?? make(offices.find(office => office.kind === 'party_chair')?.holder, 'Vorsitz');
+  const minister = offices.find(office => office.kind === 'minister' && office.holder && office.holder !== voice?.person.id
+    && (office.ministry === definition.ministry || ministryFields(office.ministry ?? '').includes(definition.cluster)));
+  const expert = (minister ? make(minister.holder, minister.label) : null)
+    ?? (() => { const best = speakers(world).find(person => person.id !== voice?.person.id); return best ? make(best.id, 'beste Stimme vor der Kamera') : null; })();
+  return { voice, expert };
+}
