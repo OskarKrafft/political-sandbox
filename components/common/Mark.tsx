@@ -1,10 +1,27 @@
-/** The mark of "Mehrheiten": a chamber with the majority line through its middle. */
-export function Mark({ className }: { className?: string }) {
+import { cn } from '@/lib/utils';
+
+/**
+ * The mark of "Mehrheiten": an abstract Bundestag, two whole arcs of the chamber with the majority line through its
+ * middle, in Schwarz-Rot-Gold on a small paper tile (palette v5, December 15, 2026). The owner wanted the abstract
+ * form of the first mark back, not a chamber cut into seats: the arcs stay whole.
+ */
+export function Mark({ className, tile = true }: { className?: string; tile?: boolean }) {
   return (
-    <svg viewBox="0 0 32 18" className={className} aria-hidden="true">
-      <path d="M2 17a14 14 0 0 1 28 0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <path d="M9 17a7 7 0 0 1 14 0" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
-      <line x1="16" y1="1" x2="16" y2="17" stroke="var(--color-majority)" strokeWidth="2.5" strokeLinecap="round" />
+    <svg viewBox="0 0 36 24" className={cn('shrink-0', className)} aria-hidden="true">
+      {tile && <rect x="0" y="0" width="36" height="24" rx="6.5" fill="#E7E3D9" />}
+      <path d="M5.5 19.5a12.5 12.5 0 0 1 25 0" fill="none" stroke="#15181B" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M11.5 19.5a6.5 6.5 0 0 1 13 0" fill="none" stroke="#D5372E" strokeWidth="3.4" strokeLinecap="round" />
+      <line x1="18" y1="4.5" x2="18" y2="19.5" stroke="#E0A21C" strokeWidth="2.3" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/** The mark with the name beside it: the shell's top bar and the start page. */
+export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
+  return (
+    <span className={cn('inline-flex items-center gap-2.5 font-sans font-bold tracking-tight text-foreground', compact ? 'text-base' : 'text-[17px]', className)}>
+      <Mark className={compact ? 'h-6 w-9' : 'h-[26px] w-10'} />
+      <span>Mehrheiten</span>
+    </span>
   );
 }

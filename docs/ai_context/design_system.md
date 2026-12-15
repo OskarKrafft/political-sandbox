@@ -1,6 +1,6 @@
 # Design System — Political Sandbox
 
-**Current Version**: Loveable UI Integration (Dec 28, 2025)
+**Current Version**: Palette v5 and the app shell (December 15, 2026); older sections below are history where they differ
 **Status**: Active Design System
 **Origin**: Ported from a Loveable.ai prototype in December 2025 (prototype source removed in October 2026; see git history).
 
@@ -13,6 +13,35 @@ Political Sandbox combines the gravitas of German political institutions with th
 The design is intentionally **neutral and institutional** - the player's chosen party should inform accent colors, not dominate the base palette. This allows the interface to feel like a professional political simulation rather than partisan propaganda.
 
 ---
+
+## Palette v5 and the app shell (December 15, 2026) — current
+
+The owner approved concept art round 5 (`docs/concept-art/` once the concept-art thread lands it; source in the project files, `concept-art/2026-12-14-runde5/`) and asked for the game to follow it. This section overrides older colour and type notes below where they differ.
+
+**Calm by default.** A dark neutral base is the default theme (`lib/theme.ts`: nothing stored means dark; light and "wie das System" are explicit choices). One accent, sage. Colour only carries meaning: **yes / done** sage, **open** amber, **no** rose, **own party** a small party-colour dot. Paper (a light card on the dark base) is used sparingly, for a document or a decision; the owner found strong light/dark contrast tiring.
+
+| Token (Tailwind) | Dark (default) | Light | Use |
+|---|---|---|---|
+| `background` | #11161B | #EDEBE5 | page |
+| `card` | #171E24 (s1) | #F8F7F3 | panels |
+| `card-elevated`, `popover`, `raised` | #1D252C (s2) | #FFFFFF | inner surfaces, menus |
+| `border` / `input` | #252C33 / #303841 | #D8D3C8 / #C9C4B8 | hairlines (≈ white 7.5 % / 13 %) |
+| `foreground` / `muted-foreground` / `dim` | #E4E8EB / #97A1AA / #6B757F | #1D252C / #59626B | ink, mute, dim |
+| `primary`, `success`, `ja` | #8CCFC1 | #2A6E65 | the accent; yes and done |
+| `warning`, `signal`, `majority` | #DDAE66 | #8A5A12 | open, tight, "knapp" |
+| `destructive`, `nein` | #DB8086 | #A8424B | no |
+| `paper` / `paper-foreground` / `paper-muted` / `paper-accent` / `paper-line` | #DCD8CE / #1D252C / #5A636C / #2A6E65 / #C9C4B8 | same | the paper card |
+| `party-spd` | #D9443A | #C8362D | own-party dot only |
+
+**Type.** Titles in **Newsreader** (`font-serif`, also `font-display`, h1 and h2), with one italic sage accent word (`<Accent>`). Everything else in **Archivo** (`font-sans`; h3–h6 stay Archivo so cards read as interface). Numbers condensed and tabular (`font-numeric`). Uppercase eyebrow labels (`.eyebrow`, 10.5 px, tracking .16em) above titles and panels.
+
+**Shape.** Panels radius 16 with one hairline (`rounded-2xl border bg-card`); buttons radius 10, the primary button sage with dark ink; segmented switches with a sage-tinted active segment.
+
+**Logo.** The abstract Bundestag of the first mark, now in Schwarz-Rot-Gold on a small paper tile: two whole arcs (black outer, red inner) and the gold majority line (`components/common/Mark.tsx`, `Logo`; favicon `app/icon.svg`). The owner asked for whole arcs, not a chamber cut into seats.
+
+**The app frame.** Desktop: a top bar with the logo, six tabs (Lage · Kalender · Vorhaben · Analyse · Team · Presse), the own-party dot, the month and a gear for Einstellungen. Phone: the same six tabs as a bottom bar, the gear in the top bar. TV interview and Parteitag stay their own event screens. The building blocks are in `components/shell/` (see `docs/sessions/now.md` for the API): `Eyebrow`, `Accent`, `PageHeader`, `Panel`, `PanelLink`, `Segmented`, `Meter`, `GateIcon`, `GmMove`.
+
+**"Eigener Zug".** Every list of options ends with a dashed sage option that hands the player's own words to the Game Master (`GmMove`): "Beschreib es in deinen Worten. Der Game Master übersetzt es ins Spiel." The Game Master translates it into moves of this game; the world computes the effects (no metric deltas).
 
 ### Interface principles from the product vision
 

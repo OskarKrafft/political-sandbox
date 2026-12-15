@@ -4,6 +4,9 @@ import { getMessages } from 'next-intl/server';
 // Archivo with its width and weight axes, self-hosted: no request to a font service, and it works offline (a desktop app).
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource-variable/archivo/wdth-italic.css';
+// Newsreader for titles (palette v5, December 15, 2026), self-hosted like Archivo.
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/newsreader/opsz-italic.css';
 import "../globals.css";
 import { THEME_SCRIPT } from '@/lib/theme-script';
 
@@ -27,7 +30,7 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} data-theme="light" suppressHydrationWarning>
+    <html lang={locale} data-theme="dark" suppressHydrationWarning>
       <head>
         {/* Sets the light or dark theme before the first paint, from the player's choice or the system (lib/theme.ts). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
