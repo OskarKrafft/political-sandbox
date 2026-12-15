@@ -60,7 +60,7 @@ export function TvInterview({ world, personId, onClose, onDone }: {
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-gradient-to-t from-[#0b0f13] via-[#0b0f13]/55 to-[#0b0f13]/20" />
 
       <div className="relative mx-auto flex min-h-full max-w-6xl flex-col px-4 py-4 sm:px-8 sm:py-6">
-        <header className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="rounded-lg border border-white/15 bg-black/50 px-3 py-1.5 text-sm font-bold uppercase tracking-[0.14em]">
               {TV_SHOW.name} <span className="font-serif font-normal normal-case italic tracking-normal text-white/80">{TV_SHOW.accent}</span>
@@ -71,7 +71,7 @@ export function TvInterview({ world, personId, onClose, onDone }: {
           <button type="button" onClick={onClose} className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm font-semibold hover:bg-black/70">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />{question ? 'Absagen' : 'Zurück'}
           </button>
-        </header>
+        </div>
 
         <div className="mt-auto pt-[18vh]">
           <div className="mb-3 flex items-end gap-3">
@@ -147,21 +147,21 @@ export function TvInterview({ world, personId, onClose, onDone }: {
                     <Portrait person={{ id: note.by.id, name: note.by.name, real: false }} size="sm" />
                     <div>
                       <p className="text-sm font-bold">Notiz von {note.by.name}</p>
-                      <p className="text-xs text-[#11161B]/60">{officesOf(world.people!, note.by.id)[0]?.label ?? ''}</p>
+                      <p className="text-xs text-[#11161B]/75">{officesOf(world.people!, note.by.id)[0]?.label ?? ''}</p>
                     </div>
                   </div>
                 )}
                 <p className="mt-2 font-serif text-lg leading-snug">„{note.text}“</p>
                 <dl className="mt-3 grid grid-cols-2 gap-y-1 border-t border-[#11161B]/15 pt-2 text-xs">
-                  <dt className="text-[#11161B]/60">Vor der Kamera</dt><dd className="text-right font-semibold">{mediaStrength(world, person)}</dd>
-                  <dt className="text-[#11161B]/60">Bisher</dt>
+                  <dt className="text-[#11161B]/75">Vor der Kamera</dt><dd className="text-right font-semibold">{mediaStrength(world, person)}</dd>
+                  <dt className="text-[#11161B]/75">Bisher</dt>
                   <dd className={cn('text-right font-semibold')}>{given.length ? given.map(entry => (entry.kind === 'line' ? entry.title.split(' ')[0] : 'eigen')).join(', ') : 'noch nichts'}</dd>
                 </dl>
               </aside>
             )}
           </div>
         </div>
-        <p className="mt-4 text-right text-[10px] uppercase tracking-[0.16em] text-white/40">Fiktive Sendung</p>
+        <p className="mt-4 text-right text-[10px] uppercase tracking-[0.16em] text-white/60">Fiktive Sendung</p>
       </div>
     </div>,
     document.body,
