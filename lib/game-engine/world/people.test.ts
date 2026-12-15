@@ -25,10 +25,10 @@ describe('the party as a squad (vision pillar 5, data model 2.10)', () => {
     expect(offices.map(office => office.id)).toEqual(expect.arrayContaining(['group_leader', 'general_secretary']));
     // Distinct holders; people who held an office at the start keep it when it exists.
     expect(new Set(offices.map(office => office.holder)).size).toBe(offices.length);
-    expect(people.offices['minister:Verteidigung'].holder).toBe('spd-pistorius');
-    expect(people.offices.group_leader.holder).toBe('spd-klingbeil');
-    expect(people.offices.general_secretary.holder).toBe('spd-miersch');
-    expect(Object.values(people.persons).filter(person => !person.real).every(person => person.background.includes('fiktiv'))).toBe(true);
+    expect(people.offices['minister:Verteidigung'].holder).toBe('spd-becker');
+    expect(people.offices.group_leader.holder).toBe('spd-lorenz');
+    expect(people.offices.general_secretary.holder).toBe('spd-weidner');
+    expect(Object.values(people.persons).filter(person => !person.real).every(person => !person.background.includes('fiktiv'))).toBe(true);
     expect(skillLevel(17)).toBe('herausragend');
 
     // An inexperienced team in the ministries carries less.
@@ -40,7 +40,7 @@ describe('the party as a squad (vision pillar 5, data model 2.10)', () => {
     expect(capacity(weak).total.value).toBeLessThan(capacity(world).total.value);
     expect(capacity(world).total.factors.map(factor => factor.label)).toContainEqual(expect.stringMatching(/^Fachkenntnis der eigenen Ministerinnen und Minister/));
     // The recommendation takes field knowledge into account.
-    expect(recommendedTeam(Object.values(people.persons), [people.offices['minister:Finanzen']])['minister:Finanzen']).toBe('spd-kukies');
+    expect(recommendedTeam(Object.values(people.persons), [people.offices['minister:Finanzen']])['minister:Finanzen']).toBe('spd-ostermann');
   });
 
   it('lets a talk weigh in the partner\'s decision on that bill only, names its price, and an amendment meets it', () => {
@@ -132,7 +132,7 @@ describe('the party as a squad (vision pillar 5, data model 2.10)', () => {
   it('lets people grow in office, makes the passed-over restless, sends a disloyal one public and brings up new talent each January', () => {
     let world = base();
     // A person without office, ambitious and not loyal, already unhappy.
-    world = { ...world, people: { ...world.people!, persons: { ...world.people!.persons, 'spd-tuermer': { ...world.people!.persons['spd-tuermer'], satisfaction: 24, loyalty: 8 } } } };
+    world = { ...world, people: { ...world.people!, persons: { ...world.people!.persons, 'spd-haddad': { ...world.people!.persons['spd-haddad'], satisfaction: 24, loyalty: 8 } } } };
     const minister = holder(world, 'minister:Arbeit & Soziales');
     const year = months(world, 11);
     const before = world.people!.persons;
@@ -141,9 +141,9 @@ describe('the party as a squad (vision pillar 5, data model 2.10)', () => {
     expect(after[minister].skills.expertise).toBeLessThanOrEqual(before[minister].potential);
     expect(after[minister].monthsInOffice).toBe(11);
     expect(after['talent-hartwig'].satisfaction).toBeLessThan(before['talent-hartwig'].satisfaction);
-    const criticism = year.log.find(entry => entry.kind === 'decision' && entry.title === 'Philipp Türmer kritisiert die Parteiführung');
+    const criticism = year.log.find(entry => entry.kind === 'decision' && entry.title === 'Amir Haddad kritisiert die Parteiführung');
     expect(criticism).toBeDefined();
-    expect(year.actors.jusos.memory.some(entry => entry.kind === 'unilateral' && entry.note.includes('Türmer'))).toBe(true);
+    expect(year.actors.jusos.memory.some(entry => entry.kind === 'unilateral' && entry.note.includes('Haddad'))).toBe(true);
     // January 2026 (round 12): a new fictional talent.
     expect(year.meta.round).toBe(13);
     const talent = Object.values(after).find(person => person.history[0]?.round === 12 && !person.real);

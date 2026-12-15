@@ -582,13 +582,13 @@ const SPECS: Spec[] = [
   separation('SPD', 'SPD', { government: 0, groupChair: 0, transition: 0 },
     'Das Organisationsstatut der SPD kennt keine Trennung von Amt und Mandat: Parteivorsitz, Fraktionsvorsitz und Regierungsamt dürfen in einer Hand liegen. Ob Vorsitz und Ministeramt getrennt gehören, ist in der Partei umstritten; ändern kann es nur ein Parteitag.'),
   separation('CDU', 'CDU/CSU', { government: 0, groupChair: 0, transition: 0 },
-    'Die Satzungen von CDU und CSU kennen keine Trennung von Amt und Mandat: Vorsitz, Fraktionsvorsitz und Regierungsamt dürfen zusammenfallen (Friedrich Merz führte Partei und Bundestagsfraktion zugleich, Markus Söder Partei und bayerische Staatsregierung).'),
+    'Die Satzungen von CDU und CSU kennen keine Trennung von Amt und Mandat: Vorsitz, Fraktionsvorsitz und Regierungsamt dürfen zusammenfallen (ein CDU-Vorsitzender kann zugleich die Bundestagsfraktion führen, ein CSU-Vorsitzender die bayerische Staatsregierung).'),
   separation('GRUNE', 'Grüne', { government: 1, groupChair: 1, transition: 8 },
     'Bundessatzung von Bündnis 90/Die Grünen (§ 17): Mitglieder des Bundesvorstands dürfen keiner Bundes- oder Landesregierung und nicht der EU-Kommission angehören und nicht Fraktionsvorsitzende im Bundestag, einem Landtag oder dem Europaparlament sein; höchstens ein Drittel darf Abgeordnete sein. Wer ein solches Amt erlangt, muss binnen acht Monaten eines der beiden abgeben.'),
   separation('LINKE', 'Die Linke', { government: 0, groupChair: 0, transition: 0 },
     'Bundessatzung der Linken (§ 32 Abs. 4): Der Parteivorstand darf mehrheitlich nicht aus Mandatsträgern bestehen – Abgeordneten und Regierungsmitgliedern (§ 6). Für die Vorsitzenden selbst gilt keine Trennung.'),
   separation('AFD', 'AfD', { government: 0, groupChair: 0, transition: 0 },
-    'Die Bundessatzung der AfD kennt keine Trennung von Amt und Mandat: Die Bundessprecher Alice Weidel und Tino Chrupalla führen zugleich die Bundestagsfraktion.'),
+    'Die Bundessatzung der AfD kennt keine Trennung von Amt und Mandat: Die Bundessprecher können zugleich die Bundestagsfraktion führen.'),
   {
     // The electoral law is a rule of the world, not an engine constant (vision 11.2, shortcut 8): the next election applies the law then in force.
     id: 'electoral_law', label: 'Bundeswahlgesetz', legalLevel: 'statute', issue: 'democracy_society', lag: 1,

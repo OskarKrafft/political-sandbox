@@ -121,9 +121,9 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeDefined();
         // The team waits behind one line; its results would still show.
         const team = within(move).getByRole('region', { name: 'Aufträge an dein Team' });
-        expect(within(team).queryByRole('button', { name: 'Auftrag an Matthias Miersch' })).toBeNull();
+        expect(within(team).queryByRole('button', { name: 'Auftrag an Jonas Weidner' })).toBeNull();
         fireEvent.click(within(team).getByRole('button', { name: 'Aufträge vergeben' }));
-        expect(within(team).getByRole('button', { name: 'Auftrag an Matthias Miersch' })).toBeDefined();
+        expect(within(team).getByRole('button', { name: 'Auftrag an Jonas Weidner' })).toBeDefined();
     });
 
     it('teaches one thing at a time, next to it, and stops when the player says so', () => {
@@ -188,11 +188,11 @@ describe('the game screen (Lagezentrum)', () => {
         renderWithI18n(<GameDashboard />);
         const moves = screen.getByRole('region', { name: 'Aufträge an dein Team' });
         expect(moves).toHaveTextContent(/Aufträge frei in diesem Monat/);
-        fireEvent.click(within(moves).getByRole('button', { name: 'Auftrag an Matthias Miersch' }));
+        fireEvent.click(within(moves).getByRole('button', { name: 'Auftrag an Jonas Weidner' }));
         const dialog = screen.getByRole('dialog', { name: 'Auftrag an dein Team' });
         fireEvent.click(within(dialog).getByLabelText('Auftritt in den Medien'));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Auftrag erteilen' }));
-        expect(assignTask).toHaveBeenCalledWith('spd-miersch', expect.objectContaining({ kind: 'appearance' }));
+        expect(assignTask).toHaveBeenCalledWith('spd-weidner', expect.objectContaining({ kind: 'appearance' }));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Team' }));
         expect(screen.getByRole('region', { name: 'Team' })).toHaveTextContent('Reserve');

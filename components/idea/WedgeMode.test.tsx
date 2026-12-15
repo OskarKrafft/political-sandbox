@@ -24,7 +24,7 @@ describe('the Keil des Tages on screen', () => {
     expect(screen.getAllByText('Wechselnde Mehrheit').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Antrag stellen' }));
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wechselnde Mehrheit: Die SPD stimmt mit den Grünen'), { timeout: 15_000 });
-    expect(screen.getByRole('region', { name: 'Deine Punkte' })).toHaveTextContent('Gespräch: Franziska Brantner');
+    expect(screen.getByRole('region', { name: 'Deine Punkte' })).toHaveTextContent('Gespräch: Katrin Hellwig');
     expect(JSON.parse(window.localStorage.getItem('mehrheiten-wedge-v1')!)[1].outcome).toBe('split');
     fireEvent.click(screen.getByRole('button', { name: /Weiterspielen/ }));
     expect(onContinue.mock.calls[0][0].world.meta.player).toBe('GRUNE');

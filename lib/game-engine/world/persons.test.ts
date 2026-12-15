@@ -28,11 +28,11 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
   it('lets the other parties\' leading figures act too, from their wing or party and their own convictions', () => {
     const world = base();
     const people = world.people!;
-    expect(Object.keys(people.figures!)).toEqual(expect.arrayContaining(['cdu-merz', 'csu-soeder', 'gruene-brantner', 'linke-reichinnek', 'afd-weidel', 'bsw-wagenknecht']));
+    expect(Object.keys(people.figures!)).toEqual(expect.arrayContaining(['cdu-berger', 'csu-huber', 'gruene-hellwig', 'linke-lehmann', 'afd-brenner', 'bsw-wendland']));
     expect(Object.keys(people.persons).some(id => id.startsWith('cdu-'))).toBe(false);
     expect(allPersons(world).length).toBe(Object.keys(people.persons).length + Object.keys(people.figures!).length);
-    // Convictions are offsets from the wing's (or party's) ideal: Mützenich stands further from armament than his wing.
-    const muetzenich = people.persons['spd-muetzenich'];
+    // Convictions are offsets from the wing's (or party's) ideal: Albers stands further from armament than his wing.
+    const muetzenich = people.persons['spd-albers'];
     const wing = world.actors[muetzenich.wing!].preferences.ideal.security_defence;
     expect(personIdeal(world, muetzenich, 'security_defence')).toBeCloseTo(Math.max(0, wing - 0.2), 6);
   });
@@ -41,10 +41,10 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     const world = introduce(base());
     const proposal = world.proposals!.at(-1)!;
     const options = personOptions(world, world.meta.round + 1);
-    expect(options['cdu-merz']).toContainEqual(expect.objectContaining({ ref: `statement:${proposal.id}:against` }));
-    expect(options['linke-reichinnek']).toContainEqual(expect.objectContaining({ ref: `statement:${proposal.id}:for` }));
+    expect(options['cdu-berger']).toContainEqual(expect.objectContaining({ ref: `statement:${proposal.id}:against` }));
+    expect(options['linke-lehmann']).toContainEqual(expect.objectContaining({ ref: `statement:${proposal.id}:for` }));
     // The partner decides the bill now: its figures have the stronger motive to speak.
-    expect(options['csu-soeder'][0].motive).toBeGreaterThan(options['afd-weidel'][0].motive);
+    expect(options['csu-huber'][0].motive).toBeGreaterThan(options['afd-brenner'][0].motive);
 
     const choices = ruleChoices(world, world.meta.round + 1);
     const parties = choices.map(choice => allPersons(world).find(person => person.id === choice.person)!.party);
@@ -70,22 +70,22 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     const id = world.proposals!.at(-1)!.id;
     const round = world.meta.round + 1;
     const choices = [
-      choose('cdu-merz', { kind: 'statement', proposal: id, stance: 'against' }, 'Eine Substanzsteuer schadet dem Mittelstand.'),
-      choose('cdu-merz', { kind: 'leadership', stance: 'criticise' }),
-      choose('cdu-spahn', { kind: 'statement', proposal: id, stance: 'against' }),
-      choose('spd-scholz', { kind: 'challenge' }),
-      choose('linke-reichinnek', { kind: 'statement', proposal: id, stance: 'for' }),
-      choose('gruene-banaszak', { kind: 'statement', proposal: id, stance: 'for' }),
-      { person: 'afd-weidel', action: null, reason: 'Abwarten.' },
+      choose('cdu-berger', { kind: 'statement', proposal: id, stance: 'against' }, 'Eine Substanzsteuer schadet dem Mittelstand.'),
+      choose('cdu-berger', { kind: 'leadership', stance: 'criticise' }),
+      choose('cdu-reuter', { kind: 'statement', proposal: id, stance: 'against' }),
+      choose('spd-hartmann', { kind: 'challenge' }),
+      choose('linke-lehmann', { kind: 'statement', proposal: id, stance: 'for' }),
+      choose('gruene-jaspers', { kind: 'statement', proposal: id, stance: 'for' }),
+      { person: 'afd-brenner', action: null, reason: 'Abwarten.' },
     ];
     const valid = validChoices(world, round, choices);
-    // The model's order counts: Merz's first choice; Spahn not (the Union already spoke against it); Scholz's challenge was not offered; two statements a month.
-    expect(valid.map(choice => choice.person)).toEqual(['cdu-merz', 'linke-reichinnek']);
+    // The model's order counts: Berger's first choice; Reuter not (the Union already spoke against it); Hartmann's challenge was not offered; two statements a month.
+    expect(valid.map(choice => choice.person)).toEqual(['cdu-berger', 'linke-lehmann']);
 
     const next = stepWorld(log(world, choices));
     const voices = next.proposals!.find(entry => entry.id === id)!.voices!;
-    expect(voices.map(voice => voice.person).sort()).toEqual(['cdu-merz', 'linke-reichinnek']);
-    const merz = next.log.find(entry => entry.kind === 'decision' && entry.id.startsWith(`person:${next.meta.round}:cdu-merz`));
+    expect(voices.map(voice => voice.person).sort()).toEqual(['cdu-berger', 'linke-lehmann']);
+    const merz = next.log.find(entry => entry.kind === 'decision' && entry.id.startsWith(`person:${next.meta.round}:cdu-berger`));
     expect(merz && merz.kind === 'decision' && merz.description).toContain('Eine Substanzsteuer schadet dem Mittelstand.');
 
     // A logged month in which nobody wanted to act: the rules do not step in.
@@ -94,7 +94,7 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
 
     // Asked again within the month (a follow-up after the player's moves): both answers count, the earlier first, within the same limits.
     const twice = stepWorld(log(log(world, [choices[4]]), [choices[0], choices[5]]));
-    expect(twice.proposals!.find(entry => entry.id === id)!.voices!.map(voice => voice.person).sort()).toEqual(['cdu-merz', 'linke-reichinnek']);
+    expect(twice.proposals!.find(entry => entry.id === id)!.voices!.map(voice => voice.person).sort()).toEqual(['cdu-berger', 'linke-lehmann']);
   });
 
   it('lets members break ranks in a Bundestag vote with their followers, and the vote counts them apart', () => {
@@ -108,27 +108,27 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     const ready = { ...world, proposals };
     const id = proposals[index].id;
     const options = personOptions(ready, ready.meta.round + 1);
-    expect(options['csu-soeder']).toContainEqual(expect.objectContaining({ ref: `dissent:${id}` }));
+    expect(options['csu-huber']).toContainEqual(expect.objectContaining({ ref: `dissent:${id}` }));
     // Office holders are bound by cabinet and group discipline.
     expect(options[ready.people!.offices.group_leader.holder!]?.some(option => option.action.kind === 'dissent') ?? false).toBe(false);
 
-    const next = stepWorld(log(ready, [choose('csu-soeder', { kind: 'dissent', proposal: id }, 'Mit Bayern nicht zu machen.')]));
+    const next = stepWorld(log(ready, [choose('csu-huber', { kind: 'dissent', proposal: id }, 'Mit Bayern nicht zu machen.')]));
     const decided = next.proposals!.find(entry => entry.id === id)!;
-    expect(decided.dissent).toEqual([expect.objectContaining({ person: 'csu-soeder', party: 'CDU', seats: 20, vote: 'no' })]);
+    expect(decided.dissent).toEqual([expect.objectContaining({ person: 'csu-huber', party: 'CDU', seats: 20, vote: 'no' })]);
     const record = decided.record.find(entry => entry.kind === 'bundestag')!;
-    expect(record.votes!.byActor['dissent:csu-soeder']).toMatchObject({ vote: 'no', weight: 20 });
+    expect(record.votes!.byActor['dissent:csu-huber']).toMatchObject({ vote: 'no', weight: 20 });
     expect(record.votes!.byActor.CDU.weight).toBe(ready.variables['seats.CDU'] - 20);
   });
 
   it('lets an office holder resign: the office falls vacant and the wing remembers', () => {
     const world = base();
-    world.people!.persons['spd-kukies'].satisfaction = 0;
+    world.people!.persons['spd-ostermann'].satisfaction = 0;
     const options = personOptions(world, world.meta.round + 1);
-    expect(options['spd-kukies']).toContainEqual(expect.objectContaining({ ref: 'resign' }));
-    const next = stepWorld(log(world, [choose('spd-kukies', { kind: 'resign' }, 'Ich stehe für diesen Kurs nicht mehr zur Verfügung.')]));
+    expect(options['spd-ostermann']).toContainEqual(expect.objectContaining({ ref: 'resign' }));
+    const next = stepWorld(log(world, [choose('spd-ostermann', { kind: 'resign' }, 'Ich stehe für diesen Kurs nicht mehr zur Verfügung.')]));
     expect(next.people!.offices['minister:Finanzen'].holder).toBeNull();
-    expect(next.people!.persons['spd-kukies'].history.at(-1)!.text).toMatch(/^Rücktritt: /);
-    expect(next.log.some(entry => entry.kind === 'decision' && entry.title.startsWith('Jörg Kukies tritt zurück'))).toBe(true);
+    expect(next.people!.persons['spd-ostermann'].history.at(-1)!.text).toMatch(/^Rücktritt: /);
+    expect(next.log.some(entry => entry.kind === 'decision' && entry.title.startsWith('Jens Ostermann tritt zurück'))).toBe(true);
   });
 
   it('lets an ambitious rival challenge the chair: announced, a month for the manager, then the delegates decide — and the game goes on', () => {
@@ -140,19 +140,19 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     };
     const prepare = (mood: number) => {
       const world = moods(state.world!, mood);
-      Object.assign(world.people!.persons['spd-wiese'], { ambition: 18, popularity: 50, loyalty: 6 });
+      Object.assign(world.people!.persons['spd-dietrich'], { ambition: 18, popularity: 50, loyalty: 6 });
       world.variables['members.SPD'] = 25;
       return world;
     };
     const fedUp = prepare(10);
     // The chair is a squad position (owner: the player is the manager, not a person in the squad).
-    expect(fedUp.people!.offices.party_chair).toMatchObject({ holder: 'spd-esken', label: 'Parteivorsitz' });
-    expect(personOptions(fedUp, fedUp.meta.round + 1)['spd-wiese']).toContainEqual(expect.objectContaining({ ref: 'challenge', label: 'Gegen Saskia Esken um den Parteivorsitz kandidieren' }));
-    const announced = stepWorld(log(fedUp, [choose('spd-wiese', { kind: 'challenge' })]));
+    expect(fedUp.people!.offices.party_chair).toMatchObject({ holder: 'spd-kessler', label: 'Parteivorsitz' });
+    expect(personOptions(fedUp, fedUp.meta.round + 1)['spd-dietrich']).toContainEqual(expect.objectContaining({ ref: 'challenge', label: 'Gegen Miriam Kessler um den Parteivorsitz kandidieren' }));
+    const announced = stepWorld(log(fedUp, [choose('spd-dietrich', { kind: 'challenge' })]));
     const round = announced.meta.round;
-    expect(announced.people!.contest).toEqual({ office: 'party_chair', challenger: 'spd-wiese', challengerOffice: null, holder: 'spd-esken', announced: round, decides: round + 1 });
-    expect(announced.people!.offices.party_chair.holder).toBe('spd-esken');
-    expect(announced.log.some(entry => entry.kind === 'decision' && entry.title === 'Dirk Wiese kandidiert gegen Saskia Esken um den Parteivorsitz')).toBe(true);
+    expect(announced.people!.contest).toEqual({ office: 'party_chair', challenger: 'spd-dietrich', challengerOffice: null, holder: 'spd-kessler', announced: round, decides: round + 1 });
+    expect(announced.people!.offices.party_chair.holder).toBe('spd-kessler');
+    expect(announced.log.some(entry => entry.kind === 'decision' && entry.title === 'Sven Dietrich kandidiert gegen Miriam Kessler um den Parteivorsitz')).toBe(true);
 
     // Fed-up wings follow the challenger: the chair changes hands; the manager stays and the campaign goes on.
     const forecast = decideContest(moods(announced, 10), announced.people!.contest!);
@@ -160,22 +160,22 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     expect(forecast.factors.map(factor => factor.label)).toEqual(['Stimmung der Flügel zur Parteiführung', 'Die eigenen Flügel der beiden', 'Beliebtheit']);
     const lost = stepWorld(moods(announced, 10));
     expect(lost.people!.contest).toBeUndefined();
-    expect(lost.people!.offices.party_chair.holder).toBe('spd-wiese');
-    expect(lost.people!.persons['spd-esken'].history.map(event => event.text)).toContain('Parteivorsitz an Dirk Wiese verloren');
+    expect(lost.people!.offices.party_chair.holder).toBe('spd-dietrich');
+    expect(lost.people!.persons['spd-kessler'].history.map(event => event.text)).toContain('Parteivorsitz an Sven Dietrich verloren');
     expect(concludeCampaign({ ...state, world: lost }).campaign.result).toBeNull();
 
     // Content wings stay with the chair: the challenger loses and is the unhappier for it.
     const held = stepWorld(moods(announced, 80));
-    expect(held.people!.offices.party_chair.holder).toBe('spd-esken');
-    expect(held.people!.persons['spd-wiese'].history.map(event => event.text)).toContain('Kampfkandidatur um den Parteivorsitz verloren');
-    expect(held.people!.persons['spd-wiese'].satisfaction).toBeLessThan(announced.people!.persons['spd-wiese'].satisfaction);
+    expect(held.people!.offices.party_chair.holder).toBe('spd-kessler');
+    expect(held.people!.persons['spd-dietrich'].history.map(event => event.text)).toContain('Kampfkandidatur um den Parteivorsitz verloren');
+    expect(held.people!.persons['spd-dietrich'].satisfaction).toBeLessThan(announced.people!.persons['spd-dietrich'].satisfaction);
   });
 
   it('gives the manager a month: backing a side moves the delegates, an office makes the challenger withdraw, and both replay', () => {
     const world = base();
-    Object.assign(world.people!.persons['spd-wiese'], { ambition: 18, popularity: 50, loyalty: 6 });
+    Object.assign(world.people!.persons['spd-dietrich'], { ambition: 18, popularity: 50, loyalty: 6 });
     world.variables['members.SPD'] = 25;
-    const announced = stepWorld(log(world, [choose('spd-wiese', { kind: 'challenge' })]));
+    const announced = stepWorld(log(world, [choose('spd-dietrich', { kind: 'challenge' })]));
     const contest = announced.people!.contest!;
     // A close conference: find the mood at which the delegates are nearly split, then back the side that would lose.
     const at = (mood: number) => {
@@ -188,14 +188,14 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     const close = at(mood);
     const before = decideContest(close, contest);
     expect(Math.abs(before.support)).toBeLessThan(model(world).persons.backingWeight);
-    const underdog = before.holderWins ? 'spd-wiese' : 'spd-esken';
+    const underdog = before.holderWins ? 'spd-dietrich' : 'spd-kessler';
     const backed = backContest(close, underdog);
     expect(backed.people!.contest!.backing).toBe(underdog);
     expect(backed.log.at(-1)).toMatchObject({ kind: 'backing', person: underdog });
     expect(decideContest(backed, backed.people!.contest!).holderWins).toBe(!before.holderWins);
     expect(decideContest(backed, backed.people!.contest!).factors.at(-1)!.label).toBe('Deine Unterstützung');
     // The side not backed takes it badly; one may only take a side once.
-    const other = underdog === 'spd-wiese' ? 'spd-esken' : 'spd-wiese';
+    const other = underdog === 'spd-dietrich' ? 'spd-kessler' : 'spd-dietrich';
     expect(backed.people!.persons[other].satisfaction).toBeLessThan(close.people!.persons[other].satisfaction);
     expect(backingBlockReason(backed, null)).toBe('Du hast dich in dieser Kampfkandidatur schon festgelegt.');
     const decided = stepWorld(backed);
@@ -203,21 +203,21 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     expect(decided.log.find(entry => entry.kind === 'decision' && entry.id.endsWith(':contest:decided'))).toMatchObject({ tone: 'positive' });
 
     // An office for the challenger: they withdraw, the chair stays.
-    const offered = appoint(announced, 'general_secretary', 'spd-wiese');
+    const offered = appoint(announced, 'general_secretary', 'spd-dietrich');
     const withdrawn = stepWorld(offered);
     expect(withdrawn.people!.contest).toBeUndefined();
-    expect(withdrawn.people!.offices.party_chair.holder).toBe('spd-esken');
-    expect(withdrawn.log.some(entry => entry.kind === 'decision' && entry.title === 'Dirk Wiese zieht die Kandidatur zurück')).toBe(true);
+    expect(withdrawn.people!.offices.party_chair.holder).toBe('spd-kessler');
+    expect(withdrawn.log.some(entry => entry.kind === 'decision' && entry.title === 'Sven Dietrich zieht die Kandidatur zurück')).toBe(true);
   });
 
   it('replays a contest from logged inputs only: model values, the model\'s choice and the manager\'s backing', () => {
     let world = base(3);
-    // Pistorius, far more popular than the chair, made ambitious and less loyal by the player's model values.
-    world = setModelValue(world, 'person.spd-pistorius.ambition', 18);
-    world = setModelValue(world, 'person.spd-pistorius.loyalty', 6);
-    world = stepWorld(log(world, [choose('spd-pistorius', { kind: 'challenge' }, 'Die Partei braucht einen Neuanfang.')]));
-    expect(world.people!.contest).toMatchObject({ challenger: 'spd-pistorius', challengerOffice: 'minister:Verteidigung', holder: 'spd-esken' });
-    world = backContest(world, 'spd-esken');
+    // Becker, far more popular than the chair, made ambitious and less loyal by the player's model values.
+    world = setModelValue(world, 'person.spd-becker.ambition', 18);
+    world = setModelValue(world, 'person.spd-becker.loyalty', 6);
+    world = stepWorld(log(world, [choose('spd-becker', { kind: 'challenge' }, 'Die Partei braucht einen Neuanfang.')]));
+    expect(world.people!.contest).toMatchObject({ challenger: 'spd-becker', challengerOffice: 'minister:Verteidigung', holder: 'spd-kessler' });
+    world = backContest(world, 'spd-kessler');
     world = stepWorld(world);
     world = stepWorld(world);
     expect(world.people!.contest).toBeUndefined();
@@ -229,9 +229,9 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
   it('lets the manager fill the chair only at the start and when it falls vacant', () => {
     const world = base();
     expect(appointmentBlockReason(world, 'party_chair', 'talent-hartwig')).toMatch(/^Den Parteivorsitz wählt der Parteitag/);
-    expect(appointmentBlockReason(world, 'general_secretary', 'spd-esken')).toMatch(/führt die Partei/);
-    world.people!.persons['spd-esken'].satisfaction = 0;
-    const resigned = stepWorld(log(world, [choose('spd-esken', { kind: 'resign' })]));
+    expect(appointmentBlockReason(world, 'general_secretary', 'spd-kessler')).toMatch(/führt die Partei/);
+    world.people!.persons['spd-kessler'].satisfaction = 0;
+    const resigned = stepWorld(log(world, [choose('spd-kessler', { kind: 'resign' })]));
     expect(resigned.people!.offices.party_chair.holder).toBeNull();
     expect(appointmentBlockReason(resigned, 'party_chair', 'talent-hartwig')).toBeNull();
     expect(appoint(resigned, 'party_chair', 'talent-hartwig').people!.offices.party_chair.holder).toBe('talent-hartwig');
@@ -239,14 +239,14 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
 
   it('lets a disaffected member leave the party: seats move with a wing in revolt, and the Bundestag keeps its size', () => {
     const world = base();
-    Object.assign(world.people!.persons['spd-tuermer'], { loyalty: 2, satisfaction: 5 });
+    Object.assign(world.people!.persons['spd-haddad'], { loyalty: 2, satisfaction: 5 });
     world.variables['wing.jusos'] = 10;
-    const option = personOptions(world, world.meta.round + 1)['spd-tuermer'].find(entry => entry.action.kind === 'defect')!;
+    const option = personOptions(world, world.meta.round + 1)['spd-haddad'].find(entry => entry.action.kind === 'defect')!;
     // The Jusos' chair stands closest to the Linke; a regional minority party is no destination.
     expect(option.action).toEqual({ kind: 'defect', party: 'LINKE' });
-    const next = stepWorld(log(world, [{ person: 'spd-tuermer', action: option.action, reason: 'Die SPD hat ihren Kompass verloren.' }]));
-    expect(next.people!.persons['spd-tuermer']).toBeUndefined();
-    expect(next.people!.figures!['spd-tuermer']).toMatchObject({ party: 'LINKE', left: { round: next.meta.round, from: 'SPD' } });
+    const next = stepWorld(log(world, [{ person: 'spd-haddad', action: option.action, reason: 'Die SPD hat ihren Kompass verloren.' }]));
+    expect(next.people!.persons['spd-haddad']).toBeUndefined();
+    expect(next.people!.figures!['spd-haddad']).toMatchObject({ party: 'LINKE', left: { round: next.meta.round, from: 'SPD' } });
     expect(next.variables['seats.SPD']).toBe(world.variables['seats.SPD'] - 8);
     expect(next.variables['seats.LINKE']).toBe(world.variables['seats.LINKE'] + 8);
     expect(totalSeats(next)).toBe(totalSeats(world));
@@ -274,7 +274,7 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
   it('replays the persons\' logged choices without asking a model again', () => {
     let world = introduce(base(3));
     const id = world.proposals!.at(-1)!.id;
-    world = log(world, [choose('cdu-merz', { kind: 'statement', proposal: id, stance: 'against' })], { 'talent-hartwig': { climate_energy: 0.1 } });
+    world = log(world, [choose('cdu-berger', { kind: 'statement', proposal: id, stance: 'against' })], { 'talent-hartwig': { climate_energy: 0.1 } });
     world = stepWorld(world);
     for (let month = 0; month < 5; month++) {
       const choices = ruleChoices(world, world.meta.round + 1).map(choice => ({ ...choice, reason: 'Modellbegründung' }));

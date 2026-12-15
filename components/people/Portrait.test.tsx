@@ -9,12 +9,12 @@ vi.mock('@/lib/game-data/portraits', () => ({
 
 const { Portrait } = await import('./Portrait');
 
-describe('portraits: a licensed photo, a monogram for real people, an illustration for talents', () => {
-  it('never draws a made-up likeness of a real person', () => {
-    const { container } = render(<Portrait person={{ id: 'spd-klingbeil', name: 'Lars Klingbeil', party: 'SPD', real: true }} size="lg" />);
-    // A monogram with the initials in the party's colour (background and ring only), no face, hair or glasses.
-    expect(container.querySelectorAll('circle')).toHaveLength(2);
-    expect(container.querySelector('text')?.textContent).toBe('LK');
+describe('portraits: a licensed photo, otherwise an illustration for everyone (all people are fictional)', () => {
+  it('draws the established cast as faces too, without the newcomer ring', () => {
+    const { container } = render(<Portrait person={{ id: 'spd-lorenz', name: 'Stefan Lorenz', party: 'SPD', real: true }} size="lg" />);
+    expect(container.querySelector('text')).toBeNull();
+    expect(container.querySelectorAll('circle').length).toBeGreaterThan(2);
+    expect(container.innerHTML).not.toContain('outline-dashed');
   });
 
   it('draws talents deterministically from their id and marks them as fictional', () => {
@@ -43,7 +43,7 @@ describe('placing people in offices by drag and drop', () => {
   });
 
   it('says in words how well someone fits an office', () => {
-    const pistorius = PEOPLE_2025.find(person => person.id === 'spd-pistorius')!;
+    const pistorius = PEOPLE_2025.find(person => person.id === 'spd-becker')!;
     const defence = { id: 'minister:Verteidigung', kind: 'minister' as const, ministry: 'Verteidigung' as const };
     expect(fitVerdict(pistorius, defence)).toMatchObject({ tone: 'good' });
     expect(fitVerdict(pistorius, defence).text).toContain('kennt das Amt');

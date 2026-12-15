@@ -53,7 +53,7 @@ describe('playing any Bundestag party (Level 5)', () => {
       expect(wings.every(wing => wing.party === party)).toBe(true);
       // The player's people are its own; the SPD's leading people appear as figures.
       expect(Object.values(world.people!.persons).every(person => person.party === party)).toBe(true);
-      expect(world.people!.figures!['spd-klingbeil']?.leads).toBe(true);
+      expect(world.people!.figures!['spd-lorenz']?.leads).toBe(true);
       expect(Object.values(world.people!.figures!).some(person => person.party === party)).toBe(false);
       checkInvariants(world);
     }
@@ -80,11 +80,11 @@ describe('playing any Bundestag party (Level 5)', () => {
     expect(world.meta.chancellorParty).toBe('CDU');
     expect(world.meta.partner).toBe('SPD');
     const offices = world.people!.offices;
-    expect(offices.party_chair.holder).toBe('cdu-merz');
-    expect(offices['minister:Kanzleramt'].holder).toBe('cdu-merz');
-    expect(offices.general_secretary.holder).toBe('cdu-linnemann');
+    expect(offices.party_chair.holder).toBe('cdu-berger');
+    expect(offices['minister:Kanzleramt'].holder).toBe('cdu-berger');
+    expect(offices.general_secretary.holder).toBe('cdu-hesse');
     // A minister-president stays in the Land unless the player calls them.
-    expect(Object.values(offices).some(office => office.holder === 'cdu-wuest' || office.holder === 'csu-soeder')).toBe(false);
+    expect(Object.values(offices).some(office => office.holder === 'cdu-lohmann' || office.holder === 'csu-huber')).toBe(false);
   });
 
   it('runs 24 months as each party within the world\'s bounds, and replays exactly', () => {
@@ -138,7 +138,7 @@ describe('the opening for a party other than the SPD (Level 5)', () => {
     expect([...seen, state.campaign.pendingDilemma?.dilemmaId]).not.toContain('first-hundred-days');
   }, 60_000);
 
-  it('governs as the Union after its talks with the SPD: Merz chancellor, the SPD the partner', () => {
+  it('governs as the Union after its talks with the SPD: Berger chancellor, the SPD the partner', () => {
     const opened = openingState(createInitialState(), 'CDU', 42);
     const plan = formationPlan(opened.world!);
     const talks = talksFor(opened.world!, plan.player.choices[0]);
@@ -152,7 +152,7 @@ describe('the opening for a party other than the SPD (Level 5)', () => {
     let state = loop.formGovernmentAfterElection(opened, coalition, { ...agreement, ministryAllocation: government.ministryAllocation }, []);
     expect(state.world!.meta.chancellorParty).toBe('CDU');
     expect(state.world!.meta.partner).toBe('SPD');
-    expect(state.world!.people!.offices['minister:Kanzleramt'].holder).toBe('cdu-merz');
+    expect(state.world!.people!.offices['minister:Kanzleramt'].holder).toBe('cdu-berger');
     // The talks gave the SPD a share of the ministries.
     expect(Object.values(government.ministryAllocation).filter(party => party === 'SPD').length).toBeGreaterThan(2);
     for (let month = 0; month < 3; month++) state = loop.advanceRound(state);

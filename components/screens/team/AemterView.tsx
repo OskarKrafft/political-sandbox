@@ -202,7 +202,7 @@ function PersonDetail({ world, person, links, actions, onRole, onSelect }: {
           <p className="text-sm text-muted-foreground">{office ? officeTitle(office) : person.role ?? 'ohne Amt'}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {wing && <span className="rounded-md border border-border px-1.5 py-0.5 text-xs">{wing}</span>}
-            {!person.real && <span className="rounded-md border border-dashed border-border px-1.5 py-0.5 text-xs text-muted-foreground">fiktiv</span>}
+            {!person.real && <span className="rounded-md border border-dashed border-border px-1.5 py-0.5 text-xs text-muted-foreground">Nachwuchs</span>}
           </div>
         </div>
       </div>

@@ -27,7 +27,7 @@ const JUDGE = {
 const PERSONS = {
   task: 'persons',
   situation: 'Juni 2025',
-  persons: [{ id: 'csu-soeder', name: 'Markus Söder', party: 'CDU/CSU', profile: 'Vorsitzender der CSU', options: [{ ref: 'statement:proposal:2:0:against', label: 'Gegen „Vermögensteuer“ Stellung beziehen', motive: 0.7 }] }],
+  persons: [{ id: 'csu-huber', name: 'Maximilian Huber', party: 'CDU/CSU', profile: 'Vorsitzender der CSU', options: [{ ref: 'statement:proposal:2:0:against', label: 'Gegen „Vermögensteuer“ Stellung beziehen', motive: 0.7 }] }],
   talents: [],
   limits: { statements: 2, dramatic: 1, criticisms: 2, spread: 0.2 },
 };
@@ -100,9 +100,9 @@ describe('POST /api/game-master', () => {
   });
 
   it('lets the persons choose among the offered actions (G29)', async () => {
-    mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }, { person: 'csu-soeder', ref: 'defect:AFD', reason: 'erfunden' }] }) } }] });
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ choices: [{ person: 'csu-huber', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }, { person: 'csu-huber', ref: 'defect:AFD', reason: 'erfunden' }] }) } }] });
     const data = await (await POST(request(PERSONS))).json();
-    expect(data).toMatchObject({ ok: true, choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }], convictions: {}, provenance: { model: 'gpt-5.4-mini' } });
+    expect(data).toMatchObject({ ok: true, choices: [{ person: 'csu-huber', ref: 'statement:proposal:2:0:against', reason: 'Nicht mit Bayern.' }], convictions: {}, provenance: { model: 'gpt-5.4-mini' } });
     expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('statement:proposal:2:0:against');
     // The persons' turn blocks the next month: it thinks minimally unless the player chose otherwise.
     expect(mockCreate.mock.calls[0][0].reasoning_effort).toBe('minimal');

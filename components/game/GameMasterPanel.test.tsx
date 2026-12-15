@@ -38,7 +38,7 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
             summary: 'Du willst die Vermögensteuer zurück.', level: 'Zustimmungsgesetz', anchors: ['Art. 106 Abs. 2 GG'],
             moves: [
               { kind: 'bill', label: 'Erster Schritt', rationale: '0,5 % ab 2 Mio. €', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0.5 }] },
-              { kind: 'assignment', person: 'spd-pistorius', task: { kind: 'appearance', issue: 'budget_taxes' }, rationale: 'Er wirbt dafür.' },
+              { kind: 'assignment', person: 'spd-becker', task: { kind: 'appearance', issue: 'budget_taxes' }, rationale: 'Er wirbt dafür.' },
             ],
             gaps: ['Eine Vermögensabgabe als einmalige Abgabe kennt die Welt noch nicht.'], note: '',
           },
@@ -86,9 +86,9 @@ describe('"Ich möchte …": the chief of staff, with the Game Master behind her
     );
     expect(bill).toHaveTextContent('Eingebracht');
 
-    const assignment = within(reading).getByRole('listitem', { name: /Vorschlag 2: Boris Pistorius: Auftritt zu Steuern & Haushalt/ });
+    const assignment = within(reading).getByRole('listitem', { name: /Vorschlag 2: Torsten Becker: Auftritt zu Steuern & Haushalt/ });
     fireEvent.click(within(assignment).getByRole('button', { name: 'Beauftragen' }));
-    expect(calls.onAssign).toHaveBeenCalledWith('spd-pistorius', { kind: 'appearance', issue: 'budget_taxes' });
+    expect(calls.onAssign).toHaveBeenCalledWith('spd-becker', { kind: 'appearance', issue: 'budget_taxes' });
   });
 
   it('falls back to the keyword search when no model is configured, and says so', async () => {

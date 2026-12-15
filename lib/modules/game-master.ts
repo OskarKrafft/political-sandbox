@@ -34,6 +34,7 @@
 import { z } from 'zod';
 import type { AssignmentTask, GmMove, GmReading } from '@/lib/types/world';
 import { FIGURES_2025, PEOPLE_2025 } from '@/lib/game-data/scenario-2025/people';
+import { REAL_POLITICIAN_SURNAMES } from './real-politicians';
 import { toneWord, toneWords, type ToneWord } from '@/lib/text/tone';
 
 // ------------------------------------------------------------------
@@ -343,7 +344,7 @@ function assignmentTask(
 /** System prompt of the interpreter; the vocabulary follows in the user message. */
 export function gmInterpretSystemPrompt(): string {
   return [
-    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025.',
+    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025. Parteien und Institutionen sind echt, alle Personen erfunden: nenne nie reale Politikerinnen oder Politiker.',
     'Der Spieler führt eine Partei im Bundestag – welche, mit wem sie regiert oder ob sie in der Opposition ist, steht unter „Lage“ (Rolle); die Legislatur endet mit der nächsten Bundestagswahl.',
     'Deine Aufgabe: Übersetze die Absicht des Spielers („Ich möchte …“) in Züge dieses Spiels. Ob etwas durchkommt und was es bewirkt, berechnet die Simulation durch Akteure und Verfahren – nie du.',
     'Mögliche Züge (verwende ausschließlich die Referenzen aus den Listen, erfinde keine):',
@@ -440,7 +441,7 @@ export function parseGmJudgements(raw: unknown, request: Pick<GmJudgeRequest, 'c
 
 export function gmJudgeSystemPrompt(): string {
   return [
-    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025.',
+    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025. Parteien und Institutionen sind echt, alle Personen erfunden: nenne nie reale Politikerinnen oder Politiker.',
     'Ein Gesetzentwurf überschreitet rote Linien von Parteien. Das Modell des Spiels berechnet eine Festigkeit jeder Linie nach Regeln (1 = so fest wie versprochen; Krise, Haushaltslücke und nahe Wahl verschieben sie) und entscheidet danach über die Stimme.',
     'Deine Aufgabe: Schätze für jede Linie einen Faktor auf diese Festigkeit, der berücksichtigt, was die Regeln nicht sehen: wie zentral die Linie für die Identität und die heutige Führung der Partei ist, wie der Entwurf geschnitten ist (Ausnahmen, Freibeträge, Größe), ob die Partei ihr Gesicht wahren kann (andere Bezeichnung, Gegenleistung, Befristung), Symbolik und öffentliche Stimmung.',
     '- Faktor 1: Die Regel trifft es. Unter 1: die Linie ist hier weicher. Über 1: fester. Bleibe im angegebenen Bereich.',
@@ -542,7 +543,7 @@ export function parseGmPersons(raw: unknown, request: Pick<GmPersonsRequest, 'pe
 
 export function gmPersonsSystemPrompt(): string {
   return [
-    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025. Du gibst den Personen der Parteien eine Stimme.',
+    'Du bist der Game Master von „Mehrheiten“, einem Politiksimulationsspiel über Deutschland ab 2025. Du gibst den Personen der Parteien eine Stimme. Parteien und Institutionen sind echt, alle Personen erfunden: nenne nie reale Politikerinnen oder Politiker.',
     'Für jede Person nennt das Spiel die Handlungen, für die sie in diesem Monat ein Motiv hat, mit einer Neigung nach den Regeln des Spiels (über 0: sie würde eher handeln). Entscheide, wer was tut — aus ihrem Profil, ihren Überzeugungen, ihrem Ehrgeiz und ihrer Loyalität und der Lage.',
     '- Die meisten Personen tun in einem Monat nichts. Wähle nur, was zu der Person und der Lage passt; du darfst von der Neigung abweichen.',
     '- Wähle für eine Person höchstens eine der angebotenen Handlungen, mit ihrem ref. Was nicht angeboten ist, gibt es nicht.',
@@ -643,13 +644,14 @@ export const HEADLINE_LIMIT = 120;
 const KNOWN_NUMBERS = new Set(['16', '69', '630', '2025', '2026', '2027', '2028', '2029']);
 
 /**
- * The real people of the scenario by surname. The narrator may name only those
- * the month's facts name (owner, October 15: a taz headline put Sahra
- * Wagenknecht into an SPD quarrel she had no part in).
+ * The scenario's people by surname, and the real politicians the game must
+ * never name (all its people are fictional, owner, December 15, 2026). The
+ * narrator may name only cast members the month's facts name (owner, October
+ * 15: a taz headline put a party leader into an SPD quarrel she had no part in).
  */
-const SURNAMES = [...new Set([...PEOPLE_2025, ...FIGURES_2025].map(person => person.name.trim().split(/\s+/).at(-1) ?? '').filter(name => name.length >= 3))];
+const SURNAMES = [...new Set([...PEOPLE_2025, ...FIGURES_2025].map(person => person.name.trim().split(/\s+/).at(-1) ?? '').filter(name => name.length >= 3).concat(REAL_POLITICIAN_SURNAMES))];
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// As written or in BILD's capitals; a genitive s is allowed ("Klingbeils Plan").
+// As written or in BILD's capitals; a genitive s is allowed ("Lorenz' Plan", "Bergers Plan").
 const SURNAME_PATTERNS = SURNAMES.map(name => ({ name, pattern: new RegExp(`(?<!\\p{L})(?:${escapeRegExp(name)}|${escapeRegExp(name.toUpperCase())})[sS]?(?!\\p{L})`, 'u') }));
 /** A known person the text names although the facts do not. */
 export function unknownPerson(value: string, given: string): string | undefined {
@@ -716,7 +718,7 @@ export function gmNarrateSystemPrompt(): string {
     'Regeln:',
     '- Nur, was in den Fakten steht. Erfinde keine Ereignisse, Personen, Zitate oder Zahlen; Zahlen nur, wie sie in den Fakten oder im Stand stehen. Nenne nur Personen, die in den Fakten vorkommen.',
     '- Du entscheidest nichts und sagst keine Wirkungen voraus (keine Umfragewerte, keine Prozente, die nicht dastehen).',
-    '- Reale Personen bleiben erkennbar und werden nicht lächerlich gemacht; keine Aussagen über Privatleben, keine erfundenen wörtlichen Zitate.',
+    '- Alle Personen im Spiel sind erfunden, Parteien und Institutionen echt. Nenne nie reale Politikerinnen oder Politiker; keine Aussagen über Privatleben, keine erfundenen wörtlichen Zitate, niemand wird lächerlich gemacht.',
     '- Keine Parteinahme gegen Gruppen; Spott gilt dem Betrieb, nicht Menschen.',
     'Antworte nur mit JSON: {"aside": string, "headlines": [{"outlet": "BILD" | "taz" | "FAZ", "text": string, "tone": "kritisch" | "neutral" | "positiv"}]}',
   ].join('\n');

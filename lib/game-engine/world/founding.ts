@@ -36,7 +36,7 @@ export interface PartyFounding {
   share: number;
 }
 
-/** "Bündnis Philipp Türmer", "BPT": named after the founder, as parties founded around a person are. */
+/** "Bündnis Amir Haddad", "BPT": named after the founder, as parties founded around a person are. */
 function nameFor(world: World, person: Person): { id: string; displayName: string } {
   const initials = person.name.split(/[\s-]+/).filter(Boolean).map(part => part[0]!.toUpperCase()).join('');
   let id = `B${initials}`;

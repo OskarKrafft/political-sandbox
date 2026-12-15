@@ -43,7 +43,7 @@ export function startWorld(
 }
 
 /**
- * The caretaker government on election day 2025: Olaf Scholz's SPD and the
+ * The caretaker government on election day 2025: Walter Hartmann's SPD and the
  * Greens after the FDP left the coalition in November 2024. Justice and
  * transport were run by Volker Wissing, who had left the FDP; they belong to
  * no party here.

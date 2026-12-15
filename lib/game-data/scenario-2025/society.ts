@@ -283,7 +283,7 @@ const WINGS: Partial<Record<Party, WingSpec[]>> = {
   ],
   AFD: [
     {
-      id: 'afd_hoecke_lager', name: 'Lager um Björn Höcke', weight: 0.45,
+      id: 'afd_voelkisch', name: 'Völkisches Lager', weight: 0.45,
       identity: 'Hervorgegangen aus dem 2020 formal aufgelösten „Flügel“, den das Bundesamt für Verfassungsschutz als gesichert rechtsextremistisch einstufte; stark in den ostdeutschen Landesverbänden, sozialpolitisch etatistisch, gegen eine Annäherung an die Union.',
       ideal: [0.5, 0.7, 0.4, 0.02, 0.5, 0.35, 0.45, 0, 0.6, 0.25, 0.55, 0, 0.15],
       salience: [1, 2, 1, 1.5, 1.2, 1, 1, 3, 1.5, 1, 1, 2.5, 1.5],

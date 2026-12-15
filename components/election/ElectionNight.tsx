@@ -35,7 +35,7 @@ const delta = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}$
 const eased = (t: number) => 1 - (1 - t) ** 3;
 
 /** The phone on the night of 2025: the Union's candidate calls; the party writes. Fiction, like everything real people do in the game. */
-const CALLER = { name: 'Friedrich Merz', role: 'CDU, Kanzlerkandidat', initials: 'FM' };
+const CALLER = { name: 'Konrad Berger', role: 'CDU, Kanzlerkandidat', initials: 'KB' };
 const MESSAGES = [
   { from: 'Generalsekretariat', at: '18:41', text: 'Gleich beginnt die Elefantenrunde. Bitte keine Festlegungen vorher.' },
   { from: 'Jusos', at: '18:44', text: 'Opposition jetzt! (und 86 weitere Nachrichten)' },
@@ -374,7 +374,7 @@ function Call({ answer }: { answer: Answer }) {
           role="img" aria-label={`${answer === 'take' ? 'Im Gespräch mit' : answer === 'party' ? 'Verpasster Anruf von' : 'Eingehender Anruf von'} ${CALLER.name}, ${CALLER.role}`}>
           <p className="text-center text-xs text-white/70">{answer === 'take' ? 'Im Gespräch' : answer === 'party' ? 'Verpasster Anruf' : 'Eingehender Anruf'}</p>
           {/* The caller's portrait: a licensed photo once `portraits.json` lists one, else the monogram. */}
-          <div className="mt-7 flex justify-center"><Portrait person={{ id: 'cdu-merz', name: CALLER.name, party: 'CDU', real: true }} size="xl" /></div>
+          <div className="mt-7 flex justify-center"><Portrait person={{ id: 'cdu-berger', name: CALLER.name, party: 'CDU', real: true }} size="xl" /></div>
           <p className="mt-4 text-center font-display text-xl font-semibold">{CALLER.name}</p>
           <p className="text-center text-xs text-white/70">{CALLER.role}</p>
           <div className="mt-14 flex justify-around text-xs text-white/80" aria-hidden="true">
