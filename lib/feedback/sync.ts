@@ -45,8 +45,9 @@ let running: Promise<number> | null = null;
 export function syncPending(): Promise<number> {
   running ??= (async () => {
     try {
-      if (!(await syncAvailable())) return 0;
+      // Ask the server only when a note waits: a game without notes makes no request.
       const pending = (await listNotes()).filter(needsSync).reverse();
+      if (!pending.length || !(await syncAvailable())) return 0;
       let sent = 0;
       for (const note of pending) if (await syncNote(note)) sent += 1;
       return sent;
