@@ -50,8 +50,9 @@ function Tile({ tile, selected, linked, onSelect }: { tile: TeamTile; selected: 
       className={cn('group relative z-10 flex h-full w-full items-center rounded-xl border bg-card p-2.5 text-left transition-[border-color,box-shadow] md:min-h-[150px] md:flex-col md:p-3 md:text-center',
         selected ? 'border-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_25%,transparent)]' : 'border-border hover:border-primary/40')}>
       {selected && <span aria-hidden="true" className="absolute inset-0 rounded-xl bg-primary/10" />}
-      <span className={cn('relative flex items-center gap-3 transition-opacity md:flex-col md:gap-0', !selected && !linked && 'opacity-[0.6] group-hover:opacity-100')}>
-        <Portrait person={person} size="lg" />
+      <span className="relative flex items-center gap-3 md:flex-col md:gap-0">
+        {/* Only the face dims for people outside the selection: text keeps its contrast. */}
+        <span className={cn('transition-opacity', !selected && !linked && 'opacity-50 group-hover:opacity-100')}><Portrait person={person} size="lg" /></span>
         <span className="min-w-0">
           <span className="block text-sm font-semibold leading-tight md:mt-2">{person.name}</span>
           <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{tile.title}</span>
@@ -197,7 +198,7 @@ function PersonDetail({ world, person, links, actions, onRole, onSelect }: {
       <div className="flex items-start gap-4">
         <Portrait person={person} size="xl" />
         <div className="min-w-0">
-          <h3 className="font-serif text-2xl leading-tight">{person.name}</h3>
+          <h2 className="font-serif text-2xl leading-tight">{person.name}</h2>
           <p className="text-sm text-muted-foreground">{office ? officeTitle(office) : person.role ?? 'ohne Amt'}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {wing && <span className="rounded-md border border-border px-1.5 py-0.5 text-xs">{wing}</span>}

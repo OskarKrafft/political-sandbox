@@ -35,7 +35,7 @@ export function Panel({ children, className, label }: { children: ReactNode; cla
 export function PanelTitle({ children, right, className }: { children: ReactNode; right?: ReactNode; className?: string }) {
   return (
     <div className={cn('mb-3 flex items-baseline justify-between gap-3', className)}>
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{children}</h3>
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{children}</h2>
       {right && <span className="text-xs text-muted-foreground">{right}</span>}
     </div>
   );

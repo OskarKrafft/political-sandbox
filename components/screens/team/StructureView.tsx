@@ -42,7 +42,7 @@ function LaenderDetail({ world, onOwnMove }: { world: World; onOwnMove?: (text: 
   return (
     <Panel label="Länder: Regierung" className="space-y-3">
       <PanelTitle>Länder · Regierung</PanelTitle>
-      <h3 className="font-serif text-2xl leading-tight">In {lands.length} Ländern regiert {party === 'SPD' ? 'die SPD' : party} mit</h3>
+      <h2 className="font-serif text-2xl leading-tight">In {lands.length} Ländern regiert {party === 'SPD' ? 'die SPD' : party} mit</h2>
       <p className="text-sm text-muted-foreground">
         {leads} {leads === 1 ? 'stellt' : 'stellen'} den Regierungschef.
         {proposal ? (opposed ? ` Trotzdem sagen ${opposed} davon zu „${proposal.title}“ im Bundesrat heute nicht Ja.` : ` Zu „${proposal.title}“ sagen heute alle Ja.`) : ' Gerade liegt kein Entwurf deiner Partei im Bundesrat.'}
@@ -70,7 +70,7 @@ function CellDetail({ world, cell }: { world: World; cell: StructureCell }) {
   return (
     <Panel label={cell.title} className="space-y-3">
       <PanelTitle>{levelName(cell.level)} · {COLUMNS.find(column => column.id === cell.column)!.label}</PanelTitle>
-      <h3 className="font-serif text-2xl leading-tight">{cell.title}</h3>
+      <h2 className="font-serif text-2xl leading-tight">{cell.title}</h2>
       {cell.lines.map(line => <p key={line} className="text-sm text-muted-foreground">{line}</p>)}
       {cell.people.length > 0 && (
         <ul className="space-y-2">
