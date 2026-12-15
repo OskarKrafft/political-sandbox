@@ -3,10 +3,11 @@
  * on a map at four levels — the world outside, Europe, Germany's Länder and
  * Kreise, and one Kommune. A projection, read-only: every fill, label and row
  * comes from the world (Länder governments and polls, a bill's preview in the
- * Bundesrat or the EU Council, the geopolitics mechanic, the ECB); the map
- * adds no numbers of its own. Geometry lives in the component
- * (`components/atlas`), keyed by the ids used here (Land `nw`, ISO `FR`,
- * Kreis AGS `05315`).
+ * Bundesrat or the EU Council, the geopolitics mechanic, the ECB on the
+ * Europa level). The map adds no numbers of its own; the one exception is the
+ * world level's reference facts of 2024 (trade, NATO, G7, G20), labelled as
+ * such. Geometry lives in the component (`components/atlas`), keyed by the
+ * ids used here (Land `nw`, ISO `FR`, Kreis AGS `05315`).
  *
  * Stepping stone (gap G52): the world has no state per Kreis or Kommune yet.
  * The Kommune level shows the Kreis's Land and the municipal finances and
@@ -20,6 +21,7 @@ import { landElectionToday, upcomingLandElections } from './world/laender';
 import { monthLabel } from './world/fiscal';
 import { worldAffairs } from './world/geopolitics';
 import { actorsOfKind } from './world/model';
+import { COUNTRY_NAMES, G20, G7, NATO, TRADE_2024 } from '../game-data/scenario-2025/world-reference';
 
 export type AtlasLevel = 'welt' | 'europa' | 'deutschland' | 'kommune';
 export const ATLAS_LEVELS: { id: AtlasLevel; label: string }[] = [
@@ -29,6 +31,8 @@ export const ATLAS_LEVELS: { id: AtlasLevel; label: string }[] = [
 /** How a region is filled: a vote, a party, a value on a scale (0–1) or one that diverges (−1 to 1). */
 export type AtlasFill =
   | { kind: 'yes' } | { kind: 'open' } | { kind: 'no' } | { kind: 'none' }
+  /** Land the map knows about, with nothing to show in this theme (still tappable). */
+  | { kind: 'plain' }
   | { kind: 'party'; party: string }
   | { kind: 'scale'; t: number }
   | { kind: 'diverging'; t: number };
@@ -64,7 +68,7 @@ export interface AtlasRegion {
   detail: AtlasDetail;
 }
 
-/** A point on the map that is not a region (the ECB in Frankfurt, a capital). */
+/** A point on the map that is not a region (a power's capital). */
 export interface AtlasMarker {
   id: string;
   at: [number, number];
@@ -386,70 +390,131 @@ function europeLayer(world: World, requested?: string): AtlasLayer {
 
 const POWER_ISO: Record<string, string> = { usa: 'US', russia: 'RU', china: 'CN', ukraine: 'UA' };
 const POWER_AT: Record<string, [number, number]> = { usa: [-77.04, 38.9], russia: [37.62, 55.75], china: [116.4, 39.9], ukraine: [30.52, 50.45] };
-const ECB_AT: [number, number] = [8.68, 50.11];
+const WORLD_THEMES = [{ id: 'weltlage', label: 'Mächte und Krisen' }, { id: 'handel', label: 'Handelspartner' }, { id: 'buendnisse', label: 'Bündnisse' }];
+const TRADE_NOTE = 'Warenhandel 2024, Statistisches Bundesamt, gerundet. Das Spiel rechnet den Handel bisher nur über die US-Zölle, Chinas Exportkontrollen und den Energiepreis.';
 
-function worldLayer(world: World): AtlasLayer {
+/**
+ * The world outside: the four powers of the geopolitics mechanic (their
+ * relation to Berlin, what they do), and around them every country Germany
+ * shares a club with or trades most with — reference facts of 2024
+ * (`world-reference.ts`), labelled as such. Monetary policy is Europe's
+ * business and lives on the Europa level (theme "Euro").
+ */
+function worldLayer(world: World, requested?: string): AtlasLayer {
+  const theme = WORLD_THEMES.some(entry => entry.id === requested) ? requested! : 'weltlage';
   const affairs = worldAffairs(world);
   const v = world.variables;
-  const regions: Record<string, AtlasRegion> = {};
-  const markers: AtlasMarker[] = [];
-  const gauge = (id: string) => affairs?.gauges.find(entry => entry.id === id);
-  const gaugeRow = (id: string): AtlasRow[] => { const entry = gauge(id); return entry ? [{ label: entry.label, value: entry.words }] : []; };
-  for (const power of affairs?.powers ?? []) {
-    const iso = POWER_ISO[power.id];
-    const rows: AtlasRow[] = [{ label: 'Beziehung zu Berlin', value: power.mood }];
-    if (power.id === 'usa') rows.push({ label: 'US-Zoll auf EU-Waren', value: pct(v['trade.usTariff'] ?? 0, 1) }, ...gaugeRow('geo.usPressure'));
-    if (power.id === 'russia') rows.push(...gaugeRow('geo.threat'));
-    if (power.id === 'china') rows.push(...gaugeRow('geo.chinaTension'));
-    if (power.id === 'ukraine') rows.push(...gaugeRow('geo.ukraine'));
-    const tone: AtlasTone = power.relation >= 0.15 ? 'yes' : power.relation <= -0.15 ? 'no' : 'neutral';
-    const detail: AtlasDetail = { eyebrow: 'Welt · Regierung', title: power.name, badge: { text: power.mood, tone }, sentence: `${power.name} ${power.doing}.`, rows, note: world.actors[power.id]?.identity };
-    if (iso) regions[iso] = { id: iso, name: power.name, fill: { kind: 'diverging', t: Math.max(-1, Math.min(1, power.relation)) }, tone, detail };
-    markers.push({ id: power.id, at: POWER_AT[power.id], pill: `${power.name} · ${power.mood}`, tone, detail });
-  }
-  if (v['ecb.policyRate'] !== undefined) {
-    markers.push({
-      id: 'ecb', at: ECB_AT, pill: `EZB · Zins ${pct(v['ecb.policyRate'], 2)}`, tone: 'neutral',
-      detail: {
-        eyebrow: 'Welt · Frankfurt', title: 'Europäische Zentralbank', badge: { text: `Einlagesatz ${pct(v['ecb.policyRate'], 2)}`, tone: 'neutral' },
-        sentence: 'Die EZB setzt die Zinsen für den ganzen Euroraum – unabhängig von Berlin. Ihre Entscheidung wirkt auf Kredite, Bauen und den Haushalt.',
-        rows: [
-          { label: 'Einlagesatz', value: pct(v['ecb.policyRate'], 2), trend: history(world, 'ecb.policyRate') },
-          { label: 'Inflation in Deutschland', value: pct(v['macro.inflation'] ?? 0, 1), trend: history(world, 'macro.inflation') },
-          { label: 'Inflation im Euroraum', value: pct(v['euro.inflation'] ?? 0, 1) },
-          { label: 'Rendite der Bundesanleihen', value: pct(v['macro.bondYield'] ?? 0, 1), trend: history(world, 'macro.bondYield') },
-        ],
-      },
-    });
-  }
-  for (const state of actorsOfKind(world, 'member_state')) {
-    const iso = memberIso(state.id);
-    regions[iso] = { id: iso, name: state.displayName, fill: { kind: 'scale', t: 0.18 }, detail: { eyebrow: 'Welt · EU-Mitglied', title: state.displayName, sentence: state.identity, rows: [] } };
-  }
-  const germanyDetail: AtlasDetail = {
-    eyebrow: 'Welt', title: 'Deutschland', sentence: 'Von hier aus steuerst du nichts direkt, aber was draußen geschieht, wirkt auf dein Land – über Zölle, Zinsen, Energie und Sicherheit.',
-    rows: (affairs?.gauges ?? []).map(entry => ({ label: entry.label, value: entry.words })),
+  const states = actorsOfKind(world, 'member_state');
+  const eu = new Set(['DE', ...states.map(state => memberIso(state.id))]);
+  const memberName = new Map(states.map(state => [memberIso(state.id), state]));
+  const powers = new Map((affairs?.powers ?? []).map(power => [POWER_ISO[power.id], power]));
+  const name = (iso: string) => memberName.get(iso)?.displayName ?? COUNTRY_NAMES[iso] ?? iso;
+  const clubs = (iso: string) => [eu.has(iso) && 'EU', NATO.includes(iso) && 'NATO', G7.includes(iso) && 'G7', G20.includes(iso) && 'G20'].filter(Boolean) as string[];
+  const volume = (iso: string) => (TRADE_2024[iso] ? TRADE_2024[iso].exports + TRADE_2024[iso].imports : 0);
+  const partners = Object.keys(TRADE_2024).sort((a, b) => volume(b) - volume(a));
+  const maxVolume = volume(partners[0]);
+  const gauge = (id: string): AtlasRow[] => {
+    const entry = affairs?.gauges.find(candidate => candidate.id === id);
+    return entry ? [{ label: entry.label, value: entry.words, trend: history(world, id) }] : [];
   };
-  regions.DE = { id: 'DE', name: 'Deutschland', fill: { kind: 'yes' }, tone: 'yes', detail: germanyDetail };
-  return {
-    level: 'welt', theme: 'weltlage', themes: [{ id: 'weltlage', label: 'Weltlage' }], regions, markers,
-    summary: {
+  const tariff: AtlasRow[] = v['trade.usTariff'] !== undefined ? [{ label: 'US-Zoll auf EU-Waren', value: pct(v['trade.usTariff'], 1), trend: history(world, 'trade.usTariff') }] : [];
+  const gameRows: Record<string, AtlasRow[]> = {
+    US: [...tariff, ...gauge('geo.usPressure')],
+    CN: [...gauge('geo.chinaTension'), ...(v['geo.chinaControls'] !== undefined ? [{ label: 'Exportkontrollen auf Seltene Erden', value: v['geo.chinaControls'] >= 0.2 ? 'in Kraft' : 'kaum' }] : [])],
+    RU: gauge('geo.threat'),
+    UA: gauge('geo.ukraine'),
+  };
+
+  const regions: Record<string, AtlasRegion> = {};
+  const known = new Set([...eu, ...NATO, ...G7, ...G20, ...partners, ...powers.keys()]);
+  known.delete('DE');
+  for (const iso of known) {
+    const power = powers.get(iso);
+    const shared = clubs(iso);
+    const trade = TRADE_2024[iso];
+    const rank = partners.indexOf(iso) + 1;
+    const tone: AtlasTone = power ? (power.relation >= 0.15 ? 'yes' : power.relation <= -0.15 ? 'no' : 'neutral') : 'neutral';
+    const rows: AtlasRow[] = [
+      ...(power ? [{ label: 'Beziehung zu Berlin', value: power.mood }] : []),
+      ...(gameRows[iso] ?? []),
+      { label: 'Gemeinsam mit Deutschland in', value: shared.length ? shared.join(', ') : 'keinem der großen Clubs' },
+      ...(trade ? [
+        { label: 'Exporte dorthin (2024)', value: `${de(trade.exports, 0)} Mrd. €` },
+        { label: 'Importe von dort (2024)', value: `${de(trade.imports, 0)} Mrd. €` },
+      ] : []),
+    ];
+    const sentence = power ? `${power.name} ${power.doing}.`
+      : rank ? `Platz ${rank} unter Deutschlands Handelspartnern.${shared.length ? ` Gemeinsam in ${listWords(shared)}.` : ''}`
+        : `Gemeinsam mit Deutschland in ${listWords(shared)}.`;
+    const fill: AtlasFill = theme === 'handel' ? (trade ? { kind: 'scale', t: Math.sqrt(volume(iso) / maxVolume) } : { kind: 'plain' })
+      : theme === 'buendnisse' ? (shared.length ? { kind: 'scale', t: shared.length / 4 } : { kind: 'plain' })
+        : power ? { kind: 'diverging', t: Math.max(-1, Math.min(1, power.relation)) }
+          : shared.includes('EU') || shared.includes('NATO') ? { kind: 'scale', t: 0.12 } : { kind: 'plain' };
+    regions[iso] = {
+      id: iso, name: name(iso), fill, tone,
+      pill: theme === 'handel' && rank && rank <= 6 ? `${iso} ${de(volume(iso), 0)} Mrd. €` : undefined,
+      detail: {
+        eyebrow: power ? 'Welt · Macht' : eu.has(iso) ? 'Welt · EU-Mitglied' : 'Welt · Partner',
+        title: name(iso), badge: power ? { text: power.mood, tone } : undefined, sentence, rows,
+        note: [power ? world.actors[power.id]?.identity : memberName.get(iso)?.identity, trade ? TRADE_NOTE : undefined].filter(Boolean).join(' ') || undefined,
+      },
+    };
+  }
+  regions.DE = {
+    id: 'DE', name: 'Deutschland', fill: theme === 'buendnisse' || theme === 'handel' ? { kind: 'scale', t: 1 } : { kind: 'yes' }, tone: 'yes',
+    detail: {
+      eyebrow: 'Welt', title: 'Deutschland', sentence: 'Von hier aus steuerst du nichts direkt, aber was draußen geschieht, wirkt auf dein Land – über Zölle, Energie, Lieferketten und Sicherheit.',
+      rows: (affairs?.gauges ?? []).map(entry => ({ label: entry.label, value: entry.words, trend: history(world, entry.id) })),
+    },
+  };
+
+  const markers: AtlasMarker[] = theme !== 'weltlage' ? [] : (affairs?.powers ?? []).filter(power => POWER_ISO[power.id]).map(power => {
+    const region = regions[POWER_ISO[power.id]];
+    return { id: power.id, at: POWER_AT[power.id], pill: `${power.name} · ${power.mood}`, tone: region.tone, detail: region.detail };
+  });
+  const energy: AtlasRow[] = v['energy.price'] !== undefined ? [{ label: 'Energiepreis', value: `${de(v['energy.price'], 0)} (2025 = 100)`, trend: history(world, 'energy.price') }] : [];
+  const defence = affairs?.defence;
+
+  let summary: AtlasSummary;
+  let focus: AtlasLayer['focus'];
+  const legend: AtlasLayer['legend'] = [];
+  if (theme === 'handel') {
+    summary = {
+      eyebrow: 'Welt · Handel 2024', title: 'Mit wem Deutschland handelt',
+      sentence: `${listWords(partners.slice(0, 3).map(name))} sind die größten Partner. Im Spiel wirken bisher die US-Zölle, Chinas Exportkontrollen und der Energiepreis auf die Wirtschaft – den übrigen Handel rechnet es noch nicht einzeln.`,
+      rows: [...tariff, ...(v['trade.exportGap'] !== undefined ? [{ label: 'Exporte gegenüber dem Trend', value: pct(v['trade.exportGap'], 1), trend: history(world, 'trade.exportGap') }] : []), ...energy],
+    };
+    focus = { label: 'Größte Handelspartner', ids: partners };
+    legend.push({ fill: { kind: 'scale', t: 0.3 }, label: 'weniger Handel' }, { fill: { kind: 'scale', t: 1 }, label: 'mehr Handel' });
+  } else if (theme === 'buendnisse') {
+    const all = [...known].filter(iso => clubs(iso).length === 4);
+    summary = {
+      eyebrow: 'Welt · Bündnisse', title: 'Mit wem Deutschland verbunden ist',
+      sentence: `Je kräftiger die Farbe, desto mehr Clubs teilt ein Land mit Deutschland: EU, NATO, G7 und G20.${all.length ? ` In allen vier sitzen ${listWords(all.map(name))}.` : ''}`,
+      rows: defence ? [
+        { label: 'Verteidigungsausgaben', value: pct(defence.pctGdp, 1) + ' des BIP' },
+        { label: 'Was die NATO verlangt', value: pct(defence.demand, 1) + ' des BIP' },
+        ...gauge('geo.usPressure'),
+      ] : [],
+    };
+    focus = { label: 'Engste Partner', ids: [...known].sort((a, b) => clubs(b).length - clubs(a).length || volume(b) - volume(a)) };
+    legend.push({ fill: { kind: 'scale', t: 0.25 }, label: 'ein Club' }, { fill: { kind: 'scale', t: 1 }, label: 'alle vier' });
+  } else {
+    summary = {
       eyebrow: 'Welt · heute', title: 'Was draußen auf Deutschland wirkt',
       sentence: affairs?.looming ? `Am ehesten droht als Nächstes: ${affairs.looming.title} (${pct(affairs.looming.chance * 100)} im nächsten Monat).` : 'Von hier aus steuerst du nichts direkt, aber es wirkt auf deine Politik.',
-      rows: [
-        ...(v['ecb.policyRate'] !== undefined ? [{ label: 'Zinsen der EZB', value: pct(v['ecb.policyRate'], 2), trend: history(world, 'ecb.policyRate') }] : []),
-        ...(v['trade.usTariff'] !== undefined ? [{ label: 'US-Zoll auf EU-Waren', value: pct(v['trade.usTariff'], 1) }] : []),
-        ...(v['energy.price'] !== undefined ? [{ label: 'Energiepreis', value: `${de(v['energy.price'], 0)} (2025 = 100)` }] : []),
-      ],
-    },
-    focus: { label: 'Mächte', ids: (affairs?.powers ?? []).map(power => POWER_ISO[power.id]).filter(Boolean) },
-    legend: affairs ? [{ fill: { kind: 'diverging', t: 0.8 }, label: 'eng' }, { fill: { kind: 'diverging', t: 0 }, label: 'abwartend' }, { fill: { kind: 'diverging', t: -0.8 }, label: 'feindselig' }] : [],
-  };
+      rows: [...(affairs?.gauges ?? []).map(entry => ({ label: entry.label, value: entry.words, trend: history(world, entry.id) })), ...tariff, ...energy],
+    };
+    focus = { label: 'Mächte', ids: (affairs?.powers ?? []).map(power => POWER_ISO[power.id]).filter(Boolean) };
+    if (affairs) legend.push({ fill: { kind: 'diverging', t: 0.8 }, label: 'eng' }, { fill: { kind: 'diverging', t: 0 }, label: 'abwartend' }, { fill: { kind: 'diverging', t: -0.8 }, label: 'feindselig' });
+    legend.push({ fill: { kind: 'scale', t: 0.12 }, label: 'Verbündete in EU und NATO' });
+  }
+  return { level: 'welt', theme, themes: WORLD_THEMES, regions, markers, summary, focus, legend };
 }
 
 /** The Atlas at a level: regions, markers, the summary card and what to page through. */
 export function atlasLayer(world: World, level: AtlasLevel, theme?: string, kreis?: KreisInfo): AtlasLayer {
-  if (level === 'welt') return worldLayer(world);
+  if (level === 'welt') return worldLayer(world, theme);
   if (level === 'europa') return europeLayer(world, theme);
   if (level === 'kommune') return kommuneLayer(world, kreis);
   return germanyLayer(world, theme);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Atlas: Welt mit Handelspartnern und Bündnissen, weniger EZB, weicherer Kontrast (15. Dez. 2026)
+
+Oskars Rückmeldung zum Atlas: die EZB stand auf der Weltkarte zu sehr im Vordergrund, die Weltkarte zeigte kaum mehr als Deutschland, China und die USA, und das Schwarz-Weiß war zu hart. Jetzt hat die Weltebene drei Themen: **Mächte und Krisen** (die vier Mächte des Geopolitik-Mechanismus, Verbündete in EU und NATO leicht getönt, Zusammenfassung mit Lage der Ukraine, Bedrohung, Druck aus Washington, Spannung mit China, US-Zoll und Energiepreis), **Handelspartner** (Warenhandel 2024 mit den 18 Partnern, die in beiden Richtungen unter den Top 20 sind) und **Bündnisse** (EU, NATO, G7, G20; je kräftiger, desto mehr Clubs teilt ein Land mit Deutschland). Über 60 Länder sind antippbar, mit Clubs, Handel und, wo das Spiel sie rechnet, den Spielwerten (US-Zoll, Chinas Exportkontrollen). Die EZB hat auf der Weltkarte keinen Marker mehr; Zins und Inflation stehen unter Europa › Euro. Die Karte ist weicher: Schiefergrau statt Schwarz, gebrochenes Weiß, leisere Linien, Pills und Bedienelemente; Satellit und Nacht neu gerechnet und so breit, dass auf breiten Bildschirmen keine Bildkante mehr zu sehen ist (Europa-Länder entsprechend weiter zugeschnitten).
+
+**Entschieden (Lead):** neue Füllart `plain` im Atlas-Vertrag (Land ohne Wert im Thema, aber antippbar); Referenzdaten `lib/game-data/scenario-2025/world-reference.ts` (Destatis-Warenhandel 2024, gerundet; NATO 32, G7, G20) als beschriftete Fakten, nicht als Weltzustand — G54 nennt die Lücke (kein Handel je Land im Modell).
+
 ## Der Parteitag: Flügel stellen Anträge, 600 Delegierte stimmen ab (15. Dez. 2026)
 
 - **Warum:** Concept Art Runde 5, „Parteitag“: ein Antrag der Jusos will die Führung auf einen Entwurf festlegen, die Delegierten stehen Flügel für Flügel im Balken, die Führung hat drei Züge und einen eigenen. Bisher entschied ein Parteitag nur Kampfkandidaturen und Satzungsänderungen.
