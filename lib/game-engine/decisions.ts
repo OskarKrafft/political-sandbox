@@ -16,7 +16,7 @@ import { motionView, pendingMotions } from './motions';
 import { monthLabel } from './bills';
 import { playerGoverns } from './Campaign';
 
-export type DecisionKind = 'dilemma' | 'motions' | 'contest' | 'move';
+export type DecisionKind = 'dilemma' | 'motions' | 'contest' | 'conference' | 'move';
 
 export interface MonthDecision {
   kind: DecisionKind;
@@ -67,6 +67,14 @@ export function monthDecisions(state: GameState): MonthDecision[] {
     decisions.push(contest.backing !== undefined
       ? { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'decided', note: contest.backing ? `Du stehst hinter ${name(contest.backing)}; der Parteitag entscheidet im ${decides}.` : `Du bleibst neutral; der Parteitag entscheidet im ${decides}.`, blocking: false }
       : { kind: 'contest', anchor: 'decision-contest', title: `Kampfkandidatur: ${name(contest.challenger)} gegen ${name(contest.holder)}`, status: 'default', note: `Ohne Entscheidung bleibst du neutral; der Parteitag entscheidet im ${decides}.`, blocking: false });
+  }
+
+  // A wing's motion to the party conference (December 2026): the delegates vote when the month ends.
+  const motion = world?.people?.motion;
+  if (motion && world?.people) {
+    decisions.push(motion.response
+      ? { kind: 'conference', anchor: 'decision-motion', title: motion.title, status: 'decided', note: 'Deine Antwort steht; der Parteitag stimmt ab, wenn der Monat endet.', blocking: false }
+      : { kind: 'conference', anchor: 'decision-motion', title: motion.title, status: 'default', note: 'Ohne Antwort stimmen die Delegierten so ab, wie sie heute stehen.', blocking: false });
   }
 
   const played = state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
