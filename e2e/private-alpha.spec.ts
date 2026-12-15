@@ -366,6 +366,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 
     // The team screen (concept art round 5): pick a person from the reserve, choose a role, read the consequences, reshuffle.
     await page.getByRole('tab', { name: 'Team' }).click();
+    const fullReserve = page.getByRole('button', { name: /^Ganze Reserve/ });
+    if (await fullReserve.count()) await fullReserve.click();
     await page.locator('[data-person-id="talent-hartwig"]').click();
     const hartwig = page.getByRole('region', { name: 'Person: Lena Hartwig' });
     await hartwig.getByRole('button', { name: /Rolle wählen/ }).click();
