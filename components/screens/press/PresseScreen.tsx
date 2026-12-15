@@ -23,8 +23,9 @@ const TOPIC_COLORS = ['bg-primary', 'bg-muted-foreground/60', 'bg-muted-foregrou
 
 function TonePill({ tone, children }: { tone: number; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex shrink-0 rounded-md px-2 py-0.5 text-xs',
-      tone <= -0.2 ? 'bg-destructive/15 text-destructive' : tone >= 0.2 ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground')}>
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-foreground',
+      tone <= -0.2 ? 'bg-destructive/15' : tone >= 0.2 ? 'bg-primary/15' : 'bg-muted')}>
+      <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', tone <= -0.2 ? 'bg-destructive' : tone >= 0.2 ? 'bg-primary' : 'bg-muted-foreground')} />
       {children}
     </span>
   );

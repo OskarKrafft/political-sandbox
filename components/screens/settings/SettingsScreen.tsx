@@ -176,7 +176,7 @@ export function SettingsScreen({ world, actions, game }: {
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Thema">
                 {(['all', ...themes] as const).map(key => (
                   <button key={key} type="button" role="radio" aria-checked={theme === key} onClick={() => setTheme(key)}
-                    className={cn('rounded-lg border px-2.5 py-1 text-xs', theme === key ? 'border-primary/60 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground')}>
+                    className={cn('rounded-lg border px-2.5 py-1 text-xs', theme === key ? 'border-primary/60 bg-primary/10 font-semibold text-foreground' : 'border-border text-muted-foreground hover:text-foreground')}>
                     {key === 'all' ? 'Alle' : THEME_LABELS[key]}
                   </button>
                 ))}
