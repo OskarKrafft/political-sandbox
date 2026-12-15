@@ -10,11 +10,14 @@ import { cn } from '@/lib/utils';
 
 export type Imagery = 'map' | 'day' | 'night';
 
-/** The Atlas's own palette: the map card is always dark (concept art round 5, palette v5), whatever the app's theme. */
+/**
+ * The Atlas's own palette: the map card is always dark (concept art round 5, palette v5), whatever the app's theme.
+ * Kept soft on purpose (owner, December 15): a slate background rather than black, off-white ink, quiet lines.
+ */
 export const ATLAS = {
-  bg: '#0A0D10', ink: '#EDF0F2', line: 'rgba(237,240,242,.5)', faint: 'rgba(237,240,242,.14)',
-  yes: 'rgba(140,207,193,.62)', yesLine: 'rgba(140,207,193,.95)', no: 'rgba(214,112,100,.46)', noLine: 'rgba(230,140,128,.9)',
-  warn: '#DDAE66', land: 'rgba(237,240,242,.07)', none: 'rgba(18,23,28,.62)',
+  bg: '#141B21', ocean: '#18222A', ink: '#D9DEE2', line: 'rgba(217,222,226,.3)', faint: 'rgba(217,222,226,.1)',
+  yes: 'rgba(140,207,193,.5)', yesLine: 'rgba(140,207,193,.72)', no: 'rgba(214,112,100,.4)', noLine: 'rgba(222,138,126,.7)',
+  warn: '#DDAE66', land: 'rgba(217,222,226,.07)', plain: 'rgba(217,222,226,.09)', none: 'rgba(20,27,33,.6)',
 } as const;
 /** Party colours legible on the dark map (the app's CDU black is not). */
 export const MAP_PARTY: Record<string, string> = {
@@ -29,19 +32,20 @@ export function fillColor(fill: AtlasFill, hatch: string): string {
     case 'no': return ATLAS.no;
     case 'open': return `url(#${hatch})`;
     case 'none': return ATLAS.none;
-    case 'party': return `color-mix(in srgb, ${MAP_PARTY[fill.party] ?? '#8A949E'} 62%, transparent)`;
-    case 'scale': return `rgba(140,207,193,${(0.1 + 0.6 * Math.max(0, Math.min(1, fill.t))).toFixed(2)})`;
+    case 'plain': return ATLAS.plain;
+    case 'party': return `color-mix(in srgb, ${MAP_PARTY[fill.party] ?? '#8A949E'} 52%, transparent)`;
+    case 'scale': return `rgba(140,207,193,${(0.1 + 0.5 * Math.max(0, Math.min(1, fill.t))).toFixed(2)})`;
     case 'diverging': {
       const t = Math.max(-1, Math.min(1, fill.t));
-      if (Math.abs(t) < 0.12) return 'rgba(237,240,242,.16)';
-      return t > 0 ? `rgba(140,207,193,${(0.18 + 0.5 * t).toFixed(2)})` : `rgba(214,112,100,${(0.18 + 0.5 * -t).toFixed(2)})`;
+      if (Math.abs(t) < 0.12) return 'rgba(217,222,226,.14)';
+      return t > 0 ? `rgba(140,207,193,${(0.16 + 0.42 * t).toFixed(2)})` : `rgba(214,112,100,${(0.16 + 0.4 * -t).toFixed(2)})`;
     }
   }
 }
 
-const strokeOf = (fill: AtlasFill) => (fill.kind === 'yes' ? ATLAS.yesLine : fill.kind === 'no' ? ATLAS.noLine : ATLAS.line);
+const strokeOf = (fill: AtlasFill) => (fill.kind === 'yes' ? ATLAS.yesLine : fill.kind === 'no' ? ATLAS.noLine : fill.kind === 'plain' ? ATLAS.faint : ATLAS.line);
 
-export const TONE_SWATCH: Record<AtlasTone, string> = { yes: ATLAS.yesLine, open: 'transparent', no: ATLAS.noLine, neutral: 'rgba(237,240,242,.45)' };
+export const TONE_SWATCH: Record<AtlasTone, string> = { yes: ATLAS.yesLine, open: 'transparent', no: ATLAS.noLine, neutral: 'rgba(217,222,226,.4)' };
 
 interface Transform { k: number; x: number; y: number }
 const IDENTITY: Transform = { k: 1, x: 0, y: 0 };
@@ -279,31 +283,31 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="absolute inset-0 block" role="img" aria-label={`Karte: ${layer.summary.title}`}>
         <defs>
           <pattern id={hatch} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="rgba(12,16,20,.35)" />
-            <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(237,240,242,.36)" strokeWidth="1.2" />
+            <rect width="6" height="6" fill="rgba(20,27,33,.35)" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(217,222,226,.3)" strokeWidth="1.2" />
           </pattern>
           <pattern id={hatchSel} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(221,174,102,.85)" strokeWidth="1.4" />
           </pattern>
         </defs>
         <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
-          {projector?.sphere && <circle cx={projector.sphere.cx} cy={projector.sphere.cy} r={projector.sphere.r} fill={satellite ? 'none' : '#10161B'} stroke="rgba(143,184,200,.22)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+          {projector?.sphere && <circle cx={projector.sphere.cx} cy={projector.sphere.cy} r={projector.sphere.r} fill={satellite ? 'none' : ATLAS.ocean} stroke="rgba(143,184,200,.18)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
           {satellite && <image href={projector.image!.href(imagery === 'night' ? 'night' : 'day')} x={projector.image!.x} y={projector.image!.y} width={projector.image!.width} height={projector.image!.height} preserveAspectRatio="none" opacity={0.95} />}
-          {projector?.graticule && <path d={projector.graticule} fill="none" stroke="rgba(255,255,255,.05)" vectorEffect="non-scaling-stroke" />}
+          {projector?.graticule && <path d={projector.graticule} fill="none" stroke="rgba(217,222,226,.045)" vectorEffect="non-scaling-stroke" />}
           <g strokeLinejoin="round">
-            {drawn.base.map(entry => <path key={entry.id} d={entry.d} fill={satellite ? 'rgba(10,13,16,.18)' : ATLAS.land} stroke={ATLAS.faint} strokeWidth={0.6} vectorEffect="non-scaling-stroke" />)}
+            {drawn.base.map(entry => <path key={entry.id} d={entry.d} fill={satellite ? 'rgba(20,27,33,.18)' : ATLAS.land} stroke={ATLAS.faint} strokeWidth={0.6} vectorEffect="non-scaling-stroke" />)}
           </g>
           <g strokeLinejoin="round">
             {drawn.regions.map(entry => {
               const region = layer.regions[entry.id];
               const fill = region?.fill ?? { kind: 'none' as const };
               const isSel = entry.id === selected || (level === 'kommune' && entry.id === kreis);
-              const color = level === 'kommune' && !region ? (satellite ? 'rgba(10,13,16,.25)' : 'rgba(237,240,242,.05)') : fillColor(fill, isSel && fill.kind === 'open' ? hatchSel : hatch);
+              const color = level === 'kommune' && !region ? (satellite ? 'rgba(20,27,33,.25)' : 'rgba(217,222,226,.05)') : fillColor(fill, isSel && fill.kind === 'open' ? hatchSel : hatch);
               return (
                 <path
                   key={entry.id} d={entry.d} data-region={entry.id}
                   fill={color} fillOpacity={satellite && fill.kind !== 'open' ? 0.85 : 1}
-                  stroke={isSel ? ATLAS.warn : level === 'kommune' && !region ? 'rgba(237,240,242,.32)' : strokeOf(fill)}
+                  stroke={isSel ? ATLAS.warn : level === 'kommune' && !region ? 'rgba(217,222,226,.22)' : strokeOf(fill)}
                   strokeWidth={isSel ? 2.2 : 0.9} vectorEffect="non-scaling-stroke"
                   className={cn('transition-[fill-opacity] duration-150', hover?.id === entry.id && 'brightness-125')}
                   style={hover?.id === entry.id ? { filter: 'brightness(1.25)' } : undefined}
@@ -312,12 +316,12 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
             })}
           </g>
           {drawn.lines.length > 0 && (
-            <g fill="none" stroke="rgba(237,240,242,.16)" strokeWidth={0.5} pointerEvents="none" opacity={view.k >= 1.6 ? 1 : 0.55}>
+            <g fill="none" stroke="rgba(217,222,226,.12)" strokeWidth={0.5} pointerEvents="none" opacity={view.k >= 1.6 ? 1 : 0.55}>
               {drawn.lines.map(entry => <path key={entry.id} d={entry.d} vectorEffect="non-scaling-stroke" />)}
             </g>
           )}
           {drawn.borders.length > 0 && (
-            <g fill="none" stroke="rgba(237,240,242,.55)" strokeWidth={1.6} strokeDasharray="5 3" pointerEvents="none">
+            <g fill="none" stroke="rgba(217,222,226,.34)" strokeWidth={1.4} strokeDasharray="5 3" pointerEvents="none">
               {drawn.borders.map(entry => <path key={entry.id} d={entry.d} vectorEffect="non-scaling-stroke" />)}
             </g>
           )}
@@ -335,11 +339,11 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
           return (
             <span
               key={pill.id}
-              className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-4', isSel ? 'border-[#DDAE66] bg-[#DDAE66] text-[#1A1406]' : 'border-white/15 bg-[rgba(11,14,17,.84)] text-[#EDF0F2]')}
+              className={cn('absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-4', isSel ? 'border-[#DDAE66]/80 bg-[rgba(221,174,102,.88)] text-[#1A1406]' : 'border-white/10 bg-[rgba(24,32,39,.82)] text-[#D9DEE2]')}
               style={{ left: pill.sx, top: pill.sy }}
             >
               {!isSel && pill.tone && pill.tone !== 'neutral' && (
-                <i className="inline-block h-2 w-2 rounded-[2px]" style={pill.tone === 'open' ? { border: '1px solid rgba(237,240,242,.6)', background: 'repeating-linear-gradient(45deg,rgba(237,240,242,.7) 0 1px,transparent 1px 3px)' } : { background: TONE_SWATCH[pill.tone] }} />
+                <i className="inline-block h-2 w-2 rounded-[2px]" style={pill.tone === 'open' ? { border: '1px solid rgba(217,222,226,.5)', background: 'repeating-linear-gradient(45deg,rgba(217,222,226,.6) 0 1px,transparent 1px 3px)' } : { background: TONE_SWATCH[pill.tone] }} />
               )}
               {pill.text}
             </span>
@@ -348,7 +352,7 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
       </div>
 
       {hover && (hoveredRegion || hoveredKreis) && (
-        <div className="pointer-events-none absolute z-10 max-w-[240px] rounded-xl border border-white/10 bg-[rgba(12,16,20,.92)] px-3 py-2 text-[#EDF0F2] shadow-lg backdrop-blur" style={{ left: Math.min(hover.x + 14, width - 250), top: Math.max(8, hover.y - 12) }} role="status">
+        <div className="pointer-events-none absolute z-10 max-w-[240px] rounded-xl border border-white/10 bg-[rgba(24,32,39,.94)] px-3 py-2 text-[#D9DEE2] shadow-lg backdrop-blur" style={{ left: Math.min(hover.x + 14, width - 250), top: Math.max(8, hover.y - 12) }} role="status">
           <p className="text-sm font-semibold">{hoveredRegion ? hoveredRegion.detail.title : hoveredKreis!.name}</p>
           {hoveredRegion?.detail.badge && <p className="text-xs text-[#C9D0D6]">{hoveredRegion.detail.badge.text}</p>}
           {hoveredKreis && <p className="text-xs text-[#C9D0D6]">{hoveredKreis.bez} · antippen zum Hineinzoomen</p>}
@@ -358,12 +362,12 @@ export function AtlasMap({ layer, kreis, imagery, selected, onSelect, onKreis, c
       {loading && !geo.failed && <p className="absolute inset-0 grid place-items-center text-sm text-[#98A2AC]">Karte wird geladen …</p>}
       {geo.failed && <p className="absolute inset-0 grid place-items-center text-sm text-[#98A2AC]">Die Karte ließ sich nicht laden.</p>}
 
-      <div className="absolute bottom-7 right-3 z-[3] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(12,16,20,.84)] text-[#EDF0F2] backdrop-blur" onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}>
+      <div className="absolute bottom-7 right-3 z-[3] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(24,32,39,.84)] text-[#D9DEE2] backdrop-blur" onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}>
         <button type="button" aria-label="Hineinzoomen" className="grid h-9 w-9 place-items-center text-lg hover:bg-white/10" onClick={() => zoomAt(1.6, width / 2, height / 2)}>+</button>
         <button type="button" aria-label="Herauszoomen" className="grid h-9 w-9 place-items-center border-t border-white/10 text-lg hover:bg-white/10" onClick={() => zoomAt(1 / 1.6, width / 2, height / 2)}>−</button>
         {view.k > 1.01 && <button type="button" aria-label="Ansicht zurücksetzen" className="grid h-9 w-9 place-items-center border-t border-white/10 text-xs hover:bg-white/10" onClick={() => setView(IDENTITY)}>⟲</button>}
       </div>
-      <p className="pointer-events-none absolute bottom-1.5 right-3 z-[3] text-[9px] text-white/35">
+      <p className="pointer-events-none absolute bottom-1.5 right-3 z-[3] text-[9px] text-white/30">
         {satellite ? `${imagery === 'night' ? 'NASA Black Marble' : 'NASA Blue Marble'}, gedämpft · ` : ''}{level === 'deutschland' || level === 'kommune' ? '© GeoBasis-DE / BKG (2026)' : 'Natural Earth'}
       </p>
     </div>
