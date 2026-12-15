@@ -169,7 +169,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
                 <div className="space-y-6">
                     {!detail && (
-                        <section aria-labelledby="mandate-proposal" className="animate-fade-in rounded-[28px] border-2 border-party-spd/60 bg-card p-6 sm:p-8">
+                        <section aria-labelledby="mandate-proposal" className="animate-fade-in rounded-2xl border border-primary/45 bg-card p-6 sm:p-8">
                             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Der Vorschlag deiner Delegation</p>
                             <h2 id="mandate-proposal" className="mt-2 font-display text-2xl font-semibold leading-snug sm:text-3xl">Wir bestehen auf dem Ressort {ministryPriority[0]} und verhandeln {stance <= 25 ? 'hart für deine Prioritäten' : stance >= 75 ? 'so, dass die Basis mitgeht' : 'ausgewogen'}.</h2>
                             {/* Owner's ballot (c12, Dec 4): one sentence alone was too little, the full mandate too much — „iwas dazwischen“.
@@ -182,7 +182,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                                             const chosen = ministryPriority[0] === office.ministry;
                                             return (
                                                 <button key={office.ministry} type="button" role="radio" aria-checked={chosen} onClick={() => handleInsist(office.ministry)}
-                                                    className={cn('min-h-11 rounded-full border-2 px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary', chosen ? 'border-party-spd bg-party-spd/10 font-semibold' : 'border-border bg-background hover:border-party-spd/50')}>
+                                                    className={cn('min-h-11 rounded-full border-2 px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary', chosen ? 'border-primary bg-primary/10 font-semibold' : 'border-border bg-background hover:border-primary/50')}>
                                                     {office.ministry}
                                                 </button>
                                             );
@@ -212,9 +212,9 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                         <StepTitle id="mandate-ministries" number={1} title="Ressorts" hint="Bis zu fünf, in deiner Reihenfolge. Das oberste gilt als unverhandelbar; mindestens drei braucht das Mandat." />
                         <ol className="space-y-2">
                             {ministryPriority.map((m, idx) => (
-                                <li key={m} className={cn('flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5', idx === 0 ? 'border-party-spd/40 bg-party-spd/10' : 'border-border bg-background')}>
+                                <li key={m} className={cn('flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5', idx === 0 ? 'border-primary/40 bg-primary/10' : 'border-border bg-background')}>
                                     <span className="flex min-w-0 items-center gap-3">
-                                        <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-numeric text-xs font-bold', idx === 0 ? 'bg-party-spd text-white' : 'bg-muted text-muted-foreground')}>{idx + 1}</span>
+                                        <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-numeric text-xs font-bold', idx === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{idx + 1}</span>
                                         <span className={cn('truncate', idx === 0 && 'font-semibold')}>{m}</span>
                                         {idx === 0 && <span className="hidden rounded bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground sm:inline">unverhandelbar</span>}
                                     </span>
@@ -232,7 +232,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                                 <div className="flex flex-wrap gap-1.5">
                                     {AVAILABLE_MINISTRIES.filter(m => !ministryPriority.includes(m.ministry)).map(m => (
                                         <button key={m.ministry} type="button" onClick={() => handleAddMinistry(m.ministry)}
-                                            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs transition-colors hover:border-party-spd/50 hover:text-party-spd focus-visible:outline-2 focus-visible:outline-primary">
+                                            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs transition-colors hover:border-primary/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
                                             + {m.ministry}
                                         </button>
                                     ))}

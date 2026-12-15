@@ -179,7 +179,7 @@ function DraftEditor({ ctx, draft, declared, onToggleMinistry, onSetCluster }: {
                 aria-label={`${ministry}: ${partyName(ctx, draft.ministryAllocation[ministry] ?? ctx.partner)}`}
                 onClick={() => onToggleMinistry(ministry)}
                 className={cn('rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary',
-                  ours ? 'border-party-spd bg-party-spd text-white' : 'border-border bg-background text-muted-foreground hover:text-foreground')}
+                  ours ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground hover:text-foreground')}
               >
                 {ministry}{declared === ministry ? ' ★' : ''}
               </button>

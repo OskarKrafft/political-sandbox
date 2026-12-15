@@ -40,7 +40,7 @@ export function PackageSummary({ ctx, pkg, declared }: { ctx: NegotiationContext
             return (
               <li key={cluster} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm" style={{ boxShadow: `inset 3px 0 0 ${partyColour(priority.owningParty)}` }}>
                 <span>{clusterLabel(ctx, cluster)}</span>
-                <span className={cn('shrink-0 text-xs font-semibold', priority.owningParty === ctx.player ? 'text-party-spd' : 'text-foreground')}>
+                <span className={cn('shrink-0 text-xs font-semibold', priority.owningParty === ctx.player ? 'text-primary' : 'text-foreground')}>
                   {partyName(ctx, priority.owningParty)} · {LEVEL_LABEL[priority.level]}
                 </span>
               </li>
