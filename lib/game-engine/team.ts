@@ -236,7 +236,7 @@ export interface ContestView {
   /** "Mai 2025": the month whose step decides. */
   decides: string;
   forecast: ContestForecast;
-  /** "Nach heutigem Stand behält Saskia Esken den Parteivorsitz (knapp)." */
+  /** "Nach heutigem Stand behält Miriam Kessler den Parteivorsitz (knapp)." */
   verdict: string;
   /** Whom the manager backs (null: neutral); undefined until they have said. */
   backing: PersonId | null | undefined;
@@ -290,7 +290,7 @@ export function beliefs(world: World, person: Person): Belief[] {
 
 /** Where a person's convictions come from: an estimate for real people; for talents the Game Master or the rules. */
 export function beliefSource(world: World, person: Person): string {
-  if (person.real) return 'Schätzung des Spiels aus dem öffentlichen Profil';
+  if (person.real) return 'Schätzung des Spiels aus Amt und Flügel';
   const byModel = world.log.some(entry => entry.kind === 'persons' && !!entry.convictions?.[person.id]) && model(world).persons.talentsByGm >= 0.5;
   return byModel ? 'vom Game Master gesetzt' : person.convictions ? 'nach den Regeln des Spiels' : 'noch offen';
 }
@@ -357,7 +357,7 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
   return null;
 }
 
-/** "Lars Klingbeil: Gespräch mit CDU/CSU" */
+/** "Stefan Lorenz: Gespräch mit CDU/CSU" */
 export function assignmentTitle(world: World, personId: string, task: AssignmentTask): string {
   const name = world.people?.persons[personId]?.name ?? personId;
   if (task.kind === 'talk') return `${name}: Gespräch mit ${world.actors[task.actor]?.displayName ?? task.actor}`;

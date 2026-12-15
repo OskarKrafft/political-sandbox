@@ -23,29 +23,29 @@ interface LandSpec { id: string; name: string; votes: number; government: Party[
  * dimap's LänderTREND gave a figure near the start, it is used: Kretschmann
  * 56 % (October 2024), Schwesig 51 % (late 2024), Haseloff 59 % (2025),
  * Wegner below 30 % in 2025 (taken as 33 at the start); the others are
- * estimates. Kretschmann had said he would not run again, and Cem Özdemir
+ * estimates. Kretschmann had said he would not run again, and Can Arslan
  * declared his candidacy on 25 October 2024 (in May 2025, 39 % would have
  * elected him directly, 18 % his CDU rival). Decisions taken after the start
  * — Haseloff's withdrawal in August 2025, Weil's resignation in May 2025 — are
  * not in the world.
  */
 export const LAENDER_2025: LandSpec[] = [
-  { id: 'bw', name: 'Baden-Württemberg', votes: 6, government: ['GRUNE', 'CDU'], head: { name: 'Winfried Kretschmann', party: 'GRUNE', standing: 56, retiring: true, successor: { name: 'Cem Özdemir', standing: 55 } } },
-  { id: 'by', name: 'Bayern', votes: 6, government: ['CDU'], head: { name: 'Markus Söder', party: 'CDU', standing: 50, person: 'csu-soeder' }, note: 'CSU mit den Freien Wählern; die Freien Wähler folgen hier der CSU.' },
-  { id: 'be', name: 'Berlin', votes: 4, government: ['CDU', 'SPD'], head: { name: 'Kai Wegner', party: 'CDU', standing: 33 } },
-  { id: 'bb', name: 'Brandenburg', votes: 4, government: ['SPD', 'BSW'], head: { name: 'Dietmar Woidke', party: 'SPD', standing: 50 } },
-  { id: 'hb', name: 'Bremen', votes: 3, government: ['SPD', 'GRUNE', 'LINKE'], head: { name: 'Andreas Bovenschulte', party: 'SPD', standing: 60 } },
-  { id: 'hh', name: 'Hamburg', votes: 3, government: ['SPD', 'GRUNE'], head: { name: 'Peter Tschentscher', party: 'SPD', standing: 60 } },
-  { id: 'he', name: 'Hessen', votes: 5, government: ['CDU', 'SPD'], head: { name: 'Boris Rhein', party: 'CDU', standing: 55 } },
-  { id: 'mv', name: 'Mecklenburg-Vorpommern', votes: 3, government: ['SPD', 'LINKE'], head: { name: 'Manuela Schwesig', party: 'SPD', standing: 51, person: 'spd-schwesig' } },
-  { id: 'ni', name: 'Niedersachsen', votes: 6, government: ['SPD', 'GRUNE'], head: { name: 'Stephan Weil', party: 'SPD', standing: 55 } },
-  { id: 'nw', name: 'Nordrhein-Westfalen', votes: 6, government: ['CDU', 'GRUNE'], head: { name: 'Hendrik Wüst', party: 'CDU', standing: 60, person: 'cdu-wuest' } },
-  { id: 'rp', name: 'Rheinland-Pfalz', votes: 4, government: ['SPD', 'GRUNE', 'FDP'], head: { name: 'Alexander Schweitzer', party: 'SPD', standing: 45 } },
-  { id: 'sl', name: 'Saarland', votes: 3, government: ['SPD'], head: { name: 'Anke Rehlinger', party: 'SPD', standing: 60, person: 'spd-rehlinger' } },
-  { id: 'sn', name: 'Sachsen', votes: 4, government: ['CDU', 'SPD'], head: { name: 'Michael Kretschmer', party: 'CDU', standing: 55 } },
-  { id: 'st', name: 'Sachsen-Anhalt', votes: 4, government: ['CDU', 'SPD', 'FDP'], head: { name: 'Reiner Haseloff', party: 'CDU', standing: 59 } },
-  { id: 'sh', name: 'Schleswig-Holstein', votes: 4, government: ['CDU', 'GRUNE'], head: { name: 'Daniel Günther', party: 'CDU', standing: 65, person: 'cdu-guenther' } },
-  { id: 'th', name: 'Thüringen', votes: 4, government: ['CDU', 'BSW', 'SPD'], head: { name: 'Mario Voigt', party: 'CDU', standing: 40 } },
+  { id: 'bw', name: 'Baden-Württemberg', votes: 6, government: ['GRUNE', 'CDU'], head: { name: 'Gottfried Reinhold', party: 'GRUNE', standing: 56, retiring: true, successor: { name: 'Can Arslan', standing: 55 } } },
+  { id: 'by', name: 'Bayern', votes: 6, government: ['CDU'], head: { name: 'Maximilian Huber', party: 'CDU', standing: 50, person: 'csu-huber' }, note: 'CSU mit den Freien Wählern; die Freien Wähler folgen hier der CSU.' },
+  { id: 'be', name: 'Berlin', votes: 4, government: ['CDU', 'SPD'], head: { name: 'Tim Hollmann', party: 'CDU', standing: 33 } },
+  { id: 'bb', name: 'Brandenburg', votes: 4, government: ['SPD', 'BSW'], head: { name: 'Dieter Krause', party: 'SPD', standing: 50 } },
+  { id: 'hb', name: 'Bremen', votes: 3, government: ['SPD', 'GRUNE', 'LINKE'], head: { name: 'Lars Meinke', party: 'SPD', standing: 60 } },
+  { id: 'hh', name: 'Hamburg', votes: 3, government: ['SPD', 'GRUNE'], head: { name: 'Holger Brix', party: 'SPD', standing: 60 } },
+  { id: 'he', name: 'Hessen', votes: 5, government: ['CDU', 'SPD'], head: { name: 'Christian Laufer', party: 'CDU', standing: 55 } },
+  { id: 'mv', name: 'Mecklenburg-Vorpommern', votes: 3, government: ['SPD', 'LINKE'], head: { name: 'Ulrike Sommer', party: 'SPD', standing: 51, person: 'spd-sommer' } },
+  { id: 'ni', name: 'Niedersachsen', votes: 6, government: ['SPD', 'GRUNE'], head: { name: 'Bernd Eilers', party: 'SPD', standing: 55 } },
+  { id: 'nw', name: 'Nordrhein-Westfalen', votes: 6, government: ['CDU', 'GRUNE'], head: { name: 'Benedikt Lohmann', party: 'CDU', standing: 60, person: 'cdu-lohmann' } },
+  { id: 'rp', name: 'Rheinland-Pfalz', votes: 4, government: ['SPD', 'GRUNE', 'FDP'], head: { name: 'Michael Hauck', party: 'SPD', standing: 45 } },
+  { id: 'sl', name: 'Saarland', votes: 3, government: ['SPD'], head: { name: 'Anja Feld', party: 'SPD', standing: 60, person: 'spd-feld' } },
+  { id: 'sn', name: 'Sachsen', votes: 4, government: ['CDU', 'SPD'], head: { name: 'Frank Rothe', party: 'CDU', standing: 55 } },
+  { id: 'st', name: 'Sachsen-Anhalt', votes: 4, government: ['CDU', 'SPD', 'FDP'], head: { name: 'Werner Böttcher', party: 'CDU', standing: 59 } },
+  { id: 'sh', name: 'Schleswig-Holstein', votes: 4, government: ['CDU', 'GRUNE'], head: { name: 'Sönke Jensen', party: 'CDU', standing: 65, person: 'cdu-jensen' } },
+  { id: 'th', name: 'Thüringen', votes: 4, government: ['CDU', 'BSW', 'SPD'], head: { name: 'Sven Kluge', party: 'CDU', standing: 40 } },
 ];
 
 /** Länder governments as actors: their votes are their weight; their parties decide them. */

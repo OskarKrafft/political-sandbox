@@ -10,6 +10,13 @@
 - **Tests:** conference.test.ts (600 Delegierte nach Gewicht; Antrag aus Stake und Misstrauen; angenommen bindet; Rede, Änderungsantrag und Überweisung wirken wie beschrieben; ein Antrag pro Entwurf, Abklingzeit; mehrere Monate Fortschreibung). ConferenceScreen.test.tsx. Selbstspiel-Suite.
 - **Entschieden (Lead):** neue Art im Vertrag: `ConferenceMotion` (`PeopleState.motion`, `lastMotion`), `Proposal.conference`, Auftragsart `conference`. Modellwerte `persons.motionGain` (0,05), `motionMood` (55), `motionCooldown` (6), `delegates` (600), `motionPolicy` (1), `motionMoodWeight` (0,6), `motionOwnWing` (0,6), `motionSteepness` (2,5), `motionOpen` (0,5), `speechWeight` (0,6), `amendBonus` (0,5), alles Schätzungen. Lücke G56.
 
+## Fiktive Personen in echten Parteien (15. Dez. 2026)
+
+- **Warum:** Entscheidung des Eigentümers vom 15. Dezember (Vision, Abschnitt 12; Lücke G52): Parteien und Institutionen bleiben echt, die Menschen sind erfunden.
+- **Gebaut:** Alle rund 100 Personen (SPD, Union, Grüne, Linke, AfD, BSW) und die 16 Regierungschefs der Länder haben erfundene Namen und Lebensläufe; Ämter, Flügel, Sitze, Gefolgschaft und Überzeugungen zum Start bleiben, damit die Politik stimmt. Die Startbesetzung der SPD folgt der Concept Art, soweit es passt (Miriam Kessler, Jonas Weidner, Thomas Kröger, Lea Brandt, Ulrike Sommer). Jede Person bekommt ein gezeichnetes Gesicht; der gestrichelte Ring markiert den Nachwuchs. Game Master, Erzähler und die Zeitungen wissen, dass alle Personen erfunden sind; ein Modelltext, der einen realen Politiker nennt, wird verworfen.
+- **Tests:** Vitest grün; die Namensprüfung des Erzählers verwirft reale Namen (game-master.test.ts); Porträts zeichnen alle Personen.
+- **Entschieden (Lead):** neue IDs passend zu den neuen Namen (alte Spielstände behalten ihre alten Namen); `Person.real` bleibt als Feld und heißt jetzt „Startbesetzung“; der Flügel `afd_hoecke_lager` heißt `afd_voelkisch` („Völkisches Lager“). Rest in G52.
+
 ## Presse als eigener Screen und das TV-Interview „Klartext um zehn“ (15. Dez. 2026)
 
 - **Warum:** Concept Art Runde 5: „Was über dich *berichtet* wird“ mit Schlagzeilen, Reaktionen, Medienklima und dem Fernsehinterview als eigenem Ereignis-Screen. Bisher zeigte die Presse nur das Echo der Pressemitteilungen.

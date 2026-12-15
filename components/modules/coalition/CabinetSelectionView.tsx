@@ -133,7 +133,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
             <div className="space-y-8 animate-fade-in">
             <SceneHead kicker="Vor der Vereidigung" title="Dein Team"
                 lead={`Wer führt die Ministerien ${withArticle(partyLabel, 'genitive')}, die Fraktion und ${HEADQUARTERS[player] ?? 'die Parteizentrale'}? Deine Parteiführung schlägt dieses Team vor. Zieh Personen um, wenn du anders besetzen willst: Fachkenntnis bestimmt, wie viel deine Regierung tragen kann; Verhandlungsgeschick und Auftritt, wie deine Aufträge laufen.`}>
-                <p className="max-w-3xl text-xs text-muted-foreground">Reale Personen erscheinen mit dem Amt, das sie zu Beginn 2025 hatten; ihre Fähigkeiten sind Schätzungen des Spiels, keine Urteile, und unter „Modellwerte“ einstellbar. Ohne lizenziertes Foto zeigt das Spiel reale Personen mit ihren Initialen; Talente aus der zweiten Reihe sind fiktiv und gezeichnet.</p>
+                <p className="max-w-3xl text-xs text-muted-foreground">Alle Personen sind erfunden: echte Parteien und Ämter, ausgedachte Menschen. Ihre Fähigkeiten sind Werte des Spiels und unter „Modellwerte“ einstellbar; der gestrichelte Ring markiert den Nachwuchs.</p>
             </SceneHead>
 
             <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-8">

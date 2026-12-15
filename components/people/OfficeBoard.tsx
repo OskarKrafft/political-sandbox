@@ -76,7 +76,7 @@ export function PersonChip({ person, note, lifted, className }: { person: BoardP
     <span className={cn('flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-2 text-left', lifted && 'rotate-[-2deg] shadow-xl ring-2 ring-primary', className)}>
       <Portrait person={person} size="md" />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold leading-tight">{person.name}{!person.real && <span className="ml-1 rounded bg-muted px-1 text-[10px] font-normal text-muted-foreground align-middle">fiktiv</span>}</span>
+        <span className="block truncate text-sm font-semibold leading-tight">{person.name}{!person.real && <span className="ml-1 rounded bg-muted px-1 text-[10px] font-normal text-muted-foreground align-middle">Nachwuchs</span>}</span>
         {note && <span className="block truncate text-xs text-muted-foreground">{note}</span>}
       </span>
     </span>

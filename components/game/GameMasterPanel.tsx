@@ -40,7 +40,7 @@ export interface GameMasterHandlers {
 
 const EXAMPLES = [
   'die Vermögensteuer wieder einführen',
-  'Boris Pistorius in eine Talkshow zur Bundeswehr schicken',
+  'Torsten Becker in eine Talkshow zur Bundeswehr schicken',
   'die Union bei der Rente auf meine Seite ziehen',
 ];
 

@@ -36,9 +36,9 @@ describe('the Game Master\'s vocabulary', () => {
     expect(vocabulary.rules).toContainEqual(expect.objectContaining({ ref: 'rule:wealth_tax.ratePct', min: 0, max: 3, current: 0, unit: '%' }));
     expect(vocabulary.rules.some(rule => rule.ref.startsWith('rule:budget_law'))).toBe(false);
     expect(vocabulary.cards).toContainEqual(expect.objectContaining({ ref: 'card:press_conference', press: true }));
-    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-pistorius', office: 'office:minister:Verteidigung', free: 1 }));
-    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-esken', office: 'office:party_chair', free: 2 }));
-    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-wiese', free: 0 }));
+    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-becker', office: 'office:minister:Verteidigung', free: 1 }));
+    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-kessler', office: 'office:party_chair', free: 2 }));
+    expect(vocabulary.persons).toContainEqual(expect.objectContaining({ ref: 'person:spd-dietrich', free: 0 }));
     expect(vocabulary.bases.map(base => base.ref)).toEqual(['wing:jusos', 'wing:seeheimer', 'wing:parlamentarische_linke', 'members']);
     expect(vocabulary.bills).toEqual([]);
   });
@@ -94,13 +94,13 @@ describe('moves in the live game', () => {
     const played = { ...state, actionPlayed: true };
     expect(resolveMove(played, { kind: 'card', card: 'media-tv-interview', rationale: '' })).toMatchObject({ title: 'Fernsehinterview geben', block: 'Diesen Monat hast du schon eine Karte gespielt.' });
     expect(resolveMove(state, { kind: 'card', card: 'invented', rationale: '' }).block).toBe('Diese Aktion gibt es nicht mehr.');
-    expect(resolveMove(state, { kind: 'assignment', person: 'spd-wiese', task: { kind: 'appearance', issue: 'labour' }, rationale: '' }).block).toMatch(/hat kein Amt/);
-    expect(resolveMove(state, { kind: 'assignment', person: 'spd-pistorius', task: { kind: 'appearance', issue: 'security_defence' }, rationale: '' }))
-      .toMatchObject({ kindLabel: 'Auftrag', title: 'Boris Pistorius: Auftritt zu Sicherheit & Verteidigung', block: null });
-    expect(resolveMove(state, { kind: 'appointment', office: 'minister:Verteidigung', person: 'spd-pistorius', rationale: '' }).block).toMatch(/bereits/);
-    expect(resolveMove(state, { kind: 'appointment', office: 'minister:Verteidigung', person: 'spd-wiese', rationale: '' })).toMatchObject({ kindLabel: 'Personalentscheidung', block: null });
+    expect(resolveMove(state, { kind: 'assignment', person: 'spd-dietrich', task: { kind: 'appearance', issue: 'labour' }, rationale: '' }).block).toMatch(/hat kein Amt/);
+    expect(resolveMove(state, { kind: 'assignment', person: 'spd-becker', task: { kind: 'appearance', issue: 'security_defence' }, rationale: '' }))
+      .toMatchObject({ kindLabel: 'Auftrag', title: 'Torsten Becker: Auftritt zu Sicherheit & Verteidigung', block: null });
+    expect(resolveMove(state, { kind: 'appointment', office: 'minister:Verteidigung', person: 'spd-becker', rationale: '' }).block).toMatch(/bereits/);
+    expect(resolveMove(state, { kind: 'appointment', office: 'minister:Verteidigung', person: 'spd-dietrich', rationale: '' })).toMatchObject({ kindLabel: 'Personalentscheidung', block: null });
     // The chair is elected by the party conference: the GM cannot propose to replace it either.
-    expect(resolveMove(state, { kind: 'appointment', office: 'party_chair', person: 'spd-wiese', rationale: '' }).block).toMatch(/^Den Parteivorsitz wählt der Parteitag/);
+    expect(resolveMove(state, { kind: 'appointment', office: 'party_chair', person: 'spd-dietrich', rationale: '' }).block).toMatch(/^Den Parteivorsitz wählt der Parteitag/);
   });
 });
 
@@ -120,11 +120,11 @@ describe('the Game Master without a model: keyword search', () => {
   });
 
   it('sends a named person on TV or to the base, without noise from rules merely named', () => {
-    expect(localReading(state, 'Pistorius soll in eine Talkshow zur Verteidigung').moves).toEqual([
-      expect.objectContaining({ kind: 'assignment', person: 'spd-pistorius', task: { kind: 'appearance', issue: 'security_defence' } }),
+    expect(localReading(state, 'Becker soll in eine Talkshow zur Verteidigung').moves).toEqual([
+      expect.objectContaining({ kind: 'assignment', person: 'spd-becker', task: { kind: 'appearance', issue: 'security_defence' } }),
     ]);
-    expect(localReading(state, 'Klingbeil soll die Basis mobilisieren').moves).toEqual([
-      expect.objectContaining({ kind: 'assignment', person: 'spd-klingbeil', task: { kind: 'base', target: 'members' } }),
+    expect(localReading(state, 'Lorenz soll die Basis mobilisieren').moves).toEqual([
+      expect.objectContaining({ kind: 'assignment', person: 'spd-lorenz', task: { kind: 'base', target: 'members' } }),
     ]);
   });
 
@@ -309,10 +309,10 @@ describe('the persons\' month with the Game Master (G29)', () => {
     const asked = personsRequest(world)!;
     expect(gmPersonsRequestSchema.safeParse(asked.request).success).toBe(true);
     const { persons, talents } = asked.request;
-    expect(persons.map(person => person.id)).toEqual(expect.arrayContaining(['csu-soeder', 'linke-reichinnek']));
+    expect(persons.map(person => person.id)).toEqual(expect.arrayContaining(['csu-huber', 'linke-lehmann']));
     const best = persons.map(person => person.options[0].motive);
     expect([...best].sort((a, b) => b - a)).toEqual(best);
-    const soeder = persons.find(person => person.id === 'csu-soeder')!;
+    const soeder = persons.find(person => person.id === 'csu-huber')!;
     expect(soeder.options).toContainEqual(expect.objectContaining({ ref: `statement:${proposal.id}:against` }));
     expect(soeder.profile).toMatch(/Vorsitzender der CSU\. Ehrgeiz 16\/20, Loyalität 11\/20/);
     expect(soeder.profile).toContain('Überzeugungen: Migration');
@@ -345,10 +345,10 @@ describe('the persons\' month with the Game Master (G29)', () => {
   it('turns the model\'s refs back into the actions on offer', () => {
     const asked = personsRequest(world)!;
     const choices = toPersonChoices(asked.options, [
-      { person: 'csu-soeder', ref: `statement:${proposal.id}:against`, reason: 'Nicht mit Bayern.' },
-      { person: 'csu-soeder', ref: 'defect:AFD', reason: 'nicht angeboten' },
+      { person: 'csu-huber', ref: `statement:${proposal.id}:against`, reason: 'Nicht mit Bayern.' },
+      { person: 'csu-huber', ref: 'defect:AFD', reason: 'nicht angeboten' },
       { person: 'niemand', ref: 'resign', reason: '' },
     ]);
-    expect(choices).toEqual([{ person: 'csu-soeder', action: { kind: 'statement', proposal: proposal.id, stance: 'against' }, reason: 'Nicht mit Bayern.' }]);
+    expect(choices).toEqual([{ person: 'csu-huber', action: { kind: 'statement', proposal: proposal.id, stance: 'against' }, reason: 'Nicht mit Bayern.' }]);
   });
 });

@@ -37,7 +37,7 @@ export function Gauge({ gauge, compact }: { gauge: GaugeView; compact?: boolean 
 
 const MOOD_STYLE: Record<string, string> = {
   'eng verbunden': 'bg-success/15 text-success', freundlich: 'bg-success/10 text-success',
-  abwartend: 'bg-muted text-muted-foreground', verstimmt: 'bg-destructive/10 text-destructive', feindselig: 'bg-destructive/15 text-destructive',
+  abwartend: 'bg-muted text-muted-foreground', verstimmt: 'bg-destructive/10 text-destructive', feindselig: 'bg-destructive/10 text-destructive font-semibold',
 };
 
 /**

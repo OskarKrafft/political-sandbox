@@ -48,21 +48,18 @@ const HAIRSTYLES: ((colour: string) => React.ReactNode)[] = [
 ];
 
 /**
- * A politician's portrait (owner: "portraits of politicians"). Three kinds,
- * never a made-up likeness of a real person:
- * - a licensed photo, when one is listed in `lib/game-data/portraits.json`
- *   (with author and licence in the title);
- * - for a real person without one, a monogram of their initials in the party's colour;
- * - for a fictional talent, an illustrated bust whose features follow from
- *   the id (the same person always looks the same), marked by a dashed ring.
- * The ring is the party's colour.
+ * A politician's portrait (owner: "portraits of politicians"). Everyone in
+ * the game is fictional (owner, December 15, 2026), so everyone gets an
+ * illustrated bust whose features follow from the id (the same person always
+ * looks the same); a licensed photo listed in `lib/game-data/portraits.json`
+ * still wins. Newcomers (Nachwuchs) carry a dashed ring. The ring is the
+ * party's colour.
  */
 export function Portrait({ person, size = 'md', className }: { person: PortraitPerson; size?: PortraitSize; className?: string }) {
   const px = SIZES[size];
   const party = person.party ?? 'SPD';
   const ring = (PARTY_COLORS as Record<string, string>)[party] ?? 'var(--color-muted-foreground)';
   const photo = person.id ? portraitOf(person.id) : null;
-  const initials = person.name.split(/\s+/).map(part => part[0]).filter(Boolean).slice(0, 2).join('');
   const frame = cn('relative inline-flex shrink-0 overflow-hidden rounded-full', !person.real && 'outline-dashed outline-1 outline-offset-2 outline-muted-foreground', className);
 
   if (photo) {
@@ -81,13 +78,7 @@ export function Portrait({ person, size = 'md', className }: { person: PortraitP
     <span className={frame} style={{ width: px, height: px }} aria-hidden="true">
       <svg viewBox="0 0 64 64" width={px} height={px} className="block">
         <circle cx="32" cy="32" r="32" fill={background} />
-        {person.real ? (
-          <>
-            {/* A monogram in the party's colour (October 28): never a made-up likeness of a real person. */}
-            <path d="M14 64c1.5-10 8.5-15.5 18-15.5S48.5 54 50 64z" fill={`color-mix(in oklab, ${ring} 22%, var(--color-card))`} />
-            <text x="32" y="38.5" textAnchor="middle" fontSize="21" fontWeight="700" letterSpacing="-0.5" fill={`color-mix(in oklab, ${ring} 78%, var(--color-foreground))`} className="font-display">{initials}</text>
-          </>
-        ) : (() => {
+        {(() => {
           const skin = SKIN[seed % SKIN.length];
           const hair = HAIR[(seed >>> 3) % HAIR.length];
           const style = (seed >>> 6) % HAIRSTYLES.length;

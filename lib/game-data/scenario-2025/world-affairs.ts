@@ -47,7 +47,7 @@ export const GEO_2025: GeoSetup = {
     related: [{ issue: 'security_defence', weight: 0.4 }, { issue: 'democracy_society', weight: 0.4 }],
     parties: {
       CDU: { ideal: 0.8, salience: 1.5, reason: 'Forderte 2024 im Bundestag die Lieferung von Taurus.' },
-      SPD: { ideal: 0.6, salience: 1, reason: 'Zweitgrößter Unterstützer der Ukraine, aber unter Scholz gegen Taurus; ein Teil der Fraktion will Verhandlungen.' },
+      SPD: { ideal: 0.6, salience: 1, reason: 'Zweitgrößter Unterstützer der Ukraine, aber unter dem bisherigen Kanzler gegen Taurus; ein Teil der Fraktion will Verhandlungen.' },
       GRUNE: { ideal: 0.9, salience: 1.5, reason: 'Für mehr Waffen, auch Taurus.' },
       FDP: { ideal: 0.85, salience: 1, reason: 'Für Taurus und mehr Hilfe.' },
       LINKE: { ideal: 0.2, salience: 1, reason: 'Gegen Waffenlieferungen, für Diplomatie.' },

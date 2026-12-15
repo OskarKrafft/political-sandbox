@@ -52,18 +52,18 @@ describe('calling the Game Master', () => {
     const proposal = introduced.world!.proposals!.at(-1)!;
     const motion = personsRequest(introduced.world!)!.partyOptions.LINKE.find(option => option.action.kind === 'bill')!;
     const fetcher = gmFetch(true, body => respond(200, body.task === 'persons' ? {
-      ok: true, choices: [{ person: 'csu-soeder', ref: `statement:${proposal.id}:against`, reason: 'Nicht mit Bayern.' }],
+      ok: true, choices: [{ person: 'csu-huber', ref: `statement:${proposal.id}:against`, reason: 'Nicht mit Bayern.' }],
       convictions: { 'talent-hartwig': { climate_energy: 0.1 } }, parties: [{ party: 'LINKE', ref: motion.ref, reason: 'Für die Mieterinnen.' }], provenance: { model: 'stub', hash: '2' },
     } : { ok: false }));
     let state = introduced;
     const record = vi.fn((choices, convictions, provenance, parties) => { state = loop.recordPersons(state, choices, convictions, provenance, parties); });
     expect(await decidePersons(introduced.world!, record, fetcher)).toBe(2);
     expect(record).toHaveBeenCalledWith(
-      [{ person: 'csu-soeder', action: { kind: 'statement', proposal: proposal.id, stance: 'against' }, reason: 'Nicht mit Bayern.' }], { 'talent-hartwig': { climate_energy: 0.1 } }, { model: 'stub', hash: '2' },
+      [{ person: 'csu-huber', action: { kind: 'statement', proposal: proposal.id, stance: 'against' }, reason: 'Nicht mit Bayern.' }], { 'talent-hartwig': { climate_energy: 0.1 } }, { model: 'stub', hash: '2' },
       [{ party: 'LINKE', action: motion.action, reason: 'Für die Mieterinnen.' }],
     );
     const next = loop.advanceRound(state);
-    expect(next.world!.proposals!.find(entry => entry.id === proposal.id)!.voices!.map(voice => voice.person)).toEqual(['csu-soeder']);
+    expect(next.world!.proposals!.find(entry => entry.id === proposal.id)!.voices!.map(voice => voice.person)).toEqual(['csu-huber']);
     expect(next.world!.people!.persons['talent-hartwig'].convictions).toEqual({ climate_energy: 0.1 });
     expect(next.world!.log.some(entry => entry.kind === 'decision' && entry.description.includes('„Nicht mit Bayern.“'))).toBe(true);
     // The model's choice for the parties: only the Left acts, with its reason.

@@ -40,10 +40,10 @@ const REAL_2024: Record<string, Record<string, number>> = {
 };
 const CASES_2024: { land: string; government: Party[]; head: LandHead }[] = [
   // Kretschmer: 58 % preferred him to his AfD challenger (SachsenTREND, August 2024); his approval an estimate.
-  { land: 'land.sn', government: ['CDU', 'GRUNE', 'SPD'], head: { name: 'Michael Kretschmer', party: 'CDU', standing: 55 } },
-  { land: 'land.bb', government: ['SPD', 'CDU', 'GRUNE'], head: { name: 'Dietmar Woidke', party: 'SPD', standing: 50 } },
+  { land: 'land.sn', government: ['CDU', 'GRUNE', 'SPD'], head: { name: 'Frank Rothe', party: 'CDU', standing: 55 } },
+  { land: 'land.bb', government: ['SPD', 'CDU', 'GRUNE'], head: { name: 'Dieter Krause', party: 'SPD', standing: 50 } },
   // Ramelow: 50 % called him a good minister-president (ThüringenTREND, August 2024).
-  { land: 'land.th', government: ['LINKE', 'SPD', 'GRUNE'], head: { name: 'Bodo Ramelow', party: 'LINKE', standing: 50 } },
+  { land: 'land.th', government: ['LINKE', 'SPD', 'GRUNE'], head: { name: 'Klaus Fiedler', party: 'LINKE', standing: 50 } },
 ];
 const leader = (shares: Record<string, number>) => Object.keys(shares).sort((a, b) => shares[b] - shares[a])[0];
 const error = (a: Record<string, number>, b: Record<string, number>) => Object.keys(b).reduce((sum, party) => sum + Math.abs((a[party] ?? 0) - b[party]), 0);
@@ -75,7 +75,7 @@ describe('Land politics of their own (G38)', () => {
     const world = governmentState(1).world!;
     const c = model(world).laender;
     const base = landShares(world, 'land.nw');
-    const at = (standing: number) => campaignEffects(withLand(world, 'land.nw', ['CDU', 'GRUNE'], { name: 'Hendrik Wüst', party: 'CDU', standing }), 'land.nw', base);
+    const at = (standing: number) => campaignEffects(withLand(world, 'land.nw', ['CDU', 'GRUNE'], { name: 'Benedikt Lohmann', party: 'CDU', standing }), 'land.nw', base);
     expect(at(c.standingFloor).personal).toBe(0);
     expect(at(30).personal).toBe(0);
     expect(at(60).personal).toBeCloseTo(c.personalVote * 25 / 65, 9);
@@ -88,19 +88,19 @@ describe('Land politics of their own (G38)', () => {
 
   it('lets a retiring head pass to the declared successor, and a head who leaves the Land for a federal office to someone nobody knows yet', () => {
     const world = governmentState(1).world!;
-    expect(campaigner(world, 'land.bw')).toMatchObject({ name: 'Cem Özdemir', party: 'GRUNE', standing: 55, role: 'successor' });
-    expect(campaigner(world, 'land.mv')).toMatchObject({ name: 'Manuela Schwesig', party: 'SPD', standing: 51, role: 'incumbent' });
-    // Schwesig in the federal cabinet: Mecklenburg-Vorpommern campaigns without her.
+    expect(campaigner(world, 'land.bw')).toMatchObject({ name: 'Can Arslan', party: 'GRUNE', standing: 55, role: 'successor' });
+    expect(campaigner(world, 'land.mv')).toMatchObject({ name: 'Ulrike Sommer', party: 'SPD', standing: 51, role: 'incumbent' });
+    // Sommer in the federal cabinet: Mecklenburg-Vorpommern campaigns without her.
     const people = world.people!;
     const office = Object.keys(people.offices).find(id => id.startsWith('minister:'))!;
-    const appointed: World = { ...world, people: { ...people, offices: { ...people.offices, [office]: { ...people.offices[office], holder: 'spd-schwesig' } } } };
+    const appointed: World = { ...world, people: { ...people, offices: { ...people.offices, [office]: { ...people.offices[office], holder: 'spd-sommer' } } } };
     expect(campaigner(appointed, 'land.mv')).toMatchObject({ party: 'SPD', standing: model(world).laender.newHeadStanding, role: 'new' });
     expect(landElectionToday(appointed, 'land.mv').shares.SPD).toBeLessThan(landElectionToday(world, 'land.mv').shares.SPD);
   });
 
   it('rallies other voters only against a front-runner every party refuses, never beyond reach, and not once the cordon breaks', () => {
-    const world = withLand(governmentState(1).world!, 'land.mv', ['SPD', 'LINKE'], { name: 'Manuela Schwesig', party: 'SPD', standing: 51 });
-    // Behind the AfD even with Schwesig's personal vote, but within reach.
+    const world = withLand(governmentState(1).world!, 'land.mv', ['SPD', 'LINKE'], { name: 'Ulrike Sommer', party: 'SPD', standing: 51 });
+    // Behind the AfD even with Sommer's personal vote, but within reach.
     const close: Record<string, number> = { AFD: 38, SPD: 16, CDU: 17, LINKE: 11, BSW: 10, GRUNE: 5, FDP: 3 };
     const effects = campaignEffects(world, 'land.mv', close);
     expect(effects.rally).toMatchObject({ against: 'AFD' });
@@ -110,13 +110,13 @@ describe('Land politics of their own (G38)', () => {
     // Far behind: no rally.
     expect(campaignEffects(world, 'land.mv', { AFD: 45, SPD: 10, CDU: 17, LINKE: 11, BSW: 10, GRUNE: 4, FDP: 3 }).rally).toBeNull();
     // A front-runner others would govern with (the Linke in Berlin) draws no rally.
-    const berlin = withLand(world, 'land.be', ['CDU', 'SPD'], { name: 'Kai Wegner', party: 'CDU', standing: 50 });
+    const berlin = withLand(world, 'land.be', ['CDU', 'SPD'], { name: 'Tim Hollmann', party: 'CDU', standing: 50 });
     expect(campaignEffects(berlin, 'land.be', { LINKE: 24, CDU: 20, GRUNE: 16, AFD: 16, SPD: 14, BSW: 6, FDP: 4 }).rally).toBeNull();
     // If the Union gave up its firewall, the AfD would no longer be isolated, and nobody would rally against it.
     const opened: World = { ...world, actors: { ...world.actors, CDU: { ...world.actors.CDU, traits: { ...world.actors.CDU.traits, cooperation_AFD: 1 } } } };
     expect(campaignEffects(opened, 'land.mv', close).rally).toBeNull();
     // Nor behind a face voters do not know yet: a retiring head's successor brings a personal vote, but no rally.
-    const handedOver = withLand(world, 'land.mv', ['SPD', 'LINKE'], { name: 'Manuela Schwesig', party: 'SPD', standing: 51, retiring: true, successor: { name: 'Nachfolgerin', standing: 51 } });
+    const handedOver = withLand(world, 'land.mv', ['SPD', 'LINKE'], { name: 'Ulrike Sommer', party: 'SPD', standing: 51, retiring: true, successor: { name: 'Nachfolgerin', standing: 51 } });
     const successor = campaignEffects(handedOver, 'land.mv', close);
     expect(successor.personal).toBeCloseTo(effects.personal, 9);
     expect(successor.rally).toBeNull();
@@ -145,11 +145,11 @@ describe('Land politics of their own (G38)', () => {
     const world = stepTo(governmentState(2, 42).world!, 21);
     const mv = world.log.find(entry => entry.id.startsWith('landtag:land.mv:'))!;
     // Her approval (51 % at the start) has moved with her record: years in office and her party's fortunes (October 27).
-    const approval = Number((mv.kind === 'decision' && mv.description.match(/Manuela Schwesig \(Zustimmung (\d+) %\) brachte der SPD [\d,]+ Punkte\./)?.[1]) || NaN);
+    const approval = Number((mv.kind === 'decision' && mv.description.match(/Ulrike Sommer \(Zustimmung (\d+) %\) brachte der SPD [\d,]+ Punkte\./)?.[1]) || NaN);
     expect(approval).toBeLessThan(51);
     expect(approval).toBeGreaterThan(40);
     const bw = world.log.find(entry => entry.id.startsWith('landtag:land.bw:'))!;
-    expect(bw.kind === 'decision' && bw.description).toMatch(/Cem Özdemir \(Zustimmung 55 %, Nachfolge\) brachte den Grünen [\d,]+ Punkte\./);
+    expect(bw.kind === 'decision' && bw.description).toMatch(/Can Arslan \(Zustimmung 55 %, Nachfolge\) brachte den Grünen [\d,]+ Punkte\./);
     // Mecklenburg-Vorpommern: the AfD leads; if voters rallied, the log says against whom, in the right case.
     if (mv.kind === 'decision' && mv.description.includes('sammelten sich')) expect(mv.description).toMatch(/sammelten sich hinter der SPD, um die AfD zu verhindern: [\d,]+ Punkte\./);
     for (const land of ['land.bw', 'land.rp', 'land.st', 'land.mv', 'land.be']) {
@@ -157,9 +157,9 @@ describe('Land politics of their own (G38)', () => {
       expect(actor.head!.party, land).toBe(actor.government![0]);
       expect(actor.head!.retiring ?? false, land).toBe(false);
     }
-    // A Land that keeps its head keeps the person; Baden-Württemberg's head is no longer Kretschmann.
-    if (world.actors['land.mv'].head!.party === 'SPD') expect(world.actors['land.mv'].head).toMatchObject({ name: 'Manuela Schwesig', person: 'spd-schwesig' });
-    expect(world.actors['land.bw'].head!.name).not.toBe('Winfried Kretschmann');
+    // A Land that keeps its head keeps the person; Baden-Württemberg's head is no longer Reinhold.
+    if (world.actors['land.mv'].head!.party === 'SPD') expect(world.actors['land.mv'].head).toMatchObject({ name: 'Ulrike Sommer', person: 'spd-sommer' });
+    expect(world.actors['land.bw'].head!.name).not.toBe('Gottfried Reinhold');
     const rebuilt = rebuildWorld(world, SCENARIO_2025)!;
     for (const land of ['land.bw', 'land.mv', 'land.st']) expect(rebuilt.actors[land].head).toEqual(world.actors[land].head);
   }, 120_000);

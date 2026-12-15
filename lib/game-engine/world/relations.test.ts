@@ -30,38 +30,38 @@ describe('people with history', () => {
     const world = calm();
     const preview = appointmentPreview(world, LABOUR, 'talent-demir');
     expect(preview.consequences).toEqual(expect.arrayContaining([
-      expect.stringMatching(/^Hubertus Heil wird .* das nicht vergessen\.$/),
+      expect.stringMatching(/^Thomas Kröger wird .* das nicht vergessen\.$/),
       expect.stringMatching(/^Übergangen fühlen sich .*: Sie wären ebenso geeignet\.$/),
     ]));
     const after = appoint(world, LABOUR, 'talent-demir');
     const people = after.people!;
-    expect(relation(people, 'spd-heil', 'talent-demir')).toBeCloseTo(-0.45, 9);
-    expect(relation(people, 'spd-tuermer', 'talent-demir')).toBeCloseTo(-0.25, 9);
-    expect(relation(people, 'spd-hubertz', 'talent-demir')).toBeCloseTo(-0.25, 9);
+    expect(relation(people, 'spd-kroeger', 'talent-demir')).toBeCloseTo(-0.45, 9);
+    expect(relation(people, 'spd-haddad', 'talent-demir')).toBeCloseTo(-0.25, 9);
+    expect(relation(people, 'spd-kaiser', 'talent-demir')).toBeCloseTo(-0.25, 9);
     // Who could not have done it better is not passed over.
     expect(relation(people, 'talent-hartwig', 'talent-demir')).toBe(0);
-    expect(people.persons['spd-tuermer'].history.at(-1)!.text).toMatch(/^Übergangen: Aylin Demir wird /);
+    expect(people.persons['spd-haddad'].history.at(-1)!.text).toMatch(/^Übergangen: Aylin Demir wird /);
     expect(relationsOf(after, 'talent-demir').map(view => view.label)).toContain('Rivalität');
   });
 
   it('costs the government capacity when rivals sit in office together, and wears on the passed over', () => {
     let world = appoint(calm(), LABOUR, 'talent-demir');
     expect(rivalsInOffice(world)).toEqual([]);
-    world = appoint(world, 'group_leader', 'spd-heil');
-    expect(rivalsInOffice(world).map(pair => pair.map(person => person.id).sort())).toEqual([['spd-heil', 'talent-demir']]);
+    world = appoint(world, 'group_leader', 'spd-kroeger');
+    expect(rivalsInOffice(world).map(pair => pair.map(person => person.id).sort())).toEqual([['spd-kroeger', 'talent-demir']]);
     expect(capacity(world).total.factors.find(factor => factor.label.startsWith('Rivalitäten im Team'))?.value).toBeCloseTo(0.96, 9);
     // The rivalry fades: after three years half of it is left.
     const later = steps(world, 36);
-    expect(relation(later.people!, 'spd-heil', 'talent-demir')).toBeCloseTo(-0.225, 2);
+    expect(relation(later.people!, 'spd-kroeger', 'talent-demir')).toBeCloseTo(-0.225, 2);
   }, 60_000);
 
   it('gives a grudge against the chair a voice: a rival criticises in public and challenges more readily', () => {
     const world = calm();
     const chair = world.people!.offices.party_chair!.holder!;
-    const quiet = personOptions(world, world.meta.round + 1)['spd-tuermer'] ?? [];
+    const quiet = personOptions(world, world.meta.round + 1)['spd-haddad'] ?? [];
     const grudging = structuredClone(world);
-    grudging.people!.persons['spd-tuermer'].relations = { [chair]: -0.7 };
-    const options = personOptions(grudging, world.meta.round + 1)['spd-tuermer'] ?? [];
+    grudging.people!.persons['spd-haddad'].relations = { [chair]: -0.7 };
+    const options = personOptions(grudging, world.meta.round + 1)['spd-haddad'] ?? [];
     const criticise = (list: typeof options) => list.find(option => option.ref === 'leadership:criticise')?.motive ?? -Infinity;
     expect(criticise(options)).toBeGreaterThan(0);
     expect(criticise(options)).toBeGreaterThan(criticise(quiet));
@@ -69,9 +69,9 @@ describe('people with history', () => {
 
   it('records careers as offices change hands, whatever made them change', () => {
     const start = steps(calm(), 1);
-    expect(start.people!.persons['spd-heil'].career).toEqual([{ office: LABOUR, label: expect.any(String), from: expect.any(Number) }]);
+    expect(start.people!.persons['spd-kroeger'].career).toEqual([{ office: LABOUR, label: expect.any(String), from: expect.any(Number) }]);
     const reshuffled = steps(appoint(start, LABOUR, 'talent-demir'), 1);
-    const heil = reshuffled.people!.persons['spd-heil'].career!;
+    const heil = reshuffled.people!.persons['spd-kroeger'].career!;
     expect(heil[0].to).toBe(reshuffled.meta.round);
     expect(reshuffled.people!.persons['talent-demir'].career).toEqual([{ office: LABOUR, label: heil[0].label, from: start.meta.round }]);
   }, 60_000);

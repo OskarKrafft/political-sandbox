@@ -34,7 +34,7 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 - **Presse** (`components/screens/press/`, `lib/game-engine/press-screen.ts`): stories from `world.narratives` with every outlet's reading, reactions as assignments (new task `statement`), media climate; **TV interview** „Klartext um zehn“ as an event screen (`appearance.answers`: course / bridge / sharpen per question). G55.
 - **Parteitag** (`components/screens/conference/`, mechanic `lib/game-engine/world/conference.ts`): wings file motions that bind the leadership on a bill; 600 delegates vote wing by wing; the leadership answers with task `conference` (speech, amend, refer). Opened from a card on Lage. G56. Self-play fingerprints change on purpose (a new mechanic).
 
-**Next here:** (1) the fictional cast (G52): the scenario still has real SPD politicians, and every screen above shows them; (2) owner's ballot cards on the phone for Team, Presse, TV, Parteitag; (3) the Game Master writes the host's questions and the motions (G55, G56); (4) the mediation committee reads a conference's binding (G56).
+**Next here:** (1) owner's ballot cards on the phone for Team, Presse, TV, Parteitag; (2) the Game Master writes the host's questions and the motions (G55, G56); (3) the mediation committee reads a conference's binding (G56). The cast is fictional since PR #50 (G52).
 
 **How to test.** `npx vitest run lib/game-engine/team-screen.test.ts lib/game-engine/press-screen.test.ts lib/game-engine/world/conference.test.ts components/screens components/game/team`. A test world with a motion: an SPD `public_housing` bill, `wing.jusos` = 40, one `stepWorld` (see `conference.test.ts`).
 

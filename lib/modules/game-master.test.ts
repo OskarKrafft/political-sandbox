@@ -17,10 +17,10 @@ const VOCABULARY: GmVocabulary = {
     { ref: 'card:party-summit', name: 'Parteigipfel', description: 'Die Flügel einbinden', deck: 'Partei', blocked: 'Ab Runde 9 wieder verfügbar.' },
   ],
   persons: [
-    { ref: 'person:pistorius', name: 'Boris Pistorius', office: 'office:minister:Verteidigung', officeLabel: 'Bundesminister der Verteidigung', free: 1, skills: 'Auftritt stark', fields: 'Außen & Verteidigung' },
+    { ref: 'person:pistorius', name: 'Torsten Becker', office: 'office:minister:Verteidigung', officeLabel: 'Bundesminister der Verteidigung', free: 1, skills: 'Auftritt stark', fields: 'Außen & Verteidigung' },
     { ref: 'person:talent-1', name: 'Mira Talent', free: 0, skills: 'Fachkenntnis solide', fields: 'Soziales' },
   ],
-  offices: [{ ref: 'office:minister:Verteidigung', label: 'Bundesminister der Verteidigung', holder: 'Boris Pistorius' }],
+  offices: [{ ref: 'office:minister:Verteidigung', label: 'Bundesminister der Verteidigung', holder: 'Torsten Becker' }],
   bills: [{ ref: 'bill:proposal:4:0', title: 'Gesetz zur Änderung: Vermögensteuer', stage: 'Koalitionsausschuss', deciders: [{ ref: 'actor:CDU', name: 'CDU/CSU' }] }],
   issues: [{ ref: 'issue:defence', label: 'Verteidigung' }],
   bases: [{ ref: 'wing:spd_left', label: 'Linker Flügel' }, { ref: 'members', label: 'Mitglieder' }],
@@ -30,7 +30,7 @@ describe('the Game Master interpreter contract', () => {
   it('in opposition, takes talks with another group and parliamentary questions, only where the vocabulary allows them', () => {
     const opposition: GmVocabulary = {
       ...VOCABULARY,
-      persons: [{ ref: 'person:droege', name: 'Katharina Dröge', office: 'office:group_leader', officeLabel: 'Fraktionsvorsitz', free: 2, skills: 'Verhandlung stark', fields: 'Wirtschaft', inquiry: true }, VOCABULARY.persons[1]],
+      persons: [{ ref: 'person:droege', name: 'Clara Wieland', office: 'office:group_leader', officeLabel: 'Fraktionsvorsitz', free: 2, skills: 'Verhandlung stark', fields: 'Wirtschaft', inquiry: true }, VOCABULARY.persons[1]],
       groups: [{ ref: 'actor:SPD', label: 'SPD (Juniorpartner der Regierung)' }],
     };
     const reading = parseGmReading({
@@ -131,7 +131,7 @@ describe('the Game Master interpreter contract', () => {
     expect(prompt).toContain('rule:ecb_mandate | Mandat und Unabhängigkeit der EZB | proc:eu_treaty | Art. 127, 130 AEUV; Art. 88 GG | –');
     expect(prompt).toContain('rule:wealth_tax | Vermögensteuer | proc:consent_law | – | Art. 3 Abs. 1 GG: BVerfG 1995');
     expect(prompt).toContain('Was die Welt abbildet:\nBundesrat: 16 Landesregierungen.');
-    expect(prompt).toContain('person:pistorius | Boris Pistorius | office:minister:Verteidigung (Bundesminister der Verteidigung) | 1, Ressortarbeit möglich');
+    expect(prompt).toContain('person:pistorius | Torsten Becker | office:minister:Verteidigung (Bundesminister der Verteidigung) | 1, Ressortarbeit möglich');
     // An older client without the law gets the prompt as before.
     expect(gmInterpretUserPrompt('x', VOCABULARY)).not.toContain('Recht –');
     const system = gmInterpretSystemPrompt();
@@ -232,11 +232,11 @@ describe('the persons contract (G29)', () => {
     task: 'persons',
     situation: 'Juni 2025. Der Spieler führt die SPD.',
     persons: [
-      { id: 'csu-soeder', name: 'Markus Söder', party: 'CDU/CSU', profile: 'Vorsitzender der CSU. Ehrgeiz 16/20', options: [
+      { id: 'csu-huber', name: 'Maximilian Huber', party: 'CDU/CSU', profile: 'Vorsitzender der CSU. Ehrgeiz 16/20', options: [
         { ref: 'statement:proposal:2:0:against', label: 'Gegen „Vermögensteuer“ Stellung beziehen', motive: 0.74 },
         { ref: 'leadership:criticise', label: 'Die eigene Parteiführung öffentlich kritisieren', motive: -0.2 },
       ] },
-      { id: 'linke-reichinnek', name: 'Heidi Reichinnek', party: 'Die Linke', profile: 'Spitzenkandidatin', options: [{ ref: 'statement:proposal:2:0:for', label: 'Für „Vermögensteuer“ Stellung beziehen', motive: 0.98 }] },
+      { id: 'linke-lehmann', name: 'Jana Lehmann', party: 'Die Linke', profile: 'Spitzenkandidatin', options: [{ ref: 'statement:proposal:2:0:for', label: 'Für „Vermögensteuer“ Stellung beziehen', motive: 0.98 }] },
     ],
     talents: [{ id: 'talent-hartwig', name: 'Lena Hartwig', party: 'SPD', profile: 'Landtagsabgeordnete (fiktiv)', issues: [
       { id: 'climate_energy', label: 'Klima und Energie', lowPole: 'Langsamer Umbau', highPole: 'Schneller Umbau', wing: 0.7 },
@@ -255,13 +255,13 @@ describe('the persons contract (G29)', () => {
   it('accepts only the offered actions of the persons asked about, one each, and convictions within the spread', () => {
     const answer = parseGmPersons({
       choices: [
-        { person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Eine Vermögensteuer trifft den bayerischen Mittelstand.' },
-        { person: 'csu-soeder', ref: 'leadership:criticise', reason: 'zweite Wahl' },
-        { person: 'linke-reichinnek', ref: 'challenge', reason: 'nicht angeboten' },
-        { person: 'afd-weidel', ref: 'statement:proposal:2:0:against', reason: 'nicht gefragt' },
-        { person: 'linke-reichinnek', ref: null, reason: 'Abwarten.' },
+        { person: 'csu-huber', ref: 'statement:proposal:2:0:against', reason: 'Eine Vermögensteuer trifft den bayerischen Mittelstand.' },
+        { person: 'csu-huber', ref: 'leadership:criticise', reason: 'zweite Wahl' },
+        { person: 'linke-lehmann', ref: 'challenge', reason: 'nicht angeboten' },
+        { person: 'afd-brenner', ref: 'statement:proposal:2:0:against', reason: 'nicht gefragt' },
+        { person: 'linke-lehmann', ref: null, reason: 'Abwarten.' },
       ],
-      convictions: { 'talent-hartwig': { climate_energy: 0.5, housing: -0.05, migration: 0.1 }, 'cdu-merz': { budget_taxes: 0.1 } },
+      convictions: { 'talent-hartwig': { climate_energy: 0.5, housing: -0.05, migration: 0.1 }, 'cdu-berger': { budget_taxes: 0.1 } },
       parties: [
         { party: 'GRUNE', ref: 'bill:climate_policy.co2Price=95', reason: 'Die Koalition muss Farbe bekennen.' },
         { party: 'GRUNE', ref: 'campaign:climate_energy', reason: 'zweite Wahl' },
@@ -270,7 +270,7 @@ describe('the persons contract (G29)', () => {
       ],
     }, request);
     expect(answer).toEqual({
-      choices: [{ person: 'csu-soeder', ref: 'statement:proposal:2:0:against', reason: 'Eine Vermögensteuer trifft den bayerischen Mittelstand.' }],
+      choices: [{ person: 'csu-huber', ref: 'statement:proposal:2:0:against', reason: 'Eine Vermögensteuer trifft den bayerischen Mittelstand.' }],
       convictions: { 'talent-hartwig': { climate_energy: 0.2, housing: -0.05 } },
       parties: [{ party: 'GRUNE', ref: 'bill:climate_policy.co2Price=95', reason: 'Die Koalition muss Farbe bekennen.' }],
     });
@@ -294,7 +294,7 @@ describe('the persons contract (G29)', () => {
     expect(gmPersonsRequestSchema.safeParse({ ...request, persons: [], talents: [] }).success).toBe(true);
     const prompt = gmPersonsUserPrompt(request);
     expect(prompt).toContain('höchstens 2 Stellungnahmen, 2 Fälle öffentlicher Kritik an einer Parteiführung, 1 dramatische Schritte');
-    expect(prompt).toContain('csu-soeder — Markus Söder (CDU/CSU): Vorsitzender der CSU. Ehrgeiz 16/20');
+    expect(prompt).toContain('csu-huber — Maximilian Huber (CDU/CSU): Vorsitzender der CSU. Ehrgeiz 16/20');
     expect(prompt).toContain('  statement:proposal:2:0:against | Gegen „Vermögensteuer“ Stellung beziehen | 0.74');
     expect(prompt).toContain('Spielraum ±0.2');
     expect(prompt).toContain('  climate_energy | Klima und Energie: Langsamer Umbau ↔ Schneller Umbau | Flügel bei 0.7');
@@ -339,21 +339,21 @@ describe('the narrator (owner: "Yes" to an AI narrator)', () => {
     expect(parseGmNarration('kein json', request)).toBeNull();
   });
 
-  it('names only people the facts name (owner: a taz headline put Wagenknecht into an SPD quarrel)', () => {
-    const month = { ...request, facts: ['Saskia Esken wirbt öffentlich für die Vermögensteuer.', 'Die AfD startet eine Kampagne zur Migration.'] };
+  it('names only people the facts name (owner: a taz headline put Wendland into an SPD quarrel)', () => {
+    const month = { ...request, facts: ['Miriam Kessler wirbt öffentlich für die Vermögensteuer.', 'Die AfD startet eine Kampagne zur Migration.'] };
     const parsed = parseGmNarration({
-      aside: 'Klingbeils Telefon klingelt.',
+      aside: 'Bei Stefan Lorenz klingelt das Telefon.',
       headlines: [
-        { outlet: 'BILD', text: 'SPALTUNG BEI DER SPD! ESKEN WIRBT FÜR VERMÖGENSTEUER!' },
-        { outlet: 'taz', text: 'Esken links, Wagenknecht rechts — Koalitionszickzack' },
-        { outlet: 'FAZ', text: 'MERZ SCHWEIGT' },
+        { outlet: 'BILD', text: 'SPALTUNG BEI DER SPD! KESSLER WIRBT FÜR VERMÖGENSTEUER!' },
+        { outlet: 'taz', text: 'Kessler links, Wendland rechts — Koalitionszickzack' },
+        { outlet: 'FAZ', text: 'MERZ SCHWEIGT' }, // a real politician: never named (all people are fictional)
       ],
     }, month);
     expect(parsed?.aside).toBeNull();
-    expect(parsed?.headlines).toEqual([{ outlet: 'BILD', text: 'SPALTUNG BEI DER SPD! ESKEN WIRBT FÜR VERMÖGENSTEUER!' }]);
+    expect(parsed?.headlines).toEqual([{ outlet: 'BILD', text: 'SPALTUNG BEI DER SPD! KESSLER WIRBT FÜR VERMÖGENSTEUER!' }]);
     expect(parsed?.dropped).toEqual([
-      'Der Satz der Büroleiterin nannte eine Person, die in den Fakten nicht vorkommt (Klingbeil).',
-      'Eine Schlagzeile (taz) nannte eine Person, die in den Fakten nicht vorkommt (Wagenknecht).',
+      'Der Satz der Büroleiterin nannte eine Person, die in den Fakten nicht vorkommt (Lorenz).',
+      'Eine Schlagzeile (taz) nannte eine Person, die in den Fakten nicht vorkommt (Wendland).',
       'Eine Schlagzeile (FAZ) nannte eine Person, die in den Fakten nicht vorkommt (Merz).',
     ]);
     // Words that only contain a name are not names ("Basis", "Heilung").
@@ -367,7 +367,7 @@ describe('the narrator (owner: "Yes" to an AI narrator)', () => {
     expect(prompt).toContain('Deine letzten Sätze:\n- Ruhiger Monat.');
     const system = gmNarrateSystemPrompt();
     expect(system).toContain('Erfinde keine Ereignisse, Personen, Zitate oder Zahlen');
-    expect(system).toContain('Reale Personen bleiben erkennbar und werden nicht lächerlich gemacht');
+    expect(system).toContain('Alle Personen im Spiel sind erfunden');
   });
 
   it('keeps the game\'s references out of the chief of staff\'s words (owner\'s live run)', () => {

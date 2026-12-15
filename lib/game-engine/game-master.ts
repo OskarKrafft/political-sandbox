@@ -607,7 +607,7 @@ export function personProfile(world: World, person: Person): string {
     person.leads ? 'führt die Partei' : '',
     person.wing && world.actors[person.wing] ? `Flügel: ${world.actors[person.wing].displayName}${mood !== undefined ? ` (Stimmung ${Math.round(mood)}/100)` : ''}` : '',
     `Ehrgeiz ${Math.round(person.ambition)}/20, Loyalität ${Math.round(person.loyalty)}/20, Beliebtheit ${Math.round(person.popularity)}/100, Zufriedenheit ${Math.round(person.satisfaction)}/100`,
-    person.real ? '' : 'fiktive Person',
+    person.real ? '' : 'Nachwuchs',
     apart.length ? `Überzeugungen: ${apart.join('; ')}` : '',
     person.history.length ? `Zuletzt: ${person.history.slice(-2).map(event => event.text).join('; ')}` : '',
   ].filter(Boolean).join('. ').slice(0, 1_200);

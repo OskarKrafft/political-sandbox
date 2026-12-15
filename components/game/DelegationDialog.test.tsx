@@ -7,7 +7,7 @@ import { DelegationDialog, type RunAdvisers } from './DelegationDialog';
 
 const april: DelegatedMonth = {
   round: 4, label: 'April 2025',
-  moves: ['Karte: Mindestlohn-Paket einbringen', 'Matthias Miersch: Gespräch mit CDU/CSU zu „Gesetz zur Erhöhung des Mindestlohns“'],
+  moves: ['Karte: Mindestlohn-Paket einbringen', 'Jonas Weidner: Gespräch mit CDU/CSU zu „Gesetz zur Erhöhung des Mindestlohns“'],
   lines: [{ tone: 'positive', text: 'Gesetz zur Erhöhung des Mindestlohns: Koalitionsausschuss passiert' }],
 };
 const may: DelegatedMonth = { round: 5, label: 'Mai 2025', moves: [], lines: [] };

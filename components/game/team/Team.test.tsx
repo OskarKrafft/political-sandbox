@@ -37,52 +37,52 @@ describe('the team on screen (data model 2.10)', () => {
   it('puts a challenge for the chair before the manager: who, when, how it would go today and why, and three choices', () => {
     const state = governmentState(2, 4);
     const world = structuredClone(state.world!);
-    world.people!.contest = { office: 'party_chair', challenger: 'spd-wiese', challengerOffice: null, holder: 'spd-esken', announced: 2, decides: 3 };
+    world.people!.contest = { office: 'party_chair', challenger: 'spd-dietrich', challengerOffice: null, holder: 'spd-kessler', announced: 2, decides: 3 };
     const onBack = vi.fn();
     const { unmount } = renderWithI18n(<ContestCard world={world} onBack={onBack} blocked={null} />);
     const card = screen.getByRole('region', { name: 'Kampfkandidatur um den Parteivorsitz' });
-    expect(card).toHaveTextContent('Saskia Esken');
-    expect(card).toHaveTextContent('Dirk Wiese');
+    expect(card).toHaveTextContent('Miriam Kessler');
+    expect(card).toHaveTextContent('Sven Dietrich');
     expect(card).toHaveTextContent(/Parteitag im April 2025/);
-    expect(within(card).getByRole('status')).toHaveTextContent(/^Nach heutigem Stand (behält Saskia Esken|übernimmt Dirk Wiese) den Parteivorsitz \((knapp|klar|deutlich)\)\.$/);
+    expect(within(card).getByRole('status')).toHaveTextContent(/^Nach heutigem Stand (behält Miriam Kessler|übernimmt Sven Dietrich) den Parteivorsitz \((knapp|klar|deutlich)\)\.$/);
     expect(within(card).getByRole('list', { name: 'Was die Delegierten bewegt' })).toHaveTextContent('Stimmung der Flügel zur Parteiführung');
-    expect(card).toHaveTextContent('Ein Amt für Dirk Wiese');
-    fireEvent.click(within(card).getByRole('button', { name: 'Hinter Saskia Esken stellen' }));
-    expect(onBack).toHaveBeenCalledWith('spd-esken');
+    expect(card).toHaveTextContent('Ein Amt für Sven Dietrich');
+    fireEvent.click(within(card).getByRole('button', { name: 'Hinter Miriam Kessler stellen' }));
+    expect(onBack).toHaveBeenCalledWith('spd-kessler');
     fireEvent.click(within(card).getByRole('button', { name: 'Neutral bleiben' }));
     expect(onBack).toHaveBeenLastCalledWith(null);
     unmount();
 
     // Once the manager has said, the card says so; the briefing puts the contest on the desk.
-    const backed = backContest(world, 'spd-esken');
+    const backed = backContest(world, 'spd-kessler');
     renderWithI18n(<ContestCard world={backed} onBack={onBack} blocked={null} />);
-    expect(screen.getByRole('region', { name: 'Kampfkandidatur um den Parteivorsitz' })).toHaveTextContent('Du stehst hinter Saskia Esken.');
+    expect(screen.getByRole('region', { name: 'Kampfkandidatur um den Parteivorsitz' })).toHaveTextContent('Du stehst hinter Miriam Kessler.');
     expect(screen.queryByRole('button', { name: 'Neutral bleiben' })).toBeNull();
     const agenda = briefing({ ...state, world: backed })!.agenda;
-    expect(agenda).toContainEqual(expect.objectContaining({ tone: 'warning', text: 'Kampfkandidatur: Dirk Wiese gegen Saskia Esken', detail: expect.stringContaining('Du stehst hinter Saskia Esken.') }));
+    expect(agenda).toContainEqual(expect.objectContaining({ tone: 'warning', text: 'Kampfkandidatur: Sven Dietrich gegen Miriam Kessler', detail: expect.stringContaining('Du stehst hinter Miriam Kessler.') }));
   });
 
   it('shows unrest, the other parties\' heads and a reshuffle\'s consequences before it happens (team screen)', () => {
     const world = structuredClone(governmentState(2, 4).world!);
-    Object.assign(world.people!.persons['spd-wiese'], { ambition: 18, popularity: 50, loyalty: 6 });
+    Object.assign(world.people!.persons['spd-dietrich'], { ambition: 18, popularity: 50, loyalty: 6 });
     world.variables['members.SPD'] = 25;
     const onAppoint = vi.fn();
     renderWithI18n(<TeamScreen world={world} actions={{ blocked: null, onAppoint, onAssign: vi.fn() }} />);
     expect(screen.getByRole('heading', { name: 'Wer trägt was?' })).toBeInTheDocument();
     const unrest = screen.getByRole('list', { name: 'Unruhe im Team' });
-    expect(within(unrest).getAllByRole('listitem')[0]).toHaveTextContent('Dirk Wiese könnte gegen Saskia Esken um den Parteivorsitz kandidieren');
+    expect(within(unrest).getAllByRole('listitem')[0]).toHaveTextContent('Sven Dietrich könnte gegen Miriam Kessler um den Parteivorsitz kandidieren');
     // The selected person (the first minister) with abilities and a role to choose.
-    const detail = screen.getByRole('region', { name: 'Person: Jörg Kukies' });
+    const detail = screen.getByRole('region', { name: 'Person: Jens Ostermann' });
     expect(detail).toHaveTextContent('Fachkenntnis');
     fireEvent.click(within(detail).getByRole('button', { name: /Rolle wählen/ }));
     fireEvent.click(screen.getByRole('button', { name: /Generalsekretariat/ }));
-    expect(screen.getByRole('list', { name: 'Folgen' })).toHaveTextContent('Matthias Miersch');
+    expect(screen.getByRole('list', { name: 'Folgen' })).toHaveTextContent('Jonas Weidner');
     fireEvent.click(screen.getByRole('button', { name: 'Umbesetzen' }));
-    expect(onAppoint).toHaveBeenCalledWith('general_secretary', 'spd-kukies');
+    expect(onAppoint).toHaveBeenCalledWith('general_secretary', 'spd-ostermann');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Beziehungen' }));
     const figures = screen.getByRole('region', { name: 'Köpfe der anderen Parteien' });
-    expect(figures).toHaveTextContent('Friedrich Merz');
+    expect(figures).toHaveTextContent('Konrad Berger');
     expect(figures).toHaveTextContent('was sie im Spiel tun, ist Fiktion');
   });
 
@@ -108,7 +108,7 @@ describe('the team on screen (data model 2.10)', () => {
     expect(preview).toHaveTextContent(/ihr Preis: Schieneninvestitionen/);
     fireEvent.click(screen.getByRole('button', { name: 'Auftrag erteilen' }));
     const result = screen.getByRole('region', { name: 'Ergebnis des Auftrags' });
-    expect(result).toHaveTextContent('Lars Klingbeil: Gespräch mit CDU/CSU');
+    expect(result).toHaveTextContent('Stefan Lorenz: Gespräch mit CDU/CSU');
     expect(result).toHaveTextContent('CDU/CSU wäre dabei mit');
     fireEvent.click(within(result).getByRole('button', { name: 'Entwurf so ändern' }));
     expect(screen.getByText('Der Entwurf ist geändert.')).toBeInTheDocument();
@@ -122,10 +122,10 @@ describe('the team on screen (data model 2.10)', () => {
     const onOpen = vi.fn();
     const onAmend = vi.fn();
     renderWithI18n(<TeamMoves world={world} onOpen={onOpen} onAmend={onAmend} blocked={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Auftrag an Lars Klingbeil' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auftrag an Stefan Lorenz' }));
     expect(onOpen).toHaveBeenCalledWith(leader);
     const done = screen.getByRole('list', { name: 'Aufträge dieses Monats' });
-    expect(done).toHaveTextContent('Lars Klingbeil: Gespräch mit CDU/CSU');
+    expect(done).toHaveTextContent('Stefan Lorenz: Gespräch mit CDU/CSU');
     fireEvent.click(within(done).getByRole('button', { name: /^Entwurf auf \d+ % abschwächen$/ }));
     expect(onAmend).toHaveBeenCalledWith(world.proposals!.at(-1)!.id, 'CDU', leader, expect.any(Number));
   });
@@ -142,25 +142,25 @@ describe('the team on screen (data model 2.10)', () => {
     expect(swear).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Team vorschlagen' }));
     expect(swear).toBeEnabled();
-    expect(screen.getByLabelText('Besetzung: Ministerium Verteidigung')).toHaveValue('spd-pistorius');
+    expect(screen.getByLabelText('Besetzung: Ministerium Verteidigung')).toHaveValue('spd-becker');
     fireEvent.change(screen.getByLabelText('Besetzung: Generalsekretariat'), { target: { value: 'talent-hartwig' } });
     expect(screen.getByText(/Gestaltungskraft ×/)).toBeInTheDocument();
     fireEvent.click(swear);
     expect(onForm).toHaveBeenCalledWith(
-      expect.objectContaining({ Verteidigung: 'spd-pistorius', Finanzen: 'spd-kukies' }),
-      expect.objectContaining({ party_chair: 'spd-esken', general_secretary: 'talent-hartwig', group_leader: 'spd-klingbeil' }),
+      expect.objectContaining({ Verteidigung: 'spd-becker', Finanzen: 'spd-ostermann' }),
+      expect.objectContaining({ party_chair: 'spd-kessler', general_secretary: 'talent-hartwig', group_leader: 'spd-lorenz' }),
     );
 
     // The SPD's statute lets the chair also run a ministry (owner, October 15): she keeps the chair, and the team check says what it costs.
     const finance = screen.getByLabelText('Besetzung: Ministerium Finanzen');
-    expect(within(finance).getByRole('option', { name: /^Saskia Esken.*\(zusätzlich zum Parteivorsitz\)$/ })).toBeInTheDocument();
-    expect(within(screen.getByLabelText('Besetzung: Generalsekretariat')).getByRole('option', { name: /^Saskia Esken.*\(anderswo eingeplant\)$/ })).toBeInTheDocument();
-    fireEvent.change(finance, { target: { value: 'spd-esken' } });
-    expect(screen.getByLabelText('Besetzung: Parteivorsitz')).toHaveValue('spd-esken');
-    expect(screen.getByText('Saskia Esken: Parteivorsitz und Ministerium Finanzen')).toBeInTheDocument();
+    expect(within(finance).getByRole('option', { name: /^Miriam Kessler.*\(zusätzlich zum Parteivorsitz\)$/ })).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Besetzung: Generalsekretariat')).getByRole('option', { name: /^Miriam Kessler.*\(anderswo eingeplant\)$/ })).toBeInTheDocument();
+    fireEvent.change(finance, { target: { value: 'spd-kessler' } });
+    expect(screen.getByLabelText('Besetzung: Parteivorsitz')).toHaveValue('spd-kessler');
+    expect(screen.getByText('Miriam Kessler: Parteivorsitz und Ministerium Finanzen')).toBeInTheDocument();
     expect(screen.getByText(/Zwei Ämter, ein Kalender/)).toBeInTheDocument();
     fireEvent.click(swear);
-    expect(onForm).toHaveBeenLastCalledWith(expect.objectContaining({ Finanzen: 'spd-esken' }), expect.objectContaining({ party_chair: 'spd-esken' }));
+    expect(onForm).toHaveBeenLastCalledWith(expect.objectContaining({ Finanzen: 'spd-kessler' }), expect.objectContaining({ party_chair: 'spd-kessler' }));
   });
 
   it('shows people with history: a rivalry as a link with an Aussprache (October 27)', () => {
@@ -169,7 +169,7 @@ describe('the team on screen (data model 2.10)', () => {
     const onAssign = vi.fn();
     renderWithI18n(<TeamScreen world={world} actions={{ blocked: null, onAppoint: vi.fn(), onAssign }} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Beziehungen' }));
-    const row = screen.getAllByText(/Hubertus Heil und Aylin Demir|Aylin Demir und Hubertus Heil/)[0].closest("li")!;
+    const row = screen.getAllByText(/Thomas Kröger und Aylin Demir|Aylin Demir und Thomas Kröger/)[0].closest("li")!;
     expect(row).toHaveTextContent('Rivalität');
     fireEvent.click(within(row).getByRole('button', { name: /Aussprache/ }));
     expect(onAssign).toHaveBeenCalledWith(world.people!.offices.party_chair.holder, expect.objectContaining({ kind: 'reconcile' }));

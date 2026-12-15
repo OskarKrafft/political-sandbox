@@ -30,9 +30,9 @@ describe('the player\'s own model values (owner: everything adjustable and clear
       expect(own).toEqual(expect.arrayContaining(Object.keys(person.convictions ?? {}).map(issue => `conviction.${issue}`)));
       expect(own.filter(id => id.startsWith('conviction.')).length).toBeGreaterThanOrEqual(4);
     }
-    expect(ofPerson('cdu-merz').filter(id => !id.startsWith('conviction.'))).toEqual(['ambition', 'loyalty', 'followers']);
-    expect(settingDefinition(world, 'person.spd-muetzenich.conviction.security_defence')).toMatchObject({ group: 'persons', standard: -0.2, min: -0.5, max: 0.5, actor: 'Rolf Mützenich' });
-    expect(settingDefinition(world, 'person.csu-soeder.loyalty')).toMatchObject({ group: 'figures', standard: 11 });
+    expect(ofPerson('cdu-berger').filter(id => !id.startsWith('conviction.'))).toEqual(['ambition', 'loyalty', 'followers']);
+    expect(settingDefinition(world, 'person.spd-albers.conviction.security_defence')).toMatchObject({ group: 'persons', standard: -0.2, min: -0.5, max: 0.5, actor: 'Rainer Albers' });
+    expect(settingDefinition(world, 'person.csu-huber.loyalty')).toMatchObject({ group: 'figures', standard: 11 });
     expect(coefficients.map(definition => definition.id).sort()).toEqual(modelPaths().map(entry => entry.path).sort());
     // No coefficient falls back to its internal name.
     expect(coefficients.filter(definition => definition.label === definition.id)).toEqual([]);
@@ -89,19 +89,19 @@ describe('the player\'s own model values (owner: everything adjustable and clear
 
   it('lets the player set what a person believes and how many follow them, and the persons act on it (G29)', () => {
     const world = base();
-    // Mützenich as a staunch supporter of armament instead of a sceptic.
-    const changed = setModelValue(world, 'person.spd-muetzenich.conviction.security_defence', 0.5);
-    expect(changed.people!.persons['spd-muetzenich'].convictions).toMatchObject({ security_defence: 0.5 });
-    expect(changed.log.at(-1)).toMatchObject({ kind: 'setting', setting: 'person.spd-muetzenich.conviction.security_defence', value: 0.5, from: -0.2 });
+    // Albers as a staunch supporter of armament instead of a sceptic.
+    const changed = setModelValue(world, 'person.spd-albers.conviction.security_defence', 0.5);
+    expect(changed.people!.persons['spd-albers'].convictions).toMatchObject({ security_defence: 0.5 });
+    expect(changed.log.at(-1)).toMatchObject({ kind: 'setting', setting: 'person.spd-albers.conviction.security_defence', value: 0.5, from: -0.2 });
     // A talent whose convictions the player set is no longer left to the Game Master.
     const talent = setModelValue(world, 'person.talent-hartwig.conviction.climate_energy', 0.15);
     expect(talent.people!.persons['talent-hartwig'].convictions).toEqual({ climate_energy: 0.15 });
     const stepped = stepWorld(talent);
     expect(stepped.people!.persons['talent-hartwig'].convictions).toEqual({ climate_energy: 0.15 });
     // A figure's followers and loyalty, logged and replayed.
-    let figures = setModelValue(world, 'person.csu-soeder.followers', 30);
-    figures = setModelValue(figures, 'person.csu-soeder.loyalty', 4);
-    expect(figures.people!.figures!['csu-soeder']).toMatchObject({ followers: 30, loyalty: 4 });
+    let figures = setModelValue(world, 'person.csu-huber.followers', 30);
+    figures = setModelValue(figures, 'person.csu-huber.loyalty', 4);
+    expect(figures.people!.figures!['csu-huber']).toMatchObject({ followers: 30, loyalty: 4 });
     const later = months(figures, 2);
     expect(rebuildWorld(later, SCENARIO_2025)!.people).toEqual(later.people);
   });

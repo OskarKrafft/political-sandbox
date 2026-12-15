@@ -163,13 +163,13 @@ describe('the legislation panel', () => {
     const index = proposals.length - 1;
     proposals[index] = {
       ...proposals[index],
-      voices: [{ person: 'csu-soeder', actor: 'CDU', stance: 'against', weight: 0.06, round: 2 }, { person: 'linke-reichinnek', actor: 'LINKE', stance: 'for', weight: 0.05, round: 2 }],
-      dissent: [{ person: 'spd-muetzenich', party: 'SPD', seats: 12, vote: 'no', round: 2 }],
+      voices: [{ person: 'csu-huber', actor: 'CDU', stance: 'against', weight: 0.06, round: 2 }, { person: 'linke-lehmann', actor: 'LINKE', stance: 'for', weight: 0.05, round: 2 }],
+      dissent: [{ person: 'spd-albers', party: 'SPD', seats: 12, vote: 'no', round: 2 }],
     };
     renderWithI18n(<LegislationPanel world={{ ...world, proposals }} />);
     const voices = screen.getByLabelText('Stimmen zum Entwurf');
-    expect(voices).toHaveTextContent('Öffentlich: Markus Söder (CDU/CSU) dagegen · Heidi Reichinnek (Die Linke) dafür');
-    expect(voices).toHaveTextContent('Rolf Mützenich und 11 weitere Abgeordnete der SPD stimmen mit Nein');
+    expect(voices).toHaveTextContent('Öffentlich: Maximilian Huber (CDU/CSU) dagegen · Jana Lehmann (Die Linke) dafür');
+    expect(voices).toHaveTextContent('Rainer Albers und 11 weitere Abgeordnete der SPD stimmen mit Nein');
   });
 });
 

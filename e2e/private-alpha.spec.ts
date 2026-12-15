@@ -177,7 +177,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(page.getByRole('group')).toHaveCount(negotiated.spdMinistries.length + 3);
     // Drag and drop: a person from the bench onto an office (the pointer moves past the activation distance first).
     await page.evaluate(() => window.scrollTo(0, 0));
-    const pistorius = await page.getByRole('button', { name: /^Boris Pistorius verschieben/ }).boundingBox();
+    const pistorius = await page.getByRole('button', { name: /^Torsten Becker verschieben/ }).boundingBox();
     const finance = await page.getByRole('group', { name: 'Finanzen' }).boundingBox();
     await page.mouse.move(pistorius!.x + 30, pistorius!.y + 20);
     await page.mouse.down();
@@ -186,13 +186,13 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     // While carried, every office says how well the person would fit it.
     await expect(page.getByText(/^passt/).first()).toBeVisible();
     await page.mouse.up();
-    await expect(page.getByLabel('Besetzung: Ministerium Finanzen')).toHaveValue('spd-pistorius');
-    await page.getByLabel('Besetzung: Ministerium Finanzen').selectOption('spd-klingbeil');
-    await expect(page.getByRole('group', { name: 'Finanzen' })).toContainText('Lars Klingbeil');
+    await expect(page.getByLabel('Besetzung: Ministerium Finanzen')).toHaveValue('spd-becker');
+    await page.getByLabel('Besetzung: Ministerium Finanzen').selectOption('spd-lorenz');
+    await expect(page.getByRole('group', { name: 'Finanzen' })).toContainText('Stefan Lorenz');
     await expect(page.getByRole('group', { name: 'Finanzen' })).toContainText('Verhandlung');
     await page.getByRole('button', { name: 'Team vorschlagen' }).click();
-    await expect(page.getByLabel('Besetzung: Ministerium Finanzen')).toHaveValue('spd-klingbeil');
-    await expect(page.getByLabel('Besetzung: Fraktionsvorsitz')).not.toHaveValue('spd-klingbeil');
+    await expect(page.getByLabel('Besetzung: Ministerium Finanzen')).toHaveValue('spd-lorenz');
+    await expect(page.getByLabel('Besetzung: Fraktionsvorsitz')).not.toHaveValue('spd-lorenz');
     await expect(swearIn).toBeEnabled();
     await swearIn.click();
   });
@@ -249,9 +249,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
   expect(government.world!.history['satisfaction.CDU'][0]).toBeCloseTo(government.agreement!.assessment!.partnerSatisfaction, 6);
   expect(government.cabinet).toHaveLength(negotiated.spdMinistries.length);
   expect(new Set(government.cabinet.map(member => member.politicianId)).size).toBe(negotiated.spdMinistries.length);
-  expect(government.cabinet.find(member => member.ministry === 'Finanzen')?.politicianId).toBe('spd-klingbeil');
+  expect(government.cabinet.find(member => member.ministry === 'Finanzen')?.politicianId).toBe('spd-lorenz');
   // The team is part of the world: the chosen minister holds the office, the party's offices are filled.
-  expect(government.world!.people!.offices['minister:Finanzen'].holder).toBe('spd-klingbeil');
+  expect(government.world!.people!.offices['minister:Finanzen'].holder).toBe('spd-lorenz');
   expect(government.world!.people!.offices.group_leader.holder).toBeTruthy();
   expect(government.world!.people!.offices.general_secretary.holder).toBeTruthy();
 
