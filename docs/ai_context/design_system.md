@@ -16,7 +16,7 @@ The design is intentionally **neutral and institutional** - the player's chosen 
 
 ## Palette v5 and the app shell (December 15, 2026) — current
 
-The owner approved concept art round 5 (`docs/concept-art/` once the concept-art thread lands it; source in the project files, `concept-art/2026-12-14-runde5/`) and asked for the game to follow it. This section overrides older colour and type notes below where they differ.
+The owner approved concept art round 5 (`docs/concept-art/`, target UI in `docs/product_vision.md` Section 9.4) and asked for the game to follow it. This section overrides older colour and type notes below where they differ.
 
 **Calm by default.** A dark neutral base is the default theme (`lib/theme.ts`: nothing stored means dark; light and "wie das System" are explicit choices). One accent, sage. Colour only carries meaning: **yes / done** sage, **open** amber, **no** rose, **own party** a small party-colour dot. Paper (a light card on the dark base) is used sparingly, for a document or a decision; the owner found strong light/dark contrast tiring.
 
