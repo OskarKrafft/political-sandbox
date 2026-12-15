@@ -24,7 +24,7 @@ describe('goal setup', () => {
     expect(start).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Vorschlag übernehmen: Ein Mindestlohn von 15 Euro.' }));
     const goals = screen.getByRole('region', { name: 'Deine Ziele' });
-    fireEvent.change(within(goals).getByLabelText('Zielwert: Gesetzlicher Mindestlohn: Mindestlohn'), { target: { value: '16' } });
+    fireEvent.change(within(goals).getByLabelText('Zielwert: Gesetzlicher Mindestlohn'), { target: { value: '16' } });
     fireEvent.click(start);
     expect(confirm).toHaveBeenCalledWith([expect.objectContaining({
       text: 'Ein Mindestlohn von 15 Euro.',

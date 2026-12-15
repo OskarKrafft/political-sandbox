@@ -86,7 +86,7 @@ export function goalVocabulary(world: World): GoalMeasureOption[] {
     for (const [parameter, definition] of Object.entries(institution.parameterDefinitions)) {
       options.push({
         ref: `${institution.id}.${parameter}`, measure: { kind: 'parameter', institution: institution.id, parameter },
-        label: `${institution.label}: ${definition.label}`, unit: definition.unit, min: definition.min, max: definition.max,
+        label: ruleLabel(institution.label, definition.label), unit: definition.unit, min: definition.min, max: definition.max,
         current: institution.parameters[parameter],
       });
     }
@@ -133,6 +133,11 @@ export function formatMeasureValue(option: Pick<GoalMeasureOption, 'unit'>, valu
 }
 
 /** "Umfrage SPD: mindestens 20 %" */
+/** "Gesetzlicher Mindestlohn", not "Gesetzlicher Mindestlohn: Mindestlohn": the rule's name once when it already says what is set. */
+function ruleLabel(institution: string, parameter: string): string {
+  return institution.toLowerCase().includes(parameter.toLowerCase()) ? institution : `${institution}: ${parameter}`;
+}
+
 export function describeCondition(world: World, condition: GoalCondition): string {
   const option = goalVocabulary(world).find(candidate => candidate.ref === measureRef(condition.measure));
   if (!option) return measureRef(condition.measure);

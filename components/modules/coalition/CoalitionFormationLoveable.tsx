@@ -35,6 +35,38 @@ interface CoalitionFormationProps {
 
 const INITIAL_MOODS = createInitialState().factionApproval;
 
+/**
+ * Where the player stands on the way to the government, kept for the browser
+ * tab: a phone that reloads the page (an app switch, a dropped connection)
+ * must not send the player back to election night. UI state only; the game
+ * itself is saved by the store once the government stands.
+ */
+const FORMATION_KEY = 'mehrheiten-formation-v1';
+const FORMATION_TTL_MS = 6 * 60 * 60 * 1000;
+
+interface SavedFormation {
+  step: Exclude<Step, 'results' | 'negotiating'>;
+  prepData: NegotiationPrepData | null;
+  agreement: CoalitionAgreement | null;
+  savedAt: number;
+}
+
+function readFormation(): SavedFormation | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(FORMATION_KEY) ?? 'null') as SavedFormation | null;
+    if (!saved || Date.now() - saved.savedAt > FORMATION_TTL_MS) return null;
+    if ((saved.step === 'agreement' || saved.step === 'cabinet') && !saved.agreement?.ministryAllocation) return null;
+    return saved;
+  } catch { return null; }
+}
+
+function writeFormation(saved: SavedFormation | null) {
+  try {
+    if (saved) window.sessionStorage.setItem(FORMATION_KEY, JSON.stringify(saved));
+    else window.sessionStorage.removeItem(FORMATION_KEY);
+  } catch { /* private mode: the way is not kept */ }
+}
+
 type Step = 'results' | 'invitation' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
 
 /** Each step's place on the way to the government, as the frame shows it. */
@@ -63,8 +95,25 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const night = useMemo(() => openingNight(election), [election]);
 
   useEffect(() => {
-    setTimeout(() => setIsLoaded(true), 100);
+    const timer = setTimeout(() => {
+      const saved = readFormation();
+      if (saved) {
+        setPrepData(saved.prepData);
+        setNegotiationResult(saved.agreement);
+        setStep(saved.step);
+      }
+      setIsLoaded(true);
+    }, 100);
+    return () => clearTimeout(timer);
   }, []);
+
+  // Keep the way to the government across a reload (talks in progress resume at their outcome or the mandate).
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (step === 'results') { writeFormation(null); return; }
+    const kept = step === 'negotiating' ? (negotiationResult ? 'agreement' : 'prep') : step;
+    writeFormation({ step: kept, prepData, agreement: negotiationResult, savedAt: Date.now() });
+  }, [isLoaded, step, prepData, negotiationResult]);
 
   const handleReset = () => {
     setStep('results');
@@ -203,6 +252,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
                 party: 'SPD',
               }),
             );
+            writeFormation(null);
             onCoalitionFormed(coalition, negotiationResult, cabinet, partyOffices);
           }}
           onBack={() => setStep('agreement')}
