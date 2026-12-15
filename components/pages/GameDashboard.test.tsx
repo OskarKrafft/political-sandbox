@@ -92,7 +92,9 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.getByRole('heading', { name: /^Dein Zug im / })).toBeDefined();
         // The advisers' suggestions follow once computed.
         expect((await screen.findAllByRole('listitem', { name: /^Empfehlung: / })).length).toBeGreaterThan(0);
-        // Every action is in the menu, with its procedure today.
+        // Every action is in the menu, one click away (audit, December 15: the Lage shows what needs a decision), with its procedure today.
+        expect(screen.queryByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ }));
         expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toHaveTextContent(/Einspruchsgesetz: /);
         // Dossiers: the situation with its assumptions, and why things changed.
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyse' }));
@@ -188,6 +190,7 @@ describe('the game screen (Lagezentrum)', () => {
         renderWithI18n(<GameDashboard />);
         const moves = screen.getByRole('region', { name: 'Aufträge an dein Team' });
         expect(moves).toHaveTextContent(/Aufträge frei in diesem Monat/);
+        fireEvent.click(within(moves).getByRole('button', { name: 'Aufträge vergeben' }));
         fireEvent.click(within(moves).getByRole('button', { name: 'Auftrag an Jonas Weidner' }));
         const dialog = screen.getByRole('dialog', { name: 'Auftrag an dein Team' });
         fireEvent.click(within(dialog).getByLabelText('Auftritt in den Medien'));
@@ -204,6 +207,7 @@ describe('the game screen (Lagezentrum)', () => {
         const state = { ...advanced, campaign: { ...advanced.campaign, pendingDilemma: null } };
         store(state);
         renderWithI18n(<GameDashboard />);
+        fireEvent.click(screen.getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: /Party Affairs|Parteiinternes/ }));
         fireEvent.click(screen.getByRole('button', { name: `${ACTION_DECKS.party[0].name} spielen` }));
         expect(playAction).toHaveBeenCalledWith(ACTION_DECKS.party[0]);

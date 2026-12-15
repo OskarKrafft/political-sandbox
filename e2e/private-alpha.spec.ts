@@ -23,6 +23,12 @@ function withoutGameMaster(world: GameState['world']) {
 }
 const lastInput = (state: GameState) => withoutGameMaster(state.world)!.log.at(-1);
 
+/** The full menu of actions waits behind one line on the Lage (audit, December 15): open it when it is folded. */
+async function openActions(page: Page) {
+  const open = page.getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ });
+  if (await open.count()) await open.click();
+}
+
 async function savedGame(page: Page): Promise<GameState> {
   return page.evaluate(() => {
     const saved = localStorage.getItem('political-sandbox-v5');
@@ -269,6 +275,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     // (The bundler starts it from a blob URL; the game starts no other worker.)
     expect(page.workers()).toHaveLength(1);
     expect(await page.workers()[0].evaluate(() => typeof self.onmessage)).toBe('function');
+    await openActions(page);
     const action = page.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' });
     await expect(action).toContainText('Einspruchsgesetz');
     await action.getByRole('button', { name: 'Prognose für Mindestlohn-Paket einbringen' }).click();
@@ -289,6 +296,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await report.getByRole('button', { name: 'Weiter in den April 2025' }).click();
     await expect(report).toHaveCount(0);
     await expect(page.getByRole('banner')).toContainText('April 2025');
+    await openActions(page);
     await expect(page.getByRole('button', { name: 'Mindestlohn-Paket einbringen spielen' })).toBeDisabled();
     const afterAction = await savedGame(page);
     expect(afterAction.round.number).toBe(3);
@@ -313,6 +321,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('tab', { name: 'Akteure' }).click();
     await expect(page.getByRole('region', { name: 'Lagebild' })).toContainText('Drängendste Themen');
     await page.getByRole('tab', { name: 'Lage', exact: true }).click();
+    await openActions(page);
     await expect(page.getByRole('listitem', { name: 'Aktion: Infrastruktur-Kompromiss schließen' })).toBeVisible();
   });
 
@@ -323,6 +332,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     // The welcome is not shown again; the chosen level is kept.
     await expect(page.getByRole('dialog', { name: 'Wie möchtest du regieren?' })).toHaveCount(0);
     expect(await savedGame(page)).toEqual(beforeReload);
+    await openActions(page);
     await expect(page.getByRole('listitem', { name: 'Aktion: Infrastruktur-Kompromiss schließen' })).toBeVisible();
     await page.getByRole('tab', { name: 'Analyse' }).click();
     await page.getByRole('tab', { name: 'Chronik' }).click();
@@ -338,6 +348,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 
   await test.step('Cancel a module without consuming a card or a round', async () => {
     await page.getByRole('tab', { name: 'Lage', exact: true }).click();
+    await openActions(page);
     await page.getByRole('tab', { name: /Medien & Öffentlichkeit/ }).click();
     const beforeModule = await savedGame(page);
     await page.getByRole('button', { name: 'Pressemitteilung veröffentlichen spielen' }).click();
@@ -591,6 +602,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
 
   await test.step('The contract unlocks a reform; an introduced reform stays in its procedure', async () => {
     // The default mandate leaves the Environment Ministry to the Union: the climate fund stays locked.
+    await openActions(page);
     await expect(page.getByRole('button', { name: 'Sozialer Klimafonds spielen' })).toBeDisabled();
     await expect(page.getByRole('listitem', { name: 'Aktion: Sozialer Klimafonds' })).toContainText('Benötigt das Ministerium Umwelt in deiner Hand');
     await page.getByRole('button', { name: 'Bildungschancen-Gesetz spielen' }).click();
@@ -676,6 +688,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
     // A cooperative government does not open a fight over the ECB's treaty mandate.
     const next = decks.map(deck => ({ deck, card: getAvailableCards(state, deck).filter(card => !card.id.startsWith('economy-ecb-'))[0] })).find(entry => entry.card?.execution.kind === 'immediate');
     if (next?.card) {
+      await openActions(page);
       await page.getByRole('tab', { name: new RegExp(labels[next.deck]) }).click();
       await page.getByRole('button', { name: `${next.card.name} spielen`, exact: true }).click();
     }
