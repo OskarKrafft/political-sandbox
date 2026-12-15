@@ -308,7 +308,8 @@ function PlayPhase({ run }: { run: IdeaRun }) {
               Deine Entscheidung wartet<span aria-hidden="true">↓</span>
             </Button>
           ) : running && (
-            <div className="flex gap-2">
+            // Persona run (Dec 15): on a phone the fast-forward ran off the right edge; the row wraps.
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setPaused(!paused)}>
                 {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}{paused ? 'Weiter' : 'Pause'}
               </Button>
@@ -451,34 +452,46 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
   const heading = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => { heading.current?.focus(); }, [fork.id]);
   return (
-    <div role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in space-y-3 rounded-2xl border-2 border-signal bg-signal-surface p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-signal">Deine Entscheidung</p>
-      <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none">{fork.title}</h3>
-      <p className="text-sm"><GlossaryText text={fork.body} /></p>
+    // Calm decision card (concept art round 5, Dec 15): dark surface, a warm edge and pill instead of a yellow box,
+    // serif title, numbered options, and the "Eigener Zug" as the dashed last option.
+    <div role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in relative space-y-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
+      <p className="inline-block rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Deine Entscheidung</p>
+      <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="font-serif text-[1.45rem] leading-tight focus:outline-none">{fork.title}</h3>
+      <p className="text-[15px] leading-relaxed text-muted-foreground"><GlossaryText text={fork.body} /></p>
       {fork.words && (
-        <p className="rounded-lg border border-border bg-card p-3 text-sm"><Sparkles className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Dafür kennt diese Welt noch keine Regel; das Spiel rechnet mit dem Nächstliegenden.</span>}</p>
+        <p className="rounded-xl border border-border bg-background/50 p-3 text-sm"><Sparkles className="mr-1 inline h-3.5 w-3.5 text-primary" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Dafür kennt diese Welt noch keine Regel; das Spiel rechnet mit dem Nächstliegenden.</span>}</p>
       )}
       <div className="grid gap-2">
-        {fork.options.map(option => {
+        {fork.options.map((option, index) => {
           const block = optionBlock(run, option) ?? option.block ?? null;
           return (
             <button key={option.id} type="button" disabled={!!block || !!busy} onClick={() => chooseOption(option.id)}
-              className="flex flex-col gap-1 rounded-xl border-2 border-border bg-card px-4 py-3 text-left hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
-              <span className="font-semibold">{option.label}</span>
-              <span className="text-sm text-muted-foreground"><GlossaryText text={option.preview} /></span>
-              {option.details && option.details.length > 0 && (
-                <span className="block space-y-0.5 text-sm">{option.details.map(line => <span key={line} className="block">{line}</span>)}</span>
-              )}
-              {block && <span className="text-xs text-warning">{block}</span>}
+              className="group grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl border border-border bg-background/50 px-4 py-3 text-left transition-colors hover:border-primary/70 hover:bg-background focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
+              <span className="mt-0.5 font-numeric text-xs text-muted-foreground group-hover:text-primary" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <span className="min-w-0 space-y-1">
+                <span className="block font-semibold">{option.label}</span>
+                <span className="block text-sm text-muted-foreground"><GlossaryText text={option.preview} /></span>
+                {option.details && option.details.length > 0 && (
+                  <span className="block space-y-0.5 text-sm">{option.details.map(line => <span key={line} className="block">{line}</span>)}</span>
+                )}
+                {block && <span className="block text-xs text-warning">{block}</span>}
+              </span>
             </button>
           );
         })}
       </div>
-      <form className="flex flex-col gap-2 sm:flex-row" onSubmit={event => { event.preventDefault(); void answerInWords(words); setWords(''); }}>
-        <label htmlFor={`words-${fork.id}`} className="sr-only">Oder in eigenen Worten</label>
-        <input id={`words-${fork.id}`} value={words} onChange={event => setWords(event.target.value)} placeholder="Oder in eigenen Worten: „Ich gehe mit der Idee in eine Talkshow“ …"
-          className="min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary" />
-        <Button type="submit" size="sm" variant="secondary" className="gap-1.5" disabled={!words.trim() || !!busy}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Büroleiterin fragen</Button>
+      <form className="space-y-2 rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] p-3" onSubmit={event => { event.preventDefault(); void answerInWords(words); setWords(''); }}>
+        <p aria-hidden="true">
+          <span className="flex items-center gap-2 text-[13px] font-semibold text-foreground"><Sparkles className="h-3.5 w-3.5 text-primary" />Eigener Zug</span>
+          <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">Sag in deinen Worten, was du tust. Deine Büroleiterin übersetzt es ins Spiel.</span>
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <label htmlFor={`words-${fork.id}`} className="sr-only">Oder in eigenen Worten</label>
+          <input id={`words-${fork.id}`} value={words} onChange={event => setWords(event.target.value)} placeholder="„Ich gehe mit der Idee in eine Talkshow“ …"
+            className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary" />
+          <Button type="submit" size="sm" variant="secondary" className="gap-1.5" disabled={!words.trim() || !!busy}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Büroleiterin fragen</Button>
+        </div>
       </form>
     </div>
   );

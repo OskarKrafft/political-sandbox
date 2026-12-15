@@ -1,6 +1,6 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (the app frame of concept art Round 5: tokens, mark, six tabs, calendar, plans, guided start).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (redesign pass: Lage, scenes, portraits, persona run).
 
 
 ## The Atlas (December 15, 2026, Claude)
@@ -26,7 +26,10 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 
 - Lage opens with **„Dein Gesetz“** (`components/screens/FocusBill.tsx`, PR #52): the player's bill that needs them most, its stage track and gates. Coalition talks use the sage accent, not party red (PR #51).
 
-**Next here:** the decision card with an image (needs generated, licensable art; no photos yet) and a chance in per cent; election night and goal screens in the new look; the poll chart's colours; owner's ballot card on Lage and Kalender (phone). Gap G53.
+- **Redesign pass (PR #54, #58, December 15):** Lage as concept board 2 (calm vote card, Lagevortrag, right column: Was ansteht with scene thumbnails, Presse heute, Team im Dienst, Vermächtnis, Umfragen); goals inside the formation frame; wedge mode with the idea mode's header; no `glass-card` left. Scene images (`components/common/ScenePhoto.tsx`, keys in `lib/game-data/scenes.ts`) on „Dein Gesetz“, the decision card, election night, start page, formation. Portraits for all 96 people (`lib/game-data/portraits.json`). The idea mode's decision card is the calm card too.
+- **Persona run (December 15, build `1040e70`, $0.86):** `docs/playtesting/personas/2026-12-15/digest.md`. Open: reasons for failure earlier and in plain words; the workshop at 0 Gestaltungskraft is a dead end (offer a next step: withdraw a procedure, wait a month); negotiation paths read technical.
+
+**Next here:** the chance in per cent on the decision card; the three open persona findings above; owner's ballot card on Lage and Kalender (phone). Gap G53.
 
 ## Team, Presse, Parteitag, Einstellungen (December 15, 2026, Claude; PR #43, #46, #48)
 

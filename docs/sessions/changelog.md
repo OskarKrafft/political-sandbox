@@ -1,5 +1,12 @@
 # Changelog
 
+## Persona-Lauf nach dem Umbau, Entscheidungskarte der Idee im Konzept-Look (15. Dez. 2026)
+
+- **Warum:** Oskar (15. Dez.): „mache bitte am Ende auch ein paar Playtests und Spielmechanik-Tests“. Ein voller Persona-Lauf auf dem Stand nach #54 und #58 (0,86 $, sechs Personas, Wiederkommen 6–7/10, fünf von sechs erreichen ihr Ziel; Digest in `docs/playtesting/personas/2026-12-15/digest.md`).
+- **Gebaut:** Die Entscheidungskarte im Ideen-Modus war noch der gelbe Kasten von früher: jetzt ruhige Karte mit warmer Kante, Serif-Titel, nummerierten Optionen und „Eigener Zug“ als gestrichelte letzte Option (wie Tafel 2). Die Knöpfe „Pause“ und „Bis zur nächsten Entscheidung“ brechen auf dem Handy um, statt rechts aus dem Bild zu laufen (Murat #6).
+- **Offen aus dem Lauf:** Gründe des Scheiterns noch früher und einfacher (Lena, Gisela); eine volle Gesetzeswerkstatt bei 0 Gestaltungskraft ist eine harte Sperre ohne nächsten Schritt (Jonas #32); Verhandlungspfade technisch formuliert (Katrin).
+- **Entschieden (Lead):** keine Vertragsänderung; nur Ansicht.
+
 ## Atlas: Welt mit Handelspartnern und Bündnissen, weniger EZB, weicherer Kontrast (15. Dez. 2026)
 
 Oskars Rückmeldung zum Atlas: die EZB stand auf der Weltkarte zu sehr im Vordergrund, die Weltkarte zeigte kaum mehr als Deutschland, China und die USA, und das Schwarz-Weiß war zu hart. Jetzt hat die Weltebene drei Themen: **Mächte und Krisen** (die vier Mächte des Geopolitik-Mechanismus, Verbündete in EU und NATO leicht getönt, Zusammenfassung mit Lage der Ukraine, Bedrohung, Druck aus Washington, Spannung mit China, US-Zoll und Energiepreis), **Handelspartner** (Warenhandel 2024 mit den 18 Partnern, die in beiden Richtungen unter den Top 20 sind) und **Bündnisse** (EU, NATO, G7, G20; je kräftiger, desto mehr Clubs teilt ein Land mit Deutschland). Über 60 Länder sind antippbar, mit Clubs, Handel und, wo das Spiel sie rechnet, den Spielwerten (US-Zoll, Chinas Exportkontrollen). Die EZB hat auf der Weltkarte keinen Marker mehr; Zins und Inflation stehen unter Europa › Euro. Die Karte ist weicher: Schiefergrau statt Schwarz, gebrochenes Weiß, leisere Linien, Pills und Bedienelemente; Satellit und Nacht neu gerechnet und so breit, dass auf breiten Bildschirmen keine Bildkante mehr zu sehen ist (Europa-Länder entsprechend weiter zugeschnitten).
