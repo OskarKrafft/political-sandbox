@@ -72,8 +72,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <span className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight">
-          <Mark className="h-5 w-8 text-foreground" />
+        <span className="flex items-center gap-2.5 font-sans text-[17px] font-bold tracking-tight">
+          <Mark className="h-[26px] w-10" />
           {t('name')}
         </span>
         <nav className="flex items-center gap-1 sm:gap-3" aria-label={t('navMonth')}>
