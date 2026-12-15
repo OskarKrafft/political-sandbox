@@ -88,7 +88,7 @@ export default function Home() {
 
   // STATE 3: Government formed - the player sets their own goals for the legislative period (again in every new term)
   if (state.world && needsGoals(state.world) && !state.campaign.result) {
-    return withNotes(<GoalSetup world={state.world} onConfirm={setGoals} previous={state.campaign.terms?.at(-1)?.goals} />);
+    return withNotes(<GoalSetup world={state.world} onConfirm={setGoals} previous={state.campaign.terms?.at(-1)?.goals} onReset={() => void leaveGame()} />);
   }
 
   // STATE 4: Round 2+ - Game Dashboard

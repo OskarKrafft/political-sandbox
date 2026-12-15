@@ -5,6 +5,7 @@ import { aiOptions, clientTimeoutMs } from '@/lib/store/aiSettings';
 import { useMemo, useState } from 'react';
 import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CoalitionFrame } from '@/components/modules/coalition/CoalitionFrame';
 import type { GoalCondition, GoalEvaluation, World } from '@/lib/types/world';
 import { calendarYear } from '@/lib/game-engine/world/fiscal';
 import {
@@ -42,8 +43,10 @@ type Status =
  * can adjust the translation before adopting it. Without a model connection,
  * ready-made goals are offered.
  */
-export function GoalSetup({ world, onConfirm, translate = translateWithApi, previous }: {
+export function GoalSetup({ world, onConfirm, translate = translateWithApi, previous, onReset }: {
   world: World;
+  /** Leave the game (the frame's "Neustart"). */
+  onReset?: () => void;
   onConfirm: (goals: GoalDraft[]) => void;
   translate?: Translate;
   /** The last term's goals as measured at its election (several terms): those not reached are offered again. */
@@ -93,18 +96,20 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
   const openSuggestions = suggestions.filter(suggestion => !goals.some(goal => goal.text === suggestion.text));
 
   return (
-    <main className="min-h-screen bg-background px-6 py-12">
+    // The last step of forming a government, in the same frame as election night and the talks (concept art: one product, one frame).
+    <CoalitionFrame step="Ziele" onReset={onReset} title={later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur` : 'Regierungsbildung 2025'}
+      stepsShown={governs ? undefined : ['Wahlabend', 'Ziele']}>
       <div className="mx-auto max-w-4xl space-y-8">
-        <header className="space-y-3 text-center">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : 'Vor dem ersten Regierungsmonat'}</p>
-          <h1 className="font-display text-4xl font-semibold">Deine Ziele bis zur Wahl {year}</h1>
-          <p className="mx-auto max-w-2xl text-muted-foreground">
+        <header className="space-y-3">
+          <p className="eyebrow">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : 'Vor dem ersten Regierungsmonat'}</p>
+          <h1 className="font-serif text-[clamp(2rem,4.5vw,3rem)] leading-[1.05]">Deine Ziele bis zur <em className="text-primary">Wahl {year}</em></h1>
+          <p className="max-w-2xl text-muted-foreground">
             Schreib in eigenen Worten, was {governs ? 'deine Regierung' : 'deine Partei in der Opposition'} erreichen soll. Die KI übersetzt jedes Ziel in prüfbare Bedingungen;
             Du siehst die Übersetzung und kannst sie anpassen, bevor du sie übernimmst. Am Ende der Legislatur steht eine Bilanz pro Ziel.{later && previous?.some(goal => !goal.met) ? ' Was du zuletzt nicht erreicht hast, steht oben bei den Vorschlägen.' : ''}
           </p>
         </header>
 
-        <section className="glass-card space-y-4 rounded-2xl border border-border p-6" aria-label="Ziel formulieren">
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-label="Ziel formulieren">
           <label htmlFor="goal-text" className="font-display text-lg font-semibold">Eigenes Ziel</label>
           <textarea
             id="goal-text"
@@ -169,7 +174,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
           </section>
         )}
 
-        <section className="glass-card space-y-4 rounded-2xl border border-border p-6" aria-label="Deine Ziele">
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-label="Deine Ziele">
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Target className="h-5 w-5" />Deine Ziele ({goals.length})</h2>
           {goals.length === 0 && <p className="text-sm text-muted-foreground">Noch keine Ziele. Übernimm mindestens eines.</p>}
           <ol className="space-y-3">
@@ -191,7 +196,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
           <Button size="lg" disabled={goals.length === 0 || invalid} onClick={() => onConfirm(goals)}>{governs ? 'Regierungsarbeit beginnen' : 'Oppositionsarbeit beginnen'}</Button>
         </div>
       </div>
-    </main>
+    </CoalitionFrame>
   );
 }
 

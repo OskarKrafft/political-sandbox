@@ -121,7 +121,7 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
         {onEra && <Button variant="outline" onClick={onEra}>Zurück zu deiner Ära</Button>}
       </div>
     </header>
-    {world && terms.length > 1 && <section className="glass-card rounded-xl p-6" aria-label="Deine Legislaturen">
+    {world && terms.length > 1 && <section className="rounded-2xl border border-border bg-card p-6" aria-label="Deine Legislaturen">
       <h2 className="font-display text-xl font-semibold mb-4">Deine Legislaturen</h2>
       <ol className="space-y-2 text-sm">{terms.map(term => {
         const met = term.goals.filter(goal => goal.met).length;
@@ -134,20 +134,20 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
         </li>;
       })}</ol>
     </section>}
-    <section className="glass-card rounded-xl p-6" aria-label="Bilanz deiner Ziele">
+    <section className="rounded-2xl border border-border bg-card p-6" aria-label="Bilanz deiner Ziele">
       <h2 className="font-display text-xl font-semibold mb-4">Deine Ziele</h2>
       <GoalsProgress state={state} evaluations={goals} final />
     </section>
-    <section className="glass-card rounded-xl p-6" aria-label="Simulierte Stimmenverteilung">
+    <section className="rounded-2xl border border-border bg-card p-6" aria-label="Simulierte Stimmenverteilung">
       <h2 className="font-display text-xl font-semibold">{result.reason === 'election' ? 'Simuliertes Wahlergebnis' : 'Politische Ausgangslage am Ende'}</h2>
       <p className="text-xs text-muted-foreground mt-2 mb-5">{night ? closingNote(state) : 'Auf 100 % normierte Spielumfragen, keine Wahlprognose.'}</p>
       <div className="space-y-3">{(Object.entries(result.voteShares) as [Party, number][]).sort((a, b) => b[1] - a[1]).map(([party, share]) => <div key={party} className="grid grid-cols-[160px_1fr_65px_70px] items-center gap-3 text-sm"><span>{partyDisplayName(party)}</span><div className="h-3 rounded-full bg-muted overflow-hidden"><div className="h-full" style={{ width: `${share}%`, backgroundColor: PARTY_COLORS[party] ?? '#888' }} /></div><strong className="text-right">{share.toLocaleString('de-DE')} %</strong><span className="text-right tabular-nums text-muted-foreground">{night ? seatsText(night.parties.find(entry => entry.id === party)?.seats ?? 0) : ''}</span></div>)}</div>
       {night && <p className="text-sm mt-4"><span className="font-medium">Rechnerische Mehrheiten (ab {night.majority} Sitzen):</span> {night.majorities.length ? night.majorities.slice(0, 4).map(entry => `${entry.names} (${entry.seats})`).join(' · ') : 'keine ohne Parteien, mit denen niemand regieren will'}.</p>}
     </section>
-    <section className="glass-card rounded-xl p-6"><h2 className="font-display text-xl font-semibold">Was du verändert hast</h2><p className="text-muted-foreground text-sm mt-2">{state.campaign.decisions.length} politische Entscheidungen · {state.events.filter(event => event.sourceActionId).length} gespielte Aktionen · {reforms.length} {reforms.length === 1 ? 'Reform' : 'Reformen'}</p>
+    <section className="rounded-2xl border border-border bg-card p-6"><h2 className="font-display text-xl font-semibold">Was du verändert hast</h2><p className="text-muted-foreground text-sm mt-2">{state.campaign.decisions.length} politische Entscheidungen · {state.events.filter(event => event.sourceActionId).length} gespielte Aktionen · {reforms.length} {reforms.length === 1 ? 'Reform' : 'Reformen'}</p>
       {reforms.length ? <ul className="list-disc pl-5 mt-4 space-y-2">{reforms.map(card => <li key={card.id}>{card.name}</li>)}</ul> : <p className="text-sm text-muted-foreground mt-4">Keine der fünf großen Reformen wurde beschlossen.</p>}
     </section>
-    {world && (bills.length > 0 || cases.length > 0) && <section className="glass-card rounded-xl p-6" aria-label="Gesetzgebungsbilanz">
+    {world && (bills.length > 0 || cases.length > 0) && <section className="rounded-2xl border border-border bg-card p-6" aria-label="Gesetzgebungsbilanz">
       <h2 className="font-display text-xl font-semibold">Gesetzgebung</h2>
       <p className="text-sm text-muted-foreground mt-2">{enactedBills.length} {enactedBills.length === 1 ? 'Gesetz' : 'Gesetze'} beschlossen · {failedBills.length} gescheitert{openBills.length ? ` · ${openBills.length} bei Ende noch im Verfahren` : ''}</p>
       <div className="grid md:grid-cols-2 gap-6 mt-4">
@@ -171,7 +171,7 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
         <ul className="space-y-2 text-sm">{cases.map(entry => <li key={entry.id}>{entry.title} <span className="text-muted-foreground">· {entry.status === 'enacted' ? 'für nichtig erklärt' : 'verfassungsgemäß'} · {month(decidedRound(entry))}</span><p className="text-xs text-muted-foreground">{entry.record.at(-1)?.note}</p></li>)}</ul>
       </>}
     </section>}
-    {world?.fiscal && <section className="glass-card rounded-xl p-6" aria-label="Haushalt und Wirtschaft">
+    {world?.fiscal && <section className="rounded-2xl border border-border bg-card p-6" aria-label="Haushalt und Wirtschaft">
       <h2 className="font-display text-xl font-semibold">Haushalt und Wirtschaft</h2>
       <p className="text-sm text-muted-foreground mt-2">Vom Start der Regierung bis zum Ende – berechnet unter den gewählten Annahmen.</p>
       <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4 text-sm">{FISCAL_SUMMARY.filter(item => world.variables[item.id] !== undefined).map(item => {
@@ -184,17 +184,17 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
         <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">{households.map(entry => <li key={entry.id} className="flex justify-between gap-3 border-b border-border pb-1"><span>{entry.label}</span><span className="tabular-nums">{entry.euros >= 0 ? '+' : '−'}{Math.abs(Math.round(entry.euros)).toLocaleString('de-DE')} € <span className="text-muted-foreground">({entry.percent >= 0 ? '+' : '−'}{de(Math.abs(entry.percent))} %)</span></span></li>)}</ul>
       </>}
     </section>}
-    {changes.length > 0 && <section className="glass-card rounded-xl p-6" aria-label="Veränderte Regeln">
+    {changes.length > 0 && <section className="rounded-2xl border border-border bg-card p-6" aria-label="Veränderte Regeln">
       <h2 className="font-display text-xl font-semibold">Wie sich die Regeln verändert haben</h2>
       <p className="text-sm text-muted-foreground mt-2">Gesetze und Programme, die in deiner Regierungszeit geändert wurden — von dir oder auf Druck der Union.</p>
       <ul className="mt-4 space-y-2 text-sm">{changes.map(change => <li key={change.id} className="flex justify-between gap-4 border-b border-border pb-2"><span>{change.label}</span><span className="text-muted-foreground text-right">{change.text}</span></li>)}</ul>
     </section>}
-    {customValues.length > 0 && <section className="glass-card rounded-xl p-6" aria-label="Eigene Modellwerte">
+    {customValues.length > 0 && <section className="rounded-2xl border border-border bg-card p-6" aria-label="Eigene Modellwerte">
       <h2 className="font-display text-xl font-semibold">Eigene Modellwerte</h2>
       <p className="text-sm text-muted-foreground mt-2">Werte, die bei Spielende vom Szenario abwichen (Standard → dein Wert). Jede Änderung steht im Protokoll und lässt sich nachspielen.</p>
       <ul className="mt-4 space-y-1.5 text-sm">{customValues.map(value => <li key={value.id}>{formatSetting(value)}</li>)}</ul>
     </section>}
-    <details className="glass-card rounded-xl p-6"><summary className="font-display font-semibold cursor-pointer">Dein Entscheidungsweg</summary><ol className="mt-4 space-y-4">{state.campaign.decisions.map(decision => <li key={decision.instanceId} className="border-l-2 border-primary/30 pl-4"><p className="text-xs text-muted-foreground">Runde {decision.round} · {decision.title}</p><p className="text-sm font-medium mt-1">{decision.choiceTitle}</p></li>)}</ol></details>
-    <section className="glass-card rounded-xl p-6"><EventFeed events={state.events.slice(-6)} /></section>
+    <details className="rounded-2xl border border-border bg-card p-6"><summary className="font-display font-semibold cursor-pointer">Dein Entscheidungsweg</summary><ol className="mt-4 space-y-4">{state.campaign.decisions.map(decision => <li key={decision.instanceId} className="border-l-2 border-primary/30 pl-4"><p className="text-xs text-muted-foreground">Runde {decision.round} · {decision.title}</p><p className="text-sm font-medium mt-1">{decision.choiceTitle}</p></li>)}</ol></details>
+    <section className="rounded-2xl border border-border bg-card p-6"><EventFeed events={state.events.slice(-6)} /></section>
   </div></main>;
 }

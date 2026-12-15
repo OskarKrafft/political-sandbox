@@ -89,7 +89,7 @@ export function WhyPanel({ world, findings = [], lever, onAction }: {
     : [];
 
   return (
-    <section className="glass-card rounded-xl p-5" aria-label="Warum hat sich das verändert?">
+    <section className="rounded-2xl border border-border bg-card p-5" aria-label="Warum hat sich das verändert?">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-semibold">Warum hat sich das verändert?</h2>
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Kennzahl">

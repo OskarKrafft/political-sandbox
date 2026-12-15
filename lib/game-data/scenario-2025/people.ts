@@ -86,7 +86,7 @@ export const PEOPLE_2025: PersonDefinition[] = [
     fields: ['aussen_europa_verteidigung', 'klima_umwelt_infrastruktur'], skills: { negotiation: 13, media: 10, expertise: 14, organisation: 13 }, potential: 14, ambition: 10, loyalty: 15, popularity: 30,
   }),
   spd({
-    id: 'spd-brandt', name: 'Hanna Vogt', background: 'Bundesministerin für Wohnen, Stadtentwicklung und Bauwesen', startOffice: 'minister:Wohnen',
+    id: 'spd-brandt', name: 'Lea Brandt', background: 'Bundesministerin für Wohnen, Stadtentwicklung und Bauwesen', startOffice: 'minister:Wohnen',
     fields: ['klima_umwelt_infrastruktur'], skills: { negotiation: 12, media: 9, expertise: 14, organisation: 12 }, potential: 14, ambition: 9, loyalty: 15, popularity: 25,
   }),
   spd({
