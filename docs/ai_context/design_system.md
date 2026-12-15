@@ -79,14 +79,14 @@ The owner, after playing: the opening "gives a really bad first impression", the
 2. **People and press carry the story.** Persons, parties, outlets and a narrator speak; numbers back them up.
 3. **Data as broadcast.** Bars, seats and maps animate once, with purpose, like election-night graphics; reduced motion shows the end state.
 4. **Votes look like votes.** Stimmkarten for every decision on a bill; a fork shows each option with today's outcome and who would remember it.
-5. **Maps answer questions.** Map modes for the Bundesrat, election results and problems; Europe when the EU decides.
+5. **Maps answer questions.** Map modes for the Bundesrat, election results and problems; Europe when the EU decides. The **Atlas** (Analyse › Atlas, December 15) is one dark, framed map from the world to the Kreis: Ja in sage, open as a hatch, the selected place outlined in warm gold, label pills that never overlap, satellite or night only as a muted layer under the vector map.
 6. **Why is one tap away.** The causal web behind a number, the factors behind a situational value, the assumption behind a driver.
 7. **Humour as relief.** Dry, believable lines (owner: "wry, but believable"); real people are never ridiculed and never quoted.
 8. **Honest reward.** Progress, milestones and shareable debriefs come from what happened; no dark patterns, no fabricated bonuses.
 
 **Two directions on the canvas:** *Plenum* (light: ground #EDF1F6, ink #13213A, Ja-Blau #1D58BF, Nein-Rot #B52C37, signal amber #855400 for live moments; since October 26 primary, success, warning and destructive are dark enough that their text on their own 10–15 % tints reaches 4.5:1, measured with axe-core) and *Lagezentrum bei Nacht* (dark: ground #0B1422, panels #121E31, ink #EAF0F8, brighter party colours). Both use one typeface, Archivo, with its width axis as the voice: expanded and heavy for headlines, condensed with tabular figures for numbers, normal for text.
 
-**Map data:** the Länder outlines come from *deutschlandGeoJSON* (public domain, Unlicense); the strongest party per Land and the Wahlkreise won by Zweitstimmen in 2025 from the Bundeszentrale für politische Bildung; the results from the Bundestag's report of the provisional official result. For the 299 Wahlkreise the game needs the Bundeswahlleiterin's geometry and results (Datenlizenz Deutschland, attribution required).
+**Map data:** the Atlas uses the Kreise and Länder of BKG VG250 (Stand 1 January 2026, © GeoBasis-DE / BKG, dl-de/by-2-0; attribution on the map), Natural Earth countries and NASA Blue/Black Marble imagery (`scripts/geo/`); the small maps elsewhere use the Länder outlines from *deutschlandGeoJSON* (public domain, Unlicense); the strongest party per Land and the Wahlkreise won by Zweitstimmen in 2025 from the Bundeszentrale für politische Bildung; the results from the Bundestag's report of the provisional official result. For the 299 Wahlkreise the game needs the Bundeswahlleiterin's geometry and results (Datenlizenz Deutschland, attribution required).
 
 **Found on the way (fixed October 14):** the coalition screen hardcoded FDP 3.5 % and BSW 4.9 % (now from `election-2025.ts`: 4.3 % and 4.97 %); the stage tracker of an opposition motion showed the coalition committee and the cabinet as passed although a motion skips them (now it starts in the Bundestag).
 
