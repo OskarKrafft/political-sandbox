@@ -28,7 +28,7 @@ describe('portraits: a licensed photo, otherwise an illustration for everyone (a
   it('shows a listed photo with its author and licence', () => {
     const { container } = render(<Portrait person={{ id: 'spd-photo', name: 'Foto Person', party: 'SPD', real: true }} />);
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/portraits/spd-photo.jpg');
-    expect(container.firstElementChild?.getAttribute('title')).toBe('Foto: Jane Doe, CC BY-SA 4.0');
+    expect(container.firstElementChild?.getAttribute('title')).toBe('Bild: Jane Doe, CC BY-SA 4.0');
   });
 });
 
