@@ -45,8 +45,7 @@ export function dilemmaScene(world: World | null | undefined, pending: PendingDi
   const id = pending.dilemmaId;
   if (/^bundesrat:/.test(id)) return 'bundesrat';
   if (/^government-crisis:/.test(id)) return 'koalitionsverhandlung';
-  if (/^alliance:/.test(id)) return 'parteizentrale';
-  if (/^(wedge|firewall|general-debate):/.test(id)) return 'bundestag-plenum';
+  if (/^(alliance|wedge|firewall|general-debate):/.test(id)) return 'bundestag-plenum';
   if (dilemma.trigger.kind === 'budget') return 'kabinett';
   if (dilemma.trigger.kind === 'issue') return issueScene(dilemma.trigger.issue);
   if (dilemma.trigger.kind === 'metric_below') return dilemma.trigger.metric === 'members' ? 'parteizentrale' : 'koalitionsverhandlung';

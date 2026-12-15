@@ -31,8 +31,8 @@ export function CoalitionFrame({ step, onReset, children, title = 'Regierungsbil
     <div className="relative isolate flex min-h-screen flex-col bg-background text-foreground">
       {/* The talks' room behind the page head (scene photo, dimmed, fading into the page). */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] overflow-hidden">
-        <ScenePhoto scene={backdrop} tone="backdrop" priority className="opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
+        <ScenePhoto scene={backdrop} tone="backdrop" priority className="opacity-45" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/70 to-background" />
       </div>
       <header className="border-b border-border bg-card/90 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">

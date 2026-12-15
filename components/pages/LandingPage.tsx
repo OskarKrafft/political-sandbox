@@ -76,9 +76,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
       {/* The plenary hall behind the first screen (concept art board 1): dimmed, fading into the page. */}
       {onStartIdea && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[820px] overflow-hidden">
-          <ScenePhoto scene="bundestag-plenum" tone="backdrop" priority className="opacity-35" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/70 to-background" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-background/40 to-transparent" />
+          <ScenePhoto scene="bundestag-plenum" tone="backdrop" priority className="opacity-70" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/45 to-background" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-background/10" />
         </div>
       )}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
