@@ -8,7 +8,7 @@ test('an idea is played through the world, debriefed, and the full game continue
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/de?seed=42');
   // The idea is the main entrance (owner, December 3, 2026): an example on the start page goes straight to the reading.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Was würdest du in Deutschland ändern?');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jede Idee braucht eine Mehrheit.');
   await page.getByRole('button', { name: 'Eine Vermögensteuer einführen' }).click();
   // The majority builder (December 13): the path of the bill as gates, the concessions the naysayers want.
   const path = page.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
