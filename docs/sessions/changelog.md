@@ -1,5 +1,12 @@
 # Changelog
 
+## Einstellungen als eigener Screen: Annahmen, Spieldynamik, Game Master (15. Dez. 2026)
+
+- **Warum:** Concept Art Runde 5, „Wie die Welt *rechnet*“: Die strittigen Annahmen des Modells, der Kreislauf eines Monats und was der Game Master darf, gehören hinter das Zahnrad, nicht in einen Dialog.
+- **Gebaut:** `SettingsScreen` mit den Reitern **Annahmen** (jede Annahme aus `world.assumptions` als Karte mit ihren Optionen, Begründungen und Quellen; Filter nach Thema; oben die Annahmen, die den laufenden Entwurf der Partei berühren), **Spieldynamik** (der Monat als Kreislauf Parlament → Gesetze → Geld → Haushalte → Meinung → Parteien → Medien; die gewählte Annahme leuchtet dort auf, wo sie wirkt), **Game Master** (wie weit ein Urteil gehen darf, `gm.maxFactor`; ob er bei jeder roten Linie urteilt; ob er die Überzeugungen neuer Talente schreibt; das Modell; was er im Spiel schon übersetzt und erfunden hat), **Spiel** (Seed, Modellwerte) und **Darstellung**. Die Projektion liegt in `lib/game-engine/settings-screen.ts` und liest nur.
+- **Tests:** SettingsScreen.test.tsx (Annahme wählen schreibt über den Store, Filter, Game-Master-Schalter).
+- **Entschieden (Lead):** die Zuordnung der Mechaniken zu den sieben Knoten des Kreislaufs und der Annahmen zu fünf Themen (Wähler, Wirtschaft, Wohnen und Arbeit, Institutionen, Welt) ist eine Darstellung, keine Modelländerung.
+
 ## Das Team als eigener Screen: Ämter, Struktur, Flügel, Beziehungen, Nachwuchs (15. Dez. 2026)
 
 - **Warum:** Der Eigentümer hat die Concept Art (Runde 5) abgenommen und will sie „ambitioniert umsetzen“. Das Team ist dort „Wer trägt *was?*“: Ämter mit Beziehungslinien und Aktionen auf den Linien, eine Struktur von Bund bis Kommune, Flügel und Nachwuchs.

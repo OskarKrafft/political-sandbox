@@ -11,25 +11,19 @@
 import { useState, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Accent, Eyebrow, PageHeader } from '@/components/shell/primitives';
 
-export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn('text-[11px] font-semibold uppercase tracking-[0.16em] text-primary', className)}>{children}</p>;
-}
+// The shell's eyebrow and page header (components/shell/primitives.tsx) are the one look; these screens reuse them.
+export { Eyebrow };
 
 /** "Wer trägt <em>was?</em>": an eyebrow, a serif title with an italic accent, and an optional slot on the right. */
 export function ScreenHeader({ eyebrow, title, accent, after, right, className }: {
   eyebrow: ReactNode; title: string; accent?: string; after?: string; right?: ReactNode; className?: string;
 }) {
   return (
-    <header className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
-      <div className="min-w-0">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-[2.6rem]">
-          {title}{accent && <> <em className="font-serif italic text-primary">{accent}</em></>}{after && <> {after}</>}
-        </h2>
-      </div>
-      {right && <div className="flex flex-wrap items-center gap-3">{right}</div>}
-    </header>
+    <PageHeader className={className} eyebrow={eyebrow}
+      title={<>{title}{accent && <> <Accent>{accent}</Accent></>}{after && <> {after}</>}</>}
+      right={right && <div className="flex flex-wrap items-center gap-3">{right}</div>} />
   );
 }
 
