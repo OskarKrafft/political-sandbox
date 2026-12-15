@@ -1,6 +1,6 @@
 # Module 01 — Coalition Formation
 
-**Status:** Level 1. Both modes (quick delegation and negotiating in person) run on a bargaining model built on the world's actors (Section 5). This spec describes the target behaviour in line with the [product vision](../ai_context/product_vision.md). Where the current code differs, the gap is listed in Section 6.
+**Status:** Level 1. Both modes (quick delegation and negotiating in person) run on a bargaining model built on the world's actors (Section 5). This spec describes the target behaviour in line with the [product vision](../product_vision.md). Where the current code differs, the gap is listed in Section 6.
 
 ## 1. Vision and design principles
 

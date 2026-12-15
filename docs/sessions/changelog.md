@@ -1,5 +1,15 @@
 # Changelog
 
+## Eine Produktvision zum Review, die Concept Art im Repo, aufgeräumte Docs (15. Dez. 2026)
+
+- **Warum:** Der Eigentümer am 15. Dezember: ein zentrales Dokument zur Produktvision, das er reviewen kann; die Concept Art klar als Konzept in den Docs; den Docs-Ordner aufräumen.
+- **Gebaut:**
+  - **`docs/product_vision.md`** (verschoben aus `docs/ai_context/`, Abschnittsnummern unverändert): eine Seite „At a glance“ zum Review; neu 9.4 „The game on screen“ (Reiter Lage, Kalender, Vorhaben, Analyse mit Atlas, Team, Presse, Einstellungen; Ereignisse als eigene Screens; ruhig im Alltag, laut in den großen Momenten; geführter Einstieg; Handy zuerst; Logo als abstrakte Bundestags-Marke); in 5 „There is always a third choice“ (Eigener Zug überall, der Game Master übersetzt); in 4.1 Strukturen nach Ebenen und Nachwuchs; in 10 die Wege ins Spiel (Ideenfeld, Weiterspielen, Mehrheit und Keil des Tages); in 12 fiktive Personen in echten Parteien.
+  - **`docs/concept-art/`**: die 14 Boards von Runde 5 (auf 1800 px komprimiert, 2,5 MB) mit README: klar als Konzept markiert, alle Personen erfunden, Zahlen Platzhalter, Quellen und Lizenzen (Sentinel-2 CC BY-NC-SA), Tokens der Palette v5, die zwei späteren Abweichungen (Logo, Kontrast).
+  - **Aufgeräumt:** `docs/reviews/` (drei Berichte vom Oktober) und der alte Persona-Digest vom 8. Dezember sind entfernt; Links zeigen jetzt auf Commit `8a8d798`. AGENTS.md, README und alle Verweise zeigen auf den neuen Pfad der Vision.
+- **Entschieden (Eigentümer):** Personen im Spiel werden fiktiv, Parteien und Institutionen bleiben echt (Entscheidungskarte, 15. Dez.). Lücke G52 im Register; AGENTS.md §8 angepasst.
+- **Entschieden (Lead):** die Vision liegt auf oberster Ebene von `docs/`, damit sie das eine Dokument für den Eigentümer ist; die Abschnittsnummern bleiben, damit Verweise aus Code und Docs stimmen. Lücke G53 (Oberfläche gegen Concept Art). Die Ergänzungen in 4.1, 5, 9.4, 10 und 12 geben wieder, was der Eigentümer zur Concept Art gesagt hat; er prüft sie im Review.
+
 ## Ein Preis für die Zustimmung der Länder (14. Dez. 2026)
 
 - **Warum:** G48: „no price the Länder can ask in the Bundesrat or a mediation committee the opposition steers“. In der Opposition konnten die Länder der eigenen Partei ein Zustimmungsgesetz nur blockieren oder durchlassen. In Deutschland ist der Bundesrat das stärkste Werkzeug der Opposition: Sie verhandelt im Vermittlungsausschuss Pakete (Bürgergeld 2022, Wachstumschancengesetz 2024). Ich habe dieses Werkzeug statt des vorgeschlagenen Bündnis-Puzzles gebaut, weil es politisch belegt ist und an vorhandene Mechanik anschließt. Ein gemeinsamer Antrag zweier Oppositionsparteien bräuchte eine Mitantragsteller-Mechanik ohne gute Grundlage.
@@ -145,7 +155,7 @@
   - Beides sind Optionen; der Game Master kann die andere Antwort wählen.
 - **Sichtbar:** Direkt nach dem Zug steht unter „Was dein Zug auslöst“ „Wer antwortet: …“ (Projektion nach heutigem Stand). Die Antwort selbst steht in der Monatsbilanz unter „Streit in der Koalition“.
 - **Tests:** Mehrmonatstest (Nein bei zufriedener SPD, offene Tür und Groll bei unzufriedener, Gegenschlag der Union, nur einmal je Zug, keine Antworten an eine Regierung). Vitest, Lint, Typen und Selbstspiel siehe PR.
-- **Schnellcheck 17** (Selin, 0,12 $, [Digest](../playtesting/personas/2026-12-08_0134/digest.md), 6/10): Sie spielt jetzt jeden Monat einen Zug und sah „Wer antwortet“. Sie will die Reaktion noch im selben Bildschirm statt im nächsten Monat, einen klareren Weg zum Bruch und weniger Rundgang-Fenster vor der ersten Entscheidung.
+- **Schnellcheck 17** (Selin, 0,12 $, [Digest](https://github.com/OskarKrafft/political-sandbox/blob/8a8d798/docs/playtesting/personas/2026-12-08_0134/digest.md), 6/10): Sie spielt jetzt jeden Monat einen Zug und sah „Wer antwortet“. Sie will die Reaktion noch im selben Bildschirm statt im nächsten Monat, einen klareren Weg zum Bruch und weniger Rundgang-Fenster vor der ersten Entscheidung.
 - **Entschieden (Lead):** neue Art `PartyAction.respond` (data_model.md). `parties.responseMotive` 10, `parties.respondOpenBelow` 50 und `parties.responseCooldown` 4 Monate sind Schätzungen (G48). Ohne Abklingzeit stürzte ein Jahr monatlicher Gesprächsangebote die Regierung allein über den Groll der Union; Antworten nutzen sich jetzt ab wie Angebote.
 
 ## Welche Wahl in einer Lage am meisten Druck macht (7. Dez. 2026)
