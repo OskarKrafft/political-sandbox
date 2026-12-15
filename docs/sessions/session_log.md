@@ -155,3 +155,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   `line` act `price`, `Proposal.prices`, `mediated.price`; `pricePackage`, `governmentPays` (legislation.ts); `bundesratPrices` (opposition.ts); the Bundesrat situation's choice "Einen Preis verlangen".
 ### Context Handoff
 *   **Branch**: `feat/bundesrat-price` → PR. **Next Step**: a price builder (several prices, show what the government pays); self-play checked in the PR.
+
+## Session 88: One Vision to Review, Concept Art in the Repo (December 15, 2026)
+**Status**: COMPLETED
+**Goal**: The owner asked for one reviewable product-vision document, the approved concept art in the docs, and a tidier `docs/`.
+### Work Log
+*   `docs/product_vision.md` (moved up from `ai_context/`): "At a glance", Section 9.4 (the game on screen), the third choice (5), structures by level (4.1), ways in (10), fictional people (12, owner's decision).
+*   `docs/concept-art/`: Round 5 boards with a README. Removed `docs/reviews/` and the old persona digest (links now point at commit `8a8d798`). Gaps G52 (fictional cast) and G53 (interface vs. concept art).
+### Context Handoff
+*   **Branch**: `docs/central-vision`, merged on green.
+*   **Current State**: docs only; implementation of the concept art runs in parallel threads (app shell, Atlas, Team/Presse/Parteitag).
+*   **Next Step**: the owner's review of `docs/product_vision.md`; switching the cast to fictional persons (G52).

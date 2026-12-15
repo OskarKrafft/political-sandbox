@@ -65,7 +65,7 @@ Next.js 16, React 19 und TypeScript; Tailwind CSS 4; Zustand für den Zustand im
 
 ## Dokumentation (Englisch)
 
-- [Produktvision](docs/ai_context/product_vision.md): was das Spiel werden soll, und der Maßstab für alle Arbeit
+- [Produktvision](docs/product_vision.md): was das Spiel werden soll, und der Maßstab für alle Arbeit
 - [Roadmap](docs/ai_context/roadmap.md), [Architektur](docs/ai_context/architecture.md) und [Datenmodell](docs/ai_context/data_model.md)
 - [Aktueller Stand und nächste Schritte](docs/sessions/now.md)
 
