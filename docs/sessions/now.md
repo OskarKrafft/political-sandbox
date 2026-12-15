@@ -26,7 +26,7 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 
 **Next here:** the decision card as the concept's single focus card (image, gates, numbered answers); the start page and pre-game screens in the new look; the poll chart's colours; owner's ballot card on Lage and Kalender (phone). Gap G53.
 
-## Team, Presse, Parteitag, Einstellungen (December 15, 2026, Claude; PR #43, #46, #47)
+## Team, Presse, Parteitag, Einstellungen (December 15, 2026, Claude; PR #43, #46, #48)
 
 **State.** The concept art's team, press, conference and settings screens are in the app frame, each backed by engine state:
 - **Team** (`components/screens/team/`, projection `lib/game-engine/team-screen.ts`): Ämter with links drawn only from the world (relations, opposite stakes in a pending bill, a shared wing) and actions on them, Struktur (Bund/Länder/Kommunen × Regierung/Fraktion/Partei/Jugend; levels below the Bund are G57), Flügel, Beziehungen, Nachwuchs. New task `reconcile` (Aussprache).
