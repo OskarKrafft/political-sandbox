@@ -216,7 +216,7 @@ function GateRow({ gate }: { gate: Gate }) {
   const dim = !gate.reached;
   return (
     <li className={cn('relative flex gap-3 transition-opacity duration-300', dim && 'opacity-45')}>
-      <span key={`${gate.verdict}:${gate.reached}`} className={cn('relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 motion-safe:animate-scale-in', dim ? 'border-border bg-card text-muted-foreground' : VERDICT_STYLE[gate.verdict])} aria-hidden="true">
+      <span key={`${gate.verdict}:${gate.reached}`} className={cn('relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 animate-scale-in', dim ? 'border-border bg-card text-muted-foreground' : VERDICT_STYLE[gate.verdict])} aria-hidden="true">
         {dim ? <span className="font-numeric text-sm font-bold">{gate.stage + 1}</span> : <Icon className="h-5 w-5" strokeWidth={3} />}
       </span>
       <div className="min-w-0 flex-1 pb-1">

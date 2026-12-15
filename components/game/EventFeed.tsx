@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 interface EventFeedProps {
   events: GameEvent[];
   className?: string;
+  /** The month a round stands for ("März 2025"); without it, the round's number. */
+  when?: (round: number) => string;
 }
 
 const eventConfig: Record<string, { icon: React.ElementType; color: string; bgColor: string }> = {
@@ -15,7 +17,7 @@ const eventConfig: Record<string, { icon: React.ElementType; color: string; bgCo
   wildcard: { icon: Zap, color: 'text-warning', bgColor: 'bg-warning/10' },
 };
 
-export const EventFeed = ({ events, className }: EventFeedProps) => {
+export const EventFeed = ({ events, className, when }: EventFeedProps) => {
   const t = useTranslations('GameDashboard');
 
   return (
@@ -37,8 +39,10 @@ export const EventFeed = ({ events, className }: EventFeedProps) => {
             <div
               key={event.id}
               className={cn(
-                "p-4 rounded-lg border border-border bg-card hover:bg-card-elevated transition-colors cursor-pointer",
-                "motion-safe:animate-slide-in-up motion-safe:opacity-0"
+                // Plain classes: a motion-safe: variant on this custom animation generated nothing and left the entries at opacity 0
+                // (the Chronik showed an empty page). Reduced motion is handled once in globals.css.
+                "p-4 rounded-lg border border-border bg-card",
+                "animate-slide-in-up opacity-0"
               )}
               style={{ animationDelay: `${Math.min(index, 8) * 80}ms` }}
             >
@@ -49,7 +53,7 @@ export const EventFeed = ({ events, className }: EventFeedProps) => {
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="font-semibold text-sm truncate">{event.title}</h4>
-                    <span className="text-xs text-muted-foreground shrink-0">Runde {event.round}</span>
+                    <span className="text-xs text-muted-foreground shrink-0">{when ? when(event.round) : `Runde ${event.round}`}</span>
                   </div>
                   <p className="text-xs text-muted-foreground line-clamp-2">{event.description}</p>
                   {event.facts && event.facts.length > 0 && <p className="text-xs text-muted-foreground">{event.facts.join(' · ')}</p>}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Audit: Zweck, Nachvollziehbarkeit, Belohnung jeder Aktion (15. Dez. 2026)
+
+- **Warum:** Oskar (15. Dez.): „Hat jedes Element, jede Aktion einen Purpose? … difficult yet rewarding? Gibt es unnecessary clicks?“ Bericht: `docs/reviews/20261215_review_purpose-and-reward.md` (Spiel auf Desktop und Handy durchgespielt, Selbstspiel über 48 Monate mit bester und schlechtester Wahl).
+- **Gebaut:** Die Chronik war leer (alle Einträge mit Deckkraft 0, weil die `motion-safe:`-Variante einer eigenen Animation kein CSS erzeugt); sie zeigt jetzt Monate statt Runden. Das freie Team steht auf der Lage nur noch einmal (breit: rechts „Dein Team im Dienst“, sonst die Liste im Zug). Nach einer Karte wird das eingebrachte Gesetz nicht mehr doppelt bestätigt; „Gespielt“ nennt den nächsten Schritt. Abstimmungen über Oppositionsanträge nennen bei jeder Option Gewinn und Preis („Jusos bleiben ruhig; die CDU/CSU nimmt … übel“) und sagen, wenn der Antrag so oder so scheitert. Die Monatsbilanz nennt beim Medienecho die Geschichte dahinter.
+- **Befund:** Entscheidungen verändern die Legislatur (5 gegen 19 eigene Gesetze), aber Umfrage und Zustimmung enden in jedem Lauf gleich: neue Lücke G58. Die Lage zeigt noch fast alles auf einmal (G53).
+- **Entschieden (Lead):** keine Vertragsänderung; `leadStory` in `briefing.ts` ist eine Projektion (stärkste Geschichte über die eigene Partei oder die Regierung mit passendem Ton). Optionstexte sagen nur, was die Welt tatsächlich merkt (kein Nein-Gedächtnis der Flügel bei Zustimmung oder Freigabe).
+
 ## Warum es scheitert, was hilft, wann wieder Kraft frei ist (15. Dez. 2026)
 
 - **Warum:** Die drei offenen Funde des Persona-Laufs vom 15. Dez.: Gründe fürs Scheitern zu technisch („CDU/CSU: gegen ihre Linie, Druck von Wirtschaftsverbände · greift in ihr Vertragsfeld ein“), die Werkstatt bei 0 Gestaltungskraft eine Sackgasse (Jonas #32), Verhandlungstexte technisch („Zustimmung bei 62 % des Vorhabens“, „Preis der CDU/CSU: …“, „Index 0–1“).

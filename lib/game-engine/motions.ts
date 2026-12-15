@@ -149,11 +149,13 @@ export function motionView(world: World, proposal: Proposal): MotionView {
           : 'Die Flügel stimmen nach ihrer Überzeugung.';
       return { vote, label: OPPOSITION_LABELS[vote], outcome: tallyText(record), passes: record.passed, consequence };
     }
+    // Every option names what it buys and what it costs (audit, December 15: a choice the player can weigh).
+    const spared = remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'bleiben' : 'bleibt'} ruhig` : '';
     const consequence = vote === 'no'
-      ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'merken' : 'merkt'} sich das Nein.` : `Kein Flügel ${ownGenitive} hängt an dem Antrag.`)
+      ? (remembering.length ? `${remembering.join(', ')} ${remembering.length > 1 ? 'merken' : 'merkt'} sich das Nein; die Koalition bleibt geschlossen.` : `Kein Flügel ${ownGenitive} hängt an dem Antrag; die Koalition bleibt geschlossen.`)
       : vote === 'yes'
-        ? (partnerNo ? `${subjectName(partnerName)} ${verbFor(partnerName, 'nimmt', 'nehmen')} die wechselnde Mehrheit übel – schwerer als eine freigegebene Abstimmung.` : 'Die Koalition stimmt ohnehin gemeinsam ab.')
-        : freeYes > 0 && partnerNo ? `${freeYes} Abgeordnete ${ownGenitive} stimmen dafür; ${withArticle(partnerName, 'nominative')} ${verbFor(partnerName, 'nimmt', 'nehmen')} es übel, aber weniger als eine Zustimmung.` : 'Die Flügel stimmen nach ihrer Überzeugung; niemand nimmt es übel.';
+        ? (partnerNo ? `${spared ? `${spared}; ` : ''}${spared ? withArticle(partnerName, 'nominative') : subjectName(partnerName)} ${verbFor(partnerName, 'nimmt', 'nehmen')} die wechselnde Mehrheit übel – schwerer als eine freigegebene Abstimmung.` : 'Die Koalition stimmt ohnehin gemeinsam ab.')
+        : freeYes > 0 && partnerNo ? `${freeYes} Abgeordnete ${ownGenitive} stimmen dafür${spared ? `, ${spared}` : ''}; ${withArticle(partnerName, 'nominative')} ${verbFor(partnerName, 'nimmt', 'nehmen')} es übel, aber weniger als eine Zustimmung.` : 'Die Flügel stimmen nach ihrer Überzeugung; niemand nimmt es übel.';
     return { vote, label: LABELS[vote], outcome: tallyText(record), passes: record.passed, consequence };
   });
   const firewall = firewallReason(world, proposal.author);
