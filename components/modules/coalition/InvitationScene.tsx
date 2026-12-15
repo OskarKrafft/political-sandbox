@@ -95,7 +95,7 @@ export function InvitationScene({ election, moods, onAccept, onBack }: {
                 return (
                   <li key={wing.actor.id} className="grid grid-cols-[minmax(0,1fr)_7rem_5.5rem] items-center gap-3 text-sm">
                     <span className="truncate font-medium">{wing.actor.displayName}</span>
-                    <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className="block h-full rounded-full bg-party-spd" style={{ width: `${mood}%` }} /></span>
+                    <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className="block h-full rounded-full bg-primary" style={{ width: `${mood}%` }} /></span>
                     <span className="text-right text-muted-foreground">{WING_WORD(mood)}</span>
                   </li>
                 );
