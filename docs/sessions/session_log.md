@@ -289,3 +289,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/guided-start` → PR, merged on green CI.
 *   **Current State**: 11 clicks from the start button to the first month; e2e and unit tests follow the new labels.
 *   **Next Step**: see `now.md`, *A start that explains itself*.
+
+## Session 100: Second Audit of Screens and Actions (December 16, 2026)
+**Status**: COMPLETED
+**Goal**: Oskar: check again that everything is up to speed and every action meaningful ("put in a lot of effort"); fix what is found while he playtests.
+### Work Log
+*   Photographed every tab, sub-view, dialog and daily challenge in nine self-play states on phone and desktop; checked each finding against the engine.
+*   Fixed contradictions between screens (calendar month, objection vs. consent law, delegate counts, outlook word), dead ends (team warnings, vacant offices, idle builder talks), duplicates (Vorhaben), the month report's tone after a failure, the poll chart, the Chronik, grammar and phone overflow. Report `docs/reviews/20261216_review_screens-and-actions.md`.
+### Context Handoff
+*   **Branch**: `fix/screen-audit-2` → PR, merged on green CI.
+*   **Current State**: no change to game state or mechanics; self-play fingerprints unchanged.
+*   **Next Step**: the report's open list (Analyse sub-tabs vs. concept, goals in words, TV answer from the bill's direction, one TV door, a shorter month report).
