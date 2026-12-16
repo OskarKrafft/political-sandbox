@@ -83,9 +83,11 @@ describe('seeded campaigns', () => {
       expect(cooperative.coalition!.stability).toBeGreaterThan(30);
       // The passive SPD still enacts the coalition agreement (21 own laws at seed 8, more than the cooperative 19), and since
       // the record of a term (G58, December 15) voters credit those laws too: the gap there fell from 3.1 to 1.9 points while
-      // it grew from 5.5 to 8.3 at seed 3. Playing must still pay at every seed, and clearly on average.
+      // it grew from 5.5 to 8.3 at seed 3. Since a quarrelling coalition costs approval (December 16), seed 8 shows the price of
+      // this bot's cards: it ends the term at stability 36 against the passive SPD's 60, and the gap there is 1.3 (seed 3: 8.7).
+      // Playing must still pay at every seed, and clearly on average.
       const gap = cooperative.campaign.result!.voteShares.SPD - passive.campaign.result!.voteShares.SPD;
-      expect(gap).toBeGreaterThan(1.5);
+      expect(gap).toBeGreaterThan(1);
       gaps.push(gap);
       expect(cooperative.campaign.decisions.length).toBeGreaterThan(12);
       expect(cooperative.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);

@@ -53,6 +53,18 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // G58 (December 16, 2026): a quarrelling coalition paid nothing in the polls; a united one gained nothing.
+      id: 'disunity_punishment',
+      question: 'Strafen Wählerinnen und Wähler eine Koalition ab, die sich sichtbar streitet?',
+      usedBy: ['opinion'],
+      defaultOption: 'moderate',
+      options: [
+        { id: 'none', label: 'Nein', value: 0, rationale: 'Wähler urteilen nach Ergebnissen und Positionen; wie viel gestritten wird, ist ihnen gleich.', sources: [] },
+        { id: 'moderate', label: 'Ja, spürbar', value: 1, rationale: 'Parteien und Regierungen, die zerstritten wirken, verlieren an Ansehen; Geschlossenheit gilt als Zeichen von Regierungsfähigkeit.', sources: ['Greene & Haber (2016): The consequences of appearing divided, Electoral Studies', 'Forschungsgruppe Wahlen, Politbarometer 2022–2024 (Ampel)'] },
+        { id: 'strong', label: 'Stark', value: 2, rationale: 'Streit überlagert die Sacharbeit: Eine Koalition, die sich öffentlich bekämpft, verliert mehr als durch jede einzelne Entscheidung.', sources: ['Greene & Haber (2016)'] },
+      ],
+    },
+    {
       id: 'rent_control_supply',
       question: 'Bremst strengere Mietregulierung den Wohnungsneubau?',
       usedBy: ['problems'],

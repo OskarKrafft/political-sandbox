@@ -289,3 +289,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/guided-start` → PR, merged on green CI.
 *   **Current State**: 11 clicks from the start button to the first month; e2e and unit tests follow the new labels.
 *   **Next Step**: see `now.md`, *A start that explains itself*.
+
+## Session 100: Good Governing Pays Off Sooner, Lage as Board 2 (December 16, 2026)
+**Status**: COMPLETED
+**Goal**: Oskar approved the audit's next steps: slim Lage to the concept, make good governing measurably pay off in the polls while keeping it hard.
+### Work Log
+*   Self-play strategies `best`/`worst`/`passive` and `playtest/reward.playtest.ts`; found good and bad level for two years.
+*   Unity in approval (`disunity_punishment`), record from enactment, shorter memory. Best 22.5, first 19.0, worst 18.3, passive 12.2 %.
+*   Lage: team proposal, Büroleiterin behind „Eigener Zug“, short Lagevortrag, only open decisions; decision card facts in words.
+*   Vitest 873, self-play suite 21/21, Playwright 10/10.
+### Context Handoff
+*   **Branch**: `claude/project-thread-szci8w` → PR, merged on green CI.
+*   **Current State**: self-play fingerprints changed on purpose.
+*   **Next Step**: the first year's reward (month report line for record and unity); the Linke's repeated early elections in self-play.

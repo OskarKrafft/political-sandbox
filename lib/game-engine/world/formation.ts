@@ -114,6 +114,7 @@ export function applyFormation(world: World, entry: FormationEntry): World {
     // The members count for the player's own coalition; the other parties' members are not modelled (neutral).
     const members = counterpart === player ? next.variables[`members.${player}`] ?? 50 : 50;
     define(next, 'coalition.stability', stability);
+    define(next, 'reference.coalition.stability', stability);
     define(next, 'calibration.stability', logit(stability / 100) - model(next).stabilityPartnerWeight * (satisfaction - 50) / 50 - model(next).stabilityMembersWeight * (members - 50) / 50);
   }
   if (changed) define(next, 'months.inOffice', 0);

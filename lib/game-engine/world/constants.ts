@@ -857,13 +857,29 @@ export const MODEL = {
    */
   record: {
     /** Months until half of a law's monthly relief has turned into credit (and half of a repealed law's credit is forgotten). */
-    halfLife: 12,
+    halfLife: 6,
     /** Government approval (logit) per unit of the record, weighted by the issue's salience. */
-    approvalWeight: 12,
+    approvalWeight: 20,
     /** Share of an issue's credit that goes to the parties whose bills set the rules; the rest follows the ministries. */
     authorShare: 0.5,
     /** Party utility (logit) per unit of the record, × the party's claim on the issue and its salience. */
-    partyWeight: 12,
+    partyWeight: 20,
+    /**
+     * Share of a rule's relief that counts while it is enacted but not yet in
+     * effect (credit claiming at enactment, Mayhew 1974): voters see the law
+     * passed before they feel it. Results then take over as it ramps in.
+     */
+    announcedShare: 0.5,
+  },
+  /**
+   * A coalition seen fighting loses standing (G58, December 16, 2026): voters
+   * punish governments and parties that appear divided (Greene & Haber 2016,
+   * Electoral Studies; the Ampel's slide in 2022–2024). Approval logit per 100
+   * points the coalition's stability lies below (or above) where it began, ×
+   * the `disunity_punishment` assumption. Estimate, tuned with self-play.
+   */
+  unity: {
+    approvalWeight: 0.6,
   },
   /** Norm-breaking as voters and civil society see it (L7, October 26): estimates, adjustable. */
   /** Broken promises (October 27): what voters hold against a party that crosses its own red lines. Authored estimates. */

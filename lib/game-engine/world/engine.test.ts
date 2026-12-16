@@ -88,7 +88,8 @@ describe('effects emerge, they are never assigned (vision pillar 3)', () => {
     expect(acted.world.institutions.minimum_wage.parameters.hourlyEur).toBeCloseTo(12.82);
     expect(acted.world.proposals).toEqual([expect.objectContaining({ author: 'SPD', procedure: 'federal_law', status: 'pending' })]);
     expect(acted.world.actors.CDU.memory).toHaveLength(1);
-    expect(acted.facts.join(' ')).toContain('Vorschlag (Einspruchsgesetz): Gesetzlicher Mindestlohn: Mindestlohn 12,82 → 14,82');
+    // The change in words, the numbers on tap (December 16).
+    expect(acted.facts.join(' ')).toContain('Vorschlag (Einspruchsgesetz): Gesetzlicher Mindestlohn: Mindestlohn deutlich höher \u2060(12,82 → 14,82 €/h)\u2060');
   });
 
   it('turns a rule change into a policy shift at once and into problem relief over the implementation lag', () => {

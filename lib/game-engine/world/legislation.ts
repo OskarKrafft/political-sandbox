@@ -887,7 +887,8 @@ export function coalitionAssessment(world: World, decider: Party, author: ActorI
   } else if (agreement?.owningParty === author) {
     // A bill far beyond what the field's reforms do is not what the partner signed.
     const narrowed = (band?.factors ?? []).filter(factor => factor.value < 1);
-    agreementNote = ` · geht über den Koalitionsvertrag hinaus${narrowed.length ? ` (Spielraum enger: ${formatFactors(narrowed)})` : ''}`;
+    // The reasons in words, their multipliers on tap (screen audit, December 16: „×0,56“ read as a model value).
+    agreementNote = ` · geht über den Koalitionsvertrag hinaus${narrowed.length ? `, der Spielraum ist enger: ${narrowed.map(factor => factor.label).join(', ')} ${numbers(formatFactors(narrowed))}` : ''}`;
   } else if (agreement?.owningParty === decider && policy < 0) {
     policy *= LEGITIMACY.decider[agreement.level];
     agreementNote = ' · greift in ihr Vertragsfeld ein';

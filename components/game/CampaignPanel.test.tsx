@@ -98,10 +98,10 @@ describe('campaign decisions and review', () => {
     expect(screen.getByText(/Haushaltsaufstellung/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Haushalte 2025 und 2026: dein Entwurf' })).toBeInTheDocument();
     const balanced = screen.getByRole('button', { name: 'Wählen: Ausgewogen konsolidieren' });
-    expect(within(balanced).getByText(/^Haushaltsgesetz: /)).toBeInTheDocument();
-    expect(within(balanced).getByText(/^Zustimmungsgesetz: /)).toBeInTheDocument();
+    expect(balanced).toHaveTextContent(/Haushaltsgesetz: /);
+    expect(balanced).toHaveTextContent(/Zustimmungsgesetz: /);
     const emergency = screen.getByRole('button', { name: 'Wählen: Eine Notlage erklären' });
-    expect(within(emergency).getByText(/^Haushaltsgesetz mit Notlagenbeschluss: scheitert nach heutigem Stand im Koalitionsausschuss/)).toBeInTheDocument();
+    expect(emergency).toHaveTextContent(/Haushaltsgesetz mit Notlagenbeschluss: scheitert nach heutigem Stand im Koalitionsausschuss/);
     fireEvent.click(balanced);
     expect(choose).toHaveBeenCalledWith(pending.instanceId, 'balanced', expect.objectContaining({ choiceTitle: 'Ausgewogen konsolidieren' }));
   });
@@ -111,7 +111,7 @@ describe('campaign decisions and review', () => {
     state.campaign.pendingDilemma = { instanceId: 'initiative:cdu-migration:6', dilemmaId: 'initiative:cdu-migration', round: 6 };
     renderWithI18n(<DilemmaPanel state={state} onChoose={vi.fn()} />);
     const agree = screen.getAllByRole('button', { name: /^Wählen: / })[0];
-    expect(within(agree).getByText(/^(Einspruchsgesetz|Zustimmungsgesetz): (heute mehrheitsfähig|scheitert nach heutigem Stand)/)).toBeInTheDocument();
+    expect(agree).toHaveTextContent(/(Einspruchsgesetz|Zustimmungsgesetz): (heute mehrheitsfähig|scheitert nach heutigem Stand)/);
   });
 
   it.each(['coalition_collapse', 'party_revolt', 'election'] as const)('shows a concrete %s ending and offers a restart', reason => {

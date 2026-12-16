@@ -70,8 +70,9 @@ describe('the game screen (Lagezentrum)', () => {
         expect(within(kpis).getByRole('button', { name: /^Koalition: 65, hält/ })).toBeDefined();
         // No history yet: no trend lines.
         expect(kpis.querySelector('polyline')).toBeNull();
+        // The polls of every party live behind the SPD's number (and in Analyse), not in a second card on Lage (concept art board 2).
         const glance = screen.getByRole('region', { name: 'Lage auf einen Blick' });
-        expect(within(glance).getByRole('region', { name: 'Umfragen' })).toHaveTextContent('CDU28,5 %');
+        expect(within(glance).queryByRole('region', { name: 'Umfragen' })).toBeNull();
         fireEvent.click(within(kpis).getByRole('button', { name: /^Koalition/ }));
         expect(screen.getByText(/Unter 20 verlässt/)).toBeDefined();
         fireEvent.click(within(kpis).getByRole('button', { name: /^SPD in Umfragen/ }));
@@ -216,9 +217,8 @@ describe('the game screen (Lagezentrum)', () => {
         const state = loop.advanceRound(loop.advanceRound(governmentState(2, 42)));
         store({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
         renderWithI18n(<GameDashboard />);
-        const assessment = await screen.findByRole('region', { name: 'Lagebeurteilung' });
-        expect(within(assessment).getByRole('heading', { name: 'Was die Lage von dir verlangt' })).toBeDefined();
-        expect(within(assessment).getAllByRole('listitem', { name: /^(Gefahr|Handlungsbedarf|Chance|Auf Kurs): / }).length).toBeGreaterThan(0);
+        // On Lage the findings read from the numbers stand behind the key numbers (concept art board 2), each a tap away.
+        expect(screen.queryByRole('heading', { name: 'Was die Lage von dir verlangt' })).toBeNull();
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyse' }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Atlas' }));
         expect((await screen.findAllByRole('listitem', { name: /^Handlungsbedarf: Im Bundesrat fehlen dir \d+ sichere Stimmen/ })).length).toBeGreaterThan(0);

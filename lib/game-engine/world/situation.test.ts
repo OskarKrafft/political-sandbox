@@ -91,7 +91,7 @@ describe('behaviour as disposition × situation (owner\'s design rule)', () => {
     expect(Math.abs(moderate.course.infrastructure)).toBeLessThan(0.12);
     const calm = { ...world, meta: { ...world.meta, agreement: tense.meta.agreement } };
     expect(coalitionStance(calm, 'CDU', 'SPD', changeImpact(calm, [set('rail_investment', 'bnPerYear', 12)])).reason).toContain('im Koalitionsvertrag vereinbart');
-    expect(coalitionStance(tense, 'CDU', 'SPD', moderate).reason).toMatch(/geht über den Koalitionsvertrag hinaus \(Spielraum enger: angespanntes Koalitionsklima ×0,\d+ · Wahl naht ×0,\d+\)/);
+    expect(coalitionStance(tense, 'CDU', 'SPD', moderate).reason).toMatch(/geht über den Koalitionsvertrag hinaus, der Spielraum ist enger: angespanntes Koalitionsklima, Wahl naht \u2060\(angespanntes Koalitionsklima ×0,\d+ · Wahl naht ×0,\d+\)\u2060/);
   });
 
   it('weighs the own wallet by the household budget, losses, the cost of living and the election', () => {
