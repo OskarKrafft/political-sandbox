@@ -18,7 +18,7 @@ describe('Analyse › Übersicht (concept board 2e)', () => {
     const onOpen = vi.fn();
     renderWithI18n(<EconomyCard world={governmentState(5).world!} onOpen={onOpen} />);
     const rows = screen.getByRole('list', { name: 'Wirtschaft in Zahlen' });
-    expect(rows).toHaveTextContent(/Wachstum, aufs Jahr-?[\d,]+ %/);
+    expect(rows).toHaveTextContent(/Wachstum, aufs Jahr−?[\d,]+ %/);
     expect(rows).toHaveTextContent('Arbeitslosenquote');
     expect(rows).toHaveTextContent('Bundesanleihe, 10 Jahre');
     expect(screen.getByText(/^seit /)).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('Analyse › Übersicht (concept board 2e)', () => {
   it('shows the room under the debt brake, what the bill takes from it and what is left', () => {
     const world = withHousingBill(governmentState(4).world!);
     renderWithI18n(<BudgetCard world={world} />);
-    const chart = screen.getByRole('img', { name: /^Spielraum: -?[\d,]+ Mrd\. €, dein Gesetz: −[\d,]+ Mrd\. €, bleibt: -?−?[\d,]+ Mrd\. €$/ });
+    const chart = screen.getByRole('img', { name: /^Spielraum: −?[\d,]+ Mrd\. €, dein Gesetz: −[\d,]+ Mrd\. €, bleibt: −?[\d,]+ Mrd\. €$/ });
     expect(chart).toBeInTheDocument();
     expect(screen.getByText(/Schuldenbremse|fehlen/)).toHaveTextContent(/dein(em)? Gesetz/);
   });

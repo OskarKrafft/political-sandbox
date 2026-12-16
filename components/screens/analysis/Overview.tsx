@@ -15,7 +15,8 @@ import { cn } from '@/lib/utils';
 /** The Analyse tabs an overview card leads to. */
 export type OverviewTarget = 'wirtschaft' | 'haushalt' | 'haushalte' | 'atlas';
 
-const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** German decimals with a typographic minus ("−0,9"). */
+const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 /** "+18 €", "−3 €", "±0 €". */
 const euros = (value: number) => {
   const rounded = Math.round(value);
