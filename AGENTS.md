@@ -56,6 +56,7 @@ Oskar has a background in data science for public policy and in politics, psycho
 - **Plan before major changes:** write the plan, critique it for second-order failures (coupling, determinism, save compatibility, cost of model calls) and record the decision in the changelog. The lead agent approves plans that serve the vision (see *Decision rights* below); only changes to the vision itself go to the owner.
 - **Tests first where possible.** Never reduce coverage. Engine changes need at least one simulated multi-round test.
 - **Branches and commits:** one branch per change (`feature/`, `fix/`, `docs/`, or your tool's prefix), commit often, explain *why* in commit messages. Merge to `main` only when CI is green and the change was reviewed against the vision by the lead agent (see *Decision rights*).
+- **Branch names:** `<type>/<short-kebab-topic>`, lowercase, 2–5 words, no dates or ticket noise. Types: `feat/` (new capability), `fix/` (bug), `refactor/`, `perf/`, `test/`, `docs/`, `chore/` (tooling, deps, CI). Example: `feat/coalition-veto`, `fix/ballot-card-overflow`. If your tool forces a prefix (e.g. `claude/…`, `codex/…`), keep the topic part descriptive. Delete the branch right after its PR merges; `main` is the only long-lived branch.
 - **Documentation in the same change:** update the document your change affects in the same branch.
 - **Session handoff:** before ending a session, append to `docs/sessions/session_log.md`:
   ```markdown
