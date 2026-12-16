@@ -27,7 +27,7 @@ describe('the party conference (concept art round 5, "Parteitag")', () => {
     expect(within(within(dialog).getByRole('list', { name: 'Die Flügel' })).getAllByRole('listitem')).toHaveLength(3);
     expect(within(dialog).getByRole('region', { name: 'Redeliste' })).toHaveTextContent('am Pult');
     const speech = within(dialog).getByRole('button', { name: /Selbst ans Pult/ });
-    expect(speech).toHaveTextContent(/Danach: \d+ statt heute \d+ von 600 dafür/);
+    expect(speech).toHaveTextContent(/Danach: am Ende \d+ statt \d+ von 600 dafür/);
     fireEvent.click(speech);
     expect(onAssign).toHaveBeenCalledWith(world.people!.offices.party_chair.holder, { kind: 'conference', move: 'speech' });
     fireEvent.click(within(dialog).getByRole('button', { name: /Eigener Zug/ }));

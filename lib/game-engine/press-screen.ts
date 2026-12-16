@@ -142,7 +142,7 @@ export function mediaClimate(world: World): OutletClimate[] {
 
 /** The player's own loudest story of the month and how the outlets read it, or null. */
 export function lineOfTheWeek(world: World): { title: string; issueLabel: string; frame: string; best: OutletReading | null; worst: OutletReading | null } | null {
-  const own = (world.narratives ?? []).filter(story => story.subject === world.meta.player && story.round === world.meta.round)
+  const own = (world.narratives ?? []).filter(story => story.round === world.meta.round && ownMessage(world, story))
     .sort((a, b) => b.intensity - a.intensity || a.id.localeCompare(b.id))[0];
   if (!own) return null;
   const readings = actorsOfKind(world, 'media_outlet').filter(outlet => own.tones[outlet.id] !== undefined)
@@ -154,12 +154,31 @@ export function lineOfTheWeek(world: World): { title: string; issueLabel: string
   };
 }
 
-/** The party's appearances and statements so far, latest first. */
+/**
+ * A story the player started with an own act — a card, a course, a statement or an interview of the team — not one a
+ * wing's motion or a person's own word made about the party (screen audit 2: "Dein Satz der Woche" quoted the Jusos'
+ * motion against the leadership).
+ */
+export function ownMessage(world: World, story: Narrative): boolean {
+  return story.subject === world.meta.player && story.channel !== 'party' && !!story.sourceLogId?.startsWith('action:');
+}
+
+/**
+ * The party's appearances and statements so far, latest first: the team's (assignments) and the player's own public
+ * messages from cards and courses (screen audit 2: a TV interview played as a card was missing here).
+ */
 export function ownAppearances(world: World, limit = 8) {
-  return (world.people?.assignments ?? [])
+  const assigned = (world.people?.assignments ?? [])
     .filter(entry => entry.task.kind === 'appearance' || entry.task.kind === 'statement')
-    .slice().reverse().slice(0, limit)
     .map(entry => ({ id: entry.id, round: entry.round, person: world.people!.persons[entry.person]?.name ?? entry.person, outcome: entry.outcome, tone: entry.tone, tv: entry.task.kind === 'appearance' }));
+  // One line per act, however many issues its message touched; the team's acts are listed above already.
+  const played = new Map<string, { id: string; round: number; person: string; outcome: string; tone: 'positive' | 'neutral' | 'negative'; tv: boolean }>();
+  for (const story of world.narratives ?? []) {
+    if (!ownMessage(world, story) || story.sourceLogId!.startsWith('action:assignment:') || played.has(story.sourceLogId!)) continue;
+    played.set(story.sourceLogId!, { id: story.sourceLogId!, round: story.round, person: '', outcome: story.title, tone: 'neutral', tv: story.channel === 'tv' });
+  }
+  // Latest first (the sort is stable, so within a month the later act stays in front).
+  return [...assigned.reverse(), ...[...played.values()].reverse()].sort((a, b) => b.round - a.round).slice(0, limit);
 }
 
 // ------------------------------------------------------------------
@@ -239,8 +258,9 @@ function interviewIssues(world: World, count: number): { issue: IssueId; bill?: 
     const course = changeImpact(world, proposal.changes).course;
     const issue = Object.entries(course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0]))[0]?.[0];
     if (!issue || !world.issues[issue] || has(issue)) continue;
-    const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
-    picked.push({ issue, bill: { title: proposal.title, bundesrat: stage?.kind === 'bundesrat' || !!world.procedures?.[proposal.procedure]?.stages.slice(proposal.stage).some(entry => entry.kind === 'bundesrat') } });
+    // "Braucht noch die Länder" only where the Länder must consent (screen audit 2: it was asked of a budget law, which they can only delay).
+    const consent = !!world.procedures?.[proposal.procedure]?.stages.slice(proposal.stage).some(entry => entry.kind === 'bundesrat' && (entry.rule === 'consent' || entry.rule === 'two_thirds_votes'));
+    picked.push({ issue, bill: { title: proposal.title, bundesrat: consent } });
     if (picked.length >= count) return picked;
   }
   for (const topic of pressTopics(world, 8)) {
@@ -287,6 +307,9 @@ function optionHints(world: World, issue: IssueId, stance: number, frame: Narrat
 
 const shortWing = (wing: Actor): string => wing.displayName.replace(/ Kreis$/, '');
 
+/** An issue as someone would say it on air: "Steuern und Haushalt", not "Steuern & Haushalt". */
+const spoken = (label: string): string => label.replace(/\s*&\s*/g, ' und ');
+
 /** The questions of an interview with this person, each with the three lines the engine knows. */
 export function interviewQuestions(world: World, personId: PersonId, count = 3): InterviewQuestion[] {
   const counterpart = answerCounterpart(world);
@@ -295,12 +318,14 @@ export function interviewQuestions(world: World, personId: PersonId, count = 3):
   void personId;
   return interviewIssues(world, count).map(({ issue, bill, conflict }) => {
     const label = world.issues[issue].label;
+    const said = spoken(label);
+    // The question is quoted on screen, so a title inside it takes the inner quotes.
     const lead = bill
       ? bill.bundesrat
-        ? `Ihr Gesetz „${bill.title}“ braucht noch die Länder. Wer zahlt am Ende`
-        : `„${bill.title}“ liegt im Verfahren. Was sagen Sie denen, die das für falsch halten`
+        ? `Ihr Gesetz ‚${bill.title}‘ braucht noch die Länder. Wer zahlt am Ende`
+        : `‚${bill.title}‘ liegt im Verfahren. Was sagen Sie denen, die das für falsch halten`
       : conflict
-        ? `Die Koalition streitet über ${label}. Wer setzt sich durch`
+        ? `Die Koalition streitet über ${said}. Wer setzt sich durch`
         : `Viele Menschen sorgen sich um ${world.issues[issue].problemLabel}. Was ist Ihre Antwort`;
     const lines: InterviewAnswer['line'][] = counterpart ? ['course', 'bridge', 'sharpen'] : ['course', 'sharpen'];
     const options = lines.map(line => {
@@ -308,10 +333,10 @@ export function interviewQuestions(world: World, personId: PersonId, count = 3):
       const { hints, score } = optionHints(world, issue, stance, frame, counterpart);
       const title = line === 'course' ? 'Kurs halten' : line === 'bridge' ? `Brücke zu ${counterpartName}` : 'Zuspitzen';
       const quote = line === 'course'
-        ? `Bei ${label} bleiben wir klar: ${pole(world, issue, stance)}.`
+        ? `Bei ${said} bleiben wir klar: ${pole(world, issue, stance)}.`
         : line === 'bridge'
-          ? `${governing ? 'Wir regieren zusammen' : 'Wir reichen die Hand'}: Bei ${label} gibt es einen Weg, den ${other ? world.actors[other].displayName : 'alle'} und wir tragen können.`
-          : `Wer bei ${label} bremst, muss es den Leuten erklären. Wir geben da nicht nach.`;
+          ? `${governing ? 'Wir regieren zusammen' : 'Wir reichen die Hand'}: Bei ${said} gibt es einen Weg, den ${other ? world.actors[other].displayName : 'alle'} und wir tragen können.`
+          : `Wer bei ${said} bremst, muss es den Leuten erklären. Wir geben da nicht nach.`;
       return { line, title, quote, hints, stance, frame, score };
     });
     return { issue, label, lead, options };
@@ -327,7 +352,7 @@ export function adviserNote(world: World, interviewee: PersonId, question: Inter
   const by = byId && people ? people.persons[byId] : null;
   const best = [...question.options].sort((a, b) => b.score - a.score)[0];
   const why = best.hints[0] ? ` Das trägt: ${best.hints.slice(0, 2).join(', ')}.` : '';
-  return { by, text: `Bei ${question.label}: ${best.title}.${why}` };
+  return { by, text: `Bei ${spoken(question.label)}: ${best.title}.${why}` };
 }
 
 export interface Responder { person: Person; blocked: string | null; role: string }
