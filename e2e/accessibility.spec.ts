@@ -67,7 +67,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('tab', { name: new RegExp(area) }).first().click();
       await check(area);
     }
-    for (const view of ['Haushalt', 'Atlas', 'Akteure']) {
+    for (const view of ['Übersicht', 'Wirtschaft', 'Haushalt', 'Haushalte', 'Atlas', 'Lagebild']) {
       await page.getByRole('tab', { name: 'Analyse' }).click();
       await page.getByRole('tab', { name: view, exact: true }).click();
       await check(`Analyse: ${view}`);

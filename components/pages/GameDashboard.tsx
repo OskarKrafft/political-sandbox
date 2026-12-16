@@ -9,6 +9,7 @@ import { EventFeed } from '@/components/game/EventFeed';
 import { PollTrendChart } from '@/components/game/PollTrendChart';
 import { RealityComparison } from '@/components/game/RealityComparison';
 import { RecordPanel } from '@/components/screens/analysis/RecordPanel';
+import { AtlasCard, BudgetCard, EconomyCard, GainsCard } from '@/components/screens/analysis/Overview';
 import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/game-engine/Campaign';
 import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
@@ -106,17 +107,22 @@ const AREA_NAMES: Record<ShellView, string> = {
   lage: 'Lage', kalender: 'Kalender', vorhaben: 'Vorhaben', analyse: 'Analyse', team: 'Team', presse: 'Presse', settings: 'Einstellungen',
 };
 
-/** The Analyse tab's views (concept art round 5: numbers only, the Atlas as a sub-view). */
-type AnalysisView = 'zahlen' | 'haushalt' | 'atlas' | 'welt' | 'akteure' | 'warum' | 'chronik';
-const ANALYSIS: { value: AnalysisView; label: string }[] = [
-  { value: 'zahlen', label: 'Zahlen' }, { value: 'haushalt', label: 'Haushalt' }, { value: 'atlas', label: 'Atlas' }, { value: 'welt', label: 'Welt' },
-  { value: 'akteure', label: 'Akteure' }, { value: 'warum', label: 'Warum?' }, { value: 'chronik', label: 'Chronik' },
+/**
+ * The Analyse tab's views (concept board 2e, "nur Zahlen"): Übersicht, Umfragen,
+ * Wirtschaft, Haushalt, Haushalte and the Atlas (with the world outside at its
+ * world level), then the three that explain the numbers: Lagebild, Warum?, Chronik.
+ */
+type AnalysisView = 'uebersicht' | 'umfragen' | 'wirtschaft' | 'haushalt' | 'haushalte' | 'atlas' | 'lagebild' | 'warum' | 'chronik';
+const ANALYSIS: { value: AnalysisView; label: string; needs?: 'world' | 'fiscal' }[] = [
+  { value: 'uebersicht', label: 'Übersicht' }, { value: 'umfragen', label: 'Umfragen' }, { value: 'wirtschaft', label: 'Wirtschaft', needs: 'fiscal' },
+  { value: 'haushalt', label: 'Haushalt', needs: 'fiscal' }, { value: 'haushalte', label: 'Haushalte', needs: 'fiscal' }, { value: 'atlas', label: 'Atlas', needs: 'world' },
+  { value: 'lagebild', label: 'Lagebild', needs: 'world' }, { value: 'warum', label: 'Warum?', needs: 'world' }, { value: 'chronik', label: 'Chronik' },
 ];
 
 /** Where an older area name (findings, the tour, the briefing's links) lives in the new frame. */
 const AREA_HOME: Record<string, [ShellView, AnalysisView?]> = {
   month: ['lage'], legislation: ['vorhaben'], team: ['team'], budget: ['analyse', 'haushalt'], laender: ['analyse', 'atlas'],
-  world: ['analyse', 'welt'], situation: ['analyse', 'akteure'], why: ['analyse', 'warum'], chronicle: ['analyse', 'chronik'],
+  world: ['analyse', 'atlas'], situation: ['analyse', 'lagebild'], why: ['analyse', 'warum'], chronicle: ['analyse', 'chronik'],
   rules: ['settings'], model: ['settings'],
 };
 
@@ -168,7 +174,7 @@ export const GameDashboard = () => {
   const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   // The cockpit's areas (design: one stage, depth one click away): the month first.
   const [view, setView] = useState<ShellView>('lage');
-  const [analysis, setAnalysis] = useState<AnalysisView>('zahlen');
+  const [analysis, setAnalysis] = useState<AnalysisView>('uebersicht');
   useEffect(() => { setScreen(`Cockpit: ${AREA_NAMES[view] ?? view}${view === 'analyse' ? ` · ${ANALYSIS.find(entry => entry.value === analysis)?.label}` : ''}`); }, [view, analysis, setScreen]);
   /** Opens an area by its older name, in the tab (and Analyse view) where it lives now. */
   const openArea = useCallback((area: string) => {
@@ -593,7 +599,7 @@ export const GameDashboard = () => {
               </section>
             </div>
 
-            {/* The situation at a glance (concept art board 2): the days ahead, the papers, the team, the legacy, the polls. The Bundesrat lives in the Atlas, the world in Analyse › Welt. */}
+            {/* The situation at a glance (concept art board 2): the days ahead, the papers, the team, the legacy, the polls. The Bundesrat and the world outside live in the Atlas. */}
             <section aria-label="Lage auf einen Blick" data-tour="glance" className="space-y-4 xl:sticky xl:top-[84px] xl:self-start">
               <Panel title="Was ansteht" action={<PanelLink onClick={() => setView('kalender')}>Kalender</PanelLink>}>
                 {coming.length ? (
@@ -640,7 +646,7 @@ export const GameDashboard = () => {
               <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
                 <div className="space-y-4">
                   <MilestoneCard state={state} onResign={resign} />
-                  <InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" />
+                  <InsightList items={findingsFor('situation')} onAction={act} level={2} title="Wo deine Chancen und Schwächen liegen" />
                 </div>
                 <GmMove className="self-start" title="Eigene Linie für die Partei" hint="Programm, Mitglieder, Nachwuchs: Sag, was du mit der Partei vorhast. Der Game Master übersetzt es ins Spiel." onSubmit={toGameMaster} />
               </div>
@@ -653,32 +659,53 @@ export const GameDashboard = () => {
             ) : null} />
         </TabsContent>
 
-        {/* Analyse: the numbers, the map, the world outside, the actors, the causes, the record. */}
+        {/* Analyse (concept board 2e): the numbers at a glance, then one tab per subject; the Atlas holds the world outside. */}
         <TabsContent value="analyse" className="mt-0 tab-in space-y-5">
-          <PageHeader eyebrow="Analyse" title={<>Was die Zahlen <Accent>sagen</Accent></>} />
+          <PageHeader eyebrow="Analyse · nur Zahlen" title={<>Wie es <Accent>steht</Accent></>} />
           <Tabs value={analysis} onValueChange={value => setAnalysis(value as AnalysisView)}>
             <TabsList aria-label="Analyse" className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
-              {ANALYSIS.filter(entry => entry.value === 'zahlen' || entry.value === 'chronik' || (world && (entry.value !== 'haushalt' || world.fiscal) && (entry.value !== 'welt' || world.crises))).map(entry => (
+              {ANALYSIS.filter(entry => !entry.needs || (world && (entry.needs === 'world' || world.fiscal))).map(entry => (
                 <TabsTrigger key={entry.value} value={entry.value}
-                  className="relative rounded-none border-0 bg-transparent px-3 pb-2.5 pt-2 text-[13px] font-medium text-muted-foreground shadow-none after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 after:rounded after:bg-primary after:opacity-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:opacity-100">
+                  className={cn('relative rounded-none border-0 bg-transparent px-3 pb-2.5 pt-2 text-[13px] font-medium text-muted-foreground shadow-none after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 after:rounded after:bg-primary after:opacity-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:opacity-100',
+                    entry.value === 'lagebild' && 'sm:ml-3 sm:border-l sm:border-border sm:pl-5')}>
                   {entry.label}
                 </TabsTrigger>
               ))}
             </TabsList>
-            <TabsContent value="zahlen" className="mt-5 space-y-5">
-              <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => setAnalysis('warum')} />
+            <TabsContent value="uebersicht" className="mt-5 space-y-5">
+              <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setAnalysis('umfragen')} onWhy={() => setAnalysis('warum')} />
+              <div className={cn('grid gap-5', world && 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]')}>
+                <Panel title="Sonntagsfrage" hint="in Prozent, jeweils zum Monatsende" action={<PanelLink onClick={() => setAnalysis('umfragen')}>Umfragen</PanelLink>}>
+                  <PollTrendChart pollHistory={state.pollHistory} currentPolls={latestPolls} highlight={world?.meta.player ?? state.party ?? undefined} />
+                </Panel>
+                {world && <EconomyCard world={world} onOpen={setAnalysis} />}
+              </div>
+              {world && (
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  <GainsCard world={world} onOpen={setAnalysis} onSettings={() => setView('settings')} />
+                  <BudgetCard world={world} onOpen={setAnalysis} />
+                  <AtlasCard world={world} onOpen={setAnalysis} />
+                </div>
+              )}
               {/* Deine Bilanz (G58): what the laws in force do against the problems and what voters credit for it. */}
               {world && <RecordPanel world={world} onSettings={() => setView('settings')} />}
+            </TabsContent>
+            <TabsContent value="umfragen" className="mt-5 space-y-5">
               <Panel title="Umfragen im Verlauf"><PollTrendChart pollHistory={state.pollHistory} currentPolls={latestPolls} highlight={world?.meta.player ?? state.party ?? undefined} /></Panel>
               {world && <RealityComparison world={world} />}
             </TabsContent>
             {world && (
               <>
-                {world.fiscal && <TabsContent value="haushalt" className="mt-5 space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} /></TabsContent>}
-                {/* The Atlas (concept art board 5): world, Europe, Germany, Kommune, with the Game Master's own move for the place selected. */}
-                <TabsContent value="atlas" className="mt-5 space-y-6"><InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" /><AtlasScreen world={world} action={({ detail }) => <GmMove compact title={`Eigener Zug für ${detail.title}`} context={`Im Atlas, zu ${detail.title}`} onSubmit={toGameMaster} />} /></TabsContent>
-                {world.crises && <TabsContent value="welt" className="mt-5"><WorldAffairsPanel world={world} onAssumption={setAssumption} /></TabsContent>}
-                <TabsContent value="akteure" className="mt-5 space-y-6"><InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" /><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
+                {world.fiscal && <TabsContent value="wirtschaft" className="mt-5"><BudgetPanel world={world} part="economy" /></TabsContent>}
+                {world.fiscal && <TabsContent value="haushalt" className="mt-5 space-y-6"><InsightList items={findingsFor('budget')} onAction={act} here="budget" level={2} title="Was der Haushalt zulässt" /><BudgetPanel world={world} part="budget" /></TabsContent>}
+                {world.fiscal && <TabsContent value="haushalte" className="mt-5 space-y-5"><GainsCard world={world} billOnly onSettings={() => setView('settings')} /><BudgetPanel world={world} part="households" /></TabsContent>}
+                {/* The Atlas (concept art board 5): world, Europe, Germany, Kommune, with the Game Master's own move for the place selected; the world outside below. */}
+                <TabsContent value="atlas" className="mt-5 space-y-6">
+                  <InsightList items={findingsFor('laender')} onAction={act} here="laender" level={2} title="Was die Länder für dich bedeuten" />
+                  <AtlasScreen world={world} action={({ detail }) => <GmMove compact title={`Eigener Zug für ${detail.title}`} context={`Im Atlas, zu ${detail.title}`} onSubmit={toGameMaster} />} />
+                  {world.crises && <WorldAffairsPanel world={world} onAssumption={setAssumption} />}
+                </TabsContent>
+                <TabsContent value="lagebild" className="mt-5"><WorldPanel world={world} onAssumption={setAssumption} /></TabsContent>
                 <TabsContent value="warum" className="mt-5"><WhyPanel world={world} findings={findings} lever={lever} onAction={act} /></TabsContent>
               </>
             )}

@@ -637,7 +637,7 @@ const SPECS: Spec[] = [
   },
   {
     id: 'amendment_majority', label: 'Mehrheit für Grundgesetzänderungen', legalLevel: 'constitution', issue: 'democracy_society', lag: 0,
-    description: 'Ein Gesetz, das das Grundgesetz ändert, braucht zwei Drittel der Mitglieder des Bundestages und zwei Drittel der Stimmen des Bundesrates (Art. 79 Abs. 2 GG). Die Hürde selbst lässt sich nur mit dieser Mehrheit ändern; eine niedrigere gilt für die Grundgesetzänderungen, die danach eingebracht werden. Ob die Ewigkeitsklausel auch diese Hürde schützt, ist umstritten – eine Annahme unter „Lage & Akteure“.',
+    description: 'Ein Gesetz, das das Grundgesetz ändert, braucht zwei Drittel der Mitglieder des Bundestages und zwei Drittel der Stimmen des Bundesrates (Art. 79 Abs. 2 GG). Die Hürde selbst lässt sich nur mit dieser Mehrheit ändern; eine niedrigere gilt für die Grundgesetzänderungen, die danach eingebracht werden. Ob die Ewigkeitsklausel auch diese Hürde schützt, ist umstritten – eine Annahme unter Einstellungen › Annahmen.',
     parameters: {
       share: p('Nötiger Anteil der Mitglieder des Bundestages und der Stimmen des Bundesrates', 'Anteil', 2 / 3, 0.5, 0.9),
     },

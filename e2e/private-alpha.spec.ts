@@ -317,7 +317,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('tab', { name: 'Analyse' }).click();
     await page.getByRole('tab', { name: 'Warum?' }).click();
     await expect(page.getByRole('region', { name: 'Warum hat sich das verändert?' })).toContainText('Im März 2025');
-    await page.getByRole('tab', { name: 'Akteure' }).click();
+    await page.getByRole('tab', { name: 'Lagebild' }).click();
     await expect(page.getByRole('region', { name: 'Lagebild' })).toContainText('Drängendste Themen');
     await page.getByRole('tab', { name: 'Lage', exact: true }).click();
     await openActions(page);
@@ -419,7 +419,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await expect(workshop).toHaveCount(0);
     // How the situation shapes behaviour is visible in the situation report.
     await page.getByRole('tab', { name: 'Analyse' }).click();
-    await page.getByRole('tab', { name: 'Akteure' }).click();
+    await page.getByRole('tab', { name: 'Lagebild' }).click();
     await page.getByText('Verhalten nach Lage', { exact: true }).click();
     await expect(page.getByRole('region', { name: 'Haushaltsdisziplin' })).toContainText('führt das Finanzministerium');
     // The simple level keeps the decisions and hides the model's machinery; the world is unchanged. The level lives in the settings (gear).
@@ -637,9 +637,11 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   // Spring 2025: no budget law yet, so the provisional budget applies until the coalition passes one.
   await page.getByRole('tab', { name: 'Analyse' }).click();
   await page.getByRole('tab', { name: 'Haushalt', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Haushalt und Konjunktur' })).toContainText('Vorläufige Haushaltsführung');
+  await expect(page.getByRole('region', { name: 'Haushalt des Bundes' })).toContainText('Vorläufige Haushaltsführung');
+  await page.getByRole('tab', { name: 'Haushalte', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Wer gewinnt, wer verliert' })).toContainText('pro Haushalt und Monat');
-  // The ECB's policy sits next to the budget: one rate for the whole euro area.
+  // The ECB's policy sits with the economy: one rate for the whole euro area.
+  await page.getByRole('tab', { name: 'Wirtschaft', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Geldpolitik der EZB' })).toContainText('Einlagesatz');
   const chosen = await savedGame(page);
   expect(chosen.world!.actors.jusos.memory.at(-1)).toMatchObject({ kind: 'consultation', from: 'SPD' });

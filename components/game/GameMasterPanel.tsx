@@ -383,7 +383,7 @@ function BillMove({ state, draft, block, level, done, intent, handlers, onTaken 
     const result = await judgeLines(world, proposal, askable, world.procedures?.[proposal.procedure]?.stages ?? []);
     setJudged(result ?? 'none');
   };
-  if (done) return <Done text="Eingebracht – das Dossier Gesetzgebung verfolgt den Entwurf." />;
+  if (done) return <Done text="Eingebracht – unter Vorhaben verfolgst du den Entwurf." />;
   return (
     <div className="mt-2 space-y-2 text-xs">
       {changes.length > 0 && <p>{describeChanges(world, changes)}</p>}
@@ -487,7 +487,7 @@ function AppointmentMove({ state, move, block, done, handlers, onTaken }: {
   const world = state.world!;
   const [confirming, setConfirming] = useState(false);
   const preview = useMemo(() => (block ? null : appointmentPreview(world, move.office, move.person)), [world, move, block]);
-  if (done) return <Done text="Umbesetzt – die Folgen stehen im Team-Dossier." />;
+  if (done) return <Done text="Umbesetzt – die Folgen stehen unter Team." />;
   return (
     <div className="mt-2 space-y-2 text-xs">
       {preview && <ul className="list-disc pl-5 text-muted-foreground space-y-0.5">{preview.consequences.map(line => <li key={line}>{line}</li>)}</ul>}

@@ -48,7 +48,7 @@ export function RuleDraftCard({ world, draft, model, onAdopt, onDiscard, adopted
           <details className="mt-2 text-sm">
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Was sie bewirkt</summary>
             <ul className="mt-1.5 space-y-0.5">{groups.flatMap(group => group.lines.map(line => <li key={`${group.label}-${line}`}><span className="text-muted-foreground">{group.label}: </span>{line}</li>))}</ul>
-            {draft.assumption && <p className="mt-1.5 text-muted-foreground">Strittig: {draft.assumption.question} – eingestellt unter „Lage &amp; Akteure“, Annahmen des Weltmodells.</p>}
+            {draft.assumption && <p className="mt-1.5 text-muted-foreground">Strittig: {draft.assumption.question} – einstellbar unter Einstellungen › Annahmen.</p>}
             {draft.approximation && <p className="mt-1.5 text-muted-foreground">Annäherung: {draft.approximation}</p>}
           </details>
         )}
@@ -223,7 +223,7 @@ function DraftAssumption({ assumption }: { assumption: NonNullable<RuleDraft['as
           </li>
         ))}
       </ul>
-      <p className="mt-1.5 text-xs text-muted-foreground">Die Wirkungen oben gelten bei der voreingestellten Option. Mit der Regel kommt die Annahme in die Welt; du stellst sie wie jede andere unter „Lage &amp; Akteure“ ein, und die Erklärungen nennen sie.</p>
+      <p className="mt-1.5 text-xs text-muted-foreground">Die Wirkungen oben gelten bei der voreingestellten Option. Mit der Regel kommt die Annahme in die Welt; du stellst sie wie jede andere unter Einstellungen › Annahmen ein, und die Erklärungen nennen sie.</p>
     </div>
   );
 }

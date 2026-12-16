@@ -8,7 +8,8 @@ import {
 } from '@/lib/game-engine/world/fiscal';
 import { formatRate, mandateInForce } from '@/lib/game-engine/world/monetary';
 import { DEFENCE_ESCAPE, euDeficit, hasEuRules } from '@/lib/game-engine/world/eu-fiscal';
-import { AlertTriangle, CheckCircle2, Landmark } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Landmark, TrendingUp, Users } from 'lucide-react';
+import { Sparkline } from '@/components/cockpit/KpiStrip';
 import { cn } from '@/lib/utils';
 
 const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -27,12 +28,16 @@ const DEBT_BRAKE_COMPONENTS: { id: string; label: string }[] = [
   { id: 'other', label: 'Finanzielle Transaktionen u. a.' },
 ];
 
-function Tile({ label, value, start, hint }: { label: string; value: string; start?: string; hint?: string }) {
+/** A number with its value at the start and, where the world keeps its history, its course since then. */
+function Tile({ label, value, start, hint, course }: { label: string; value: string; start?: string; hint?: string; course?: number[] }) {
   return (
-    <div className="rounded-lg bg-muted/50 p-3" title={hint}>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-display text-lg tabular-nums">{value}</p>
-      {start && <p className="text-[11px] text-muted-foreground">Start: {start}</p>}
+    <div className="flex justify-between gap-2 rounded-lg bg-muted/50 p-3" title={hint}>
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="font-display text-lg tabular-nums">{value}</p>
+        {start && <p className="text-[11px] text-muted-foreground">Start: {start}</p>}
+      </div>
+      {course && course.length > 2 && <Sparkline values={course} className="mb-1 shrink-0 self-end text-muted-foreground" width={56} />}
     </div>
   );
 }
@@ -48,14 +53,21 @@ function Fold({ folded, title, children }: { folded: boolean; title: string; chi
   );
 }
 
+/** A part of the panel for the Analyse tabs (concept board 2e): the economy, the federal budget, the households. */
+export type BudgetPart = 'economy' | 'budget' | 'households';
+
+const PART_TITLE: Record<BudgetPart, string> = { economy: 'Wirtschaft', budget: 'Haushalt des Bundes', households: 'Haushalte' };
+
 /**
  * "Haushalt und Konjunktur": the federal budget and the economy as the world
  * computes them (vision Section 7) — growth, prices, jobs, borrowing, the
  * debt brake with each of its components, next year's projected gap, and the
- * budget lines with what the enacted rules add to them.
+ * budget lines with what the enacted rules add to them. With `part`, one of
+ * the Analyse tabs: Wirtschaft, Haushalt or Haushalte.
  */
-export function BudgetPanel({ world }: { world: World }) {
+export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }) {
   const level = useDetailLevel();
+  const show = (which: BudgetPart) => !part || part === which;
   const v = world.variables;
   const history = world.history;
   const first = (id: string) => history[id]?.[0] ?? v[id];
@@ -78,6 +90,7 @@ export function BudgetPanel({ world }: { world: World }) {
     .map(actor => ({ id: actor.id, label: actor.displayName, euros: v[`income.${actor.id}`], percent: v[`incomeShare.${actor.id}`], income: actor.household!.netIncomeEur }))
     .sort((a, b) => b.euros - a.euros);
   const maxIncomeChange = Math.max(5, ...households.map(entry => Math.abs(entry.euros)));
+  const mixedIncomes = households.some(entry => entry.euros >= 0.5) && households.some(entry => entry.euros <= -0.5);
   const ecb = v['ecb.policyRate'] !== undefined;
   const mandate = mandateInForce(world);
   const eu = hasEuRules(world) ? euDeficit(world, id => v[id]) : null;
@@ -85,25 +98,33 @@ export function BudgetPanel({ world }: { world: World }) {
   const procedure = v['eu.excessiveDeficit'] >= 0.5;
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-5 space-y-5" aria-label="Haushalt und Konjunktur">
+    <section className="rounded-2xl border border-border bg-card p-5 space-y-5" aria-label={part ? PART_TITLE[part] : 'Haushalt und Konjunktur'}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Haushalt und Konjunktur</h2>
-        <span className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-xs', provisional ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success')}>
-          {provisional ? <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> : <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
-          {provisional ? `Vorläufige Haushaltsführung: kein Haushalt für ${year}` : `Haushalt beschlossen bis ${enactedFor}`}
-        </span>
+        <h2 className="font-display text-lg font-semibold flex items-center gap-2">{(() => { const Icon = part === 'economy' ? TrendingUp : part === 'households' ? Users : Landmark; return <Icon className="w-5 h-5 text-primary" aria-hidden="true" />; })()}{part ? PART_TITLE[part] : 'Haushalt und Konjunktur'}</h2>
+        {show('budget') && (
+          <span className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-xs', provisional ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success')}>
+            {provisional ? <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> : <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}
+            {provisional ? `Vorläufige Haushaltsführung: kein Haushalt für ${year}` : `Haushalt beschlossen bis ${enactedFor}`}
+          </span>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
-        <Tile label="Wachstum (real)" value={`${de(v['macro.growth'])} %`} start={`${de(first('macro.growth'))} %`} hint="Jahresrate; folgt der Produktionslücke" />
-        <Tile label="Arbeitslosenquote" value={`${de(v['macro.unemployment'])} %`} start={`${de(first('macro.unemployment'))} %`} />
-        <Tile label="Inflation" value={`${de(v['macro.inflation'])} %`} start={`${de(first('macro.inflation'))} %`} />
-        <Tile label="Neuverschuldung" value={bn(borrowing)} start={bn(first('budget.borrowing'))} hint="Kernhaushalt und Sondervermögen, Jahresrate" />
-        <Tile label="Schulden des Bundes" value={`${de(v['debt.ratio'])} % des BIP`} start={`${de(first('debt.ratio'))} %`} />
-        <Tile label="Zinsausgaben" value={bn(v['line.interest'])} hint={`Durchschnittszins ${de(v['debt.effectiveRate'], 2)} %, Rendite zehnjähriger Anleihen ${de(v['macro.bondYield'], 2)} %`} />
-      </div>
+      {(show('economy') || show('budget')) && (
+        <div className={cn('grid grid-cols-2 gap-2 sm:grid-cols-3', !part && 'xl:grid-cols-6')}>
+          {show('economy') && <>
+            <Tile label="Wachstum (real)" value={`${de(v['macro.growth'])} %`} start={`${de(first('macro.growth'))} %`} hint="Jahresrate; folgt der Produktionslücke" course={part ? history['macro.growth'] : undefined} />
+            <Tile label="Arbeitslosenquote" value={`${de(v['macro.unemployment'])} %`} start={`${de(first('macro.unemployment'))} %`} course={part ? history['macro.unemployment'] : undefined} />
+            <Tile label="Inflation" value={`${de(v['macro.inflation'])} %`} start={`${de(first('macro.inflation'))} %`} course={part ? history['macro.inflation'] : undefined} />
+          </>}
+          {show('budget') && <>
+            <Tile label="Neuverschuldung" value={bn(borrowing)} start={bn(first('budget.borrowing'))} hint="Kernhaushalt und Sondervermögen, Jahresrate" course={part ? history['budget.borrowing'] : undefined} />
+            <Tile label="Schulden des Bundes" value={`${de(v['debt.ratio'])} % des BIP`} start={`${de(first('debt.ratio'))} %`} course={part ? history['debt.ratio'] : undefined} />
+            <Tile label="Zinsausgaben" value={bn(v['line.interest'])} hint={`Durchschnittszins ${de(v['debt.effectiveRate'], 2)} %, Rendite zehnjähriger Anleihen ${de(v['macro.bondYield'], 2)} %`} />
+          </>}
+        </div>
+      )}
 
-      <div role="region" aria-label="Schuldenbremse">
+      {show('budget') && <div role="region" aria-label="Schuldenbremse">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Schuldenbremse {year}</h3>
           {inForce
@@ -128,9 +149,9 @@ export function BudgetPanel({ world }: { world: World }) {
             Projektion für {projection.year} bei beschlossenen Regeln: {projection.gap > 0.05 ? `Lücke von ${bn(projection.gap)}` : inForce ? `Spielraum von ${bn(Math.max(0, projection.room))}` : 'keine Grenze'}; Neuverschuldung {bn(projection.borrowing)}, Schulden {de(projection.debtRatio)} % des BIP.
           </p>
         )}
-      </div>
+      </div>}
 
-      {households.length > 0 && (
+      {show('households') && households.length > 0 && (
         <div role="region" aria-label="Wer gewinnt, wer verliert">
           <h3 className="text-sm font-semibold">Wer gewinnt, wer verliert</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Veränderung des Nettoeinkommens pro Haushalt und Monat durch die umgesetzten Regeln seit Regierungsbeginn.</p>
@@ -139,8 +160,10 @@ export function BudgetPanel({ world }: { world: World }) {
             : <ul className="mt-2 space-y-1.5">{households.map(entry => (
             <li key={entry.id} className="grid grid-cols-[minmax(0,13rem)_1fr_7.5rem] items-center gap-3 text-xs" title={`${entry.label}: ${signed(entry.euros, ' €')} pro Monat (${signed(entry.percent, ' %')} des Nettoeinkommens von rund ${de(entry.income, 0)} €)`}>
               <span className="truncate">{entry.label}</span>
+              {/* Gains in sage, losses in muted red; around a middle line only when some gain and some lose. */}
               <span className="relative h-2 rounded-full bg-muted overflow-hidden" aria-hidden="true">
-                <span className={cn('absolute top-0 h-full', entry.euros >= 0 ? 'left-1/2 bg-primary/70 rounded-r-full' : 'right-1/2 bg-foreground/40 rounded-l-full')} style={{ width: `${Math.abs(entry.euros) / maxIncomeChange * 50}%` }} />
+                <span className={cn('absolute top-0 h-full rounded-full', entry.euros >= 0 ? 'bg-primary/70' : 'bg-destructive/60', !mixedIncomes ? 'left-0' : entry.euros >= 0 ? 'left-1/2' : 'right-1/2')}
+                  style={{ width: `${Math.abs(entry.euros) / maxIncomeChange * (mixedIncomes ? 50 : 100)}%` }} />
               </span>
               <span className="text-right tabular-nums">{signed(entry.euros, ' €')} <span className="text-muted-foreground">({signed(entry.percent, ' %')})</span></span>
             </li>
@@ -149,8 +172,8 @@ export function BudgetPanel({ world }: { world: World }) {
       )}
 
       {/* At the simple level the rest waits one click away (October 28: decisions before detail); the other levels show it. */}
-      <Fold folded={level === 'simple'} title="Mehr Zahlen: EZB, Handel und Energie, Länder und Kommunen, Sozialversicherungen, EU-Fiskalregeln">
-      {ecb && (
+      <Fold folded={level === 'simple' && !part} title="Mehr Zahlen: EZB, Handel und Energie, Länder und Kommunen, Sozialversicherungen, EU-Fiskalregeln">
+      {show('economy') && ecb && (
         <div role="region" aria-label="Geldpolitik der EZB">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold">Geldpolitik der EZB</h3>
@@ -159,7 +182,7 @@ export function BudgetPanel({ world }: { world: World }) {
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
-            <Tile label="Einlagesatz" value={formatRate(v['ecb.policyRate'])} start={formatRate(first('ecb.policyRate'))} hint="Leitzins des Euroraums; die EZB entscheidet nach Inflation und Konjunktur im ganzen Euroraum" />
+            <Tile label="Einlagesatz" value={formatRate(v['ecb.policyRate'])} start={formatRate(first('ecb.policyRate'))} hint="Leitzins des Euroraums; die EZB entscheidet nach Inflation und Konjunktur im ganzen Euroraum" course={part ? history['ecb.policyRate'] : undefined} />
             <Tile label="Inflation im Euroraum" value={`${de(v['euro.inflation'])} %`} hint="Ziel der EZB: 2 % mittelfristig" />
             <Tile label="Inflationserwartungen" value={`${de(v['macro.inflationExpectations'])} %`} start={`${de(first('macro.inflationExpectations'))} %`} hint="Langfristige Erwartungen; verankert, solange die EZB glaubwürdig ist" />
             <Tile label="Glaubwürdigkeit der EZB" value={`${de(v['ecb.credibility'] * 100, 0)} %`} hint="Wie sehr Menschen und Märkte darauf vertrauen, dass die EZB ihr Ziel erreicht – eine umstrittene Annahme im Lagebild" />
@@ -170,7 +193,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      {v['trade.exportGap'] !== undefined && (
+      {show('economy') && v['trade.exportGap'] !== undefined && (
         <div role="region" aria-label="Handel und Energie">
           <h3 className="text-sm font-semibold">Handel und Energie</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
@@ -182,7 +205,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      {v['laender.balance'] !== undefined && (
+      {show('budget') && v['laender.balance'] !== undefined && (
         <div role="region" aria-label="Länder und Kommunen">
           <h3 className="text-sm font-semibold">Länder und Kommunen</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-2">
@@ -197,7 +220,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      {v['pension.rate'] !== undefined && (
+      {show('budget') && v['pension.rate'] !== undefined && (
         <div role="region" aria-label="Rentenversicherung">
           <h3 className="text-sm font-semibold">Rentenversicherung</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
@@ -211,7 +234,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      {v['health.rate'] !== undefined && (
+      {show('budget') && v['health.rate'] !== undefined && (
         <div role="region" aria-label="Kranken- und Pflegeversicherung">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold">Kranken- und Pflegeversicherung</h3>
@@ -228,7 +251,7 @@ export function BudgetPanel({ world }: { world: World }) {
         </div>
       )}
 
-      {eu && (
+      {show('budget') && eu && (
         <div role="region" aria-label="EU-Fiskalregeln">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold">EU-Fiskalregeln</h3>
@@ -247,7 +270,7 @@ export function BudgetPanel({ world }: { world: World }) {
 
       </Fold>
 
-      {level !== 'simple' && <details>
+      {show('budget') && level !== 'simple' && <details>
         <summary className="cursor-pointer text-sm font-semibold">Haushaltsposten des Bundes (Mrd. € pro Jahr)</summary>
         <div className="grid lg:grid-cols-2 gap-6 mt-3">
           {[{ title: 'Ausgaben', list: spending, total: v['budget.spending'] }, { title: 'Einnahmen', list: revenue, total: v['budget.revenue'] }].map(group => (
