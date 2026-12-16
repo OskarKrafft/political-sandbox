@@ -1,7 +1,8 @@
 "use client";
 
 import { subjectName, verbFor, withArticle } from '@/lib/game-engine/world/party-names';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Pencil } from 'lucide-react';
+import { Portrait, type PortraitPerson } from '@/components/people/Portrait';
 import type { CoalitionAgreement } from '@/lib/types/game-state';
 import type { NegotiationSession } from '@/lib/types/negotiation';
 import { CLUSTERS, clusterLabel, partyColour, partyName, turnStatement, type NegotiationContext } from '@/lib/game-engine/negotiation';
@@ -77,8 +78,13 @@ function coalitionLead(ctx: NegotiationContext, parties?: string[]): string {
  * form): the starting conditions it computes, the cabinet by party, the
  * priorities, the protocol, and the way on to the team.
  */
-export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, März 2025', parties }: {
-  ctx: NegotiationContext; agreement: CoalitionAgreement; onContinue: () => void;
+export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, März 2025', parties, team, onSwearIn }: {
+  ctx: NegotiationContext; agreement: CoalitionAgreement;
+  /** Without `onSwearIn`: on to the team screen. With it: the second way, to change the proposed team. */
+  onContinue: () => void;
+  /** The team the leadership proposes (December 16): shown here and sworn in with one tap, so the team screen is optional. */
+  team?: { office: string; person: PortraitPerson }[];
+  onSwearIn?: () => void;
   /** Where and when (a later term: its month). */
   kicker?: string;
   /** All the coalition's parties when there are more than the two at the table (a later term). */
@@ -96,24 +102,40 @@ export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, M
         lead={`${coalitionLead(ctx, parties)} und ${ours.length} von ${ministries.length} Ministerien – ${agreement.negotiationRounds} ${agreement.negotiationRounds === 1 ? 'Verhandlungsrunde' : 'Verhandlungsrunden'}.`} />
 
       {assessment && (
-        <section aria-label="Startbedingungen" className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-border bg-card p-4">
+        <section aria-label="Startbedingungen" className="grid grid-cols-3 items-start gap-2 sm:gap-3 xl:grid-cols-4 [&>*:last-child:nth-child(4)]:col-span-3 xl:[&>*:last-child:nth-child(4)]:col-span-1">
+          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
             <p className="text-xs text-muted-foreground">Zufriedenheit: {partyName(ctx, ctx.partner)}</p>
-            <p className="font-numeric text-3xl font-semibold">{Math.round(assessment.partnerSatisfaction)}</p>
-            <p className="text-xs text-muted-foreground">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.partner), 'accusative')}.</p>
+            <p className="font-numeric text-2xl font-semibold sm:text-3xl">{Math.round(assessment.partnerSatisfaction)}</p>
+            <p className="hidden text-xs text-muted-foreground sm:block">{assessment.partnerUtility >= assessment.partnerFairUtility ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.partner), 'accusative')}.</p>
           </div>
-          <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
             <p className="text-xs text-muted-foreground">Stimmung der Mitglieder: {partyName(ctx, ctx.player)}</p>
-            <p className="font-numeric text-3xl font-semibold">{Math.round(assessment.memberApproval)}</p>
-            <p className="text-xs text-muted-foreground">{better ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.player), 'accusative')}.</p>
+            <p className="font-numeric text-2xl font-semibold sm:text-3xl">{Math.round(assessment.memberApproval)}</p>
+            <p className="hidden text-xs text-muted-foreground sm:block">{better ? 'Besser' : 'Schlechter'} als ein fairer Kompromiss für {withArticle(partyName(ctx, ctx.player), 'accusative')}.</p>
           </div>
-          <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
             <p className="text-xs text-muted-foreground">Stabilität der Koalition</p>
-            <p className="font-numeric text-3xl font-semibold">{agreement.stabilityAtSigning}</p>
-            <p className="text-xs text-muted-foreground">Bei null zerbricht die Koalition.</p>
+            <p className="font-numeric text-2xl font-semibold sm:text-3xl">{agreement.stabilityAtSigning}</p>
+            <p className="hidden text-xs text-muted-foreground sm:block">Bei null zerbricht die Koalition.</p>
           </div>
           {agreement.memberVote && <VoteSummary ctx={ctx} vote={agreement.memberVote} title="Mitgliedervotum" />}
         </section>
+      )}
+
+      {team && team.length > 0 && (
+        <Panel title="Dein Team" label="Dein Team">
+          <ul className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {team.map(seat => (
+              <li key={seat.office} className="flex min-w-0 items-center gap-3">
+                <Portrait person={seat.person} size="sm" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{seat.person.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{seat.office}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -169,8 +191,16 @@ export function AgreementScene({ ctx, agreement, onContinue, kicker = 'Berlin, M
         </details>
       )}
 
-      <div className="flex justify-end border-t border-border pt-5">
-        <Button size="lg" className="group h-12 gap-1" onClick={onContinue}>Kabinett bilden<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
+      {/* The way on stays in reach at the foot of the screen: on a phone the contract is long. */}
+      <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:gap-3 sm:px-0 sm:pt-5">
+        {onSwearIn ? (
+          <>
+            <Button variant="outline" className="h-12 gap-2 px-3 sm:px-4" onClick={onContinue}><Pencil className="h-4 w-4" aria-hidden="true" />Team ändern</Button>
+            <Button size="lg" className="group h-12 gap-1 px-4 sm:px-6" onClick={onSwearIn}>Regierung vereidigen<ChevronRight className="hidden h-5 w-5 transition-transform group-hover:translate-x-1 sm:block" aria-hidden="true" /></Button>
+          </>
+        ) : (
+          <Button size="lg" className="group h-12 gap-1" onClick={onContinue}>Kabinett bilden<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Button>
+        )}
       </div>
     </div>
   );

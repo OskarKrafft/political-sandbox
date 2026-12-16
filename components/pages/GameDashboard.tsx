@@ -53,7 +53,7 @@ import { WedgeOverlay } from '@/components/game/WedgeOverlay';
 import { AdviserPanel } from '@/components/game/AdviserPanel';
 import { ActionMenu } from '@/components/game/ActionMenu';
 import { MonthReportDialog } from '@/components/game/MonthReportDialog';
-import { DetailLevelSwitch, WelcomeDialog } from '@/components/game/DetailLevel';
+import { DetailLevelSwitch } from '@/components/game/DetailLevel';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { ToneIcon } from '@/components/game/ReportList';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
@@ -94,7 +94,6 @@ import { Accent, Eyebrow, GmMove, PageHeader, Panel, PanelLink } from '@/compone
 import { CalendarScreen } from '@/components/screens/CalendarScreen';
 import { PlansScreen } from '@/components/screens/PlansScreen';
 import { termProgress, upcoming } from '@/lib/game-engine/calendar';
-import { GuidedStart, useGuidedStart } from '@/components/shell/GuidedStart';
 import { cn } from '@/lib/utils';
 
 /** How long the calendar takes to turn at the end of a month (the world computes meanwhile). */
@@ -184,28 +183,14 @@ export const GameDashboard = () => {
   // Opened for this round and this state of the move: playing the month's card folds it again.
   const [menuShown, setMenuShown] = useState<string | null>(null);
   const level = useUiPreferences(preferences => preferences.detailLevel);
-  const welcomed = useUiPreferences(preferences => preferences.welcomed);
-  const tourDone = useUiPreferences(preferences => preferences.tourDone);
+  // The first month opens on Lage itself (owner, December 16: "es muss den Weg nicht aktiv zeigen … intuitiv"): no
+  // welcome dialog, no tour that starts by itself, no step-by-step card and no locked tabs. The tour stays in the
+  // settings for whoever asks for it.
   const setTourDone = useUiPreferences(preferences => preferences.setTourDone);
   const [tourAsked, setTourAsked] = useState(false);
   const recapOpen = useResumeStore(store => store.open);
-  const setWelcomed = useUiPreferences(preferences => preferences.setWelcomed);
-  const setDetailLevel = useUiPreferences(preferences => preferences.setDetailLevel);
-  // In opposition the first month starts without the detail-level dialog (quick check 13: 14 steps before the first
-  // decision): the simple level, the tour explains the move, and the level stays one tap away in the header.
-  const inOpposition = !!state.world && !state.world.meta.governingParties.includes(state.world.meta.player);
-  useEffect(() => {
-    if (welcomed || !inOpposition) return;
-    setDetailLevel('simple');
-    setWelcomed(true);
-  }, [welcomed, inOpposition, setDetailLevel, setWelcomed]);
 
   const world = state.world;
-  // The guided start (concept art round 5): which tabs are still locked, which is next, and the steps taken.
-  const guided = useGuidedStart(state);
-  const markIntroStep = useUiPreferences(preferences => preferences.markIntroStep);
-  const setIntroDone = useUiPreferences(preferences => preferences.setIntroDone);
-  useEffect(() => { if (guided.active && view !== 'lage' && view !== 'settings') markIntroStep(view, state.gameId ?? null); }, [guided.active, view, markIntroStep, state.gameId]);
   const narrationEntry = useNarrationStore(store => (world ? store.entries[narrationKey(world)] : undefined));
   // The game screen opens at its top: the briefing comes first.
   useEffect(() => { if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); }, []);
@@ -241,7 +226,6 @@ export const GameDashboard = () => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       await new Promise(resolve => setTimeout(resolve, 280));
     }
-    if (guided.active) markIntroStep('month', state.gameId ?? null);
     advanceRound();
     if (animate) {
       await new Promise(resolve => setTimeout(resolve, Math.max(0, MONTH_TURN_MS - (Date.now() - started))));
@@ -412,7 +396,6 @@ export const GameDashboard = () => {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => setSavesOpen(true)} className="gap-2"><FolderOpen className="h-4 w-4" aria-hidden="true" />Spielstände</Button>
         {world && <Button variant="outline" size="sm" onClick={() => { setView('lage'); setTourAsked(true); }}>Rundgang starten</Button>}
-        {world && <Button variant="outline" size="sm" onClick={() => { setIntroDone(false); setView('lage'); }}>Einstieg Schritt für Schritt</Button>}
         <Button variant="outline" size="sm" onClick={() => void leaveGame()} className="gap-2"><Home className="h-4 w-4" aria-hidden="true" />{t('reset')}</Button>
       </div>
     </Panel>
@@ -452,7 +435,7 @@ export const GameDashboard = () => {
       {wedgeOpen && <WedgeOverlay state={state} onTable={tableWedge} onClose={() => setWedgeOpen(false)} />}
       <AppShell view={view} onView={next => setView(next)} party={party} month={formattedDate} monthShort={shortDate}
         home={{ onClick: () => void leaveGame(), label: t('resetShort'), title: t('reset') }}
-        tabs={{ ...guided.tabs, lage: { ...guided.tabs.lage, badge: deskCount || null }, team: { ...guided.tabs.team, badge: desk.freeAssignments || null } }}
+        tabs={{ lage: { badge: deskCount || null }, team: { badge: desk.freeAssignments || null } }}
         actions={
           <>
             {judging && <Button variant="outline" size="sm" className="h-8" onClick={() => skipWait.current?.()} title="Antworten, die noch unterwegs sind, verfallen; für diesen Monat entscheiden die Regeln.">Nicht länger warten</Button>}
@@ -474,8 +457,6 @@ export const GameDashboard = () => {
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0 space-y-5">
-              <Lesson state={state} anchor="lead" />
-              {tourDone && <GuidedStart state={state} onOpen={tab => setView(tab)} />}
               {world && <MilestoneCelebration state={state} />}
               <MonthAgenda state={state} month={formattedDate} />
               {pendingDecision && (
@@ -515,8 +496,6 @@ export const GameDashboard = () => {
                   )}
                 </div>
 
-                <Lesson state={state} anchor="move" />
-                <Lesson state={state} anchor="workshop" />
 
                 {playedEvent && (
                   <div className="flex items-start gap-2.5 rounded-lg border border-success/40 bg-success/5 p-3" role="status" aria-label="Gespielt">
@@ -547,7 +526,6 @@ export const GameDashboard = () => {
 
                 {level === 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} without={world.people ? ['talk'] : []} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
-                <Lesson state={state} anchor="gm" />
                 {world && !gmOpen && (
                   <button type="button" onClick={() => { setGmOpen(true); requestAnimationFrame(() => document.getElementById('gm-intent')?.focus()); }}
                     className="flex w-full items-center gap-3 rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] px-3.5 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -574,7 +552,6 @@ export const GameDashboard = () => {
 
                 {level !== 'simple' && !pendingDecision && !delegating && world && <AdviserPanel state={state} without={world.people ? ['talk'] : []} onPlay={handlePlayCard} onDraft={openWorkshop} onTalk={talk => openAssignment({ person: talk.person, task: { kind: 'talk', proposal: talk.proposal, actor: talk.actor } })} />}
 
-                {!pendingDecision && world?.people && <Lesson state={state} anchor="team" />}
                 {!pendingDecision && world?.people && <TeamMoves world={world} onOpen={person => openAssignment({ person })} onAmend={amendBill} blocked={teamBlocked} compact freeClassName="hidden" />}
 
                 {!pendingDecision && (
@@ -592,7 +569,6 @@ export const GameDashboard = () => {
                   </div>
                 )}
 
-                <Lesson state={state} anchor="end" />
                 <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
                   {world && (
                     <Button variant="ghost" onClick={() => setDelegation(current => ({ open: true, key: current.key + 1 }))} disabled={!!delegateReason}
@@ -832,10 +808,9 @@ export const GameDashboard = () => {
           }}
           onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
       )}
-      <WelcomeDialog open={!welcomed && !inOpposition} opposition={inOpposition} onChoose={choice => { setDetailLevel(choice); setWelcomed(true); }} />
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
-      {welcomed && <ResumeRecap state={state} />}
-      <CockpitTour short={!tourAsked} open={!!world && welcomed && (!tourDone || tourAsked) && view === 'lage' && !reportOpen && !recapOpen && !turning && !delegating}
+      <ResumeRecap state={state} />
+      <CockpitTour open={!!world && tourAsked && view === 'lage' && !reportOpen && !recapOpen && !turning && !delegating}
         opposition={!!world && !world.meta.governingParties.includes(world.meta.player)}
         decision={waitingDecision(state)}
         onClose={() => {

@@ -55,7 +55,7 @@ describe('the game screen (Lagezentrum)', () => {
     beforeEach(() => {
         playAction.mockReset();
         advanceRound.mockReset();
-        useUiPreferences.setState({ welcomed: true, detailLevel: 'advanced', lessonsOff: false, lessonsSeen: [], lessonMonth: null });
+        useUiPreferences.setState({ detailLevel: 'advanced', lessonsOff: false, lessonsSeen: [], lessonMonth: null, tourDone: false });
         store(mockState);
     });
 
@@ -129,22 +129,16 @@ describe('the game screen (Lagezentrum)', () => {
         expect(within(team).getByRole('button', { name: 'Auftrag an Jonas Weidner' })).toBeDefined();
     });
 
-    it('teaches one thing at a time, next to it, and stops when the player says so', () => {
-        useUiPreferences.setState({ detailLevel: 'simple', lessonsOff: false, lessonsSeen: [], lessonMonth: null });
-        const state = governmentState(4);
-        store(state);
+    it('opens the first month on Lage itself: no welcome dialog, no tour, no step-by-step card (owner, December 16)', () => {
+        useUiPreferences.setState({ detailLevel: 'simple', lessonsOff: false, lessonsSeen: [], lessonMonth: null, tourDone: false });
+        store(governmentState(4));
         renderWithI18n(<GameDashboard />);
-        const lesson = screen.getByRole('note', { name: 'Hinweis: Ein Monat, ein Zug' });
-        expect(lesson).toHaveTextContent(/Hinweis 1 von \d+/);
-        // In the move it explains.
-        expect(screen.getByRole('region', { name: /^Dein Zug im / })).toContainElement(lesson);
-        fireEvent.click(within(lesson).getByRole('button', { name: 'Verstanden' }));
-        expect(useUiPreferences.getState().lessonsSeen).toContain('move');
-        // One new lesson a month: nothing more now.
+        expect(screen.queryByRole('dialog')).toBeNull();
         expect(screen.queryByRole('note', { name: /^Hinweis: / })).toBeNull();
-        // Switched off, none comes back.
-        useUiPreferences.setState({ lessonsSeen: [], lessonMonth: null, lessonsOff: true });
-        expect(screen.queryByRole('note', { name: /^Hinweis: / })).toBeNull();
+        expect(screen.queryByText('Dein Einstieg')).toBeNull();
+        // Every tab is open from the start.
+        for (const tab of screen.getAllByRole('tab')) expect(tab).not.toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('region', { name: /^Dein Zug im / })).toBeDefined();
     });
 
     it('hands the routine to the advisers through the store, and takes it back with a digest (vision pillar 8)', async () => {
@@ -347,7 +341,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(introduceBill).toHaveBeenCalledWith({ title: '', changes: [{ institution: 'rail_investment', parameter: 'bnPerYear', value: 3 }] });
     });
 
-    it('lets an expert change a model value, and a newcomer choose how to play', () => {
+    it('lets an expert change a model value, and hides it again at the simple level', () => {
         const setModelValue = vi.fn();
         store(governmentState(4), { setModelValue });
         useUiPreferences.setState({ detailLevel: 'expert' });
@@ -362,11 +356,9 @@ describe('the game screen (Lagezentrum)', () => {
         expect(setModelValue).toHaveBeenCalledWith('situation.crisisFirmness', 0.3);
         unmount();
 
-        useUiPreferences.setState({ welcomed: false, detailLevel: 'advanced' });
+        // Back at the simple level, the model values are out of sight again.
+        useUiPreferences.setState({ detailLevel: 'simple' });
         renderWithI18n(<GameDashboard />);
-        const welcome = screen.getByRole('dialog', { name: 'Wie möchtest du regieren?' });
-        fireEvent.click(within(welcome).getByRole('button', { name: 'Spielen mit Detailstufe Einfach' }));
-        expect(useUiPreferences.getState()).toMatchObject({ welcomed: true, detailLevel: 'simple' });
         expect(screen.queryByRole('region', { name: 'Modellwerte' })).toBeNull();
     // Renders the expert level's every model value, twice: slower than the default five seconds on a loaded machine.
     }, 15_000);

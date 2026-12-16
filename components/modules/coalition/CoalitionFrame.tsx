@@ -9,9 +9,14 @@ import { cn } from '@/lib/utils';
 import { ScenePhoto } from '@/components/common/ScenePhoto';
 import type { SceneKey } from '@/lib/game-data/scenes';
 
-/** The way from election night to the government, in words (design: steps you can read, not dots). */
-export const FORMATION_STEPS = ['Wahlabend', 'Einladung', 'Mandat', 'Verhandlung', 'Vertrag', 'Team', 'Ziele'] as const;
-export type FormationStep = (typeof FORMATION_STEPS)[number];
+export type FormationStep = 'Wahlabend' | 'Einladung' | 'Mandat' | 'Verhandlung' | 'Vertrag' | 'Team' | 'Ziele';
+/**
+ * The way from election night to the government, in words (design: steps you can read, not dots). Since December 16
+ * the invitation sits on the mandate's screen and the team is sworn in from the contract, so five steps remain.
+ */
+export const FORMATION_STEPS: readonly FormationStep[] = ['Wahlabend', 'Mandat', 'Verhandlung', 'Vertrag', 'Ziele'];
+/** A later term: who governs is chosen first („Einladung“: which coalition talks). */
+export const NEW_TERM_STEPS: readonly FormationStep[] = ['Wahlabend', 'Einladung', 'Mandat', 'Verhandlung', 'Vertrag', 'Ziele'];
 
 /**
  * The frame of the coalition phase, on the redesign's tokens like election

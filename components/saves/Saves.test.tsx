@@ -46,7 +46,7 @@ describe('save games on screen', () => {
     const panel = await screen.findByRole('region', { name: 'Continue playing' });
     expect(panel).toHaveTextContent('SPD · Spiel vom 28.10.2026');
     expect(panel).toHaveTextContent('März 2025 · 1. term · Regierung');
-    fireEvent.click(within(panel).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(within(panel).getByRole('button', { name: /^Continue: SPD · Spiel vom/ }));
     await waitFor(() => expect(useGameStore.getState().state.gameId).toBe('kept'));
   });
 

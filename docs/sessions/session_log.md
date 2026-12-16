@@ -279,8 +279,18 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: works once `FEEDBACK_GITHUB_TOKEN` is set in Vercel (Production); until then notes stay local as before.
 *   **Next Step**: collect the issues during the week and answer them; keep main playable.
 
+## Session 99: A Start That Explains Itself (December 16, 2026)
+**Status**: COMPLETED
+**Goal**: Oskar: is the intro/game start up to date and aligned, and make the way from the start page to the end understood without explanation ("Intuitiv design", no tutorial).
+### Work Log
+*   Walked the opening on a phone viewport: 18 clicks to the first month, four explanation layers over it, the full game hidden below the fold.
+*   Start page as board 1 (three doors, header link, party-named start); invitation + mandate on one screen with both ways into the talks; team sworn in from the contract; first month without dialog, tour, step card, locks or interface lessons; default level „Einfach“. Vision 9.4 and design system rewritten with the owner's words.
+### Context Handoff
+*   **Branch**: `feat/guided-start` → PR, merged on green CI.
+*   **Current State**: 11 clicks from the start button to the first month; e2e and unit tests follow the new labels.
+*   **Next Step**: see `now.md`, *A start that explains itself*.
 
-## Session 98: Good Governing Pays Off Sooner, Lage as Board 2 (December 16, 2026)
+## Session 100: Good Governing Pays Off Sooner, Lage as Board 2 (December 16, 2026)
 **Status**: COMPLETED
 **Goal**: Oskar approved the audit's next steps: slim Lage to the concept, make good governing measurably pay off in the polls while keeping it hard.
 ### Work Log

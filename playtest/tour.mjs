@@ -18,12 +18,12 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['lapto
     await shot(page, `${label}-01-landing`);
     await page.mouse.wheel(0, 900); await page.waitForTimeout(800); await shot(page, `${label}-02-landing-scroll`);
     await page.mouse.wheel(0, -2000);
-    await click(page, 'Regierung bilden'); await shot(page, `${label}-03-election-night`);
+    await click(page, 'Als SPD beginnen'); await shot(page, `${label}-03-election-night`);
     await click(page, 'Zu den Zahlen'); await shot(page, `${label}-04-numbers`);
     await click(page, 'Sitze zeigen'); await click(page, 'Das Land zeigen'); await shot(page, `${label}-05-country`);
     await click(page, 'Zum Telefon'); await click(page, 'Rangehen'); await shot(page, `${label}-06-phone-call`);
-    await click(page, 'Weiter zur Einladung'); await shot(page, `${label}-07-invitation`);
-    await click(page, 'Einladung annehmen'); await page.waitForTimeout(1500); await shot(page, `${label}-08-after-invitation`);
+    await click(page, 'Weiter zur Einladung'); await shot(page, `${label}-07-invitation-and-mandate`);
+    await click(page, 'Delegation schicken'); await page.waitForTimeout(7000); await shot(page, `${label}-08-agreement`);
   } catch (error) { console.error(label, error.message.split('\n')[0]); await shot(page, `${label}-zz-stuck`); }
   await page.close();
 }

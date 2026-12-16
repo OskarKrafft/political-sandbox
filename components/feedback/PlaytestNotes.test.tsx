@@ -132,7 +132,7 @@ describe('playtest notes in the game', () => {
     const [kept] = await listNotes();
     expect(kept).toMatchObject({ text: 'Funkloch.' });
     expect(kept.synced).toBeUndefined();
-    // The list reloads from the device after the status line: wait for its count (raced in CI, December 16).
+    // The list refreshes after the status line (onSaved reads the device again), so wait for the count.
     fireEvent.click(await within(dialog).findByRole('tab', { name: 'Alle Notizen (1)' }));
     expect(within(dialog).getByText('Nur auf diesem Gerät')).toBeInTheDocument();
   });
