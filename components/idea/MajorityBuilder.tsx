@@ -41,6 +41,16 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
     const after = buildBoard(world, idea, share, offers, chosen, talks, [...without, talk.id].slice(-MAX_TALKS));
     return [talk.id, before && after ? talkEffect(before, after) : null];
   })), [world, idea, share, offers, chosen, talks, chosenTalks]);
+  // A talk that moves no gate stays out of the way (unless chosen); it comes back as soon as the package makes it count.
+  const idleTalk = (id: string) => !chosenTalks.includes(id) && talkEffects[id] === IDLE_TALK;
+  const usefulTalks = talks.filter(talk => !idleTalk(talk.id));
+  const idleTalks = talks.filter(talk => idleTalk(talk.id));
+  const talkItem = (talk: TalkCard) => (
+    <li key={talk.id}>
+      <TalkCardButton talk={talk} effect={talkEffects[talk.id]} selected={chosenTalks.includes(talk.id)} full={chosenTalks.length >= MAX_TALKS}
+        onToggle={() => setChosenTalks(current => (current.includes(talk.id) ? current.filter(id => id !== talk.id) : current.length >= MAX_TALKS ? current : [...current, talk.id]))} />
+    </li>
+  );
   const presets = useMemo(() => presetsOf(run, offers), [run, offers]);
   const partyOffers = offers.filter(offer => !offer.group);
   const groupOffers = offers.filter(offer => offer.group);
@@ -122,14 +132,20 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
             <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
           </div>
           <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit denen, die entscheiden. Ein gutes Gespräch kann eine Zitterpartie sicher machen – aber es kostet Zeit und Vertrauen.</p>
-          <ul className="space-y-2.5">
-            {talks.map(talk => (
-              <li key={talk.id}>
-                <TalkCardButton talk={talk} effect={talkEffects[talk.id]} selected={chosenTalks.includes(talk.id)} full={chosenTalks.length >= MAX_TALKS}
-                  onToggle={() => setChosenTalks(current => (current.includes(talk.id) ? current.filter(id => id !== talk.id) : current.length >= MAX_TALKS ? current : [...current, talk.id]))} />
-              </li>
-            ))}
-          </ul>
+          {usefulTalks.length > 0 ? (
+            <ul className="space-y-2.5">{usefulTalks.map(talkItem)}</ul>
+          ) : (
+            <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Mit diesem Paket würde heute kein Gespräch an einer Station etwas ändern.</p>
+          )}
+          {idleTalks.length > 0 && (
+            <details className="group rounded-2xl border border-border px-3 py-2">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                {idleTalks.length === 1 ? 'Ein weiteres Gespräch ändert' : `${idleTalks.length} weitere Gespräche ändern`} heute nichts
+              </summary>
+              <ul className="mt-2 space-y-2.5">{idleTalks.map(talkItem)}</ul>
+            </details>
+          )}
         </section>
       )}
 
@@ -378,14 +394,16 @@ function talkEffect(before: Board, after: Board): string {
     if (gate.kind !== 'coalition' && gate.total > 0 && was.yes !== gate.yes) return `${gate.label}: ${was.yes} → ${gate.yes} Ja`;
     if (was.verdict !== gate.verdict) return `${gate.label}: ${VERDICT_WORD[was.verdict]} → ${VERDICT_WORD[gate.verdict]}`;
   }
-  return 'Ändert heute an keiner Station etwas';
+  return IDLE_TALK;
 }
+
+const IDLE_TALK = 'Ändert heute an keiner Station etwas';
 
 const VERDICT_WORD: Record<Gate['verdict'], string> = { pass: 'sicher', tight: 'knapp', long: 'Wagnis', fail: 'Nein' };
 const chanceWord = (gate: Gate) => (gate.chance >= 1 ? (gate.verdict === 'tight' ? 'knapp' : 'sicher') : gate.chance <= 0 ? 'Nein' : `${percent(gate.chance)} %`);
 
 function TalkCardButton({ talk, effect, selected, full, onToggle }: { talk: TalkCard; effect: string | null | undefined; selected: boolean; full: boolean; onToggle: () => void }) {
-  const idle = !!effect && effect.startsWith('Ändert');
+  const idle = effect === IDLE_TALK;
   return (
     <button type="button" aria-pressed={selected} onClick={onToggle} disabled={!selected && full}
       className={cn('lift group relative flex w-full items-stretch gap-3 overflow-hidden rounded-2xl border-2 bg-card p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50',
