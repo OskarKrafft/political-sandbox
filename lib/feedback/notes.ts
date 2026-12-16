@@ -4,7 +4,9 @@
  * keeps its moment: the game, the month, the screen, what had just happened,
  * and — if the player wants — a save point of that very moment, so whoever
  * reads the note can load the world as the player saw it. Notes stay in the
- * browser's library until exported as one file.
+ * browser's library and are filed as GitHub issues as soon as the server
+ * can (`lib/feedback/sync.ts`); the export as one file stays for recordings
+ * and save points.
  */
 
 import type { GameState } from '../types/game-state';
@@ -44,6 +46,8 @@ export interface PlaytestNote {
   context: NoteContext;
   /** A save point of the moment, in the library. */
   savePointId?: string;
+  /** Where the note was filed outside the browser (a GitHub issue), and whether its transcript went with it. */
+  synced?: { issue: number; url: string; at: number; transcript: boolean };
 }
 
 /** The moment of a note: the game, the month, the screen and what had just happened. */

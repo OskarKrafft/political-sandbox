@@ -1,7 +1,11 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 15, 2026, Claude** (G58: the record of a term; Lage as board 2).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (playtest notes filed as GitHub issues).
 
+
+## Owner's playtest week (from December 16, 2026)
+
+Oskar playtests on his phone against the live main build this week. **Keep `main` playable:** merge only on green CI, and after a merge that touches the start, the formation or the month turn, play the first minutes on a phone viewport. **His in-game notes** (Notiz tab, Alt+N) are filed as GitHub issues labelled `playtest-note` once `FEEDBACK_GITHUB_TOKEN` is set in Vercel (he sets it on December 16): read them with `gh api 'repos/OskarKrafft/political-sandbox/issues?labels=playtest-note&state=open&per_page=100'`, answer them in changes, close each with a comment. See `docs/playtesting/feedback-loop.md` §5.
 
 ## Audit: purpose, clicks, reward → G58 and Lage as board 2 (December 15, 2026, Claude)
 
