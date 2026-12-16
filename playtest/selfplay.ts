@@ -25,8 +25,37 @@ import { adviserMoves, handBack, stopBefore, type StopReason } from '@/lib/game-
 import { monthReport } from '@/lib/game-engine/briefing';
 import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { checkInvariants } from '@/lib/game-engine/world/engine';
+import { forecastAlternatives, type ForecastItem } from '@/lib/game-engine/world/forecast';
 
-export type Strategy = 'first' | 'last' | 'varied';
+/** What a forecast is worth to a governing player: their poll, the government's approval, the coalition (scaled to a poll point). */
+function forecastValue(items: ForecastItem[], player: string): number {
+  const delta = (metric: string) => items.find(item => item.metric === metric)?.delta ?? 0;
+  return delta(`poll.${player}`) + 0.3 * delta('gov.approval') + 0.1 * delta('coalition.stability') + 0.3 * (delta('opposition.disapproval') + 0.3 * delta('opposition.pressure'));
+}
+
+/** The index of the option the strategy picks. */
+function pickChoice(state: GameState, strategy: Strategy, acts: unknown[][], rand: () => number): number {
+  const n = acts.length;
+  if (strategy === 'last') return n - 1;
+  if (strategy === 'varied') return Math.floor(rand() * n);
+  if ((strategy === 'best' || strategy === 'worst') && n > 1) {
+    const world = state.world!;
+    const values = forecastAlternatives(world, world.meta.player as Party, acts as never).map(items => forecastValue(items, world.meta.player));
+    const order = values.map((value, index) => ({ value, index })).sort((a, b) => strategy === 'best' ? b.value - a.value : a.value - b.value);
+    return order[0].index;
+  }
+  return 0;
+}
+
+/**
+ * How the bot answers the game. `first`, `last` and `varied` pick a political
+ * decision's option by its place (no hidden right answer). `best` and `worst`
+ * pick by the advisers' forecast for the player (poll, approval, stability) —
+ * the closest a bot comes to governing well or badly with the same advisers.
+ * `passive` governs not at all: no card, no bill, no talk, and the decisions
+ * by place (`first`), the floor a reward must beat.
+ */
+export type Strategy = 'first' | 'last' | 'varied' | 'best' | 'worst' | 'passive';
 
 export interface SelfPlayConfig {
   party: Party;
@@ -34,6 +63,8 @@ export interface SelfPlayConfig {
   /** Months to play at most. */
   months: number;
   strategy: Strategy;
+  /** Called after every month played (diagnostics: drivers, records). */
+  onMonth?: (state: GameState) => void;
 }
 
 export interface Stop { round: number; reason: StopReason | 'dilemma'; text: string; choice?: string }
@@ -119,7 +150,7 @@ function resolveStop(state: GameState, strategy: Strategy, rand: () => number, s
   if (pending) {
     const dilemma = dilemmaFor(pending, world);
     if (!dilemma || dilemma.choices.length === 0) throw new Error(`pending dilemma without choices: ${pending.dilemmaId}`);
-    const index = strategy === 'first' ? 0 : strategy === 'last' ? dilemma.choices.length - 1 : Math.floor(rand() * dilemma.choices.length);
+    const index = pickChoice(state, strategy, dilemma.choices.map(choice => choice.acts ?? []), rand);
     const choice = dilemma.choices[index];
     dilemmas[dilemma.id] = (dilemmas[dilemma.id] ?? 0) + 1;
     stops.push({ round: state.round.number, reason: 'dilemma', text: dilemma.title, choice: choice.title });
@@ -131,7 +162,7 @@ function resolveStop(state: GameState, strategy: Strategy, rand: () => number, s
   if (contest && contest.backing === undefined) {
     stops.push({ round: state.round.number, reason: 'contest', text: 'Kampf um den Vorsitz' });
     const holder = Object.values(world.people!.offices).find(office => office.kind === 'party_chair')?.holder ?? null;
-    const next = loop.backContest(state, strategy === 'last' ? contest.challenger : holder);
+    const next = loop.backContest(state, strategy === 'last' || strategy === 'worst' ? contest.challenger : holder);
     return next === state ? loop.backContest(state, null) : next;
   }
   return state;
@@ -161,7 +192,7 @@ export function selfPlay(config: SelfPlayConfig): SelfPlayResult {
         continue;
       }
       const started = performance.now();
-      const { state: moved } = adviserMoves(state);
+      const moved = config.strategy === 'passive' ? state : adviserMoves(state).state;
       const after = loop.advanceRound(moved);
       result.monthMs.push(performance.now() - started);
       if (after === moved) { result.errors.push(`month did not advance at round ${state.round.number}`); break; }
@@ -181,6 +212,7 @@ export function selfPlay(config: SelfPlayConfig): SelfPlayResult {
       result.governing.push((world.meta.governingParties as string[]).includes(world.meta.player));
       hash = fold(hash, JSON.stringify([world.meta, world.variables, world.log.length, (world.proposals ?? []).map(p => [p.id, p.status, p.stage]), after.campaign.pendingDilemma ?? null]));
       result.monthsPlayed++;
+      config.onMonth?.(after);
       state = after;
     } catch (error) {
       result.errors.push(`round ${state.round.number}: ${(error as Error).message}`);

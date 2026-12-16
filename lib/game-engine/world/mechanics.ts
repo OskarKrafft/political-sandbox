@@ -450,7 +450,9 @@ const problems: MechanicDefinition = {
         const units = institution.effective[effect.parameter] - institution.parameterDefinitions[effect.parameter].reference;
         const scale = effect.assumption ? ctx.assumption(effect.assumption) : 1;
         change[effect.issue] = (change[effect.issue] ?? 0) + effect.perUnit * units * scale;
-        byLaw[effect.issue] = (byLaw[effect.issue] ?? 0) + effect.perUnit * units * scale;
+        // Enacted but not yet in effect: voters credit part of what the law promises (credit claiming at enactment).
+        const announced = institution.parameters[effect.parameter] - institution.effective[effect.parameter];
+        byLaw[effect.issue] = (byLaw[effect.issue] ?? 0) + effect.perUnit * (units + model(world).record.announcedShare * announced) * scale;
       }
       for (const cost of institution.costs) {
         costs += cost.bnPerUnit * (institution.effective[cost.parameter] - institution.parameterDefinitions[cost.parameter].reference);
@@ -629,9 +631,9 @@ const distribution: MechanicDefinition = {
 
 const opinion: MechanicDefinition = {
   id: 'opinion', label: 'Öffentliche Meinung', phase: 80,
-  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*', 'record.*'],
+  reads: ['policy.*', 'problem.*', 'competence.*', 'stance.*', 'mobilisation.*', 'reference.*', 'calibration.*', 'months.inOffice', 'incomeShare.*', 'attention.*', 'norms.*', 'promises.*', 'record.*', 'coalition.stability'],
   writes: ['approval.*', 'gov.approval', 'poll.*', 'salience.*'],
-  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment', 'credit_for_results'],
+  assumptions: ['opinion_inertia', 'cost_of_ruling', 'retrospective_voting', 'pocketbook_voting', 'norm_punishment', 'promise_punishment', 'credit_for_results', 'disunity_punishment'],
   capabilities: ['trace', 'termCache'],
   run(ctx) {
     const world = ctx.world;
@@ -648,6 +650,7 @@ const opinion: MechanicDefinition = {
     const normPunishment = world.assumptions.norm_punishment ? ctx.assumption('norm_punishment') : 0;
     const promisePunishment = world.assumptions.promise_punishment ? ctx.assumption('promise_punishment') : 0;
     const credit = world.assumptions.credit_for_results ? ctx.assumption('credit_for_results') : 0;
+    const unity = world.assumptions.disunity_punishment ? ctx.assumption('disunity_punishment') : 0;
     const previous = world.termCache.opinion;
     const cache: Record<string, number[]> = {};
     const views: SegmentView[] = [];
@@ -663,7 +666,7 @@ const opinion: MechanicDefinition = {
       const exposure = segmentExposure(world, segment);
       const salience = segmentSalience(world, get, segment, exposure);
       views.push({ exposure, salience });
-      const groups = approvalGroups(world, get, segment, salience, exposure, months, pocketbook, credit);
+      const groups = approvalGroups(world, get, segment, salience, exposure, months, pocketbook, credit, unity);
       for (const issue of issues) publicSalience[issue] += segment.weight * salience[issue];
       const z = get('calibration.gov') + sumValues(groups);
       for (const [key, value] of Object.entries(groups)) (approvalByGroup[key] ??= [])[k] = value;
@@ -693,7 +696,7 @@ const opinion: MechanicDefinition = {
           drivers.push({ id: key, label: `${world.issues[issue].label}: ${label}`, value });
         }
       }
-      for (const [key, label] of [['record', 'Bilanz der Gesetze'], ['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt'], ['income', 'Einkommen der Haushalte']] as const) {
+      for (const [key, label] of [['record', 'Bilanz der Gesetze'], ['unity', 'Geschlossenheit der Koalition'], ['media', 'Medienecho'], ['attrition', 'Abnutzung im Amt'], ['income', 'Einkommen der Haushalte']] as const) {
         const value = 100 * inertia * segments.reduce((sum, segment, k) => sum + segment.weight * slope[k] * ((approvalByGroup[key]?.[k] ?? 0) - (previous[`a:${key}`]?.[k] ?? 0)), 0);
         drivers.push({ id: key, label, value });
       }

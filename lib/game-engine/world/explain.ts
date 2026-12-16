@@ -15,6 +15,7 @@ const DRIVER_ASSUMPTIONS: Record<string, string[]> = {
   income: ['pocketbook_voting'],
   record: ['credit_for_results'],
   credit: ['credit_for_results'],
+  unity: ['disunity_punishment'],
 };
 
 /** Drivers that run through an issue's problem stock or competence. */
@@ -63,6 +64,7 @@ const GENERAL: Record<string, string> = {
   retro: 'Regierungsbilanz',
   record: 'Bilanz der Gesetze',
   credit: 'Eigene Erfolge: was deine Gesetze bewirken',
+  unity: 'Geschlossenheit der Koalition',
   ruling: 'Abnutzung im Amt',
   mobil: 'Mobilisierung',
   competitors: 'Bewegung anderer Parteien',

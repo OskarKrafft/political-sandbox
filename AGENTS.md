@@ -103,6 +103,7 @@ npm run bench          # month-turn benchmark (also a CI job); a speed-up must k
 npm run feedback:report -- <notes.json>   # exported playtest notes → docs/playtesting/notes/<date>/bericht.md
 npm run playtest:personas -- --publish   # AI playtester personas play on a phone viewport → docs/playtesting/personas/<date>/digest.md (needs a key)
 npx vitest run --config vitest.playtest.config.ts   # self-play suite: every party plays 18–48 months against 24 targets (~8 min; run after engine changes)
+npx vitest run --config vitest.playtest.config.ts playtest/reward.playtest.ts   # good vs. bad vs. passive governing (SPD, end poll and approval; ~2 min per seed; after opinion-model changes)
 PERSONAS=selin PERSONA_STEPS=28 npm run playtest:personas   # quick check with one persona (~$0.10); read the cost rules in now.md first
 ```
 

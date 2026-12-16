@@ -18,8 +18,10 @@ import { GlossaryText } from './GlossaryText';
  * today's chances in the procedure and the model's forecast; they are advice,
  * never a promise, and the player is free to ignore them.
  */
-export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
+export function AdviserPanel({ state, onPlay, onDraft, onTalk, without = [] }: {
   state: GameState;
+  /** Kinds of advice shown elsewhere on the screen (Lage: the talk is the team's proposal beside the month). */
+  without?: Recommendation['kind'][];
   onPlay: (card: ActionCard) => void;
   onDraft: (draft: BillDraft) => void;
   /** Opens the assignment for a talk the advisers suggest. */
@@ -34,7 +36,7 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
     void adviceFor(state).then(advice => { if (current) setAnswer({ state, advice }); });
     return () => { current = false; };
   }, [state]);
-  const advice: Recommendation[] | null = answer?.state === state ? answer.advice : null;
+  const advice: Recommendation[] | null = answer?.state === state ? answer.advice.filter(entry => !without.includes(entry.kind)) : null;
 
   return (
     <section aria-label="Empfehlungen der Berater" className="space-y-3">
@@ -44,7 +46,7 @@ export function AdviserPanel({ state, onPlay, onDraft, onTalk }: {
       ) : advice.length === 0 ? (
         <p className="text-sm text-muted-foreground">{state.actionPlayed ? 'Dein Monatszug steht. Für weitere Gesetzentwürfe haben die Berater gerade keinen Vorschlag.' : 'Keine Empfehlung für diesen Monat. Du kannst den Monat beenden oder selbst etwas vorschlagen.'}</p>
       ) : (
-        <ol className="grid md:grid-cols-3 gap-3">
+        <ol className={advice.length >= 3 ? 'grid md:grid-cols-3 gap-3' : 'grid md:grid-cols-2 gap-3'}>
           {advice.map(entry => (
             <li key={entry.id} className="lift flex flex-col rounded-xl border border-border bg-background p-4" aria-label={`Empfehlung: ${entry.title}`}>
               <p className="text-xs font-medium text-muted-foreground">{entry.kind === 'draft' ? 'Gesetzentwurf · kostet keinen Monatszug' : entry.kind === 'talk' ? 'Gespräch · ein Auftrag an dein Team' : 'Dein Monatszug'}</p>

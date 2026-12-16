@@ -1,6 +1,6 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (second audit of screens and actions; a start that explains itself; playtest notes filed as GitHub issues).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (second audit of screens and actions; good governing pays off sooner, Lage as board 2; a start that explains itself; playtest notes filed as GitHub issues).
 
 
 ## Second audit: screens and actions (December 16, 2026, Claude)
@@ -15,6 +15,10 @@ Owner: no tutorial; the design must be understood at once (vision 9.4, rewritten
 ## Owner's playtest week (from December 16, 2026)
 
 Oskar playtests on his phone against the live main build this week. **Keep `main` playable:** merge only on green CI, and after a merge that touches the start, the formation or the month turn, play the first minutes on a phone viewport. **His in-game notes** (Notiz tab, Alt+N) are filed as GitHub issues labelled `playtest-note` once `FEEDBACK_GITHUB_TOKEN` is set in Vercel (he sets it on December 16): read them with `gh api 'repos/OskarKrafft/political-sandbox/issues?labels=playtest-note&state=open&per_page=100'`, answer them in changes, close each with a comment. See `docs/playtesting/feedback-loop.md` §5.
+
+## Good governing pays off sooner, Lage as board 2 (December 16, 2026, Claude)
+
+**State.** Measured with new self-play strategies (`best`/`worst` by the advisers' forecast, `passive`): a strong and a weak term stayed level for two years. Now a quarrelling coalition costs approval (`disunity_punishment`, driver „Geschlossenheit der Koalition“), the record counts half of an enacted law before it takes effect and fades faster. SPD, 46 months, four seeds: best 22.5 %, first option 19.0, worst 18.3 (two early elections lost), passive 12.2; good pulls ahead from month ~15. Lage: one team proposal instead of the team list, the Büroleiterin behind „Eigener Zug“, a three-line Lagevortrag, only open decisions, no second poll card or findings; month 5: desktop 3,247 → 2,294 px, phone 7,207 → 4,198 px. Decision card facts in words. **Measure:** `npx vitest run --config vitest.playtest.config.ts playtest/reward.playtest.ts` (`REWARD_SEEDS`, `REWARD_STRATEGIES`; ~2 min per seed). **Next here:** months 0–12 still show little difference between good and bad (short-term profiling pays early, which is a real trade-off but makes the first session feel flat); a line in the month's report when the record or the coalition's unity moves; calibrate against Politbarometer series. **Found, not fixed:** in self-play the Linke (opposition) sees an election every ~10 months (rounds 25, 34, 44, 54 at seed 42; same on main before this change). The opening (thread „Make intro and game start self-explanatory“, PR #66) went from 18 to 11 taps on the phone.
 
 ## Audit: purpose, clicks, reward → G58 and Lage as board 2 (December 15, 2026, Claude)
 

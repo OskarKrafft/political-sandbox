@@ -5,6 +5,7 @@ import { governmentState } from '../test-helpers';
 import { enactChanges, setAssumption, stepWorld } from './engine';
 import { latestExplanation } from './explain';
 import { attritionAt, lawAuthors } from './model';
+import { setModelValue } from './settings';
 
 /*
  * G58 (December 15, 2026): a good term has to show in public standing. The
@@ -57,6 +58,34 @@ describe('the record of a term (G58)', () => {
     expect(driver!.assumptions.map(assumption => assumption.id)).toEqual(['credit_for_results']);
   });
 
+  it('credits a law from its enactment, before it has fully taken effect (December 16, 2026)', () => {
+    const start = base();
+    const player = start.meta.player;
+    // The housing programme ramps in over 18 months; three months after the vote voters already credit part of what it promises.
+    const announced = months(enacted(start, player), 3);
+    const resultsOnly = months(enacted(setModelValue(start, 'record.announcedShare', 0), player), 3);
+    expect(resultsOnly.variables['record.housing']).toBeGreaterThan(0);
+    expect(announced.variables['record.housing']).toBeGreaterThan(2 * resultsOnly.variables['record.housing']);
+    expect(lawAuthors(enacted(start, player)).housing).toEqual({ [player]: 1 });
+  });
+
+  it('lets a coalition seen fighting lose approval, and names it (multi-round)', () => {
+    const start = base();
+    const fighting = (world: World): World => ({ ...world, variables: { ...world.variables, 'coalition.stability': world.variables['reference.coalition.stability'] - 40 } });
+    expect(start.variables['reference.coalition.stability']).toBe(start.variables['coalition.stability']);
+    const quarrel = months(fighting(start), 3);
+    const calm = months(start, 3);
+    const indifferent = months(fighting(setAssumption(start, 'disunity_punishment', 'none')), 3);
+    expect(quarrel.variables['gov.approval']).toBeLessThan(calm.variables['gov.approval'] - 1);
+    expect(indifferent.variables['gov.approval']).toBeGreaterThan(quarrel.variables['gov.approval']);
+    // The governing parties carry it (through the government's record).
+    expect(quarrel.variables[`poll.${start.meta.player}`]).toBeLessThan(calm.variables[`poll.${start.meta.player}`]);
+    const driver = latestExplanation(stepWorld(fighting(months(start, 1))), 'gov.approval')!.drivers.find(entry => entry.id === 'unity');
+    expect(driver).toMatchObject({ label: 'Geschlossenheit der Koalition' });
+    expect(driver!.value).toBeLessThan(0);
+    expect(driver!.assumptions.map(assumption => assumption.id)).toEqual(['disunity_punishment']);
+  });
+
   it('lets the wear of office level off after the honeymoon instead of growing without end', () => {
     const world = base();
     expect(attritionAt(world, 1)).toBeCloseTo(0.006, 3);
@@ -64,9 +93,9 @@ describe('the record of a term (G58)', () => {
     expect(attritionAt(world, 480)).toBeCloseTo(0.006 * 24, 4);
   });
 
-  it('plays on in a save from before the record', () => {
+  it('plays on in a save from before the record and the coalition\'s reference', () => {
     const world = base();
-    const old = { ...world, variables: Object.fromEntries(Object.entries(world.variables).filter(([id]) => !id.startsWith('record.'))) };
+    const old = { ...world, variables: Object.fromEntries(Object.entries(world.variables).filter(([id]) => !id.startsWith('record.') && id !== 'reference.coalition.stability')) };
     const after = months(enacted(old, old.meta.player), 3);
     expect(after.variables['record.housing']).toBeUndefined();
     expect(after.variables['gov.approval']).toBeGreaterThan(0);
