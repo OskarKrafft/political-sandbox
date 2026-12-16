@@ -132,7 +132,8 @@ describe('playtest notes in the game', () => {
     const [kept] = await listNotes();
     expect(kept).toMatchObject({ text: 'Funkloch.' });
     expect(kept.synced).toBeUndefined();
-    fireEvent.click(within(dialog).getByRole('tab', { name: 'Alle Notizen (1)' }));
+    // The list reloads from the device after the status line: wait for its count (raced in CI, December 16).
+    fireEvent.click(await within(dialog).findByRole('tab', { name: 'Alle Notizen (1)' }));
     expect(within(dialog).getByText('Nur auf diesem Gerät')).toBeInTheDocument();
   });
 });
