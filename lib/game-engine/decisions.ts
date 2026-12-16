@@ -96,7 +96,15 @@ const DECISION_EVENT = /^(decision|line|backing|appointment|amendment):/;
 export function decisionsIn(state: GameState, round: number): ReportLine[] {
   const lines: ReportLine[] = state.events
     .filter(event => event.round === round && (event.sourceActionId || DECISION_EVENT.test(event.id)))
-    .map(event => ({ tone: 'neutral' as const, text: event.title, detail: event.facts?.length ? event.facts.slice(0, 3).join(' · ') : event.description }));
+    .map(event => {
+      // A bill the card introduced and its first stage decided at once (screen audit 2: a failure showed as neutral).
+      const outcome = event.title.match(/^(Gescheitert|Beschlossen) \([^)]*\): (.+)$/);
+      return {
+        tone: outcome ? (outcome[1] === 'Gescheitert' ? 'negative' as const : 'positive' as const) : 'neutral' as const,
+        text: event.title, detail: event.facts?.length ? event.facts.slice(0, 3).join(' · ') : event.description,
+        ...(outcome ? { bill: outcome[2] } : {}),
+      };
+    });
   const world = state.world;
   if (world) {
     // The game's months and the world's rounds are counted apart: the world's round of that month.

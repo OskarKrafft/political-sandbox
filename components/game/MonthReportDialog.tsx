@@ -63,8 +63,9 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
     { title: 'Warum sich die Zahlen bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Parteibasis und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null },
     { title: 'Dein Team', lines: report.team, empty: null },
-    { title: 'Personen', lines: report.persons, empty: null, note: report.personsBy === 'model' ? 'Wer handelt, hat der Game Master entschieden; was daraus folgt, berechnet die Welt.' : 'Wer handelt, haben die Regeln des Spiels entschieden (keine KI erreichbar); was daraus folgt, berechnet die Welt.' },
-    { title: 'Parteien', lines: report.parties ?? [], empty: null, note: report.partiesBy === 'model' ? 'Was die anderen Parteien tun, hat der Game Master entschieden; was daraus folgt, entscheiden Verfahren und Welt.' : 'Was die anderen Parteien tun, haben die Regeln des Spiels entschieden; was daraus folgt, entscheiden Verfahren und Welt.' },
+    // Who chose the acts is said only when the Game Master did (screen audit 2: the rules' case read as an error message).
+    { title: 'Personen', lines: report.persons, empty: null, note: report.personsBy === 'model' ? 'Gespielt vom Game Master; die Folgen berechnet die Welt.' : undefined },
+    { title: 'Parteien', lines: report.parties ?? [], empty: null, note: report.partiesBy === 'model' ? 'Gespielt vom Game Master; die Folgen berechnen Verfahren und Welt.' : undefined },
     { title: 'Jetzt voll in Kraft', lines: report.inForce, empty: null },
     { title: 'Deine Ziele', lines: report.goals, empty: 'Keine eigenen Ziele erfasst.' },
   ];

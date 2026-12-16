@@ -36,8 +36,8 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const next = month(chosen);
     const report = monthReport(next)!;
     expect(report.partiesBy).toBe('model');
-    expect(report.parties).toEqual([expect.objectContaining({ text: expect.stringMatching(/^Grüne bringt ein: Antrag der Grünen: /), detail: expect.stringContaining('„Die Koalition muss Farbe bekennen.“') })]);
-    expect(report.events.some(line => line.text.startsWith('Grüne bringt ein'))).toBe(false);
+    expect(report.parties).toEqual([expect.objectContaining({ text: expect.stringMatching(/^Die Grünen bringen ein: Antrag der Grünen: /), detail: expect.stringContaining('„Die Koalition muss Farbe bekennen.“') })]);
+    expect(report.events.some(line => line.text.startsWith('Die Grünen bringen ein'))).toBe(false);
 
     const motion = next.world!.proposals!.find(proposal => proposal.author === 'GRUNE')!;
     const agenda = briefing(next)!.agenda.find(line => line.text.startsWith(motion.title))!;

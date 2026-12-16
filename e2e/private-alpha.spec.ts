@@ -317,7 +317,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(afterAction.publicApproval).toBe(Math.round(afterAction.world!.variables['gov.approval']));
     await page.getByRole('tab', { name: 'Analyse' }).click();
     await page.getByRole('tab', { name: 'Warum?' }).click();
-    await expect(page.getByRole('region', { name: 'Warum hat sich das verändert?' })).toContainText('Runde 3');
+    await expect(page.getByRole('region', { name: 'Warum hat sich das verändert?' })).toContainText('Im März 2025');
     await page.getByRole('tab', { name: 'Akteure' }).click();
     await expect(page.getByRole('region', { name: 'Lagebild' })).toContainText('Drängendste Themen');
     await page.getByRole('tab', { name: 'Lage', exact: true }).click();
@@ -484,7 +484,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     // The Union's voice against the bill was the Game Master's choice; the world computed what followed.
     const persons = report.getByRole('region', { name: 'Personen' });
     await expect(persons).toContainText(/stellt sich gegen „Gesetz zur Änderung: Vermögensteuer“/);
-    await expect(persons).toContainText('Wer handelt, hat der Game Master entschieden');
+    await expect(persons).toContainText('Gespielt vom Game Master');
     await report.getByRole('button', { name: /^Weiter in den / }).click();
     // After the month the Game Master also narrates it (text only): the chief of staff speaks in the month.
     // The new month's background question (persons) is awaited, so the count does not race with it.
