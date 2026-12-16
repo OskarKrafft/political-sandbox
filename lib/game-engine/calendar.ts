@@ -10,6 +10,7 @@ import type { Proposal, StageKind, World } from '../types/world';
 import { calendarMonth, calendarYear, monthLabel } from './world/fiscal';
 import { upcomingLandElections } from './world/laender';
 import { nextElectionRound } from './Campaign';
+import { TV_SHOW } from './press-screen';
 import { EU_SUMMITS, LAND_ELECTION_DAYS, bundesratDays, isoDate, sittingWeeks, weekdaysOf, type Week } from '../game-data/parliament-calendar';
 
 export type CalendarKind = 'parliament' | 'government' | 'party' | 'media' | 'eu_land' | 'election';
@@ -27,6 +28,8 @@ export interface CalendarEntry {
   approximate?: boolean;
   /** The proposal this entry decides. */
   proposal?: string;
+  /** Part of the background (the weekly cabinet, a public holiday): on the grid, not in the lists of what to prepare. */
+  background?: boolean;
 }
 
 export interface MonthCalendar {
@@ -49,8 +52,10 @@ const STAGE_KIND: Partial<Record<StageKind, CalendarKind>> = {
 /** The round in which a pending proposal's current stage is expected to be decided. */
 export function stageRound(world: World, proposal: Proposal): number {
   const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
-  const delay = proposal.record.at(-1)?.delay ?? 0;
-  return Math.max(world.meta.round, proposal.stageStartedRound + (stage?.months ?? 0) + delay);
+  // The world decides a stage in the step that reaches `stageStartedRound + months`, i.e. as the month before ends
+  // (screen audit 2: the calendar put opposition motions a month later than the Lage said). A suspensive veto's delay
+  // is already in `stageStartedRound` (mechanics: legislation).
+  return Math.max(world.meta.round, proposal.stageStartedRound + (stage?.months ?? 0) - 1);
 }
 
 /** The day a stage of this kind sits in a month, from the calendar; null where the world knows only the month. */
@@ -89,10 +94,10 @@ export function monthCalendar(state: GameState, round: number): MonthCalendar {
   let approximate = weeks.approximate || bundesrat.approximate;
 
   // The cabinet meets on Wednesdays (Bundesregierung, Geschäftsordnung: weekly), outside August's summer break.
-  if (month !== 8) for (const day of weekdaysOf(year, month, 3)) entries.push({ date: isoDate(year, month, day), round, title: 'Kabinett', kind: 'government' });
+  if (month !== 8) for (const day of weekdaysOf(year, month, 3)) entries.push({ date: isoDate(year, month, day), round, title: 'Kabinett', kind: 'government', background: true });
   for (const date of bundesrat.days) entries.push({ date, round, title: 'Bundesrat', note: 'Plenarsitzung', kind: 'parliament', ...(bundesrat.approximate ? { approximate: true } : {}) });
   for (const summit of EU_SUMMITS[year] ?? []) if (Number(summit.date.slice(5, 7)) === month) entries.push({ date: summit.date, round, title: 'EU-Gipfel', note: `Europäischer Rat, ${summit.days} Tage`, kind: 'eu_land' });
-  if (month === 10) entries.push({ date: isoDate(year, 10, 3), round, title: 'Deutsche Einheit', kind: 'media' });
+  if (month === 10) entries.push({ date: isoDate(year, 10, 3), round, title: 'Deutsche Einheit', note: 'Feiertag', kind: 'media', background: true });
 
   if (world) {
     // The bills whose current stage this month decides, on the day their body sits.
@@ -113,6 +118,21 @@ export function monthCalendar(state: GameState, round: number): MonthCalendar {
       entries.push({ date: known, round, title: `Landtagswahl ${land.name}`, note: `${land.votes} Stimmen im Bundesrat`, kind: 'election' });
     }
     if (nextElectionRound(state) === round) entries.push({ date: null, round, title: 'Bundestagswahl', kind: 'election', own: true });
+    // The party's own events (screen audit 2: the calendar left out what the player has to prepare most). The delegates
+    // vote in the step of `decides`, i.e. as the month before it ends; the world knows the month, not the day.
+    const people = world.people;
+    const conferenceRound = (decides: number) => Math.max(world.meta.round, decides - 1);
+    if (people?.motion && conferenceRound(people.motion.decides) === round) {
+      entries.push({ date: null, round, title: 'Bundesparteitag', note: `Abstimmung: ${people.motion.title}${people.motion.response ? ' · deine Antwort steht' : ''}`, kind: 'party', own: true });
+    }
+    if (people?.contest && conferenceRound(people.contest.decides) === round) {
+      const name = (id: string) => people.persons[id]?.name ?? id;
+      entries.push({ date: null, round, title: 'Parteitag: Wahl des Vorsitzes', note: `${name(people.contest.challenger)} gegen ${name(people.contest.holder)}`, kind: 'party', own: true });
+    }
+    // The month's prime-time slot (Presse): only this month's, while nobody of the party has taken it.
+    if (round === world.meta.round && people && !people.assignments.some(entry => entry.round === round && entry.task.kind === 'appearance')) {
+      entries.push({ date: null, round, title: `${TV_SHOW.name} ${TV_SHOW.accent}`, note: `Live-Interview, ${TV_SHOW.time} · ein Platz für deine Partei`, kind: 'media' });
+    }
   }
 
   entries.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || Number(!!b.own) - Number(!!a.own));
@@ -123,7 +143,7 @@ export function monthCalendar(state: GameState, round: number): MonthCalendar {
 export function upcoming(state: GameState, months = 3): CalendarEntry[] {
   const from = state.world?.meta.round ?? state.round.number;
   return Array.from({ length: months }, (_, at) => monthCalendar(state, from + at).entries).flat()
-    .filter(entry => entry.title !== 'Kabinett' || entry.proposal);
+    .filter(entry => !entry.background || entry.proposal);
 }
 
 export interface TermProgress {

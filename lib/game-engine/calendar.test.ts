@@ -36,4 +36,28 @@ describe('the calendar: the world\'s months laid on the real sitting calendar', 
     expect(term).toMatchObject({ month: 9, startRound: 1 });
     expect(term.of).toBeGreaterThan(40);
   });
+
+  it('lists a stage in the month whose end decides it, as the Lage says (screen audit 2)', () => {
+    const state = governmentState(9, 4);
+    const world = state.world!;
+    const procedure = Object.keys(world.procedures!).find(id => world.procedures![id].stages.some(stage => stage.kind === 'bundestag'))!;
+    const stage = world.procedures![procedure].stages.findIndex(entry => entry.kind === 'bundestag');
+    // A one-month stage started this month is decided when this month ends.
+    const bill = { id: 'bill:calendar', title: 'Testantrag', author: 'GRUNE', procedure, stage, stageStartedRound: world.meta.round, record: [], changes: [], status: 'pending', createdRound: world.meta.round, agreedBy: [] } as never;
+    const months = world.procedures![procedure].stages[stage].months;
+    expect(stageRound({ ...world, proposals: [bill] }, bill)).toBe(Math.max(world.meta.round, world.meta.round + months - 1));
+  });
+
+  it('shows the party conference and the month\'s TV slot, but keeps the cabinet and holidays out of what to prepare', () => {
+    const state = governmentState(9, 4);
+    const world = state.world!;
+    const motion = { id: 'motion:test', wing: 'wing.SPD.jusos', mover: null, proposal: 'bill:x', title: 'Antrag der Jusos: keine Abstriche', filed: 9, decides: 10 };
+    const withMotion = { ...state, world: { ...world, people: { ...world.people!, motion } } };
+    const october = monthCalendar(withMotion, 9);
+    expect(october.entries.find(entry => entry.title === 'Bundesparteitag')).toMatchObject({ kind: 'party', own: true, note: 'Abstimmung: Antrag der Jusos: keine Abstriche' });
+    expect(october.entries.some(entry => entry.title === 'Klartext um zehn')).toBe(true);
+    expect(monthCalendar(withMotion, 10).entries.some(entry => entry.title === 'Klartext um zehn' || entry.title === 'Bundesparteitag')).toBe(false);
+    expect(october.entries.find(entry => entry.title === 'Deutsche Einheit')?.background).toBe(true);
+    expect(upcoming(withMotion, 2).some(entry => entry.background)).toBe(false);
+  });
 });
