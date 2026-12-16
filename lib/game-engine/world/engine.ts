@@ -17,7 +17,7 @@ import { runMechanic } from './context';
 import { clamp, logit, softmax } from './math';
 import { captureAt, mediaRules } from './broadcasting';
 import { mechanicsOf } from './mechanics';
-import { applyChange, formatParameter, parameterChangeText } from './changes';
+import { applyChange, parameterChangeText, parameterChangeWords } from './changes';
 import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
 import { calendarMonth, calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
 import {
@@ -799,7 +799,8 @@ function introduceProposal(world: World, author: Party, changes: WorldChange[], 
   const describe = (change: ChangeImpact['parameters'][number]) => {
     const institution = world.institutions[change.institution];
     const definition = institution.parameterDefinitions[change.parameter];
-    return `${institution.label}: ${definition.label} ${formatParameter(change.from, definition.unit)} → ${formatParameter(change.to, definition.unit)} ${definition.unit}`;
+    // The change in words, the numbers on tap (screen audit, December 16: „Regulierungsstärke 0,4 → 0,65 Index 0–1“).
+    return `${institution.label}: ${parameterChangeWords(definition.label, definition.unit, change.from, change.to, definition.min, definition.max)}`;
   };
   if (!moving.length) return changes.flatMap(change => applyChange(world, change, logId));
   const procedure = procedureFor(world, changes);

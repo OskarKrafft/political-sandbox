@@ -311,7 +311,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(afterAction.discardedActionIds).toEqual(['gov-minimum-wage']);
     const played = afterAction.events.find(event => event.sourceActionId === 'gov-minimum-wage');
     expect(played).toMatchObject({ round: 2 });
-    expect(played?.facts?.join(' ')).toContain('Vorschlag (Einspruchsgesetz): Gesetzlicher Mindestlohn: Mindestlohn 12,82 → 13,82 €/h');
+    expect(played?.facts?.join(' ')).toContain('Vorschlag (Einspruchsgesetz): Gesetzlicher Mindestlohn: Mindestlohn etwas höher \u2060(12,82 → 13,82 €/h)\u2060');
     expect(afterAction.pollHistory).toHaveLength(3);
     expect(afterAction.pollHistory[2].results).toEqual(afterAction.polls);
     expect(afterAction.publicApproval).toBe(Math.round(afterAction.world!.variables['gov.approval']));

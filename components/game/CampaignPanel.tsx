@@ -16,6 +16,7 @@ import { withArticle } from '@/lib/game-engine/world/party-names';
 const NAMES = new Map(PEOPLE_2025.map(person => [person.id, person.name]));
 /** In opposition, why a single vote rarely shows in the forecast (quick check 15). */
 const SINGLE_VOTE = 'Kaum messbare Wirkung in diesen Monaten: Eine einzelne Abstimmung bewegt die Koalition wenig. Spürbar wird Druck, wenn er sich summiert (Spaltantrag, Gesprächsangebote, Koalitionszwang).';
+import { GlossaryText } from './GlossaryText';
 import { ForecastChips } from './ForecastChips';
 
 interface ImplementationItem {
@@ -112,10 +113,10 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
       } : undefined)} className="group flex flex-col items-start rounded-xl border border-border bg-background/50 p-4 text-left transition-colors hover:border-primary/70 hover:bg-background focus-visible:outline-2 focus-visible:outline-primary">
         <h3 className="flex items-start gap-2 font-semibold"><span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border font-numeric text-xs group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground" aria-hidden="true">{index + 1}</span>{choice.title}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
-        {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
+        {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}><GlossaryText text={fact} /></li>)}</ul>}
         {choiceViews && choiceViews[index].votes.map(vote => <p key={vote} className="mt-2 text-xs text-muted-foreground">{vote}</p>)}
         {choiceViews && choiceViews[index].procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
-          <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}>{formatPreview(preview)}</p>
+          <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}><GlossaryText text={formatPreview(preview)} /></p>
           {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
         </div>)}
         {choiceViews?.[index].strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Im Vergleich der meiste Druck auf die Koalition</p>}

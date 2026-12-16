@@ -75,6 +75,7 @@ import { gameMasterAvailable, narrate } from '@/lib/game-master-client';
 import { GameMasterMonth } from '@/lib/game-master-month';
 import { KpiStrip } from '@/components/cockpit/KpiStrip';
 import { TeamProposal } from '@/components/cockpit/ContextColumn';
+import { GlossaryText } from '@/components/game/GlossaryText';
 import { AtlasScreen } from '@/components/atlas/AtlasScreen';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
 import { MonthTurn, canAnimate } from '@/components/cockpit/MonthTurn';
@@ -522,7 +523,7 @@ export const GameDashboard = () => {
                     <ToneIcon tone="positive" className="mt-0.5" />
                     <div>
                       <p className="text-sm font-medium">Gespielt: {playedEvent.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}{playedBill && world ? `Die nächste Entscheidung fällt ${stagePhrase(world, playedBill)}.` : 'Was daraus wird, zeigt die Monatsbilanz.'}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5"><GlossaryText text={`${playedEvent.facts?.length ? `${playedEvent.facts.join(' · ')}. ` : ''}${playedBill && world ? `Die nächste Entscheidung fällt ${stagePhrase(world, playedBill)}.` : 'Was daraus wird, zeigt die Monatsbilanz.'}`} /></p>
                     </div>
                   </div>
                 )}
