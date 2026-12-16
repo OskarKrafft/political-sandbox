@@ -362,9 +362,10 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const secretaryId = before.world!.people!.offices.general_secretary.holder!;
     const secretary = before.world!.people!.persons[secretaryId].name;
     const moves = page.getByRole('region', { name: 'Aufträge an dein Team' });
-    // On a wide screen the free team stands once, beside the month ("Dein Team im Dienst").
-    await page.getByRole('region', { name: 'Dein Team im Dienst' }).getByRole('button', { name: new RegExp(`^${secretary},`) }).click();
+    // Lage shows one proposal from the team; every other assignment is one tap away (concept art board 2, December 16).
+    await page.getByRole('region', { name: 'Vorschlag deines Teams' }).getByRole('button', { name: /Aufträge vergeben/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Auftrag an dein Team' });
+    await dialog.getByLabel('Person').selectOption(secretaryId);
     await dialog.getByLabel('Auftritt in den Medien').check();
     await dialog.getByLabel('Thema', { exact: true }).selectOption('housing');
     await expect(dialog.getByRole('region', { name: 'Vorschau des Auftrags' })).toContainText('Wirkung');
@@ -457,6 +458,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const crossings = draftCrossings(now, draftProposal(now, 'SPD', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: gmRate }], 'Entwurf')!);
     expect(crossings.find(crossing => crossing.actor === 'CDU')).toMatchObject({ softVote: 'no', matters: false });
     const before = gmRequests.length;
+    // On Lage the Büroleiterin waits behind one „Eigener Zug“ line (concept art board 2, December 16).
+    await page.getByRole('button', { name: /^Eigener Zug Sag deiner Büroleiterin/ }).click();
     const gm = page.getByRole('region', { name: 'Deine Büroleiterin' });
     await gm.getByLabel('Ich möchte …').fill('die Vermögensteuer wieder einführen');
     await gm.getByRole('button', { name: 'Übersetzen' }).click();

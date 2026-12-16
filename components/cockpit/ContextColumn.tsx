@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo } from 'react';
-import { BarChart3, Map as MapIcon } from 'lucide-react';
+import { BarChart3, Handshake, Map as MapIcon } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Party } from '@/lib/types/enums';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import { bundesratBlocs, landsView } from '@/lib/game-engine/laender-view';
-import { teamOnDuty } from '@/lib/game-engine/team';
+import { freeAssignments, suggestedTalk, type SuggestedTalk } from '@/lib/game-engine/team';
+import { officeTitle } from '@/lib/game-engine/world/people-core';
 import { GermanyMap } from '@/components/map/GermanyMap';
 import { Portrait } from '@/components/people/Portrait';
 import { Button } from '@/components/ui/button';
@@ -79,32 +80,50 @@ export function BundesratCard({ state, onOpen }: { state: GameState; onOpen: () 
 }
 
 /** Who holds an office and how many assignments they can still take this month. */
-export function TeamOnDuty({ state, onAssign }: { state: GameState; onAssign: (person: string) => void }) {
+/**
+ * "Vorschlag deines Teams" (concept art board 2, audit December 15): one
+ * proposal instead of the whole team, namely the talk the team would hold
+ * for a bill a decider rejects today, with who is free this month. Every
+ * other assignment waits one tap away (the team and the Team tab).
+ */
+export function TeamProposal({ state, onTalk, onAssign, onTeam }: {
+  state: GameState;
+  /** Opens the assignment for the proposed talk. */
+  onTalk: (talk: SuggestedTalk) => void;
+  /** Opens the assignment dialog without a person. */
+  onAssign: () => void;
+  /** Opens the Team tab. */
+  onTeam: () => void;
+}) {
   const world = state.world;
+  const talk = useMemo(() => (world?.people ? suggestedTalk(world) : null), [world]);
   if (!world?.people) return null;
-  // One line per person: a chair who also runs a ministry has one diary for both offices.
-  const offices = teamOnDuty(world).map(entry => ({ ...entry, id: entry.person.id }));
-  const open = offices.reduce((sum, office) => sum + office.free, 0);
+  const open = freeAssignments(world);
   return (
-    <Card title="Dein Team im Dienst" label="Dein Team im Dienst" action={<span className="text-xs text-muted-foreground"><span className="font-numeric font-semibold text-primary">{open}</span> {open === 1 ? 'Auftrag' : 'Aufträge'} frei</span>}>
-      <p className="-mt-1 mb-2 text-xs text-muted-foreground">Jeder Punkt ist ein Auftrag in diesem Monat: Gespräch, Auftritt, Basisarbeit. Antippen, um zu vergeben.</p>
-      <ul className="space-y-1">
-        {offices.map(({ id, person, title, free, slots }) => (
-          <li key={id}>
-            <button type="button" onClick={() => onAssign(person.id)} disabled={!free} aria-label={`${person.name}, ${title}: ${free} ${free === 1 ? 'Auftrag' : 'Aufträge'} frei`}
-              className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left hover:bg-muted disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-primary">
-              <Portrait person={person} size="sm" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium leading-tight">{person.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{title}</span>
-              </span>
-              <span className="flex gap-0.5" aria-hidden="true">
-                {Array.from({ length: slots }, (_, index) => <span key={index} className={cn('h-2 w-2 rounded-full', index < free ? 'bg-primary' : 'bg-muted-foreground/30')} />)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <Card title="Vorschlag deines Teams" label="Vorschlag deines Teams"
+      action={<button type="button" onClick={onTeam} className="rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Team ›</button>}>
+      {talk ? (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2.5">
+            <Portrait person={talk.person} size="sm" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold leading-tight">{talk.person.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{officeTitle(talk.office)}</span>
+            </span>
+          </div>
+          <p className="text-sm leading-snug">Ich spreche mit {talk.actorName} über „{talk.proposal.title}“.</p>
+          <p className="text-xs text-muted-foreground">{talk.reasons[0]}{talk.risk ? `. ${talk.risk}.` : '.'}</p>
+          <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => onTalk(talk)}><Handshake className="h-3.5 w-3.5" aria-hidden="true" />Ins Gespräch schicken</Button>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{open ? 'Kein Gespräch drängt. Auftritte, Basisarbeit und Ressortarbeit vergibst du selbst.' : 'Alle Aufträge dieses Monats sind vergeben.'}</p>
+      )}
+      {open > 0 && (
+        <button type="button" onClick={onAssign} className="mt-3 flex w-full items-center justify-between rounded-lg border-t border-border pt-3 text-left text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span><span className="font-numeric font-semibold text-primary">{open}</span> {open === 1 ? 'Auftrag' : 'Aufträge'} frei in diesem Monat</span>
+          <span className="font-medium text-primary">Aufträge vergeben ›</span>
+        </button>
+      )}
     </Card>
   );
 }
