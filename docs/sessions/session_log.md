@@ -269,7 +269,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Next Step**: calibrate against German approval series (G58 rest).
 *   **Follow-up (same day):** „Deine Bilanz“ on screen (Analyse › Übersicht, end of term), PR after #63.
 
-## Session 98: A Start That Explains Itself (December 16, 2026)
+## Session 98: Playtest Notes Leave the Phone (December 16, 2026)
+**Status**: COMPLETED
+**Goal**: Oskar asked whether his in-game notes are saved at once; make sure none is lost during his playtest week and that agents can read them.
+### Work Log
+*   Notes were kept only in the browser's IndexedDB. Now each note is also filed as a GitHub issue (`playtest-note`) via `app/api/feedback/notes/route.ts`; pending notes retry on load; the list shows the state; `navigator.storage.persist()` is requested.
+### Context Handoff
+*   **Branch**: `fix/playtest-notes-sync` (merged on green CI)
+*   **Current State**: works once `FEEDBACK_GITHUB_TOKEN` is set in Vercel (Production); until then notes stay local as before.
+*   **Next Step**: collect the issues during the week and answer them; keep main playable.
+
+## Session 99: A Start That Explains Itself (December 16, 2026)
 **Status**: COMPLETED
 **Goal**: Oskar: is the intro/game start up to date and aligned, and make the way from the start page to the end understood without explanation ("Intuitiv design", no tutorial).
 ### Work Log
@@ -279,4 +289,3 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/guided-start` → PR, merged on green CI.
 *   **Current State**: 11 clicks from the start button to the first month; e2e and unit tests follow the new labels.
 *   **Next Step**: see `now.md`, *A start that explains itself*.
-

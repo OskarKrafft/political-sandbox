@@ -1,11 +1,16 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (a start that explains itself).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (a start that explains itself; playtest notes filed as GitHub issues).
 
 
 ## A start that explains itself (December 16, 2026, Claude)
 
 Owner: no tutorial; the design must be understood at once (vision 9.4, rewritten with his words; rules in `design_system.md`, *A start that explains itself*). **Done:** start page as board 1 (idea field, three doors, „Ganze Wahlperiode spielen“ in the header, „Als SPD beginnen“); the invitation and the mandate on one screen with „Delegation schicken“ / „Selbst verhandeln“; the contract swears in the proposed team („Team ändern“ is the second way); the first month without welcome dialog, auto tour, step card, locked tabs or interface lessons; new games start at „Einfach“. 18 → 11 clicks from the start button to the first month. **Rule for everyone:** if a screen needs an explanation, fix the screen; never add a hint layer. **Next here:** election night still takes six taps (keep, it is an event, but consider auto-advance after the countdown); the goals screen could open with three suggestions pre-ticked; „Monat 2 von 56“ for the first playable month; an owner ballot card on the start page and the contract (phone).
+
+
+## Owner's playtest week (from December 16, 2026)
+
+Oskar playtests on his phone against the live main build this week. **Keep `main` playable:** merge only on green CI, and after a merge that touches the start, the formation or the month turn, play the first minutes on a phone viewport. **His in-game notes** (Notiz tab, Alt+N) are filed as GitHub issues labelled `playtest-note` once `FEEDBACK_GITHUB_TOKEN` is set in Vercel (he sets it on December 16): read them with `gh api 'repos/OskarKrafft/political-sandbox/issues?labels=playtest-note&state=open&per_page=100'`, answer them in changes, close each with a comment. See `docs/playtesting/feedback-loop.md` §5.
 
 ## Audit: purpose, clicks, reward → G58 and Lage as board 2 (December 15, 2026, Claude)
 
