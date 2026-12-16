@@ -104,7 +104,7 @@ describe('the game screen (Lagezentrum)', () => {
         expect(setAssumption).toHaveBeenCalledWith('rent_control_supply', 'strong');
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Warum?' }));
         const why = screen.getByRole('region', { name: 'Warum hat sich das verändert?' });
-        expect(within(why).getByText(/Runde 4/)).toBeDefined();
+        expect(within(why).getByText(/^Im April 2025:/)).toBeDefined();
     }, 20_000);
 
     it('focuses the month at the simple level: the advisers lead, the team and the full menu wait one click away', async () => {

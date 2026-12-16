@@ -26,7 +26,12 @@ interface PollTrendChartProps {
   pollHistory: PollSnapshot[];
   currentPolls: PartyPoll[];
   className?: string;
+  /** The player's party: drawn strong, the others muted (concept art round 5, Analyse). */
+  highlight?: string;
 }
+
+/** "21,4" — German decimals, one place. */
+const de = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const partyConfig: Record<string, {
   label: string;
   color: string;
@@ -80,8 +85,10 @@ const toChartKey = (party: string): string => partyKeyMap[party] || party;
 export const PollTrendChart = ({
   pollHistory,
   currentPolls,
-  className
+  className,
+  highlight
 }: PollTrendChartProps) => {
+  const own = highlight ? toChartKey(highlight) : null;
   const chartHistory: PollDataPoint[] = pollHistory.map((snapshot) => {
     const [year, month] = snapshot.date.split('-');
     return {
@@ -99,12 +106,11 @@ export const PollTrendChart = ({
 
   // Sort current polls by percentage for the legend
   const sortedPolls = [...currentPolls].sort((a, b) => b.percentage - a.percentage);
+  // Ticks every 10 points up to the next ten above the highest value (screen audit 2: 0, 9, 18, 27 read as noise).
+  const highest = Math.max(10, ...chartHistory.flatMap(point => partyOrder.map(party => Number(point[party as keyof PollDataPoint]) || 0)));
+  const top = Math.ceil(highest / 10) * 10;
+  const ticks = Array.from({ length: top / 10 + 1 }, (_, index) => index * 10);
   return <div className={cn("space-y-4", className)}>
-      {/* Header */}
-      <div className="flex items-center justify-end gap-4 text-xs text-muted-foreground">
-        <span>Aktuell</span>
-        <span>seit 2024</span>
-      </div>
 
       {/* Chart */}
       <div className="h-64 w-full">
@@ -121,10 +127,10 @@ export const PollTrendChart = ({
             fill: 'var(--color-muted-foreground)',
             fontSize: 11
           }} dy={10} />
-            <YAxis domain={[0, 35]} axisLine={false} tickLine={false} tick={{
+            <YAxis domain={[0, top]} ticks={ticks} axisLine={false} tickLine={false} tick={{
             fill: 'var(--color-muted-foreground)',
             fontSize: 11
-          }} tickFormatter={value => `${value}%`} width={40} />
+          }} tickFormatter={value => `${value} %`} width={44} />
             <Tooltip contentStyle={{
             backgroundColor: 'var(--color-popover)',
             border: '1px solid var(--color-border)',
@@ -135,13 +141,14 @@ export const PollTrendChart = ({
             fontWeight: 600
           }} itemStyle={{
             color: 'var(--color-foreground)'
-          }} />
+          }} formatter={(value, name) => [`${de(Number(value))} %`, partyConfig[String(name)]?.label ?? String(name)]} />
             
             {/* Reference lines for grid */}
-            {[5, 10, 15, 20, 25, 30].map(val => <ReferenceLine key={val} y={val} stroke="var(--color-border)" strokeDasharray="3 3" strokeOpacity={0.5} />)}
+            {ticks.filter(val => val > 0).map(val => <ReferenceLine key={val} y={val} stroke="var(--color-border)" strokeDasharray="3 3" strokeOpacity={0.5} />)}
 
-            {/* Party trend lines */}
-            {partyOrder.map(party => <Line key={party} type="monotone" dataKey={party} stroke={partyConfig[party].strokeColor} strokeWidth={2.5} dot={false} activeDot={{
+            {/* Party trend lines: the own party strong and drawn last (on top), the others recessive. */}
+            {[...partyOrder].sort((a, b) => Number(a === own) - Number(b === own)).map(party => <Line key={party} type="monotone" dataKey={party} stroke={partyConfig[party].strokeColor}
+              strokeWidth={!own || party === own ? 2.5 : 2} strokeOpacity={!own || party === own ? 1 : 0.35} dot={false} activeDot={{
             r: 4,
             strokeWidth: 0
           }} />)}
@@ -150,24 +157,24 @@ export const PollTrendChart = ({
       </div>
 
       {/* Current values legend */}
-      <div className="grid grid-cols-7 gap-2 pt-2 border-t border-border">
+      <div className="grid grid-cols-4 gap-2 border-t border-border pt-2 sm:grid-cols-7">
         {sortedPolls.map(poll => {
         const config = partyConfig[toChartKey(poll.party)];
         if (!config) return null;
-        return <div key={poll.party} className="text-center">
+        return <div key={poll.party} className={cn("rounded-lg py-1 text-center", own && toChartKey(poll.party) === own && "ring-1 ring-primary/60")}>
               <div className="flex items-center justify-center gap-1.5 text-sm font-semibold text-foreground">
                 <i className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: config.strokeColor }} aria-hidden="true" />
                 {config.label}
               </div>
               <div className="flex items-center justify-center gap-1 mt-1">
-                <span className="font-mono text-lg font-bold text-foreground">
-                  {poll.percentage.toFixed(1)}
+                <span className="font-numeric text-lg font-bold tabular-nums text-foreground">
+                  {de(poll.percentage)}
                 </span>
                 <span className="text-xs text-muted-foreground">%</span>
               </div>
               <div className={cn("flex items-center justify-center gap-0.5 text-xs mt-0.5", poll.change > 0 ? "text-success" : poll.change < 0 ? "text-destructive" : "text-muted-foreground")}>
                 {poll.change > 0 ? <TrendingUp className="w-3 h-3" /> : poll.change < 0 ? <TrendingDown className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
-                <span>{poll.change > 0 ? '+' : ''}{poll.change.toFixed(1)}</span>
+                <span>{poll.change > 0 ? '+' : poll.change < 0 ? '−' : '±'}{de(Math.abs(poll.change))}</span>
               </div>
             </div>;
       })}
