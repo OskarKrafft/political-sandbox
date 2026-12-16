@@ -121,10 +121,8 @@ function GameMasterNotes({ world, proposal }: { world: World; proposal: Proposal
 function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) {
   const procedure = world.procedures?.[proposal.procedure];
   const preview = useMemo(() => previewProcedure(world, proposal), [world, proposal]);
-  const distribution = useMemo(() => formatDistribution(distributionImpact(world, changeImpact(world, proposal.changes).parameters)), [world, proposal]);
   if (!procedure) return null;
   const failed = preview.find(record => !record.passed);
-  const bundesrat = preview.find(record => record.kind === 'bundesrat' && record.votes);
   const months = remainingMonths(world, proposal);
   return (
     <article className="rounded-lg border border-border p-4" aria-label={`Gesetzentwurf: ${proposal.title}`}>
@@ -153,6 +151,23 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
           ? `Nach heutigem Stand scheitert der Entwurf ${atStage(procedure.stages[failed.stage])}: ${failed.note}`
           : 'Nach heutigem Stand findet der Entwurf in allen verbleibenden Stufen eine Mehrheit.'} />
       </p>
+      <BillDetail world={world} proposal={proposal} preview={preview} />
+    </article>
+  );
+}
+
+/**
+ * What a bill opens to (Vorhaben's row, screen audit 2): who gains and loses, the Länder today, the Game Master's
+ * notes, the voices and campaigns, and every decision so far. The row itself shows the stages and today's outlook.
+ */
+export function BillDetail({ world, proposal, preview }: { world: World; proposal: Proposal; preview?: StageRecord[] }) {
+  const pending = proposal.status === 'pending';
+  const distribution = useMemo(() => (pending ? formatDistribution(distributionImpact(world, changeImpact(world, proposal.changes).parameters)) : null), [world, proposal, pending]);
+  const bundesrat = (preview ?? []).find(record => record.kind === 'bundesrat' && record.votes);
+  const last = proposal.record.at(-1);
+  return (
+    <>
+      {!pending && last && (proposal.status !== 'enacted' || isCourtCase(world, proposal)) && <p className="mt-1 text-xs text-muted-foreground"><GlossaryText text={last.note} /></p>}
       {distribution && <p className="mt-1 text-xs text-muted-foreground">{distribution}.</p>}
       {bundesrat && (
         <details className="mt-2">
@@ -173,11 +188,11 @@ function PendingBill({ world, proposal }: { world: World; proposal: Proposal }) 
       )}
       {proposal.record.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-xs font-medium">Bisherige Beschlüsse</summary>
+          <summary className="cursor-pointer text-xs font-medium">{pending ? 'Bisherige Beschlüsse' : 'Abstimmungen'}</summary>
           <Records world={world} proposal={proposal} records={proposal.record} />
         </details>
       )}
-    </article>
+    </>
   );
 }
 
@@ -283,6 +298,23 @@ function NormRecords({ world }: { world: World }) {
     <p className="mt-2 text-xs text-muted-foreground" aria-label="Normbrüche" title="Was Gesetzentwürfe den eigenen Urhebern an Sitzen oder Macht über das Gericht verschaffen sollten – beschlossen voll, versucht zur Hälfte; nach drei Jahren zur Hälfte vergessen. Wer demokratische Normen hoch hält, wählt eine Partei mit dieser Bilanz seltener.">
       <span className="font-medium text-foreground">Normbrüche, die Wählerinnen und Wähler sich merken</span> · {records.map(entry => `${entry.name} ${entry.value.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`).join(' · ')}
     </p>
+  );
+}
+
+/**
+ * Vorhaben lists the bills itself (screen audit 2: the panel repeated every one of them below the list): there, only
+ * what the list does not show — the opposition's motions, Karlsruhe, public broadcasting, the norm records.
+ */
+export function LegislationChecks({ world }: { world: World }) {
+  const motions = (world.proposals ?? []).filter(proposal => isOppositionMotion(world, proposal));
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5" aria-label="Opposition und Kontrolle">
+      <h2 className="font-display text-lg font-semibold flex items-center gap-2"><Landmark className="w-5 h-5 text-primary" aria-hidden="true" />Opposition und Kontrolle</h2>
+      {motions.length > 0 ? <Motions world={world} motions={motions} /> : <p className="mt-2 text-sm text-muted-foreground">Noch keine Anträge der Opposition im Bundestag.</p>}
+      <Court world={world} />
+      <Broadcasting world={world} />
+      <NormRecords world={world} />
+    </section>
   );
 }
 

@@ -18,8 +18,10 @@ import { decidedRound, firstStageFor, isCourtCase, previewProcedure, remainingMo
 import { isOppositionMotion } from '@/lib/game-engine/world/parties';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { playerGoverns } from '@/lib/game-engine/Campaign';
+import { billOutlook } from '@/lib/game-engine/bill-outlook';
 import { describeCondition, evaluateGoal } from '@/lib/game-engine/goals';
 import { GlossaryText } from '@/components/game/GlossaryText';
+import { BillDetail } from '@/components/game/LegislationPanel';
 import { Accent, GateIcon, GmMove, PageHeader, Panel, Segmented } from '@/components/shell/primitives';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -50,7 +52,7 @@ export function StageTrack({ world, proposal, preview }: { world: World; proposa
             aria-label={`${stage.label}: ${record ? (record.passed ? 'passiert' : 'gescheitert') : index === proposal.stage ? 'in Beratung' : 'ausstehend'}`}>
             {position > 0 && <span aria-hidden="true" className={cn('absolute right-1/2 top-[9px] h-px w-full', record?.passed || index <= proposal.stage ? 'bg-primary/50' : 'bg-input')} />}
             <GateIcon state={state} className="relative z-10 bg-card" />
-            <span className="mt-1.5 text-[11.5px] font-medium leading-tight">{stage.label}</span>
+            <span className="mt-1.5 w-full hyphens-auto px-0.5 text-[11.5px] font-medium leading-tight [overflow-wrap:anywhere]">{stage.label}</span>
             <span className="text-[10.5px] text-muted-foreground">{when}</span>
           </li>
         );
@@ -67,8 +69,12 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
   const owner = procedure?.label ?? '';
   const months = proposal.status === 'pending' ? remainingMonths(world, proposal) : 0;
   const status = proposal.status === 'pending'
-    ? (failed ? { text: 'knapp', tone: 'text-warning' } : { text: 'Mehrheit', tone: 'text-primary' })
+    ? { text: billOutlook(world, proposal, failed).word, tone: failed ? 'text-warning' : 'text-primary' }
     : proposal.status === 'enacted' ? { text: 'in Kraft', tone: 'text-primary' } : { text: 'gescheitert', tone: 'text-destructive' };
+  // Where it stands: the stage it is in, or where it ended (the status word beside it says how).
+  const lastRecord = proposal.record.at(-1);
+  const where = proposal.status === 'pending' ? stage?.label ?? ''
+    : proposal.status === 'failed' ? (lastRecord ? `im ${procedure?.stages[lastRecord.stage]?.label ?? 'Verfahren'}` : '') : 'beschlossen';
   return (
     <li className={cn('border-t border-border first:border-t-0', open && 'bg-foreground/[0.02]')}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
@@ -80,12 +86,12 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
             {proposal.status === 'pending' ? ` · seit ${monthLabel(world, proposal.createdRound)}` : ` · ${monthLabel(world, decidedRound(proposal))}`}
           </span>
         </span>
-        <span className="hidden w-36 truncate text-xs text-muted-foreground md:block">{owner}</span>
-        <span className="hidden w-28 items-center gap-1.5 text-xs text-muted-foreground sm:flex">
+        <span className="hidden w-36 shrink-0 text-xs leading-tight text-muted-foreground md:line-clamp-2" title={owner}>{owner}</span>
+        <span className="hidden w-36 shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:flex">
           <i aria-hidden="true" className={cn('h-1.5 w-1.5 shrink-0 rounded-full', proposal.status === 'pending' ? (failed ? 'bg-warning' : 'bg-primary') : proposal.status === 'enacted' ? 'bg-primary' : 'bg-destructive')} />
-          <span className="truncate">{proposal.status === 'pending' ? stage?.label ?? '' : status.text}</span>
+          <span className="line-clamp-2 leading-tight" title={where}>{where}</span>
         </span>
-        <span className={cn('w-20 text-right text-xs font-semibold', status.tone)}>{status.text}</span>
+        <span className={cn('w-24 shrink-0 text-right text-xs font-semibold', status.tone)}>{status.text}</span>
       </button>
       {open && (
         <div className="space-y-3 px-4 pb-4 sm:pl-12 sm:pr-5">
@@ -100,13 +106,15 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
               <GmMove compact context={`Zum Entwurf „${proposal.title}“`} onSubmit={onGm} />
             </div>
           )}
+          {/* Everything else about the bill opens here, not in a second list below (screen audit 2). */}
+          <BillDetail world={world} proposal={proposal} preview={preview} />
         </div>
       )}
     </li>
   );
 }
 
-export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, party }: {
+export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, party, details }: {
   state: GameState;
   /** Hands a sentence to the Game Master (the Lage tab's field reads it). */
   onGameMaster: (text: string) => void;
@@ -114,6 +122,8 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
   workshopBlocked?: string | null;
   /** The party view's content (milestones, the party's line): mounted by the dashboard. */
   party?: ReactNode;
+  /** Below the list on the government side: what the bills need, the opposition's motions and the checks, the rules being implemented. */
+  details?: ReactNode;
 }) {
   const world = state.world;
   const [side, setSide] = useState<'government' | 'party'>('government');
@@ -143,6 +153,7 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
         right={<Segmented label="Sicht" value={side} onChange={setSide} options={[{ value: 'government', label: governs ? 'Regierung' : 'Parlament' }, { value: 'party', label: 'Partei' }]} />} />
 
       {side === 'party' ? party : (
+        <>
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
           <div className="min-w-0 space-y-4">
             <Panel title={governs && partnerName ? `Vorhaben der Koalition aus ${partnerName} und ${playerName}` : 'Deine Vorhaben im Bundestag'}
@@ -170,7 +181,7 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
               </p>
             </Panel>
 
-            <section aria-label="Vorhaben" className="overflow-hidden rounded-2xl border border-border bg-card">
+            <section aria-label="Gesetzgebung" className="overflow-hidden rounded-2xl border border-border bg-card">
               {listed.length === 0
                 ? <p className="p-5 text-sm text-muted-foreground">{all.length ? 'Nichts in diesem Filter.' : 'Noch keine Gesetzentwürfe. Schreib rechts eine Idee auf, oder bring einen Entwurf aus der Werkstatt ein.'}</p>
                 : <ul>{listed.slice(0, 24).map(proposal => <PlanRow key={proposal.id} world={world} proposal={proposal} open={firstOpen === proposal.id} onToggle={() => setOpen(firstOpen === proposal.id ? '' : proposal.id)} onGm={onGameMaster} />)}</ul>}
@@ -207,6 +218,8 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
             </Panel>
           </aside>
         </div>
+        {details}
+        </>
       )}
     </div>
   );
