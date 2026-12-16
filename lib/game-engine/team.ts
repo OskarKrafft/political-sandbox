@@ -146,7 +146,13 @@ export function freeAssignments(world: World): number {
   return teamOffices(world).reduce((sum, entry) => sum + entry.free, 0);
 }
 
-export interface TeamWarning { tone: Tone; text: string; detail: string }
+export interface TeamWarning {
+  tone: Tone; text: string; detail: string;
+  /** The person the warning is about, where it is about one (the Ämter screen leads there). */
+  person?: string;
+  /** The vacant office the warning is about (the Ämter screen offers to fill it). */
+  office?: string;
+}
 
 /**
  * What deserves the player's attention in the team, most serious first: what
@@ -165,17 +171,17 @@ export function teamWarnings(world: World): TeamWarning[] {
     .sort((a, b) => a.satisfaction - b.satisfaction)
     .slice(0, 3)
     .map(person => ({
-      tone: 'warning' as const,
+      tone: 'warning' as const, person: person.id,
       text: `${person.name} ist unzufrieden`,
       detail: `Ohne Amt und ehrgeizig${person.loyalty < p.criticismLoyalty ? '; wenig loyal – könnte die Parteiführung öffentlich kritisieren' : ''}. Ein Amt oder eine Umbesetzung ändert das.`,
     }));
   // The party's statute demands that the chair give up one of two offices.
   const due = people.incompatibility;
   const statute = due && people.persons[due.person] && people.offices[due.office]
-    ? [{ tone: 'warning' as const, text: `${people.persons[due.person].name} muss ein Amt abgeben`,
+    ? [{ tone: 'warning' as const, person: due.person, text: `${people.persons[due.person].name} muss ein Amt abgeben`,
       detail: `Die Satzung trennt Parteivorsitz und ${people.offices[due.office].kind === 'minister' ? 'Regierungsamt' : 'Fraktionsvorsitz'}. Bis ${monthLabel(world, due.deadline)} ${due.deadline <= world.meta.round + 1 ? '(nächster Monat) ' : ''}besetzt du das ${officeTitle(people.offices[due.office])} neu – sonst fällt es frei.` }]
     : [];
-  return [...statute, ...risks.map(({ tone, text, detail }) => ({ tone, text, detail })), ...unhappy];
+  return [...statute, ...risks, ...unhappy];
 }
 
 const RISK_ORDER = { found: 0, challenge: 0, defect: 1, resign: 2, vacant: 3, dissent: 4, leadership: 5, statement: 6 } as const;
@@ -185,15 +191,15 @@ const RISK_ORDER = { found: 0, challenge: 0, defect: 1, resign: 2, vacant: 3, di
  * the rules' estimate; with a model, the Game Master decides who acts), and
  * the offices that stand vacant.
  */
-export function personRisks(world: World): (TeamWarning & { person?: string })[] {
+export function personRisks(world: World): TeamWarning[] {
   const people = world.people;
   if (!people) return [];
-  const risks: (TeamWarning & { person?: string; rank: number })[] = [];
+  const risks: (TeamWarning & { rank: number })[] = [];
   for (const office of Object.values(people.offices)) {
     if (office.holder) continue;
     risks.push({
-      rank: RISK_ORDER.vacant, tone: 'warning', text: `Unbesetzt: ${officeTitle(office)}`,
-      detail: office.kind === 'minister' ? 'Das Ressort führen nur die Beamten; das schwächt, was deine Regierung tragen kann. Neu besetzen über „Umbesetzen“.' : 'Neu besetzen über „Umbesetzen“.',
+      rank: RISK_ORDER.vacant, tone: 'warning', text: `Unbesetzt: ${officeTitle(office)}`, office: office.id,
+      detail: `${office.kind === 'minister' ? 'Das Ressort führen nur die Beamten; das schwächt, was deine Regierung tragen kann.' : 'Bis jemand das Amt übernimmt, bleibt seine Arbeit liegen.'} Im Team neu besetzen.`,
     });
   }
   const options = personOptions(world, world.meta.round + 1);
@@ -221,7 +227,8 @@ export function personRisks(world: World): (TeamWarning & { person?: string })[]
       risks.push({ ...base, text: `${person.name} könnte die Parteiführung öffentlich kritisieren`, detail: person.wing ? 'Der eigene Flügel ist unzufrieden und findet in ihr oder ihm eine Stimme.' : 'Übergangen und wenig loyal.' });
     }
   }
-  return risks.sort((a, b) => a.rank - b.rank || a.text.localeCompare(b.text)).map(risk => ({ tone: risk.tone, text: risk.text, detail: risk.detail, person: risk.person }));
+  return risks.sort((a, b) => a.rank - b.rank || a.text.localeCompare(b.text))
+    .map(risk => ({ tone: risk.tone, text: risk.text, detail: risk.detail, ...(risk.person ? { person: risk.person } : {}), ...(risk.office ? { office: risk.office } : {}) }));
 }
 
 export interface ContestChoice {

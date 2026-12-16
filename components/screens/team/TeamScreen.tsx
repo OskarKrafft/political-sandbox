@@ -103,14 +103,14 @@ function RelationsView({ world, actions }: { world: World; actions: TeamActions 
       {groups.length > 0 && (
         <Panel label="Köpfe der anderen Parteien">
           <PanelTitle>Köpfe der anderen Parteien</PanelTitle>
-          <p className="mb-3 text-xs text-muted-foreground">Rollen zu Spielbeginn; was sie im Spiel tun, ist Fiktion.</p>
+          <p className="mb-3 text-xs text-muted-foreground">Erfundene Personen in ihren Rollen zu Spielbeginn; was sie im Spiel tun, ist Fiktion.</p>
           <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {groups.map(group => (
-              <div key={group.party}>
+              <div key={group.party} className="min-w-0">
                 <p className="mb-1.5 text-sm font-medium">{group.name}</p>
                 <ul className="space-y-1.5">
                   {group.figures.map(person => (
-                    <li key={person.id} className="flex items-center gap-2 text-sm"><Portrait person={person} size="xs" /><span className="min-w-0 truncate">{person.name}</span><span className="ml-auto truncate text-xs text-muted-foreground">{person.role}</span></li>
+                    <li key={person.id} className="flex items-center gap-2 text-sm"><Portrait person={person} size="xs" /><span className="min-w-0 shrink-0 truncate">{person.name}</span><span className="ml-auto min-w-0 truncate text-xs text-muted-foreground" title={person.role}>{person.role}</span></li>
                   ))}
                 </ul>
               </div>
@@ -129,7 +129,7 @@ function NextGenView({ world, actions }: { world: World; actions: TeamActions })
   return (
     <Panel label="Nachwuchs">
       <PanelTitle>Wer als Nächstes kommt</PanelTitle>
-      <p className="mb-4 text-sm text-muted-foreground">Wer nicht gefördert wird, sucht sich einen anderen Weg. Fiktive Talente zuerst; reale Personen nach ihrer Rolle zu Spielbeginn.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Wer nicht gefördert wird, sucht sich einen anderen Weg.</p>
       <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
         {talents.map(talent => (
           <li key={talent.person.id} className="rounded-xl border border-border bg-background/40 p-3">

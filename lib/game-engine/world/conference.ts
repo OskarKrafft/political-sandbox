@@ -153,6 +153,14 @@ export function genitiveWing(name: string): string {
   return `der ${name.split(' ').map(word => (/(ische|linke|konservative|^Grüne|^Junge)$/i.test(word) ? `${word}n` : word)).join(' ')}`;
 }
 
+/** "den Jusos", "der Parlamentarischen Linken", "dem Seeheimer Kreis": a wing's name in the dative. */
+export function dativeWing(name: string): string {
+  if (wingIsPlural(name)) return `den ${name}`;
+  if (/^(Seeheimer Kreis|Lager|Wirtschaftsflügel)/.test(name)) return `dem ${name}`;
+  // Feminine names read the same in the dative as in the genitive.
+  return genitiveWing(name);
+}
+
 function story(world: World, base: Omit<Narrative, 'tones'>): Narrative {
   return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)])) };
 }
