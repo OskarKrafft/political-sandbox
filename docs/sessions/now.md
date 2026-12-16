@@ -1,6 +1,6 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (playtest notes filed as GitHub issues).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (good governing pays off sooner; Lage as board 2; before: playtest notes filed as GitHub issues).
 
 
 ## Owner's playtest week (from December 16, 2026)
