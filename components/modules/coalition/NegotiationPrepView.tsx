@@ -36,9 +36,15 @@ const QUICK_CHOICES = (proposed: Ministry[], priority: Ministry[]) => {
     return names.map(name => OFFICES.find(office => office.ministry === name)).filter((office): office is (typeof OFFICES)[number] => !!office);
 };
 
+/** Who talks: the delegation by the mandate (quick), or the player round by round. */
+export type NegotiationMode = 'simulated' | 'interactive';
+
 interface NegotiationPrepViewProps {
-    onStartNegotiation: (data: NegotiationPrepData) => void;
+    /** The mandate and who negotiates: both buttons sit in the bar, so there is no extra question before the talks. */
+    onStartNegotiation: (data: NegotiationPrepData, mode: NegotiationMode) => void;
     onBack: () => void;
+    /** The scene's head instead of the default (the opening: "Die Union lädt ein", the invitation and the mandate in one screen). */
+    head?: { kicker: string; title: string; lead: string };
     /** A later term's talks (several terms), or a party other than the SPD in 2025; absent: the SPD's 2025 talks with the Union. */
     scenario?: NegotiationScenario;
     /** Who can lead the delegation: the player's party's people (absent: its roster at the start). */
@@ -54,7 +60,7 @@ function profileWords(fields: [string, number][]): string {
     return fields.map(([label, value]) => `${label}: ${word(value)}`).join('; ');
 }
 
-export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, people }: NegotiationPrepViewProps) => {
+export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, people, head }: NegotiationPrepViewProps) => {
     const situation = negotiationContext(null, scenario);
     const NEGOTIATORS = (people ?? peopleFor(situation.player)).filter(person => person.real);
     const [defaults] = useState(() => defaultMandateFor(situation.player, NEGOTIATORS));
@@ -140,7 +146,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
     };
 
     const isValid = ministryPriority.length >= 3 && isBudgetValid;
-    const start = () => isValid && onStartNegotiation({
+    const start = (mode: NegotiationMode) => isValid && onStartNegotiation({
         ministryPriority,
         clusterPositions: Object.fromEntries(
             POLICY_CLUSTERS.map(c => [c, { ambition: policies[c].value, guideline: policies[c].guideline }])
@@ -148,7 +154,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
         leadNegotiators: negotiators,
         generalStrategy,
         stance,
-    });
+    }, mode);
 
     const partnerLabel = partyName(situation, situation.partner);
     // The promises on the table: the 2025 campaign promises of the SPD and the Union, otherwise the parties' red lines (their promises in the world).
@@ -161,9 +167,9 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
     return (
         <div className="space-y-8 pb-28">
             <SceneHead
-                kicker="Vor den Gesprächen"
-                title="Dein Mandat für die Delegation"
-                lead={detail ? `Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.` : `Deine Delegation hat einen Vorschlag. Passt er, geht es los: Gespräche mit ${partnerLabel}.`}
+                kicker={head?.kicker ?? 'Vor den Gesprächen'}
+                title={head?.title ?? 'Dein Mandat für die Delegation'}
+                lead={head && !detail ? head.lead : detail ? `Was ist dir das Wichtigste? Danach verhandelt deine Delegation – oder du selbst. Dein Gegenüber (${partnerLabel}) bewertet jedes Paket nach eigenen Zielen und roten Linien; am Ende stimmen deine Mitglieder ab.` : `Deine Delegation hat einen Vorschlag. Passt er, geht es los: Gespräche mit ${partnerLabel}.`}
             />
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -315,12 +321,17 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
 
             <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-lg sm:px-6">
                 <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3">
-                    <Button variant="ghost" onClick={onBack} className="gap-1.5"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Zurück</Button>
-                    <div className="flex items-center gap-4">
+                    <Button variant="ghost" onClick={onBack} className="gap-1.5 px-2 sm:px-4" aria-label="Zurück"><ArrowLeft className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Zurück</span></Button>
+                    <div className="flex items-center gap-2 sm:gap-3">
                         {!isValid && <span className="hidden text-xs text-destructive sm:inline">{!isBudgetValid ? 'Politisches Kapital überschritten' : 'Mindestens 3 Ministerien wählen'}</span>}
-                        <Button size="lg" className="group h-11 gap-1" disabled={!isValid}
-                            onClick={start}>
-                            Verhandlungen starten<ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                        {/* Two ways into the talks, named by what happens (no dialog in between). */}
+                        <Button variant="outline" className="h-11 px-3 sm:px-4" disabled={!isValid} onClick={() => start('interactive')}
+                            title="Du führst die Gespräche: Angebote prüfen, Gegenangebote machen, annehmen – Runde für Runde.">
+                            Selbst verhandeln
+                        </Button>
+                        <Button size="lg" className="group h-11 gap-1 px-4 sm:px-6" disabled={!isValid} onClick={() => start('simulated')}
+                            title="Deine Delegation verhandelt nach diesem Mandat; du siehst den Verlauf und das Mitgliedervotum.">
+                            Delegation schicken<ChevronRight className="hidden h-5 w-5 transition-transform group-hover:translate-x-1 sm:block" aria-hidden="true" />
                         </Button>
                     </div>
                 </div>

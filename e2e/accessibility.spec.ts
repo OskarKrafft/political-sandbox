@@ -41,28 +41,22 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.goto('/de?seed=42');
     await check('landing');
-    await click(page, 'Regierung bilden');
+    await click(page, 'Als SPD beginnen');
     await check('election night');
     await clickIfShown(page, 'Zu den Zahlen'); await click(page, 'Sitze zeigen'); await click(page, 'Das Land zeigen'); await click(page, 'Zum Telefon'); await click(page, 'Rangehen');
     await click(page, 'Weiter zur Einladung');
-    await check('invitation');
-    await click(page, 'Einladung annehmen');
-    await check('mandate');
-    await click(page, 'Verhandlungen starten');
-    await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
+    await check('invitation and mandate');
+    await click(page, 'Delegation schicken');
     await page.getByRole('heading', { name: 'Koalitionsvertrag unterzeichnet' }).waitFor({ timeout: 15_000 });
     await check('agreement');
-    await click(page, 'Kabinett bilden');
+    await click(page, 'Team ändern');
     await check('team');
-    await click(page, 'Team vorschlagen'); await click(page, 'Regierung vereidigen');
+    await click(page, 'Regierung vereidigen');
     await check('goals');
     await page.getByRole('button', { name: /^Vorschlag übernehmen/ }).first().click();
     await click(page, 'Regierungsarbeit beginnen');
-    await page.getByRole('dialog').getByRole('button').first().click().catch(() => {});
-    // The cockpit tour opens on the first month: checked with it, then skipped.
-    await page.getByRole('dialog', { name: 'Deine Anzeigen' }).waitFor({ timeout: 5_000 }).catch(() => {});
-    await check('month 1, Einfach, tour');
-    await page.getByRole('dialog', { name: 'Deine Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click().catch(() => {});
+    // The first month opens on Lage, with nothing in front of it (December 16).
+    await page.getByRole('region', { name: 'Lagevortrag' }).waitFor({ timeout: 10_000 });
     await check('month 1, Einfach');
     await page.getByRole('button', { name: 'Einstellungen' }).click();
     await page.getByRole('radiogroup', { name: 'Detailstufe' }).first().getByRole('radio', { name: 'Fortgeschritten' }).click();

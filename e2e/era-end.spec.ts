@@ -15,7 +15,7 @@ test('steps down in opposition and sees the era, then the collection', async ({ 
   await page.goto('/de?seed=42');
   await expect(page.getByRole('region', { name: 'Deine Sammlung' })).toContainText('Meilensteine');
   await page.getByRole('radiogroup', { name: 'Deine Partei' }).getByRole('radio', { name: /Grüne/ }).click();
-  await page.getByRole('button', { name: 'In die Opposition: mit dem Wahlabend beginnen' }).first().click();
+  await page.getByRole('button', { name: 'Als Grüne beginnen' }).click();
   const toNumbers = page.getByRole('button', { name: 'Zu den Zahlen', exact: true });
   if (await toNumbers.isVisible().catch(() => false)) await toNumbers.click();
   const skip = page.getByRole('button', { name: 'Überspringen', exact: true });

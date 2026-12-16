@@ -19,12 +19,15 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
     fireEvent.click(within(first).getByRole('radio', { name: 'Arbeit & Soziales' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Basis mitnehmen' }));
     expect(screen.getByRole('heading', { name: 'Wir bestehen auf dem Ressort Arbeit & Soziales und verhandeln so, dass die Basis mitgeht.' })).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Verhandlungen starten' }));
+    // Who talks is the button itself (no dialog in between, December 16).
+    fireEvent.click(screen.getByRole('button', { name: /Delegation schicken/ }));
     expect(start).toHaveBeenCalledWith(expect.objectContaining({
       ministryPriority: ['Arbeit & Soziales', 'Finanzen', 'Verteidigung', 'Wohnen', 'Umwelt'],
       stance: 100,
       leadNegotiators: DEFAULT_MANDATE.leadNegotiators,
-    }));
+    }), 'simulated');
+    fireEvent.click(screen.getByRole('button', { name: 'Selbst verhandeln' }));
+    expect(start).toHaveBeenLastCalledWith(expect.anything(), 'interactive');
   });
 
   it('opens the full mandate on request, and folds it again', () => {

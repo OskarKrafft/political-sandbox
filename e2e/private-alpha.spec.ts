@@ -68,7 +68,7 @@ const E2E_MANDATE: NegotiationPrepData = {
 
 async function prepareNegotiations(page: Page) {
   await page.goto(`/de?seed=${SEED}`);
-  await page.getByRole('button', { name: 'Regierung bilden', exact: true }).click();
+  await page.getByRole('button', { name: 'Als SPD beginnen' }).click();
   // Election night in scenes: the countdown, the result, the seats, the Länder, the call that opens the talks.
   await expect(page.getByRole('heading', { level: 1, name: 'Noch zehn Sekunden.' })).toBeVisible();
   await page.getByRole('button', { name: 'Zu den Zahlen' }).click();
@@ -81,10 +81,16 @@ async function prepareNegotiations(page: Page) {
   await page.getByRole('button', { name: 'Rangehen' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Er will schnell sondieren.' })).toBeVisible();
   await page.getByRole('button', { name: 'Weiter zur Einladung' }).click();
-  // The morning after: the Union invites the SPD; the chamber shows why no other majority counts.
+  // The morning after: the Union's invitation and the delegation's mandate on one screen (December 16).
   await expect(page.getByRole('heading', { level: 1, name: 'Die Union lädt ein' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Mehrheiten im Bundestag' })).toContainText('CDU/CSU + AfD (360)');
-  await page.getByRole('button', { name: 'Einladung annehmen' }).click();
+  await expect(page.getByText(/die einzige Mehrheit ohne die AfD/)).toBeVisible();
+}
+
+/** The detail level, from the settings (a new player starts simple; the welcome dialog that asked is gone). */
+async function chooseLevel(page: Page, level: 'Einfach' | 'Fortgeschritten' | 'Experte') {
+  await page.getByRole('button', { name: 'Einstellungen' }).first().click();
+  await page.getByRole('radiogroup', { name: 'Detailstufe' }).first().getByRole('radio', { name: level }).click();
+  await page.getByRole('button', { name: 'Einstellungen' }).first().click();
 }
 
 test('quick coalition, cabinet, action effects, save reload and reset', async ({ page }, testInfo) => {
@@ -163,9 +169,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await economicPolicy.focus();
     await economicPolicy.press('ArrowLeft');
     await expect(economicPolicy).toHaveValue('60');
-    await page.getByRole('button', { name: 'Verhandlungen starten' }).click();
-    await expect(page.getByRole('button', { name: /Selbst verhandeln/ })).toBeVisible();
-    await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
+    // Who talks is the button itself: no dialog between the mandate and the talks.
+    await expect(page.getByRole('button', { name: 'Selbst verhandeln' })).toBeVisible();
+    await page.getByRole('button', { name: 'Delegation schicken' }).click();
     await expect(page.getByText(/Eröffnungsangebot der SPD-Delegation/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Koalitionsvertrag unterzeichnet' })).toBeVisible({ timeout: 10_000 });
     // The declared ministry is respected by the partner.
@@ -175,7 +181,9 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 
   const negotiated = agreementFor(E2E_MANDATE);
   await test.step('Form the team: one choice by hand, the rest suggested', async () => {
-    await page.getByRole('button', { name: 'Kabinett bilden' }).click();
+    // The contract shows the leadership's team, ready to swear in; changing it is the second way.
+    await expect(page.getByRole('region', { name: 'Dein Team' }).getByRole('listitem')).toHaveCount(negotiated.spdMinistries.length + 3);
+    await page.getByRole('button', { name: 'Team ändern' }).click();
     const swearIn = page.getByRole('button', { name: 'Regierung vereidigen' });
     // The leadership's suggestion fills every office; the player changes what they want.
     await expect(swearIn).toBeEnabled();
@@ -222,20 +230,11 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
     await expect(begin).toBeEnabled();
     await begin.click();
-    // A newcomer chooses how much of the model to see; the world is the same in every level.
-    const welcome = page.getByRole('dialog', { name: 'Wie möchtest du regieren?' });
-    await expect(welcome).toContainText('Monat beenden');
-    await welcome.getByRole('button', { name: 'Spielen mit Detailstufe Fortgeschritten' }).click();
-    await expect(welcome).toHaveCount(0);
-    // The cockpit tour starts with three steps (persona run 8: six were too many before the first move); the full one is in the rules.
-    const tour = page.getByRole('dialog', { name: 'Deine Anzeigen' });
-    await expect(tour).toContainText('Rundgang · 1 von 3');
-    for (const title of ['Dein Zug', 'Monat beenden']) {
-      await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: title })).toBeVisible();
-    }
-    await page.getByRole('button', { name: 'Los geht’s' }).click();
-    await expect(page.getByRole('dialog', { name: 'Monat beenden' })).toHaveCount(0);
+    // The first month opens on Lage itself: no welcome dialog, no tour, no step-by-step card (owner, December 16).
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('Dein Einstieg')).toHaveCount(0);
+    // The level is a setting; this test plays at the advanced one.
+    await chooseLevel(page, 'Fortgeschritten');
     // The month opens with its briefing: the situation, what is on the desk, the player's goals.
     const briefing = page.getByRole('region', { name: 'Lagevortrag' });
     await expect(briefing).toContainText('Die ersten 100 Tage');
@@ -329,8 +328,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     const beforeReload = await savedGame(page);
     await page.reload();
     await expect(page.getByRole('region', { name: 'Lagevortrag' })).toContainText('Die ersten 100 Tage');
-    // The welcome is not shown again; the chosen level is kept.
-    await expect(page.getByRole('dialog', { name: 'Wie möchtest du regieren?' })).toHaveCount(0);
+    // The chosen level is kept.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await savedGame(page)).toEqual(beforeReload);
     await openActions(page);
     await expect(page.getByRole('listitem', { name: 'Aktion: Infrastruktur-Kompromiss schließen' })).toBeVisible();
@@ -508,11 +507,11 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await personsAnswered(page);
     const playing = await savedGame(page);
     await page.getByRole('button', { name: 'Zur Startseite', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Als SPD beginnen' })).toBeVisible();
     const library = page.getByRole('region', { name: 'Weiterspielen' });
     await expect(library).toContainText('SPD · Spiel vom');
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Als SPD beginnen' })).toBeVisible();
     const reset = await savedGame(page);
     expect(reset.gameStarted).toBe(false);
     expect(reset.round.number).toBe(1);
@@ -523,7 +522,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     expect(reset.discardedActionIds).toEqual([]);
     expect(reset.events).toEqual([]);
     // Continue: the same game, at the same month, with its world.
-    await page.getByRole('region', { name: 'Weiterspielen' }).getByRole('button', { name: 'Weiterspielen', exact: true }).click();
+    await page.getByRole('region', { name: 'Weiterspielen' }).getByRole('button', { name: /^Weiterspielen: / }).click();
     await expect(page.getByRole('heading', { name: 'Wo du stehst' })).toBeVisible();
     await page.getByRole('button', { name: 'Weiterspielen', exact: true }).click();
     const resumed = await savedGame(page);
@@ -540,7 +539,7 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
 test('negotiation preparation enforces the budget and minimum ministry count', async ({ page }) => {
   await prepareNegotiations(page);
   await page.getByRole('button', { name: 'Mandat im Detail anpassen' }).click();
-  const start = page.getByRole('button', { name: 'Verhandlungen starten' });
+  const start = page.getByRole('button', { name: 'Delegation schicken' });
   const economicPolicy = page.getByRole('slider', { name: 'Wirtschaft, Arbeit & Finanzen', exact: true });
   await economicPolicy.focus();
   await economicPolicy.press('ArrowRight');
@@ -556,10 +555,9 @@ test('negotiation preparation enforces the budget and minimum ministry count', a
   await page.getByRole('button', { name: '+ Umwelt', exact: true }).click();
   await expect(start).toBeEnabled();
   await page.getByRole('textbox', { name: 'Übergeordnete Strategie' }).fill('Sozialen Fortschritt sichern.');
-  await start.click();
-  await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+  // Both ways into the talks follow the same rule.
+  await expect(page.getByRole('button', { name: 'Selbst verhandeln' })).toBeEnabled();
   await expect(page.getByRole('textbox', { name: 'Übergeordnete Strategie' })).toHaveValue('Sozialen Fortschritt sichern.');
-  await expect(start).toBeEnabled();
   expect((await savedGame(page)).coalition).toBeNull();
 });
 
@@ -579,18 +577,14 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
     return route.fulfill({ status: 200, json: { ok: false, error: 'no_model' } });
   });
   await prepareNegotiations(page);
-  await page.getByRole('button', { name: 'Verhandlungen starten' }).click();
-  await page.getByRole('button', { name: /Simulation \(Schnell\)/ }).click();
-  await page.getByRole('button', { name: 'Kabinett bilden' }).click({ timeout: 10_000 });
-  const ministries = page.getByRole('group');
-  await expect(ministries).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length + 3);
-  await page.getByRole('button', { name: 'Team vorschlagen' }).click();
+  await page.getByRole('button', { name: 'Delegation schicken' }).click();
+  // The contract swears in the leadership's team with one tap.
+  await expect(page.getByRole('region', { name: 'Dein Team' }).getByRole('listitem')).toHaveCount(agreementFor(DEFAULT_MANDATE).spdMinistries.length + 3, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Regierung vereidigen' }).click();
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die SPD wird bei der Wahl 2029 deutlich stärker.' }).click();
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
   await page.getByRole('button', { name: 'Regierungsarbeit beginnen' }).click();
-  await page.getByRole('button', { name: 'Spielen mit Detailstufe Fortgeschritten' }).click();
-  await page.getByRole('dialog', { name: 'Deine Anzeigen' }).getByRole('button', { name: 'Überspringen' }).click();
+  await chooseLevel(page, 'Fortgeschritten');
   // Fifty-six months: the calendar turns without animation, as it does for players who ask for reduced motion.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByRole('region', { name: 'Lagevortrag' })).toContainText('Deine Ziele');
@@ -754,7 +748,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   expect((await savedGame(page)).campaign.result).toEqual(ended.campaign.result);
   await page.screenshot({ path: testInfo.outputPath('campaign-finale.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Neue Kampagne starten' }).click();
-  await expect(page.getByRole('button', { name: 'Regierung bilden', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Als SPD beginnen' })).toBeVisible();
   expect((await savedGame(page)).campaign.result).toBeNull();
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);

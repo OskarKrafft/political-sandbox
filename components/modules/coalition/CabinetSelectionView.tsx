@@ -64,6 +64,46 @@ function placed(team: Record<string, string>, office: string, person: string, of
 /** Where a party's headquarters sit (the general secretary's office), for the screen's lead. */
 const HEADQUARTERS: Record<string, string> = { SPD: 'das Willy-Brandt-Haus', CDU: 'das Konrad-Adenauer-Haus', GRUNE: 'die Bundesgeschäftsstelle', LINKE: 'das Karl-Liebknecht-Haus', AFD: 'die Bundesgeschäftsstelle' };
 
+/** The offices of the party's team after the talks: its ministries, the group, the chair and the headquarters. */
+function teamOffices(obtainedMinistries: Ministry[], world?: World): Office[] {
+    const player = world?.meta.player ?? 'SPD';
+    return officesFor({ meta: { player, round: world?.meta.round ?? 1, ministries: Object.fromEntries(obtainedMinistries.map(ministry => [ministry, player])) } });
+}
+
+/**
+ * The leadership's suggestion: fills what is free with the best fit (leading the government, the chair is the
+ * candidate for the Chancellery as far as the statute allows). In a later term whoever holds an office keeps it.
+ */
+function suggestTeam(current: Record<string, string>, offices: Office[], roster: PersonDefinition[], statutes: Pick<World, 'meta' | 'institutions'>): Record<string, string> {
+    const kept = withChancellor(statutes, current, offices, current.party_chair ?? roster.find(person => person.startOffice === 'party_chair')?.id);
+    return { ...recommendedTeam(roster.filter(person => !Object.values(kept).includes(person.id)), offices.filter(office => !kept[office.id])), ...kept };
+}
+
+const rosterOf = (world?: World): PersonDefinition[] => (world?.people ? Object.values(world.people.persons) : PEOPLE_2025);
+const holdersOf = (offices: Office[], world?: World): Record<string, string> => (world?.people
+    ? Object.fromEntries(offices.flatMap(office => { const holder = world.people!.offices[office.id]?.holder; return holder ? [[office.id, holder]] : []; }))
+    : {});
+
+/** Ministers by ministry and the party's offices, split as `onFormCabinet` takes them. */
+function splitTeam(team: Record<string, string>, offices: Office[]) {
+    const ministers = Object.fromEntries(offices.filter(office => office.kind === 'minister').map(office => [office.ministry!, team[office.id]])) as Record<Ministry, string>;
+    const party = Object.fromEntries(offices.filter(office => office.kind !== 'minister').map(office => [office.id, team[office.id]]));
+    return { ministers, party };
+}
+
+/**
+ * The team the leadership proposes, ready to swear in (December 16: the contract's screen swears it in with one tap;
+ * changing it is the second way, not a required step). Each office with its holder, for the contract's summary.
+ */
+export function suggestedCabinet(obtainedMinistries: Ministry[], world?: World) {
+    const offices = teamOffices(obtainedMinistries, world);
+    const roster = rosterOf(world);
+    const team = suggestTeam(holdersOf(offices, world), offices, roster, world ?? STATUTES);
+    const people = new Map(roster.map(person => [person.id, person]));
+    const seats = offices.filter(office => team[office.id]).map(office => ({ office: officeTitle(office), person: people.get(team[office.id])! }));
+    return { ...splitTeam(team, offices), seats };
+}
+
 /**
  * Forming the team (vision pillar 5): who runs the party's ministries, leads
  * the parliamentary group and the party's headquarters. The choice counts:
@@ -73,21 +113,15 @@ const HEADQUARTERS: Record<string, string> = { SPD: 'das Willy-Brandt-Haus', CDU
 export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack, world }: CabinetSelectionViewProps) => {
     const player = world?.meta.player ?? 'SPD';
     const partyLabel = world?.actors[player]?.displayName ?? 'SPD';
-    const offices = useMemo(() => officesFor({ meta: { player, round: world?.meta.round ?? 1, ministries: Object.fromEntries(obtainedMinistries.map(ministry => [ministry, player])) } }), [obtainedMinistries, world, player]);
+    const offices = useMemo(() => teamOffices(obtainedMinistries, world), [obtainedMinistries, world]);
     // The 2025 roster, or in a later term the party's people as the world holds them (grown, aged in office, new talents).
-    const roster = useMemo<PersonDefinition[]>(() => (world?.people ? Object.values(world.people.persons) : PEOPLE_2025), [world]);
+    const roster = useMemo<PersonDefinition[]>(() => rosterOf(world), [world]);
     const statutes = world ?? STATUTES;
     const people = useMemo(() => new Map(roster.map(person => [person.id, person])), [roster]);
     // The leadership's suggestion fills what is free (October 28: the screen opens with a whole team to change, not ten
-    // empty slots). Leading the government, the chair is the candidate for the Chancellery (as far as the statute allows).
-    const suggest = (current: Record<string, string>) => {
-        const kept = withChancellor(statutes, current, offices, current.party_chair ?? roster.find(person => person.startOffice === 'party_chair')?.id);
-        return { ...recommendedTeam(roster.filter(person => !Object.values(kept).includes(person.id)), offices.filter(office => !kept[office.id])), ...kept };
-    };
-    // In a later term whoever holds an office that continues keeps it unless the player changes it.
-    const [team, setTeam] = useState<Record<string, string>>(() => suggest(world?.people
-        ? Object.fromEntries(offices.flatMap(office => { const holder = world.people!.offices[office.id]?.holder; return holder ? [[office.id, holder]] : []; }))
-        : {}));
+    // empty slots). In a later term whoever holds an office that continues keeps it unless the player changes it.
+    const suggest = (current: Record<string, string>) => suggestTeam(current, offices, roster, statutes);
+    const [team, setTeam] = useState<Record<string, string>>(() => suggest(holdersOf(offices, world)));
     const heldNow = (id: string) => (world?.people ? Object.values(world.people.offices).find(office => office.holder === id) : undefined);
 
     const chosen = new Set(Object.values(team));
@@ -107,8 +141,7 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
     /** A drop: onto the bench frees the person; onto an office seats them there, and whoever sat there takes their old place. */
     const drop = (person: string, place: string) => setTeam(current => placeInTeam(current, person, place, BENCH));
     const submit = () => {
-        const ministers = Object.fromEntries(offices.filter(office => office.kind === 'minister').map(office => [office.ministry!, team[office.id]])) as Record<Ministry, string>;
-        const party = Object.fromEntries(offices.filter(office => office.kind !== 'minister').map(office => [office.id, team[office.id]]));
+        const { ministers, party } = splitTeam(team, offices);
         onFormCabinet(ministers, party);
     };
     const officeById = new Map(offices.map(office => [office.id, office]));
@@ -188,10 +221,13 @@ export const CabinetSelectionView = ({ obtainedMinistries, onFormCabinet, onBack
                     </DropZone>
                     <div className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-8 space-y-5">
                         <h2 className="font-display font-semibold text-xl">Teamcheck</h2>
-                        <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => suggest(current))}>
-                            <Sparkles className="w-4 h-4" aria-hidden="true" />Team vorschlagen
-                        </Button>
-                        <p className="text-xs text-muted-foreground -mt-3">Füllt freie Ämter mit den Passendsten; deine Wahl bleibt.</p>
+                        {/* Only when an office is free: a button that does nothing on a full team is noise (December 16). */}
+                        {!complete && <>
+                            <Button variant="outline" className="w-full gap-2" onClick={() => setTeam(current => suggest(current))}>
+                                <Sparkles className="w-4 h-4" aria-hidden="true" />Team vorschlagen
+                            </Button>
+                            <p className="text-xs text-muted-foreground -mt-3">Füllt freie Ämter mit den Passendsten; deine Wahl bleibt.</p>
+                        </>}
                         <dl className="space-y-3 text-sm">
                             <div>
                                 <dt className="text-muted-foreground">Besetzt</dt>
