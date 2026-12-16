@@ -7,13 +7,13 @@ const click = async name => { const b = page.getByRole('button', { name }); awai
 const maybe = async name => { const b = page.getByRole('button', { name }); if (await b.count()) await b.first().click(); };
 await page.goto('http://127.0.0.1:3100/de?seed=42');
 await page.screenshot({ path: `${out}/phone-landing.png`, fullPage: true });
-await page.getByRole('link', { name: /Lieber eine ganze Partei/ }).click();
+await page.getByRole('link', { name: /Partei wählen/ }).click();
 await page.waitForTimeout(600);
 await page.screenshot({ path: `${out}/phone-landing-party.png` });
-await click('Regierung bilden');
+await click('Als SPD beginnen');
 await page.waitForTimeout(1000);
 await maybe('Zu den Zahlen'); await click('Sitze zeigen'); await click('Das Land zeigen'); await click('Zum Telefon'); await click('Rangehen');
-await click('Weiter zur Einladung'); await click('Einladung annehmen');
+await click('Weiter zur Einladung');
 await page.waitForTimeout(1200);
 await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}/phone-mandate.png` });

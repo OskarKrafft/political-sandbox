@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useGameStore } from '@/lib/store/gameStore';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { useScreenStore } from '@/lib/feedback/screen';
+import { keepStorage, needsSync, syncAvailable, syncNote, syncPending } from '@/lib/feedback/sync';
 import { deleteNote, listNotes, NOTE_TAGS, noteContext, notesAsText, notesFileText, putNote, type PlaytestNote } from '@/lib/feedback/notes';
 import { newSaveId, savesAvailable } from '@/lib/saves/library';
 import { setSavePoint } from '@/lib/saves/session';
@@ -90,9 +91,19 @@ function NewNote({ onSaved }: { onSaved: () => void }) {
       ...(point ? { savePointId: point.id } : {}),
     };
     await putNote(note);
+    keepStorage();
     setStatus('Notiz gespeichert.');
     setText(''); setTags([]); voice.discard();
     onSaved();
+    // The note leaves the phone as soon as it can; it stays in the library either way.
+    const cloud = await syncAvailable();
+    let current = note;
+    if (cloud) {
+      const sent = await syncNote(note);
+      if (sent) current = sent;
+      setStatus(sent ? `Notiz gespeichert und gesichert (#${sent.synced!.issue}).` : 'Notiz gespeichert; das Sichern gelingt später (die Notiz bleibt auf diesem Gerät).');
+      onSaved();
+    }
     // The transcript follows; the note is kept either way.
     if (note.audio && transcription && transcribe) {
       const form = new FormData();
@@ -103,8 +114,10 @@ function NewNote({ onSaved }: { onSaved: () => void }) {
       setStatus('Notiz gespeichert; die Sprachnotiz wird transkribiert …');
       const answer = await fetch('/api/feedback/transcribe', { method: 'POST', body: form }).then(response => response.json()).catch(() => null);
       if (answer?.ok) {
-        await putNote({ ...note, transcript: answer.text, transcriptBy: answer.model });
-        setStatus('Notiz gespeichert und transkribiert.');
+        const heard = { ...current, transcript: answer.text, transcriptBy: answer.model };
+        await putNote(heard);
+        const sent = cloud ? await syncNote(heard) : null;
+        setStatus(sent ? `Notiz gespeichert, transkribiert und gesichert (#${sent.synced!.issue}).` : 'Notiz gespeichert und transkribiert.');
         onSaved();
       } else setStatus('Notiz gespeichert; die Transkription gelang nicht (die Aufnahme bleibt erhalten).');
     }
@@ -233,6 +246,9 @@ function NoteList({ notes, onChange }: { notes: PlaytestNote[]; onChange: () => 
             <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label="Notiz löschen" onClick={() => void deleteNote(note.id).then(onChange)}><Trash2 className="h-4 w-4" /></Button>
           </div>
           {note.tags.length > 0 && <p className="mt-1 text-xs font-medium">{note.tags.join(' · ')}</p>}
+          <p className="mt-1 text-[11px] text-muted-foreground">{note.synced
+            ? <>Gesichert{note.synced.url ? <> als <a href={note.synced.url} target="_blank" rel="noreferrer" className="underline">#{note.synced.issue}</a></> : ` als #${note.synced.issue}`}{needsSync(note) ? ' · Transkript folgt' : ''}</>
+            : 'Nur auf diesem Gerät'}</p>
           {note.text && <p className="mt-1 whitespace-pre-wrap">{note.text}</p>}
           {note.transcript && <p className="mt-1 italic text-muted-foreground">„{note.transcript}“</p>}
           {note.audio && <div className="mt-2"><AudioPlayer blob={note.audio} /></div>}
@@ -245,8 +261,8 @@ function NoteList({ notes, onChange }: { notes: PlaytestNote[]; onChange: () => 
 /**
  * Playtest notes (owner, October 28): a button on every screen and Alt+N
  * open a note that keeps its moment — the game, the month, the screen, what
- * had just happened and a save point of it. Notes stay in this browser until
- * exported as one file for whoever evaluates the playtest.
+ * had just happened and a save point of it. Notes stay in this browser and are
+ * filed as GitHub issues when the server has a token (`lib/feedback/sync.ts`).
  */
 export function PlaytestNotes() {
   const shown = useUiPreferences(store => store.playtestNotes);
@@ -256,6 +272,13 @@ export function PlaytestNotes() {
   const [notes, setNotes] = useState<PlaytestNote[]>([]);
   const refresh = useCallback(() => { if (savesAvailable()) void listNotes().then(setNotes).catch(() => undefined); }, []);
   useEffect(() => { if (open) refresh(); }, [open, refresh]);
+  // Notes that could not leave the phone yet go when the page loads and whenever the notes open.
+  useEffect(() => {
+    if (!savesAvailable()) return;
+    let live = true;
+    void syncPending().then(sent => { if (live && sent) refresh(); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [open, refresh]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.altKey && event.code === 'KeyN') { event.preventDefault(); setTab('new'); setOpen(true); } };
     window.addEventListener('keydown', key);

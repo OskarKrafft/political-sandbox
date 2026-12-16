@@ -5,7 +5,7 @@ import { aiOptions, clientTimeoutMs } from '@/lib/store/aiSettings';
 import { useMemo, useState } from 'react';
 import { Loader2, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CoalitionFrame } from '@/components/modules/coalition/CoalitionFrame';
+import { CoalitionFrame, NEW_TERM_STEPS } from '@/components/modules/coalition/CoalitionFrame';
 import type { GoalCondition, GoalEvaluation, World } from '@/lib/types/world';
 import { calendarYear } from '@/lib/game-engine/world/fiscal';
 import {
@@ -98,7 +98,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
   return (
     // The last step of forming a government, in the same frame as election night and the talks (concept art: one product, one frame).
     <CoalitionFrame step="Ziele" onReset={onReset} title={later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur` : 'Regierungsbildung 2025'}
-      stepsShown={governs ? undefined : ['Wahlabend', 'Ziele']}>
+      stepsShown={governs ? (later ? NEW_TERM_STEPS : undefined) : ['Wahlabend', 'Ziele']}>
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3">
           <p className="eyebrow">{later ? `${(world.meta.elections?.length ?? 0) + 1}. Legislatur · ${governs ? 'in der Regierung' : 'in der Opposition'}` : 'Vor dem ersten Regierungsmonat'}</p>

@@ -58,12 +58,11 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Rangehen' }));
         expect(screen.getByRole('heading', { level: 1, name: 'Er will schnell sondieren.' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Weiter zur Einladung' }));
-        // The morning after: one scene, the Union's invitation, with the chamber to try other majorities.
+        // The morning after: the Union's invitation and the delegation's mandate on one screen (December 16).
         expect(screen.getByRole('heading', { level: 1, name: 'Die Union lädt ein' })).toBeInTheDocument();
-        expect(screen.getByRole('list', { name: 'Regierungsbildung' })).toHaveTextContent('WahlabendEinladungMandatVerhandlungVertragTeam');
-        const chamber = screen.getByRole('region', { name: 'Mehrheiten im Bundestag' });
-        expect(within(chamber).getByText(/CDU\/CSU \+ AfD \(360\)/)).toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'Was die CDU/CSU mitbringt' })).toHaveTextContent('Dein Verhandlungsgewicht37 %');
+        expect(screen.getByText(/haben zusammen 328 von 630 Sitzen: die einzige Mehrheit ohne die AfD/)).toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Regierungsbildung' })).toHaveTextContent('WahlabendMandatVerhandlungVertragZiele');
+        expect(screen.getByRole('region', { name: 'Verhandlungslage' })).toHaveTextContent('Verhandlungsgewicht der SPD: 37 %');
     });
 
     it('handles interactions without crashing', () => {
@@ -90,16 +89,26 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
         fireEvent.click(screen.getByRole('button', { name: 'Rangehen' }));
         fireEvent.click(screen.getByRole('button', { name: 'Weiter zur Einladung' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Einladung annehmen' }));
+        // The invitation and the mandate are one screen; who talks is the button (December 16).
+        expect(screen.getByRole('heading', { name: 'Die Union lädt ein' })).toBeInTheDocument();
         expect(screen.getByRole('region', { name: 'Verhandlungslage' })).toHaveTextContent('Verhandlungsgewicht der SPD: 37 %');
-        fireEvent.click(screen.getByRole('button', { name: 'Verhandlungen starten' }));
-        fireEvent.click(screen.getByRole('button', { name: /Simulation \(Schnell\)/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Delegation schicken/ }));
         expect(screen.getByText(/Eröffnungsangebot der SPD-Delegation/)).toBeInTheDocument();
         act(() => { vi.advanceTimersByTime(6000); });
         expect(screen.getByRole('heading', { name: 'Koalitionsvertrag unterzeichnet' })).toBeInTheDocument();
         const start = screen.getByRole('region', { name: 'Startbedingungen' });
         expect(within(start).getByRole('group', { name: 'Mitgliedervotum' })).toHaveTextContent('% Ja');
         expect(screen.getByRole('list', { name: 'Verhandlungsverlauf' }).children.length).toBeGreaterThan(2);
+        // The leadership's team is on the contract and is sworn in with one tap; changing it is the second way.
+        const team = screen.getByRole('region', { name: 'Dein Team' });
+        expect(within(team).getAllByRole('listitem').length).toBeGreaterThanOrEqual(5);
+        expect(screen.getByRole('button', { name: 'Team ändern' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Regierung vereidigen' }));
+        expect(onFormed).toHaveBeenCalledTimes(1);
+        const [coalition, , cabinet] = onFormed.mock.calls[0];
+        expect(coalition.partners).toEqual(['CDU', 'SPD']);
+        expect(cabinet.length).toBeGreaterThan(0);
+        expect(cabinet.every((seat: { politicianId?: string }) => !!seat.politicianId)).toBe(true);
     });
 
     it('keeps the way to the government across a reload (a phone that drops the page)', () => {
@@ -109,7 +118,6 @@ describe('CoalitionFormationLoveable Smoke Tests', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
         fireEvent.click(screen.getByRole('button', { name: 'Rangehen' }));
         fireEvent.click(screen.getByRole('button', { name: 'Weiter zur Einladung' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Einladung annehmen' }));
         expect(screen.getByRole('region', { name: 'Verhandlungslage' })).toBeInTheDocument();
         first.unmount();
 

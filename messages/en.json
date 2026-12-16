@@ -40,12 +40,7 @@
   },
   "LandingPage": {
     "name": "Mehrheiten",
-    "navMonth": "How a month plays",
-    "lead": "Governing means finding majorities: in your own party, in the coalition, in the Bundestag and in the Bundesrat.",
-    "sub": "Germany after the 2025 federal election. You lead a party in the Bundestag – through the formation of a government and up to the next election, in government or in opposition – in a world that works out every consequence and discloses its assumptions.",
-    "start": "Form a government",
-    "idea": "Play one idea through",
-    "how": "How a month plays",
+    "sub": "Germany on the night of the 2025 federal election. You negotiate a government or go into opposition, decide month by month and face the voters in 2029.",
     "reassure": "No account, nothing to install: your game stays in your browser.",
     "tryIt": "Which parties reach 316 seats?",
     "hemicycle": {
@@ -57,26 +52,6 @@
       "missing": "{missing} seats short of a majority.",
       "note": "This is only arithmetic. Whether a coalition forms is up to the parties in the game – their programmes, red lines and experience.",
       "chamber": "seats in the Bundestag"
-    },
-    "monthTitle": "How a month plays",
-    "monthIntro": "56 months until the next election. Each follows the same rhythm.",
-    "steps": {
-      "read": {
-        "title": "Read the situation",
-        "text": "The briefing tells you what is pressing: a missing budget, an issue coming to the boil, where your goals stand."
-      },
-      "move": {
-        "title": "Make your move",
-        "text": "One card as a matter for the top, plus drafts from the bill workshop: every rule can be changed within its range."
-      },
-      "majority": {
-        "title": "Find majorities",
-        "text": "Coalition committee, cabinet, Bundestag, Bundesrat: each stage decides by its own interests and red lines."
-      },
-      "consequences": {
-        "title": "See the consequences",
-        "text": "The month report shows what your moves did – and why the numbers moved."
-      }
     },
     "modelTitle": "Computed, not narrated",
     "modelIntro": "No card hands out poll points. What happens follows from actors, procedures and a world model with open assumptions.",
@@ -107,32 +82,33 @@
       }
     },
     "honest": "A model with stated, mostly estimated assumptions – not a forecast.",
-    "closing": "The votes are counted. The Union invites you to talks.",
-    "closingCta": "Start with the election result",
     "footer": "Mehrheiten – campaign alpha. Parties and institutions are real, as at the start of 2025; every person is invented, and what happens in the game is fiction.",
-    "ideaHint": "Or bring a single idea: the game plays it through the whole world.",
-    "startOpposition": "Into opposition: start with election night",
     "partyLabel": "Your party",
     "parties": {
       "SPD": {
         "name": "SPD",
-        "situation": "Third-largest force: the Union invites you to coalition talks. The guided way in."
+        "situation": "Third-strongest, but the Union has no majority without you: it invites you to coalition talks.",
+        "start": "Start as the SPD"
       },
       "CDU": {
         "name": "CDU/CSU",
-        "situation": "Largest force: you lead the talks – if they succeed, you provide the chancellor."
+        "situation": "Largest force: you lead the talks – if they succeed, you provide the chancellor.",
+        "start": "Start as the Union"
       },
       "GRUNE": {
         "name": "Greens",
-        "situation": "In government until now, no longer needed: drive a wedge into the coalition, use your Länder in the Bundesrat, make the government wobble."
+        "situation": "In government until now, no longer needed: drive a wedge into the coalition, use your Länder in the Bundesrat, make the government wobble.",
+        "start": "Start as the Greens"
       },
       "LINKE": {
         "name": "Die Linke",
-        "situation": "Into opposition with a tailwind: motions that make the SPD show its colours, alliances, pressure from the left."
+        "situation": "Into opposition with a tailwind: motions that make the SPD show its colours, alliances, pressure from the left.",
+        "start": "Start as Die Linke"
       },
       "AFD": {
         "name": "AfD",
-        "situation": "Second-largest force, with which no other party will govern: opposition."
+        "situation": "Second-largest force, with which no other party will govern: opposition.",
+        "start": "Start as the AfD"
       }
     },
     "continueTitle": "Continue playing",
@@ -145,34 +121,18 @@
     "ideaTitleAccent": "majority.",
     "ideaLead": "Write down what should change. You see who agrees, what it costs and where it breaks: coalition, Bundestag, Bundesrat, press and lobbies.",
     "ideaLabel": "Your idea",
-    "ideaPlaceholder": "For example: I want to lower the voting age to 16.",
+    "ideaPlaceholder": "e.g. lower the voting age to 16",
     "ideaSubmit": "Play it through",
     "ideaExamples": "Or:",
-    "campaignJump": "Rather lead a whole party – govern, or drive the government before you",
-    "pathTitle": "What your idea will meet",
-    "path": {
-      "coalition": {
-        "title": "The coalition",
-        "text": "The Union and the SPD have red lines. What doesn't fit needs a trade."
-      },
-      "parliament": {
-        "title": "The Bundestag",
-        "text": "316 votes. Groups, wings and rebels count."
-      },
-      "states": {
-        "title": "The Bundesrat",
-        "text": "16 state governments with their own budgets and elections."
-      },
-      "public": {
-        "title": "Press, lobbies, markets",
-        "text": "They react before anything is decided."
-      },
-      "outcome": {
-        "title": "The consequences",
-        "text": "For households, the budget and the polls – with and without your idea."
-      }
-    },
-    "campaignTitle": "Or lead a whole party"
+    "campaignTitle": "Lead a party to the next election",
+    "navLabel": "Start page",
+    "fullGameNav": "Play a full term",
+    "fullGameShort": "Full term",
+    "fullGameEyebrow": "Full term · 2025–2029",
+    "fullGameTitle": "Lead a party through 56 months",
+    "fullGameTitleAccent": "",
+    "fullGameText": "From election night 2025 to the next election: govern, or drive the government before you.",
+    "fullGameCta": "Choose a party"
   },
   "NewsTicker": {
     "items": {
