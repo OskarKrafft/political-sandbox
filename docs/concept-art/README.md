@@ -7,7 +7,7 @@ The [product vision](../product_vision.md), Section 9.4, says what these screens
 | Board | Screen | What it shows |
 |---|---|---|
 | [1-start](1-start.jpg) | Start page | One idea field ("Jede Idee braucht eine Mehrheit."), Weiterspielen, Mehrheit des Tages, Keil des Tages |
-| [1b-einstieg](1b-einstieg.jpg) | Guided start | Month 1: four steps, one tab after another, locked tabs, a coach mark, "Alle Reiter sofort öffnen" |
+| [1b-einstieg](1b-einstieg.jpg) | Guided start (**superseded** December 16: the owner wants a start that explains itself, without steps, locks or coach marks; vision 9.4) | Month 1: four steps, one tab after another, locked tabs, a coach mark, "Alle Reiter sofort öffnen" |
 | [2-lage](2-lage.jpg) | Lage | The day-to-day: what needs a decision now, "Das läuft gerade", this week, a team proposal, today's press |
 | [2b-mehrheit](2b-mehrheit.jpg) | Mehrheit finden | The majority builder: share of the idea, concessions, talks, every gate live |
 | [2c-kalender](2c-kalender.jpg) | Kalender | Sitting weeks of Bundestag and Bundesrat 2025, cabinet, party and TV dates, Land elections 2026 |

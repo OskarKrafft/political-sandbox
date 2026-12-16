@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
-import { BrainCircuit, ChevronRight, DoorOpen, Handshake, Users } from 'lucide-react';
+import { ChevronRight, DoorOpen, Handshake } from 'lucide-react';
 import type { CabinetAssignment, CoalitionAgreement, CoalitionState, GameState } from '@/lib/types/game-state';
 import type { Ministry, Party } from '@/lib/types/enums';
 import { PARTY_COLORS } from '@/lib/types/enums';
@@ -14,20 +14,19 @@ import { monthLabel } from '@/lib/game-engine/bills';
 import { ElectionNight } from '@/components/election/ElectionNight';
 import { MajorityHemicycle, type HemicycleParty } from '@/components/landing/MajorityHemicycle';
 import { GoalsProgress } from '@/components/game/GoalsProgress';
-import { CoalitionFrame, Panel, SceneHead, type FormationStep } from '@/components/modules/coalition/CoalitionFrame';
+import { CoalitionFrame, NEW_TERM_STEPS, Panel, SceneHead, type FormationStep } from '@/components/modules/coalition/CoalitionFrame';
 import { NegotiationPrepView } from '@/components/modules/coalition/NegotiationPrepView';
 import { NegotiationView } from '@/components/modules/coalition/NegotiationView';
 import { AgreementScene, DelegationReplay } from '@/components/modules/coalition/AgreementScenes';
-import { CabinetSelectionView } from '@/components/modules/coalition/CabinetSelectionView';
+import { CabinetSelectionView, suggestedCabinet } from '@/components/modules/coalition/CabinetSelectionView';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { RecordPanel } from '@/components/screens/analysis/RecordPanel';
 
 type Step = 'night' | 'balance' | 'formation' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
 
 const FRAME_STEP: Record<Exclude<Step, 'night' | 'balance'>, FormationStep> = {
-  formation: 'Einladung', prep: 'Mandat', negotiating: 'Verhandlung', agreement: 'Vertrag', cabinet: 'Team',
+  formation: 'Einladung', prep: 'Mandat', negotiating: 'Verhandlung', agreement: 'Vertrag', cabinet: 'Vertrag',
 };
 
 /** The Bundestag from the president's chair: left to right by the parties' course on taxes and spending. */
@@ -73,7 +72,6 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   const [step, setStep] = useState<Step>('night');
   const [option, setOption] = useState<CoalitionOption | null>(null);
   const [prepData, setPrepData] = useState<NegotiationPrepData | null>(null);
-  const [askMode, setAskMode] = useState(false);
   const [mode, setMode] = useState<'simulated' | 'interactive'>('simulated');
   const [session, setSession] = useState<NegotiationSession | null>(null);
   const [agreement, setAgreement] = useState<CoalitionAgreement | null>(null);
@@ -117,13 +115,14 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   }
 
   const startTalks = (chosen: CoalitionOption) => { setOption(chosen); setFailed(false); setAgreement(null); setSession(null); setStep('prep'); };
-  const negotiate = (selected: 'simulated' | 'interactive') => {
+  /** The mandate and who talks, chosen together in the mandate's bar (no dialog in between, December 16). */
+  const negotiate = (data: NegotiationPrepData, selected: 'simulated' | 'interactive') => {
+    setPrepData(data);
     setMode(selected);
-    setAskMode(false);
     setProgress(0);
     setAgreement(null);
-    if (selected === 'simulated' && talks && prepData) {
-      const context = negotiationContext(prepData, talks.scenario);
+    if (selected === 'simulated' && talks) {
+      const context = negotiationContext(data, talks.scenario);
       const result = runDelegation(context);
       setSession(result);
       if (result.status === 'agreed') setAgreement(toAgreement(context, result, { wings: state.factionApproval }, state.round));
@@ -157,7 +156,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   }
 
   const frame = (content: React.ReactNode) => (
-    <CoalitionFrame step={FRAME_STEP[step as Exclude<Step, 'night' | 'balance'>] ?? 'Einladung'} onReset={onReset} title={`Regierungsbildung ${record ? monthLabel(world, record.round).split(' ')[1] : '2025'}`}>
+    <CoalitionFrame step={FRAME_STEP[step as Exclude<Step, 'night' | 'balance'>] ?? 'Einladung'} onReset={onReset} stepsShown={NEW_TERM_STEPS} title={`Regierungsbildung ${record ? monthLabel(world, record.round).split(' ')[1] : '2025'}`}>
       {content}
     </CoalitionFrame>
   );
@@ -221,26 +220,8 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   if (step === 'prep') {
     return frame(
       <>
-        <Dialog open={askMode} onOpenChange={setAskMode}>
-          <DialogContent className="max-w-xl">
-            <DialogHeader>
-              <DialogTitle className="font-display text-2xl">Wer verhandelt?</DialogTitle>
-              <DialogDescription>Dein Mandat steht. {partnerName} antwortet nach eigenen Präferenzen und roten Linien; am Ende {player === 'SPD' ? 'stimmen die SPD-Mitglieder' : 'stimmt deine Partei'} ab.{talks.third ? ` ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` : ''}</DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-3">
-              <button type="button" onClick={() => negotiate('interactive')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary">
-                <span className="flex items-center gap-2 font-semibold"><BrainCircuit className="h-5 w-5 text-primary" aria-hidden="true" />Selbst verhandeln</span>
-                <span className="text-sm text-muted-foreground">Angebote prüfen, Gegenangebote machen, annehmen – Runde für Runde.</span>
-              </button>
-              <button type="button" onClick={() => negotiate('simulated')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
-                <span className="flex items-center gap-2 font-semibold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Die Delegation verhandeln lassen</span>
-                <span className="text-sm text-muted-foreground">Deine Delegation verhandelt nach deinem Mandat.</span>
-              </button>
-            </div>
-            <Button variant="ghost" className="w-full" onClick={() => setAskMode(false)}>Abbrechen</Button>
-          </DialogContent>
-        </Dialog>
-        <NegotiationPrepView scenario={talks.scenario} people={Object.values(world.people?.persons ?? {})} onStartNegotiation={data => { setPrepData(data); setAskMode(true); }} onBack={() => setStep('formation')} />
+        <NegotiationPrepView scenario={talks.scenario} people={Object.values(world.people?.persons ?? {})} onStartNegotiation={negotiate}
+          head={talks.third ? { kicker: 'Vor den Gesprächen', title: 'Dein Mandat für die Delegation', lead: `Gespräche mit ${withArticle(partnerName, 'dative')}. ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` } : undefined} onBack={() => setStep('formation')} />
       </>,
     );
   }
@@ -253,24 +234,29 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
 
   const government = agreement ? governmentFromTalks(world, option, talks, agreement.ministryAllocation as Partial<Record<Ministry, Party>>) : null;
 
+  const ownMinistries = government ? Object.entries(government.ministryAllocation).filter(([, party]) => party === player).map(([ministry]) => ministry as Ministry) : [];
+  /** The government stands with the team the player swore in. */
+  const govern = (assignments: Record<Ministry, string>, partyOffices: Record<string, string>) => {
+    if (!agreement || !government) return;
+    const coalition: CoalitionState = {
+      isActive: true, partners: option.parties, leadingParty: option.leader,
+      playerRole: option.leader === player ? 'chancellor' : 'vice-chancellor',
+      ministryAllocation: government.ministryAllocation, stability: agreement.stabilityAtSigning,
+    };
+    const cabinet: CabinetAssignment[] = Object.entries(assignments).map(([ministry, politicianId]) => ({ ministry: ministry as Ministry, politicianId, party: player }));
+    onGovern(coalition, { ...agreement, ministryAllocation: government.ministryAllocation, parties: option.parties }, cabinet, partyOffices);
+  };
+
   if (step === 'agreement' && agreement && ctx) {
-    return frame(<AgreementScene ctx={ctx} agreement={agreement} onContinue={() => setStep('cabinet')} kicker={`Berlin, ${monthLabel(world, world.meta.round)}`} parties={option.parties} />);
+    // The leadership's team, sworn in from the contract; changing it is the second way (December 16).
+    const proposed = government ? suggestedCabinet(ownMinistries, world) : null;
+    return frame(<AgreementScene ctx={ctx} agreement={agreement} onContinue={() => setStep('cabinet')} kicker={`Berlin, ${monthLabel(world, world.meta.round)}`} parties={option.parties}
+      team={proposed?.seats.map(seat => ({ office: seat.office, person: seat.person }))}
+      onSwearIn={proposed ? () => govern(proposed.ministers, proposed.party) : undefined} />);
   }
 
   if (step === 'cabinet' && agreement && government) {
-    const own = Object.entries(government.ministryAllocation).filter(([, party]) => party === player).map(([ministry]) => ministry as Ministry);
-    return frame(
-      <CabinetSelectionView world={world} obtainedMinistries={own} onBack={() => setStep('agreement')}
-        onFormCabinet={(assignments, partyOffices) => {
-          const coalition: CoalitionState = {
-            isActive: true, partners: option.parties, leadingParty: option.leader,
-            playerRole: option.leader === player ? 'chancellor' : 'vice-chancellor',
-            ministryAllocation: government.ministryAllocation, stability: agreement.stabilityAtSigning,
-          };
-          const cabinet: CabinetAssignment[] = Object.entries(assignments).map(([ministry, politicianId]) => ({ ministry: ministry as Ministry, politicianId, party: player }));
-          onGovern(coalition, { ...agreement, ministryAllocation: government.ministryAllocation, parties: option.parties }, cabinet, partyOffices);
-        }} />,
-    );
+    return frame(<CabinetSelectionView world={world} obtainedMinistries={ownMinistries} onBack={() => setStep('agreement')} onFormCabinet={govern} />);
   }
   return null;
 }

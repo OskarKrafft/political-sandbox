@@ -1,9 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { BrainCircuit, Users } from 'lucide-react';
 import type { ElectionResult } from '@/lib/types/static-data';
 import type { CabinetAssignment, CoalitionState, CoalitionAgreement } from '@/lib/types/game-state';
 import type { Ministry } from '@/lib/types/enums';
@@ -12,11 +9,10 @@ import { negotiationContext, runDelegation, toAgreement } from '@/lib/game-engin
 import { roundDate } from '@/lib/game-engine/Campaign';
 import { createInitialState } from '@/lib/game-engine/GameState';
 
-import { NegotiationPrepView } from './NegotiationPrepView';
+import { NegotiationPrepView, type NegotiationMode } from './NegotiationPrepView';
 import { NegotiationView } from './NegotiationView';
-import { CabinetSelectionView } from './CabinetSelectionView';
+import { CabinetSelectionView, suggestedCabinet } from './CabinetSelectionView';
 import { CoalitionFrame, type FormationStep } from './CoalitionFrame';
-import { InvitationScene } from './InvitationScene';
 import { AgreementScene, DelegationReplay } from './AgreementScenes';
 import { ElectionNight } from '@/components/election/ElectionNight';
 import { openingNight } from '@/lib/game-engine/election';
@@ -34,6 +30,10 @@ interface CoalitionFormationProps {
 }
 
 const INITIAL_MOODS = createInitialState().factionApproval;
+
+/** The SPD's ministries in a signed agreement. */
+const ownMinistries = (agreement: CoalitionAgreement) => Object.keys(agreement.ministryAllocation ?? {})
+  .filter(ministry => (agreement.ministryAllocation as Record<string, string>)[ministry] === 'SPD') as Ministry[];
 
 /**
  * Where the player stands on the way to the government, kept for the browser
@@ -56,6 +56,8 @@ function readFormation(): SavedFormation | null {
     const saved = JSON.parse(window.sessionStorage.getItem(FORMATION_KEY) ?? 'null') as SavedFormation | null;
     if (!saved || Date.now() - saved.savedAt > FORMATION_TTL_MS) return null;
     if ((saved.step === 'agreement' || saved.step === 'cabinet') && !saved.agreement?.ministryAllocation) return null;
+    // The invitation is part of the mandate's screen since December 16.
+    if ((saved.step as string) === 'invitation') return { ...saved, step: 'prep' };
     return saved;
   } catch { return null; }
 }
@@ -67,12 +69,18 @@ function writeFormation(saved: SavedFormation | null) {
   } catch { /* private mode: the way is not kept */ }
 }
 
-type Step = 'results' | 'invitation' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
+/**
+ * The way to the government (December 16, owner: the flow must explain itself, without a tutorial): election night,
+ * the invitation and the mandate on one screen with both ways into the talks, the talks, and the contract with the
+ * proposed team to swear in. Changing the team is a second way from the contract, not a required step.
+ */
+type Step = 'results' | 'prep' | 'negotiating' | 'agreement' | 'cabinet';
 
 /** Each step's place on the way to the government, as the frame shows it. */
 const FRAME_STEP: Record<Exclude<Step, 'results'>, FormationStep> = {
-  invitation: 'Einladung', prep: 'Mandat', negotiating: 'Verhandlung', agreement: 'Vertrag', cabinet: 'Team',
+  prep: 'Mandat', negotiating: 'Verhandlung', agreement: 'Vertrag', cabinet: 'Vertrag',
 };
+
 
 
 export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
@@ -88,9 +96,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
   const [delegationSession, setDelegationSession] = useState<NegotiationSession | null>(null);
   const displayCtx = useMemo(() => negotiationContext(prepData), [prepData]);
 
-  // New AI Module state
-  const [mode, setMode] = useState<'simulated' | 'interactive'>('simulated');
-  const [showModeSelection, setShowModeSelection] = useState(false);
+  const [mode, setMode] = useState<NegotiationMode>('simulated');
 
   const night = useMemo(() => openingNight(election), [election]);
 
@@ -121,25 +127,20 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
     setNegotiationResult(null);
     setPrepData(null);
     setDelegationSession(null);
-    setShowModeSelection(false);
   };
 
-  const handleStartNegotiation = (data: NegotiationPrepData) => {
+  /** The mandate and who talks, chosen together in the mandate's bar. */
+  const handleStartNegotiation = (data: NegotiationPrepData, selectedMode: NegotiationMode) => {
     setPrepData(data);
-    setShowModeSelection(true);
-  };
-
-  const proceedToNegotiation = (selectedMode: 'simulated' | 'interactive') => {
     setMode(selectedMode);
-    setShowModeSelection(false);
     setNegotiationProgress(0);
     setNegotiationResult(null);
     setStep('negotiating');
 
-    if (selectedMode === 'simulated' && prepData) {
+    if (selectedMode === 'simulated') {
       // The delegation negotiates on its own, guided by the mandate. The
       // progress animation only replays the computed protocol.
-      const ctx = negotiationContext(prepData);
+      const ctx = negotiationContext(data);
       const session = runDelegation(ctx);
       setDelegationSession(session);
       if (session.status === 'agreed') setNegotiationResult(toAgreement(ctx, session, { wings: moods }, roundDate(1)));
@@ -170,10 +171,25 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
 
   const handleBack = () => {
-    if (step === 'invitation') setStep('results');
-    if (step === 'prep') setStep('invitation');
+    if (step === 'prep') setStep('results');
     if (step === 'negotiating') setStep('prep');
   };
+
+  /** The government stands: the coalition with the team the player swore in. */
+  const formCabinet = (agreement: CoalitionAgreement, ministers: Record<Ministry, string>, partyOffices: Record<string, string>) => {
+    const coalition: CoalitionState = {
+      isActive: true,
+      partners: ['CDU', 'SPD'],
+      leadingParty: 'CDU',
+      playerRole: 'vice-chancellor',
+      ministryAllocation: agreement.ministryAllocation || {},
+      stability: agreement.stabilityAtSigning,
+    };
+    const cabinet: CabinetAssignment[] = Object.entries(ministers).map(([ministry, politicianId]) => ({ ministry: ministry as Ministry, politicianId, party: 'SPD' }));
+    writeFormation(null);
+    onCoalitionFormed(coalition, agreement, cabinet, partyOffices);
+  };
+  const proposed = useMemo(() => (negotiationResult?.ministryAllocation ? suggestedCabinet(ownMinistries(negotiationResult)) : null), [negotiationResult]);
 
   if (!isLoaded) return null;
 
@@ -184,7 +200,7 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
         night={night}
         kicker="Wahlabend"
         continueLabel="Weiter zur Einladung"
-        onContinue={() => setStep('invitation')}
+        onContinue={() => setStep('prep')}
         note="Vorläufiges amtliches Endergebnis (Bundeswahlleiterin), Zweitstimmen; Veränderung gegenüber 2021 in Prozentpunkten. 630 Sitze nach dem Wahlrecht von 2023."
         opening
       />
@@ -193,32 +209,11 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
 
   return (
     <CoalitionFrame step={FRAME_STEP[step]} onReset={handleReset}>
-      {/* Who negotiates: the player in person, or the delegation by the mandate. */}
-      <Dialog open={showModeSelection} onOpenChange={setShowModeSelection}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="font-display text-2xl">Wer verhandelt?</DialogTitle>
-            <DialogDescription>Dein Mandat steht. Die Union antwortet in beiden Fällen nach ihren Präferenzen und roten Linien; am Ende stimmen die SPD-Mitglieder ab.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <button type="button" onClick={() => proceedToNegotiation('interactive')}
-              className="flex flex-col items-start gap-1 rounded-xl border-2 border-border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary">
-              <span className="flex items-center gap-2 font-semibold"><BrainCircuit className="h-5 w-5 text-primary" aria-hidden="true" />Selbst verhandeln <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Ausführlich</span></span>
-              <span className="text-sm text-muted-foreground">Du führst die Gespräche: Angebote prüfen, Gegenangebote machen, annehmen – Runde für Runde.</span>
-            </button>
-            <button type="button" onClick={() => proceedToNegotiation('simulated')}
-              className="flex flex-col items-start gap-1 rounded-xl border-2 border-primary/50 bg-primary/5 p-4 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
-              <span className="flex items-center gap-2 font-semibold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Die Delegation verhandeln lassen <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Simulation (Schnell)</span></span>
-              <span className="text-sm text-muted-foreground">Deine Delegation verhandelt nach deinem Mandat. Du siehst den Verlauf, das Mitgliedervotum und die Startbedingungen.</span>
-            </button>
-          </div>
-          <Button variant="ghost" className="w-full" onClick={() => setShowModeSelection(false)}>Abbrechen</Button>
-        </DialogContent>
-      </Dialog>
-
-      {step === 'invitation' && <InvitationScene election={election} moods={moods} onAccept={() => setStep('prep')} onBack={handleBack} />}
-
-      {step === 'prep' && <NegotiationPrepView onStartNegotiation={handleStartNegotiation} onBack={handleBack} />}
+      {step === 'prep' && <NegotiationPrepView onStartNegotiation={handleStartNegotiation} onBack={handleBack} head={{
+        kicker: 'Berlin, am Morgen nach der Wahl',
+        title: 'Die Union lädt ein',
+        lead: `Union (${election.results.CDU?.seats ?? 0}) und SPD (${election.results.SPD?.seats ?? 0}) haben zusammen ${(election.results.CDU?.seats ?? 0) + (election.results.SPD?.seats ?? 0)} von ${election.totalSeats} Sitzen: die einzige Mehrheit ohne die AfD. Was soll deine Delegation herausholen?`,
+      }} />}
 
       {step === 'negotiating' && (mode === 'interactive' && prepData ? (
         <NegotiationView prepData={prepData} moods={moods} onNegotiationComplete={handleInteractiveCompletion} onBack={() => setStep('prep')} />
@@ -227,34 +222,15 @@ export const CoalitionFormationLoveable: React.FC<CoalitionFormationProps> = ({
       ))}
 
       {step === 'agreement' && negotiationResult && negotiationResult.ministryAllocation && (
-        <AgreementScene ctx={displayCtx} agreement={negotiationResult} onContinue={() => setStep('cabinet')} />
+        <AgreementScene ctx={displayCtx} agreement={negotiationResult} onContinue={() => setStep('cabinet')}
+          team={proposed?.seats.map(seat => ({ office: seat.office, person: seat.person }))}
+          onSwearIn={proposed ? () => formCabinet(negotiationResult, proposed.ministers, proposed.party) : undefined} />
       )}
 
       {step === 'cabinet' && negotiationResult && negotiationResult.ministryAllocation && (
         <CabinetSelectionView
-          obtainedMinistries={
-            Object.keys(negotiationResult.ministryAllocation).filter(m => (negotiationResult.ministryAllocation as Record<string, string>)[m] === 'SPD') as Ministry[]
-          }
-          onFormCabinet={(newAssignments, partyOffices) => {
-            // Final Logic: Form Coalition
-            const coalition: CoalitionState = {
-              isActive: true,
-              partners: ['CDU', 'SPD'],
-              leadingParty: 'CDU',
-              playerRole: 'vice-chancellor',
-              ministryAllocation: negotiationResult.ministryAllocation || {},
-              stability: negotiationResult.stabilityAtSigning,
-            };
-            const cabinet: CabinetAssignment[] = Object.entries(newAssignments).map(
-              ([ministry, politicianId]) => ({
-                ministry: ministry as Ministry,
-                politicianId,
-                party: 'SPD',
-              }),
-            );
-            writeFormation(null);
-            onCoalitionFormed(coalition, negotiationResult, cabinet, partyOffices);
-          }}
+          obtainedMinistries={ownMinistries(negotiationResult)}
+          onFormCabinet={(ministers, partyOffices) => formCabinet(negotiationResult, ministers, partyOffices)}
           onBack={() => setStep('agreement')}
         />
       )}

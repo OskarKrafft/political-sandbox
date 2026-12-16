@@ -1,4 +1,4 @@
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 // Registers jest-dom matchers and their TypeScript types for Vitest.
 import '@testing-library/jest-dom/vitest';
@@ -8,6 +8,13 @@ import 'fake-indexeddb/auto';
 afterEach(() => {
     cleanup();
 });
+
+// A new player starts at the simple level (December 16); the component tests are written against the advanced level,
+// which shows every factor. A test about the levels sets its own.
+if (typeof window !== 'undefined') {
+    const { useUiPreferences } = await import('@/lib/store/uiPreferences');
+    beforeEach(() => { useUiPreferences.setState({ detailLevel: 'advanced' }); });
+}
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({

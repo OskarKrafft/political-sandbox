@@ -40,12 +40,7 @@
   },
   "LandingPage": {
     "name": "Mehrheiten",
-    "navMonth": "So spielt sich ein Monat",
-    "lead": "Regieren heißt, Mehrheiten zu finden: in der eigenen Partei, in der Koalition, im Bundestag und im Bundesrat.",
-    "sub": "Deutschland nach der Bundestagswahl 2025. Du führst eine Partei durch die Regierungsbildung bis zur nächsten Wahl – in der Regierung oder in der Opposition.",
-    "start": "Regierung bilden",
-    "idea": "Eine Idee durchspielen",
-    "how": "So spielt sich ein Monat",
+    "sub": "Deutschland am Abend der Bundestagswahl 2025. Du verhandelst eine Regierung oder gehst in die Opposition, entscheidest Monat für Monat und stellst dich 2029 den Wählerinnen und Wählern.",
     "reassure": "Kein Konto, keine Installation: Der Spielstand bleibt in deinem Browser.",
     "tryIt": "Welche Parteien kommen auf 316 Sitze?",
     "hemicycle": {
@@ -57,26 +52,6 @@
       "missing": "Es fehlen {missing} Sitze zur Mehrheit.",
       "note": "Das ist nur die Arithmetik. Ob eine Koalition zustande kommt, entscheiden im Spiel die Parteien – nach Programmen, roten Linien und Erfahrungen.",
       "chamber": "Sitze im Bundestag"
-    },
-    "monthTitle": "So spielt sich ein Monat",
-    "monthIntro": "56 Monate bis zur nächsten Wahl. Jeder folgt demselben Rhythmus.",
-    "steps": {
-      "read": {
-        "title": "Lage lesen",
-        "text": "Der Lagevortrag sagt, was drängt: ein fehlender Haushalt, ein Thema, das kocht, der Stand deiner Ziele."
-      },
-      "move": {
-        "title": "Zug machen",
-        "text": "Eine Karte als Chefsache, dazu Entwürfe aus der Gesetzeswerkstatt: Jede Regel lässt sich in ihrem Spielraum verändern."
-      },
-      "majority": {
-        "title": "Mehrheiten suchen",
-        "text": "Koalitionsausschuss, Kabinett, Bundestag, Bundesrat: Jede Stufe entscheidet nach eigenen Interessen und roten Linien."
-      },
-      "consequences": {
-        "title": "Folgen sehen",
-        "text": "Die Monatsbilanz zeigt, was deine Züge bewirkt haben – und warum sich die Zahlen bewegt haben."
-      }
     },
     "modelTitle": "Durchgerechnet, nicht erzählt",
     "modelIntro": "Keine Karte schreibt Umfragewerte gut. Was geschieht, folgt aus Akteuren, Verfahren und einem Weltmodell mit offenen Annahmen.",
@@ -107,32 +82,33 @@
       }
     },
     "honest": "Ein Modell mit ausgewiesenen, überwiegend geschätzten Annahmen – keine Prognose.",
-    "closing": "Die Stimmen sind ausgezählt. Die Union lädt zu Gesprächen ein.",
-    "closingCta": "Mit dem Wahlergebnis beginnen",
     "footer": "Mehrheiten – Kampagnen-Alpha. Die Parteien und Institutionen sind echt und stehen wie zu Beginn 2025 da, alle Personen sind erfunden; was im Spiel geschieht, ist Fiktion.",
-    "ideaHint": "Oder mit einer einzigen Idee kommen: Das Spiel spielt sie in der ganzen Welt durch.",
-    "startOpposition": "In die Opposition: mit dem Wahlabend beginnen",
     "partyLabel": "Deine Partei",
     "parties": {
       "SPD": {
         "name": "SPD",
-        "situation": "Drittstärkste Kraft: Die Union lädt dich zu Koalitionsgesprächen ein. Der Einstieg mit Anleitung."
+        "situation": "Drittstärkste Kraft, aber ohne dich hat die Union keine Mehrheit: Sie lädt dich zu Koalitionsgesprächen ein.",
+        "start": "Als SPD beginnen"
       },
       "CDU": {
         "name": "CDU/CSU",
-        "situation": "Stärkste Kraft: Du führst die Gespräche – gelingen sie, stellst du den Kanzler."
+        "situation": "Stärkste Kraft: Du führst die Gespräche – gelingen sie, stellst du den Kanzler.",
+        "start": "Als Union beginnen"
       },
       "GRUNE": {
         "name": "Grüne",
-        "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Treib einen Keil in die Koalition, nutz deine Länder im Bundesrat, bring die Regierung ins Wanken."
+        "situation": "Bisher in der Regierung, jetzt nicht gebraucht: Treib einen Keil in die Koalition, nutz deine Länder im Bundesrat, bring die Regierung ins Wanken.",
+        "start": "Als Grüne beginnen"
       },
       "LINKE": {
         "name": "Die Linke",
-        "situation": "Mit Rückenwind in die Opposition: Anträge, bei denen die SPD Farbe bekennen muss, Bündnisse, Druck von links."
+        "situation": "Mit Rückenwind in die Opposition: Anträge, bei denen die SPD Farbe bekennen muss, Bündnisse, Druck von links.",
+        "start": "Als Linke beginnen"
       },
       "AFD": {
         "name": "AfD",
-        "situation": "Zweitstärkste Kraft, mit der keine andere Partei regieren will: Opposition."
+        "situation": "Zweitstärkste Kraft, mit der keine andere Partei regieren will: Opposition.",
+        "start": "Als AfD beginnen"
       }
     },
     "continueTitle": "Weiterspielen",
@@ -145,34 +121,18 @@
     "ideaTitleAccent": "Mehrheit.",
     "ideaLead": "Schreib auf, was sich ändern soll. Du siehst, wer zustimmt, was es kostet und wo es bricht: Koalition, Bundestag, Bundesrat, Presse und Verbände.",
     "ideaLabel": "Deine Idee",
-    "ideaPlaceholder": "Zum Beispiel: Ich will das Wahlalter auf 16 senken.",
+    "ideaPlaceholder": "z. B. Wahlalter auf 16 senken",
     "ideaSubmit": "Durchspielen",
     "ideaExamples": "Oder:",
-    "campaignJump": "Lieber eine ganze Partei führen – regieren oder die Regierung vor dir hertreiben",
-    "pathTitle": "Was deiner Idee begegnet",
-    "path": {
-      "coalition": {
-        "title": "Die Koalition",
-        "text": "Union und SPD haben rote Linien. Was nicht passt, braucht einen Tausch."
-      },
-      "parliament": {
-        "title": "Der Bundestag",
-        "text": "316 Stimmen. Fraktionen, Flügel und Abweichler zählen."
-      },
-      "states": {
-        "title": "Der Bundesrat",
-        "text": "16 Landesregierungen mit eigenen Kassen und Wahlterminen."
-      },
-      "public": {
-        "title": "Presse, Verbände, Märkte",
-        "text": "Du reagierst, bevor etwas beschlossen ist."
-      },
-      "outcome": {
-        "title": "Die Folgen",
-        "text": "Für Haushalte, Haushalt und Umfragen – mit und ohne deine Idee."
-      }
-    },
-    "campaignTitle": "Oder führ eine ganze Partei"
+    "campaignTitle": "Führ eine Partei bis zur nächsten Wahl",
+    "navLabel": "Startseite",
+    "fullGameNav": "Ganze Wahlperiode spielen",
+    "fullGameShort": "Wahlperiode",
+    "fullGameEyebrow": "Ganze Wahlperiode · 2025–2029",
+    "fullGameTitle": "Eine Partei durch 56 Monate",
+    "fullGameTitleAccent": "führen",
+    "fullGameText": "Vom Wahlabend 2025 bis zur nächsten Wahl: regieren oder die Regierung vor dir hertreiben.",
+    "fullGameCta": "Partei wählen"
   },
   "NewsTicker": {
     "items": {

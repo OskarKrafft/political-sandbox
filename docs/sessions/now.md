@@ -1,6 +1,11 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (playtest notes filed as GitHub issues).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (a start that explains itself; playtest notes filed as GitHub issues).
+
+
+## A start that explains itself (December 16, 2026, Claude)
+
+Owner: no tutorial; the design must be understood at once (vision 9.4, rewritten with his words; rules in `design_system.md`, *A start that explains itself*). **Done:** start page as board 1 (idea field, three doors, „Ganze Wahlperiode spielen“ in the header, „Als SPD beginnen“); the invitation and the mandate on one screen with „Delegation schicken“ / „Selbst verhandeln“; the contract swears in the proposed team („Team ändern“ is the second way); the first month without welcome dialog, auto tour, step card, locked tabs or interface lessons; new games start at „Einfach“. 18 → 11 clicks from the start button to the first month. **Rule for everyone:** if a screen needs an explanation, fix the screen; never add a hint layer. **Next here:** election night still takes six taps (keep, it is an event, but consider auto-advance after the countdown); the goals screen could open with three suggestions pre-ticked; „Monat 2 von 56“ for the first playable month; an owner ballot card on the start page and the contract (phone).
 
 
 ## Owner's playtest week (from December 16, 2026)
@@ -30,7 +35,7 @@ The cockpit is now the concept's frame. **Build every new screen into it, not be
 - Primitives (`components/shell/primitives.tsx`): `Eyebrow`, `Accent` (italic serif word), `PageHeader`, `Panel` (`tone` card | paper | plain), `Segmented`, `Meter`, `GateIcon` (done | open | no | waiting), **`GmMove`** (the dashed „Eigener Zug“; `onSubmit(text)` → `act({ kind: 'intent', text, label: 'Eigener Zug' })` or the dashboard's `toGameMaster`).
 - Tokens (`app/globals.css`, palette v5): `bg-background`, `bg-card`, `bg-paper` + `text-paper-foreground`, `text-primary` (sage), `text-warning`, `text-dim`; titles `font-serif` (Newsreader, one weight). See `docs/ai_context/design_system.md`.
 - Calendar: `monthCalendar(state, round)`, `upcoming`, `termProgress` in `lib/game-engine/calendar.ts` (read only); real dates in `lib/game-data/parliament-calendar.ts`.
-- Guided start: `components/shell/GuidedStart.tsx` (`useGuidedStart`), steps in `uiPreferences`.
+- No guided start (removed December 16): the first month opens on Lage with nothing over it; see the section *A start that explains itself*.
 
 - Lage opens with **„Dein Gesetz“** (`components/screens/FocusBill.tsx`, PR #52): the player's bill that needs them most, its stage track and gates. Coalition talks use the sage accent, not party red (PR #51).
 

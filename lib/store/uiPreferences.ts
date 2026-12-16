@@ -23,8 +23,6 @@ export const DETAIL_LEVELS: { id: DetailLevel; label: string; description: strin
 
 interface UiPreferences {
   detailLevel: DetailLevel;
-  /** The player has chosen how to play (the welcome is shown once). */
-  welcomed: boolean;
   /** The last month whose report the player has seen (so a report opens once per month). */
   reportSeenRound: number;
   /** The ended campaign whose election night the player has watched (so it plays once). */
@@ -37,30 +35,22 @@ interface UiPreferences {
   lessonsOff: boolean;
   /** The button for playtest notes is shown (October 28; Alt+N opens the notes either way). */
   playtestNotes: boolean;
-  /** The tour of the cockpit has been taken or skipped (October 28; per browser). */
+  /** The tour of the cockpit has been taken (October 28; per browser; since December 16 only on request, from the settings). */
   tourDone: boolean;
-  /** The guided start through the tabs (concept art round 5): the steps taken, and whether all tabs are open. */
-  introSteps: string[];
-  introDone: boolean;
-  /** The game the steps belong to: a new game starts the guided start afresh (unless the player opened all tabs). */
-  introGame: string | null;
   setDetailLevel: (level: DetailLevel) => void;
-  setWelcomed: (welcomed: boolean) => void;
   setReportSeen: (round: number) => void;
   setNightSeen: (key: string) => void;
   dismissLesson: (id: string, month: string) => void;
   setLessonsOff: (off: boolean) => void;
   setPlaytestNotes: (shown: boolean) => void;
   setTourDone: (done: boolean) => void;
-  markIntroStep: (step: string, game: string | null) => void;
-  setIntroDone: (done: boolean) => void;
 }
 
 export const useUiPreferences = create<UiPreferences>()(
   persist(
     (set) => ({
-      detailLevel: 'advanced',
-      welcomed: false,
+      // A new player starts simple (December 16: the welcome dialog that asked is gone); the level is in the settings.
+      detailLevel: 'simple',
       reportSeenRound: 0,
       nightSeen: null,
       lessonsSeen: [],
@@ -68,22 +58,13 @@ export const useUiPreferences = create<UiPreferences>()(
       lessonsOff: false,
       playtestNotes: true,
       tourDone: false,
-      introSteps: [],
-      introDone: false,
-      introGame: null,
       setDetailLevel: (detailLevel) => set({ detailLevel }),
-      setWelcomed: (welcomed) => set({ welcomed }),
       setReportSeen: (reportSeenRound) => set({ reportSeenRound }),
       setNightSeen: (nightSeen) => set({ nightSeen }),
       dismissLesson: (id, month) => set(state => ({ lessonsSeen: state.lessonsSeen.includes(id) ? state.lessonsSeen : [...state.lessonsSeen, id], lessonMonth: month })),
       setLessonsOff: (lessonsOff) => set({ lessonsOff }),
       setPlaytestNotes: (playtestNotes) => set({ playtestNotes }),
       setTourDone: (tourDone) => set({ tourDone }),
-      markIntroStep: (step, game) => set(state => {
-        const steps = state.introGame === game ? state.introSteps : [];
-        return steps.includes(step) ? { introGame: game, introSteps: steps } : { introGame: game, introSteps: [...steps, step] };
-      }),
-      setIntroDone: (introDone) => set(introDone ? { introDone } : { introDone, introSteps: [] }),
     }),
     { name: 'political-sandbox-ui', version: 1 },
   ),

@@ -65,30 +65,27 @@ describe('Landing Page UI', () => {
         window.HTMLElement.prototype.scrollIntoView = vi.fn();
     });
 
-    it('opens with the player\'s idea, then the game\'s core: majorities', () => {
+    it('opens with the player\'s idea and the doors: the full term, the dailies (concept art board 1)', async () => {
         renderWithI18n(<Home />);
         // The idea is the main entrance (owner, December 3, 2026).
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Every idea needs a majority.');
-        expect(screen.getByRole('heading', { name: 'Or lead a whole party' })).toBeDefined();
-        expect(screen.getByText(/Governing means finding majorities/)).toBeDefined();
-        expect(screen.getByRole('heading', { name: 'How a month plays' })).toBeDefined();
+        // Before the first game the full term is a door of its own, and the header reaches it from anywhere.
+        expect(await screen.findByRole('link', { name: /Choose a party/ })).toHaveAttribute('href', '#partei');
+        expect(screen.getByRole('link', { name: 'Play a full term' })).toHaveAttribute('href', '#partei');
+        expect(screen.getByRole('heading', { name: 'Lead a party to the next election' })).toBeDefined();
+        // Nothing explains how to play: no "how a month plays" section (owner, December 16).
+        expect(screen.queryByRole('heading', { name: 'How a month plays' })).toBeNull();
     });
 
-    it('starts the game from the hero and from the closing call', () => {
-        renderWithI18n(<Home />);
-        fireEvent.click(screen.getByRole('button', { name: 'Form a government' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Start with the election result' }));
-        expect(mockStartGame).toHaveBeenCalledTimes(2);
-        expect(mockStartGame).toHaveBeenLastCalledWith('SPD');
-    });
-
-    it('lets the player choose the party they lead (Level 5): the situation and the start follow the choice', () => {
+    it('starts the game as the chosen party (Level 5): the situation and the start follow the choice', () => {
         renderWithI18n(<Home />);
         const choice = screen.getByRole('radiogroup', { name: 'Your party' });
         expect(within(choice).getByRole('radio', { name: /SPD/ })).toHaveAttribute('aria-checked', 'true');
+        fireEvent.click(screen.getByRole('button', { name: 'Start as the SPD' }));
+        expect(mockStartGame).toHaveBeenLastCalledWith('SPD');
         fireEvent.click(within(choice).getByRole('radio', { name: /Greens/ }));
         expect(screen.getByText(/no longer needed: drive a wedge into the coalition/)).toBeDefined();
-        fireEvent.click(screen.getByRole('button', { name: 'Into opposition: start with election night' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Start as the Greens' }));
         expect(mockStartGame).toHaveBeenLastCalledWith('GRUNE');
     });
 
