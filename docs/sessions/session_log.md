@@ -309,7 +309,8 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Work Log
 *   Photographed every tab, sub-view, dialog and daily challenge in nine self-play states on phone and desktop; checked each finding against the engine.
 *   Fixed contradictions between screens (calendar month, objection vs. consent law, delegate counts, outlook word), dead ends (team warnings, vacant offices, idle builder talks), duplicates (Vorhaben), the month report's tone after a failure, the poll chart, the Chronik, grammar and phone overflow. Report `docs/reviews/20261216_review_screens-and-actions.md`.
+*   Then the open list's first item: Analyse as concept board 2e (Übersicht with economy, household gains from the player's bill, the room under the debt brake with the bill, the Atlas count; Wirtschaft, Haushalt, Haushalte tabs; Welt inside the Atlas; Lagebild); old area names („Lage & Akteure“, Dossiers) replaced in texts.
 ### Context Handoff
-*   **Branch**: `fix/screen-audit-2` → PR, merged on green CI.
+*   **Branch**: `fix/screen-audit-2` → PR #68, merged on green CI; `feat/analyse-board` → PR.
 *   **Current State**: no change to game state or mechanics; self-play fingerprints unchanged.
-*   **Next Step**: the report's open list (Analyse sub-tabs vs. concept, goals in words, TV answer from the bill's direction, one TV door, a shorter month report).
+*   **Next Step**: the report's open list (goals in words, TV answer from the bill's direction, one TV door, a shorter month report).

@@ -97,9 +97,9 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.queryByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: /^Alle \d+ Aktionen ansehen$/ }));
         expect(screen.getByRole('listitem', { name: 'Aktion: Mindestlohn-Paket einbringen' })).toHaveTextContent(/Einspruchsgesetz: /);
-        // Dossiers: the situation with its assumptions, and why things changed.
+        // Analyse: the situation with its assumptions, and why things changed.
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Analyse' }));
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Akteure' }));
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Lagebild' }));
         expect(screen.getByRole('region', { name: 'Lagebild' })).toBeDefined();
         fireEvent.change(screen.getByLabelText('Bremst strengere Mietregulierung den Wohnungsneubau?'), { target: { value: 'strong' } });
         expect(setAssumption).toHaveBeenCalledWith('rent_control_supply', 'strong');
@@ -224,7 +224,9 @@ describe('the game screen (Lagezentrum)', () => {
         expect((await screen.findAllByRole('listitem', { name: /^Handlungsbedarf: Im Bundesrat fehlen dir \d+ sichere Stimmen/ })).length).toBeGreaterThan(0);
         // No link from the Länder to the Länder.
         expect(screen.queryByRole('button', { name: /Wie die Länder heute stimmen würden/ })).toBeNull();
-        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Akteure' }));
+        // Where the party's chances and weaknesses lie stands with the party's plans (Vorhaben › Partei).
+        fireEvent.mouseDown(screen.getByRole('tab', { name: 'Vorhaben' }));
+        fireEvent.click(screen.getByRole('radio', { name: 'Partei' }));
         const situation = await screen.findByRole('region', { name: 'Lagebeurteilung' });
         expect(within(situation).getByRole('heading', { name: 'Wo deine Chancen und Schwächen liegen' })).toBeDefined();
         fireEvent.click(within(situation).getAllByRole('button', { name: 'Den Game Master fragen' })[0]);

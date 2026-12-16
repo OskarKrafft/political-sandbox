@@ -26,14 +26,14 @@ describe('the cockpit tour', () => {
     const onClose = vi.fn();
     render(<CockpitTour open onClose={onClose} />);
     expect(await screen.findByRole('dialog', { name: 'Deine Anzeigen' })).toHaveTextContent('Rundgang · 1 von 5');
-    for (const title of ['Was diesen Monat ansteht', 'Dein Zug', 'Die Dossiers', 'Monat beenden']) {
+    for (const title of ['Was diesen Monat ansteht', 'Dein Zug', 'Die Bereiche', 'Monat beenden']) {
       fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
       expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
     }
     // No situation column on this page: that step is left out.
     expect(screen.queryByText('Die Lage auf einen Blick')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
-    expect(screen.getByRole('dialog', { name: 'Die Dossiers' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Die Bereiche' })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
     fireEvent.click(screen.getByRole('button', { name: 'Los geht’s' }));
     expect(onClose).toHaveBeenCalledTimes(1);
