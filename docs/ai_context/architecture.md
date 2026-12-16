@@ -235,6 +235,7 @@ lib/
 components/saves/             SavesDialog ("Spielstände"), ContinuePanel (landing page), ResumeRecap ("Wo Sie stehen")
 components/feedback/           PlaytestNotes: the "Notiz" button on every screen and Alt+N, voice notes, the list and export
 app/api/feedback/transcribe/   transcribes a voice note on request (OpenAI, `TRANSCRIBE_MODEL`, German); the note keeps the audio
+app/api/feedback/notes/       files a playtest note as a GitHub issue (label `playtest-note`, `FEEDBACK_GITHUB_TOKEN`); updates it when the transcript arrives
 scripts/feedback-report.mjs    `npm run feedback:report`: an exported notes file → bericht.md, audio files and save files
 e2e/private-alpha.spec.ts      full browser path on a production build (seeded)
 ```

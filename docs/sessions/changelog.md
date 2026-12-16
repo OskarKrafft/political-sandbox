@@ -1,5 +1,11 @@
 # Changelog
 
+## Playtest-Notizen verlassen das Handy (16. Dez. 2026)
+
+- **Warum:** Oskar (15. Dez.): „Sind meine Notizen im Game dann immer direkt abgespeichert?“ Sie waren es, aber nur in der IndexedDB des Browsers: Kein Agent kam ohne Export heran, und Safari darf den Speicher einer Seite nach Tagen ohne Besuch leeren.
+- **Gebaut:** Nach dem Speichern geht jede Notiz an `/api/feedback/notes`, das sie als GitHub-Issue mit Label `playtest-note` anlegt (Worte, Tags, Moment, Saat; das Transkript aktualisiert dasselbe Issue). Was nicht ging, geht beim nächsten Laden oder Öffnen der Notizen (`lib/feedback/sync.ts`). Die Liste zeigt „Gesichert als #N“ oder „Nur auf diesem Gerät“; das Spiel bittet den Browser, den Speicher zu behalten (`navigator.storage.persist`). Aufnahmen und Speicherpunkte bleiben auf dem Gerät; der Export bleibt.
+- **Entschieden (Lead):** neue Server-Variable `FEEDBACK_GITHUB_TOKEN` (optional; ohne sie bleibt alles wie bisher), Feld `PlaytestNote.synced`; Notizen landen öffentlich wie die Berichte in `docs/playtesting/notes/`. Keine Änderung an Engine oder Spielzustand.
+
 ## „Deine Bilanz“ auf dem Bildschirm (15. Dez. 2026)
 
 - **Warum:** Nach G58 rechnet die Welt einer Regierung an, was ihre Gesetze gegen die Probleme bewirken; der Spieler sah davon nur einen Treiber in der Erklärung. Auftrag: „Deine Bilanz“ im Look der Konzepttafel Analyse.
