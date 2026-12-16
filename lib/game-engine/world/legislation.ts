@@ -614,6 +614,9 @@ export function reviewApplicant(world: World, revert: ChangeImpact, get: Getter 
   return null;
 }
 
+/** "1 Enthaltung", "3 Enthaltungen": the count of abstentions in a vote note. */
+export const abstentions = (count: number): string => `${count} ${count === 1 ? 'Enthaltung' : 'Enthaltungen'}`;
+
 /**
  * Who voted how, by group (persona run 9: after a vote the player wants to see
  * who stood where): " Dafür: Die Linke, Grüne. Dagegen: CDU/CSU, SPD, AfD."
@@ -1382,7 +1385,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
           : `${body.displayName} erhebt keinen Einspruch (${counts.yes} zu ${counts.no} Stimmen).`,
       };
     }
-    return { ...base, passed: !objects && counts.yes > 0, votes, note: `${body.displayName}: ${counts.yes} dafür, ${counts.no} dagegen, ${counts.abstain} Enthaltungen.` };
+    return { ...base, passed: !objects && counts.yes > 0, votes, note: `${body.displayName}: ${counts.yes} dafür, ${counts.no} dagegen, ${abstentions(counts.abstain)}.` };
   }
 
   if (stage.kind === 'member_states') {
@@ -1432,7 +1435,7 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
     const passed = counts.yes >= required;
     return {
       ...base, passed,
-      note: `${counts.yes} Ja, ${counts.no} Nein, ${counts.abstain} Enthaltungen; nötig: ${required}${stage.rule === 'two_thirds_members' ? ` (${shareWords(stage.share)} der Mitglieder)` : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.${groupsByVote(world, byActor)}`,
+      note: `${counts.yes} Ja, ${counts.no} Nein, ${abstentions(counts.abstain)}; nötig: ${required}${stage.rule === 'two_thirds_members' ? ` (${shareWords(stage.share)} der Mitglieder)` : stage.rule === 'absolute_majority' ? ' (Mehrheit der Mitglieder)' : ''}.${groupsByVote(world, byActor)}`,
       votes: { byActor, ...counts, required, total },
     };
   }

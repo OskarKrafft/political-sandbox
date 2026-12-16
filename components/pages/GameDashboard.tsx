@@ -28,14 +28,14 @@ import type {
   ActionOutcome,
   GameState,
 } from '@/lib/types/game-state';
-import type { Party } from '@/lib/types/enums';
+import { PARTY_COLORS, type Party } from '@/lib/types/enums';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslations, useFormatter } from 'next-intl';
 import { PressReleaseModule } from '@/components/game/PressReleaseModule';
 import { ArrowRight, ArrowUp } from 'lucide-react';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 import { pressReleaseActs } from '@/lib/modules/press-interpretation';
-import { LegislationPanel } from '@/components/game/LegislationPanel';
+import { LegislationChecks } from '@/components/game/LegislationPanel';
 import { BudgetPanel } from '@/components/game/BudgetPanel';
 import { WhyPanel } from '@/components/game/WhyPanel';
 import { WorldPanel } from '@/components/game/WorldPanel';
@@ -119,9 +119,6 @@ const AREA_HOME: Record<string, [ShellView, AnalysisView?]> = {
   world: ['analyse', 'welt'], situation: ['analyse', 'akteure'], why: ['analyse', 'warum'], chronicle: ['analyse', 'chronik'],
   rules: ['settings'], model: ['settings'],
 };
-
-/** The party colour token of each party (the frame shows the own party only as a dot). */
-const PARTY_TOKEN: Record<string, string> = { SPD: 'spd', CDU: 'cdu', CSU: 'cdu', GRUENE: 'greens', LINKE: 'linke', AFD: 'afd', BSW: 'bsw', SSW: 'ssw', FDP: 'fdp' };
 
 /** The event of the card played this month, if one was played. */
 const playedEventOf = (state: GameState) => state.actionPlayed ? [...state.events].reverse().find(event => event.round === state.round.number && event.sourceActionId) : undefined;
@@ -396,7 +393,7 @@ export const GameDashboard = () => {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={() => setSavesOpen(true)} className="gap-2"><FolderOpen className="h-4 w-4" aria-hidden="true" />Spielstände</Button>
         {world && <Button variant="outline" size="sm" onClick={() => { setView('lage'); setTourAsked(true); }}>Rundgang starten</Button>}
-        <Button variant="outline" size="sm" onClick={() => void leaveGame()} className="gap-2"><Home className="h-4 w-4" aria-hidden="true" />{t('reset')}</Button>
+        <Button variant="outline" size="sm" onClick={() => void leaveGame()} className="h-auto min-h-9 gap-2 whitespace-normal py-1.5 text-left"><Home className="h-4 w-4" aria-hidden="true" />{t('reset')}</Button>
       </div>
     </Panel>
   );
@@ -419,7 +416,7 @@ export const GameDashboard = () => {
 
 
   const term = termProgress(state);
-  const party = { name: world?.actors[world.meta.player]?.displayName ?? state.party ?? 'SPD', color: `var(--color-party-${PARTY_TOKEN[world?.meta.player ?? state.party ?? 'SPD'] ?? 'spd'})` };
+  const party = { name: world?.actors[world.meta.player]?.displayName ?? state.party ?? 'SPD', color: (PARTY_COLORS as Record<string, string>)[world?.meta.player ?? state.party ?? 'SPD'] ?? PARTY_COLORS.SPD };
   const shortDate = format.dateTime(currentDate, { month: 'short', year: 'numeric' });
   const endButton = (className: string) => pendingDecision && !judging ? decisionButton(className) : (
     <Button data-tour="end" onClick={() => void endMonth()} disabled={!!endMonthReason} title={endMonthReason ?? 'Die Welt rechnet einen Monat weiter; danach folgt die Monatsbilanz.'} variant="outline" className={className}>
@@ -645,11 +642,15 @@ export const GameDashboard = () => {
                   <MilestoneCard state={state} onResign={resign} />
                   <InsightList items={findingsFor('situation')} onAction={act} here="situation" level={2} title="Wo deine Chancen und Schwächen liegen" />
                 </div>
-                <GmMove title="Eigene Linie für die Partei" hint="Programm, Mitglieder, Nachwuchs: Sag, was du mit der Partei vorhast. Der Game Master übersetzt es ins Spiel." onSubmit={toGameMaster} />
+                <GmMove className="self-start" title="Eigene Linie für die Partei" hint="Programm, Mitglieder, Nachwuchs: Sag, was du mit der Partei vorhast. Der Game Master übersetzt es ins Spiel." onSubmit={toGameMaster} />
               </div>
+            ) : null}
+            details={world ? (
+              <>
+                {world.procedures && <><InsightList items={findingsFor('legislation')} onAction={act} here="legislation" level={2} title="Was deine Entwürfe brauchen" /><LegislationChecks world={world} /></>}
+                <ImplementationQueue world={world} />
+              </>
             ) : null} />
-          {world?.procedures && <><InsightList items={findingsFor('legislation')} onAction={act} here="legislation" level={2} title="Was deine Entwürfe brauchen" /><LegislationPanel world={world} /></>}
-          {world && <ImplementationQueue world={world} />}
         </TabsContent>
 
         {/* Analyse: the numbers, the map, the world outside, the actors, the causes, the record. */}
@@ -668,7 +669,7 @@ export const GameDashboard = () => {
               <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => setAnalysis('warum')} />
               {/* Deine Bilanz (G58): what the laws in force do against the problems and what voters credit for it. */}
               {world && <RecordPanel world={world} onSettings={() => setView('settings')} />}
-              <Panel title="Umfragen im Verlauf"><PollTrendChart pollHistory={state.pollHistory} currentPolls={latestPolls} /></Panel>
+              <Panel title="Umfragen im Verlauf"><PollTrendChart pollHistory={state.pollHistory} currentPolls={latestPolls} highlight={world?.meta.player ?? state.party ?? undefined} /></Panel>
               {world && <RealityComparison world={world} />}
             </TabsContent>
             {world && (
@@ -684,7 +685,7 @@ export const GameDashboard = () => {
             <TabsContent value="chronik" className="mt-5">
               <section className="rounded-2xl border border-border bg-card p-5" aria-label="Chronik">
                 <h2 className="font-display text-lg font-semibold mb-3">Chronik der Legislatur</h2>
-                <EventFeed events={[...state.events].reverse()} when={world ? round => monthLabel(world, round) : undefined} />
+                <EventFeed events={[...state.events].reverse()} when={world ? round => monthLabel(world, round) : undefined} byMonth={!!world} />
               </section>
             </TabsContent>
           </Tabs>
@@ -757,6 +758,7 @@ export const GameDashboard = () => {
             <PollTrendChart
               pollHistory={state.pollHistory}
               currentPolls={latestPolls}
+              highlight={world?.meta.player ?? state.party ?? undefined}
             />
           </div>
           {world && <div className="max-h-[50vh] overflow-y-auto pr-1"><RealityComparison world={world} /></div>}

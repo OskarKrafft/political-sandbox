@@ -39,13 +39,18 @@ function LaenderDetail({ world, onOwnMove }: { world: World; onOwnMove?: (text: 
   const { lands, leads, proposal } = governedLaender(world);
   const party = world.actors[world.meta.player]?.displayName ?? world.meta.player;
   const opposed = lands.filter(land => land.vote && land.vote !== 'yes').length;
+  // An objection law needs no yes, only no objection (screen audit 2: "sagen heute nicht Ja" read as a threat to a bill that passes).
+  const objection = !!proposal && !!world.procedures?.[proposal.procedure]?.stages.some(stage => stage.kind === 'bundesrat' && stage.rule === 'objection');
+  const objecting = lands.filter(land => land.vote === 'no').length;
   return (
     <Panel label="Länder: Regierung" className="space-y-3">
       <PanelTitle>Länder · Regierung</PanelTitle>
       <h2 className="font-serif text-2xl leading-tight">In {lands.length} Ländern regiert {party === 'SPD' ? 'die SPD' : party} mit</h2>
       <p className="text-sm text-muted-foreground">
         {leads} {leads === 1 ? 'stellt' : 'stellen'} den Regierungschef.
-        {proposal ? (opposed ? ` Trotzdem sagen ${opposed} davon zu „${proposal.title}“ im Bundesrat heute nicht Ja.` : ` Zu „${proposal.title}“ sagen heute alle Ja.`) : ' Gerade liegt kein Entwurf deiner Partei im Bundesrat.'}
+        {!proposal ? ' Gerade liegt kein Entwurf deiner Partei im Bundesrat.'
+          : objection ? (objecting ? ` ${objecting} davon würden gegen „${proposal.title}“ heute Einspruch erheben.` : ` Gegen „${proposal.title}“ (Einspruchsgesetz) erhebt heute keines davon Einspruch.`)
+          : opposed ? ` Trotzdem sagen ${opposed} davon zu „${proposal.title}“ im Bundesrat heute nicht Ja.` : ` Zu „${proposal.title}“ sagen heute alle Ja.`}
       </p>
       <table className="w-full text-sm">
         <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1 font-normal">Land</th><th className="py-1 font-normal">Regierung</th>{proposal && <th className="py-1 font-normal">Bundesrat</th>}<th className="py-1 text-right font-normal">Stimmen</th></tr></thead>

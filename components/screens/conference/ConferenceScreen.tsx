@@ -134,6 +134,8 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
               <div className="ml-auto text-right"><p className="text-4xl font-bold tabular-nums text-warning">{standing.missing}</p><p className="text-xs text-white/60">fehlen zur Annahme</p></div>
             </div>
             <DelegateBar forecast={forecast} />
+            {/* The moves below compare the end result, so say it here too (screen audit 2: "statt heute 406" beside "312 dafür" read as a contradiction). */}
+            {forecast.open > 0 && <p className="-mt-2 text-xs text-white/65">Neigen die Unentschiedenen wie heute, stimmen am Ende {forecast.finalYes} von {forecast.delegates} dafür.</p>}
             <div>
               <p className="eyebrow mb-1 text-white/60">Die Flügel</p>
               <WingRows forecast={forecast} />
@@ -155,7 +157,7 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold">{entry.title}</span>
                         <span className="mt-0.5 block text-xs text-white/65">{entry.blocked ?? entry.hint}</span>
-                        {entry.after && <span className="mt-1 block text-xs text-primary">Danach: {entry.after.outcome === 'referred' ? 'keine Abstimmung' : `${entry.after.finalYes} statt heute ${forecast.finalYes} von ${entry.after.delegates} dafür (${entry.after.outcome === 'adopted' ? 'bindet dich' : entry.after.outcome === 'amended' ? 'angenommen, ohne Bindung' : 'abgelehnt'})`}</span>}
+                        {entry.after && <span className="mt-1 block text-xs text-primary">Danach: {entry.after.outcome === 'referred' ? 'keine Abstimmung' : `am Ende ${entry.after.finalYes} statt ${forecast.finalYes} von ${entry.after.delegates} dafür (${entry.after.outcome === 'adopted' ? 'angenommen, bindet dich' : entry.after.outcome === 'amended' ? 'angenommen, ohne Bindung' : 'abgelehnt'})`}</span>}
                       </span>
                     </button>
                   ))}

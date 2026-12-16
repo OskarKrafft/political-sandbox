@@ -144,6 +144,7 @@ The owner: *"es muss den Weg nicht aktiv zeigen sondern es sollte so gut sein da
 - **The start page is doors, not a manual** (board 1): the idea field with three examples, then three cards side by side — the game in progress („Weiterspielen“) or, before the first game, the full term; Mehrheit des Tages; Keil des Tages. „Ganze Wahlperiode spielen“ in the header leads to the party choice from anywhere.
 - **Proposals are defaults you can accept in one tap:** the delegation's mandate, the leadership's team on the signed contract. Changing them is the second way, not a required step.
 - **If a screen needs a text to be understood, fix the screen.**
+- **Screens agree, and every warning has its move** (second audit, December 16): the same vote sits in the same month on Lage and in Kalender (`calendar.ts` follows the engine: start + months − 1); a bill has one outlook word everywhere (`bill-outlook.ts`); a count is labelled when a forecast stands beside it. A warning that names a risk offers the move that answers it (to the person, a talk with the wing, „Besetzen“ for an empty office); an option that changes nothing steps aside instead of costing the player.
 
 ### Actionable analysis and the AI settings (October 28, 2026)
 

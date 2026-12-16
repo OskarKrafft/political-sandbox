@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import type { World } from '@/lib/types/world';
 import { latestExplanation } from '@/lib/game-engine/world/explain';
+import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { assumptionAlternatives, assumptionImpact, canReplay, type AssumptionImpact } from '@/lib/game-engine/world/counterfactual';
 import { SCENARIOS } from '@/lib/game-data/scenarios';
 import { Button } from '@/components/ui/button';
@@ -110,7 +111,8 @@ export function WhyPanel({ world, findings = [], lever, onAction }: {
         ? <p className="text-sm text-muted-foreground mt-3">Nach dem ersten Monat steht hier, warum sich jede Zahl bewegt hat.</p>
         : <div className="mt-4 space-y-3">
           <p className="text-sm">
-            Runde {explanation.round}: {explanation.before.toLocaleString('de-DE', { maximumFractionDigits: 1 })} → <strong>{explanation.after.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</strong> ({format(explanation.after - explanation.before)})
+            {/* The month that just ended (the trace carries the round its step reached), not "Runde 9" (screen audit 2). */}
+            Im {monthLabel(world, explanation.round - 1)}: {explanation.before.toLocaleString('de-DE', { maximumFractionDigits: 1 })} → <strong>{explanation.after.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</strong> ({format(explanation.after - explanation.before)})
             <span className="text-muted-foreground"> · Zielwert bei gleichbleibender Lage: {explanation.target.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</span>
           </p>
           {explanation.drivers.length === 0
@@ -146,7 +148,7 @@ export function WhyPanel({ world, findings = [], lever, onAction }: {
       {level !== 'simple' && <div className="mt-5 border-t border-border pt-4" role="region" aria-label="Welche Annahme macht den Unterschied?">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-display font-semibold">Welche Annahme macht den Unterschied?</h3>
-          <Button size="sm" variant="secondary" onClick={startRun} disabled={!replayable || (!!current && current.done < current.total)}>
+          <Button size="sm" variant="secondary" className="h-auto min-h-9 whitespace-normal py-1.5 text-left" onClick={startRun} disabled={!replayable || (!!current && current.done < current.total)}>
             {current && current.done < current.total ? `Spiele nach … ${current.done}/${current.total}` : current ? 'Erneut prüfen' : 'Ganze Legislatur unter anderen Annahmen nachspielen'}
           </Button>
         </div>

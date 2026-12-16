@@ -46,10 +46,11 @@ export function SubTabs<T extends string>({ value, onChange, items, label }: {
   value: T; onChange: (value: T) => void; items: { value: T; label: string; badge?: number | null }[]; label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
+    // On a phone the tabs wrap instead of scrolling sideways, where the last ones went unseen (screen audit 2).
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-x-1 border-b border-border sm:flex-nowrap sm:overflow-x-auto">
       {items.map(item => (
         <button key={item.value} type="button" role="tab" aria-selected={value === item.value} onClick={() => onChange(item.value)}
-          className={cn('relative shrink-0 px-3 py-2.5 text-sm transition-colors', value === item.value ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+          className={cn('relative shrink-0 px-2.5 py-2.5 text-sm transition-colors sm:px-3', value === item.value ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
           {item.label}
           {item.badge ? <span aria-hidden="true" className="ml-1.5 text-xs tabular-nums text-primary">{item.badge}</span> : null}
           {value === item.value && <span aria-hidden="true" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />}

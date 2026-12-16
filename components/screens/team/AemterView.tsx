@@ -7,9 +7,10 @@ import { Portrait } from '@/components/people/Portrait';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { SKILL_LABELS, SKILLS, officeOf, officeTitle } from '@/lib/game-engine/world/people-core';
+import { SKILL_LABELS, SKILLS, officeFit, officeOf, officeTitle } from '@/lib/game-engine/world/people-core';
 import { appointmentBlockReason, appointmentPreview } from '@/lib/game-engine/world/people';
 import { beliefs, beliefSource, fitVerdict, teamWarnings } from '@/lib/game-engine/team';
+import { dativeWing } from '@/lib/game-engine/world/conference';
 import { personLinks, personWants, reconcileHost, teamTiers, wingWeights, type PersonLink, type TeamTile } from '@/lib/game-engine/team-screen';
 import { monthLabel } from '@/lib/game-engine/bills';
 import { Panel, PanelTitle, ShareBar } from '../parts';
@@ -35,14 +36,25 @@ const LINK_STYLE: Record<PersonLink['kind'], { stroke: string; dash?: string; pi
 export const wingName = (world: World, id?: string) => (id ? world.actors[id]?.displayName ?? id : null);
 
 /** A person as a tile on the board: portrait, name, office. */
-function Tile({ tile, selected, linked, onSelect }: { tile: TeamTile; selected: boolean; linked: boolean; onSelect: (id: string) => void }) {
+function Tile({ tile, selected, linked, onSelect, onFill }: { tile: TeamTile; selected: boolean; linked: boolean; onSelect: (id: string) => void; onFill?: (office: string) => void }) {
   const person = tile.person;
   if (!person) {
-    return (
-      <div className="flex h-full min-h-[150px] flex-col items-center justify-center rounded-xl border border-dashed border-border p-3 text-center">
-        <p className="text-sm text-warning">unbesetzt</p>
-        <p className="mt-1 text-xs text-muted-foreground">{tile.title}</p>
-      </div>
+    // A vacant office is filled from here (screen audit 2: the empty tile was a dead end).
+    const office = tile.office;
+    const body = (
+      <>
+        <span className="block text-sm text-warning">unbesetzt</span>
+        <span className="mt-1 block text-xs text-muted-foreground">{tile.title}</span>
+        {office && onFill && <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-primary/50 px-2.5 py-0.5 text-xs font-semibold text-primary"><UserPlus className="h-3.5 w-3.5" aria-hidden="true" />Besetzen</span>}
+      </>
+    );
+    return office && onFill ? (
+      <button type="button" onClick={() => onFill(office.id)} aria-label={`${tile.title} besetzen`}
+        className="flex h-full min-h-[120px] w-full flex-col items-center justify-center rounded-xl border border-dashed border-warning/60 p-3 text-center hover:border-primary/60 md:min-h-[150px]">
+        {body}
+      </button>
+    ) : (
+      <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-border p-3 text-center md:min-h-[150px]">{body}</div>
     );
   }
   return (
@@ -63,8 +75,8 @@ function Tile({ tile, selected, linked, onSelect }: { tile: TeamTile; selected: 
   );
 }
 
-function Row({ label, tiles, selected, linked, onSelect, aside }: {
-  label: string; tiles: TeamTile[]; selected: string; linked: Set<string>; onSelect: (id: string) => void; aside?: React.ReactNode;
+function Row({ label, tiles, selected, linked, onSelect, onFill, aside }: {
+  label: string; tiles: TeamTile[]; selected: string; linked: Set<string>; onSelect: (id: string) => void; onFill?: (office: string) => void; aside?: React.ReactNode;
 }) {
   if (!tiles.length) return null;
   return (
@@ -72,7 +84,7 @@ function Row({ label, tiles, selected, linked, onSelect, aside }: {
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
       <div className={cn('grid gap-3', aside ? 'lg:grid-cols-[minmax(0,1fr)_260px]' : '')}>
         <ul className={cn('grid gap-2 sm:grid-cols-2 md:grid-cols-3 md:gap-3', !aside && 'lg:grid-cols-4 2xl:grid-cols-5')}>
-          {tiles.map(tile => <li key={tile.office?.id ?? tile.person!.id}><Tile tile={tile} selected={tile.person?.id === selected} linked={!!tile.person && linked.has(tile.person.id)} onSelect={onSelect} /></li>)}
+          {tiles.map(tile => <li key={tile.office?.id ?? tile.person!.id}><Tile tile={tile} selected={tile.person?.id === selected} linked={!!tile.person && linked.has(tile.person.id)} onSelect={onSelect} onFill={onFill} /></li>)}
         </ul>
         {aside}
       </div>
@@ -134,6 +146,58 @@ function LinkMenu({ world, person, link, actions, onClose, onRole }: {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Fill a vacant office (screen audit 2): who of the party could take it, best
+ * fit first, and what follows before deciding: the same rules as "Umbesetzen".
+ */
+export function FillDialog({ world, officeId, actions, onClose }: { world: World; officeId: string; actions: TeamActions; onClose: () => void }) {
+  const people = world.people;
+  const office = people?.offices[officeId];
+  const [choice, setChoice] = useState('');
+  const candidates = useMemo(() => {
+    if (!people || !office) return [];
+    return Object.values(people.persons)
+      .filter(person => person.party === world.meta.player && !appointmentBlockReason(world, officeId, person.id))
+      .map(person => ({ person, verdict: fitVerdict(person, office), fit: officeFit(person, office), current: officeOf(people, person.id) }))
+      .sort((a, b) => b.fit - a.fit || b.person.popularity - a.person.popularity)
+      .slice(0, 8);
+  }, [world, people, office, officeId]);
+  if (!people || !office) return null;
+  const preview = choice ? appointmentPreview(world, officeId, choice) : null;
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{officeTitle(office)} besetzen</DialogTitle>
+          <DialogDescription>Wer aus deiner Partei das Amt übernehmen könnte, wer am besten passt zuerst. Du siehst die Folgen, bevor du entscheidest.</DialogDescription>
+        </DialogHeader>
+        {candidates.length ? (
+          <ul className="max-h-[45vh] space-y-1.5 overflow-y-auto" aria-label="Kandidatinnen und Kandidaten">
+            {candidates.map(({ person, verdict, current }) => (
+              <li key={person.id}>
+                <button type="button" onClick={() => setChoice(person.id)} aria-pressed={choice === person.id}
+                  className={cn('flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm', choice === person.id ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/40')}>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Portrait person={person} size="sm" />
+                    <span className="min-w-0"><span className="block font-medium">{person.name}</span><span className="block truncate text-xs text-muted-foreground">{current ? `heute ${officeTitle(current)}` : 'ohne Amt'}</span></span>
+                  </span>
+                  <span className={cn('shrink-0 text-xs', verdict.tone === 'good' ? 'text-primary' : verdict.tone === 'weak' ? 'text-warning' : 'text-muted-foreground')}>{verdict.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">Gerade kann niemand aus deiner Partei das Amt übernehmen.</p>}
+        {preview && <ul className="space-y-1 text-xs text-muted-foreground" aria-label="Folgen">{preview.consequences.map(line => <li key={line}>· {line}</li>)}</ul>}
+        {actions.blocked && <p className="text-xs text-warning">{actions.blocked}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>Abbrechen</Button>
+          <Button disabled={!choice || !!actions.blocked} onClick={() => { actions.onAppoint(officeId, choice); onClose(); }}>Besetzen</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -276,6 +340,7 @@ export function AemterView({ world, actions }: { world: World; actions: TeamActi
   const [selected, setSelected] = useState(initial);
   const [menu, setMenu] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
+  const [fill, setFill] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const person = world.people?.persons[selected] ?? world.people?.persons[initial];
   const links = useMemo(() => (person ? personLinks(world, person.id) : []), [world, person]);
@@ -321,7 +386,31 @@ export function AemterView({ world, actions }: { world: World; actions: TeamActi
       <Panel label="Ämter" className="relative">
         {warnings.length > 0 && (
           <ul className="mb-4 space-y-2" aria-label="Unruhe im Team">
-            {warnings.map(warning => <li key={warning.text} className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-sm"><span className="font-medium">{warning.text}</span> <span className="text-muted-foreground">{warning.detail}</span></li>)}
+            {warnings.map(warning => {
+              // Every warning leads somewhere (screen audit 2: they named a risk and offered nothing to do about it).
+              const who = warning.person ? world.people!.persons[warning.person] : null;
+              const wing = who?.wing && world.actors[who.wing] ? who.wing : null;
+              return (
+                <li key={warning.text} className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-sm">
+                  <span className="font-medium">{warning.text}</span> <span className="hidden text-muted-foreground sm:inline">{warning.detail}</span>
+                  {warning.office && world.people!.offices[warning.office] && !world.people!.offices[warning.office].holder && (
+                    <span className="mt-1.5 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setFill(warning.office!)} className="rounded-md border border-border px-2 py-0.5 text-xs font-semibold hover:border-primary/50">Besetzen</button>
+                    </span>
+                  )}
+                  {who && (
+                    <span className="mt-1.5 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => select(who.id)} className="rounded-md border border-border px-2 py-0.5 text-xs font-semibold hover:border-primary/50">Zu {who.name.split(' ').at(-1)}</button>
+                      {wing && actions.onAssignment && !actions.blocked && (
+                        <button type="button" onClick={() => actions.onAssignment!({ task: { kind: 'base', target: wing } })} className="rounded-md border border-border px-2 py-0.5 text-xs font-semibold hover:border-primary/50">
+                          Mit {dativeWing(world.actors[wing].displayName)} reden
+                        </button>
+                      )}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
         <div ref={board} className="relative space-y-6">
@@ -334,8 +423,8 @@ export function AemterView({ world, actions }: { world: World; actions: TeamActi
               })}
             </svg>
           )}
-          <Row label="Spitze" tiles={tiers.top} selected={person.id} linked={linked} onSelect={select} aside={<WingWeightBox world={world} />} />
-          <Row label={tiers.cabinet.length ? 'Kabinett' : 'Ministerien'} tiles={tiers.cabinet} selected={person.id} linked={linked} onSelect={select} />
+          <Row label="Spitze" tiles={tiers.top} selected={person.id} linked={linked} onSelect={select} onFill={setFill} aside={<WingWeightBox world={world} />} />
+          <Row label={tiers.cabinet.length ? 'Kabinett' : 'Ministerien'} tiles={tiers.cabinet} selected={person.id} linked={linked} onSelect={select} onFill={setFill} />
           <Row label="Reserve" tiles={reserve} selected={person.id} linked={linked} onSelect={select} />
           {geometry?.to.map(point => {
             const link = links.find(entry => entry.other.id === point.id)!;
@@ -377,6 +466,7 @@ export function AemterView({ world, actions }: { world: World; actions: TeamActi
         )}
       </div>
       {role && <RoleDialog key={role} world={world} personId={role} actions={actions} onClose={() => setRole(null)} />}
+      {fill && <FillDialog key={fill} world={world} officeId={fill} actions={actions} onClose={() => setFill(null)} />}
     </div>
   );
 }

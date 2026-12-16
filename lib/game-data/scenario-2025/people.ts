@@ -58,7 +58,7 @@ export const PEOPLE_2025: PersonDefinition[] = [
     fields: ['klima_umwelt_infrastruktur'], skills: { negotiation: 13, media: 12, expertise: 14, organisation: 13 }, potential: 15, ambition: 12, loyalty: 15, popularity: 30,
   }),
   spd({
-    id: 'spd-hartmann', name: 'Walter Hartmann', background: 'Bundeskanzler, bis zur Wahl eines Nachfolgers geschäftsführend',
+    id: 'spd-hartmann', name: 'Walter Hartmann', background: 'Bundeskanzler bis zum Regierungswechsel 2025',
     fields: ['wirtschaft_arbeit_finanzen', 'aussen_europa_verteidigung'], skills: { negotiation: 14, media: 8, expertise: 16, organisation: 12 }, potential: 16, ambition: 8, loyalty: 14, popularity: 30,
   }),
   spd({

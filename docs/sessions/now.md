@@ -1,7 +1,11 @@
 # Now
 
-One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (good governing pays off sooner, Lage as board 2; a start that explains itself; playtest notes filed as GitHub issues).
+One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this and `git log --oneline -20 origin/main` first and updates it before stopping. Last update: **December 16, 2026, Claude** (second audit of screens and actions; good governing pays off sooner, Lage as board 2; a start that explains itself; playtest notes filed as GitHub issues).
 
+
+## Second audit: screens and actions (December 16, 2026, Claude)
+
+Report: `docs/reviews/20261216_review_screens-and-actions.md`. **Done:** screens agree with each other (one month convention for votes in Kalender and Lage; one outlook word per bill from `lib/game-engine/bill-outlook.ts`; objection laws counted as such in Atlas, Struktur and TV; one labelled count at the Parteitag); no dead ends (every team warning leads to the person or a wing talk; a vacant office is filled from its tile, `FillDialog`; idle talks in the daily builder step aside); Vorhaben as the concept's list; the month report names failures and successes; poll chart, Chronik by month, grammar and phone overflow. **Next here (by weight):** Analyse sub-tabs vs. the concept (fold „Welt“ into Atlas); goals in words instead of model values; the TV answer „Kurs halten“ from the bill's direction; one TV door (the Presse slot); a shorter month report; the daily builder's desktop layout.
 
 ## A start that explains itself (December 16, 2026, Claude)
 

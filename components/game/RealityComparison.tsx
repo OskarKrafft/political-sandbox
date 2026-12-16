@@ -2,6 +2,11 @@ import type { World } from '@/lib/types/world';
 import { realityComparison, realityStatusLabel } from '@/lib/game-engine/reality';
 
 const de = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** "+1,2", "−0,4", "±0,0": a gap that rounds to zero carries no sign (screen audit 2: "−0,0"). */
+const signedGap = (gap: number) => {
+  const rounded = Math.round(gap * 10) / 10;
+  return `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${de(Math.abs(rounded))}`;
+};
 
 /**
  * "Zum Vergleich: die echte Welt" (vision 9.2): the real polls and Landtag
@@ -40,7 +45,7 @@ export function RealityComparison({ world }: { world: World }) {
                     <th scope="row" className="text-left font-normal">{row.name}</th>
                     <td className="text-right">{de(row.real)} %</td>
                     <td className="text-right">{row.world === null ? '–' : `${de(row.world)} %`}</td>
-                    <td className="text-right">{row.world === null ? '' : `${row.world - row.real >= 0 ? '+' : '−'}${de(Math.abs(row.world - row.real))}`}</td>
+                    <td className="text-right">{row.world === null ? '' : signedGap(row.world - row.real)}</td>
                   </tr>
                 ))}
               </tbody>

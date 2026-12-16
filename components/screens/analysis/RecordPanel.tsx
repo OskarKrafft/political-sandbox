@@ -5,7 +5,11 @@ import { termRecord } from '@/lib/game-engine/term-record';
 import { Panel, PanelLink } from '@/components/shell/primitives';
 
 const num = (value: number, digits = 1) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const signed = (value: number, digits = 1) => `${value < 0 ? '−' : '+'}${num(Math.abs(value), digits)}`;
+/** "+1,0", "−0,9", and "±0,0" when the value rounds to zero (screen audit 2: "−0,0 Punkte" read as a small loss). */
+const signed = (value: number, digits = 1) => {
+  const rounded = Number(value.toFixed(digits));
+  return `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${num(Math.abs(rounded), digits)}`;
+};
 
 /**
  * "Deine Bilanz" (G58, December 15, 2026; concept board Analyse, in the look

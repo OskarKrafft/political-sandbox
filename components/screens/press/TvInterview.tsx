@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { adviserNote, interviewQuestions, mediaStrength, TV_SHOW } from '@/lib/game-engine/press-screen';
 import { officesOf } from '@/lib/game-engine/world/people-core';
 
-type Given = { kind: 'line'; answer: InterviewAnswer; title: string } | { kind: 'own'; text: string };
+type Given = { kind: 'line'; answer: InterviewAnswer; title: string; hints: string[] } | { kind: 'own'; text: string };
 
 /**
  * The live TV interview (concept art round 5, "Klartext um zehn"): an event
@@ -91,7 +91,7 @@ export function TvInterview({ world, personId, onClose, onDone }: {
                 <p className="mt-2 font-serif text-2xl leading-snug sm:text-[2rem]">„{question.lead}, <Accent>{person.name}?</Accent>“</p>
                 <div className="mt-4 grid gap-2 md:grid-cols-3">
                   {question.options.map((option, position) => (
-                    <button key={option.line} type="button" onClick={() => answer({ kind: 'line', answer: { issue: question.issue, line: option.line }, title: option.title })}
+                    <button key={option.line} type="button" onClick={() => answer({ kind: 'line', answer: { issue: question.issue, line: option.line }, title: option.title, hints: option.hints })}
                       className="group flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/10">
                       <span className="font-serif text-2xl leading-none text-white/50 group-hover:text-primary">{String(position + 1).padStart(2, '0')}</span>
                       <span className="min-w-0">
@@ -127,15 +127,20 @@ export function TvInterview({ world, personId, onClose, onDone }: {
               <section aria-label="Sendung vorbei" className="rounded-2xl border border-white/10 bg-[#11161B]/92 p-4 backdrop-blur sm:p-6">
                 <p className="eyebrow text-primary">Sendung vorbei</p>
                 <p className="mt-1 font-serif text-2xl sm:text-3xl">Was <Accent>hängen</Accent> bleibt</p>
-                <ol className="mt-3 space-y-1.5 text-sm">
+                <ol className="mt-3 space-y-2 text-sm">
                   {given.map((entry, position) => (
-                    <li key={position} className="flex gap-2">
-                      <span className="w-28 shrink-0 text-white/55">{questions[position].label}</span>
-                      <span>{entry.kind === 'line' ? entry.title : <>Eigene Antwort: „{entry.text}“</>}</span>
+                    <li key={position} className="flex gap-3">
+                      <span className="w-32 shrink-0 text-white/55">{questions[position].label}</span>
+                      <span className="min-w-0">
+                        <span className="block">{entry.kind === 'line' ? entry.title : <>Eigene Antwort: „{entry.text}“</>}</span>
+                        {/* What each answer will likely set off (screen audit 2: the show ended without a word on its effect). */}
+                        {entry.kind === 'line' && entry.hints.length > 0 && <span className="block text-xs text-white/60">{entry.hints.join(' · ')}</span>}
+                        {entry.kind === 'own' && <span className="block text-xs text-white/60">Der Game Master spielt sie aus, wenn der Monat endet.</span>}
+                      </span>
                     </li>
                   ))}
                 </ol>
-                <p className="mt-3 text-xs text-white/60">Jede Antwort wird eine eigene Geschichte. Die Medien, die Flügel und die anderen Parteien lesen sie nach ihrer eigenen Haltung. Eigene Antworten setzt der Game Master um.</p>
+                <p className="mt-3 text-xs text-white/60">Jede Antwort wird eine eigene Geschichte: Die Medien, die Flügel und die anderen Parteien lesen sie nach ihrer eigenen Haltung. Wie sie ankommen, zeigen die Schlagzeilen.</p>
                 <button type="button" onClick={finish} className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Abschließen</button>
               </section>
             )}

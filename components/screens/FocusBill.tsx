@@ -18,6 +18,7 @@ import { ArrowRight } from 'lucide-react';
 import type { Proposal, World } from '@/lib/types/world';
 import { previewProcedure, remainingMonths } from '@/lib/game-engine/world/legislation';
 import { monthLabel } from '@/lib/game-engine/world/fiscal';
+import { billOutlook } from '@/lib/game-engine/bill-outlook';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { GmMove } from '@/components/shell/primitives';
 import { StageTrack } from '@/components/screens/PlansScreen';
@@ -55,7 +56,7 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="rounded-md border border-primary/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-primary">Dein Gesetz</span>
           <span className="text-xs text-muted-foreground">{stage?.label} · seit {monthLabel(world, proposal.stageStartedRound)}</span>
-          <span className={cn('ml-auto text-sm font-semibold', failed ? 'text-warning' : 'text-primary')}>{failed ? 'knapp' : 'Mehrheit'}</span>
+          <span className={cn('ml-auto text-sm font-semibold', failed ? 'text-warning' : 'text-primary')}>{billOutlook(world, proposal, failed).word}</span>
         </div>
         <h2 id="focus-bill-title" className="mt-2 font-serif text-[1.6rem] leading-tight">{proposal.title}</h2>
         <p className={cn('mt-2 max-w-2xl text-sm leading-relaxed', failed ? 'text-foreground/85' : 'text-muted-foreground')}><GlossaryText text={line} /></p>

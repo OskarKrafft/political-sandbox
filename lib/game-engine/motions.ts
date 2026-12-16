@@ -12,7 +12,7 @@ import { subjectName, verbFor, withArticle } from './world/party-names';
 import type { Party } from '../types/enums';
 import type { ActorAct, PartyLine, Proposal, StageRecord, World } from '../types/world';
 import { monthLabel } from './bills';
-import { changeImpact, decideStage, groupsByVote, isCourtCase, partyDative, policyGain, refusesCooperation } from './world/legislation';
+import { abstentions, changeImpact, decideStage, groupsByVote, isCourtCase, partyDative, policyGain, refusesCooperation } from './world/legislation';
 import { describeChanges } from './world/people';
 import { isOppositionMotion, partyAccusative } from './world/parties';
 import { model } from './world/settings';
@@ -98,7 +98,7 @@ function bundesratText(record: StageRecord, objection: boolean): string {
 function tallyText(record: StageRecord): string {
   const votes = record.votes;
   if (!votes) return record.passed ? 'angenommen' : 'abgelehnt';
-  return `${record.passed ? 'angenommen' : 'abgelehnt'} (${votes.yes} Ja, ${votes.no} Nein${votes.abstain ? `, ${votes.abstain} Enthaltungen` : ''})`;
+  return `${record.passed ? 'angenommen' : 'abgelehnt'} (${votes.yes} Ja, ${votes.no} Nein${votes.abstain ? `, ${abstentions(votes.abstain)}` : ''})`;
 }
 
 export function motionView(world: World, proposal: Proposal): MotionView {

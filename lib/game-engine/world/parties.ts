@@ -411,7 +411,7 @@ export const partiesMechanic: MechanicDefinition = {
         const where = isGoverning(world, party.id)
           ? isGoverning(world, world.meta.player) ? `Sie geht in den Koalitionsausschuss; ${withArticle(playerName(world), 'nominative')} ${verbFor(playerName(world), 'muss', 'müssen')} antworten.` : 'Sie geht in den Koalitionsausschuss der Regierung.'
           : `Der Antrag geht direkt in den ${procedure.stages[stage]?.label ?? 'Bundestag'}; du bestimmst, wie ${withArticle(playerName(world), 'nominative')} ${verbFor(playerName(world), 'abstimmt', 'abstimmen')}.`;
-        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${party.displayName} bringt ein: ${title}`, description: `${describeBill(world, action)}. ${where}${why}`, tone: 'neutral' });
+        ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${subjectName(party.displayName)} ${verbFor(party.displayName, 'bringt', 'bringen')} ein: ${title}`, description: `${describeBill(world, action)}. ${where}${why}`, tone: 'neutral' });
         const institution = world.institutions[action.institution];
         narratives.push(story(world, {
           id, round, title: `${party.displayName}: ${title}`, issue: institution?.issue ?? null, subject: party.id as Party, frame: 'profile',
@@ -422,9 +422,11 @@ export const partiesMechanic: MechanicDefinition = {
       } else {
         const ideal = party.preferences.ideal[action.issue] ?? null;
         const label = world.issues[action.issue]?.label ?? action.issue;
+        // "Die Grünen greifen an", not "Grüne greift an" (screen audit 2).
+        const who = subjectName(party.displayName);
         const title = isGoverning(world, party.id)
-          ? isGoverning(world, world.meta.player) ? `${party.displayName} profiliert sich gegen ${withArticle(playerName(world), 'accusative')}: ${label}` : `${party.displayName} profiliert sich in der Koalition: ${label}`
-          : `${party.displayName} greift die Regierung an: ${label}`;
+          ? isGoverning(world, world.meta.player) ? `${who} ${verbFor(party.displayName, 'profiliert', 'profilieren')} sich gegen ${withArticle(playerName(world), 'accusative')}: ${label}` : `${who} ${verbFor(party.displayName, 'profiliert', 'profilieren')} sich in der Koalition: ${label}`
+          : `${who} ${verbFor(party.displayName, 'greift', 'greifen')} die Regierung an: ${label}`;
         narratives.push(story(world, {
           id, round, title, issue: action.issue, subject: party.id as Party, frame: isGoverning(world, party.id) ? 'conflict' : 'profile',
           stance: ideal, channel: 'press', intensity: model(world).parties.campaignIntensity,

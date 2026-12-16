@@ -160,6 +160,7 @@ function germanyLayer(world: World, requested?: string): AtlasLayer {
   if (theme.startsWith('bundesrat:')) {
     const { proposal, record } = bills.find(entry => `bundesrat:${entry.proposal.id}` === theme)!;
     const votes = record.votes!;
+    const objection = world.procedures?.[proposal.procedure]?.stages[record.stage]?.rule === 'objection';
     for (const land of lands) {
       const vote = votes.byActor[land.actor];
       const tone = vote ? VOTE_TONE[vote.vote] : 'neutral';
@@ -167,21 +168,35 @@ function germanyLayer(world: World, requested?: string): AtlasLayer {
         id: land.id, name: land.name, fill: vote ? VOTE_FILL[vote.vote] : { kind: 'none' }, tone, pill: `${short(land.id)} ${land.votes}`,
         detail: landDetail(world, land, `Bundesrat · ${proposal.title}`, {
           badge: { text: `${land.votes} Stimmen · ${vote ? VOTE_WORD[vote.vote] : 'keine Stimme'}`, tone },
-          sentence: vote ? `${vote.reason[0]?.toUpperCase() ?? ''}${vote.reason.slice(1)}.${vote.vote === 'abstain' ? ' Eine Enthaltung zählt im Bundesrat wie ein Nein.' : ''}` : undefined,
+          sentence: vote ? `${vote.reason[0]?.toUpperCase() ?? ''}${vote.reason.slice(1)}.${vote.vote === 'abstain' ? (objection ? ' Eine Enthaltung ist kein Einspruch.' : ' Eine Enthaltung zählt im Bundesrat wie ein Nein.') : ''}` : undefined,
         }),
       };
     }
     const open = lands.filter(land => votes.byActor[land.actor]?.vote !== 'yes').sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
     const missing = Math.max(0, votes.required - votes.yes);
     const alone = open.filter(land => land.votes >= missing);
-    summary = {
-      eyebrow: `Bundesrat · ${monthLabel(world, record.round)}`, title: proposal.title,
-      tally: { yes: votes.yes, required: votes.required, total: votes.total, unit: 'Stimmen' },
-      sentence: missing === 0
-        ? `Die Länder tragen das Gesetz heute: ${votes.yes} Ja-Stimmen, ${votes.required} sind nötig.`
-        : `Es fehlen ${missing} Stimmen. Offen sind ${open.length === 1 ? 'ein Land' : `${open.length} Länder`}.${alone.length ? ` ${alone.length === 1 ? `${alone[0].name} allein würde reichen.` : `${listWords(alone.slice(0, 3).map(land => land.name))} würden je allein reichen.`}` : ''}`,
-    };
-    focus = { label: missing === 0 ? 'Länder ohne Ja' : 'Offene Länder', ids: open.map(land => land.id) };
+    // An objection law needs no yes from the Länder: they can only object, with 35 votes (screen audit 2: the Atlas said
+    // "Es fehlen 9 Stimmen" for a budget law that passes today).
+    if (objection) {
+      const objecting = lands.filter(land => votes.byActor[land.actor]?.vote === 'no').sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
+      summary = {
+        eyebrow: `Bundesrat · ${monthLabel(world, record.round)} · Einspruchsgesetz`, title: proposal.title,
+        tally: { yes: votes.total - votes.no, required: votes.total - votes.required + 1, total: votes.total, unit: 'Stimmen ohne Einspruch' },
+        sentence: votes.no < votes.required
+          ? `Die Länder müssen nicht zustimmen; aufhalten können sie das Gesetz nur mit ${votes.required} Stimmen für einen Einspruch. Heute wären es ${votes.no}.`
+          : `${record.note} Es geht um ${listWords(objecting.slice(0, 3).map(land => land.name))}${objecting.length > 3 ? ' und weitere' : ''}.`,
+      };
+      focus = { label: 'Länder mit Nein', ids: objecting.map(land => land.id) };
+    } else {
+      summary = {
+        eyebrow: `Bundesrat · ${monthLabel(world, record.round)}`, title: proposal.title,
+        tally: { yes: votes.yes, required: votes.required, total: votes.total, unit: 'Stimmen' },
+        sentence: missing === 0
+          ? `Die Länder tragen das Gesetz heute: ${votes.yes} Ja-Stimmen, ${votes.required} sind nötig.`
+          : `Es fehlen ${missing} Stimmen. Offen sind ${open.length === 1 ? 'ein Land' : `${open.length} Länder`}.${alone.length ? ` ${alone.length === 1 ? `${alone[0].name} allein würde reichen.` : `${listWords(alone.slice(0, 3).map(land => land.name))} würden je allein reichen.`}` : ''}`,
+      };
+      focus = { label: missing === 0 ? 'Länder ohne Ja' : 'Offene Länder', ids: open.map(land => land.id) };
+    }
     legend.push({ fill: { kind: 'yes' }, label: 'Ja' }, { fill: { kind: 'open' }, label: 'Enthaltung' }, { fill: { kind: 'no' }, label: 'Nein' });
   } else if (theme === 'bloecke') {
     const coalition = listWords((world.meta.governingParties as string[]).map(party => partyName(world, party)));

@@ -57,6 +57,8 @@ export interface ReportLine {
   detail?: string;
   /** Shown as the month's lead ("Jetzt entscheiden") above the briefing, so the briefing need not repeat it. */
   lead?: boolean;
+  /** The bill the line is about, where it is about one (the chief of staff names it). */
+  bill?: string;
 }
 
 const signed = (value: number, digits = 1) =>
@@ -119,16 +121,17 @@ function lawLines(world: World, round: number): ReportLine[] {
       lines.push({ tone: last.passed ? 'negative' : 'positive', text: `Karlsruhe: ${proposal.title}`, detail: last.note });
     } else if (proposal.status === 'failed') {
       const stage = procedure?.stages[last.stage];
-      lines.push({ tone: own ? 'negative' : 'neutral', text: `Gescheitert ${atStage(stage)}: ${proposal.title}`, detail: last.note });
+      lines.push({ tone: own ? 'negative' : 'neutral', text: `Gescheitert ${atStage(stage)}: ${proposal.title}`, detail: last.note, bill: proposal.title });
       if (own && stage) lines.push({ tone: 'neutral', text: 'Was jetzt?', detail: nextMoves(stage.kind, last.note) });
     } else if (proposal.status === 'enacted') {
-      lines.push({ tone: own ? 'positive' : 'neutral', text: `Beschlossen: ${proposal.title}`, detail: `${decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(', ')} – damit gilt es; die Umsetzung folgt.` });
+      lines.push({ tone: own ? 'positive' : 'neutral', text: `Beschlossen: ${proposal.title}`, detail: `${decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(', ')} – damit gilt es; die Umsetzung folgt.`, bill: proposal.title });
     } else {
       const next = procedure?.stages[proposal.stage];
       const passed = decided.map(record => procedure?.stages[record.stage]?.label).filter(Boolean).join(' und ');
       const months = remainingMonths(world, proposal);
       lines.push({
         tone: own ? 'positive' : 'neutral',
+        bill: proposal.title,
         text: `${proposal.title}: ${passed} passiert`,
         detail: next ? `Als Nächstes ${atStage(next)}${months ? `, Entscheidung frühestens im ${monthLabel(world, world.meta.round + months)}` : ''}.` : undefined,
       });
@@ -260,13 +263,28 @@ function coalitionLines(world: World, round: number): ReportLine[] {
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** What persons did on their own in the month (their own party's first); tone from the player's view. */
+/**
+ * What persons did on their own in the month (their own party's first); tone from the player's view. A statement
+ * along the own party's line is routine (screen audit 2: six lines of "X stellt sich gegen den Antrag der AfD" buried
+ * the one that mattered): those are counted in one line, everything else is listed.
+ */
 function personLines(world: World, round: number): ReportLine[] {
   const player = world.meta.player;
-  return world.log
+  const acts = world.log
     .filter((entry): entry is Extract<World['log'][number], { kind: 'decision' }> => entry.kind === 'decision' && entry.round === round && entry.id.startsWith('person:'))
-    .sort((a, b) => Number(b.actor === player) - Number(a.actor === player))
+    .sort((a, b) => Number(b.actor === player) - Number(a.actor === player));
+  // The player's own bills (and those they agreed to) are never routine: every voice on them weighs on the vote.
+  const ownTitles = (world.proposals ?? []).filter(proposal => proposal.author === player || proposal.agreedBy?.includes(player as never)).map(proposal => `„${proposal.title}“`);
+  const routine = (entry: (typeof acts)[number]) => entry.id.endsWith(':statement') && entry.tone === 'neutral' && !/gegen die Linie/.test(entry.description)
+    && !ownTitles.some(title => entry.title.includes(title));
+  const lines: ReportLine[] = acts.filter(entry => !routine(entry))
     .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description }));
+  const rest = acts.filter(routine);
+  if (rest.length) {
+    const names = rest.map(entry => entry.title.split(/ (?:wirbt für|stellt sich gegen) /)[0]);
+    lines.push({ tone: 'neutral', text: rest.length === 1 ? `${rest[0].title}, auf der Linie ${withArticle(world.actors[rest[0].actor]?.displayName ?? rest[0].actor, 'genitive')}` : `${rest.length} Wortmeldungen auf der Linie der eigenen Partei`, detail: rest.length === 1 ? undefined : names.join(', ') });
+  }
+  return lines;
 }
 
 /** What the other parties did on their own in the month; tone from the player's view. */
@@ -813,11 +831,15 @@ export function recommendations(state: GameState, limit = 3): Recommendation[] {
 /** The game's own line on the month just past, by what happened (the Game Master may replace it). */
 export function chiefOfStaffLine(report: MonthReport | null): string {
   if (!report) return 'Erster Monat im Amt. Die Ministerien sind noch höflich – das gibt sich.';
-  const failed = report.laws.find(line => line.tone === 'negative');
+  // The player's own bills: those decided in the stages, and those that failed as they were introduced (screen audit 2:
+  // "Es geht voran" in a month whose own bill had just failed in the coalition committee, and no name for a failure).
+  const failed = [...(report.decisions ?? []), ...report.laws].find(line => line.tone === 'negative' && /^Gescheitert/.test(line.text));
   const passed = report.laws.find(line => line.tone === 'positive');
   const poll = report.numbers.find(line => /Umfrage/.test(line.text));
-  if (failed) return 'Ein Entwurf ist durchgefallen. In Berlin nennt man das Erfahrung sammeln.';
-  if (passed) return 'Es geht voran. Genieß den Abend – morgen will die Fraktion das Nächste.';
+  const named = (line: ReportLine | undefined, fallback: string) => (line?.bill ? `„${line.bill}“` : fallback);
+  if (failed && passed) return `${named(failed, 'Ein Entwurf')} ist gescheitert, ${named(passed, 'ein anderer')} kommt voran. Einen Abend ärgern, dann weiter.`;
+  if (failed) return `${named(failed, 'Ein Entwurf')} ist gescheitert. In Berlin nennt man das Erfahrung sammeln.`;
+  if (passed) return `${named(passed, 'Dein Entwurf')} kommt voran. Genieß den Abend – morgen will die Fraktion das Nächste.`;
   if (poll?.tone === 'negative') return 'Die Umfragen geben nach. Niemand ruft an, um zu gratulieren – also alles wie immer.';
   if (poll?.tone === 'positive') return 'Die Umfragen ziehen an. Die ersten Parteifreunde erinnern sich, dass sie immer schon dafür waren.';
   if (report.persons.length) return 'Deine Leute haben ein Eigenleben. Das ist gut – meistens.';

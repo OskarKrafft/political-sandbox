@@ -64,7 +64,8 @@ export function CalendarScreen({ state, onGameMaster, onOpenLage }: {
   const later = useMemo(() => [1, 2].map(step => monthCalendar(state, shown + step)), [state, shown]);
   const term = useMemo(() => termProgress(state), [state]);
   const open = offset === 0 ? monthDecisions(state).filter(decision => decision.status === 'open') : [];
-  const notable = (entries: CalendarEntry[]) => entries.filter(entry => entry.title !== 'Kabinett');
+  const notable = (entries: CalendarEntry[]) => entries.filter(entry => !entry.background);
+  const nextMarker = term.markers.find(marker => marker.round >= now);
 
   // The month's grid, Monday first.
   const first = new Date(Date.UTC(calendar.year, calendar.month - 1, 1));
@@ -143,19 +144,27 @@ export function CalendarScreen({ state, onGameMaster, onOpenLage }: {
               </div>
             </div>
             {calendar.approximate && <p className="text-xs text-muted-foreground">Einige Tage folgen dem üblichen Sitzungsrhythmus; der veröffentlichte Kalender reicht nur bis Ende 2026.</p>}
-            <div className="pb-8 pt-2">
+            <div className="pt-2 sm:pb-12">
               <div className="flex items-baseline justify-between text-xs text-muted-foreground">
                 <span><b className="text-foreground">Wahlperiode</b> · Monat {term.month} von {term.of}</span>
-                <span>Landtagswahlen markiert</span>
+                <span className="hidden sm:inline">Landtagswahlen markiert</span>
               </div>
               <div className="relative mt-2 h-1.5 rounded-full bg-foreground/10" aria-hidden="true">
                 <div className="h-full rounded-full bg-primary/70" style={{ width: `${Math.min(100, (term.month / term.of) * 100)}%` }} />
-                {term.markers.map((marker, index) => (
-                  <span key={marker.round} title={`Landtagswahl ${marker.label}`} className="absolute -top-1 h-3.5 w-px bg-muted-foreground" style={{ left: `${((marker.round - term.startRound + 1) / term.of) * 100}%` }}>
-                    <span className={cn('absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] text-muted-foreground', index % 2 ? 'top-8' : 'top-4')}>{marker.label}</span>
-                  </span>
-                ))}
+                {term.markers.map((marker, index) => {
+                  const at = (marker.round - term.startRound + 1) / term.of;
+                  return (
+                    <span key={marker.round} title={`Landtagswahl ${marker.label}`} className="absolute -top-1 h-3.5 w-px bg-muted-foreground" style={{ left: `${Math.min(100, at * 100)}%` }}>
+                      {/* Three rows, and flush with the line's ends, so neighbours never overlap and nothing runs off the screen (screen audit 2). */}
+                      <span className={cn('absolute hidden whitespace-nowrap text-[10px] text-muted-foreground sm:block', ['top-4', 'top-7', 'top-10'][index % 3],
+                        at < 0.1 ? 'left-0' : at > 0.9 ? 'right-0' : 'left-1/2 -translate-x-1/2')}>{marker.label}</span>
+                    </span>
+                  );
+                })}
               </div>
+              {nextMarker && world && (
+                <p className="mt-3 text-xs text-muted-foreground sm:hidden">Nächste Landtagswahl: {nextMarker.label}, {monthLabel(world, nextMarker.round)}</p>
+              )}
             </div>
           </div>
 
