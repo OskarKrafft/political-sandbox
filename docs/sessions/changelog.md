@@ -1,5 +1,13 @@
 # Changelog
 
+## Atlas: Einspruchsgesetze zählen den Einspruch (22. Dez. 2026)
+
+- **Warum:** Beim Prüfen des Kontrasts im Atlas (offener Punkt des zweiten Audits; auf Handy und Desktop gut lesbar, keine Änderung nötig) fiel auf: Ein Einspruchsgesetz zeigte „69/35“, gemeint waren Stimmen ohne Einspruch gegen die 35, die es dafür braucht. Gelesen wird das als „69 von 35 nötigen“, also als Rechenfehler.
+- **Gebaut:** Ein Einspruchsgesetz zählt die Stimmen für einen Einspruch: „0/35 Stimmen für Einspruch“, die Kästchen füllen sich rot, und unter der Zahl steht, was gezählt wird. Dasselbe in der Karte „Atlas“ der Übersicht und in der Leiste über der Karte („0 von 35 Stimmen für Einspruch“).
+- **Ergebnis:** Typen, Lint, Vitest grün (neuer Test: ein Mindestlohngesetz im Bundesrat zählt seinen Einspruch). Keine Änderung an Spielzustand oder Mechanik.
+- **Nachtrag zur Presse-Änderung (Belohnungstest):** SPD, 46 Monate, vier Seeds, Umfrage am Ende: gut regiert 21,9 %, erste Option 18,8, schlecht 18,0, passiv 12,0 (vor der Änderung 22,5 / 19,0 / 18,3 / 12,2); Zustimmung am Ende gut 36, schlecht 19, passiv 15. Die Reihenfolge hält, alle 16 Läufe ohne Fehler.
+- **Entschieden (Lead):** `AtlasSummary.tally.against` (die gezählten Stimmen wirken gegen den Spieler; unter der Schwelle bleiben ist gut).
+
 ## Presse: Schlagzeilen auf dem Handy, eine Geschichte je Antrag, Kampagnen beim Urheber (22. Dez. 2026)
 
 - **Warum:** Auf dem Handy quetschte die Schlagzeilenliste den Titel in eine schmale Spalte zwischen Medium und Tonetikett, das Etikett lag über dem Text („Wirtschaftsverbände“ unter „spöttisch“). Vier der sechs Geschichten waren Kampagnen von Verbänden zu einem einzigen Antrag der Linken. Und die Ursache dahinter war ein Fehler im Modell: Jede Kampagne zu einem Gesetz war eine Geschichte über die Bundesregierung, auch zu einem Antrag der Opposition. Die Gewerkschaften, die für die Vermögensteuer der Linken warben, wirkten so als gute Presse für die Koalition, die den Antrag ablehnte, im Medienklima, in der Zustimmung und in der Kompetenz der Regierungsparteien. Das ließ sich nicht erklären.

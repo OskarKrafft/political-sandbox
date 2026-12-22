@@ -299,11 +299,12 @@ export function AtlasCard({ world, onOpen }: { world: World; onOpen?: (target: O
       {tally && (
         <div className="mt-2">
           <div className="flex items-baseline gap-4 font-numeric tabular-nums">
-            <span><span className="text-2xl font-semibold text-primary">{tally.yes}</span> <span className="text-xs text-muted-foreground">{tally.unit}</span></span>
+            <span><span className={cn('text-2xl font-semibold', tally.against ? (tally.yes >= tally.required ? 'text-destructive' : 'text-foreground') : 'text-primary')}>{tally.yes}</span> <span className="text-xs text-muted-foreground">{tally.unit}</span></span>
             <span><span className="text-2xl font-semibold">{tally.required}</span> <span className="text-xs text-muted-foreground">nötig</span></span>
           </div>
           <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-            <div className={cn('h-full rounded-full', tally.yes >= tally.required ? 'bg-primary/80' : 'bg-warning/70')} style={{ width: `${Math.min(100, tally.yes / Math.max(1, tally.total) * 100)}%` }} />
+            {/* An objection's votes are the threat: they fill in red, and reaching the line is the bad outcome. */}
+            <div className={cn('h-full rounded-full', tally.against ? 'bg-destructive/70' : tally.yes >= tally.required ? 'bg-primary/80' : 'bg-warning/70')} style={{ width: `${Math.min(100, tally.yes / Math.max(1, tally.total) * 100)}%` }} />
             <span className="absolute inset-y-0 w-0.5 bg-foreground" style={{ left: `${Math.min(100, tally.required / Math.max(1, tally.total) * 100)}%` }} />
           </div>
         </div>

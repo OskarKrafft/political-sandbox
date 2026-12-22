@@ -80,8 +80,11 @@ export interface AtlasMarker {
 export interface AtlasSummary {
   eyebrow: string;
   title: string;
-  /** A count against a threshold (the Bundesrat's 35 of 69). */
-  tally?: { yes: number; required: number; total: number; unit: string };
+  /**
+   * A count against a threshold (the Bundesrat's 35 of 69). `against`: the counted votes work against the player
+   * (an objection), so staying below the threshold is the good outcome.
+   */
+  tally?: { yes: number; required: number; total: number; unit: string; against?: boolean };
   sentence: string;
   rows?: AtlasRow[];
 }
@@ -181,7 +184,9 @@ function germanyLayer(world: World, requested?: string): AtlasLayer {
       const objecting = lands.filter(land => votes.byActor[land.actor]?.vote === 'no').sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
       summary = {
         eyebrow: `Bundesrat · ${monthLabel(world, record.round)} · Einspruchsgesetz`, title: proposal.title,
-        tally: { yes: votes.total - votes.no, required: votes.total - votes.required + 1, total: votes.total, unit: 'Stimmen ohne Einspruch' },
+        // Counted as the objection's votes: "0/35" says at once how far the Länder are from stopping it ("69/35" votes
+        // without objection read as more than needed; second audit, December 22).
+        tally: { yes: votes.no, required: votes.required, total: votes.total, unit: 'Stimmen für Einspruch', against: true },
         sentence: votes.no < votes.required
           ? `Die Länder müssen nicht zustimmen; aufhalten können sie das Gesetz nur mit ${votes.required} Stimmen für einen Einspruch. Heute wären es ${votes.no}.`
           : `${record.note} Es geht um ${listWords(objecting.slice(0, 3).map(land => land.name))}${objecting.length > 3 ? ' und weitere' : ''}.`,

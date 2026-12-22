@@ -53,7 +53,7 @@ export function Tally({ tally, compact }: { tally: NonNullable<AtlasSummary['tal
       <div className="flex gap-[2px]">
         {Array.from({ length: tally.total }, (_, index) => (
           <i key={index} className={cn('flex-1 rounded-[2px]', compact ? 'h-2.5' : 'h-3')}
-            style={{ background: index < tally.yes ? 'rgba(140,207,193,.68)' : 'repeating-linear-gradient(45deg,rgba(150,160,170,.45) 0 1px,rgba(150,160,170,.08) 1px 4px)' }} />
+            style={{ background: index < tally.yes ? (tally.against ? 'rgba(222,138,126,.75)' : 'rgba(140,207,193,.68)') : 'repeating-linear-gradient(45deg,rgba(150,160,170,.45) 0 1px,rgba(150,160,170,.08) 1px 4px)' }} />
         ))}
       </div>
       <span className="absolute -bottom-1 -top-1 w-0.5 rounded bg-foreground" style={{ left: `calc(${tally.required / tally.total * 100}% - 1px)` }} />
@@ -98,7 +98,12 @@ function SummaryView({ summary, legend }: { summary: AtlasSummary; legend: Atlas
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{summary.eyebrow}</p>
       <div className="mt-1 flex items-start gap-3">
         <h3 className="flex-1 text-base font-bold leading-snug">{summary.title}</h3>
-        {summary.tally && <b className="font-numeric text-2xl tabular-nums">{summary.tally.yes}<span className="text-sm font-semibold text-muted-foreground">/{summary.tally.required}</span></b>}
+        {summary.tally && (
+          <p className="shrink-0 text-right font-numeric tabular-nums">
+            <b className="text-2xl">{summary.tally.yes}<span className="text-sm font-semibold text-muted-foreground">/{summary.tally.required}</span></b>
+            <span className="block text-[11px] text-muted-foreground">{summary.tally.unit}</span>
+          </p>
+        )}
       </div>
       {summary.tally && <div className="mt-3"><Tally tally={summary.tally} compact /></div>}
       <p className="mt-3 text-sm leading-relaxed">{summary.sentence}</p>
