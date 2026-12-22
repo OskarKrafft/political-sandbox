@@ -94,8 +94,8 @@ const DECISION_EVENT = /^(decision|line|backing|appointment|amendment):/;
  * The team's assignments have their own section.
  */
 export function decisionsIn(state: GameState, round: number): ReportLine[] {
-  const lines: ReportLine[] = state.events
-    .filter(event => event.round === round && (event.sourceActionId || DECISION_EVENT.test(event.id)))
+  const events = state.events.filter(event => event.round === round && (event.sourceActionId || DECISION_EVENT.test(event.id)));
+  const lines: ReportLine[] = events
     .map(event => {
       // A bill the card introduced and its first stage decided at once (screen audit 2: a failure showed as neutral).
       const outcome = event.title.match(/^(Gescheitert|Beschlossen) \([^)]*\): (.+)$/);
@@ -111,9 +111,16 @@ export function decisionsIn(state: GameState, round: number): ReportLine[] {
     const worldRound = world.meta.round - (state.round.number - round);
     for (const proposal of world.proposals ?? []) {
       if (proposal.author !== world.meta.player || proposal.createdRound !== worldRound) continue;
-      // A card that introduced it already says so.
-      if (lines.some(line => line.text.includes(proposal.title))) continue;
-      lines.push({ tone: 'neutral', text: `Eingebracht: ${proposal.title}`, detail: proposal.status === 'pending' ? 'Das Verfahren läuft; die Gesetzgebung oben zeigt, wo es steht.' : undefined });
+      // A card or an idea that introduced it already says so, in its title or in its detail.
+      if (lines.some(line => line.text.includes(proposal.title) || line.detail?.includes(proposal.title))) continue;
+      // A card that introduced it under another name names the bill in its own line (screen audit 2: one act, two lines).
+      const source = world.log.find(entry => entry.id === proposal.sourceLogId);
+      const card = source?.kind === 'action' ? events.findIndex(event => event.sourceActionId === source.sourceId) : -1;
+      if (card >= 0) {
+        lines[card] = { ...lines[card], detail: [`Eingebracht als „${proposal.title}“`, lines[card].detail].filter(Boolean).join(' · ') };
+        continue;
+      }
+      lines.push({ tone: 'neutral', text: `Eingebracht: ${proposal.title}`, detail: proposal.status === 'pending' ? 'Das Verfahren läuft; wo es steht, zeigt die Gesetzgebung.' : undefined });
     }
   }
   return lines;

@@ -192,7 +192,8 @@ export function monthPlayed(before: GameState, after: GameState, moves: string[]
     round: world.meta.round - 1,
     label: report?.month ?? monthLabel(world, world.meta.round - 1),
     moves,
-    lines: [...goals, ...(report ? [...report.laws, ...report.events].map(({ tone, text }) => ({ tone, text })) : [])].slice(0, 5),
+    // Of the world's events, those that changed the month come first, as in the month report (screen audit 2).
+    lines: [...goals, ...(report ? [...report.laws, ...report.events.filter(line => line.pivotal), ...report.events.filter(line => !line.pivotal)].map(({ tone, text }) => ({ tone, text })) : [])].slice(0, 5),
   };
 }
 
