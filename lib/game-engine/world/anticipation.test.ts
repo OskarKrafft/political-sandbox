@@ -9,6 +9,8 @@ import { recommendations } from '../briefing';
 import { ACTION_DECKS } from '../../game-data/action-cards';
 import { coalitionChance, previewProcedure, withReactions } from './legislation';
 import { anticipatedVoices, findPerson } from './persons';
+import { talkPreview } from './people';
+import { suggestedTalk } from '../team';
 
 /**
  * Previews anticipate the reactions a bill draws (December 22, 2026): persons
@@ -61,6 +63,18 @@ describe('previews anticipate the reactions a bill draws', () => {
     const after = advance(played).world!.proposals!.find(proposal => proposal.id === bill.id)!;
     expect(after.status).toBe('failed');
     expect(after.record.at(-1)?.note).toContain('Maximilian Huber');
+  });
+
+  it('the advisers send the negotiator to the partner the reactions will turn, and the talk says so before and after', () => {
+    const { state: played, bills } = play(start(2), HOUSING);
+    const world = played.world!;
+    const talk = suggestedTalk(world)!;
+    expect(talk.proposal.id).toBe(bills[0].id);
+    // The coalition committee decides first, and there the Union would say no once Huber has spoken.
+    expect(talk.actor).toBe('CDU');
+    const preview = talkPreview(world, bills[0], talk.actor, talk.person);
+    expect(preview.before?.vote).toBe('no');
+    expect(preview.before?.reason).toContain('Maximilian Huber');
   });
 
   it('one voice per party and side, the most motivated, with the weight their statement carries; nobody twice, nobody too soon', () => {
