@@ -182,7 +182,7 @@ describe('campaign rules', () => {
     // The reform is a bill now: a consent law that the coalition, the Bundestag and the Bundesrat must pass.
     expect(reformed.world!.institutions.wealth_tax.parameters.ratePct).toBe(0);
     expect(reformed.world!.proposals!.at(-1)).toMatchObject({ procedure: 'consent_law', status: 'pending', author: 'SPD', stage: 0 });
-    expect(getCardBlockReason({ ...reformed, round: roundDate(30) }, reform)).toBe('Liegt im Gesetzgebungsverfahren: Koalitionsausschuss.');
+    expect(getCardBlockReason({ ...reformed, round: roundDate(30) }, reform)).toBe('„Steuergerechtigkeitsreform“ liegt noch im Gesetzgebungsverfahren: Koalitionsausschuss.');
     // The Union blocks the tax reform in the coalition committee; after a cooling-off period it can be introduced again.
     const blocked = loop.advanceRound(reformed);
     const bill = blocked.world!.proposals!.find(proposal => proposal.title === 'Steuergerechtigkeitsreform')!;
