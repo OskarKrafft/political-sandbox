@@ -564,7 +564,8 @@ export function judgeRequest(world: World, proposal: Proposal, crossings: Crossi
     task: 'judge',
     bill: {
       title: proposal.title,
-      changes: describeChanges(world, proposal.changes).split(', ').filter(Boolean).slice(0, 20),
+      // One line per rule (a change in words carries a comma inside its numbers: „(0,5 → 0,75, Index 0–1)“).
+      changes: proposal.changes.map(change => describeChanges(world, [change])).filter(Boolean).slice(0, 20),
       procedure: procedure?.label ?? proposal.procedure,
       stage: stages.map(stage => stage.label).join(', ') || procedure?.stages[proposal.stage]?.label || '',
     },

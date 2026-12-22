@@ -130,7 +130,8 @@ describe('campaign rules', () => {
     const dilemma = dilemmaFor(pending, state.world)!;
     const label = state.world.institutions.migration_policy.label;
     expect(dilemma.title).toBe(`Die CDU/CSU bringt eine Initiative ein: ${label}`);
-    expect(dilemma.description).toMatch(new RegExp(`^${label}: .* 0,5 → 0,75`));
+    // In words, the numbers on tap (December 22, 2026).
+    expect(dilemma.description).toMatch(new RegExp(`^${label}: Restriktivität deutlich höher .*0,5 → 0,75`));
     expect(dilemma.choices.map(choice => choice.id)).toEqual(['agree', 'soften', 'block']);
     expect(dilemma.choices[2].acts.every(act => act.kind !== 'propose')).toBe(true);
     // Softened: the bill is halved and the SPD agrees; the committee then passes it with the SPD's line.

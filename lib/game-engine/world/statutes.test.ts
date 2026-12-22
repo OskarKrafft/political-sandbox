@@ -9,6 +9,7 @@ import { enactChanges, stepWorld } from './engine';
 import { rebuildWorld } from './counterfactual';
 import { procedureFor } from './legislation';
 import { parameterChangeText } from './changes';
+import { splitNumbers, withoutNumbers } from '@/lib/text/model-numbers';
 import { appoint, appointmentBlockReason, appointmentPreview, assign, assignmentBlockReason, talkValue, taskOffice } from './people';
 import { personOptions } from './persons';
 import { chairInCabinet, createPeople, effectiveExpertise, freeSlots, officesFor, officesOf, secondOffice, separationBars, validTeam } from './people-core';
@@ -147,9 +148,14 @@ describe('office and mandate: the parties\' statutes (owner, October 15)', () =>
 });
 
 describe('the wording of a parameter change', () => {
-  it('says a year as the number alone, a scale with its range and other units after the value', () => {
+  it('says a year as the number alone, a scale in words with its numbers and range on tap, and other units after the value', () => {
     expect(parameterChangeText('Beschlossen bis einschließlich', 'Jahr', 2024, 2030)).toBe('Beschlossen bis einschließlich 2024 → 2030');
-    expect(parameterChangeText('Großzügigkeit', '0–1', 0.5, 0.6)).toMatch(/\(0–1\)$/);
+    // Owner's ballot (December 3): model values in words, the numbers on tap; talks and motions still read "0,5 → 0,6 (0–1)" until December 22.
+    const scale = parameterChangeText('Großzügigkeit', '0–1', 0.5, 0.6);
+    expect(withoutNumbers(scale)).toBe('Großzügigkeit etwas höher');
+    expect(splitNumbers(scale).find(part => part.kind === 'numbers')?.text).toBe('0,5 → 0,6, 0–1');
+    expect(withoutNumbers(parameterChangeText('Regulierungsstärke', 'Index 0–1', 0.4, 0.4))).toBe('Regulierungsstärke 0,4 → 0,4 (Index 0–1)');
     expect(parameterChangeText('Anteil', '% des BIP', 2, 2.5)).toMatch(/ % des BIP$/);
+    expect(parameterChangeText('Steuersatz', '%', 0, 1)).toBe('Steuersatz 0 → 1 %');
   });
 });
