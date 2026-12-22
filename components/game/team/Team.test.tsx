@@ -27,7 +27,7 @@ function Harness({ initial }: { initial?: { person?: string; task?: AssignmentTa
     <>
       <AssignmentDialog world={world} open onOpenChange={() => undefined} initial={initial}
         onAssign={(person, task) => setWorld(current => assign(current, person, task))}
-        onAmend={(proposal, actor, person, scale) => setWorld(current => amend(current, proposal, actor, person, scale))} />
+        onAmend={(proposal, actor, person, scale) => setWorld(current => amend(current, proposal, actor, person, scale))} onInterview={() => undefined} />
       <p data-testid="rail">{world.proposals!.at(-1)!.changes.map(change => (change.kind === 'set_parameter' ? change.value : 0)).join()}</p>
     </>
   );
@@ -182,8 +182,23 @@ describe('the assignment dialog in opposition and while a decision waits (Decemb
     return loop.formOpposition(openingState(createInitialState(), 'GRUNE', 42)).world!;
   };
 
+  it('sends a person on air through the interview, the one door onto television (screen audit 2)', () => {
+    const world = withRailBill();
+    const onAssign = vi.fn();
+    const onInterview = vi.fn();
+    const secretary = world.people!.offices.general_secretary.holder!;
+    renderWithI18n(<AssignmentDialog world={world} open onOpenChange={() => undefined} initial={{ person: secretary }} onAssign={onAssign} onAmend={() => undefined} onInterview={onInterview} />);
+    fireEvent.click(screen.getByLabelText('Fernsehinterview', { exact: true }));
+    // No topic to pick: the host's questions pick them, and the player answers in the studio.
+    expect(screen.queryByLabelText('Thema')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Vorschau des Auftrags' })).toHaveTextContent('Die Fragen beantwortest du im Studio.');
+    fireEvent.click(screen.getByRole('button', { name: 'Ins Studio' }));
+    expect(onInterview).toHaveBeenCalledWith(secretary);
+    expect(onAssign).not.toHaveBeenCalled();
+  });
+
   it('offers talks with another group and a parliamentary question, not ministry work', () => {
-    renderWithI18n(<AssignmentDialog world={oppositionWorld()} open onOpenChange={() => undefined} onAssign={() => undefined} onAmend={() => undefined} />);
+    renderWithI18n(<AssignmentDialog world={oppositionWorld()} open onOpenChange={() => undefined} onAssign={() => undefined} onAmend={() => undefined} onInterview={() => undefined} />);
     expect(screen.getByLabelText('Gespräch mit einer anderen Fraktion')).toBeInTheDocument();
     expect(screen.getByLabelText('Kleine Anfrage')).toBeInTheDocument();
     expect(screen.queryByLabelText('Ressortarbeit')).toBeNull();
@@ -193,7 +208,7 @@ describe('the assignment dialog in opposition and while a decision waits (Decemb
 
   it('points to the waiting decision instead of a button that cannot be sent', () => {
     const go = vi.fn();
-    renderWithI18n(<AssignmentDialog world={oppositionWorld()} open onOpenChange={() => undefined} onAssign={() => undefined} onAmend={() => undefined}
+    renderWithI18n(<AssignmentDialog world={oppositionWorld()} open onOpenChange={() => undefined} onAssign={() => undefined} onAmend={() => undefined} onInterview={() => undefined}
       blocked="Zuerst die politische Entscheidung treffen." decision="Ein Antrag der Linken" onGoToDecision={go} />);
     expect(screen.getByText('Erst entscheidest du: „Ein Antrag der Linken“')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Auftrag erteilen' })).toBeNull();
