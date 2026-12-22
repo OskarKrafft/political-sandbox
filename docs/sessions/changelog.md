@@ -1,5 +1,12 @@
 # Changelog
 
+## Die Monatsbilanz zum Anfassen (22. Dez. 2026)
+
+- **Warum:** Oskars Richtung für die Darstellung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite und Lage. Die Bilanz zeigte fünf Kacheln mit Zahlen; warum sie sich bewegt hatten, stand weiter unten und auf „Einfach“ gar nicht.
+- **Gebaut:** Wer dich beurteilt, steht als Spielfigur auf einer Bahn und rückt vom Platz des Vormonats (Umriss) auf den neuen. Alle Bahnen sind gleich lang, ein Punkt ist überall gleich breit. Schraffiert ist der Bereich, in dem es ernst wird (die Basis verlangt eine neue Führung, der Partner geht), ein Strich zeigt die letzte Wahl. Antippen zeigt den Grund; bei der größten Bewegung steht er schon da, jetzt auch auf „Einfach“. Ein Regler geht durch die Monate zurück bis zum Start, die Figuren gehen mit, und darunter steht, was du damals entschieden hast.
+- **Nichts Neues gerechnet:** Werte, Gründe und Schwellen kommen aus dem Verlauf und den Erklärungen der Welt. Der Abschnitt „Warum sich die Zahlen bewegt haben“ geht in den Figuren auf.
+- **Entschieden (Lead):** neue Projektion `month-course.ts`; neue Felder `ReportLine.metric` und `MonthVerdict.mover` (Projektionen, nicht im Spielzustand).
+
 ## Der Bundestag bewegt sich in deinem Tempo (22. Dez. 2026)
 
 - **Warum:** Oskars Notiz zur neuen Startseite: „ganz cool aber die animation ändert sich zu schnell und … lässt sich auch nicht mehr umdrehen oder? Aber gefällt mir schon besser grundsätzlich“. Die Figuren sprangen nach 0,9 Sekunden von allein vom Plenum in die Abstimmung, und es gab keinen Weg zurück.

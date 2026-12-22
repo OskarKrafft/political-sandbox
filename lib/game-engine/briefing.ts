@@ -61,6 +61,8 @@ export interface ReportLine {
   lead?: boolean;
   /** The bill the line is about, where it is about one (the chief of staff names it). */
   bill?: string;
+  /** The key number the line explains, where it explains one (the month report puts it behind that number's figure). */
+  metric?: string;
   /**
    * The line changed the month for the player: a shock or an election, a voice or a vote on their own bill, a rebel
    * in their own party, a party's answer to their move, a goal reached or lost. At the simple level the month report
@@ -208,7 +210,7 @@ function numberLines(world: World, round: number): ReportLine[] {
     const drivers = [...explanation.drivers].filter(driver => Math.sign(driver.value) === Math.sign(delta) && Math.abs(driver.value) >= 0.05)
       .sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 2);
     lines.push({
-      tone: delta > 0 ? 'positive' : 'negative',
+      tone: delta > 0 ? 'positive' : 'negative', metric: headline.metric,
       text: `${headline.label} ${signed(delta)}`,
       detail: drivers.length ? `Vor allem: ${drivers.map(driver => driverText(world, driver)).join(', ')}.` : undefined,
     });
@@ -218,7 +220,7 @@ function numberLines(world: World, round: number): ReportLine[] {
   if (partner && satisfaction && satisfaction.length >= 2) {
     const delta = satisfaction.at(-1)! - satisfaction.at(-2)!;
     if (Math.abs(delta) >= 1) {
-      lines.push({ tone: delta > 0 ? 'positive' : 'negative', text: `Zufriedenheit ${world.actors[partner]?.displayName ?? partner} ${signed(delta, 0)}`, detail: `Jetzt ${Math.round(satisfaction.at(-1)!)} von 100.` });
+      lines.push({ tone: delta > 0 ? 'positive' : 'negative', metric: `satisfaction.${partner}`, text: `Zufriedenheit ${world.actors[partner]?.displayName ?? partner} ${signed(delta, 0)}`, detail: `Jetzt ${Math.round(satisfaction.at(-1)!)} von 100.` });
     }
   }
   return lines;
@@ -242,6 +244,7 @@ function coalitionLines(world: World, round: number): ReportLine[] {
       .sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 2);
     lines.push({
       tone: delta < 0 ? 'positive' : 'negative',
+      metric: 'coalition.stability',
       text: `${delta < 0 ? 'Die Koalition bröckelt' : 'Die Koalition rückt zusammen'}: Stabilität ${signed(delta)}`,
       detail: `Jetzt ${Math.round(explanation.after)} von 100${drivers.length ? `. Vor allem: ${drivers.map(driver => `${driver.label} (${signed(driver.value)})`).join(', ')}` : ''}.`,
     });
@@ -253,6 +256,7 @@ function coalitionLines(world: World, round: number): ReportLine[] {
     const exit = exitLine(world, pressed.junior).value;
     lines.push({
       tone: delta < 0 ? 'positive' : 'negative',
+      metric: `satisfaction.${pressed.junior}`,
       text: `${capitalised(withArticle(junior, 'nominative'))} ${delta < 0 ? 'wird unzufriedener' : 'ist zufriedener'}: ${signed(delta, 0)}`,
       detail: `Jetzt ${Math.round(mood.at(-1)!)} von 100; fällt die Stabilität der Koalition unter ${Math.round(exit)}, steigt ${withArticle(junior, 'nominative')} aus.`,
     });
