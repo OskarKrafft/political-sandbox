@@ -28,7 +28,7 @@ describe('the situation assessment on screen', () => {
     renderWithI18n(<InsightList items={[finding(), finding({ id: 'b', title: 'Zweiter Befund.' }), finding({ id: 'c', title: 'Dritter Befund.' })]} onAction={vi.fn()} here="laender" limit={2} />);
     expect(screen.queryByRole('button', { name: /Wie die Länder heute stimmen würden/ })).not.toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByText('Weitere 1 Befunde in den Dossiers.')).toBeInTheDocument();
+    expect(screen.getByText('Ein weiterer Befund steht in den anderen Bereichen.')).toBeInTheDocument();
   });
 
   it('draws a goal as a track with the pace needed against the pace so far', () => {

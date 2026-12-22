@@ -25,12 +25,12 @@ const STEPS: TourStep[] = [
     text: 'Einmal im Monat setzt du einen Akzent: eine Karte, die deine Berater vorschlagen, oder ein eigener Vorschlag in deinen Worten. Ob er durchkommt, entscheiden der Partner, der Bundestag und der Bundesrat – jeder nach eigenen Interessen.',
   },
   {
-    target: 'areas', title: 'Die Dossiers',
-    text: 'In dieser Leiste liegt die Tiefe, wenn du sie willst: Gesetzgebung, Team, Haushalt, die Länder – und „Warum?“, das jede Bewegung einer Zahl auf ihre Ursachen zurückführt.',
+    target: 'areas', title: 'Die Bereiche',
+    text: 'Hier liegt die Tiefe, wenn du sie willst: der Kalender, deine Vorhaben, die Analyse mit „Warum?“, das jede Bewegung einer Zahl auf ihre Ursachen zurückführt, dein Team und die Presse.',
   },
   {
     target: 'glance', title: 'Die Lage auf einen Blick',
-    text: 'Immer im Blick: die Umfragen aller Parteien, der Bundesrat mit den Ländern und dein Team. Gold sind die Länder, deren Stimmen dir im Bundesrat sicher sind.',
+    text: 'Daneben steht, was als Nächstes ansteht, was die Presse schreibt und was dein Team dir vorschlägt. Ein Tipp auf „Kalender“, „Presse“ oder „Team“ führt weiter.',
   },
   {
     target: 'end', title: 'Monat beenden',

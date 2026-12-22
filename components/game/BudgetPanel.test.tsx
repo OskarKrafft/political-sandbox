@@ -134,3 +134,30 @@ describe('the pension insurance in the budget panel (G8)', () => {
     expect(funds).toHaveTextContent('Pflegeversicherung3,6 %');
   });
 });
+
+describe('the budget panel in parts (Analyse tabs Wirtschaft, Haushalt, Haushalte; concept board 2e)', () => {
+  it('shows each subject on its own tab and nothing of the others', () => {
+    const world = governmentState(5).world!;
+    const { unmount } = renderWithI18n(<BudgetPanel world={world} part="economy" />);
+    const economy = screen.getByRole('region', { name: 'Wirtschaft' });
+    expect(economy).toHaveTextContent('Arbeitslosenquote');
+    expect(economy).not.toHaveTextContent('Zinsausgaben');
+    expect(within(economy).queryByRole('region', { name: 'Schuldenbremse' })).toBeNull();
+    expect(within(economy).queryByRole('region', { name: 'Wer gewinnt, wer verliert' })).toBeNull();
+    unmount();
+
+    const second = renderWithI18n(<BudgetPanel world={world} part="budget" />);
+    const budget = screen.getByRole('region', { name: 'Haushalt des Bundes' });
+    expect(budget).toHaveTextContent('Vorläufige Haushaltsführung');
+    expect(within(budget).getByRole('region', { name: 'Schuldenbremse' })).toBeInTheDocument();
+    expect(budget).not.toHaveTextContent('Arbeitslosenquote');
+    expect(within(budget).queryByRole('region', { name: 'Wer gewinnt, wer verliert' })).toBeNull();
+    second.unmount();
+
+    renderWithI18n(<BudgetPanel world={world} part="households" />);
+    const households = screen.getByRole('region', { name: 'Haushalte' });
+    expect(within(households).getByRole('region', { name: 'Wer gewinnt, wer verliert' })).toBeInTheDocument();
+    expect(households).not.toHaveTextContent('Schuldenbremse');
+  });
+});
+

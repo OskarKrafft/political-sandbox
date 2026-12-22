@@ -163,7 +163,7 @@ export function InsightList({ items, onAction, title = 'Was die Lage von dir ver
       <ul className={cn('grid gap-3', shown.length > 1 && 'lg:grid-cols-2')}>
         {shown.map((insight, index) => <InsightCard key={insight.id} insight={insight} onAction={onAction} index={index} here={here} level={level === 2 ? 3 : 4} />)}
       </ul>
-      {limit && items.length > limit && <p className="text-xs text-muted-foreground">Weitere {items.length - limit} Befunde in den Dossiers.</p>}
+      {limit && items.length > limit && <p className="text-xs text-muted-foreground">{items.length - limit === 1 ? 'Ein weiterer Befund steht in den anderen Bereichen.' : `Weitere ${items.length - limit} Befunde stehen in den anderen Bereichen.`}</p>}
     </section>
   );
 }
