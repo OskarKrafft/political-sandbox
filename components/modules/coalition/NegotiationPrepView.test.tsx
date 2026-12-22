@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { DEFAULT_MANDATE } from '@/lib/game-data/scenario-2025/negotiation';
+import { NEGOTIATION_SCENARIO_2025 } from '@/lib/game-data/scenario-2025';
 import { NegotiationPrepView } from './NegotiationPrepView';
 
 describe('the mandate: two decisions first, the rest delegated (vision 11.5, criterion 1)', () => {
@@ -28,6 +29,23 @@ describe('the mandate: two decisions first, the rest delegated (vision 11.5, cri
     }), 'simulated');
     fireEvent.click(screen.getByRole('button', { name: 'Selbst verhandeln' }));
     expect(start).toHaveBeenLastCalledWith(expect.anything(), 'interactive');
+  });
+
+  it('offers only the ministries still on the table: in a coalition of three or four the others took theirs beforehand', () => {
+    const start = vi.fn();
+    const taken = ['Arbeit & Soziales', 'Wohnen', 'Umwelt'];
+    const scenario = { ...NEGOTIATION_SCENARIO_2025, offices: NEGOTIATION_SCENARIO_2025.offices.filter(office => !taken.includes(office.ministry)) };
+    renderWithI18n(<NegotiationPrepView onStartNegotiation={start} onBack={vi.fn()} scenario={scenario} />);
+    const first = screen.getByRole('radiogroup', { name: 'Das Ressort, auf das du bestehst' });
+    for (const ministry of taken) expect(within(first).queryByRole('radio', { name: ministry })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mandat im Detail anpassen' }));
+    for (const ministry of taken) expect(screen.queryByRole('button', { name: `+ ${ministry}` })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Delegation schicken/ }));
+    // The mandate keeps three ministries: the heaviest left on the table fill in.
+    const sent = start.mock.calls[0][0].ministryPriority as string[];
+    expect(sent.length).toBeGreaterThanOrEqual(3);
+    expect(sent.some(ministry => taken.includes(ministry))).toBe(false);
+    expect(sent.slice(0, 2)).toEqual(['Finanzen', 'Verteidigung']);
   });
 
   it('opens the full mandate on request, and folds it again', () => {

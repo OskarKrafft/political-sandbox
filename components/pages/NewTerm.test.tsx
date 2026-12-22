@@ -87,7 +87,7 @@ describe('a new term (vision Section 8: elections are milestones, not the end)',
     fireEvent.click(screen.getByRole('button', { name: 'Wer regiert jetzt?' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Du hast den Auftrag');
     expect(screen.getByText(/Die CDU\/CSU ist stärkste Kraft/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Mit SPD sondieren' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mit der SPD sondieren' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Dein Mandat für die Delegation' })).toBeInTheDocument();
     expect(screen.getByText(/Sitze der CDU\/CSU/)).toBeInTheDocument();
   });

@@ -4,8 +4,9 @@
  * derive from institutions and offices").
  *
  * The strongest party that can lead a majority explores the coalitions the
- * seats allow — two or three parties, none superfluous, none that a member
- * refuses (the parties' firewalls, traits `cooperation_<party>`) — and ranks
+ * seats allow — two or three parties (four only where no two or three make a
+ * majority), none superfluous, none that a member refuses (the parties'
+ * firewalls, traits `cooperation_<party>`) — and ranks
  * them by what it gains: a course near its own ideals (the seat-weighted mix
  * of the members' ideals) and a share of the offices (Gamson's law). A
  * partner joins if governing in that coalition beats what it could expect
@@ -33,8 +34,16 @@ import { governsWith } from './world/laender';
 /** Weight of a full share of the offices against policy in a party's utility (policy losses are squared distances, about 0.01–0.1). */
 export const OFFICE_VALUE = 0.08;
 const DEFAULT_OFFICE_SEEKING = 0.45;
-/** Coalitions of more than three parties are not explored (none has formed in the Federal Republic). */
-const MAX_PARTNERS = 3;
+/**
+ * Four parties are explored only where no two or three make a majority
+ * (December 22, 2026). The Federal Republic has had one such coalition
+ * (Adenauer's second cabinet, 1953: Union, FDP, DP and GB/BHE) and no minority
+ * government straight after an election; with seven parties in the Bundestag
+ * four can be the only majority the firewalls leave (self-play, 2029: Union,
+ * SPD and Greens a few seats short, the FDP and the BSW in). Five or more are
+ * not explored.
+ */
+const MAX_PARTNERS = 4;
 
 export interface CoalitionMember {
   party: Party;
@@ -102,7 +111,11 @@ export function coalitionUtility(world: World, party: Party, parties: Party[]): 
   return policyUtility(world, world.actors[party], expectedCourse(world, parties)) + OFFICE_VALUE * officeSeeking(party) * seatsOf(world, party) / total;
 }
 
-/** Majorities of two or three parties with no member superfluous; split into those the parties would form and those a firewall rules out. */
+/**
+ * Majorities of two or three parties with no member superfluous; split into those the parties would form and those a
+ * firewall rules out. Where none of two or three would form, majorities of four that would (none ruled out by a firewall
+ * is listed: the arithmetic a viewer tries stays with two and three).
+ */
 function majorities(world: World, parties: Party[], majority: number): { possible: Party[][]; ruledOut: Party[][] } {
   const seated = parties.filter(party => seatsOf(world, party) > 0).sort((a, b) => seatsOf(world, b) - seatsOf(world, a) || a.localeCompare(b));
   const possible: Party[][] = [];
@@ -116,6 +129,13 @@ function majorities(world: World, parties: Party[], majority: number): { possibl
     for (let j = i + 1; j < seated.length; j++) {
       consider([seated[i], seated[j]]);
       if (MAX_PARTNERS >= 3) for (let k = j + 1; k < seated.length; k++) consider([seated[i], seated[j], seated[k]]);
+    }
+  }
+  if (MAX_PARTNERS >= 4 && !possible.length) {
+    for (let i = 0; i < seated.length; i++) for (let j = i + 1; j < seated.length; j++) for (let k = j + 1; k < seated.length; k++) for (let l = k + 1; l < seated.length; l++) {
+      const combo = [seated[i], seated[j], seated[k], seated[l]];
+      const sum = combo.reduce((all, party) => all + seatsOf(world, party), 0);
+      if (sum >= majority && !combo.some(party => sum - seatsOf(world, party) >= majority) && compatible(world, combo)) possible.push(combo);
     }
   }
   return { possible, ruledOut };
@@ -276,41 +296,37 @@ export function negotiationScenarioFor(world: World, partner: Party): Negotiatio
   };
 }
 
-/** What the SPD's talks for a coalition look like: whom it negotiates with, and what a third partner takes beforehand. */
+/** What the player's talks for a coalition look like: whom it negotiates with, and what the further members take beforehand. */
 export interface TalksSetup {
-  /** The party the SPD negotiates with: the strongest other member. */
+  /** The party the player negotiates with: the strongest other member. */
   partner: Party;
-  /** A third member, if any: it takes its share of the ministries by seats (d'Hondt) before the talks. */
-  third: Party | null;
-  thirdMinistries: Ministry[];
+  /** The further members (a third, in a coalition of four also a fourth): each takes its share of the ministries by seats (d'Hondt) before the talks. */
+  others: { party: Party; ministries: Ministry[] }[];
   /** Who holds the Chancellery: the strongest member. */
   leader: Party;
   scenario: NegotiationScenario;
 }
 
 /**
- * The talks for a coalition with the SPD (a stepping stone for three-party
- * talks, G12): the SPD bargains with the strongest other member over the
- * ministries and priorities the third has not taken; the third's ministries
- * come from the coalition's d'Hondt allocation.
+ * The talks for a coalition with the player (a stepping stone for talks of
+ * three and four, G12): the player bargains with the strongest other member
+ * over the ministries and priorities the further members have not taken;
+ * theirs come from the coalition's d'Hondt allocation.
  */
 export function talksFor(world: World, option: Pick<CoalitionOption, 'parties' | 'leader'>): TalksSetup {
   const player = world.meta.player;
-  const others = option.parties.filter(party => party !== player).sort((a, b) => seatsOf(world, b) - seatsOf(world, a) || a.localeCompare(b));
-  const partner = others[0];
-  const third = others[1] ?? null;
-  const allocation = third ? allocateMinistries(world, option.parties, option.leader) : {};
-  const thirdMinistries = third ? (Object.entries(allocation).filter(([ministry, party]) => party === third && ministry !== 'Kanzleramt').map(([ministry]) => ministry) as Ministry[]) : [];
+  const [partner, ...rest] = option.parties.filter(party => party !== player).sort((a, b) => seatsOf(world, b) - seatsOf(world, a) || a.localeCompare(b));
+  const allocation = rest.length ? allocateMinistries(world, option.parties, option.leader) : {};
+  const others = rest.map(party => ({ party, ministries: Object.entries(allocation).filter(([ministry, holder]) => holder === party && ministry !== 'Kanzleramt').map(([ministry]) => ministry as Ministry) }));
+  const taken = new Set(others.flatMap(other => other.ministries));
   const scenario = negotiationScenarioFor(world, partner);
-  return { partner, third, thirdMinistries, leader: option.leader, scenario: thirdMinistries.length ? { ...scenario, offices: scenario.offices.filter(office => !thirdMinistries.includes(office.ministry)) } : scenario };
+  return { partner, others, leader: option.leader, scenario: taken.size ? { ...scenario, offices: scenario.offices.filter(office => !taken.has(office.ministry)) } : scenario };
 }
 
-/** The government a negotiated agreement sets up: the talks' ministries, the third member's, the Chancellery for the leader. */
+/** The government a negotiated agreement sets up: the talks' ministries, the further members', the Chancellery for the leader. */
 export function governmentFromTalks(world: World, option: Pick<CoalitionOption, 'parties' | 'leader'>, talks: TalksSetup, ministryAllocation: Partial<Record<Ministry, Party>>): GovernmentSetup {
-  return {
-    partners: option.parties, leadingParty: option.leader,
-    ministryAllocation: { ...ministryAllocation, ...Object.fromEntries(talks.thirdMinistries.map(ministry => [ministry, talks.third!])), Kanzleramt: option.leader },
-  };
+  const beforehand = talks.others.flatMap(other => other.ministries.map(ministry => [ministry, other.party] as const));
+  return { partners: option.parties, leadingParty: option.leader, ministryAllocation: { ...ministryAllocation, ...Object.fromEntries(beforehand), Kanzleramt: option.leader } };
 }
 
 /** Whether the player sets new goals for the term: none yet, or all from before the last election. */
