@@ -232,6 +232,8 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     const draft = advice.find(entry => entry.kind === 'draft')!;
     expect(draft).toMatchObject({ title: 'Gesetzentwurf: Gesetzlicher Mindestlohn auf 15 €/h', draft: { changes: [{ institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }] } });
     expect(draft.reasons).toContain('kostet keinen Monat, bindet aber Gestaltungskraft');
+    // Forecast like a card (December 22, 2026): its law is news too, and the player sees what it would do.
+    expect(draft.forecast.length).toBeGreaterThan(0);
     // Deterministic, and silent once the month's card is played or a decision waits.
     expect(recommendations(state).map(entry => entry.id)).toEqual(advice.map(entry => entry.id));
     expect(recommendations({ ...state, actionPlayed: true }).every(entry => entry.kind === 'draft')).toBe(true);

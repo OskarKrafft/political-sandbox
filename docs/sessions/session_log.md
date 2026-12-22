@@ -1,20 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 112) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 113) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
 
 ---
-
-## Session 113: Vacant Party Offices (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The review's engine item: a vacant party chair stayed vacant until the player filled it (self-play: 38 months).
-### Work Log
-*   `persons` mechanic: after `persons.vacancyMonths` the conference elects the chair, the group its leader, the board a general secretary (`vacancyCandidates`, `vacancyScore`, `vacancyRanking`); `Office.since` marks when an office fell vacant.
-*   Team warning with the month and the likely winner; log line and story for each election.
-*   Multi-round test (resignation → two months → election, replay, the manager pre-empting, the group's seat rule, the board's wing, Land heads); self-play 20 runs and reward unchanged.
-### Context Handoff
-*   **Branch**: `fix/vacant-offices` → PR, merged on green CI.
-*   **Current State**: engine change; fingerprints change only in games with a vacancy.
-*   **Next Step**: four-party coalitions only where no two or three parties make a majority (G12: the 2029 self-play elections often seat FDP and BSW, and Union, SPD and Greens then lack a majority).
 
 ## Session 114: Coalitions of Four (December 22, 2026)
 **Status**: COMPLETED
@@ -133,3 +121,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/social-users` → PR, merged on green CI.
 *   **Current State**: every self-play run changes, none breaks (the coalition breaks again in two of four Linke runs); reward test: best 23.1, first 19.7, worst 18.4, passive 12.8 (before 22.8, 19.1, 17.9, 12.7); bench p50 567, p95 667 ms.
 *   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).
+
+## Session 123: The Press Reports What Becomes of a Bill (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: G58: in the first year good and bad governing polled alike (reward test, month 12: 21.5 against 21.1 %), because the papers reported a bill's announcement but never its passage or failure.
+### Work Log
+*   `world/law-stories.ts`: `lawStory` (frame `achievement`, tone by agreement alone through `Narrative.toneRule`) and `defeatStory` (governing authors only, frame `conflict`, milder where the outlet wanted the bill), written in `decideDueStage`; model values `legislation.lawStory` 0.2, `lawToneAgreement` 0.8, `defeatStory` 0.3, `defeatTone` −0.3, `defeatToneAgreement` 0.15 (labels under Einstellungen › Medien).
+*   `press-headlines.ts`: „SPD setzt „…“ durch“, „SPD scheitert mit „…“ im Bundesrat“ (`STAGE_WHERE`), a `defeat` move with its own kickers.
+*   `briefing.ts`: a draft to a goal is forecast like a card (with law stories it lost to every forecast card and showed no forecast).
+*   Calibration: 0.45 lifted good governing by six points in the first year; three variants with the reward test over 12 months (`REWARD_TAG=cal-*`) chose 0.2 with the tone by agreement alone.
+*   Tests: `world/law-stories.test.ts` (tones by line, defeats only for governing authors, no story for an opposition failure or a statute, saturation, multi-round: a passed law lifts the SPD, a failed bill costs it); headline facts and kickers; the draft's forecast.
+### Context Handoff
+*   **Branch**: `feat/law-stories` → PR, merged on green CI.
+*   **Current State**: reward test, month 12: best 23.5, first 21.7, worst 21.0, passive 15.9 (before 21.5, 20.9, 21.1, 16.9); end 22.8, 19.2, 17.5, 11.8 (before 23.1, 19.7, 18.4, 12.8). Self-play 20/20, 0 errors; bench p50 574 ms.
+*   **Next Step**: the advisers' „heute mehrheitsfähig“ against a coalition committee that blocks the bill a month later (quick start, seed 42, card „Gemeinnütziger Wohnungsbau“); Art. 67 switch (G13); the formation reads what parties remember (G13).

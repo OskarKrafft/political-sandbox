@@ -228,6 +228,11 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'legislation.fiscalBaseShare': ['legislation', 'Kosten zählen auch bei Spielraum (Anteil)'],
   'legislation.laenderRevenueTolerance': ['legislation', 'Länder: tolerierter Einnahmeausfall (Mrd. €)'],
   'legislation.laenderRevenueWeight': ['legislation', 'Länder: Gewicht der Einnahmen'],
+  'legislation.lawStory': ['media', 'Aufmerksamkeit für ein beschlossenes Gesetz'],
+  'legislation.lawToneAgreement': ['media', 'So sehr folgt der Ton über ein beschlossenes Gesetz der Linie des Mediums'],
+  'legislation.defeatStory': ['media', 'Aufmerksamkeit für ein gescheitertes Regierungsgesetz'],
+  'legislation.defeatTone': ['media', 'Ton über ein gescheitertes Regierungsgesetz'],
+  'legislation.defeatToneAgreement': ['media', 'So viel milder urteilt ein Medium, das das Gesetz wollte'],
   'lobby.threshold': ['lobby', 'Schwelle für eine Kampagne (€ pro Haushalt und Monat)'],
   'lobby.weight': ['lobby', 'Druck einer Kampagne auf nahe Parteien'],
   'lobby.intensity': ['lobby', 'Aufmerksamkeit einer Kampagne'],
@@ -519,7 +524,7 @@ for (const [id, label] of Object.entries(PROCEDURE)) LABELS[`situation.procedure
 const INTEGER = new Set(['promises.halfLife', 'record.halfLife', 'approvalHoneymoonMonths', 'subnational.consolidationMonths', 'bargains.cushionBundesrat', 'bargains.maxPrices', 'bargains.pricesPerBlocker', 'gm.judgeAll', 'parties.billCooldown', 'parties.retryCooldown', 'parties.initiativeStart', 'parties.campaignCooldown', 'parties.responseCooldown', 'persons.challengeLead', 'persons.contestDefeat', 'persons.motionCooldown', 'persons.delegates', 'people.reconcileCooldown', 'persons.voiceCooldown', 'persons.cooldown', 'persons.talentsByGm', 'persons.challengeAmbition', 'persons.defectLoyalty', 'situation.electionWindow', 'monetary.largeSteps', 'situation.capacity', 'situation.stabilityReference', 'people.settlingMonths', 'people.ministryPush', 'people.criticismCooldown', 'people.appearancesPerMonth', 'people.mobilisationsPerMonth', 'power.judgeTerm', 'power.hardballMemory', 'persons.foundAmbition', 'persons.foundPopularity', 'persons.foundFollowers', 'persons.foundCooldown']);
 /** Coefficients that are shares or monthly persistence (0 to just below 1). */
 const SHARE = new Set(['promises.othersShare', 'record.authorShare', 'record.announcedShare', 'bargains.cushionBundestag', 'bargains.maxShare', 'fiscal.gapPersistence', 'monetary.doubtDecay', 'mobilisationDecay', 'shockProbability', 'minimumCredibility', 'accountability', 'ministryResponsibility',
-  'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare',
+  'situation.electionDiscipline', 'situation.electionTaxTolerance', 'situation.electionBand', 'situation.consentedResentment', 'monetary.restShockShare', 'legislation.fiscalBaseShare', 'legislation.lawStory', 'legislation.defeatStory',
   'people.talkFloor', 'people.repeatDecay', 'people.practiceGrowth', 'people.officeGrowth', 'people.settlingFactor', 'people.doubleOfficeFocus', 'people.popularityDrift', 'gm.rejudgeShift', 'persons.pollDrop', 'power.voidedShare', 'power.hardballFactor', 'laender.rally','agenda.pending', 'agenda.media', 'agenda.rise', 'agenda.decay', 'trade.usShare', 'trade.adjustment', 'trade.valueAddedShare', 'trade.fxAdjustment', 'trade.tariffDecay', 'trade.energyDecay', 'geo.ukraineAdjust', 'geo.russiaAdjust', 'geo.hybridAdjust', 'geo.usAdjust', 'geo.commitmentAdjust', 'geo.chinaAdjust', 'geo.controlsDecay', 'geo.resilience', 'geo.chinaShare', 'subnational.municipalShare', 'subnational.stressTolerance', 'norms.attemptShare', 'broadcasting.independenceLine', 'pensions.grantRateElasticity', 'pensions.agePensioners', 'pensions.ageContributors']);
 
 /** German labels of actor traits (dispositions), with the actor kinds they are offered for and their range. */

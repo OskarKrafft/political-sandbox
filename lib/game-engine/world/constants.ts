@@ -138,6 +138,23 @@ export const MODEL = {
     laenderRevenueTolerance: 2,
     /** Decision units per € bn of annual revenue the Länder gain or lose (for parties in a Land government). */
     laenderRevenueWeight: 0.02,
+    /**
+     * The press on a bill's fate (December 22, 2026; `world/law-stories.ts`):
+     * the attention a passed law's story starts with and how far its tone
+     * follows the outlet's agreement (no bonus for getting something done: a
+     * law an outlet rejects reads badly); a governing party's failed bill's
+     * attention, larger, since bad news travels further (Soroka 2014,
+     * Negativity in Democratic Politics), and how the defeat reads, a base
+     * tone and how far an outlet that wanted the bill softens it (agreement
+     * +1 → −0.15, −1 → −0.45). Authored estimates, calibrated with the reward
+     * test: 0.45 lifted good governing by six points in the first year, 0.2
+     * by about two (reward-cal runs, December 22).
+     */
+    lawStory: 0.2,
+    lawToneAgreement: 0.8,
+    defeatStory: 0.3,
+    defeatTone: -0.3,
+    defeatToneAgreement: 0.15,
   },
 
   /** Interest groups (lobbying mechanic and legislation.ts). Authored estimates. */

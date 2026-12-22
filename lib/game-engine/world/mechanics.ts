@@ -15,6 +15,7 @@ import {
   lawAuthors, partyView, perceivedStance, redLineValue, beyondRedLine, segmentExposure, segmentSalience, sumValues, wingsOf, type Exposure,
 } from './model';
 import { coverageTone } from './media-norm';
+import { defeatStory, lawStory } from './law-stories';
 import { changeImpact, decideStage, isCourtCase, mediationCompromise, newCourtCases, powerStake } from './legislation';
 import { campaignStances, householdIncomes, householdSegments, RULES_OF_COMPETITION } from './distribution';
 import {
@@ -1128,23 +1129,32 @@ function decideDueStage(ctx: Parameters<MechanicDefinition['run']>[0], world: Wo
       if (blocker && blocker !== proposal.author && world.actors[blocker]) {
         ctx.remember(blocker, { id: `dispute:${proposal.id}`, round, from: proposal.author, kind: 'unilateral', size: 1, note: `Streit um „${proposal.title}“` });
       }
+      const logId = `decision:${round}:${world.log.length}`;
+      // A governing party's bill that fails is its author's defeat in the press (December 22, 2026).
+      const defeat = defeatStory(ctx.world, proposal, stage, changeImpact(world, proposal.changes), round, logId);
       ctx.appendLog({
-        id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
+        id: logId, round, kind: 'decision', actor: proposal.author,
         title: `Gescheitert (${stage.label}): ${proposal.title}`, description: record.note,
         tone: proposal.author === world.meta.player ? 'negative' : 'neutral',
       });
+      if (defeat) ctx.setNarratives([...ctx.world.narratives, defeat]);
     } else if (proposal.stage + 1 >= stages.length) {
       proposal.status = 'enacted';
       // A change of the rules of competition in the author's own favour is news (L7).
       const impact = changeImpact(world, proposal.changes);
       const favoured = touchesPower(world, impact) && powerStake(world, proposal.author, impact, proposal.author, ctx.get).own > 0;
+      const logId = `decision:${round}:${world.log.length}`;
+      // The law's passage is its author's success in the press, judged by each outlet's line (December 22, 2026); the course
+      // it starts from is today's, before the law takes effect.
+      const law = lawStory(ctx.world, proposal, impact, round, logId);
       const facts = ctx.enact(proposal.changes, proposal.sourceLogId);
       if (favoured) ctx.setNarratives([...ctx.world.narratives, ruleChangeStory(world, proposal.author, proposal.title, round, `rules:${proposal.id}`)]);
       ctx.appendLog({
-        id: `decision:${round}:${world.log.length}`, round, kind: 'decision', actor: proposal.author,
+        id: logId, round, kind: 'decision', actor: proposal.author,
         title: `Beschlossen: ${proposal.title}`, description: `${record.note} ${facts.join('; ')}`,
         tone: proposal.agreedBy.includes(world.meta.player) ? 'positive' : 'neutral',
       });
+      if (law) ctx.setNarratives([...ctx.world.narratives, law]);
     } else {
       proposal.stage += 1;
       // A suspensive veto: the next stage waits the months the body's rule sets.
