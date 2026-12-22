@@ -1,22 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 113) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 114) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md).
 
 ---
-
-## Session 114: Coalitions of Four (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: coalitions of four after an election (gap register G13): with FDP and BSW in the Bundestag the formation left Union, SPD and Greens as a minority, though a fourth party would have made a majority.
-### Work Log
-*   `formation.ts` and `election.ts majorities`: four-party majorities (none superfluous, no firewall) only where no two or three make one; never five; minority blocs stay at three or fewer.
-*   `talksFor`: every further member takes its ministries by seats before the talks (`TalksSetup.others`); `createContext` drops mandate ministries that are not on the table; the mandate view offers only those (and fills to three with the heaviest left).
-*   Found and fixed: a coalition that broke in the election month scheduled an early election three months after the new government; a caretaker government (`formationPending`) no longer breaks or bargains.
-*   Election night words for four („Zu zweit oder zu dritt reicht es nicht, erst zu viert: …“); the invitation names the strongest party when the player leads without being it; the talks button names the partners with articles.
-*   Tests: formation of four (plan, talks, a year in office), the night, the mandate view, the caretaker month. Self-play: 20 runs, 0 errors, 13 governments of four instead of minorities; reward: best 22.1, first 19.0, worst 17.2 (18.4), passive 12.6.
-### Context Handoff
-*   **Branch**: `feat/four-party-coalitions` → PR, merged on green CI.
-*   **Current State**: engine change; fingerprints change in games with a formation of three or four after an election.
-*   **Next Step**: in every opposition run the AI coalition of Union and SPD breaks after 18–26 months (a passive opposition: still sliding, no break in 30 months), and the Linke runs re-elect almost yearly: check the AI coalition's resilience and the opposition's wedge strength.
 
 ## Session 115: A New Agreement Is a Fresh Start (December 22, 2026)
 **Status**: COMPLETED
@@ -134,3 +120,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/law-stories` → PR, merged on green CI.
 *   **Current State**: reward test, month 12: best 23.5, first 21.7, worst 21.0, passive 15.9 (before 21.5, 20.9, 21.1, 16.9); end 22.8, 19.2, 17.5, 11.8 (before 23.1, 19.7, 18.4, 12.8). Self-play 20/20, 0 errors; bench p50 574 ms.
 *   **Next Step**: the advisers' „heute mehrheitsfähig“ against a coalition committee that blocks the bill a month later (quick start, seed 42, card „Gemeinnütziger Wohnungsbau“); Art. 67 switch (G13); the formation reads what parties remember (G13).
+
+## Session 124: Previews Anticipate the Pushback (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The advisers called „Gemeinnütziger Wohnungsbau“ „heute mehrheitsfähig“ in every quick start, and in seven of twelve the coalition committee rejected it a month later. Every preview should judge a bill as it will be decided.
+### Work Log
+*   Cause: persons speak (phase 6) and groups campaign (phase 7) before a stage is decided (phase 8); the preview judged the bill before both. A CSU member's voice (−0.057) tipped the Union's +0.056; a tabled bill carries no campaigns until its first month.
+*   `world/persons.ts`: `statementMotive` (the statement rule, shared by the month's options and the anticipation; the party's line judged last and only when it can matter), `anticipatedVoices`, salience weights memoised per person. Persons' options and choices byte-identical on 27 saved states.
+*   `world/legislation.ts`: `withReactions` (campaigns not yet under way, anticipated voices; memoised per world and bill content), used by `previewProcedure`, `previewEveryStage`, `coalitionChance`. `world/people.ts`, `team.ts`: talk preview, price, outcome and the advisers' suggested talk judge it too (the outcome on a snapshot of the world under construction).
+*   Tests: `world/anticipation.test.ts` (the housing card names the CSU member and fails as foretold; the talk goes to the Union; one voice per party and side, cooldown, no double counting; four months of advised cards fail only by the form on the day). Adjusted: the CO2 price is a coin toss in the committee (`majority.test.ts`), the wealth tax bargain is put to the vote despite the warning (`idea.test.ts`), the idea store picks a route that starts clean.
+*   Found on the way, separate PR 97: the press offered the transport minister for a housing story (`responders` took the first ministry of the field).
+### Context Handoff
+*   **Branch**: `fix/preview-reactions` → PR, merged on green CI.
+*   **Current State**: advice truth over twelve quick starts: 0 of 24 advised cards fail the next month (before 7 of 36). Reward test, end of term: best 22.3, first 20.4, worst 17.7, passive 11.8 (before 22.8, 19.2, 17.5, 11.8); month 12: 23.8, 22.7, 21.5, 15.9. Self-play 20/20 without errors, term means unchanged. Bench SPD p50 601 / p95 643 ms; the builder ~10 % slower.
+*   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).
