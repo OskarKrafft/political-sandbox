@@ -313,13 +313,23 @@ export function anticipatedVoices(world: World, proposal: Proposal, round = worl
     const rest = list.filter(option => !onBill(option));
     if (rest.length) options[id] = rest;
   }
+  let offered = false;
   for (const person of allPersons(world)) {
     if (!world.actors[person.party]) continue;
-    const statement = statementMotive(world, person, proposal, personGain(world, person, impact), () => lineOf(person.party), round);
+    const gain = personGain(world, person, impact);
+    if (Math.abs(gain) < model(world).persons.statementStake) continue;
+    // Without the cost of crossing their line the statement is worth the most it can be: who has a stronger motive for
+    // something else (or none at all) does not choose it, and their party's line need not be judged for them. Exact: a
+    // statement nobody chooses changes neither the month's choices nor its cap.
+    const ceiling = statementWorth(world, person, proposal, gain, 0);
+    if (ceiling <= 0 || (options[person.id] ?? []).some(option => option.motive > ceiling)) continue;
+    const statement = statementMotive(world, person, proposal, gain, () => lineOf(person.party), round);
     if (!statement) continue;
     const { stance, motive } = statement;
     options[person.id] = [...(options[person.id] ?? []), { ref: `statement:${proposal.id}:${stance}`, action: { kind: 'statement', proposal: proposal.id, stance }, label: '', motive }];
+    offered = true;
   }
+  if (!offered) return [];
   const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
   return ruleChoices(world, round, options)
     .flatMap(choice => {

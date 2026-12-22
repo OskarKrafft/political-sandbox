@@ -1543,13 +1543,15 @@ export function previewProcedure(world: World, proposal: Proposal): StageRecord[
  * had passed (an objection is overridden only with a Bundestag majority behind
  * it): the grand bargain search sees that a price which wins the partner may
  * lose the Bundesrat, and the map shows the Länder on a bill that would fail
- * earlier.
+ * earlier. A preview anticipates the reactions the bill will draw; a mechanic
+ * that judges within the month (`reactions: false`) takes the bill as it
+ * stands, since the month's voices are raised in that very step.
  */
-export function previewEveryStage(world: World, proposal: Proposal, get: Getter = direct(world)): StageRecord[] {
+export function previewEveryStage(world: World, proposal: Proposal, get: Getter = direct(world), options: { reactions?: boolean } = {}): StageRecord[] {
   const procedure = world.procedures?.[proposal.procedure];
   if (!procedure) return [];
   const records: StageRecord[] = [];
-  const anticipated = withReactions(world, proposal);
+  const anticipated = options.reactions === false ? proposal : withReactions(world, proposal);
   for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
     records.push(decideStage(world, { ...anticipated, stage, record: [...proposal.record, ...records].map(record => ({ ...record, passed: true })) }, get));
   }
