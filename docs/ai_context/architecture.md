@@ -74,7 +74,8 @@ components/
                                the week, the running stories with every outlet's reading and reactions (statement,
                                a minister answers, let it run, own move), the TV request, media climate, line of the
                                week; press/TvInterview: the live interview as an event screen (portal over the app);
-                               projection in lib/game-engine/press-screen.ts. settings/SettingsScreen: assumptions,
+                               projection in lib/game-engine/press-screen.ts, headlines in each outlet's voice
+                               without a model in press-headlines.ts. settings/SettingsScreen: assumptions,
                                the month's loop, the Game Master, the game, appearance. conference/ConferenceScreen:
                                the party conference as an event screen (motion, 600 delegates wing by wing, speakers,
                                the leadership's moves with their forecast) and MotionCard on the Lage tab; projection

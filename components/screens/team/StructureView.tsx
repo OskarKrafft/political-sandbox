@@ -58,7 +58,7 @@ function LaenderDetail({ world, onOwnMove }: { world: World; onOwnMove?: (text: 
           {lands.map(land => (
             <tr key={land.id} className="border-t border-border">
               <td className="py-1.5 font-semibold uppercase">{land.id}</td>
-              <td className="py-1.5">{land.names.join(', ')}{land.lead === world.meta.player && <span className="ml-1 text-primary" title={`${party} führt`}>●</span>}</td>
+              <td className="py-1.5">{land.landNames.join(', ')}{land.lead === world.meta.player && <span className="ml-1 text-primary" title={`${party} führt`}>●</span>}</td>
               {proposal && <td className="py-1.5"><span className={cn('rounded px-1.5 py-0.5 text-xs', land.vote === 'yes' ? 'bg-primary/15 text-primary' : 'bg-warning/15 text-warning')} title={land.reason}>{land.vote === 'yes' ? 'Ja' : land.vote === 'no' ? 'Nein' : 'offen'}</span></td>}
               <td className="py-1.5 text-right tabular-nums">{land.votes}</td>
             </tr>

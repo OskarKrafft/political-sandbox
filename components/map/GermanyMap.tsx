@@ -15,7 +15,7 @@ const VOTE_WORD = { yes: 'Ja', no: 'Nein', abstain: 'Enthaltung' } as const;
 const BLOC_WORD: Record<LandBloc, string> = { coalition: 'nur Koalitionsparteien', mixed: 'Koalitionspartei mit anderen', opposition: 'ohne Koalitionsparteien' };
 
 const partyColor = (party: string) => (PARTY_COLORS as Record<string, string>)[party] ?? 'var(--color-muted-foreground)';
-const governmentWords = (land: LandView) => land.names.join(', ');
+const governmentWords = (land: LandView) => land.landNames.join(', ');
 
 function fillOf(land: LandView | undefined, mode: MapMode, pattern: string): string {
   if (!land) return 'var(--color-muted)';

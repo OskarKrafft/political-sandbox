@@ -19,7 +19,8 @@ import { playerDecides } from '../game-engine/opposition';
 
 const adjust = (institution: string, parameter: string, by: number): WorldChange => ({ kind: 'adjust_parameter', institution, parameter, by });
 const set = (institution: string, parameter: string, value: number): WorldChange => ({ kind: 'set_parameter', institution, parameter, value });
-const propose = (...changes: WorldChange[]): ActorAct => ({ kind: 'propose', changes });
+/** A bill a situation's option tables, under a bill's name (not the option's label: second audit, Presse and Vorhaben). */
+const propose = (title: string, ...changes: WorldChange[]): ActorAct => ({ kind: 'propose', changes, title });
 const CORE = ['labour', 'pensions_social', 'housing'];
 /**
  * The situations below are authored for the SPD as the Union's junior
@@ -54,11 +55,11 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     description: 'Mieterinitiativen verlangen Entlastung. Kommunen warnen vor fehlenden Wohnungen und langen Genehmigungsverfahren.',
     choices: [
       { id: 'cap', title: 'Für strengere Mietregeln streiten', description: 'Den Mieterschutz deutlich verschärfen.', acts: [
-        propose(adjust('rent_regulation', 'strictness', 0.25)),
+        propose('Mieterschutzgesetz', adjust('rent_regulation', 'strictness', 0.25)),
         { kind: 'communicate', issues: ['housing'], stance: 'platform', frame: 'profile', intensity: 'medium', channel: 'press' },
       ] },
       { id: 'build', title: 'Kommunalen Wohnungsbau vereinbaren', description: 'Mit der Union ein Bauprogramm auflegen, das erst nach Jahren wirkt.', acts: [
-        propose(adjust('public_housing', 'bnPerYear', 3)),
+        propose('Programm für kommunalen Wohnungsbau', adjust('public_housing', 'bnPerYear', 3)),
         { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'housing' },
       ] },
       { id: 'defer', title: 'Die Länder entscheiden lassen', description: 'Keine Bundesinitiative; der Union entgegenkommen.', acts: [
@@ -71,14 +72,14 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     description: 'Beschäftigte fürchten um ihre Arbeit. Das Unternehmen verlangt staatliche Unterstützung ohne zusätzliche Auflagen.',
     choices: [
       { id: 'conditions', title: 'Hilfe an Beschäftigungsgarantien binden', description: 'Mittel nur gegen Standort- und Jobzusagen.', acts: [
-        propose(adjust('industrial_aid', 'bnPerYear', 3), set('industrial_aid', 'conditionality', 0.8)),
+        propose('Industriehilfe mit Beschäftigungsgarantie', adjust('industrial_aid', 'bnPerYear', 3), set('industrial_aid', 'conditionality', 0.8)),
         { kind: 'communicate', issues: ['economy_industry'], stance: 0.8, frame: 'profile', intensity: 'medium', channel: 'press' },
       ] },
       { id: 'quick-aid', title: 'Schnelle Unterstützung zusagen', description: 'Mehr Geld, kaum Bedingungen.', acts: [
-        propose(adjust('industrial_aid', 'bnPerYear', 4), set('industrial_aid', 'conditionality', 0.2)),
+        propose('Soforthilfe für den Industriestandort', adjust('industrial_aid', 'bnPerYear', 4), set('industrial_aid', 'conditionality', 0.2)),
       ] },
       { id: 'retraining', title: 'In Qualifizierung statt Rettung investieren', description: 'Den Strukturwandel begleiten statt Standorte zu halten.', acts: [
-        propose(adjust('retraining', 'bnPerYear', 2)),
+        propose('Qualifizierungsoffensive', adjust('retraining', 'bnPerYear', 2)),
       ] },
     ],
   },
@@ -87,14 +88,14 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     description: 'Länder und Bund streiten über die Finanzierung. Pendlerinnen und Pendler erwarten verlässliche Verbindungen.',
     choices: [
       { id: 'ticket', title: 'Den Ticketpreis stabil halten', description: 'Der Bund erhöht seinen Zuschuss zum Deutschlandticket.', acts: [
-        propose(adjust('deutschland_ticket', 'subsidyBn', 1.5)),
+        propose('Zuschuss für das Deutschlandticket', adjust('deutschland_ticket', 'subsidyBn', 1.5)),
         { kind: 'communicate', issues: ['infrastructure'], stance: 'platform', frame: 'profile', intensity: 'low', channel: 'press' },
       ] },
       { id: 'network', title: 'Mehr Geld für das Netz aushandeln', description: 'Investitionen in die Schiene, die erst nach Jahren sichtbar werden.', acts: [
-        propose(adjust('rail_investment', 'bnPerYear', 4)),
+        propose('Investitionsprogramm Schiene', adjust('rail_investment', 'bnPerYear', 4)),
       ] },
       { id: 'compromise', title: 'Einen Finanzierungskompromiss schließen', description: 'Fahrgäste zahlen mehr, die Koalition gewinnt Ruhe.', acts: [
-        propose(adjust('deutschland_ticket', 'priceEur', 5)),
+        propose('Deutschlandticket: Finanzierungskompromiss', adjust('deutschland_ticket', 'priceEur', 5)),
         { kind: 'interact', target: 'CDU', interaction: 'concession', size: 1, issue: 'infrastructure' },
       ] },
     ],
@@ -104,14 +105,14 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     description: 'Haushalte verlangen bezahlbare Energie. Klimaverbände drängen darauf, die langfristige Umstellung nicht zu verschieben.',
     choices: [
       { id: 'targeted', title: 'Haushalte gezielt entlasten', description: 'Stromsteuer und Netzentgelte senken.', acts: [
-        propose(adjust('energy_relief', 'bnPerYear', 5)),
+        propose('Entlastungspaket Heizkosten', adjust('energy_relief', 'bnPerYear', 5)),
         { kind: 'communicate', issues: ['pensions_social'], stance: 0.8, frame: 'profile', intensity: 'low', channel: 'press' },
       ] },
       { id: 'retrofit', title: 'Eine Sanierungsoffensive starten', description: 'Förderung, die Heizkosten erst nach Jahren senkt.', acts: [
-        propose(adjust('retrofit_programme', 'bnPerYear', 4)),
+        propose('Sanierungsoffensive für Gebäude', adjust('retrofit_programme', 'bnPerYear', 4)),
       ] },
       { id: 'pause', title: 'Die Umstellung langsamer angehen', description: 'Das Tempo der Wärmewende drosseln, wie es die Union verlangt.', acts: [
-        propose(adjust('heating_transition', 'pace', -0.3)),
+        propose('Gebäudeenergiegesetz: längere Fristen', adjust('heating_transition', 'pace', -0.3)),
         { kind: 'interact', target: 'CDU', interaction: 'concession', size: 1, issue: 'climate_energy' },
       ] },
     ],
@@ -121,14 +122,14 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     description: 'Marode Schulen und fehlendes Personal prägen die Debatte. Die Zuständigkeiten sind verteilt, die Erwartungen an den Bund hoch.',
     choices: [
       { id: 'pact', title: 'Einen Bund-Länder-Pakt verhandeln', description: 'Gemeinsam mit der Union mehr Bundesmittel für Schulen.', acts: [
-        propose(adjust('education_programme', 'bnPerYear', 2.5)),
+        propose('Bund-Länder-Bildungspakt', adjust('education_programme', 'bnPerYear', 2.5)),
         { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'education' },
       ] },
       { id: 'campaign', title: 'Öffentlich Druck auf die Länder machen', description: 'Eine Kampagne statt eines Gesetzes.', acts: [
         { kind: 'communicate', issues: ['education'], stance: 0.95, frame: 'profile', intensity: 'high', channel: 'press' },
       ] },
       { id: 'local', title: 'Lokale Modellprojekte fördern', description: 'Begrenzte Mittel, schnell verfügbar.', acts: [
-        propose(adjust('education_programme', 'bnPerYear', 0.7)),
+        propose('Modellprojekte Bildung', adjust('education_programme', 'bnPerYear', 0.7)),
       ] },
     ],
   },
@@ -137,13 +138,13 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     description: 'Überlastete Beschäftigte fordern bessere Bedingungen. Einrichtungen warnen vor höheren Beiträgen und Versorgungslücken.',
     choices: [
       { id: 'staff', title: 'Verbindliche Personalstandards durchsetzen', description: 'Mehr Personal pro Patient, höhere Kosten.', acts: [
-        propose(adjust('care_staffing', 'strictness', 0.3)),
+        propose('Personalstandards in der Pflege', adjust('care_staffing', 'strictness', 0.3)),
       ] },
       { id: 'training', title: 'Ausbildung und Anerkennung ausbauen', description: 'Mehr Fachkräfte — in einigen Jahren.', acts: [
-        propose(adjust('care_training', 'bnPerYear', 1.5)),
+        propose('Ausbildungsoffensive Pflege', adjust('care_training', 'bnPerYear', 1.5)),
       ] },
       { id: 'mediation', title: 'Einen Tarifkompromiss vermitteln', description: 'Eine kleine Verbesserung, gemeinsam mit der Union.', acts: [
-        propose(adjust('care_staffing', 'strictness', 0.1)),
+        propose('Tarifkompromiss Pflegepersonal', adjust('care_staffing', 'strictness', 0.1)),
         { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'care_health' },
       ] },
     ],
@@ -157,11 +158,11 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
         { kind: 'interact', target: 'CDU', interaction: 'public_conflict', size: 2, issue: 'budget_taxes' },
       ] },
       { id: 'investment', title: 'Investitionen durch Umschichtung schützen', description: 'Kürzungen an anderer Stelle, Investitionen bleiben.', acts: [
-        propose(adjust('spending_restraint', 'cutsBn', 5), adjust('infrastructure_fund', 'bnPerYear', 5)),
+        propose('Haushaltsbegleitgesetz: Umschichtung für Investitionen', adjust('spending_restraint', 'cutsBn', 5), adjust('infrastructure_fund', 'bnPerYear', 5)),
         { kind: 'interact', target: 'CDU', interaction: 'cooperation', size: 1, issue: 'budget_taxes' },
       ] },
       { id: 'discipline', title: 'Den Sparkurs mittragen', description: 'Konsolidierung nach den Vorstellungen der Union.', acts: [
-        propose(adjust('spending_restraint', 'cutsBn', 10)),
+        propose('Haushaltsbegleitgesetz: Sparpaket', adjust('spending_restraint', 'cutsBn', 10)),
         { kind: 'interact', target: 'CDU', interaction: 'concession', size: 2, issue: 'budget_taxes' },
       ] },
     ],
@@ -238,7 +239,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     description: 'Ortsvereine verlangen eine Kurskorrektur. Die Unterstützung für die Parteiführung ist gefährlich niedrig.',
     choices: [
       { id: 'participate', title: 'Die Mitglieder über den Kurs mitentscheiden lassen', description: 'Das Parteistatut ändern: Mitgliederentscheide über die Regierungsbeteiligung.', acts: [
-        propose(set('spd_member_vote', 'enabled', 1)),
+        propose('Satzungsänderung: Mitgliederentscheid', set('spd_member_vote', 'enabled', 1)),
         { kind: 'interact', target: 'CDU', interaction: 'unilateral', size: 1 },
       ] },
       { id: 'deliver', title: 'Ein verbindliches Sozialpaket zusagen', description: 'Ein Versprechen an die Basis, das eingelöst werden muss.', acts: [
