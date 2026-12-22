@@ -40,7 +40,7 @@ The advisers play the cards in every run; only the political decisions differ. C
 | Opening | 18 clicks from „Regierung bilden“ to the first month (election night 7, talks 3, cabinet 2, goals 2, level and tour 4). | Handed to the onboarding thread |
 | Büroleiterin field | „KI-Verbindung testen“ and „Modelle wählen“ sit in the month's move; they are settings. | Open: show them only after a failed call (the owner asked for the test after a silent failure, so it stays reachable) |
 | Card list | „Prognose“ costs a click per card while the advisers' cards show the forecast inline. | Kept on purpose: a forecast plays six months (~0.4 s each); the advisers compute theirs in a worker |
-| Played card's facts | „Regulierungsstärke 0,4 → 0,5 Index 0–1“ reads as a model value. | Open: say the change in words, like the failure reasons |
+| Played card's facts | „Regulierungsstärke 0,4 → 0,5 Index 0–1“ reads as a model value. | **Done** (bills since December 16; talks, motions, bargains, the term's record and the log since December 22): an abstract scale in words, the numbers on tap |
 
 ## What carries
 

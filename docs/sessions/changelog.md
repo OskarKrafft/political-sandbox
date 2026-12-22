@@ -1,5 +1,11 @@
 # Changelog
 
+## Regeln in Worten, die Zahlen auf Antippen (22. Dez. 2026)
+
+- **Warum:** Oskars Wunsch vom 3. Dezember („In Worten, Zahlen erst auf Antippen“) galt erst an einigen Stellen. Gespräche („CDU/CSU wäre dabei mit Regulierungsstärke 0,4 → 0,45 (Index 0–1)“), Anträge der anderen Parteien, Initiativen des Partners, Tauschgeschäfte, die Bilanz der Wahlperiode und die Chronik zeigten weiter Modellzahlen.
+- **Gebaut:** `parameterChangeText` (`world/changes.ts`) sagt eine Regel auf einer abstrakten Skala („Index 0–1“, „Anteil 0–1“) jetzt überall in Worten, die Zahlen auf Antippen („Regulierungsstärke etwas höher (0,4 → 0,45, Index 0–1)“); Regeln in eigener Einheit (€, %, Jahre, ja/nein) bleiben bei ihren Zahlen, die schon sprechen. Die Anfrage an den Game Master listet jede Regel in einer eigenen Zeile.
+- **Entschieden (Lead):** keine Vertragsänderung; nur Texte.
+
 ## Vorhaben zum Anfassen (22. Dez. 2026)
 
 - **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite, Lage und Monatsbilanz. Vorhaben zeigte einen dreifarbigen Balken: wie viele Gesetze es gibt, aber nicht, wo sie stehen und woran sie scheitern.
