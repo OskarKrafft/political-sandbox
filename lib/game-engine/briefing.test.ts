@@ -53,6 +53,67 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     expect(loop.setLine(own, own.world!.proposals!.at(-1)!.id, 'yes')).toBe(own);
   });
 
+  it('folds the groups\' campaigns on one bill into one line of the month report (screen audit 2)', () => {
+    const state = month(loop.introduceBill(governmentState(4, 4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] }));
+    const world = state.world!;
+    const round = world.meta.round;
+    const groups = Object.values(world.actors).filter(actor => actor.kind === 'interest_group').slice(0, 3);
+    expect(groups).toHaveLength(3);
+    const bill = 'Gesetz zur Probe';
+    const campaign = (group: (typeof groups)[number], side: 'für' | 'gegen', title = bill) => ({
+      id: `test:${group.id}:${title}`, round, kind: 'decision' as const, actor: group.id, title: `${group.displayName}: Kampagne ${side} „${title}“`, description: 'Sie werben um Unterstützung.', tone: 'neutral' as const,
+    });
+    const log = [...world.log, campaign(groups[0], 'für'), campaign(groups[1], 'für'), campaign(groups[2], 'gegen')];
+    const report = monthReport({ ...state, world: { ...world, log } })!;
+    expect(report.events.filter(line => line.text.includes(`„${bill}“`))).toEqual([
+      expect.objectContaining({ tone: 'neutral', text: `Verbände zu „${bill}“: dafür ${groups[0].displayName} und ${groups[1].displayName}, dagegen ${groups[2].displayName}` }),
+    ]);
+    // A single campaign keeps its own line and text.
+    const alone = monthReport({ ...state, world: { ...world, log: [...world.log, campaign(groups[2], 'gegen', 'Anderes Gesetz')] } })!;
+    expect(alone.events).toContainEqual(expect.objectContaining({ text: `${groups[2].displayName}: Kampagne gegen „Anderes Gesetz“`, detail: 'Sie werben um Unterstützung.' }));
+    // The real month: no bill has more than one campaign line.
+    const bills = report.events.map(line => line.text.match(/Kampagne (?:für|gegen) „(.+)“$/)?.[1]).filter(Boolean);
+    expect(new Set(bills).size).toBe(bills.length);
+  });
+
+  it('marks the lines that changed the month for the player, so the simple report can lead with them (screen audit 2)', () => {
+    const introduced = loop.introduceBill(governmentState(4, 4), { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] });
+    const own = introduced.world!.proposals!.find(proposal => proposal.author === introduced.world!.meta.player)!;
+    const state = month(introduced);
+    const world = state.world!;
+    const round = world.meta.round;
+    const group = Object.values(world.actors).find(actor => actor.kind === 'interest_group')!;
+    // A goal on a number that crossed its target this month: reached now, not a month ago.
+    const variable = Object.keys(world.history).find(id => id.startsWith('poll.') && world.history[id].length >= 2 && Math.abs(world.history[id].at(-1)! - world.history[id].at(-2)!) > 0.05)!;
+    const [before, now] = [world.history[variable].at(-2)!, world.history[variable].at(-1)!];
+    const crossed = { text: 'Über die Marke', summary: 'Über die Marke', conditions: [{ measure: { kind: 'variable' as const, variable }, op: (now > before ? '>=' : '<=') as '>=' | '<=', target: (before + now) / 2 }] };
+    const decision = (id: string, actor: string, title: string, tone?: 'positive' | 'negative' | 'neutral') => ({ id, round, kind: 'decision' as const, actor, title, description: 'Beschreibung.', ...(tone ? { tone } : {}) });
+    const log = [
+      ...world.log,
+      { id: 'test:shock', round, kind: 'shock' as const, issue: 'economy', title: 'Ein Schock', description: 'Er trifft alle.', magnitude: 0.5 },
+      decision('test:election', 'SPD', 'Landtagswahl in Bremen: SPD 30,1 %, CDU/CSU 25,0 %, Grüne 14,2 %', 'neutral'),
+      decision('test:campaign', group.id, `${group.displayName}: Kampagne gegen „Ein anderes Gesetz“`, 'neutral'),
+      decision(`person:${round}:test-a:statement`, 'CDU', `Erika Probe stellt sich gegen „${own.title}“`, 'neutral'),
+      decision(`person:${round}:test-b:dissent`, 'GRUENE', 'Max Probe und Abgeordnete der Grünen stimmen gegen „Antrag der Linken: Probe“', 'neutral'),
+      decision(`party:${round}:CDU:respond`, 'CDU', 'Die CDU/CSU stellt sich gegen deinen Antrag', 'negative'),
+      decision(`party:${round}:GRUENE:motion`, 'GRUENE', 'Die Grünen bringen ein: Antrag der Grünen: Probe', 'neutral'),
+    ];
+    const report = monthReport({ ...state, world: { ...setGoals(world, [crossed], state.round.number), log } })!;
+    const pivotal = (lines: { text: string; pivotal?: boolean }[], text: string) => lines.find(line => line.text === text)?.pivotal ?? false;
+    expect(pivotal(report.events, 'Ein Schock')).toBe(true);
+    expect(pivotal(report.events, 'Landtagswahl in Bremen: SPD 30,1 %, CDU/CSU 25,0 %, Grüne 14,2 %')).toBe(true);
+    expect(pivotal(report.events, `${group.displayName}: Kampagne gegen „Ein anderes Gesetz“`)).toBe(false);
+    expect(pivotal(report.persons, `Erika Probe stellt sich gegen „${own.title}“`)).toBe(true);
+    expect(pivotal(report.persons, 'Max Probe und Abgeordnete der Grünen stimmen gegen „Antrag der Linken: Probe“')).toBe(false);
+    expect(pivotal(report.parties ?? [], 'Die CDU/CSU stellt sich gegen deinen Antrag')).toBe(true);
+    expect(pivotal(report.parties ?? [], 'Die Grünen bringen ein: Antrag der Grünen: Probe')).toBe(false);
+    expect(report.goals).toEqual([expect.objectContaining({ text: 'Ziel jetzt erfüllt: Über die Marke', pivotal: true })]);
+    // A goal that stands where it stood is not news.
+    const standing = monthReport({ ...state, world: setGoals(world, [{ ...crossed, conditions: [{ ...crossed.conditions[0], target: crossed.conditions[0].op === '>=' ? 0 : 100 }] }], state.round.number) })!;
+    expect(standing.goals).toEqual([expect.objectContaining({ text: 'Ziel auf Kurs: Über die Marke' })]);
+    expect(standing.goals[0].pivotal).toBeUndefined();
+  });
+
   it('opens a month with what is on the desk and what deserves watching', () => {
     const state = withGoals(governmentState(1, 42));
     const brief = briefing(state)!;
@@ -78,7 +139,8 @@ describe('the monthly loop: briefing, month report, advisers (vision pillar 10)'
     }
     expect(reports[0]).toMatchObject({ round: 2, month: 'Februar 2025' });
     expect(reports[0].laws[0]).toMatchObject({ tone: 'positive', text: 'Gesetz zur Erhöhung des Mindestlohns: Koalitionsausschuss passiert', detail: 'Als Nächstes im Kabinett, Entscheidung frühestens im Juli 2025.' });
-    expect(reports[0].events.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Gewerkschaften: Kampagne für/)]));
+    // The groups' campaigns on the bill share one line.
+    expect(reports[0].events.map(line => line.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Verbände zu „Gesetz zur Erhöhung des Mindestlohns“: dafür Gewerkschaften/)]));
     // (Motions of the opposition are reported with the laws too; the player's bill is looked up by its title.)
     const decided = reports.flatMap(report => report.laws).find(line => /^(Beschlossen|Gescheitert).*Gesetz zur Erhöhung des Mindestlohns$/.test(line.text))!;
     expect(decided).toBeDefined();

@@ -58,6 +58,11 @@ describe('the month as decisions (vision 9.1; owner, October 27)', () => {
     const texts = report.decisions.map(line => line.text);
     expect(texts).toEqual(expect.arrayContaining([played.events.at(-1)!.title, expect.stringMatching(/^Die SPD gibt die Abstimmung frei: /)]));
     expect(report.decisions.find(line => line.text === played.events.at(-1)!.title)!.detail).toMatch(/Vorschlag \(Einspruchsgesetz\)/);
+    // One act, one line: the card's own line names the bill it introduced, with no second "Eingebracht" line (screen audit 2).
+    const introduced = next.world!.proposals!.filter(proposal => proposal.author === next.world!.meta.player && proposal.createdRound === next.world!.meta.round - 1);
+    expect(introduced.length).toBeGreaterThan(0);
+    for (const proposal of introduced) expect(texts).not.toContain(`Eingebracht: ${proposal.title}`);
+    expect(report.decisions.find(line => line.text === played.events.at(-1)!.title)!.detail).toMatch(new RegExp(`^Eingebracht als „${introduced[0].title}“ · Vorschlag`));
     expect(monthFacts(report)[0]).toMatch(/^Entscheidung der Parteiführung: /);
     expect(decisionsIn(next, next.round.number)).toEqual([]);
   });

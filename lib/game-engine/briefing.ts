@@ -59,6 +59,12 @@ export interface ReportLine {
   lead?: boolean;
   /** The bill the line is about, where it is about one (the chief of staff names it). */
   bill?: string;
+  /**
+   * The line changed the month for the player: a shock or an election, a voice or a vote on their own bill, a rebel
+   * in their own party, a party's answer to their move, a goal reached or lost. At the simple level the month report
+   * shows the world's news only with these lines in front, the rest behind one tap (screen audit 2).
+   */
+  pivotal?: boolean;
 }
 
 const signed = (value: number, digits = 1) =>
@@ -277,8 +283,10 @@ function personLines(world: World, round: number): ReportLine[] {
   const ownTitles = (world.proposals ?? []).filter(proposal => proposal.author === player || proposal.agreedBy?.includes(player as never)).map(proposal => `„${proposal.title}“`);
   const routine = (entry: (typeof acts)[number]) => entry.id.endsWith(':statement') && entry.tone === 'neutral' && !/gegen die Linie/.test(entry.description)
     && !ownTitles.some(title => entry.title.includes(title));
+  // A tone is set only from the player's view (their own party's people), so a toned act or a voice on the player's bill is theirs to know.
   const lines: ReportLine[] = acts.filter(entry => !routine(entry))
-    .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description }));
+    .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description,
+      ...(entry.tone !== 'neutral' || ownTitles.some(title => entry.title.includes(title)) ? { pivotal: true } : {}) }));
   const rest = acts.filter(routine);
   if (rest.length) {
     const names = rest.map(entry => entry.title.split(/ (?:wirbt für|stellt sich gegen) /)[0]);
@@ -291,21 +299,57 @@ function personLines(world: World, round: number): ReportLine[] {
 function partyLines(world: World, round: number): ReportLine[] {
   return world.log
     .filter((entry): entry is Extract<World['log'][number], { kind: 'decision' }> => entry.kind === 'decision' && entry.round === round && entry.id.startsWith('party:') && !(RESPONSE.test(entry.id) && pressedCoalition(world)))
-    .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description }));
+    .map(entry => ({ tone: entry.tone === 'positive' ? 'positive' : entry.tone === 'negative' ? 'negative' : 'neutral', text: entry.title, detail: entry.description,
+      // A party's answer to the player's own move is pivotal; its routine motions and campaigns are not.
+      ...(RESPONSE.test(entry.id) ? { pivotal: true } : {}) }));
 }
 
+/** A group's campaign on a bill, as the lobby mechanic logs it: "Gewerkschaften: Kampagne für „…“". */
+const CAMPAIGN = /^(.+): Kampagne (für|gegen) „(.+)“$/;
+
+/** An election in a Land: it changes the Bundesrat, so it is pivotal. */
+const ELECTION = /^Landtagswahl /;
+
+/** "A, B und C". */
+const listed = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`);
+
 function eventLines(world: World, round: number): ReportLine[] {
-  return world.log.flatMap((entry): ReportLine[] => {
-    if (entry.round !== round) return [];
-    if (entry.kind === 'shock') return [{ tone: 'warning', text: entry.title, detail: entry.description }];
-    if (entry.kind !== 'decision') return [];
+  const lines: ReportLine[] = [];
+  // Campaigns on one bill fold into one line (screen audit 2: four lines on one motion filled the month report).
+  const campaigns = new Map<string, { line: ReportLine; single: ReportLine; for: string[]; against: string[]; lobby: string[] }>();
+  for (const entry of world.log) {
+    if (entry.round !== round) continue;
+    if (entry.kind === 'shock') { lines.push({ tone: 'warning', text: entry.title, detail: entry.description, pivotal: true }); continue; }
+    if (entry.kind !== 'decision') continue;
     // Persons' and parties' own acts have their sections.
-    if (entry.id.startsWith('person:') || entry.id.startsWith('party:')) return [];
+    if (entry.id.startsWith('person:') || entry.id.startsWith('party:')) continue;
     // Bills and rulings are reported with the laws.
-    if (/^(Beschlossen|Gescheitert|Bundesverfassungsgericht|Karlsruhe prüft)/.test(entry.title)) return [];
+    if (/^(Beschlossen|Gescheitert|Bundesverfassungsgericht|Karlsruhe prüft)/.test(entry.title)) continue;
     const tone: Tone = entry.tone === 'positive' ? 'positive' : entry.tone === 'neutral' ? 'neutral' : 'negative';
-    return [{ tone, text: entry.title, detail: entry.description }];
-  });
+    const campaign = entry.title.match(CAMPAIGN);
+    const group = entry.actor ? world.actors[entry.actor] : undefined;
+    if (campaign && group?.kind === 'interest_group') {
+      const [, name, side, bill] = campaign;
+      let folded = campaigns.get(bill);
+      if (!folded) {
+        folded = { line: { tone: 'neutral', text: '' }, single: { tone, text: entry.title, detail: entry.description }, for: [], against: [], lobby: [] };
+        campaigns.set(bill, folded);
+        lines.push(folded.line);
+      }
+      (side === 'für' ? folded.for : folded.against).push(name);
+      const allies = Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party);
+      if (allies.length) folded.lobby.push(`${name} bei ${listed(allies)}`);
+      continue;
+    }
+    // A toned event is one the player is party to (their own wing's motion on their bill); an election changes the board.
+    lines.push({ tone, text: entry.title, detail: entry.description, ...(tone !== 'neutral' || ELECTION.test(entry.title) ? { pivotal: true } : {}) });
+  }
+  for (const [bill, folded] of campaigns) {
+    if (folded.for.length + folded.against.length === 1) { Object.assign(folded.line, folded.single); continue; }
+    const sides = [folded.for.length ? `dafür ${listed(folded.for)}` : '', folded.against.length ? `dagegen ${listed(folded.against)}` : ''].filter(Boolean).join(', ');
+    Object.assign(folded.line, { text: `Verbände zu „${bill}“: ${sides}`, ...(folded.lobby.length ? { detail: `Sie werben um Unterstützung: ${folded.lobby.join('; ')}.` } : {}) });
+  }
+  return lines;
 }
 
 /** A condition's value one month earlier, where the world still knows it. */
@@ -349,7 +393,7 @@ export function goalLines(state: GameState, compare = true): ReportLine[] {
     const text = evaluation.met
       ? (wasMet === false ? `Ziel jetzt erfüllt: ${goal.text}` : `Ziel auf Kurs: ${goal.text}`)
       : (wasMet === true ? `Ziel nicht mehr erfüllt: ${goal.text}` : `Ziel offen: ${goal.text}`);
-    return { tone: evaluation.met ? 'positive' : wasMet === true ? 'negative' : 'neutral', text, detail };
+    return { tone: evaluation.met ? 'positive' : wasMet === true ? 'negative' : 'neutral', text, detail, ...(wasMet !== null && wasMet !== evaluation.met ? { pivotal: true } : {}) };
   });
 }
 
