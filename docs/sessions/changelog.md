@@ -1,5 +1,12 @@
 # Changelog
 
+## Auf eine Geschichte antwortet das zuständige Ministerium (22. Dez. 2026)
+
+- **Warum:** In der Presse bot das Spiel zu einer Geschichte über Wohnungsbau die Verkehrsministerin als Antwort an, zu Rente und Arbeit den Finanzminister. Die Suche nahm das erste Ministerium im selben Politikfeld, auch wenn das zuständige im Kabinett saß.
+- **Gebaut:** `responders` (`press-screen.ts`) nimmt zuerst das Ministerium, dem das Thema gehört, und nur ohne es eines aus demselben Feld.
+- **Ergebnis:** Im Schnellstart antworten Lea Brandt (Wohnen) auf Wohnungsbau, Thomas Kröger (Arbeit & Soziales) auf Arbeit und Rente und Birgit Nowak (Bildung) auf Demokratie und Gesellschaft. Ein Test sichert es.
+- **Entschieden (Lead):** keine Vertragsänderung.
+
 ## Die Monatsbilanz zum Anfassen (22. Dez. 2026)
 
 - **Warum:** Oskars Richtung für die Darstellung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite und Lage. Die Bilanz zeigte fünf Kacheln mit Zahlen; warum sie sich bewegt hatten, stand weiter unten und auf „Einfach“ gar nicht.

@@ -468,8 +468,9 @@ export interface Responder { person: Person; blocked: string | null; role: strin
 
 /**
  * Who can answer a story with a statement: the general secretary (the
- * party's voice) and the minister whose ministry covers the issue, else the
- * best free speaker. Each with the reason it cannot, if any.
+ * party's voice) and the minister in charge of the issue (else one whose
+ * ministry works in its field), else the best free speaker. Each with the
+ * reason it cannot, if any.
  */
 export function responders(world: World, issue: IssueId): { voice: Responder | null; expert: Responder | null } {
   const people = world.people;
@@ -483,8 +484,11 @@ export function responders(world: World, issue: IssueId): { voice: Responder | n
   const definition = world.issues[issue];
   const voice = make(offices.find(office => office.kind === 'general_secretary')?.holder, 'Generalsekretariat')
     ?? make(offices.find(office => office.kind === 'party_chair')?.holder, 'Vorsitz');
-  const minister = offices.find(office => office.kind === 'minister' && office.holder && office.holder !== voice?.person.id
-    && (office.ministry === definition.ministry || ministryFields(office.ministry ?? '').includes(definition.cluster)));
+  // The ministry in charge of the issue first, only then one of the same field (a housing story went to the transport
+  // minister because both work on infrastructure and the transport ministry came first, December 22, 2026).
+  const ministers = offices.filter(office => office.kind === 'minister' && office.holder && office.holder !== voice?.person.id);
+  const minister = ministers.find(office => office.ministry === definition.ministry)
+    ?? ministers.find(office => ministryFields(office.ministry ?? '').includes(definition.cluster));
   const expert = (minister ? make(minister.holder, minister.label) : null)
     ?? (() => { const best = speakers(world).find(person => person.id !== voice?.person.id); return best ? make(best.id, 'beste Stimme vor der Kamera') : null; })();
   return { voice, expert };
