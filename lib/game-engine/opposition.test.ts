@@ -10,7 +10,7 @@ import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
 import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
 import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
-import { courtingPull } from './world/coalition-mood';
+import { alternativeFor, alternativeWords, courtingPull } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
 import { previewActs } from './world/legislation';
 import { assignmentBlockReason } from './world/people';
@@ -317,10 +317,10 @@ describe('the AfD in opposition: behind every firewall (December 2026)', () => {
     const options = responseOptions(offered, round + 1, 'SPD');
     expect(options.map(option => option.ref)).toEqual(['respond:offer:rebuff']);
     expect(options[0].motive).toBeGreaterThan(0);
-    // The Left's offer, the same in size, is a way out.
+    // The Left's offer, the same in size, is a way out (a small one: SPD, Greens and Left have no majority).
     const courted = structuredClone(offered);
     courted.actors.SPD.memory.push({ id: 'linke:offer', round, from: 'LINKE', kind: 'cooperation', size: 2, note: 'Angebot der Linken' });
-    expect(courtingPull(courted, 'SPD', 'CDU')).toBeLessThan(-0.3);
+    expect(courtingPull(courted, 'SPD', 'CDU')).toBeLessThan(-0.1);
     // A government crisis offers the AfD no bridge to the SPD; the Greens build one, in the dative.
     const crisis = (state: GameState) => governmentCrisisDilemma(state.world!, { instanceId: 'crisis-test', dilemmaId: `government-crisis:${round}`, round, params: { stability: 22, exit: 20 } })!;
     expect(crisis(afd()).choices.map(choice => choice.id)).toEqual(['elections', 'calm']);
@@ -354,6 +354,67 @@ describe('the AfD in opposition: behind every firewall (December 2026)', () => {
     expect(ids.length).toBeGreaterThanOrEqual(7);
     expect(ids.some(id => id.startsWith('firewall:'))).toBe(true);
     checkInvariants(state.world!);
+  }, 120_000);
+});
+
+describe('an offer counts by the majority behind it (December 22, 2026)', () => {
+  // Self-play: every active opposition toppled Union and SPD within 18–26 months by offers to the SPD, though SPD,
+  // Greens and Left hold 269 of 630 seats: talk without arithmetic. Building the alternative is the lever (vision 4.2).
+  const offered = (world: World) => {
+    const next = structuredClone(world);
+    next.actors.SPD.memory.push({ id: 'grune:offer', round: next.meta.round, from: 'GRUNE', kind: 'cooperation', size: 2, note: 'Angebot der Grünen' });
+    return next;
+  };
+  const withSeats = (world: World, seats: Record<string, number>) => ({ ...world, variables: { ...world.variables, ...Object.fromEntries(Object.entries(seats).map(([party, value]) => [`seats.${party}`, value])) } });
+  // The coalition keeps its majority (Union and SPD 320 seats), and SPD, Greens and Left would have one too (320).
+  const MAJORITY_BEHIND = { CDU: 170, AFD: 139, SPD: 150, GRUNE: 100, LINKE: 70, SSW: 1 };
+  const withPolls = (world: World, polls: Record<string, number>) => ({ ...world, variables: { ...world.variables, ...Object.fromEntries(Object.entries(polls).map(([party, value]) => [`poll.${party}`, value])) } });
+
+  it('in the 2025 Bundestag no majority stands behind an offer to the SPD: it counts a little, and the player is told why', () => {
+    const world = opposition().world!;
+    const alternative = alternativeFor(world, 'SPD', 'GRUNE', 'CDU');
+    expect(alternative.when).toBeNull();
+    expect(alternative.parties).toEqual(expect.arrayContaining(['SPD', 'GRUNE', 'LINKE']));
+    expect(alternative.seats).toBeLessThan(alternative.majority);
+    expect(alternativeWords(world, alternative)).toMatch(/^Eine andere Mehrheit gibt es nicht: SPD, Grüne, Linke und SSW kämen auf 270 von 316 nötigen Sitzen/);
+    const pull = courtingPull(offered(world), 'SPD', 'CDU');
+    expect(pull).toBeCloseTo(-0.8 * Math.tanh(0.5) * 0.35, 6);
+  });
+
+  it('a majority in this Bundestag makes the offer a real way out; one by the polls only, a way through an early election', () => {
+    const world = opposition().world!;
+    const now = withSeats(world, MAJORITY_BEHIND);
+    const alternative = alternativeFor(now, 'SPD', 'GRUNE', 'CDU');
+    expect(alternative.when).toBe('now');
+    expect(alternative.parties).toEqual(['SPD', 'GRUNE', 'LINKE']);
+    expect(alternativeWords(now, alternative)).toBe('SPD, Grüne und Linke hätten schon in diesem Bundestag eine Mehrheit (320 Sitze, nötig 316).');
+    expect(courtingPull(offered(now), 'SPD', 'CDU')).toBeCloseTo(-0.8 * Math.tanh(0.5), 6);
+    const polls = withPolls(world, { CDU: 21, AFD: 20, SPD: 24, GRUNE: 17, LINKE: 12, FDP: 3, BSW: 3 });
+    expect(alternativeFor(polls, 'SPD', 'GRUNE', 'CDU').when).toBe('polls');
+    expect(alternativeWords(polls, alternativeFor(polls, 'SPD', 'GRUNE', 'CDU'))).toMatch(/nach heutigen Umfragen eine Mehrheit .*Der Weg führt über eine Neuwahl/);
+    expect(courtingPull(offered(polls), 'SPD', 'CDU')).toBeCloseTo(-0.8 * Math.tanh(0.5) * 0.65, 6);
+  });
+
+  it('a year of monthly offers with a majority behind them unsettles the SPD far more than without', () => {
+    const year = (court: boolean, seats?: Record<string, number>) => {
+      let state = opposition();
+      if (seats) state = { ...state, world: withSeats(state.world!, seats) };
+      for (let month = 0; month < 12; month++) {
+        const pending = state.campaign.pendingDilemma;
+        if (pending) state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world)!.choices[0].id);
+        const chair = Object.values(state.world!.people!.offices).find(office => office.kind === 'group_leader' && office.holder)!.holder!;
+        if (court) state = loop.assignTask(state, chair, { kind: 'group', party: 'SPD' });
+        state = loop.advanceRound(state);
+      }
+      checkInvariants(state.world!);
+      return state.world!.variables['satisfaction.SPD'];
+    };
+    // What the offers cost the SPD's mood, against the same year without them (the seats change more than the offers).
+    const effect = (seats?: Record<string, number>) => year(false, seats) - year(true, seats);
+    const without = effect();
+    const behind = effect(MAJORITY_BEHIND);
+    expect(without).toBeGreaterThan(2);
+    expect(behind).toBeGreaterThan(1.5 * without);
   }, 120_000);
 });
 

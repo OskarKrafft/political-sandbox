@@ -20,6 +20,7 @@ import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
 import { relation, rivals, shiftRelation } from './relations';
 import { conferenceBlockReason, genitiveWing } from './conference';
+import { alternativeFor, alternativeWords } from './coalition-mood';
 
 /**
  * Parties the player's party does not negotiate with: those it refuses to
@@ -560,7 +561,15 @@ export function groupTalkOutcome(world: World, party: string, person: string, si
     const state = satisfaction !== undefined && stability !== undefined
       ? ` Heute: Zufriedenheit ${Math.round(satisfaction)} von 100, die Regierung hält mit ${Math.round(stability)} (unter ${Math.round(exit)} geht ${name}).`
       : '';
-    return `${person} spricht mit der Fraktion ${name}${depth}. Ein Weg aus der Koalition wird vorstellbar: Das zählt ab dem nächsten Monat in ${withArticle(name, 'genitive')} Zufriedenheit mit der Regierung.${state}`;
+    // How far the way out carries: by the majority behind it (December 22, 2026).
+    const chancellor = world.meta.chancellorParty;
+    const alternative = chancellor ? alternativeFor(world, party, world.meta.player, chancellor) : null;
+    const counts = `ab dem nächsten Monat in ${withArticle(name, 'genitive')} Zufriedenheit mit der Regierung`;
+    const way = !alternative ? `Ein Weg aus der Koalition wird vorstellbar: Das zählt ${counts}.`
+      : alternative.when === 'now' ? `Ein Weg aus der Koalition wird vorstellbar. ${alternativeWords(world, alternative)} Das zählt ${counts}.`
+      : alternative.when === 'polls' ? `Ein Weg aus der Koalition wird vorstellbar. ${alternativeWords(world, alternative)} Das zählt zum Teil ${counts}.`
+      : `Einen Weg aus der Koalition sieht ${withArticle(name, 'nominative')} kaum. ${alternativeWords(world, alternative)} Das zählt nur wenig ${counts}.`;
+    return `${person} spricht mit der Fraktion ${name}${depth}. ${way}${state}`;
   }
   if ((world.meta.governingParties as string[]).includes(party)) {
     return `${person} spricht mit der Fraktion ${name}${depth}. ${name} merkt es sich: Es zählt, wenn ihr einmal gemeinsam verhandelt.`;

@@ -8,6 +8,7 @@ import { lineOutlook } from '../game-engine/motions';
 import { capacity, draftCost } from '../game-engine/bills';
 import { responseOptions } from '../game-engine/world/parties';
 import { model } from '../game-engine/world/settings';
+import { alternativeFor, alternativeWords } from '../game-engine/world/coalition-mood';
 
 /**
  * The opposition's own moves, from the first month (persona run 10, December
@@ -111,7 +112,7 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
     const issue = ownIssues(world, pressed.junior, 1)[0];
     const label = issue ? world.issues[issue]?.label ?? issue : null;
     cards.push(card('opposition-offer', `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, `Vertrauliche Gespräche${label ? ` über ${label}` : ''}: ${subjectName(junior)} ${verbFor(junior, 'sieht', 'sehen')}, dass es auch ohne ${withArticle(chancellor, 'accusative')} ginge. ${subjectName(chancellor)} ${verbFor(chancellor, 'wird', 'werden')} das bemerken – und deine Basis auch.`, [
-      `Partner: ${junior}`, ...(label ? [`Thema: ${label}`] : []), LEVER['opposition-offer'],
+      `Partner: ${junior}`, ...(label ? [`Thema: ${label}`] : []), alternativeFact(world, pressed.junior, pressed.chancellor), LEVER['opposition-offer'],
     ], [
       { kind: 'interact', target: pressed.junior, interaction: 'cooperation', size: 1, ...(issue ? { issue } : {}) },
     ], { title: `Gesprächsangebot an ${withArticle(junior, 'accusative')}`, description: `Die Opposition sucht das Gespräch mit ${withArticle(junior, 'dative')}.` }, 'coalition'));
@@ -126,6 +127,14 @@ export function oppositionCards(world: World | null | undefined): ActionCard[] {
  * split vote forces on the junior partner (its memory), an offer from outside
  * (the courting group), headlines (the polls). Projection only.
  */
+/** The card's short fact on the majority behind an offer: "Andere Mehrheit: keine (270 von 316 Sitzen)". */
+function alternativeFact(world: World, junior: string, chancellor: string): string {
+  const alternative = alternativeFor(world, junior, world.meta.player, chancellor);
+  return alternative.when === 'now' ? `Andere Mehrheit: im Bundestag (${alternative.seats} Sitze)`
+    : alternative.when === 'polls' ? `Andere Mehrheit: erst nach einer Neuwahl (${alternative.seats} Sitze nach Umfragen)`
+    : `Andere Mehrheit: keine (${alternative.seats} von ${alternative.majority} Sitzen)`;
+}
+
 export function moveConsequences(world: World, cardId: string): string[] {
   const pressed = pressedCoalition(world);
   if (!pressed || !(OPPOSITION_CARD_IDS as readonly string[]).includes(cardId)) return [];
@@ -142,8 +151,15 @@ export function moveConsequences(world: World, cardId: string): string[] {
     ];
   }
   if (cardId === 'opposition-offer') {
+    // The offer counts by the majority behind it (December 22, 2026): in full, in part through an election, or little.
+    const alternative = alternativeFor(world, pressed.junior, world.meta.player, pressed.chancellor);
+    const words = alternativeWords(world, alternative);
     return [
-      `${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg: Wer von außen umworben wird, braucht die Koalition weniger. Ihre Zufriedenheit sinkt in den nächsten Monaten, ein weiteres Angebot wirkt schwächer als das erste.`,
+      alternative.when === 'now'
+        ? `${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg. ${words} Die Zufriedenheit mit der Koalition sinkt in den nächsten Monaten, ein weiteres Angebot wirkt schwächer als das erste.`
+        : alternative.when === 'polls'
+          ? `${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} einen Ausweg, der nur zum Teil trägt. ${words} Die Zufriedenheit mit der Koalition sinkt etwas, ein weiteres Angebot wirkt schwächer als das erste.`
+          : `${juniorSubject} ${verbFor(junior, 'sieht', 'sehen')} kaum einen Ausweg. ${words} Das Angebot verunsichert ${withArticle(junior, 'accusative')} deshalb nur wenig.`,
       ...expectedAnswer(world, pressed.junior),
     ];
   }

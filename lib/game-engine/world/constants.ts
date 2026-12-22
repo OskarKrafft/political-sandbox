@@ -557,6 +557,13 @@ export const MODEL = {
      * remembered cooperation, December 2026: opposition as a full role). Estimate of the lead, adjustable.
      */
     courtingWeight: 0.8,
+    /**
+     * How much of that an offer keeps when the partner and the courting party have no majority without the partner's
+     * senior, neither in this Bundestag nor by today's polls (December 22, 2026: talk without arithmetic). Estimate.
+     */
+    courtingFloor: 0.35,
+    /** … and when they would have one only after an election by today's polls (the way out leads through an early election). Estimate. */
+    courtingPolls: 0.65,
     /** A governing party remembers a vote against an opposition motion it wanted (coalition discipline) from this gain on (decision units). */
     disciplineStake: 0.6,
     /** In a government without the player: the chancellor's party comes towards an unhappy partner below this satisfaction (0–100). */

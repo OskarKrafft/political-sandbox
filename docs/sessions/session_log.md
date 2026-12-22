@@ -1,19 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 106, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 107) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
 
 ---
-
-## Session 107: Daily Challenges on a Desktop (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's open item: on a desktop the daily builder's right column stood empty and its levers began below the fold.
-### Work Log
-*   `MajorityBuilder` and `WedgeBuilder` (daily and in-game wedge): from `lg` two columns, header and track (or the coalition) left and sticky, levers, score and side panels right; the bottom bar as wide as the content. Phones unchanged.
-*   The share control speaks in words (`shareLabel` via `describeBillWords`); the wedge's index rules say today's level as a word (`levelWord`, shared with the goals).
-### Context Handoff
-*   **Branch**: `feat/builder-desktop` (on top of `feat/presse-gauge`) → PR, merged on green CI.
-*   **Current State**: layout and display text only; no game state, no mechanic.
-*   **Next Step**: authored headline templates for Presse without a model; Atlas tile contrast; a vacant party chair; a late-game pass.
 
 ## Session 108: Presse Headlines, Campaigns by Their Author (December 22, 2026)
 **Status**: COMPLETED
@@ -124,3 +113,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/firewall-offers` (stacked on `fix/coalition-fresh-start`, PR 83) → PR, merged on green CI.
 *   **Current State**: AfD runs change; the other parties' runs only where a refusing party is involved.
 *   **Next Step**: credible outside options: an offer unsettles the junior partner only where an alternative majority is possible (today every active opposition topples Union and SPD after 18–26 months although SPD, Greens and Linke hold 269 of 630 seats); with it, the partner's fear of an early election (G13).
+
+## Session 117: Offers Count by the Majority Behind Them (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: Every active opposition toppled Union and SPD within 18–26 months by offers to the SPD, though SPD, Greens and Linke hold 270 of 630 seats.
+### Work Log
+*   `alternativeFor` (the smallest majority of the partner, the courting party and parties compatible with both, without the senior: in this Bundestag, else by today's polls, else the largest camp) and `offerCredibility` (1 / `courtingPolls` 0.65 / `courtingFloor` 0.35) in `world/coalition-mood.ts`; `courtingPull` scales by the offers' weighted credibility.
+*   Told where the player decides: the offer card's fact, the forecast after the move, the team's talk with the junior partner's group, the break chain's „Andere Mehrheit“ line with the stronger lever.
+*   Tests: 2025 Bundestag (none, 270 of 316), a majority now (320), by polls only; a year of offers costs the SPD's mood over 1.5 times as much with a majority behind them. Self-play (20 runs, 0 errors, p95 ≤ 867 ms): governing and AfD runs unchanged; the Greens' first break 21–24 months instead of 18–20; the Linke's advisers turn from offers to motions and debates (breaks at 22–24 months, two of four runs earlier than before). Reward test unchanged in order (see changelog).
+### Context Handoff
+*   **Branch**: `feat/credible-offers` → PR, merged on green CI.
+*   **Current State**: opposition runs change (later breaks for the Greens, other levers for the Linke); the government still falls in every active opposition run, a finding for G13.
+*   **Next Step**: G13: the partner's fear of an early election (seats by the polls against its result) in its exit decision, and a switch of coalition by a constructive vote of no confidence where a majority stands (Art. 67 GG).
