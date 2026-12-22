@@ -128,3 +128,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: every self-play run changes, none breaks; reward test: best 22.7, first 18.8, worst 17.4, passive 12.6 (before 22.1, 19.0, 18.1, 12.6).
 *   **Next Step**: an outlet's stance towards a party as such, e.g. the papers' norm towards parties behind the firewall (G55, a contested assumption with sources); Art. 67 switch (G13).
 
+
+## Session 121: The Start Page Votes (December 22, 2026)
+**Status**: ACTIVE
+**Goal**: Playtest note #88, second half: a start page that breaks with the generic look, and more tangible ways to show things.
+### Work Log
+*   Three colour directions (`feat/own-look`) set aside: the owner wants structure and interaction, not new colours.
+*   Start page as a vote of 630 figures, dailies as calendar sheets, party choice as a ballot paper (`design_system.md`, *The start page*).
+### Context Handoff
+*   **Branch**: `feat/living-start-page` → PR.
+*   **Current State**: unit tests for the page, the crowd and the votes; all ten browser tests pass locally.
+*   **Next Step**: Lage: the decision as something you move, „Dein Gesetz“ as rooms (`now.md`, *More tangible screens*).

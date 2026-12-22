@@ -61,9 +61,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
   return (
     <div className="start-gold min-h-screen overflow-x-clip bg-background text-foreground">
       <div className="flex min-h-svh flex-col">
-        <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
+        <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-1 px-4 py-3 sm:gap-3 sm:px-8 sm:py-4">
           <Logo name={t('name')} />
-          <nav className="flex items-center gap-1 sm:gap-3" aria-label={t('navLabel')}>
+          <nav className="flex items-center sm:gap-3" aria-label={t('navLabel')}>
             <span className="hidden sm:inline-flex"><ThemeSwitch /></span>
             <AiSettingsButton />
             <LanguageSwitcher />
@@ -121,7 +121,7 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-5 sm:px-8 sm:pb-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-14">
-      <h1 className="start-title text-[clamp(2.35rem,10.6vw,3.4rem)] sm:text-7xl lg:pt-4 lg:text-[clamp(3.4rem,5.3vw,5.2rem)]">{t('ideaTitle')} {t('ideaTitleAccent')}</h1>
+      <h1 className="start-title text-[clamp(2.35rem,10.6vw,3.4rem)] sm:text-7xl lg:pt-4 lg:text-[clamp(3.2rem,5.2vw,4.2rem)]">{t('ideaTitle')} {t('ideaTitleAccent')}</h1>
 
       <form className="mt-4 sm:mt-6 lg:mt-9" onSubmit={event => { event.preventDefault(); submit(); }}>
         <div className="flex items-stretch border-[3px] border-foreground bg-card has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-foreground">
@@ -130,7 +130,7 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
           <input id="idea-text" key={own === null ? idea.id : 'own'} value={own ?? idea.label} onChange={event => setOwn(event.target.value)} autoFocus={own !== null}
             onFocus={event => { if (own === null) event.target.select(); }} onBlur={() => { if (own !== null && !own.trim()) setOwn(null); }}
             autoComplete="off" enterKeyHint="go" placeholder={t('ideaPlaceholder')}
-            className="start-slide h-13 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-card-foreground outline-none placeholder:font-medium placeholder:text-muted-foreground sm:h-15 sm:text-xl" />
+            className="start-slide h-13 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-card-foreground max-[380px]:tracking-tight max-[380px]:text-sm outline-none placeholder:font-medium placeholder:text-muted-foreground sm:h-15 sm:text-xl" />
           <button type="button" onClick={() => turn(1)} aria-label={t('vote.next')} className="grid w-12 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
         </div>
       </form>
