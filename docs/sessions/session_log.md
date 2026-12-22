@@ -1,32 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 114) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 116) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md).
 
 ---
-
-## Session 115: A New Agreement Is a Fresh Start (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The Linke self-play runs re-elected almost yearly: a coalition re-formed after an early election broke again within 11–12 months.
-### Work Log
-*   Cause: the coalition mechanic counted the partners' grudges and the opposition's offers at their full level after a formation, while course, poll and rivalry count from the formation; a new coalition fell from 55 to 31 satisfaction in three months.
-*   `MemoryEntry.settled` (set by every formation on what the governing parties remember); `world/coalition-mood.ts` (`coalitionMemory`, `courtingPull`, shared with the mechanic) counts only unsettled acts. A round as the marker was not enough: the election month's campaign and the player's moves after the formation carry the same round.
-*   Multi-round test (old accounts ignored, new quarrel and offer count, also in the formation's month; replay). Self-play: 20 runs, 0 errors, p95 ≤ 939 ms; the four Linke runs hold 10 instead of 13 elections in 60 months, a re-formed coalition lasts 11–15 instead of 7–9 months. Reward unchanged (22.1 / 19.0 / 17.2 / 12.6).
-### Context Handoff
-*   **Branch**: `fix/coalition-fresh-start` → PR, merged on green CI.
-*   **Current State**: engine change; fingerprints change in games with a formation after an election.
-*   **Next Step**: G13: a partner leaves at its threshold whatever an early election costs it in seats (every bot opposition topples Union and SPD after 18–26 months); a balance question for later. Otherwise: the outlets' tone by a bill's direction (G55, with the reward check).
-
-## Session 116: The Firewall Holds for Offers Too (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The AfD self-play runs showed „Die SPD zeigt sich offen für die AfD“ and counted AfD offers as the SPD's way out of the coalition.
-### Work Log
-*   Two paths bypassed the firewall the offer card and the wedge already respect: the government crisis's bridge (also ungrammatical: „Die SPD eine Brücke bauen“) and the joint yes on another opposition party's motion when that party refuses the player.
-*   `courtingPull` ignores offers from parties the partner refuses (`refusesCooperation`); `responseOptions` gives such a party only a rebuff, with an honest message and forecast; the crisis offers the bridge only where the partner talks to the player („Der SPD eine Brücke bauen“); the alliance's join becomes a plain yes.
-*   Test in `opposition.test.ts` (AfD block). Self-play: 20 runs, 0 errors, p95 ≤ 982 ms; only the AfD runs change (no grudge over „Offenheit für die AfD“ any more; Schwarz-Rot now holds to 2029 in two of four, where it broke in month 24).
-### Context Handoff
-*   **Branch**: `fix/firewall-offers` (stacked on `fix/coalition-fresh-start`, PR 83) → PR, merged on green CI.
-*   **Current State**: AfD runs change; the other parties' runs only where a refusing party is involved.
-*   **Next Step**: credible outside options: an offer unsettles the junior partner only where an alternative majority is possible (today every active opposition topples Union and SPD after 18–26 months although SPD, Greens and Linke hold 269 of 630 seats); with it, the partner's fear of an early election (G13).
 
 ## Session 117: Offers Count by the Majority Behind Them (December 22, 2026)
 **Status**: COMPLETED
@@ -137,3 +113,27 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/preview-reactions` → PR 99, merged on green CI.
 *   **Current State**: the preview foresees exactly the voices the month raises (389 of 389 in 185 idea packages; committee verdicts Brier 0.008). Advice truth over twelve quick starts: 0 of 24 advised cards fail the next month (before 7 of 36). Reward test, end of term: best 22.4, first 20.4, worst 17.5, passive 11.8 (before 22.8, 19.2, 17.5, 11.8); month 12: 23.8, 22.7, 21.4, 15.9. Self-play 20/20 without errors, none tips. Bench SPD p50 638–681 ms (old code 580–701 in the same session); e2e 10/10, unit 989/989.
 *   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).
+
+## Session 125: Rules in Words, the Numbers on Tap (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: Oskar's wish of December 3 (model values in words, numbers on tap) held only in some places: talks, the other parties' motions, the partner's initiatives, bargains, the term's record and the chronicle still read „Regulierungsstärke 0,4 → 0,45 (Index 0–1)“.
+### Work Log
+*   `world/changes.ts`: `parameterChangeText` says a rule on an abstract scale (an index or a share from 0 to 1) in words, the numbers on tap („etwas höher (0,4 → 0,45, Index 0–1)“); rules in their own unit (€, %, years, yes/no) keep their numbers, which already speak. `game-master.ts`: the judge's request lists every change on its own line.
+*   Tests: `Campaign.test.ts`, `statutes.test.ts`.
+### Context Handoff
+*   **Branch**: `fix/changes-in-words` → PR 100, merged on green CI.
+*   **Current State**: the places named above say rule changes through `parameterChangeText`.
+*   **Next Step**: see Session 126.
+
+## Session 126: Previews Judge as the Coming Month Will (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: After a defeat, the idea mode's preview called the wealth tax bargain on the start page „scheitert“ in five of six seeds, and the committee carried it a month later.
+### Work Log
+*   Cause: the preview judged the partner with today's memory; the committee meets a month later, when the grudge from the defeat has faded by a month (the Union −0.0155 today, +0.0009 in the coming month). The anticipation of the month's voices was already exact (PR 99).
+*   `world/legislation.ts`: `inComingMonth(world)` (the world with the round a month on, one view per world); previews judge in it: `previewProcedure`, `previewEveryStage` (not for mechanics, `reactions: false`), `coalitionChance`, `judgeMargin`. `world/people.ts`, `team.ts`: talk preview, price, outcome and the advisers' suggested talk.
+*   Test: `world/anticipation.test.ts` plays the wealth tax bargain after a defeat over two months (seeds 2 and 3; it fails on the code before) and checks the view (one per world, variables and actors as they stand).
+*   Checks: 71 second attempts after a defeat (eight ideas, six seeds): 1 miss, before 6. First attempts unchanged (185 packages, Brier 0.008, 389 of 389 voices); advice truth 0 of 24; unit 990/990; e2e 10/10.
+### Context Handoff
+*   **Branch**: `fix/preview-coming-month` → PR, merged on green CI.
+*   **Current State**: previews judge as the coming month will; a second attempt after a defeat is foretold right in 70 of 71 cases. Reward test unchanged (end of term: best 22.4, first 20.6, worst 17.5, passive 11.8; month 12: 23.8, 22.7, 21.4, 15.9). Self-play 20/20 without errors; four runs take another path once an adviser's move changes, none tips (SPD seed 42 varied ends at 21.7 instead of 27.2, SPD seed 7 first at 16.1 instead of 19.9, after the election); p95 at most 1,005 ms.
+*   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13); the bargain search could measure its margins with the reactions a package draws (today only its records do).

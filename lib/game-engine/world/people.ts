@@ -14,7 +14,7 @@ import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { applyActs, makeNarrative } from './engine';
-import { changeImpact, euHoldouts, judgeProposal, refusesCooperation, ruleRequired, scaleChanges, withReactions } from './legislation';
+import { changeImpact, euHoldouts, inComingMonth, judgeProposal, refusesCooperation, ruleRequired, scaleChanges, withReactions } from './legislation';
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
@@ -130,7 +130,7 @@ export function taskOffice(world: World, personId: PersonId, task: AssignmentTas
 export function talkPrice(world: World, proposal: Proposal, actor: ActorId, extra = 0): number | null {
   const yes = (scale: number) => {
     const scaled = scale === 1 ? proposal : { ...proposal, changes: scaleChanges(world, proposal.changes, scale) };
-    return judgeProposal(world, withReactions(world, scaled), actor, extra)?.vote === 'yes';
+    return judgeProposal(inComingMonth(world), withReactions(world, scaled), actor, extra)?.vote === 'yes';
   };
   if (yes(1)) return 1;
   const scalable = scaleChanges(world, proposal.changes, 0.5).some((change, index) => JSON.stringify(change) !== JSON.stringify(proposal.changes[index]));
@@ -167,10 +167,11 @@ export interface TalkPreview {
 export function talkPreview(world: World, proposal: Proposal, actor: ActorId, person: Person): TalkPreview {
   const value = talkValue(world, person, proposal, actor);
   const met = withReactions(world, proposal);
+  const judged = inComingMonth(world);
   return {
     value,
-    before: judgeProposal(world, met, actor),
-    after: judgeProposal(world, met, actor, value * model(world).people.repeatDecay ** (proposal.talks ?? []).filter(talk => talk.actor === actor).length),
+    before: judgeProposal(judged, met, actor),
+    after: judgeProposal(judged, met, actor, value * model(world).people.repeatDecay ** (proposal.talks ?? []).filter(talk => talk.actor === actor).length),
     price: talkPrice(world, proposal, actor, value),
   };
 }
@@ -444,7 +445,7 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     // so that "trägt mit" holds on the day. Judged on a snapshot: `next` is still being written, and previews keep the
     // reactions they computed per world object.
     const snapshot: World = { ...next };
-    const verdict = judgeProposal(snapshot, withReactions(snapshot, proposal), task.actor);
+    const verdict = judgeProposal(inComingMonth(snapshot), withReactions(snapshot, proposal), task.actor);
     if (verdict?.vote === 'yes') {
       outcome = `${actorName} trägt „${proposal.title}“ mit (${verdict.reason}).`;
       tone = 'positive';

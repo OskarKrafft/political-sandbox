@@ -11,7 +11,7 @@ import { blockSentence } from './reason-words';
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
 import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
-import { judgeProposal, withReactions } from './world/legislation';
+import { inComingMonth, judgeProposal, withReactions } from './world/legislation';
 import { talkPreview, talkTargets, type TalkTarget } from './world/people';
 import { baseActor, decideContest, personOptions, selfFillWords, type ContestForecast } from './world/persons';
 import { monthLabel } from './bills';
@@ -358,7 +358,7 @@ export function suggestedTalk(world: World): SuggestedTalk | null {
     // to come): a partner the campaigns will turn is the one to talk to, not a later stage's (December 22, 2026).
     const met = withReactions(world, proposal);
     for (const target of targets) {
-      const verdict = judgeProposal(world, met, target.actor);
+      const verdict = judgeProposal(inComingMonth(world), met, target.actor);
       if (!verdict || verdict.vote === 'yes') continue;
       const candidates = free.filter(entry => !(proposal.talks ?? []).some(talk => talk.actor === target.actor && talk.person === entry.person!.id));
       const best = candidates.sort((a, b) => b.person!.skills.negotiation - a.person!.skills.negotiation)[0];

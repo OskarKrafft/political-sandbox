@@ -7,7 +7,9 @@ import { quickGovernment } from '../quick-start';
 import { goalSuggestions, setGoals } from '../goals';
 import { recommendations } from '../briefing';
 import { ACTION_DECKS } from '../../game-data/action-cards';
-import { coalitionChance, previewProcedure, withReactions } from './legislation';
+import { coalitionChance, inComingMonth, previewProcedure, withReactions } from './legislation';
+import { choose, introducePackage, startIdea, stepMonth } from '../idea';
+import { IDEA_EXAMPLES } from '../../game-data/idea-examples';
 import { anticipatedVoices, findPerson } from './persons';
 import { talkPreview } from './people';
 import { suggestedTalk } from '../team';
@@ -136,5 +138,43 @@ describe('previews anticipate the reactions a bill draws', () => {
       }
     }
     expect(checked).toBeGreaterThan(3);
+  }, 60_000);
+});
+
+/**
+ * Previews judge as the coming month will (December 22, 2026): a stage due
+ * next is decided a month from now, when remembered acts have faded by a month
+ * and the election is a month closer. After a defeat on the start page's
+ * wealth tax, the idea mode offered a bargain and the preview called it
+ * „scheitert“ against the partner's fresh grudge; the committee carried it a
+ * month later.
+ */
+describe('previews judge as the coming month will', () => {
+  it('is the world a month on: one view per world, the variables as they stand, the world itself untouched', () => {
+    const world = quickGovernment(2).world!;
+    const round = world.meta.round;
+    const view = inComingMonth(world);
+    expect(view.meta.round).toBe(round + 1);
+    expect(inComingMonth(world)).toBe(view);
+    expect(view.variables).toBe(world.variables);
+    expect(view.actors).toBe(world.actors);
+    expect(world.meta.round).toBe(round);
+  });
+
+  it('a second attempt after a defeat: the bargain on the wealth tax is foretold as the committee decides it a month later (multi-round)', () => {
+    const idea = IDEA_EXAMPLES.find(entry => entry.label === 'Eine Vermögensteuer einführen')!;
+    for (const seed of [2, 3]) {
+      const tabled = introducePackage(startIdea(quickGovernment(seed), idea.text, idea.changes), idea.changes, `Gesetz: ${idea.label}`, 'Paket');
+      const defeated = stepMonth(tabled);
+      expect(defeated.fork?.kind).toBe('failed');
+      const retry = choose(defeated, 'bargain:0');
+      const world = retry.state.world!;
+      const bill = world.proposals!.find(proposal => proposal.id === retry.proposals.at(-1))!;
+      const [first] = previewProcedure(world, bill);
+      expect(first).toMatchObject({ kind: 'coalition', passed: true });
+      expect(coalitionChance(world, bill)).toBeGreaterThanOrEqual(0.5);
+      const decided = stepMonth(retry).state.world!.proposals!.find(proposal => proposal.id === bill.id)!.record.find(entry => entry.stage === bill.stage);
+      expect(decided?.passed).toBe(true);
+    }
   }, 60_000);
 });
