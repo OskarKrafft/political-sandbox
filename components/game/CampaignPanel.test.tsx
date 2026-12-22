@@ -39,11 +39,11 @@ describe('campaign decisions and review', () => {
     state.campaign.pendingDilemma = { instanceId: 'first-hundred-days:4', dilemmaId: 'first-hundred-days', round: 4 };
     const choose = vi.fn();
     renderWithI18n(<DilemmaPanel state={state} onChoose={choose} />);
-    const choice = screen.getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten' });
+    const choice = screen.getByRole('article', { name: 'Mitgliederforen im ganzen Land starten' });
     expect(within(choice).getByText('Einbindung gegenüber Parteiflügel')).toBeInTheDocument();
     expect(within(choice).getByText(/Beraterprognose/)).toBeInTheDocument();
     expect(within(choice).queryByText(/In 2 Monaten/)).toBeNull();
-    fireEvent.click(choice);
+    fireEvent.click(within(choice).getByRole('button', { name: 'Wählen: Mitgliederforen im ganzen Land starten' }));
     expect(choose).toHaveBeenCalledWith('first-hundred-days:4', 'listen', expect.objectContaining({ choiceTitle: 'Mitgliederforen im ganzen Land starten', round: 4 }));
   });
 
@@ -52,7 +52,7 @@ describe('campaign decisions and review', () => {
     state.campaign.pendingDilemma = { instanceId: 'initiative:cdu-migration:6', dilemmaId: 'initiative:cdu-migration', round: 6 };
     renderWithI18n(<DilemmaPanel state={state} onChoose={vi.fn()} />);
     expect(screen.getByText(/Initiative des Koalitionspartners/)).toBeInTheDocument();
-    const block = screen.getByRole('button', { name: 'Wählen: Blockieren' });
+    const block = screen.getByRole('article', { name: 'Blockieren' });
     expect(within(block).getByText('Öffentlicher Konflikt gegenüber CDU/CSU')).toBeInTheDocument();
   });
 
@@ -97,12 +97,12 @@ describe('campaign decisions and review', () => {
     renderWithI18n(<DilemmaPanel state={state} onChoose={choose} />);
     expect(screen.getByText(/Haushaltsaufstellung/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Haushalte 2025 und 2026: dein Entwurf' })).toBeInTheDocument();
-    const balanced = screen.getByRole('button', { name: 'Wählen: Ausgewogen konsolidieren' });
+    const balanced = screen.getByRole('article', { name: 'Ausgewogen konsolidieren' });
     expect(balanced).toHaveTextContent(/Haushaltsgesetz: /);
     expect(balanced).toHaveTextContent(/Zustimmungsgesetz: /);
-    const emergency = screen.getByRole('button', { name: 'Wählen: Eine Notlage erklären' });
+    const emergency = screen.getByRole('article', { name: 'Eine Notlage erklären' });
     expect(emergency).toHaveTextContent(/Haushaltsgesetz mit Notlagenbeschluss: scheitert nach heutigem Stand im Koalitionsausschuss/);
-    fireEvent.click(balanced);
+    fireEvent.click(within(balanced).getByRole('button', { name: 'Wählen: Ausgewogen konsolidieren' }));
     expect(choose).toHaveBeenCalledWith(pending.instanceId, 'balanced', expect.objectContaining({ choiceTitle: 'Ausgewogen konsolidieren' }));
   });
 
@@ -110,7 +110,7 @@ describe('campaign decisions and review', () => {
     const state = governmentState(6);
     state.campaign.pendingDilemma = { instanceId: 'initiative:cdu-migration:6', dilemmaId: 'initiative:cdu-migration', round: 6 };
     renderWithI18n(<DilemmaPanel state={state} onChoose={vi.fn()} />);
-    const agree = screen.getAllByRole('button', { name: /^Wählen: / })[0];
+    const agree = screen.getAllByRole('article')[0];
     expect(agree).toHaveTextContent(/(Einspruchsgesetz|Zustimmungsgesetz): (heute mehrheitsfähig|scheitert nach heutigem Stand)/);
   });
 

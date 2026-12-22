@@ -42,7 +42,6 @@
     "name": "Mehrheiten",
     "sub": "Germany on the night of the 2025 federal election. You negotiate a government or go into opposition, decide month by month and face the voters in 2029.",
     "reassure": "No account, nothing to install: your game stays in your browser.",
-    "tryIt": "Which parties reach 316 seats?",
     "hemicycle": {
       "summary": "Bundestag 2025 with {total} seats, majority from {majority}. Selected: {coalition} with {seats} seats.",
       "ofSeats": "of {total} seats",
@@ -53,35 +52,7 @@
       "note": "This is only arithmetic. Whether a coalition forms is up to the parties in the game – their programmes, red lines and experience.",
       "chamber": "seats in the Bundestag"
     },
-    "modelTitle": "Computed, not narrated",
-    "modelIntro": "No card hands out poll points. What happens follows from actors, procedures and a world model with open assumptions.",
-    "facts": {
-      "parliament": {
-        "term": "Parliament",
-        "text": "630 seats in the Bundestag, 69 votes of the Länder governments in the Bundesrat – as of 2025."
-      },
-      "process": {
-        "term": "Procedures",
-        "text": "Party conference, coalition committee, two-thirds majorities, Karlsruhe and the EU treaties."
-      },
-      "money": {
-        "term": "Money",
-        "text": "Federal budget, debt brake, the economy, interest and the European Central Bank."
-      },
-      "households": {
-        "term": "Households",
-        "text": "Eight groups of households: who wins and who loses, in euros per month."
-      },
-      "actors": {
-        "term": "Actors",
-        "text": "Parties and their wings, media, interest groups, the Länder and the 26 other EU states pursue their own aims."
-      },
-      "assumptions": {
-        "term": "Assumptions",
-        "text": "Where experts disagree, you choose which school the model follows – and see what made the difference."
-      }
-    },
-    "honest": "A model with stated, mostly estimated assumptions – not a forecast.",
+    "honest": "A model with stated, mostly estimated assumptions, not a forecast. Where experts disagree, you choose which school it follows.",
     "footer": "Mehrheiten – campaign alpha. Parties and institutions are real, as at the start of 2025; every person is invented, and what happens in the game is fiction.",
     "partyLabel": "Your party",
     "parties": {
@@ -116,23 +87,36 @@
     "allSaves": "All saved games ({count})",
     "term": "term",
     "continueFailed": "This save could not be loaded.",
-    "ideaEyebrow": "Political simulation · Germany from 2025",
     "ideaTitle": "Every idea needs a",
     "ideaTitleAccent": "majority.",
-    "ideaLead": "Write down what should change. You see who agrees, what it costs and where it breaks: coalition, Bundestag, Bundesrat, press and lobbies.",
     "ideaLabel": "Your idea",
     "ideaPlaceholder": "e.g. lower the voting age to 16",
     "ideaSubmit": "Play it through",
-    "ideaExamples": "Or:",
     "campaignTitle": "Lead a party to the next election",
     "navLabel": "Start page",
     "fullGameNav": "Play a full term",
     "fullGameShort": "Full term",
-    "fullGameEyebrow": "Full term · 2025–2029",
-    "fullGameTitle": "Lead a party through 56 months",
-    "fullGameTitleAccent": "",
-    "fullGameText": "From election night 2025 to the next election: govern, or drive the government before you.",
-    "fullGameCta": "Choose a party"
+    "vote": {
+      "previous": "Previous idea",
+      "next": "Next idea",
+      "yes": "Yes",
+      "no": "No",
+      "abstain": "Abstain",
+      "abstainFew": "{count, plural, one {# abstention} other {# abstentions}}",
+      "missing": "{missing} votes short.",
+      "carried": "Enough in the Bundestag.",
+      "own": "And how does the Bundestag vote on your idea?",
+      "win": "Go and get them",
+      "carry": "Carry it through",
+      "noteShort": "How the parliamentary groups would stand in the model in early 2025 if the SPD brought the bill in.",
+      "picture": "630 game figures in the colours of the parliamentary groups"
+    },
+    "ballot": {
+      "title": "Ballot paper",
+      "sub": "You have one party."
+    },
+    "today": "Today",
+    "model": "630 seats in the Bundestag, 69 votes in the Bundesrat, eight groups of households, 26 other EU states: no card hands out poll points here. Everything is computed."
   },
   "NewsTicker": {
     "items": {
