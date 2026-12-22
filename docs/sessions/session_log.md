@@ -135,7 +135,9 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Builder: `gateFix` (`majority.ts`) names the one lever that carries the failing gate (share, offer, talk, else the chief of staff's package via `officePackages`, moved from the builder) with a button that sets it; only the daily searches the best package, in slices (`bestBoardSteps`; „Einbringen“ took 3.5 s of boards for the wealth tax).
 *   Start page: the first tap on „Abstimmen lassen“ calls the vote („Abstimmung läuft …“). Opened „wie viel?“ numbers wrap.
 *   Party conference: phone order motion → vote and move → speakers; the player's move joins the speakers list (`Speaker.yours`, `ConferenceView.responder`); conference and TV studio make the page behind inert (`components/shell/useEventScreen.ts`).
+*   Cards: „Nächsten Monat“ on a card once the month's card is played; a pending bill's reason names it.
+*   Phone check (production build, 390 px; seeded save with a pending motion): found that the conference's moves and Presse's statements took taps and did nothing while a decision of the month waited (the studio dropped a whole interview); the dashboard now hands both the team's block reason (conference: „Zur Entscheidung“).
 ### Context Handoff
 *   **Branch**: `fix/persona-findings` → PR, merged on green CI.
-*   **Current State**: the four recurring findings of the run are fixed, each with a test; open from the run: an offer's effect is hard to read before it is chosen (Lena, Gisela); the wedge card's greyed buttons do not say why (Selin).
+*   **Current State**: the four recurring findings of the run are fixed, each with a test; open from the run: an offer's effect is hard to read before it is chosen (Lena, Gisela).
 *   **Next Step**: a quick persona check of the fixes (one persona, ~$0.06); then Art. 67 GG (G13) and the formation's memory (G13).
