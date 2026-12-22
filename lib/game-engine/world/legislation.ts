@@ -940,15 +940,16 @@ export function yesChance(world: World, assessed: { score: number; crossed: bool
   return Math.max(0, Math.min(1, (assessed.score + width) / (2 * width)));
 }
 
-/** The chance that every partner who still has to agree says yes in the coalition committee. */
+/** The chance that every partner who still has to agree says yes in the coalition committee, as it meets in the coming month. */
 export function coalitionChance(world: World, proposal: Proposal, impact: ChangeImpact = changeImpact(world, proposal.changes), get: Getter = direct(world)): number {
   const anticipated = withReactions(world, proposal);
+  const judged = inComingMonth(world);
   return world.meta.governingParties
     .filter(party => party !== proposal.author && !proposal.agreedBy.includes(party))
     .reduce((chance, party) => {
       const line = proposal.lines?.[party];
       if (line === 'yes' || line === 'no') return line === 'yes' ? chance : 0;
-      return chance * yesChance(world, coalitionAssessment(world, party, proposal.author, impact, get, pressure(world, anticipated, party), proposal.judgements));
+      return chance * yesChance(judged, coalitionAssessment(judged, party, proposal.author, impact, get, pressure(world, anticipated, party), proposal.judgements));
     }, 1);
 }
 
@@ -1227,13 +1228,15 @@ export function judgeProposal(world: World, proposal: Proposal, actor: string, e
 export function judgeMargin(world: World, proposal: Proposal, actor: string, impact = changeImpact(world, proposal.changes), get: Getter = direct(world)): number | null {
   const target = world.actors[actor];
   if (!target) return null;
-  if (target.kind === 'wing') return conferenceScore(world, actor, impact, get, pressure(world, proposal, actor));
+  // A measure for the bargain search's previews: judged as the coming month will judge (`inComingMonth`).
+  const judged = inComingMonth(world);
+  if (target.kind === 'wing') return conferenceScore(judged, actor, impact, get, pressure(world, proposal, actor));
   if (target.kind !== 'party') return null;
   if (world.meta.governingParties.includes(actor as Party)) {
     if (actor === proposal.author || proposal.agreedBy.includes(actor as Party)) return null;
-    return coalitionAssessment(world, actor as Party, proposal.author, impact, get, pressure(world, proposal, actor), proposal.judgements).score;
+    return coalitionAssessment(judged, actor as Party, proposal.author, impact, get, pressure(world, proposal, actor), proposal.judgements).score;
   }
-  return oppositionAssessment(world, actor as Party, impact, get, 0, pressure(world, proposal, actor), proposal.judgements).margin;
+  return oppositionAssessment(judged, actor as Party, impact, get, 0, pressure(world, proposal, actor), proposal.judgements).margin;
 }
 
 /** A bill's changes scaled towards today's rules (an amendment that meets a decider halfway). */
@@ -1522,7 +1525,8 @@ export function decideStage(world: World, proposal: Proposal, get: Getter = dire
 }
 
 /**
- * The procedure as it would play out if every stage were decided now: an
+ * The procedure as it would play out if every stage were decided in the
+ * coming month (`inComingMonth`), with the reactions the bill will draw: an
  * honest preview for the player, not a prediction of later months.
  */
 export function previewProcedure(world: World, proposal: Proposal): StageRecord[] {
@@ -1530,8 +1534,9 @@ export function previewProcedure(world: World, proposal: Proposal): StageRecord[
   if (!procedure) return [];
   const records: StageRecord[] = [...proposal.record];
   const anticipated = withReactions(world, proposal);
+  const judged = inComingMonth(world);
   for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
-    const record = decideStage(world, { ...anticipated, stage, record: records });
+    const record = decideStage(judged, { ...anticipated, stage, record: records });
     records.push(record);
     if (!record.passed) break;
   }
@@ -1543,17 +1548,20 @@ export function previewProcedure(world: World, proposal: Proposal): StageRecord[
  * had passed (an objection is overridden only with a Bundestag majority behind
  * it): the grand bargain search sees that a price which wins the partner may
  * lose the Bundesrat, and the map shows the Länder on a bill that would fail
- * earlier. A preview anticipates the reactions the bill will draw; a mechanic
- * that judges within the month (`reactions: false`) takes the bill as it
- * stands, since the month's voices are raised in that very step.
+ * earlier. A preview anticipates the reactions the bill will draw and judges
+ * as the coming month will (`inComingMonth`); a mechanic that judges within
+ * the month (`reactions: false`) takes the bill and the month as they stand,
+ * since the month's voices are raised in that very step.
  */
 export function previewEveryStage(world: World, proposal: Proposal, get: Getter = direct(world), options: { reactions?: boolean } = {}): StageRecord[] {
   const procedure = world.procedures?.[proposal.procedure];
   if (!procedure) return [];
   const records: StageRecord[] = [];
-  const anticipated = options.reactions === false ? proposal : withReactions(world, proposal);
+  const preview = options.reactions !== false;
+  const anticipated = preview ? withReactions(world, proposal) : proposal;
+  const judged = preview ? inComingMonth(world) : world;
   for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
-    records.push(decideStage(world, { ...anticipated, stage, record: [...proposal.record, ...records].map(record => ({ ...record, passed: true })) }, get));
+    records.push(decideStage(judged, { ...anticipated, stage, record: [...proposal.record, ...records].map(record => ({ ...record, passed: true })) }, get));
   }
   return records;
 }
@@ -1599,6 +1607,27 @@ export function withReactions(world: World, proposal: Proposal): Proposal {
     ...(campaigns.length ? { campaigns: [...(proposal.campaigns ?? []), ...campaigns] } : {}),
     ...(voices.length ? { voices: [...(proposal.voices ?? []), ...voices] } : {}),
   };
+}
+
+/**
+ * The world as the coming month will judge a bill (December 22, 2026): a
+ * stage due next is decided a month from now, by when remembered acts have
+ * faded by a month and the election is a month closer. What time alone
+ * changes is foreseen; the variables (moods, polls, the economy) are judged
+ * as they stand. Without it a second attempt right after a defeat was
+ * forecast against the partner's fresh grudge: the wealth tax bargain on the
+ * start page „scheitert“ in five of six seeds, and the committee carried it
+ * a month later. Previews judge in this view; the mechanics decide in the
+ * month itself. One view per world, so the memos keyed by world hold.
+ */
+const comingMonths = new WeakMap<World, World>();
+export function inComingMonth(world: World): World {
+  let view = comingMonths.get(world);
+  if (!view) {
+    view = { ...world, meta: { ...world.meta, round: world.meta.round + 1 } };
+    comingMonths.set(world, view);
+  }
+  return view;
 }
 
 /**
