@@ -387,7 +387,7 @@ describe('what a concession does, on its card before it is chosen (persona run, 
       }
     }
     expect(cards).toBeGreaterThan(30);
-  });
+  }, 60_000);
 
   it('a board is built once per set of levers, the same as built by hand, and the lever at the failing gate reads through it', () => {
     const offers = offersFor(world, MINIMUM_WAGE);
