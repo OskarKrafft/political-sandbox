@@ -118,7 +118,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   `talksFor`: every further member takes its ministries by seats before the talks (`TalksSetup.others`); `createContext` drops mandate ministries that are not on the table; the mandate view offers only those (and fills to three with the heaviest left).
 *   Found and fixed: a coalition that broke in the election month scheduled an early election three months after the new government; a caretaker government (`formationPending`) no longer breaks or bargains.
 *   Election night words for four („Zu zweit oder zu dritt reicht es nicht, erst zu viert: …“); the invitation names the strongest party when the player leads without being it; the talks button names the partners with articles.
-*   Tests: formation of four (plan, talks, a year in office), the night, the mandate view, the caretaker month; self-play and reward TBD.
+*   Tests: formation of four (plan, talks, a year in office), the night, the mandate view, the caretaker month. Self-play: 20 runs, 0 errors, 13 governments of four instead of minorities; reward: best 22.1, first 19.0, worst 17.2 (18.4), passive 12.6.
 ### Context Handoff
 *   **Branch**: `feat/four-party-coalitions` → PR, merged on green CI.
 *   **Current State**: engine change; fingerprints change in games with a formation of three or four after an election.
