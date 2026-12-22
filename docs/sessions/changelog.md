@@ -1,5 +1,11 @@
 # Changelog
 
+## Der Bundestag bewegt sich in deinem Tempo (22. Dez. 2026)
+
+- **Warum:** Oskars Notiz zur neuen Startseite: „ganz cool aber die animation ändert sich zu schnell und … lässt sich auch nicht mehr umdrehen oder? Aber gefällt mir schon besser grundsätzlich“. Die Figuren sprangen nach 0,9 Sekunden von allein vom Plenum in die Abstimmung, und es gab keinen Weg zurück.
+- **Gebaut:** Die Figuren bleiben sitzen, bis du abstimmen lässt. Der Weg dauert gut drei Sekunden statt anderthalb, und das Ergebnis steht erst da, wenn alle stehen. Ein Regler zwischen „Sitzplan“ und „Abstimmung“ schiebt die 630 Figuren von Hand hin und zurück, in jedem Tempo, auch halb. Derselbe Regler steht im Raum „Bundestag“ bei „Dein Gesetz“.
+- **Entschieden (Lead):** Ein Tipp mehr bis ins Spiel (erst „Abstimmen lassen“, dann „Hol sie dir“). Keine Änderung am Datenvertrag.
+
 ## Soziale Medien zeigen, was ihre Nutzer denken (22. Dez. 2026)
 
 - **Warum:** Soziale Medien hatten eine eigene Brille: das Ideal 0,5 bei jedem Thema und keine Linie. Sie jubelten deshalb über fast jede maßvolle Reform, über eine Steuersenkung, die die meisten ihrer Nutzer ablehnen (+0,68), genauso wie über eine Steuererhöhung (+1,0). Eine Plattform hat aber keine Redaktion: Was dort steht, schreiben ihre Nutzer. Wer dort was sieht, ist umstritten. Von den politischen Nachrichten, die Facebook-Nutzer von Freunden sehen, kommt nur etwa ein Viertel bis ein Drittel von der anderen Seite (Bakshy, Messing & Adamic 2015), und Nutzer sammeln sich in gleichgesinnten Gruppen (Cinelli u. a. 2021); andere halten Filterblasen für stark übertrieben (Bruns 2019), und ein chronologischer statt sortierter Feed änderte die Polarisierung nicht (Guess u. a. 2023). Also eine Einstellung (G55; Vision 5).
