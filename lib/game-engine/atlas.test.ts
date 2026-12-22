@@ -54,6 +54,17 @@ describe('the Atlas (Analyse › Atlas)', () => {
     for (const region of open) expect(region.detail.sentence).toMatch(/\.$/);
   });
 
+  it('counts an objection law by the votes for an objection, which the player wants to stay below 35 (second audit: "69/35")', () => {
+    const world = fresh();
+    const proposal = draftProposal(world, world.meta.player, [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }], 'Mindestlohn')!;
+    world.proposals = [...(world.proposals ?? []), { ...proposal, status: 'pending' }];
+    const record = previewEveryStage(world, world.proposals.at(-1)!).find(entry => entry.kind === 'bundesrat')!;
+    expect(world.procedures![proposal.procedure].stages[record.stage].rule).toBe('objection');
+    const layer = atlasLayer(world, 'deutschland', `bundesrat:${proposal.id}`);
+    expect(layer.summary.eyebrow).toMatch(/Einspruchsgesetz$/);
+    expect(layer.summary.tally).toEqual({ yes: record.votes!.no, required: 35, total: 69, unit: 'Stimmen für Einspruch', against: true });
+  });
+
   it('reads the Bundesrat arithmetic, the governments, the polls and the next elections without a bill', () => {
     const world = fresh();
     const blocs = atlasLayer(world, 'deutschland', 'bloecke');

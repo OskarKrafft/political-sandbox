@@ -145,3 +145,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/presse-headlines` → PR, merged on green CI.
 *   **Current State**: one engine change (story subject), so self-play results move: all 20 self-play terms without errors; the reward check is recorded with the next change.
 *   **Next Step**: headlines in each outlet's voice without a model; Atlas tile contrast; a vacant party chair; a late-game pass.
+
+## Session 109: Atlas Objection Count (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The second audit's Atlas item (tile contrast).
+### Work Log
+*   Contrast checked on a phone and a desktop: readable, no change.
+*   Found: an objection law showed "69/35"; the tally now counts the objection's votes (`tally.against`), red cells, the unit under the number, also in the Übersicht's Atlas card.
+### Context Handoff
+*   **Branch**: `fix/atlas-tally` (on top of `feat/presse-headlines`) → PR, merged on green CI.
+*   **Current State**: display only.
+*   **Next Step**: headlines in each outlet's voice without a model; a vacant party chair; a late-game pass.
