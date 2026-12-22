@@ -7,7 +7,8 @@
  */
 
 import { useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Mic, Sparkles } from 'lucide-react';
+import { ArrowRight, Mic } from 'lucide-react';
+import { OwnMoveIcon as Sparkles } from '@/components/look/OwnMoveIcon';
 import { cn } from '@/lib/utils';
 
 /** The small uppercase label above a title or a panel ("Lage · Monat 9 von 50"). */
@@ -17,7 +18,7 @@ export function Eyebrow({ children, tone = 'accent', className, as: Tag = 'p' }:
 
 /** One word of a serif title set in italic sage: "Die Länder <Accent>zögern</Accent>." */
 export function Accent({ children }: { children: ReactNode }) {
-  return <em className="font-serif italic text-primary">{children}</em>;
+  return <em data-slot="accent" className="font-serif italic text-primary">{children}</em>;
 }
 
 /** A screen's head: eyebrow, serif title, an optional line under it and a slot on the right (numbers, a switch). */
@@ -25,7 +26,7 @@ export function PageHeader({ eyebrow, title, lead, right, className, id }: {
   eyebrow?: ReactNode; title: ReactNode; lead?: ReactNode; right?: ReactNode; className?: string; id?: string;
 }) {
   return (
-    <header className={cn('flex flex-wrap items-end justify-between gap-x-8 gap-y-4', className)}>
+    <header data-slot="page-head" className={cn('flex flex-wrap items-end justify-between gap-x-8 gap-y-4', className)}>
       <div className="min-w-0">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
         <h1 id={id} className="mt-1 font-serif text-[2.1rem] leading-[1.04] sm:text-[2.75rem]">{title}</h1>
@@ -45,7 +46,7 @@ export function Panel({ title, hint, action, children, className, tone = 'card',
   const generated = useId();
   const headingId = labelledBy ?? (title ? `${generated}-title` : undefined);
   return (
-    <section id={id} aria-labelledby={headingId}
+    <section id={id} data-slot="panel" aria-labelledby={headingId}
       className={cn('rounded-2xl p-4 sm:p-5',
         tone === 'card' && 'border border-border bg-card',
         tone === 'paper' && 'bg-paper text-paper-foreground',
@@ -173,11 +174,11 @@ export function GmMove({ onSubmit, title = 'Eigener Zug', hint = 'Beschreib es i
     setText('');
     setOpen(false);
   };
-  const shell = 'rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045]';
+  const shell = 'own-move rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045]';
   if (!open) {
     return compact ? (
       <button type="button" disabled={disabled} onClick={() => setOpen(true)}
-        className={cn('inline-flex h-9 items-center gap-1.5 rounded-[10px] border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] px-3 text-[13px] font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', className)}>
+        className={cn('own-move inline-flex h-9 items-center gap-1.5 rounded-[10px] border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] px-3 text-[13px] font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50', className)}>
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{title}
       </button>
     ) : (

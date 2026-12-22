@@ -14,6 +14,8 @@ import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { AiSettingsButton } from '@/components/settings/AiSettings';
 import { Logo } from '@/components/common/Mark';
+import { useLook } from '@/lib/look';
+import { LookHero } from '@/components/look/LookHero';
 import { ArrowDown, ArrowRight, Hammer } from 'lucide-react';
 import type { WorldChange } from '@/lib/types/world';
 import { IDEA_EXAMPLES } from '@/lib/game-data/idea-examples';
@@ -66,19 +68,20 @@ const FACTS = ['parliament', 'process', 'money', 'households', 'actors', 'assump
 export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartIdea, onStartDaily, onStartWedge }) => {
   const t = useTranslations('LandingPage');
   const [party, setParty] = useState<Party>('SPD');
+  const look = useLook();
   const start = () => onStartGame(party);
 
   return (
     <div className="relative isolate min-h-screen bg-background text-foreground">
       {/* The plenary hall behind the first screen (concept art board 1): dimmed, fading into the page. */}
-      {onStartIdea && (
+      {onStartIdea && look === 'heute' && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[820px] overflow-hidden">
           <ScenePhoto scene="bundestag-plenum" tone="backdrop" priority className="opacity-70" />
           <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/45 to-background" />
           <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-background/10" />
         </div>
       )}
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
+      <header data-slot="start-bar" className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
         <Logo name={t('name')} />
         <nav className="flex items-center gap-1 sm:gap-3" aria-label={t('navLabel')}>
           <span className="hidden sm:inline-flex"><ThemeSwitch /></span>
@@ -160,7 +163,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
 function FullGameDoor() {
   const t = useTranslations('LandingPage');
   return (
-    <a href="#partei" className="group flex h-full flex-col rounded-2xl border border-border bg-card p-4 text-left transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5">
+    <a data-slot="door" href="#partei" className="group flex h-full flex-col rounded-2xl border border-border bg-card p-4 text-left transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5">
       <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{t('fullGameEyebrow')}</span>
       <span className="mt-2 block font-serif text-[1.35rem] leading-tight">{t('fullGameTitle')} <span className="italic text-primary">{t('fullGameTitleAccent')}</span></span>
       <span className="mt-1.5 block flex-1 text-[13px] leading-snug text-muted-foreground">{t('fullGameText')}</span>
@@ -183,16 +186,12 @@ function IdeaHero({ onStartIdea, onStartDaily, onStartWedge }: { onStartIdea: (t
   const [text, setText] = useState('');
   const withModel = gameMasterAvailable();
   const examples = IDEA_EXAMPLES.filter(example => withModel || !example.needsModel).slice(0, EXAMPLES_SHOWN);
+  const look = useLook();
   const submit = () => { const words = text.trim(); if (words) onStartIdea(words); };
-  return (
-    <section aria-labelledby="idea-title" className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:pb-20 lg:pt-14">
-      <div className="max-w-2xl">
-        <Eyebrow>{t('ideaEyebrow')}</Eyebrow>
-        <h1 id="idea-title" className="mt-3 font-serif text-[clamp(2.6rem,8vw,4.6rem)] leading-[1.0] tracking-[-0.02em]">{t('ideaTitle')} <Accent>{t('ideaTitleAccent')}</Accent></h1>
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('ideaLead')}</p>
-        <form className="mt-8" onSubmit={event => { event.preventDefault(); submit(); }}>
+  const form = (
+        <form className={look === 'heute' ? 'mt-8' : ''} onSubmit={event => { event.preventDefault(); submit(); }}>
           <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
-          <div className="flex items-center gap-2 rounded-2xl border border-input bg-card p-2 focus-within:border-primary">
+          <div data-slot="idea-field" className="flex items-center gap-2 rounded-2xl border border-input bg-card p-2 focus-within:border-primary">
             <input id="idea-text" value={text} onChange={event => setText(event.target.value)} autoComplete="off" enterKeyHint="go"
               placeholder={t('ideaPlaceholder')}
               className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground sm:text-lg" />
@@ -201,6 +200,8 @@ function IdeaHero({ onStartIdea, onStartDaily, onStartWedge }: { onStartIdea: (t
             </Button>
           </div>
         </form>
+  );
+  const chips = (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <p className="text-sm text-muted-foreground">{t('ideaExamples')}</p>
           <ul className="contents">
@@ -214,9 +215,20 @@ function IdeaHero({ onStartIdea, onStartDaily, onStartWedge }: { onStartIdea: (t
             ))}
           </ul>
         </div>
+  );
+  return (
+    <section aria-labelledby="idea-title" className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:pb-20 lg:pt-14">
+      {look !== 'heute' ? <LookHero look={look} form={form} examples={chips} lead={t('ideaLead')} /> : (
+      <div className="max-w-2xl">
+        <Eyebrow>{t('ideaEyebrow')}</Eyebrow>
+        <h1 id="idea-title" className="mt-3 font-serif text-[clamp(2.6rem,8vw,4.6rem)] leading-[1.0] tracking-[-0.02em]">{t('ideaTitle')} <Accent>{t('ideaTitleAccent')}</Accent></h1>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('ideaLead')}</p>
+        {form}
+        {chips}
       </div>
+      )}
       {/* The doors (concept art board 1): the game in progress or the full term, and the two dailies. */}
-      <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3">
+      <div data-slot="doors" className="mt-12 grid gap-3 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3">
         <ContinuePanel fallback={<FullGameDoor />} />
         {onStartDaily && <DailyCard onStart={onStartDaily} />}
         {onStartWedge && <WedgeCard onStart={onStartWedge} />}

@@ -18,7 +18,7 @@ export function DailyCard({ onStart }: { onStart: (challenge: DailyChallenge) =>
     return { challenge: dailyChallenge(today), played: results[today] ?? null, streak: streakOf(Object.keys(results).map(Number), today) };
   }, []);
   return (
-    <button type="button" onClick={() => onStart(challenge)}
+    <button data-slot="door" type="button" onClick={() => onStart(challenge)}
       className="group flex h-full w-full flex-col rounded-2xl bg-paper p-4 text-left text-paper-foreground transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:hover:-translate-y-0.5">
       <span className="flex items-center justify-between gap-3 text-[10.5px] font-bold uppercase tracking-[0.16em] text-paper-accent">
         <span>Mehrheit des Tages · Nr. {challenge.number}</span>

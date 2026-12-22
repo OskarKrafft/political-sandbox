@@ -8,7 +8,7 @@
  * Screens mount as <TabsContent value="…"> children. The settings view has no tab: the gear opens it.
  */
 
-import type { ComponentType, ReactNode } from 'react';
+import { useEffect, type ComponentType, type ReactNode } from 'react';
 import { Activity, BarChart3, CalendarDays, ListChecks, Lock, Newspaper, Settings, Users } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Logo } from '@/components/common/Mark';
@@ -51,9 +51,11 @@ export function AppShell({ view, onView, tabs = {}, party, month, monthShort, ac
   className?: string;
 }) {
   const settings = view === 'settings';
+  // The poster look takes the own party's colour (prototype, lib/look.ts).
+  useEffect(() => { document.documentElement.style.setProperty('--own', party.color); document.documentElement.dataset.own = party.name; }, [party.color, party.name]);
   return (
     <Tabs value={view} onValueChange={value => onView(value as ShellView)} className={cn('min-h-screen bg-background text-foreground', className)}>
-      <header className="sticky top-0 z-50 border-b border-border bg-background">
+      <header data-slot="shell-bar" className="sticky top-0 z-50 border-b border-border bg-background">
         <div className="mx-auto flex h-[52px] w-full max-w-[1440px] items-center gap-4 px-4 md:h-[60px] md:px-8">
           {home ? (
             <button type="button" onClick={home.onClick} aria-label={home.label} title={home.title ?? home.label}
@@ -67,7 +69,7 @@ export function AppShell({ view, onView, tabs = {}, party, month, monthShort, ac
               <Logo compact className="md:hidden" />
             </>
           )}
-          <TabsList aria-label="Bereiche" data-tour="areas"
+          <TabsList data-slot="tabbar" aria-label="Bereiche" data-tour="areas"
             className={cn(
               'h-auto rounded-none bg-transparent p-0',
               // Phone: a bottom bar at the thumb.

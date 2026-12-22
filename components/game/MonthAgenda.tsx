@@ -39,7 +39,7 @@ export function MonthAgenda({ state, month }: { state: GameState; month: string 
     target.querySelector<HTMLElement>('button:not([disabled]), [href], input, textarea')?.focus({ preventScroll: true });
   };
   return (
-    <nav aria-label="Deine Entscheidungen" data-tour="agenda" className="rounded-2xl border border-border bg-card px-3 py-3 sm:px-4">
+    <nav aria-label="Deine Entscheidungen" data-tour="agenda" data-slot="agenda" className="rounded-2xl border border-border bg-card px-3 py-3 sm:px-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-2">
         <h2 className="eyebrow">Jetzt entscheiden</h2>
         <span className="text-xs text-muted-foreground">{summary}</span>

@@ -14,6 +14,9 @@ import { forming, monthsUntilElection, playerGoverns, termNumber } from '@/lib/g
 import { actionMenu, getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { DecidedCard, DilemmaPanel, GameRules, ImplementationQueue, type DecidedView } from '@/components/game/CampaignPanel';
 import { CampaignEnd } from './CampaignSummary';
+import { useLook } from '@/lib/look';
+import { OwnMoveIcon } from '@/components/look/OwnMoveIcon';
+import { LookLageHead } from '@/components/look/LookHero';
 import { Button } from '@/components/ui/button';
 import { FolderOpen, Home, Users } from 'lucide-react';
 import { SavesDialog } from '@/components/saves/SavesDialog';
@@ -44,7 +47,7 @@ import { WorldAffairsPanel } from '@/components/game/WorldAffairsPanel';
 import { BillWorkshop } from '@/components/game/BillWorkshop';
 import { capacity, workshopBlockReason, type BillDraft } from '@/lib/game-engine/bills';
 import { stagePhrase } from '@/lib/game-engine/world/legislation';
-import { FilePen, Sparkles } from 'lucide-react';
+import { FilePen } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MonthBriefing } from '@/components/game/MonthBriefing';
 import { Lesson } from '@/components/game/Lesson';
@@ -362,6 +365,7 @@ export const GameDashboard = () => {
   const findings = complete?.of === assessed ? complete.items : quick;
   const lever = useCallback((metric: string) => leverFor(assessed, metric), [assessed]);
 
+  const look = useLook();
   if (state.campaign.result) return <CampaignEnd state={state} onRestart={() => void leaveGame()} />;
 
   const pendingDecision = !!state.campaign.pendingDilemma;
@@ -424,6 +428,7 @@ export const GameDashboard = () => {
 
 
   const term = termProgress(state);
+
   const party = { name: world?.actors[world.meta.player]?.displayName ?? state.party ?? 'SPD', color: (PARTY_COLORS as Record<string, string>)[world?.meta.player ?? state.party ?? 'SPD'] ?? PARTY_COLORS.SPD };
   const shortDate = format.dateTime(currentDate, { month: 'short', year: 'numeric' });
   const endButton = (className: string) => pendingDecision && !judging ? decisionButton(className) : (
@@ -451,14 +456,17 @@ export const GameDashboard = () => {
 
         {/* Lage: the month's business, one decision in focus (concept art round 5, docs/concept-art/2-lage.jpg). */}
         <TabsContent value="lage" className="mt-0 tab-in space-y-6">
-          <PageHeader eyebrow={`Lage · Monat ${term.month} von ${term.of}${role}`} title={formattedDate}
+          {look !== 'heute' ? (
+            <LookLageHead look={look} title={formattedDate} month={term.month} of={term.of} party={party.name}
+              numbers={<KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="max-w-full" />} action={endButton('gap-2')} />
+          ) : <PageHeader eyebrow={`Lage · Monat ${term.month} von ${term.of}${role}`} title={formattedDate}
             lead={<span className="hidden sm:inline">{termNumber(world)}. Legislatur{monthsLeft > 0 ? ` · noch ${monthsLeft} ${monthsLeft === 1 ? 'Monat' : 'Monate'} bis zur Wahl` : ''}</span>}
             right={
               <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
                 <KpiStrip kpis={kpis} findings={findings} onAction={act} onPolls={() => setShowPolls(true)} onWhy={() => openArea('why')} className="max-w-full" />
                 <span className="md:hidden">{endButton('gap-2')}</span>
               </div>
-            } />
+            } />}
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0 space-y-5">
@@ -533,8 +541,8 @@ export const GameDashboard = () => {
 
                 {world && !gmOpen && (
                   <button type="button" onClick={() => { setGmOpen(true); requestAnimationFrame(() => document.getElementById('gm-intent')?.focus()); }}
-                    className="flex w-full items-center gap-3 rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] px-3.5 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-primary/15 text-primary"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
+                    className="own-move flex w-full items-center gap-3 rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] px-3.5 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-primary/15 text-primary"><OwnMoveIcon className="h-4 w-4" aria-hidden="true" /></span>
                     <span className="min-w-0">
                       <span className="block text-[13.5px] font-semibold text-foreground">Eigener Zug</span>
                       <span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">Sag deiner Büroleiterin, was du vorhast: ein Gesetz, ein Auftritt, ein Gespräch. Sie übersetzt es in Züge, die Welt rechnet nach.</span>

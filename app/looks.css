@@ -1,0 +1,383 @@
+/* Prototype: three directions for a look of the game's own (playtest note #88, December 22, 2026; lib/look.ts).
+   Unlayered on purpose: it overrides the utilities without touching the screens. The chosen look moves into globals.css. */
+
+:root[data-look="plenum"][data-theme] {
+  --color-background: #262F86; --background: 234 56% 34%;
+  --color-foreground: #FFFFFF; --foreground: 0 0% 100%;
+  --color-card: #313B9B; --card: 234 52% 40%;
+  --color-card-foreground: #FFFFFF; --card-foreground: 0 0% 100%;
+  --color-card-elevated: #3B46AD; --card-elevated: 234 49% 45%;
+  --color-popover: #3B46AD; --popover: 234 49% 45%;
+  --color-popover-foreground: #FFFFFF; --popover-foreground: 0 0% 100%;
+  --color-primary: #FFC933; --primary: 44 100% 60%;
+  --color-primary-foreground: #1B2266; --primary-foreground: 234 58% 25%;
+  --color-primary-glow: #FFDB73; --primary-glow: 45 100% 73%;
+  --color-secondary: #3B46AD; --secondary: 234 49% 45%;
+  --color-secondary-foreground: #FFFFFF; --secondary-foreground: 0 0% 100%;
+  --color-muted: #2D378F; --muted: 234 52% 37%;
+  --color-muted-foreground: #C9CFF6; --muted-foreground: 232 71% 88%;
+  --color-accent: #4450BC; --accent: 234 47% 50%;
+  --color-accent-foreground: #FFFFFF; --accent-foreground: 0 0% 100%;
+  --color-destructive: #FF9C8C; --destructive: 8 100% 77%;
+  --color-destructive-foreground: #1B2266; --destructive-foreground: 234 58% 25%;
+  --color-success: #8FDCFF; --success: 199 100% 78%;
+  --color-success-foreground: #1B2266; --success-foreground: 234 58% 25%;
+  --color-warning: #FFC08A; --warning: 28 100% 77%;
+  --color-warning-foreground: #1B2266; --warning-foreground: 234 58% 25%;
+  --color-info: #FFC933; --info: 44 100% 60%;
+  --color-info-foreground: #1B2266; --info-foreground: 234 58% 25%;
+  --color-border: #4551B8; --border: 234 45% 50%;
+  --color-input: #6A76D6; --input: 233 57% 63%;
+  --color-ring: #FFC933; --ring: 44 100% 60%;
+  --color-party-spd: #FF5A4F; --party-spd: 4 100% 65%;
+  --color-party-cdu: #E9ECF7; --party-cdu: 227 47% 94%;
+  --color-party-greens: #6FDB74; --party-greens: 123 60% 65%;
+  --color-party-linke: #FF86BE; --party-linke: 332 100% 76%;
+  --color-party-afd: #5CC8FF; --party-afd: 200 100% 68%;
+  --color-party-bsw: #D79AC2; --party-bsw: 321 43% 72%;
+  --color-party-ssw: #A9C0FF; --party-ssw: 224 100% 83%;
+  --color-party-fdp: #FFE24D; --party-fdp: 50 100% 65%;
+  --color-chart-1: #E9ECF7; --chart-1: 227 47% 94%;
+  --color-chart-2: #5CC8FF; --chart-2: 200 100% 68%;
+  --color-chart-3: #FF5A4F; --chart-3: 4 100% 65%;
+  --color-chart-4: #6FDB74; --chart-4: 123 60% 65%;
+  --color-chart-5: #FF86BE; --chart-5: 332 100% 76%;
+  --color-chart-6: #D79AC2; --chart-6: 321 43% 72%;
+  --color-chart-7: #FFE24D; --chart-7: 50 100% 65%;
+  --color-majority: #FFC933; --majority: 44 100% 60%;
+  --color-majority-ink: #FFD968; --majority-ink: 45 100% 70%;
+  --color-landing-idle: #3F4AAF; --landing-idle: 234 47% 47%;
+  --color-signal: #FFC08A; --signal: 28 100% 77%;
+  --color-signal-surface: #5A4A80; --signal-surface: 258 27% 40%;
+  --color-ja: #8FDCFF; --ja: 199 100% 78%;
+  --color-ja-surface: #2F56AE; --ja-surface: 222 57% 43%;
+  --color-nein: #FF9C8C; --nein: 8 100% 77%;
+  --color-nein-surface: #6A3A78; --nein-surface: 286 35% 35%;
+  --color-raised: #3B46AD; --raised: 234 49% 45%;
+  --color-dim: #AEB6EC; --dim: 232 62% 80%;
+  --color-paper: #FFFFFF; --paper: 0 0% 100%;
+  --color-paper-foreground: #1B2266; --paper-foreground: 234 58% 25%;
+  --color-paper-muted: #454E95; --paper-muted: 233 37% 43%;
+  --color-paper-accent: #2B3699; --paper-accent: 234 56% 38%;
+  --color-paper-line: #D5D9F4; --paper-line: 232 58% 90%;
+}
+:root[data-look="plakat"][data-theme] {
+  --color-background: #DDE1E2; --background: 192 8% 88%;
+  --color-foreground: #121212; --foreground: 0 0% 7%;
+  --color-card: #FFFFFF; --card: 0 0% 100%;
+  --color-card-foreground: #121212; --card-foreground: 0 0% 7%;
+  --color-card-elevated: #FFFFFF; --card-elevated: 0 0% 100%;
+  --color-popover: #FFFFFF; --popover: 0 0% 100%;
+  --color-popover-foreground: #121212; --popover-foreground: 0 0% 7%;
+  --color-primary: #121212; --primary: 0 0% 7%;
+  --color-primary-foreground: #FFFFFF; --primary-foreground: 0 0% 100%;
+  --color-primary-glow: #444444; --primary-glow: 0 0% 27%;
+  --color-secondary: #EEF0F0; --secondary: 180 6% 94%;
+  --color-secondary-foreground: #121212; --secondary-foreground: 0 0% 7%;
+  --color-muted: #EEF0F0; --muted: 180 6% 94%;
+  --color-muted-foreground: #4A4F52; --muted-foreground: 202 5% 31%;
+  --color-accent: #E4E8E8; --accent: 180 8% 90%;
+  --color-accent-foreground: #121212; --accent-foreground: 0 0% 7%;
+  --color-destructive: #A3122F; --destructive: 348 80% 35%;
+  --color-destructive-foreground: #FFFFFF; --destructive-foreground: 0 0% 100%;
+  --color-success: #00663F; --success: 157 100% 20%;
+  --color-success-foreground: #FFFFFF; --success-foreground: 0 0% 100%;
+  --color-warning: #7A4B00; --warning: 37 100% 24%;
+  --color-warning-foreground: #FFFFFF; --warning-foreground: 0 0% 100%;
+  --color-info: #121212; --info: 0 0% 7%;
+  --color-info-foreground: #FFFFFF; --info-foreground: 0 0% 100%;
+  --color-border: #D3D8D9; --border: 190 7% 84%;
+  --color-input: #A9B0B2; --input: 193 6% 68%;
+  --color-ring: #121212; --ring: 0 0% 7%;
+  --color-party-spd: #E3000F; --party-spd: 356 100% 45%;
+  --color-party-cdu: #1E2A30; --party-cdu: 200 23% 15%;
+  --color-party-greens: #17803C; --party-greens: 141 70% 30%;
+  --color-party-linke: #B4125F; --party-linke: 331 82% 39%;
+  --color-party-afd: #0079B0; --party-afd: 199 100% 35%;
+  --color-party-bsw: #7D2A57; --party-bsw: 327 50% 33%;
+  --color-party-ssw: #1F4FA0; --party-ssw: 218 68% 37%;
+  --color-party-fdp: #E5C400; --party-fdp: 51 100% 45%;
+  --color-chart-1: #1E2A30; --chart-1: 200 23% 15%;
+  --color-chart-2: #0079B0; --chart-2: 199 100% 35%;
+  --color-chart-3: #E3000F; --chart-3: 356 100% 45%;
+  --color-chart-4: #17803C; --chart-4: 141 70% 30%;
+  --color-chart-5: #B4125F; --chart-5: 331 82% 39%;
+  --color-chart-6: #7D2A57; --chart-6: 327 50% 33%;
+  --color-chart-7: #E5C400; --chart-7: 51 100% 45%;
+  --color-majority: #FFD800; --majority: 51 100% 50%;
+  --color-majority-ink: #6E5A00; --majority-ink: 49 100% 22%;
+  --color-landing-idle: #D3D8D9; --landing-idle: 190 7% 84%;
+  --color-signal: #7A4B00; --signal: 37 100% 24%;
+  --color-signal-surface: #FFF3B0; --signal-surface: 51 100% 85%;
+  --color-ja: #00663F; --ja: 157 100% 20%;
+  --color-ja-surface: #D9EEE4; --ja-surface: 151 38% 89%;
+  --color-nein: #A3122F; --nein: 348 80% 35%;
+  --color-nein-surface: #F6DCE1; --nein-surface: 348 59% 91%;
+  --color-raised: #FFFFFF; --raised: 0 0% 100%;
+  --color-dim: #5F666A; --dim: 202 5% 39%;
+  --color-paper: #FFD800; --paper: 51 100% 50%;
+  --color-paper-foreground: #121212; --paper-foreground: 0 0% 7%;
+  --color-paper-muted: #3A3300; --paper-muted: 53 100% 11%;
+  --color-paper-accent: #121212; --paper-accent: 0 0% 7%;
+  --color-paper-line: #D8B800; --paper-line: 51 100% 42%;
+}
+:root[data-look="akte"][data-theme] {
+  --color-background: #A8BDB1; --background: 146 14% 70%;
+  --color-foreground: #1E2422; --foreground: 160 9% 13%;
+  --color-card: #FAFAF6; --card: 60 29% 97%;
+  --color-card-foreground: #1E2422; --card-foreground: 160 9% 13%;
+  --color-card-elevated: #FFFFFF; --card-elevated: 0 0% 100%;
+  --color-popover: #FFFFFF; --popover: 0 0% 100%;
+  --color-popover-foreground: #1E2422; --popover-foreground: 160 9% 13%;
+  --color-primary: #0B7340; --primary: 151 83% 25%;
+  --color-primary-foreground: #FFFFFF; --primary-foreground: 0 0% 100%;
+  --color-primary-glow: #2F9A63; --primary-glow: 149 53% 39%;
+  --color-secondary: #E9ECE8; --secondary: 105 10% 92%;
+  --color-secondary-foreground: #1E2422; --secondary-foreground: 160 9% 13%;
+  --color-muted: #EEF0EC; --muted: 90 12% 93%;
+  --color-muted-foreground: #4C5653; --muted-foreground: 162 6% 32%;
+  --color-accent: #E1E6E2; --accent: 132 9% 89%;
+  --color-accent-foreground: #1E2422; --accent-foreground: 160 9% 13%;
+  --color-destructive: #B3261E; --destructive: 3 71% 41%;
+  --color-destructive-foreground: #FFFFFF; --destructive-foreground: 0 0% 100%;
+  --color-success: #0B7340; --success: 151 83% 25%;
+  --color-success-foreground: #FFFFFF; --success-foreground: 0 0% 100%;
+  --color-warning: #8A4B00; --warning: 33 100% 27%;
+  --color-warning-foreground: #FFFFFF; --warning-foreground: 0 0% 100%;
+  --color-info: #0B7340; --info: 151 83% 25%;
+  --color-info-foreground: #FFFFFF; --info-foreground: 0 0% 100%;
+  --color-border: #C6CCC7; --border: 130 6% 79%;
+  --color-input: #8E9994; --input: 153 5% 58%;
+  --color-ring: #0B7340; --ring: 151 83% 25%;
+  --color-party-spd: #C8201A; --party-spd: 2 77% 44%;
+  --color-party-cdu: #24292B; --party-cdu: 197 9% 15%;
+  --color-party-greens: #2F7F2C; --party-greens: 118 49% 34%;
+  --color-party-linke: #A92561; --party-linke: 333 64% 40%;
+  --color-party-afd: #0C6F9E; --party-afd: 199 86% 33%;
+  --color-party-bsw: #7D2A57; --party-bsw: 327 50% 33%;
+  --color-party-ssw: #1F4FA0; --party-ssw: 218 68% 37%;
+  --color-party-fdp: #9A8200; --party-fdp: 51 100% 30%;
+  --color-chart-1: #24292B; --chart-1: 197 9% 15%;
+  --color-chart-2: #0C6F9E; --chart-2: 199 86% 33%;
+  --color-chart-3: #C8201A; --chart-3: 2 77% 44%;
+  --color-chart-4: #2F7F2C; --chart-4: 118 49% 34%;
+  --color-chart-5: #A92561; --chart-5: 333 64% 40%;
+  --color-chart-6: #7D2A57; --chart-6: 327 50% 33%;
+  --color-chart-7: #9A8200; --chart-7: 51 100% 30%;
+  --color-majority: #C98A00; --majority: 41 100% 39%;
+  --color-majority-ink: #7A5400; --majority-ink: 41 100% 24%;
+  --color-landing-idle: #D5DAD6; --landing-idle: 132 6% 85%;
+  --color-signal: #8A4B00; --signal: 33 100% 27%;
+  --color-signal-surface: #F7EBD3; --signal-surface: 40 69% 90%;
+  --color-ja: #0B7340; --ja: 151 83% 25%;
+  --color-ja-surface: #DCEBE2; --ja-surface: 144 27% 89%;
+  --color-nein: #B3261E; --nein: 3 71% 41%;
+  --color-nein-surface: #F6E0DE; --nein-surface: 5 57% 92%;
+  --color-raised: #FFFFFF; --raised: 0 0% 100%;
+  --color-dim: #66706C; --dim: 156 5% 42%;
+  --color-paper: #F4D9D4; --paper: 9 59% 89%;
+  --color-paper-foreground: #1E2422; --paper-foreground: 160 9% 13%;
+  --color-paper-muted: #55403D; --paper-muted: 7 16% 29%;
+  --color-paper-accent: #8E1F18; --paper-accent: 4 71% 33%;
+  --color-paper-line: #DDBBB5; --paper-line: 9 37% 79%;
+}
+@layer theme {
+  :root[data-look="plenum"] :is(h1, h2, h3, .font-display, .font-serif):not(.eyebrow) { font-weight: 750 !important; }
+  :root[data-look="plakat"] :is(h1, h2, .font-display, .font-serif):not(.eyebrow) { font-weight: 400 !important; }
+  :root[data-look="akte"] :is(h1, h2, h3, .font-display, .font-serif):not(.eyebrow) { font-weight: 600 !important; }
+  :root[data-look="plenum"] h1 { font-weight: 800 !important; }
+}
+
+/* The prototype's switch and what all three share: no letterspaced capitals, no italic serif accent. */
+:root[data-look] { --font-display: var(--look-display); --font-serif: var(--look-display); }
+:root[data-look] :is(.eyebrow, [class*="uppercase"]) { text-transform: none; letter-spacing: 0; }
+:root[data-look] [data-slot="accent"], :root[data-look] .italic.text-primary { font: inherit; color: inherit; }
+:root[data-look] [data-slot="hero"] { overflow-x: clip; margin-inline: -1rem; padding-inline: 1rem; }
+:root[data-look] header .eyebrow { display: none; }
+
+/* 1 — Plenarsaal: the chamber's blue, seats as the only ornament, the wide Archivo of the first logo. */
+:root[data-look="plenum"] {
+  --look-display: 'Archivo Variable', 'Archivo', sans-serif;
+  --radius-2xl: 1.75rem; --radius-xl: 1.25rem; --radius-lg: .9rem;
+}
+[data-look="plenum"] :is(h1, h2, h3, .font-display, .font-serif):not(.eyebrow) { font-stretch: 118%; letter-spacing: -.02em; }
+[data-look="plenum"] h1 { font-stretch: 125%; line-height: .98; letter-spacing: -.035em; }
+[data-look="plenum"] [data-slot="hero"] h1 { font-size: clamp(2.15rem, 10.2vw, 5rem); max-width: 15ch; }
+[data-look="plenum"] [data-slot="lage-head"] h1 { font-size: clamp(2.5rem, 11.4vw, 4.4rem); white-space: nowrap; }
+[data-look="plenum"] .seat-taken { fill: #fff; }
+[data-look="plenum"] .seat-free { fill: #4A56C0; }
+[data-look="plenum"] :is(.eyebrow, [class*="tracking-[0.1"]:not([data-slot])) { font-size: 12.5px !important; font-weight: 650; color: var(--color-muted-foreground) !important; }
+[data-look="plenum"] .bg-card { border-color: transparent; }
+[data-look="plenum"] [data-slot="decision"], [data-look="plenum"] [data-slot="choice"] { border: 0; }
+[data-look="plenum"] .bg-paper span:first-child { color: #454E95 !important; }
+[data-look="plenum"] [data-slot="shell-bar"] { background: var(--color-background); border-color: transparent; }
+[data-look="plenum"] [data-slot="tabbar"] { background: #1B2266; border-color: transparent; }
+[data-look="plenum"] [data-slot="idea-field"] { background: #fff; color: #1B2266; border-color: #fff; border-radius: 999px; padding: 6px; }
+[data-look="plenum"] [data-slot="idea-field"] input { padding-left: 1.1rem; }
+[data-look="plenum"] [data-slot="idea-field"] input::placeholder { color: #5A63A8; }
+[data-look="plenum"] button.bg-primary { border-radius: 999px; opacity: 1; }
+[data-look="plenum"] [data-slot="tag"] { border: 0; padding: 0; color: var(--color-primary); font-size: 13px; }
+[data-look="plenum"] [data-slot="decision"] { background: #fff; color: #1B2266; }
+[data-look="plenum"] [data-slot="decision"] .text-muted-foreground { color: #454E95; }
+[data-look="plenum"] [data-slot="decision"] .text-warning { color: #9A4A00; }
+[data-look="plenum"] [data-slot="decision"] > span[aria-hidden] { display: none; }
+[data-look="plenum"] [data-slot="decision"] .text-success { color: #0B5E8E; } 
+[data-look="plenum"] [data-slot="decision"] .text-destructive { color: #A32A1A; }
+[data-look="plenum"] [data-slot="decision-photo"] { margin: -1.25rem -1.25rem 0; border-radius: 0; height: 9.5rem; }
+[data-look="plenum"] [data-slot="decision-photo"] img, [data-look="plenum"] [data-slot="bill-photo"] img { filter: grayscale(1) contrast(1.1); mix-blend-mode: luminosity; }
+[data-look="plenum"] [data-slot="decision-photo"], [data-look="plenum"] [data-slot="bill-photo"] { background: #3E4BC4; }
+[data-look="plenum"] [data-slot="choice"] { background: #ECEEFB; }
+[data-look="plenum"] [data-slot="choice"] .border-border { border-color: #C9CEF0; }
+[data-look="plenum"] [data-slot="choice-number"] { border: 0; border-radius: 999px; background: #2B3699; color: #fff; }
+[data-look="plenum"] [data-slot="choice"] h3 { font-size: 1.12rem; }
+[data-look="plenum"] .own-move { border: 0; background: #1B2266; color: #fff; }
+[data-look="plenum"] .own-move .text-primary, [data-look="plenum"] .own-move.text-primary { color: var(--color-primary); }
+/* A stage of the procedure is the logo's chamber: filled when passed. */
+[data-look="plenum"] [data-slot="stages"] li .place-items-center { width: 38px; height: 22px; border: 0; border-radius: 0; color: transparent; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 18' fill='none' stroke='%236A76D6' stroke-linecap='round' stroke-width='3'%3E%3Cpath d='M2 17a14 14 0 0 1 28 0M9 17a7 7 0 0 1 14 0'/%3E%3C/svg%3E"); }
+[data-look="plenum"] [data-slot="stages"] li[data-state="done"] .place-items-center { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 18' fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='3'%3E%3Cpath d='M2 17a14 14 0 0 1 28 0M9 17a7 7 0 0 1 14 0'/%3E%3Cpath d='M16 1v16' stroke='%23FFC933'/%3E%3C/svg%3E"); }
+[data-look="plenum"] [data-slot="stages"] li > .absolute { display: none; }
+
+/* 2 — Wahlplakat: the own party's colour floods the head, pasted paper, one heavy condensed face. No outlines, no shadows. */
+:root[data-look="plakat"] {
+  --look-display: 'Anton', 'Archivo Variable', sans-serif;
+  --radius-2xl: 0; --radius-xl: 0; --radius-lg: 0; --radius-md: 0; --radius-full: 0;
+}
+:root[data-look="plakat"][data-own="SPD"] { --color-primary: #E3000F; --primary: 356 100% 45%; --color-ring: #121212; }
+:root[data-look="plakat"][data-own="Grüne"] { --color-primary: #17803C; --primary: 141 69% 30%; --color-ring: #121212; }
+:root[data-look="plakat"][data-own="Die Linke"] { --color-primary: #B4125F; --primary: 331 82% 39%; --color-ring: #121212; }
+[data-look="plakat"] :is(h1, h2, .font-display, .font-serif):not(.eyebrow) { letter-spacing: .002em; line-height: 1.08; }
+[data-look="plakat"] h3 { font-stretch: 100%; font-weight: 750; }
+[data-look="plakat"] .bg-card { border-color: transparent; }
+[data-look="plakat"] :is(.eyebrow, [class*="tracking-[0.1"]:not([data-slot])) { font-size: 13px !important; font-weight: 750; color: inherit !important; }
+[data-look="plakat"] [data-slot="hero"] h1 { display: flex; flex-direction: column; align-items: flex-start; text-transform: uppercase; font-size: clamp(3.9rem, 19.5vw, 8.5rem); line-height: 1; margin: .5rem 0 0 -1.5rem; }
+[data-look="plakat"] .strip { display: block; color: #fff; padding: .1em .22em .13em 1.5rem; transform-origin: left; }
+[data-look="plakat"] .strip-row { display: flex; }
+[data-look="plakat"] .strip-1 { background: #E3000F; transform: rotate(-2.2deg); }
+[data-look="plakat"] .strip-4 { background: #0079B0; padding-left: .22em; transform: rotate(1.6deg); margin-left: -.1em; }
+[data-look="plakat"] .strip-2 { background: #17803C; margin-left: 9vw; padding-left: .22em; transform: rotate(1.4deg); margin-top: -.06em; }
+[data-look="plakat"] .strip-3 { background: #B4125F; margin-left: 2.5vw; transform: rotate(-1.2deg); margin-top: -.07em; }
+[data-look="plakat"] .strip-5 { background: #121212; color: #FFD800; transform: rotate(-2.6deg); margin-top: -.07em; font-size: 1.09em; }
+[data-look="plakat"] [data-slot="idea-field"] { border: 0; background: #fff; padding: 0; }
+[data-look="plakat"] [data-slot="idea-field"] button { height: 4rem; width: 4rem; opacity: 1; background: #121212; color: #fff; }
+[data-look="plakat"] [data-slot="hero"] li button { background: #fff; border: 0; border-radius: 0; font-weight: 600; padding: .5rem .75rem; }
+[data-look="plakat"] [data-slot="doors"] [data-slot="door"] { padding: 1.25rem; background: #121212; color: #fff; }
+[data-look="plakat"] [data-slot="doors"] > :nth-child(2) { background: #FFD800; color: #121212; }
+[data-look="plakat"] [data-slot="doors"] > :nth-child(3) { background: #fff; color: #121212; }
+[data-look="plakat"] [data-slot="door"] * { color: inherit !important; }
+[data-look="plakat"] [data-slot="door"] .font-serif { font-size: 2.1rem; line-height: 1.05; text-transform: uppercase; }
+[data-look="plakat"] [data-slot="door"] span { font-size: 15px; }
+[data-look="plakat"] [data-slot="shell-bar"] { background: var(--color-primary); color: #fff; border: 0; }
+[data-look="plakat"] [data-slot="shell-bar"] :is(.text-foreground, .text-muted-foreground, button, i, svg) { color: #fff; }
+[data-look="plakat"] [data-slot="shell-bar"] > div > .ml-auto i { display: none; }
+[data-look="plakat"] [data-slot="tabbar"] { background: #121212 !important; border: 0; }
+[data-look="plakat"] [data-slot="tabbar"] [role="tab"] { color: #C9CED0; }
+[data-look="plakat"] [data-slot="tabbar"] [role="tab"][data-state="active"] { background: var(--color-primary); color: #fff; }
+[data-look="plakat"] [data-slot="lage-head"] { background: var(--color-primary); color: #fff; margin: -1.25rem -1rem 1.25rem; padding: .75rem 1rem 1.5rem; }
+[data-look="plakat"] [data-slot="lage-head"] h1 { text-transform: uppercase; font-size: clamp(6rem, 33vw, 12rem); line-height: .98; margin: .02em 0 .06em -.03em; white-space: nowrap; display: flex; gap: .06em; align-items: flex-start; }
+[data-look="plakat"] [data-slot="lage-head"] h1 span { font-size: .345em; line-height: 1; margin-top: .3em; }
+[data-look="plakat"] .poster-line { font-weight: 650; font-size: 1.02rem; }
+[data-look="plakat"] [data-slot="lage-head"] :is(.text-muted-foreground, .text-success, .text-warning, .text-destructive) { color: #fff; }
+[data-look="plakat"] [data-slot="lage-head"] .kpi-tile { padding-left: 0; }
+[data-look="plakat"] [data-slot="lage-head"] .kpi-tile .font-numeric.text-lg { font-family: var(--look-display); font-weight: 400; font-size: 1.7rem; }
+[data-look="plakat"] [data-slot="lage-head"] .kpi-tile .bg-muted { background: rgb(0 0 0 / .3); }
+[data-look="plakat"] [data-slot="lage-head"] .kpi-fill { background: #fff; }
+[data-look="plakat"] [data-slot="lage-head"] button.gap-2 { background: #FFD800; color: #121212; border: 0; height: 3rem; font-size: 1rem; font-weight: 750; }
+[data-look="plakat"] [data-slot="decision"] { padding-top: 0; overflow: visible; }
+[data-look="plakat"] [data-slot="decision"] > span[aria-hidden] { display: none; }
+[data-look="plakat"] [data-slot="decision-photo"] { margin: 0 -1.25rem; height: 12rem; }
+[data-look="plakat"] :is([data-slot="decision-photo"], [data-slot="bill-photo"]) img { filter: grayscale(1) contrast(1.25); }
+[data-look="plakat"] [data-slot="tag"] { border: 0; background: #FFD800; color: #121212; font-size: 14px; font-weight: 750; padding: .4rem .7rem; transform: rotate(-2deg); margin-top: -2.4rem; position: relative; }
+[data-look="plakat"] :is([data-slot="decision"], [data-slot="bill"]) h2 { font-size: 2.15rem; text-transform: uppercase; line-height: 1.06; hyphens: auto; }
+[data-look="plakat"] [data-slot="choice"] { background: #EEF0F0; border: 0; }
+[data-look="plakat"] [data-slot="choice"] h3 { font-family: var(--look-display); font-weight: 400; text-transform: uppercase; font-size: 1.6rem; line-height: 1.1; align-items: center; }
+[data-look="plakat"] [data-slot="choice-number"] { border: 0; background: var(--color-primary); color: #fff; font: 400 1.25rem/1 var(--look-display); width: 2.2rem; height: 2.2rem; }
+[data-look="plakat"] .own-move { border: 0; background: #FFD800; color: #121212; }
+[data-look="plakat"] .own-move * { color: #121212 !important; background: transparent; }
+[data-look="plakat"] .own-move .font-semibold { font-size: 1.05rem; font-weight: 750; }
+[data-look="plakat"] [data-slot="stages"] li > .absolute { height: 6px; top: 12px; background: #D3D8D9; }
+[data-look="plakat"] [data-slot="stages"] li .place-items-center { width: 28px; height: 28px; border: 0; background: #D3D8D9; color: #fff; font-size: 15px; }
+[data-look="plakat"] [data-slot="stages"] li[data-state="done"] :is(.place-items-center, .absolute) { background: var(--color-primary); }
+
+/* 3 — Umlaufmappe: a ministry's file. Sheets in a folder, the binder's marbled spine, stamps, and the minister's green pen. */
+:root[data-look="akte"] {
+  --look-display: 'Barlow Semi Condensed', 'Archivo Variable', sans-serif; --font-sans: 'Barlow', sans-serif;
+  --radius-2xl: 2px; --radius-xl: 2px; --radius-lg: 2px; --radius-md: 2px;
+  --pen: 'Nanum Pen Script', cursive; --typed: 'Courier Prime', monospace;
+}
+[data-look="akte"] :is(h1, h2, h3, .font-display, .font-serif):not(.eyebrow) { letter-spacing: 0; line-height: 1.12; }
+[data-look="akte"] :is(.eyebrow, [class*="tracking-[0.1"]:not([data-slot])) { font: 700 14px/1.3 var(--typed) !important; color: var(--color-foreground) !important; }
+:root[data-look="akte"][data-theme] [data-slot="accent"] { font: 400 1.32em/.8 var(--pen); color: var(--color-primary); }
+[data-look="akte"] :is([data-slot="shell-bar"], [data-slot="start-bar"]) { background: #22282A url(/looks/marmor.webp) center / 640px; border: 0; }
+[data-look="akte"] [data-slot="shell-bar"] > div { height: 64px; }
+[data-look="akte"] :is([data-slot="shell-bar"] > div > button:first-child, [data-slot="start-bar"] > span:first-child) { background: #FAFAF6; padding: .45rem .8rem; border-radius: 2px; }
+[data-look="akte"] [data-slot="shell-bar"] > div > .ml-auto { background: #FAFAF6; padding: .3rem .6rem; color: var(--color-foreground); border-radius: 2px; font: 400 14px var(--typed); gap: .6rem; }
+[data-look="akte"] [data-slot="start-bar"] nav { color: #fff; }
+[data-look="akte"] [data-slot="start-bar"] nav a { background: #FAFAF6; color: var(--color-foreground); border: 0; }
+[data-look="akte"] [data-slot="tabbar"] { background: #22282A url(/looks/marmor.webp) center / 640px !important; border: 0; padding: 0 4px; gap: 3px; }
+[data-look="akte"] [data-slot="tabbar"] [role="tab"] { background: #DCE1DD; color: #1E2422; margin-top: 8px; border-radius: 5px 5px 0 0; font-size: 11px; }
+[data-look="akte"] [data-slot="tabbar"] [role="tab"]::before { display: none; }
+[data-look="akte"] [data-slot="tabbar"] [role="tab"][data-state="active"] { background: #FAFAF6; margin-top: 2px; font-weight: 700; color: #1E2422; }
+[data-look="akte"] .sheet { background: #FAFAF6; padding: 1rem 1.1rem 1.25rem; }
+[data-look="akte"] .bg-card, [data-look="akte"] .sheet { border-color: transparent; }
+[data-look="akte"] :is([data-slot="hero"], [data-slot="lage-head"], [data-slot="decision"], [data-slot="bill"]) { padding-left: 2.6rem; background-image: radial-gradient(circle 8px at 18px 88px, var(--color-background) 7px, transparent 8px), radial-gradient(circle 8px at 18px 200px, var(--color-background) 7px, transparent 8px); background-color: #FAFAF6; }
+[data-look="akte"] .form-head { display: flex; justify-content: space-between; font: 700 14px var(--typed); border-bottom: 1.5px solid #1E2422; padding-bottom: .45rem; }
+[data-look="akte"] .form-row { padding: .8rem 0; border-bottom: 1px solid #C6CCC7; }
+[data-look="akte"] .form-label { display: block; font: 400 13px var(--typed); color: #4C5653; margin-bottom: .25rem; }
+[data-look="akte"] [data-slot="hero"] h1 { font-size: clamp(2.1rem, 9.6vw, 3.6rem); line-height: 1; }
+[data-look="akte"] [data-slot="idea-field"] { border: 0; border-bottom: 2px solid var(--color-primary); background: transparent; padding: 0; }
+[data-look="akte"] [data-slot="idea-field"] input { font: 400 1.5rem var(--pen); color: var(--color-primary); padding: 0; }
+[data-look="akte"] [data-slot="idea-field"] input::placeholder { color: var(--color-primary); opacity: .75; }
+[data-look="akte"] [data-slot="idea-field"] button { opacity: 1; height: 2.75rem; }
+[data-look="akte"] .cosign { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid #1E2422; margin-top: 1rem; height: 4rem; }
+[data-look="akte"] .cosign li + li { border-left: 1px solid #1E2422; }
+[data-look="akte"] .cosign span { font: 400 11px var(--typed); padding: .25rem; display: block; }
+[data-look="akte"] [data-slot="lage-head"] h1 { font-size: clamp(2.6rem, 13vw, 4rem); margin-top: .8rem; }
+[data-look="akte"] .typed { font: 400 14px var(--typed); }
+[data-look="akte"] [data-slot="lage-head"] .kpi-tile { padding-left: 0; }
+[data-look="akte"] button.bg-primary, [data-look="akte"] [data-slot="lage-head"] button.gap-2 { border-radius: 2px; }
+[data-look="akte"] [data-slot="decision"] > span[aria-hidden] { display: none; }
+[data-look="akte"] [data-slot="tag"] { border: 2.5px solid #B3261E; color: #B3261E; font: 700 14px/1.2 var(--typed); padding: .4rem .6rem; transform: rotate(-3deg); border-radius: 3px; mix-blend-mode: multiply; }
+[data-look="akte"] [data-slot="bill"] [data-slot="tag"] { border-color: #1F4F9A; color: #1F4F9A; }
+[data-look="akte"] :is([data-slot="decision-photo"], [data-slot="bill-photo"]) { order: 2; background: #fff; border: 7px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .3); transform: rotate(1.2deg); overflow: hidden; }
+[data-look="akte"] [data-slot="bill-photo"] { order: 0; margin: 1.1rem 1.1rem 0 0; }
+[data-look="akte"] [data-slot="choices"] { gap: 0; border-top: 1.5px solid #1E2422; }
+[data-look="akte"] [data-slot="choice"] { background: transparent; border: 0; border-bottom: 1px solid #8E9994; padding: 1rem 0; }
+[data-look="akte"] [data-slot="choice"] h3 { font-size: 1.3rem; }
+[data-look="akte"] [data-slot="choice-number"] { border: 1.5px solid #1E2422; border-radius: 0; color: transparent; width: 1.35rem; height: 1.35rem; background: transparent; }
+[data-look="akte"] [data-slot="choice"]:first-child [data-slot="choice-number"] { position: relative; }
+[data-look="akte"] [data-slot="choice"] :is(ul, ul *) { font-family: var(--typed); font-size: 13px; }
+[data-look="akte"] .own-move { border: 0; border-bottom: 2px solid var(--color-primary); background: #FAFAF6; }
+[data-look="akte"] .own-move .font-semibold, [data-look="akte"] button.own-move.inline-flex { font: 400 1.6rem/1 var(--pen); color: var(--color-primary); }
+[data-look="akte"] .own-move .bg-primary\/15 { background: transparent; }
+[data-look="akte"] [data-slot="stages"] { border: 1.5px solid #1E2422; padding: 0; align-items: stretch; }
+[data-look="akte"] [data-slot="stages"] li { min-width: 0; align-items: flex-start; text-align: left; padding: .3rem .35rem; }
+[data-look="akte"] [data-slot="stages"] li + li { border-left: 1px solid #1E2422; }
+[data-look="akte"] [data-slot="stages"] li > .absolute { display: none; }
+[data-look="akte"] [data-slot="stages"] li .place-items-center { order: 9; margin-top: auto; border: 0; background: transparent; width: auto; height: 2.1rem; font-size: 0; }
+[data-look="akte"] [data-slot="stages"] li[data-state="done"] .place-items-center::after { content: 'gez.'; font: 400 1.9rem/1 var(--pen); color: #1F4F9A; transform: rotate(-6deg); }
+[data-look="akte"] [data-slot="stages"] li span { font-size: 11.5px; }
+[data-look="akte"] [data-slot="hero"] li button { border-radius: 2px; background: transparent; }
+[data-look="plenum"] [data-slot="hero"] h1 { margin-top: 1.1rem; }
+
+:root[data-look] .eyebrow { font-family: var(--font-sans); }
+:root[data-look="akte"] .eyebrow { font-family: var(--typed) !important; }
+:root[data-look="akte"] [data-slot="hero"] { margin-inline: 0; padding-inline: 2.6rem 1.1rem; }
+[data-look="plenum"] h2:not(.eyebrow), [data-look="plenum"] .font-serif:not(h1) { font-stretch: 110%; line-height: 1.12; }
+[data-look="plakat"] :is([class*="rounded-["], [data-slot="choice"] .rounded-full, .rounded-lg, .rounded-md) { border-radius: 0; }
+[data-look="akte"] [class*="rounded-["] { border-radius: 2px; }
+[data-look="akte"] [data-slot="bill"] > div:last-child { padding-left: 0; }
+[data-look="plakat"] [data-slot="page-head"] { background: var(--color-primary); color: #fff; margin: -1.25rem -1rem 0; padding: 1rem 1rem 1.25rem; }
+[data-look="plakat"] [data-slot="page-head"] h1 { text-transform: uppercase; font-size: clamp(2.9rem, 14vw, 5rem); line-height: 1.02; }
+[data-look="plakat"] [data-slot="page-head"] .text-muted-foreground { color: #fff; }
+:root[data-look="akte"][data-theme] [data-slot="page-head"] [data-slot="accent"] { color: #07522C; }
+@media (min-width: 768px) {
+  [data-look="plakat"] :is([data-slot="page-head"], [data-slot="lage-head"]) { margin: -1.75rem -2rem 1.5rem; padding: 1.25rem 2rem 2rem; }
+  [data-look="plakat"] [data-slot="lage-head"] h1 { font-size: 11rem; }
+  [data-look="plenum"] [data-slot="chamber"] { width: 100%; max-width: 760px; }
+  [data-look="plenum"] [data-slot="decision-photo"] { margin: 0; border-radius: 1.25rem; height: auto; }
+  [data-look="akte"] [data-slot="tabbar"] { background: none !important; }
+  [data-look="akte"] [data-slot="tabbar"] [role="tab"] { margin-top: 14px; padding-inline: 1rem; font-size: 14px; }
+  [data-look="akte"] [data-slot="tabbar"] [role="tab"][data-state="active"] { margin-top: 8px; }
+  [data-look="akte"] [data-slot="tabbar"] [role="tab"]::after { display: none; }
+}
+@media (min-width: 768px) { [data-look="plenum"] [data-slot="tabbar"], [data-look="plakat"] [data-slot="tabbar"] { background: transparent !important; } [data-look="plakat"] [data-slot="tabbar"] [role="tab"] { color: #fff; } [data-look="plakat"] [data-slot="tabbar"] [role="tab"][data-state="active"] { background: #121212; } }

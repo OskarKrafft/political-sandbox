@@ -41,7 +41,7 @@ export function StageTrack({ world, proposal, preview }: { world: World; proposa
   const expectedAt = (index: number) => current + procedure.stages.slice(proposal.stage + 1, index + 1).reduce((sum, stage) => sum + stage.months, 0);
   const stages = procedure.stages.map((stage, index) => ({ stage, index })).filter(({ index }) => index >= from);
   return (
-    <ol className="flex items-start overflow-x-auto pb-1" aria-label="Verfahrensstufen">
+    <ol data-slot="stages" className="flex items-start overflow-x-auto pb-1" aria-label="Verfahrensstufen">
       {stages.map(({ stage, index }, position) => {
         const record = proposal.record.find(entry => entry.stage === index);
         const outlook = preview.find(entry => entry.stage === index);
@@ -51,7 +51,7 @@ export function StageTrack({ world, proposal, preview }: { world: World; proposa
         // last label ran off the card).
         const [, body, rule] = /^(.*?)(?: \((.+)\))?$/.exec(stage.label) ?? [stage.label, stage.label];
         return (
-          <li key={`${stage.label}:${index}`} className="relative flex min-w-[76px] flex-1 flex-col items-center text-center"
+          <li key={`${stage.label}:${index}`} data-state={state} data-current={index === proposal.stage || undefined} className="relative flex min-w-[76px] flex-1 flex-col items-center text-center"
             aria-label={`${stage.label}: ${record ? (record.passed ? 'passiert' : 'gescheitert') : index === proposal.stage ? 'in Beratung' : 'ausstehend'}`}>
             {position > 0 && <span aria-hidden="true" className={cn('absolute right-1/2 top-[9px] h-px w-full', record?.passed || index <= proposal.stage ? 'bg-primary/50' : 'bg-input')} />}
             <GateIcon state={state} className="relative z-10 bg-card" />

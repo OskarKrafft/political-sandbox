@@ -7,7 +7,18 @@ import '@fontsource-variable/archivo/wdth-italic.css';
 // Newsreader for titles (palette v5, December 15, 2026), self-hosted like Archivo.
 import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource-variable/newsreader/opsz-italic.css';
+import '@fontsource/anton/400.css';
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow/700.css';
+import '@fontsource/barlow-semi-condensed/600.css';
+import '@fontsource/barlow-semi-condensed/700.css';
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
+import '@fontsource/nanum-pen-script/400.css';
 import "../globals.css";
+import "../looks.css";
 import { THEME_SCRIPT } from '@/lib/theme-script';
 
 export const metadata: Metadata = {

@@ -49,12 +49,12 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
     ? `Nach heutigem Stand scheitert der Entwurf im ${procedure.stages[failed.stage]?.label}: ${failed.note}`
     : `Nach heutigem Stand trägt die Mehrheit durch alle Stufen.${months ? ` Abschluss frühestens in ${months} ${months === 1 ? 'Monat' : 'Monaten'}.` : ''}`;
   return (
-    <section aria-labelledby="focus-bill-title" className={cn('grid overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]', className)}>
+    <section data-slot="bill" aria-labelledby="focus-bill-title" className={cn('grid overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]', className)}>
       {/* The bill's scene (concept art board 2): what the law is about, as a picture. */}
-      <div className="relative h-36 md:h-auto"><ScenePhoto scene={scene} className="absolute inset-0" /></div>
+      <div data-slot="bill-photo" className="relative h-36 md:h-auto"><ScenePhoto scene={scene} className="absolute inset-0" /></div>
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="rounded-md border border-primary/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-primary">Dein Gesetz</span>
+          <span data-slot="tag" className="rounded-md border border-primary/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-primary">Dein Gesetz</span>
           <span className="text-xs text-muted-foreground">{stage?.label} · seit {monthLabel(world, proposal.stageStartedRound)}</span>
           <span className={cn('ml-auto text-sm font-semibold', failed ? 'text-warning' : 'text-primary')}>{billOutlook(world, proposal, failed).word}</span>
         </div>

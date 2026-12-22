@@ -14,6 +14,7 @@ import { useWedgeStore } from '@/lib/store/wedgeStore';
 import { WedgeMode } from '@/components/idea/WedgeMode';
 import { leaveGame, useAutosave } from '@/lib/saves/session';
 import { PlaytestNotes } from '@/components/feedback/PlaytestNotes';
+import { LookSwitch } from '@/components/look/LookSwitch';
 import { useScreenStore } from '@/lib/feedback/screen';
 
 export default function Home() {
@@ -38,7 +39,7 @@ export default function Home() {
         : state.world && needsGoals(state.world) && !state.campaign.result ? 'Ziele' : 'Cockpit';
   const setScreen = useScreenStore(store => store.setScreen);
   useEffect(() => { if (screen !== 'Cockpit') setScreen(screen); }, [screen, setScreen]);
-  const withNotes = (view: ReactNode) => <>{view}<PlaytestNotes /></>;
+  const withNotes = (view: ReactNode) => <>{view}<PlaytestNotes /><LookSwitch /></>;
 
   // The saved game lives in the browser: render once it can be read (no flash of a dark screen).
   if (!isClient) return <div className="min-h-screen bg-background" aria-busy="true" />;
