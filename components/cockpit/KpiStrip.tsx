@@ -6,6 +6,7 @@ import type { Insight, InsightAction } from '@/lib/game-engine/insights';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useChangeFlash, useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { ModelText } from '@/components/game/GlossaryText';
 
 const fmt = (value: number, digits: number) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -87,7 +88,7 @@ function KpiTile({ kpi, onWhy, onPolls, finding, onAction }: { kpi: Kpi; onWhy?:
           {finding && (
             <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-2.5">
               <p className="text-xs font-semibold">Lagebeurteilung</p>
-              <p className="text-xs">{finding.title}</p>
+              <p className="text-xs"><ModelText text={finding.title} /></p>
               {lever && onAction && <PopoverClose onClick={() => onAction(lever)} className="block rounded-md bg-primary px-2.5 py-1.5 text-left text-xs font-semibold text-primary-foreground hover:bg-primary/90"><span>{lever.label}{lever.kind === 'card' && lever.expected ? <span className="font-normal opacity-80"> · {lever.expected}</span> : null}</span></PopoverClose>}
             </div>
           )}

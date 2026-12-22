@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from 'react';
-import { splitNumbers } from '@/lib/text/model-numbers';
+import { splitNumbers, type TextPart } from '@/lib/text/model-numbers';
 import { useDetailLevel } from '@/lib/store/uiPreferences';
 import { GLOSSARY } from '@/lib/game-data/glossary';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -19,7 +19,41 @@ export function GlossaryText({ text }: { text: string }) {
   const level = useDetailLevel();
   const parts = splitNumbers(text);
   if (parts.length === 1 && parts[0].kind === 'text') return <Terms text={text} />;
-  return <>{parts.map((part, index) => part.kind === 'text' ? <Terms key={index} text={part.text} /> : <Numbers key={index} text={part.text} open={level === 'expert'} />)}</>;
+  return <>{withNumbers(parts, level === 'expert', (part, key) => <Terms key={key} text={part} />)}</>;
+}
+
+/**
+ * Text whose model numbers fold behind a tap, without the glossary: short
+ * lines that stand on their own (a goal, a finding's title).
+ */
+export function ModelText({ text }: { text: string }) {
+  const level = useDetailLevel();
+  const parts = splitNumbers(text);
+  if (parts.length === 1 && parts[0].kind === 'text') return <>{text}</>;
+  return <>{withNumbers(parts, level === 'expert', (part, key) => <Fragment key={key}>{part}</Fragment>)}</>;
+}
+
+/**
+ * The parts in order, each number behind its tap target. The punctuation right
+ * after a number stays on the target's line: "klar vorn [wie viel?]." never
+ * leaves the full stop alone on the next line of a phone screen.
+ */
+function withNumbers(parts: TextPart[], open: boolean, renderText: (text: string, key: string) => ReactNode): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let shown = 0;
+  parts.forEach((part, index) => {
+    if (part.kind === 'text') {
+      const rest = part.text.slice(shown);
+      shown = 0;
+      if (rest) nodes.push(renderText(rest, `t${index}`));
+      return;
+    }
+    const next = parts[index + 1];
+    const glue = next?.kind === 'text' ? (next.text.match(/^[.,;:!?)]+/)?.[0] ?? '') : '';
+    shown = glue.length;
+    nodes.push(<span key={`n${index}`} className="whitespace-nowrap"><Numbers text={part.text} open={open} />{glue}</span>);
+  });
+  return nodes;
 }
 
 /** A model's numbers behind a small tap target: words first, numbers when asked. The label is a question, not

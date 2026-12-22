@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
-import { GlossaryText } from './GlossaryText';
+import { GlossaryText, ModelText } from './GlossaryText';
 import { GLOSSARY } from '@/lib/game-data/glossary';
 import { numbers } from '@/lib/text/model-numbers';
 
@@ -25,5 +25,13 @@ describe('political terms explained in context', () => {
     expect(container).not.toHaveTextContent('0,85');
     fireEvent.click(screen.getByRole('button', { name: /Zahlen zeigen/ }));
     expect(container).toHaveTextContent('wackelt (Festigkeit 0,85: Lücke ×0,85).');
+  });
+
+  it('keeps the full stop after a number on the tap target\'s line, also in short lines without the glossary', () => {
+    const { container } = renderWithI18n(<p><ModelText text={`Dort liegt die FDP klar vorn ${numbers('Kompetenz 0,38 zu 0,55')}. Danach mehr.`} /></p>);
+    expect(container).toHaveTextContent('Dort liegt die FDP klar vorn wie viel?. Danach mehr.');
+    const button = screen.getByRole('button', { name: 'Zahlen zeigen: Kompetenz 0,38 zu 0,55' });
+    expect(button.parentElement).toHaveClass('whitespace-nowrap');
+    expect(button.parentElement).toHaveTextContent(/^wie viel\?\.$/);
   });
 });

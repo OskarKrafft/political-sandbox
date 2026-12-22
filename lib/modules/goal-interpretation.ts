@@ -80,11 +80,12 @@ export function goalSystemPrompt(role = 'Der Spieler führt die SPD als Juniorpa
     'Regeln:',
     '- Verwende ausschließlich die Messgrößen aus der Liste (Feld "ref"). Erfinde keine.',
     '- Zielwerte in der angegebenen Einheit und innerhalb des angegebenen Bereichs. Vergleich nur ">=" oder "<=".',
-    '- Ist das Ziel vage („deutlich“, „spürbar“), wähle eine ehrgeizige, aber erreichbare Schwelle relativ zum aktuellen Wert und nenne sie in der Zusammenfassung.',
+    '- Ist das Ziel vage („deutlich“, „spürbar“), wähle eine ehrgeizige, aber erreichbare Schwelle relativ zum aktuellen Wert.',
+    '- Die Zusammenfassung liest ein Mensch: Werte ohne eigene Einheit (Problemdruck 0–1, Kurs zwischen zwei Polen, Index) nennst du in Worten und im Vergleich zu heute, nicht als Zahl („Mietdruck deutlich geringer als heute“, „Regierungskurs näher an mehr Klimaschutz“). Prozent, Euro und Jahre nennst du mit Zahl („SPD mindestens 20 %“).',
     '- Höchstens drei Bedingungen; nimm die, die das Ziel am direktesten messen.',
     '- Lässt sich das Ziel mit den Messgrößen nicht messen, setze "understood" auf false, erkläre in "note" knapp, was fehlt, und schlage eine messbare Fassung vor.',
     '- Bewerte das Ziel nicht politisch. Jedes politische Ziel ist zulässig.',
-    'Antworte nur mit JSON: {"understood": boolean, "summary": "eine Zeile auf Deutsch, wie das Ziel gemessen wird", "conditions": [{"ref": string, "op": ">=" | "<=", "target": number}], "note": string}',
+    'Antworte nur mit JSON: {"understood": boolean, "summary": "eine Zeile auf Deutsch, in Worten, woran das Ziel gemessen wird", "conditions": [{"ref": string, "op": ">=" | "<=", "target": number}], "note": string}',
   ].join('\n');
 }
 

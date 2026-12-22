@@ -32,7 +32,7 @@ import { getCardBlockReason, menuDecks } from './action-availability';
 import { BUDGET_SEASON_START, forming, issuePressure, monthsUntilElection, playerGoverns, termNumber } from './Campaign';
 import { billBlockReason, capacity, draftableInstitutions, draftChanges, monthLabel, pendingPhrase, type BillDraft } from './bills';
 import { upcomingLandElections } from './world/laender';
-import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, measureRef, measureValue } from './goals';
+import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, isYesNo, measureRef, measureValue, measureWords } from './goals';
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { forecastAlternatives, forecastSources, formatForecast, type ForecastItem } from './world/forecast';
 import { latestExplanation } from './world/explain';
@@ -323,13 +323,14 @@ function previousValue(world: World, condition: GoalCondition): number | null {
   return null;
 }
 
-/** "noch 2,18 €/h entfernt" for an unmet condition. */
+/** "noch 2,18 €/h entfernt" for an unmet condition; a problem's pressure or a course says where it stands today, in words. */
 function distance(world: World, condition: GoalCondition, value: number | null): string {
   if (value === null) return '';
   const option = goalVocabulary(world).find(candidate => candidate.ref === measureRef(condition.measure));
-  if (!option || option.unit === 'ja/nein') return '';
+  if (!option || isYesNo(option.unit)) return '';
+  if (option.ref.startsWith('problem.') || option.ref.startsWith('policy.') || option.ref.startsWith('income.')) return ` – heute ${measureWords(world, option, value)}`;
   const gap = Math.abs(condition.target - value);
-  return ` – noch ${formatMeasureValue(option, gap)} entfernt`;
+  return ` – noch ${option.unit === 'Index 0–100' ? `${Math.round(gap)} Punkte` : formatMeasureValue(option, gap)} entfernt`;
 }
 
 export function goalLines(state: GameState, compare = true): ReportLine[] {

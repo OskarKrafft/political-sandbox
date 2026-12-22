@@ -38,7 +38,7 @@ Owner's request (December 15, 23:34): *"Und bitte nochmal das Game überprüfen 
 |---|---|---|
 | Analyse | ~~The sub-tabs differ from the concept: Atlas has a world level and "Welt" is a second world view; Akteure, Warum? and Chronik are extra; "Zahlen" lacks the concept's economy and household cards~~ **Done the same day** (board 2e: Übersicht · Umfragen · Wirtschaft · Haushalt · Haushalte · Atlas, then Lagebild · Warum? · Chronik) | Later: Warum? as a drawer on any number rather than a tab |
 | Vorhaben › Partei, Analyse › Akteure | ~~The same findings appear in both~~ **Done**: only in Vorhaben › Partei, with a link to the Lagebild | – |
-| Deine Linie bis 2029 | Goals show model values ("Problemdruck … höchstens 0,5") | Say the target in words, like the failure reasons |
+| Deine Linie bis 2029 | Goals show model values ("Problemdruck … höchstens 0,5") | Say the target in words, like the failure reasons. **Done December 22** (goals, findings, briefing and the goal editor in words, the number on tap) |
 | TV interview | "Kurs halten" states the party's ideal even when it contradicts the player's own bill (e.g. "mehr öffentliche Ausgaben" while the bill cuts) | Derive the answer from the bill's direction, not only from the party's ideal |
 | Presse | Two ways onto TV: the card "Fernsehinterview geben" and the slot "Klartext um zehn"; without a model the headlines are the log's titles; the media-climate indicators look like sliders but are read-only | One TV door (the slot); authored headline templates; a read-only gauge |
 | Month report | Still often three phone screens | Lead with the two lines that changed the month; the rest behind "Alles aus dem Monat" |

@@ -4,6 +4,8 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Sparkles, TrendingDown, Trendi
 import type { Insight, InsightAction, InsightTone, InsightVisual } from '@/lib/game-engine/insights';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { ModelText } from '@/components/game/GlossaryText';
+import { withoutNumbers } from '@/lib/text/model-numbers';
 
 const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const signed = (value: number, digits = 1) => `${value >= 0 ? '+' : '−'}${de(Math.abs(value), digits)}`;
@@ -117,11 +119,11 @@ export function InsightCard({ insight, onAction, index = 0, here, level = 4 }: {
   // A link to the screen the player is already on leads nowhere.
   const actions = insight.actions.filter(action => !(action.kind === 'area' && action.view === here));
   return (
-    <li className="rise-in relative overflow-hidden rounded-xl border border-border bg-card p-4 pl-5" style={{ ['--i' as string]: index }} aria-label={`${tone.word}: ${insight.title}`}>
+    <li className="rise-in relative overflow-hidden rounded-xl border border-border bg-card p-4 pl-5" style={{ ['--i' as string]: index }} aria-label={`${tone.word}: ${withoutNumbers(insight.title)}`}>
       <span className={cn('absolute inset-y-0 left-0 w-1', tone.bar)} aria-hidden="true" />
       <p className={cn('flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide', tone.text)}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{tone.word}</p>
-      <Title className="mt-1 font-semibold leading-snug">{insight.title}</Title>
-      <p className="mt-1 text-sm text-muted-foreground">{insight.detail}</p>
+      <Title className="mt-1 font-semibold leading-snug"><ModelText text={insight.title} /></Title>
+      <p className="mt-1 text-sm text-muted-foreground"><ModelText text={insight.detail} /></p>
       {insight.visual && <div className="mt-3"><Visual visual={insight.visual} /></div>}
       {actions.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

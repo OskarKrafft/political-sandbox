@@ -1,7 +1,8 @@
 import { CheckCircle2, Circle, XCircle } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { GoalEvaluation } from '@/lib/types/world';
-import { describeCondition, evaluateGoal, formatMeasureValue, goalVocabulary, measureRef } from '@/lib/game-engine/goals';
+import { describeCondition, evaluateGoal, goalVocabulary, measureRef, measureWords } from '@/lib/game-engine/goals';
+import { ModelText } from '@/components/game/GlossaryText';
 
 /**
  * The player's own goals with their current (or, at the end, final) values.
@@ -32,9 +33,9 @@ export function GoalsProgress({ state, evaluations, final = false }: { state: Ga
                     const value = evaluation.conditions[index]?.value ?? NaN;
                     return (
                       <li key={index} className="flex flex-wrap justify-between gap-2 text-xs">
-                        <span className="text-muted-foreground">{describeCondition(world, condition)}</span>
+                        <span className="text-muted-foreground"><ModelText text={describeCondition(world, condition)} /></span>
                         <span className={evaluation.conditions[index]?.met ? 'text-success' : 'text-foreground'}>
-                          {final ? 'Ende' : 'Jetzt'}: {option ? formatMeasureValue(option, value) : '–'}
+                          {final ? 'Ende' : 'Jetzt'}: {option ? <ModelText text={measureWords(world, option, value)} /> : '–'}
                         </span>
                       </li>
                     );

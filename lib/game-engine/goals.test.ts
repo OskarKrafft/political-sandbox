@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { concludeCampaign, roundDate, withResult } from './Campaign';
 import {
-  describeCondition, evaluateGoal, formatMeasureValue, goalSuggestions, goalVocabulary, legacyGoals, measureRef, setGoals, validateGoal,
+  describeCondition, evaluateGoal, formatMeasureValue, goalSuggestions, goalVocabulary, legacyGoals, measureRef, measureWords, pressureWord, setGoals, validateGoal,
   type GoalDraft,
 } from './goals';
 import { governmentState } from './test-helpers';
+import { numbers, splitNumbers, withoutNumbers } from '../text/model-numbers';
+import type { GoalCondition } from '../types/world';
 
 const SPD_TWENTY: GoalDraft = {
   text: 'Die SPD wird wieder stark.', summary: 'SPD bei der Wahl mindestens 20 %',
@@ -82,6 +84,41 @@ describe('player-defined goals', () => {
     const world = governmentState(2).world!;
     expect(describeCondition(world, SURVIVE.conditions[0])).toBe('Die Regierung ist bei der Wahl noch im Amt');
     expect(describeCondition(world, { measure: { kind: 'variable', variable: 'nothing.here' }, op: '<=', target: 1 })).toBe('nothing.here');
+  });
+
+  it('says goals in words: pressure, course, index, income and yes or no, with the model numbers on tap (owner, December 3)', () => {
+    const world = governmentState(2).world!;
+    const vocabulary = goalVocabulary(world);
+    // A problem's pressure has no unit of its own: said as a change from the start, the numbers on tap.
+    const lower: GoalCondition = { measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: 0.5 };
+    const text = describeCondition(world, lower);
+    expect(withoutNumbers(text)).toBe('Mietbelastung und Wohnungsmangel: Druck deutlich geringer als zu Beginn');
+    expect(splitNumbers(text).filter(part => part.kind === 'numbers').map(part => part.text)).toEqual([expect.stringMatching(/^Problemdruck höchstens 50 von 100, zu Beginn \d+$/)]);
+    // A ceiling above the start is said as a level.
+    expect(withoutNumbers(describeCondition(world, { ...lower, target: 0.9 }))).toBe('Mietbelastung und Wohnungsmangel: Druck höchstens sehr hoch');
+    // A course moves toward the pole the player wants.
+    expect(withoutNumbers(describeCondition(world, { measure: { kind: 'variable', variable: 'policy.housing' }, op: '>=', target: 0.95 })))
+      .toBe('Regierungskurs Wohnen & Mieten: deutlich näher an „starker Mieterschutz, öffentlicher Wohnungsbau“ als zu Beginn');
+    // An index reads "von 100"; percent and euros stay as they are; an income is the change since the government began.
+    expect(describeCondition(world, { measure: { kind: 'variable', variable: 'members.SPD' }, op: '>=', target: 50 })).toBe('Parteibasis SPD: mindestens 50 von 100');
+    expect(describeCondition(world, SPD_TWENTY.conditions[0])).toBe('Umfrage bzw. Wahlergebnis SPD: mindestens 20 %');
+    expect(describeCondition(world, { measure: { kind: 'variable', variable: 'income.precarious' }, op: '>=', target: 50 }))
+      .toBe('Nettoeinkommen Prekär Beschäftigte & Geringverdienende: mindestens 50 € mehr im Monat als bei Regierungsbeginn');
+    expect(describeCondition(world, { measure: { kind: 'variable', variable: 'eu.excessiveDeficit' }, op: '<=', target: 0 })).toBe('EU-Defizitverfahren gegen Deutschland: läuft nicht');
+    expect(describeCondition(world, { measure: { kind: 'term_completed' }, op: '<=', target: 0 })).toBe('Die Regierung ist bei der Wahl nicht mehr im Amt');
+    // No suggestion leaves a unitless model value in its words.
+    for (const suggestion of goalSuggestions(world)) {
+      for (const condition of suggestion.conditions) expect(withoutNumbers(describeCondition(world, condition))).not.toMatch(/\b0,\d/);
+    }
+    // Values in words: pressure bands, a course between its poles, an income with its sign, a rule's setting.
+    expect(measureWords(world, vocabulary.find(option => option.ref === 'problem.housing')!, 0.62)).toBe(`hoch ${numbers('62 von 100')}`);
+    expect([0.2, 0.3, 0.5, 0.6, 0.8].map(pressureWord)).toEqual(['gering', 'mäßig', 'spürbar', 'hoch', 'sehr hoch']);
+    const course = vocabulary.find(option => option.ref === 'policy.housing')!;
+    expect(withoutNumbers(measureWords(world, course, 0.5))).toBe('in der Mitte');
+    expect(withoutNumbers(measureWords(world, course, 0.85))).toBe('klar bei „starker Mieterschutz, öffentlicher Wohnungsbau“');
+    expect(measureWords(world, vocabulary.find(option => option.ref === 'income.precarious')!, -12)).toBe('−12 € im Monat');
+    expect(withoutNumbers(measureWords(world, vocabulary.find(option => option.ref === 'rent_regulation.strictness')!, 0.5))).toBe('mittel');
+    expect(measureWords(world, vocabulary.find(option => option.ref === 'minimum_wage.hourlyEur')!, 12.82)).toBe('12,82 €/h');
   });
 
   it('offers valid suggestions and keeps the former win condition for old saves', () => {

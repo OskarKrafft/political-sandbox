@@ -20,7 +20,7 @@ import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { playerGoverns } from '@/lib/game-engine/Campaign';
 import { billOutlook } from '@/lib/game-engine/bill-outlook';
 import { describeCondition, evaluateGoal } from '@/lib/game-engine/goals';
-import { GlossaryText } from '@/components/game/GlossaryText';
+import { GlossaryText, ModelText } from '@/components/game/GlossaryText';
 import { BillDetail } from '@/components/game/LegislationPanel';
 import { Accent, GateIcon, GmMove, PageHeader, Panel, Segmented } from '@/components/shell/primitives';
 import { Button } from '@/components/ui/button';
@@ -200,7 +200,7 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
                           <p className="text-sm font-semibold">{goal.text}</p>
                           <span className={cn('shrink-0 text-xs font-medium', evaluation.met ? 'text-primary' : 'text-warning')}>{evaluation.met ? 'erfüllt' : 'noch nicht'}</span>
                         </div>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{goal.conditions.map(condition => describeCondition(world, condition)).join(' · ')}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{goal.conditions.map((condition, index) => <span key={index}>{index > 0 && ' · '}<ModelText text={describeCondition(world, condition)} /></span>)}</p>
                       </li>
                     );
                   })}
