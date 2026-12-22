@@ -4,7 +4,8 @@ import { governmentState } from './test-helpers';
 import { applyActs, stepWorld } from './world/engine';
 import { answerCounterpart, answerLine, assign, assignmentBlockReason, billIssue } from './world/people';
 import { GameLoop } from './GameLoop';
-import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, tvSlot, usersSplit } from './press-screen';
+import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, responders, tvSlot, usersSplit } from './press-screen';
+import { quickGovernment } from './quick-start';
 import { makeNarrative } from './world/engine';
 
 const chairOf = (world: World) => Object.values(world.people!.offices).find(office => office.kind === 'party_chair')!.holder!;
@@ -70,6 +71,19 @@ describe('the press screen (concept art round 5)', () => {
     const profile = items.filter(item => item.title === 'Parteitag fordert ein sichtbares Profil');
     expect(profile).toHaveLength(1);
     expect(profile[0].issue).toBe('labour');
+  });
+
+  it('a story is answered by the minister in charge of its issue, not by one who merely shares the field (December 22, 2026)', () => {
+    const world = quickGovernment(42).world!;
+    const holder = (ministry: string) => Object.values(world.people!.offices).find(office => office.kind === 'minister' && office.ministry === ministry)?.holder;
+    for (const [issue, ministry] of [['housing', 'Wohnen'], ['labour', 'Arbeit & Soziales'], ['pensions_social', 'Arbeit & Soziales'], ['democracy_society', 'Bildung'], ['infrastructure', 'Verkehr']] as const) {
+      expect(world.issues[issue].ministry).toBe(ministry);
+      const { expert } = responders(world, issue);
+      expect(expert?.person.id, issue).toBe(holder(ministry));
+      expect(expert?.role).toBe(ministry);
+    }
+    // Without the ministry in charge, a minister of the same field answers (climate belongs to the economy ministry, a partner's).
+    expect(responders(world, 'climate_energy').expert?.role).toBe('Verkehr');
   });
 
   it('lines differ: a bridge moves towards the partner, a sharpened answer away from it', () => {

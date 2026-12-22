@@ -7,6 +7,13 @@
 - **Ergebnis:** Von 24 Karten, die die Berater in zwölf Schnellstarts „heute mehrheitsfähig“ nennen, scheitert keine im Folgemonat (vorher 7 von 36). Belohnungstest, Umfrage der SPD am Ende der Wahlperiode: wer den Beratern folgt 19,2 → 20,4 %, bestes Spiel 22,8 → 22,3, schlechtes 17,5 → 17,7, passives 11,8 (Monat 12: 23,8 / 22,7 / 21,5 / 15,9). Selbstspiel: 20 Läufe ohne Fehler, Mittelwerte unverändert. Die Entscheidungen der Personen bleiben auf 27 gespeicherten Spielständen byte-gleich; der Mehrheitsbauer rechnet rund 10 % länger, ein Monat bleibt unter der Grenze (SPD p50 601, p95 643 ms).
 - **Entschieden (Lead):** neue Projektionen `withReactions` und `anticipatedVoices`, keine neuen Felder und kein neuer Vertrag. Die Vorwegnahme lässt die Monatsgrenze für Wortmeldungen und andere Vorhaben einer Person bewusst weg; eine erwartete Stimme kann also ausbleiben (Lücke G29).
 
+## Auf eine Geschichte antwortet das zuständige Ministerium (22. Dez. 2026)
+
+- **Warum:** In der Presse bot das Spiel zu einer Geschichte über Wohnungsbau die Verkehrsministerin als Antwort an, zu Rente und Arbeit den Finanzminister. Die Suche nahm das erste Ministerium im selben Politikfeld, auch wenn das zuständige im Kabinett saß.
+- **Gebaut:** `responders` (`press-screen.ts`) nimmt zuerst das Ministerium, dem das Thema gehört, und nur ohne es eines aus demselben Feld.
+- **Ergebnis:** Im Schnellstart antworten Lea Brandt (Wohnen) auf Wohnungsbau, Thomas Kröger (Arbeit & Soziales) auf Arbeit und Rente und Birgit Nowak (Bildung) auf Demokratie und Gesellschaft. Ein Test sichert es.
+- **Entschieden (Lead):** keine Vertragsänderung.
+
 ## Vorhaben zum Anfassen (22. Dez. 2026)
 
 - **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite, Lage und Monatsbilanz. Vorhaben zeigte einen dreifarbigen Balken: wie viele Gesetze es gibt, aber nicht, wo sie stehen und woran sie scheitern.
