@@ -21,7 +21,7 @@ import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { billOutlook } from '@/lib/game-engine/bill-outlook';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { GmMove } from '@/components/shell/primitives';
-import { StageTrack } from '@/components/screens/PlansScreen';
+import { BillRooms } from '@/components/screens/BillRooms';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ScenePhoto, proposalScene } from '@/components/common/ScenePhoto';
@@ -60,7 +60,7 @@ export function FocusBill({ world, onOpen, onGm, className }: { world: World; on
         </div>
         <h2 id="focus-bill-title" className="mt-2 font-serif text-[1.6rem] leading-tight">{proposal.title}</h2>
         <p className={cn('mt-2 max-w-2xl text-sm leading-relaxed', failed ? 'text-foreground/85' : 'text-muted-foreground')}><GlossaryText text={line} /></p>
-        <div className="mt-4"><StageTrack world={world} proposal={proposal} preview={preview} /></div>
+        <div className="mt-4"><BillRooms key={proposal.id} world={world} proposal={proposal} preview={preview} /></div>
         <div className="mt-4 flex flex-wrap items-start gap-2">
           <Button size="sm" className="h-9 gap-1.5" onClick={onOpen}>Im Detail<ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>
           <GmMove compact className="min-w-[12rem] flex-1" context={`Zu deinem Entwurf „${proposal.title}“`} onSubmit={onGm} />

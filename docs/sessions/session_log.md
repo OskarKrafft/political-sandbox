@@ -1,20 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 111) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 112) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
 
 ---
-
-## Session 112: Presse Without a Model (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's next item: without the narrator every outlet printed the same sentence, often an option's label („Höhere Beiträge großer Vermögen fordern“).
-### Work Log
-*   `press-headlines.ts` (projection): the story's fact in a paper's register (what the actor does; answers name the bill; another party's bill as „Linken-Antrag „Vermögensteuer““; merged campaigns with their sides), then each outlet's voice by move and computed tone; elections, campaigns and persons straight, BILD without a verdict.
-*   „So titeln die anderen“ in the open story; bills from situations got bill names (19 titles); Land texts, the map and Struktur name the CDU, in Bavaria the CSU (`landPartyName`, `LandView.landNames`).
-*   Vitest 912; phone screenshots of months 20 and 40; found the outlets' tone reads a bill's end point and knows no party stance (G55).
-### Context Handoff
-*   **Branch**: `feat/presse-voices` → PR, merged on green CI.
-*   **Current State**: presentation and texts only; no new state; fingerprints unchanged (titles are not hashed).
-*   **Next Step**: a vacant party chair the party fills itself; four-party coalitions after an election (G12); later the outlets' tone by a bill's direction and a stance towards parties (G55, with the reward check).
 
 ## Session 113: Vacant Party Offices (December 22, 2026)
 **Status**: COMPLETED
@@ -117,7 +105,19 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: every self-play run changes, none breaks (AfD over the term 27.8 instead of 31.5 %); reward test: best 22.8, first 19.1, worst 17.9, passive 12.7 (before 22.7, 18.8, 17.4, 12.6).
 *   **Next Step**: social media cheer every moderate reform (G55); Art. 67 switch (G13); the formation reads what parties remember (G13).
 
-## Session 121: Social Media Speak With Their Users' Voice (December 22, 2026)
+## Session 121: The Start Page Votes (December 22, 2026)
+**Status**: ACTIVE
+**Goal**: Playtest note #88, second half: a start page that breaks with the generic look, and more tangible ways to show things.
+### Work Log
+*   Three colour directions (`feat/own-look`) set aside: the owner wants structure and interaction, not new colours.
+*   Start page as a vote of 630 figures, dailies as calendar sheets, party choice as a ballot paper (`design_system.md`, *The start page*).
+### Context Handoff
+*   **Branch**: `feat/living-start-page` → PR.
+*   **Current State**: unit tests for the page, the crowd and the votes; all ten browser tests pass locally.
+*   Then on `feat/tangible-lage`: decisions to try before taking them, a bill's rooms.
+*   **Next Step**: the owner's reaction, then the other screens (`now.md`, *More tangible screens*).
+
+## Session 122: Social Media Speak With Their Users' Voice (December 22, 2026)
 **Status**: COMPLETED
 **Goal**: G55: social media cheered any moderate reform (ideal 0.5 on every issue, no line), even a tax cut most of their users reject; carry what the users think, and let the player decide how far each group sees only its own side.
 ### Work Log
@@ -130,4 +130,3 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/social-users` → PR, merged on green CI.
 *   **Current State**: every self-play run changes, none breaks (the coalition breaks again in two of four Linke runs); reward test: best 23.1, first 19.7, worst 18.4, passive 12.8 (before 22.8, 19.1, 17.9, 12.7); bench p50 567, p95 667 ms.
 *   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).
-

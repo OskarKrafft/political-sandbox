@@ -470,8 +470,8 @@ export const GameDashboard = () => {
                   {world && <GmMove context="Zur offenen Entscheidung dieses Monats" onSubmit={toGameMaster} />}
                 </div>
               )}
-              {world && <FocusBill world={world} onOpen={() => setView('vorhaben')} onGm={toGameMaster} />}
               {!pendingDecision && decided?.round === state.round.number && <DecidedCard decided={decided} world={world} onToMove={state.actionPlayed ? undefined : () => document.getElementById('opposition-moves-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />}
+              {world && <FocusBill world={world} onOpen={() => setView('vorhaben')} onGm={toGameMaster} />}
               {world?.procedures && desk.motions > 0 && (
                 <div id="decision-motions" className="scroll-mt-28">
                   <MotionsCard world={world} onLine={setLine} blocked={state.campaign.result ? 'Die Kampagne ist beendet.' : pendingDecision ? decisionFirst(state) : null} />

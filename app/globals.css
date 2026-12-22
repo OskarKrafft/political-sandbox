@@ -695,6 +695,87 @@
   .delay-500 { animation-delay: 500ms; }
 }
 
+/* === The start page's own ground (December 22, 2026) ===
+   One place that may break with the rest: the gold of the majority line as the whole page, black type in the logo's
+   wide Archivo, then ink. The tokens are set on the element, so everything placed on it (cards, buttons, menus in the
+   header) follows, in both themes. The screens of the game keep their own tokens. */
+.start-gold, .start-ink .start-paper, .start-gold .start-paper {
+  color-scheme: light;
+  --color-background: #F4B51E;
+  --color-foreground: #16120A;
+  --color-card: #FFFDF6;
+  --color-card-foreground: #16120A;
+  --color-muted: #E3A510;
+  --color-muted-foreground: #4A3A0C;
+  --color-primary: #16120A;
+  --color-primary-foreground: #F4B51E;
+  --color-accent: #E3A510;
+  --color-accent-foreground: #16120A;
+  --color-border: #16120A;
+  --color-input: #16120A;
+  --color-ring: #16120A;
+  --color-majority: #FFFDF6;
+  --color-destructive: #8E1B16;
+  --color-party-spd: #D3221B;
+  --color-party-cdu: #1C1A17;
+  --color-party-greens: #2C7D32;
+  --color-party-linke: #B3267A;
+  --color-party-afd: #1488C6;
+  --color-party-ssw: #1D3F94;
+}
+.start-gold .start-paper, .start-ink .start-paper { --color-muted-foreground: #57503F; --color-background: #FFFDF6; }
+.start-gold .start-ink {
+  color-scheme: dark;
+  --color-background: #16120A;
+  --color-foreground: #FFF6DF;
+  --color-card: #241E12;
+  --color-card-foreground: #FFF6DF;
+  --color-muted: #3A3120;
+  --color-muted-foreground: #C9BC9C;
+  --color-primary: #F4B51E;
+  --color-primary-foreground: #16120A;
+  --color-border: #4A3F2A;
+  --color-ring: #F4B51E;
+}
+
+/* The page's voice: the logo's wide Archivo, heavy and tight. */
+.start-title {
+  font-family: var(--font-sans);
+  font-weight: 850;
+  font-stretch: 118%;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+/* A suggestion slides into the field. */
+@keyframes startSlide { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.start-slide { animation: startSlide 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+/* A button that gives way under the finger. */
+.start-press { transition: transform 120ms ease; }
+.start-press:active:not(:disabled) { transform: translateY(3px) scale(0.99); }
+/* The cross on the ballot paper, drawn in two strokes. */
+@keyframes startPen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.start-pen { stroke-dasharray: 1; animation: startPen 170ms ease-out backwards; }
+.start-pen-2 { animation-delay: 190ms; }
+/* Tear-off calendar sheets: the perforation along the top, and a sheet that lifts when it is about to be torn off. */
+.start-sheet { transform-origin: 50% 0; transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 260ms ease; box-shadow: 0 2px 0 rgb(22 18 10 / 0.35), 0 5px 0 -1px #EFE7D2, 0 7px 0 -1px rgb(22 18 10 / 0.35), 0 22px 30px -18px rgb(22 18 10 / 0.55); }
+.start-sheet:hover, .start-sheet:focus-visible { transform: perspective(700px) rotateX(9deg) rotate(-0.6deg); }
+.start-sheet:active { transform: perspective(700px) rotateX(22deg) rotate(-1.4deg); }
+.start-holes { background: radial-gradient(circle at 10px 50%, var(--start-hole, #F4B51E) 0 3.6px, transparent 4.2px) 0 0 / 20px 100% repeat-x; }
+
+/* The decision on Lage: a figure hops as it takes its new place; a choice taken is stamped. */
+@keyframes figureHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9px) rotate(-5deg); } 75% { transform: translateY(-2px) rotate(3deg); } }
+.figure-hop { animation: figureHop 460ms ease-out; }
+@keyframes decisionStamp { 0% { opacity: 0; transform: rotate(-2deg) scale(2.4); } 55% { opacity: 1; transform: rotate(-9deg) scale(0.94); } 100% { opacity: 1; transform: rotate(-7deg) scale(1); } }
+.decision-stamp { transform: rotate(-7deg); animation: decisionStamp 380ms cubic-bezier(0.3, 0, 0.3, 1) backwards; animation-delay: 120ms; }
+/* A bill's rooms: the figures' outlines take the room's ground; the Länder's votes fill towards the line. */
+.room-stage { --color-background: color-mix(in oklab, var(--color-card) 50%, #0b0f13); }
+:root:not([data-theme="dark"]) .room-stage { --color-background: #F3F1EB; }
+@keyframes roomFill { from { width: 0; } }
+.room-fill { animation: roomFill 900ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: 150ms; }
+.decision-hand { scrollbar-width: none; }
+.decision-hand::-webkit-scrollbar { display: none; }
+
 /* Motion is decoration, never information: honour the player's system setting. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

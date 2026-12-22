@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ScenePhoto, dilemmaScene } from '@/components/common/ScenePhoto';
 import type { GameState } from '@/lib/types/game-state';
 import type { World } from '@/lib/types/world';
@@ -19,6 +19,8 @@ const NAMES = new Map(PEOPLE_2025.map(person => [person.id, person.name]));
 const SINGLE_VOTE = 'Kaum messbare Wirkung in diesen Monaten: Eine einzelne Abstimmung bewegt die Koalition wenig. Spürbar wird Druck, wenn er sich summiert (Spaltantrag, Gesprächsangebote, Koalitionszwang).';
 import { GlossaryText } from './GlossaryText';
 import { ForecastChips } from './ForecastChips';
+import { DecisionTable } from './DecisionTable';
+import { PARTY_COLORS } from '@/lib/types/enums';
 
 interface ImplementationItem {
   id: string;
@@ -83,6 +85,7 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
       facts: describeActs(world, player, choice.acts),
       procedure: previewActs(world, player, choice.acts),
       votes: lineOutlook(world, choice.acts),
+      forecast: forecasts[index],
       estimate: formatForecast(forecasts[index]),
     }));
   }, [world, dilemma]);
@@ -92,6 +95,11 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
   const initiator = dilemma.trigger.kind === 'initiative' ? dilemma.trigger.actor : null;
   const initiative = initiator && world ? (world.meta.governingParties.includes(world.meta.player) ? 'Initiative des Koalitionspartners' : /^(wedge|firewall):/.test(pending?.dilemmaId ?? '') ? 'Dein Antrag' : world.meta.governingParties.includes(initiator) ? 'Vorhaben der Regierung' : 'Antrag einer anderen Partei') : 'Initiative des Koalitionspartners';
   const kind = dilemma.trigger.kind === 'initiative' ? initiative : dilemma.trigger.kind === 'budget' ? 'Haushaltsaufstellung' : 'Politische Entscheidung';
+  // Who stands behind a forecast row: the player's own party, the partner, everyone else.
+  const colorOf = (metric: string) => {
+    const party = metric === 'coalition.stability' || metric.startsWith('opposition.unrest.') ? (metric.split('.')[2] ?? world?.meta.partner) : /^(poll|members)\./.test(metric) ? metric.split('.')[1] : null;
+    return (party && (PARTY_COLORS as Record<string, string>)[party]) || 'var(--color-foreground)';
+  };
   // The month's lead (design: one decision in focus with its stakes, as in the design canvas).
   return <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-7" aria-labelledby="dilemma-title">
     <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
@@ -107,23 +115,25 @@ export function DilemmaPanel({ state, onChoose }: { state: GameState; onChoose: 
         <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">{dilemma.description}</p>
       </div>
     </div>
-    <div className="mt-5 grid gap-3 xl:grid-cols-3">
-      {dilemma.choices.map((choice, index) => <button key={choice.id} aria-label={`Wählen: ${choice.title}`} onClick={() => onChoose(pending.instanceId, choice.id, choiceViews ? {
-        round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
-        outlook: [...choiceViews[index].votes, ...choiceViews[index].procedure.map(preview => formatPreview(preview))], estimate: choiceViews[index].estimate, strongest: choiceViews[index].strongest,
-      } : undefined)} className="group flex flex-col items-start rounded-xl border border-border bg-background/50 p-4 text-left transition-colors hover:border-primary/70 hover:bg-background focus-visible:outline-2 focus-visible:outline-primary">
-        <h3 className="flex items-start gap-2 font-semibold"><span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border font-numeric text-xs group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground" aria-hidden="true">{index + 1}</span>{choice.title}</h3>
-        <p className="mt-2 text-sm text-muted-foreground">{choice.description}</p>
-        {choiceViews && <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{choiceViews[index].facts.map(fact => <li key={fact}><GlossaryText text={fact} /></li>)}</ul>}
-        {choiceViews && choiceViews[index].votes.map(vote => <p key={vote} className="mt-2 text-xs text-muted-foreground">{vote}</p>)}
-        {choiceViews && choiceViews[index].procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
-          <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}><GlossaryText text={formatPreview(preview)} /></p>
-          {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
-        </div>)}
-        {choiceViews?.[index].strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Im Vergleich der meiste Druck auf die Koalition</p>}
-        {choiceViews && <ForecastChips items={choiceViews[index].estimate} empty={inOpposition ? SINGLE_VOTE : undefined} className="mt-3 pt-3 border-t border-border w-full" />}
-      </button>)}
-    </div>
+    <DecisionTable colorOf={colorOf} empty={inOpposition ? SINGLE_VOTE : 'Kaum messbare Wirkung erwartet.'} choices={dilemma.choices.map((choice, index) => {
+      const view = choiceViews?.[index];
+      return {
+        id: choice.id, title: choice.title, description: choice.description, forecast: view?.forecast ?? [], estimate: view?.estimate ?? [],
+        onTake: () => onChoose(pending.instanceId, choice.id, view ? {
+          round: state.round.number, title: dilemma.title, choiceTitle: choice.title,
+          outlook: [...view.votes, ...view.procedure.map(preview => formatPreview(preview))], estimate: view.estimate, strongest: view.strongest,
+        } : undefined),
+        details: view && <div className="mb-4 w-full">
+          <ul className="mt-3 space-y-1 text-xs text-muted-foreground list-disc pl-4">{view.facts.map(fact => <li key={fact}><GlossaryText text={fact} /></li>)}</ul>
+          {view.votes.map(vote => <p key={vote} className="mt-2 text-xs text-muted-foreground">{vote}</p>)}
+          {view.procedure.map((preview, line) => <div key={line} className="mt-2 text-xs">
+            <p className={preview.passes && !preview.risks.length ? 'text-muted-foreground' : 'text-warning'}><GlossaryText text={formatPreview(preview)} /></p>
+            {formatDistribution(preview.distribution) && <p className="text-muted-foreground mt-0.5">{formatDistribution(preview.distribution)}</p>}
+          </div>)}
+          {view.strongest && <p className="mt-3 rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Im Vergleich der meiste Druck auf die Koalition</p>}
+        </div>,
+      };
+    })} />
     <p className="text-xs text-muted-foreground mt-4">Die Entscheidung selbst verbraucht keinen Monat. Ihre Folgen ergeben sich aus dem Weltmodell und werden über die nächsten Monate sichtbar.</p>
   </section>;
 }
@@ -200,9 +210,13 @@ export function DecidedCard({ decided, world, onToMove }: {
   onToMove?: () => void;
 }) {
   const chain = world ? breakChain(world) : null;
+  // It takes the place of the panel it answers: keep it in view when the taller panel is gone.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => { card.current?.scrollIntoView?.({ block: 'center' }); }, []);
   const name = (party: string) => world?.actors[party]?.displayName ?? party;
-  return <section className="rounded-2xl border bg-card p-5 shadow-sm" aria-label="Was deine Entscheidung auslöst">
-    <p className="text-sm font-semibold text-muted-foreground">Entschieden · {decided.title}</p>
+  return <section ref={card} className="relative overflow-hidden rounded-2xl border bg-card p-5 shadow-sm" aria-label="Was deine Entscheidung auslöst">
+    <span aria-hidden="true" className="decision-stamp absolute right-4 top-4 rounded-md border-[3px] border-primary px-2.5 py-1 text-sm font-extrabold uppercase tracking-wide text-primary">Entschieden</span>
+    <p className="pr-36 text-sm font-semibold text-muted-foreground">Entschieden · {decided.title}</p>
     <h2 className="mt-1 font-display text-xl font-semibold">{decided.choiceTitle}</h2>
     <h3 className="mt-3 text-sm font-semibold">Was das auslöst</h3>
     {decided.outlook.length > 0 && <ul className="mt-1 space-y-1 text-sm text-muted-foreground">{decided.outlook.map(line => <li key={line}>{line}</li>)}</ul>}
