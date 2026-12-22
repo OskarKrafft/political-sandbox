@@ -426,6 +426,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'persons.speechWeight': ['persons_agency', 'Parteitag: Wirkung der Rede des Vorsitzes (bei bester Medienkunst)'],
   'persons.amendBonus': ['persons_agency', 'Parteitag: Zustimmung für einen Änderungsantrag, der das Ziel hält'],
   'persons.challengerPopularity': ['persons_agency', 'Kampfkandidatur: Gewicht des Unterschieds an Beliebtheit'],
+  'persons.vacancyMonths': ['persons_agency', 'Unbesetztes Parteiamt: Monate, bis Parteitag, Fraktion oder Vorstand selbst wählen'],
+  'persons.vacancyFit': ['persons_agency', 'Selbst gewählte Parteiämter: Gewicht der Eignung für das Amt'],
   'persons.pollDrop': ['persons_agency', 'Andere Parteien: Umfrageverlust für Machtkämpfe und Rücktritte (Anteil)'],
   'persons.defectLoyalty': ['persons_agency', 'Parteiwechsel: Loyalität unter'],
   'persons.defectSatisfaction': ['persons_agency', 'Parteiwechsel: Zufriedenheit unter'],

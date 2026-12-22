@@ -454,6 +454,15 @@ export const MODEL = {
     /** At the vote on a challenge: decision units per 100 points of popularity between holder and challenger. */
     challengerPopularity: 0.5,
     /**
+     * A party office the manager leaves vacant (December 22, 2026; a chair stood empty for 38 months of a
+     * self-play term): after `vacancyMonths` the party fills it itself — the conference elects the chair, the
+     * group in the Bundestag its leader, the board the general secretary. They weigh a candidate's wing
+     * (`challengerWing` × the wing's share; the board: the chair's wing), popularity (`challengerPopularity` per
+     * 100 points) and fitness for the office (`vacancyFit` per 20 points of `officeFit`).
+     */
+    vacancyMonths: 2,
+    vacancyFit: 0.3,
+    /**
      * Party-conference motions (December 2026): a wing files one on the party's own pending bill when the bill
      * gains it at least `motionGain` decision units and its mood is below `motionMood`; not again within
      * `motionCooldown` months, and once per bill. The delegates: `delegates` in all, split by the wings' weights.

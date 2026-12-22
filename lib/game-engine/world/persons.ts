@@ -19,14 +19,16 @@
 
 import type { Party } from '@/lib/types/enums';
 import type {
-  Actor, ActorId, Contest, IssueId, MemoryEntry, Narrative, PeopleState, Person, PersonAction, PersonChoice, PersonId, Proposal, World,
+  Actor, ActorId, Contest, IssueId, MemoryEntry, Narrative, Office, PeopleState, Person, PersonAction, PersonChoice, PersonId, Proposal, World,
 } from '@/lib/types/world';
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
 import { changeImpact, isCourtCase, judgeProposal, partyDative, refusesCooperation, sharedJudgement, type ChangeImpact, type SharedJudgement } from './legislation';
 import { partyAccusative, partyGenitive } from './parties';
-import { chairInCabinet, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, separationBars, separationStatute } from './people-core';
+import { chairInCabinet, officeFit, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, selfFillRound, separationBars, separationStatute } from './people-core';
+import { monthLabel } from './fiscal';
+import { subjectName, verbFor, withArticle } from './party-names';
 import { seededHash } from './people-model';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { loggedPersons } from './gm-records';
@@ -619,6 +621,91 @@ export function decideContest(world: World, contest: Contest): ContestForecast {
   return { support, holderWins: support >= 0, factors, withdraws, void: false };
 }
 
+// ------------------------------------------------------------------
+// Vacant party offices (December 22, 2026): the party fills them itself
+// ------------------------------------------------------------------
+
+/** How a resignation starts in a person's history; whoever resigned does not stand for an office for two years. */
+const RESIGNED = 'Rücktritt: ';
+const RESIGNED_MONTHS = 24;
+
+/**
+ * Who could take a vacant party office without opening another: a member of
+ * the player's party who holds none (for the group: with a seat in the
+ * Bundestag), and for the chair also a minister or the group's leader where the
+ * party's statute lets them keep that office.
+ */
+export function vacancyCandidates(world: World, office: Office): Person[] {
+  const people = world.people;
+  if (!people) return [];
+  const player = world.meta.player;
+  const round = world.meta.round;
+  return Object.values(people.persons).filter(person => {
+    if (person.party !== player || person.left) return false;
+    if (office.kind === 'group_leader' && !person.seat) return false;
+    if (person.history.some(entry => entry.text.startsWith(RESIGNED) && round - entry.round < RESIGNED_MONTHS)) return false;
+    const held = officesOf(people, person.id);
+    if (!held.length) return true;
+    return office.kind === 'party_chair' && held.length === 1 && SECOND_OFFICES.includes(held[0].kind) && !separationBars(world, player, held[0].kind);
+  });
+}
+
+/** How the delegates (the group, the board) rate a candidate: the wing behind them, popularity, fitness; the board looks for the chair's wing. */
+export function vacancyScore(world: World, person: Person, office: Office): number {
+  const p = model(world).persons;
+  const wings = wingsOf(world, world.meta.player as Party);
+  const weight = wings.reduce((sum, wing) => sum + wing.weight, 0) || 1;
+  const chairId = office.kind === 'general_secretary' ? world.people?.offices.party_chair?.holder : null;
+  const chair = chairId ? world.people!.persons[chairId] : null;
+  const camp = chair ? (person.wing && person.wing === chair.wing ? 1 : 0) : (wings.find(wing => wing.id === person.wing)?.weight ?? 0) / weight;
+  return p.challengerWing * camp + p.challengerPopularity * person.popularity / 100 + p.vacancyFit * officeFit(person, office) / 20;
+}
+
+/** The candidates for a vacant party office, best first (ties by id: deterministic). */
+export function vacancyRanking(world: World, office: Office): { person: Person; score: number }[] {
+  return vacancyCandidates(world, office).map(person => ({ person, score: vacancyScore(world, person, office) }))
+    .sort((a, b) => b.score - a.score || a.person.id.localeCompare(b.person.id));
+}
+
+/**
+ * A party office the manager has left vacant for `vacancyMonths` is filled by
+ * the party itself: the conference elects the chair, the group its leader,
+ * the board the general secretary (the chair first, so the board knows whose
+ * wing to look for). Nobody remembers it as the manager's concession; the
+ * elected one is glad, and the press reports it.
+ */
+function fillVacancies(world: World, ctx: MechanicContext, narratives: Narrative[]): void {
+  const people = world.people!;
+  const round = world.meta.round;
+  const player = world.meta.player;
+  const name = world.actors[player]?.displayName ?? player;
+  const order: Office['kind'][] = ['party_chair', 'group_leader', 'general_secretary'];
+  for (const office of Object.values(people.offices).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
+    const due = selfFillRound(world, office);
+    if (due === null || due > round || (office.kind === 'party_chair' && people.contest)) continue;
+    const [first, second] = vacancyRanking(world, office);
+    if (!first) continue;
+    const elected = first.person;
+    people.offices[office.id] = { ...office, holder: elected.id, since: round, appointed: true };
+    elected.satisfaction = Math.min(100, elected.satisfaction + model(world).people.appointment);
+    const wing = elected.wing ? world.actors[elected.wing]?.displayName : null;
+    const neuter = withArticle(name, 'nominative').startsWith('das ');
+    const texts = office.kind === 'party_chair'
+      ? { title: `Sonderparteitag: ${subjectName(name)} ${verbFor(name, 'wählt', 'wählen')} ${elected.name} an ${neuter ? 'seine' : 'ihre'} Spitze`, history: 'Vom Parteitag an die Spitze gewählt', office: 'Der Parteivorsitz', who: 'Die Delegierten wählen' }
+      : office.kind === 'group_leader'
+        ? { title: `Fraktion: ${elected.name} führt ${withArticle(name, 'accusative')} im Bundestag`, history: 'Von der Fraktion an die Spitze gewählt', office: 'Der Fraktionsvorsitz', who: 'Die Abgeordneten wählen' }
+        : { title: `Vorstand beruft ${elected.name} ins Generalsekretariat`, history: 'Vom Vorstand ins Generalsekretariat berufen', office: 'Das Generalsekretariat', who: 'Der Vorstand wählt' };
+    elected.history.push({ round, text: texts.history, tone: 'positive' });
+    const by = office.kind === 'general_secretary' ? 'nach dem Flügel des Vorsitzes, Beliebtheit und Eignung' : 'nach Flügeln, Beliebtheit und Eignung';
+    ctx.appendLog({
+      id: `personnel:${round}:elected:${office.id}`, round, kind: 'decision', actor: player, title: texts.title,
+      description: `${texts.office} war seit ${monthLabel(world, office.since)} unbesetzt, und du hast niemanden eingesetzt. ${texts.who} ${by}: ${elected.name}${wing ? ` (${wing})` : ''}${second ? `, vor ${second.person.name}` : ''}.`,
+      tone: 'neutral',
+    });
+    narratives.push(story(world, { id: `person:${round}:elected:${office.id}`, round, title: texts.title, issue: null, subject: player as Party, frame: 'unity', stance: null, channel: 'press', intensity: office.kind === 'party_chair' ? 0.2 : 0.1 }));
+  }
+}
+
 /**
  * Applies the party conference's decision (or the challenger's withdrawal) to
  * the squad (the mechanic's working copy), with a story and a log entry. The
@@ -661,7 +748,7 @@ function applyContest(world: World, contest: Contest, decided: ContestForecast, 
     const held = officeOf(people, challenger.id);
     const keeps = !!held && SECOND_OFFICES.includes(held.kind) && (!separationBars(world, player, held.kind) || (separationStatute(world, player)?.parameters.transition ?? 0) > 0);
     const former = keeps ? null : held;
-    if (former) people.offices[former.id] = { ...former, holder: null };
+    if (former) people.offices[former.id] = { ...former, holder: null, since: round };
     people.offices[contest.office] = { ...people.offices[contest.office], holder: challenger.id, since: round, appointed: true };
     holder.satisfaction = Math.max(0, holder.satisfaction - p.people.dismissal);
     holder.history.push({ round, text: `Parteivorsitz an ${challenger.name} verloren`, tone: 'negative' });
@@ -717,6 +804,8 @@ export const personsMechanic: MechanicDefinition = {
       proposalsChanged = true;
       if (decided) ctx.appendLog({ id: `conference:${round}:decided`, round, kind: 'decision', actor: player, ...decided });
     }
+    // Party offices the manager left vacant long enough: the party fills them itself (December 22, 2026).
+    fillVacancies(working, ctx, narratives);
     // A wing that wants a bill of the party and distrusts the leadership files a motion for next month's conference.
     const filed = motionToFile(working, people, proposals);
     if (filed) {
@@ -803,13 +892,13 @@ export const personsMechanic: MechanicDefinition = {
         const office = person.party === player ? officeOf(people, person.id) : null;
         const what = office ? officesTitle(people, person.id) : person.role ?? 'Amt';
         if (office) {
-          for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null };
+          for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null, since: round };
           person.satisfaction = Math.max(0, person.satisfaction - 10);
         }
         if (!office) { person.role = person.role ? `${person.role} (zurückgetreten)` : undefined; person.leads = false; }
         const title = `${person.name} tritt zurück (${what})`;
         narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue: null, subject: person.party as Party, frame: 'conflict', stance: null, channel: 'press', intensity: intensity(0.25) }));
-        person.history.push({ round, text: `Rücktritt: ${what}`, tone: 'negative' });
+        person.history.push({ round, text: `${RESIGNED}${what}`, tone: 'negative' });
         if (office && person.wing && world.actors[person.wing]) ctx.remember(person.wing, { id: `person:${round}:${person.id}:${person.wing}`, round, from: player, kind: 'unilateral', size: 1, note: title });
         log(title, `${office ? (what.includes(' und ') ? 'Die Ämter sind frei; sie müssen neu besetzt werden.' : 'Das Amt ist frei; es muss neu besetzt werden.') : `${capitalised(partyAccusative(world, person.party))} sucht neue Köpfe.`}${why}`, person.party === player ? 'negative' : 'neutral');
       } else if (action.kind === 'challenge') {
@@ -841,7 +930,7 @@ export const personsMechanic: MechanicDefinition = {
         if (world.actors[founding.id]) continue;
         person.lastAct = round;
         const from = person.party as Party;
-        if (from === player) for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null };
+        if (from === player) for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null, since: round };
         if (founding.seats > 0) ctx.set(`seats.${from}`, ctx.get(`seats.${from}`) - founding.seats);
         ctx.foundParty(founding);
         const wing = person.wing;
@@ -862,7 +951,7 @@ export const personsMechanic: MechanicDefinition = {
         if (!target) continue;
         person.lastAct = round;
         const from = person.party as Party;
-        if (from === player) for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null };
+        if (from === player) for (const held of officesOf(people, person.id)) people.offices[held.id] = { ...held, holder: null, since: round };
         // A wing in revolt follows with the followers' seats: a split.
         const wingMood = person.wing ? world.variables[`wing.${person.wing}`] : undefined;
         const seats = Math.min(world.variables[`seats.${from}`] ?? 0, wingMood !== undefined && wingMood < p.splitMood ? Math.max(1, person.followers ?? 0) : person.seat ? 1 : 0);

@@ -138,7 +138,7 @@ export interface Office {
   /** Ministers: the ministry (as in `WorldMeta.ministries`). */
   ministry?: string;
   holder: PersonId | null;
-  /** Round the holder took office. */
+  /** Round the holder took office, or the office fell vacant (the party fills a vacant party office itself after a while). */
   since: number;
   /** Filled by a reshuffle during the game (the holder still settles in), not at the government's formation. */
   appointed?: boolean;
