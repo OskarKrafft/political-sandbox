@@ -9,8 +9,9 @@ import { CoalitionFrame, NEW_TERM_STEPS } from '@/components/modules/coalition/C
 import type { GoalCondition, GoalEvaluation, World } from '@/lib/types/world';
 import { calendarYear } from '@/lib/game-engine/world/fiscal';
 import {
-  describeCondition, goalSuggestions, goalVocabulary, measureRef, validateGoal, type GoalDraft, type GoalMeasureOption,
+  describeCondition, formatMeasureValue, goalSuggestions, goalVocabulary, isYesNo, measureRef, measureWords, validateGoal, type GoalDraft, type GoalMeasureOption,
 } from '@/lib/game-engine/goals';
+import { withoutNumbers } from '@/lib/text/model-numbers';
 
 /** What the translation endpoint returns (see app/api/goals/route.ts). */
 export type TranslationResponse =
@@ -59,7 +60,8 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
     const unmet = (world.goals ?? []).filter(goal => previous?.some(evaluation => evaluation.goalId === goal.id && !evaluation.met))
       .map(goal => ({ text: goal.text, summary: goal.summary, conditions: goal.conditions.map(condition => ({ ...condition, measure: { ...condition.measure } })) }))
       .filter(draft => validateGoal(world, draft).length === 0);
-    const fresh = goalSuggestions(world).filter(draft => !unmet.some(entry => entry.summary === draft.summary));
+    // Same goal: same summary, or same text (saves from before the summaries were said in words).
+    const fresh = goalSuggestions(world).filter(draft => !unmet.some(entry => entry.summary === draft.summary || entry.text === draft.text));
     return [...unmet, ...fresh];
   }, [world, previous]);
   const later = (world.meta.elections?.length ?? 0) > 0;
@@ -166,7 +168,7 @@ export function GoalSetup({ world, onConfirm, translate = translateWithApi, prev
                   <Plus className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   <span>
                     <span className="block text-sm font-medium">{suggestion.text}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">Messlatte: {suggestion.conditions.map(condition => describeCondition(world, condition)).join(' · ')}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">Messlatte: {suggestion.conditions.map(condition => withoutNumbers(describeCondition(world, condition))).join(' · ')}</span>
                   </span>
                 </button>
               ))}
@@ -217,22 +219,32 @@ function GoalEditor({ world, byRef, draft, onChange }: {
         {draft.conditions.map((condition, index) => {
           const option = byRef.get(measureRef(condition.measure));
           if (!option) return <li key={index} className="text-xs text-destructive">Unbekannte Messgröße</li>;
-          if (option.unit === 'ja/nein') return <li key={index} className="text-sm">{describeCondition(world, condition)}</li>;
-          const step = option.max - option.min <= 1 ? 0.01 : option.max - option.min <= 100 ? 0.5 : 1;
+          if (isYesNo(option.unit)) return <li key={index} className="text-sm">{describeCondition(world, condition)}</li>;
+          // A problem's pressure and a course have no unit of their own: the player sets them on the 0–100 scale of the
+          // Lagebild and reads the word beside the number (owner's ballot, December 3: model values in words).
+          const issue = option.ref.startsWith('problem.') ? world.issues[option.ref.slice('problem.'.length)] : option.ref.startsWith('policy.') ? world.issues[option.ref.slice('policy.'.length)] : undefined;
+          const problem = option.ref.startsWith('problem.');
+          const scale = issue ? 100 : 1;
+          const label = issue ? (problem ? `Druck bei ${issue.problemLabel}` : `Kurs bei ${issue.label}`) : option.label;
+          const hundred = !!issue || option.unit === 'Index 0–100';
+          const step = issue ? 1 : option.max - option.min <= 1 ? 0.01 : option.max - option.min <= 100 ? 0.5 : 1;
+          const word = (value: number) => withoutNumbers(measureWords(world, option, value));
           return (
             <li key={index} className="flex flex-wrap items-center gap-2 text-sm">
-              <span>{option.label}:</span>
+              <span>{label}:</span>
               <span className="text-muted-foreground">{condition.op === '>=' ? 'mindestens' : 'höchstens'}</span>
               <input
                 type="number"
-                aria-label={`Zielwert: ${option.label}`}
+                aria-label={`Zielwert: ${label}`}
                 className="w-24 rounded border border-border bg-background px-2 py-1 text-sm"
-                min={option.min} max={option.max} step={step}
-                value={condition.target}
-                onChange={event => setTarget(index, Number(event.target.value))}
+                min={option.min * scale} max={option.max * scale} step={step}
+                value={Math.round(condition.target * scale * 100) / 100}
+                onChange={event => setTarget(index, Number(event.target.value) / scale)}
               />
-              <span className="text-muted-foreground">{option.unit}</span>
-              <span className="text-xs text-muted-foreground">(heute {Math.round(option.current * 100) / 100})</span>
+              <span className="text-muted-foreground">{hundred ? 'von 100' : option.unit}</span>
+              <span className="text-xs text-muted-foreground">
+                {issue ? `(${word(condition.target)}; heute ${Math.round(option.current * scale)}, ${word(option.current)})` : `(heute ${formatMeasureValue(option, option.current)})`}
+              </span>
             </li>
           );
         })}

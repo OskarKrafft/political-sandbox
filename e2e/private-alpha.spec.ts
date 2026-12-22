@@ -225,7 +225,8 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('button', { name: /In prüfbare Bedingungen übersetzen/ }).click();
     const proposal = page.getByRole('region', { name: 'Übersetzung der KI' });
     await expect(proposal).toContainText('Mietdruck höchstens 0,5');
-    await proposal.getByLabel(/Zielwert: Problemdruck/).fill('0.55');
+    // A problem's pressure is set on the Lagebild's scale from 0 to 100; the world keeps it as a share.
+    await proposal.getByLabel(/Zielwert: Druck bei/).fill('55');
     await proposal.getByRole('button', { name: 'Ziel übernehmen' }).click();
     await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
     await expect(begin).toBeEnabled();

@@ -5,6 +5,7 @@ import { GameLoop } from './GameLoop';
 import { governmentState } from './test-helpers';
 import { goalSuggestions, setGoals } from './goals';
 import { assess, insights, issueStandings, leverFor } from './insights';
+import { withoutNumbers } from '../text/model-numbers';
 
 /*
  * The situation assessment (owner, October 28: "the analysis is actually
@@ -33,7 +34,13 @@ describe('the situation assessment', () => {
     // A rule the player wants changed: only a law gets there.
     expect(found.find(entry => entry.title.includes('Mindestlohn'))?.actions).toEqual([{ kind: 'workshop', label: 'Gesetzentwurf schreiben' }]);
     // A problem goal hands the Game Master a sentence to start from.
-    expect(found.find(entry => entry.title.includes('Wohnen'))?.actions.some(action => action.kind === 'intent')).toBe(true);
+    const housing = found.find(entry => entry.title.includes('Wohnen'))!;
+    expect(housing.actions.some(action => action.kind === 'intent')).toBe(true);
+    // It is said in words, the model's numbers on tap (owner's ballot, December 3); the track uses the 0–100 scale.
+    expect(withoutNumbers(housing.title)).toMatch(/^„Wohnen wird wieder bezahlbar“(?: ist auf Kurs)?: Druck bei Mietbelastung und Wohnungsmangel heute (?:gering|mäßig|spürbar|hoch|sehr hoch)\b/);
+    expect(withoutNumbers(housing.detail)).toMatch(/^Ziel: Druck deutlich geringer als zu Beginn\. Dafür müsste der Druck bis zur Wahl stetig sinken/);
+    expect(withoutNumbers(`${housing.title} ${housing.detail}`)).not.toMatch(/\b0,\d/);
+    expect(housing.visual).toMatchObject({ kind: 'track', target: 50, digits: 0 });
   }, 60_000);
 
   it('warns before the coalition reaches the line at which the partner leaves, with the trend and the strongest pull', () => {

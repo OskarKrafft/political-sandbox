@@ -11,6 +11,7 @@ import type { Goal, GoalCondition, GoalEvaluation, GoalMeasure, World } from '..
 import { definitionFor, issueIds, partyIds, wingsOf } from './world/model';
 import { householdSegments } from './world/distribution';
 import { calendarYear } from './world/fiscal';
+import { numbers } from '../text/model-numbers';
 
 /** One quantity a goal can be set on, with its current value. */
 export interface GoalMeasureOption {
@@ -123,26 +124,190 @@ export function evaluateGoal(state: GameState, goal: Goal): GoalEvaluation {
   return { goalId: goal.id, met: conditions.every(condition => condition.met), conditions };
 }
 
+/** A measure that is either the case or not ("ja/nein", "0/1"). */
+export const isYesNo = (unit: string) => unit === 'ja/nein' || unit === '0/1';
+
 export function formatMeasureValue(option: Pick<GoalMeasureOption, 'unit'>, value: number): string {
   if (!Number.isFinite(value)) return '–';
-  if (option.unit === 'ja/nein') return value >= 0.5 ? 'ja' : 'nein';
+  if (isYesNo(option.unit)) return value >= 0.5 ? 'ja' : 'nein';
   const decimals = /0–1$/.test(option.unit) || option.unit === 'Anteil' ? 2
     : option.unit.startsWith('%') || option.unit.startsWith('Mrd.') ? 1 : /0–100$/.test(option.unit) ? 0 : 2;
   const number = (Math.round(value * 10 ** decimals) / 10 ** decimals).toLocaleString('de-DE');
   return option.unit === '%' ? `${number} %` : option.unit.startsWith('Index') || option.unit.startsWith('Position') ? number : `${number} ${option.unit}`;
 }
 
-/** "Umfrage SPD: mindestens 20 %" */
 /** "Gesetzlicher Mindestlohn", not "Gesetzlicher Mindestlohn: Mindestlohn": the rule's name once when it already says what is set. */
 function ruleLabel(institution: string, parameter: string): string {
   return institution.toLowerCase().includes(parameter.toLowerCase()) ? institution : `${institution}: ${parameter}`;
 }
 
+// ------------------------------------------------------------------
+// Goals in words (owner's ballot, December 3, 2026: model values in words,
+// numbers on tap). A scale without a natural unit (problem pressure 0–1, a
+// course between two poles, an index 0–100) is said in words or "von 100";
+// the model's number stays one tap away (`numbers`, text/model-numbers).
+// Percent, euros and years read as they are.
+// ------------------------------------------------------------------
+
+/**
+ * How heavily a problem weighs, in words. Bands are upper-inclusive, so
+ * "höchstens spürbar" is exactly a pressure of at most 0.55; the 2025 start
+ * lies between 0.45 (spürbar) and 0.65 (hoch).
+ */
+export function pressureWord(value: number): string {
+  if (value <= 0.25) return 'gering';
+  if (value <= 0.4) return 'mäßig';
+  if (value <= 0.55) return 'spürbar';
+  if (value <= 0.7) return 'hoch';
+  return 'sehr hoch';
+}
+
+/** Problem pressure and courses on the 0–100 scale the Lagebild uses. */
+const points = (value: number) => Math.round(value * 100);
+const decimal = (value: number) => (Math.round(value * 100) / 100).toLocaleString('de-DE');
+
+/** How strongly a rule's 0–1 setting is turned up, in words ("Strenge: mittel"). */
+function scaleWord(value: number): string {
+  if (value <= 0.2) return 'sehr gering';
+  if (value <= 0.4) return 'gering';
+  if (value <= 0.6) return 'mittel';
+  if (value <= 0.8) return 'hoch';
+  return 'sehr hoch';
+}
+
+/** Where a government's course on an issue stands between its two poles. */
+function courseWords(low: string, high: string, value: number): string {
+  if (value >= 0.8) return `klar bei „${high}“`;
+  if (value >= 0.6) return `eher bei „${high}“`;
+  if (value > 0.4) return 'in der Mitte';
+  if (value > 0.2) return `eher bei „${low}“`;
+  return `klar bei „${low}“`;
+}
+
+/** The value a measure had at the start of the game, where the world keeps it. */
+function startValue(world: World, measure: GoalMeasure): number | null {
+  if (measure.kind === 'variable') {
+    const id = measure.variable;
+    if (id.startsWith('problem.') || id.startsWith('policy.')) return world.variables[`reference.${id}`] ?? world.history[id]?.[0] ?? null;
+    return world.history[id]?.[0] ?? null;
+  }
+  if (measure.kind === 'parameter') {
+    const institution = world.institutions[measure.institution];
+    if (!institution) return null;
+    return institution.history.find(change => change.parameter === measure.parameter)?.from ?? institution.parameters[measure.parameter] ?? null;
+  }
+  return null;
+}
+
+const isScale = (unit: string) => /\d\s*[–-]\s*\d/.test(unit);
+
+/**
+ * A measure's value as players read it: a problem's pressure and a course in
+ * words, an index as "x von 100", everything with a unit as it is. Model
+ * numbers are wrapped for a tap (`GlossaryText`, `ModelText`).
+ */
+export function measureWords(world: World, option: Pick<GoalMeasureOption, 'ref' | 'unit'>, value: number): string {
+  if (!Number.isFinite(value)) return '–';
+  if (option.ref.startsWith('problem.')) return `${pressureWord(value)} ${numbers(`${points(value)} von 100`)}`;
+  if (option.ref.startsWith('policy.')) {
+    const issue = world.issues[option.ref.slice('policy.'.length)];
+    if (issue) return `${courseWords(issue.lowPole, issue.highPole, value)} ${numbers(`${decimal(value)} zwischen 0 und 1`)}`;
+  }
+  if (option.unit === 'Index 0–100') return `${Math.round(value)} von 100`;
+  if (/0–1$/.test(option.unit) && !isYesNo(option.unit)) return `${scaleWord(value)} ${numbers(decimal(value))}`;
+  if (option.ref.startsWith('income.')) {
+    const amount = Math.round(value);
+    return `${amount > 0 ? '+' : amount < 0 ? '−' : '±'}${Math.abs(amount).toLocaleString('de-DE')} € im Monat`;
+  }
+  return formatMeasureValue(option, value);
+}
+
+/** How far a target lies from the start, said as a change: "deutlich geringer als zu Beginn". */
+function fromStart(move: number | null, scale: number, more: string, less: string): string | null {
+  if (move === null) return null;
+  const share = Math.abs(move) / (scale || 1);
+  if (share < 0.02) return move >= 0 ? `nicht ${less} als zu Beginn` : null;
+  if (move < 0) return null;
+  return `${share >= 0.3 ? 'viel ' : share >= 0.1 ? 'deutlich ' : ''}${more} als zu Beginn`;
+}
+
+/**
+ * The name a condition goes by: a problem by its own words, a course by its
+ * issue, a household group's income by the group. The unit hints the model
+ * needs ("(% des BIP)") stay in the vocabulary; the target says the unit.
+ */
+function conditionLabel(world: World, option: GoalMeasureOption): string {
+  if (option.ref.startsWith('problem.')) return world.issues[option.ref.slice('problem.'.length)]?.problemLabel ?? option.label;
+  if (option.ref.startsWith('policy.')) {
+    const issue = world.issues[option.ref.slice('policy.'.length)];
+    if (issue) return `Regierungskurs ${issue.label}`;
+  }
+  return option.label.replace(/: Veränderung seit Regierungsbeginn.*$/, '').replace(/\s*\([^()]*\)$/, '');
+}
+
+/** "Die Regierung ist bei der Wahl noch im Amt", "EU-Defizitverfahren gegen Deutschland: läuft nicht". */
+function yesNoText(option: GoalMeasureOption, condition: GoalCondition): string {
+  const wantsYes = condition.op === '>=' && condition.target > 0;
+  const wantsNo = condition.op === '<=' && condition.target < 1;
+  const match = option.label.match(/^(.*?)\s*\(1 = ([^)]+)\)$/);
+  const base = match ? match[1] : option.label;
+  if (option.ref === TERM_COMPLETED) return wantsNo ? 'Die Regierung ist bei der Wahl nicht mehr im Amt' : base;
+  const word = match?.[2] ?? 'ja';
+  if (wantsYes) return word === 'ja' ? base : `${base}: ${word}`;
+  if (wantsNo) return word === 'ja' ? `${base}: nein` : `${base}: ${word} nicht`;
+  return base;
+}
+
+/**
+ * What a condition asks for, without the measure's name: "Druck deutlich
+ * geringer als zu Beginn" with the numbers on tap, "mindestens 50 von 100",
+ * "mindestens 20 %".
+ */
+export function describeTarget(world: World, condition: GoalCondition): string {
+  const option = goalVocabulary(world).find(candidate => candidate.ref === measureRef(condition.measure));
+  if (!option) return '';
+  if (isYesNo(option.unit)) return condition.op === '<=' && condition.target < 1 ? 'nein' : 'ja';
+  const bound = condition.op === '>=' ? 'mindestens' : 'höchstens';
+  const start = startValue(world, condition.measure);
+  const up = condition.op === '>=';
+  if (option.ref.startsWith('income.')) {
+    // The measure is the change since the government took office: "50 € mehr", "20 € weniger".
+    const amount = Math.round(condition.target);
+    if (amount === 0) return `nicht ${up ? 'weniger' : 'mehr'} im Monat als bei Regierungsbeginn`;
+    return `${up !== amount < 0 ? 'mindestens' : 'höchstens'} ${Math.abs(amount).toLocaleString('de-DE')} € ${amount > 0 ? 'mehr' : 'weniger'} im Monat als bei Regierungsbeginn`;
+  }
+  if (option.ref.startsWith('problem.')) {
+    const change = fromStart(start === null ? null : up ? condition.target - start : start - condition.target, 1, up ? 'höher' : 'geringer', up ? 'geringer' : 'höher');
+    const detail = numbers(`Problemdruck ${bound} ${points(condition.target)} von 100${start !== null ? `, zu Beginn ${points(start)}` : ''}`);
+    return `Druck ${change ?? `${bound} ${pressureWord(condition.target)}`} ${detail}`;
+  }
+  if (option.ref.startsWith('policy.')) {
+    const issue = world.issues[option.ref.slice('policy.'.length)];
+    if (issue) {
+      const pole = up ? issue.highPole : issue.lowPole;
+      const move = start === null ? null : up ? condition.target - start : start - condition.target;
+      const change = move === null || move < -0.02 ? null : move < 0.02 ? `nicht weiter weg von „${pole}“ als zu Beginn` : `${move >= 0.15 ? 'deutlich ' : ''}näher an „${pole}“ als zu Beginn`;
+      const detail = numbers(`${bound} ${decimal(condition.target)} zwischen 0 = ${issue.lowPole} und 1 = ${issue.highPole}${start !== null ? `, zu Beginn ${decimal(start)}` : ''}`);
+      return `${change ?? `${bound} ${courseWords(issue.lowPole, issue.highPole, condition.target)}`} ${detail}`;
+    }
+  }
+  if (option.unit === 'Index 0–100') return `${bound} ${Math.round(condition.target)} von 100`;
+  if (condition.measure.kind === 'parameter' && isScale(option.unit)) {
+    const change = fromStart(start === null ? null : up ? condition.target - start : start - condition.target, option.max - option.min, up ? 'höher' : 'niedriger', up ? 'niedriger' : 'höher');
+    if (change) return `${change} ${numbers(`${bound} ${formatMeasureValue(option, condition.target)}${start !== null ? `, zu Beginn ${formatMeasureValue(option, start)}` : ''}`)}`;
+  }
+  return `${bound} ${formatMeasureValue(option, condition.target)}`;
+}
+
+/**
+ * "Mietbelastung und Wohnungsmangel: Druck deutlich geringer als zu Beginn"
+ * with the numbers on tap; "Umfrage bzw. Wahlergebnis SPD: mindestens 20 %".
+ */
 export function describeCondition(world: World, condition: GoalCondition): string {
   const option = goalVocabulary(world).find(candidate => candidate.ref === measureRef(condition.measure));
   if (!option) return measureRef(condition.measure);
-  if (option.unit === 'ja/nein') return option.label.replace(' (1 = ja)', '');
-  return `${option.label}: ${condition.op === '>=' ? 'mindestens' : 'höchstens'} ${formatMeasureValue(option, condition.target)}`;
+  if (isYesNo(option.unit)) return yesNoText(option, condition);
+  return `${conditionLabel(world, option)}: ${describeTarget(world, condition)}`;
 }
 
 /** Checks a translated goal against the world; returns problems in plain language (empty = valid). */
@@ -198,7 +363,7 @@ export function goalSuggestions(world: World): GoalDraft[] {
     conditions: [{ measure: { kind: 'term_completed' }, op: '>=', target: 1 }],
   });
   if (has('problem.housing')) drafts.push({
-    text: 'Wohnen wird wieder bezahlbar.', summary: 'Problemdruck bei Mieten und Wohnungsmangel sinkt deutlich',
+    text: 'Wohnen wird wieder bezahlbar.', summary: 'Der Druck bei Mietbelastung und Wohnungsmangel sinkt deutlich',
     conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: round2(Math.max(0, vocabulary.get('problem.housing')!.current - 0.15)) }],
   });
   if (has('minimum_wage.hourlyEur')) drafts.push({
@@ -206,7 +371,7 @@ export function goalSuggestions(world: World): GoalDraft[] {
     conditions: [{ measure: { kind: 'parameter', institution: 'minimum_wage', parameter: 'hourlyEur' }, op: '>=', target: 15 }],
   });
   if (has(`members.${player}`)) drafts.push({
-    text: 'Die Partei steht geschlossen hinter der Führung.', summary: 'Parteibasis mindestens 50',
+    text: 'Die Partei steht geschlossen hinter der Führung.', summary: 'Zustimmung der Parteibasis mindestens 50 von 100',
     conditions: [{ measure: { kind: 'variable', variable: `members.${player}` }, op: '>=', target: 50 }],
   });
   if (has('macro.unemployment')) drafts.push({
@@ -228,7 +393,7 @@ export function goalSuggestions(world: World): GoalDraft[] {
 export function legacyGoals(world: World): GoalDraft[] {
   const player = world.meta.player;
   return [{
-    text: 'Wahlziel der früheren Spielversion', summary: 'SPD mindestens 22 %, Koalitionsstabilität mindestens 35, Mitgliederzustimmung mindestens 40',
+    text: 'Wahlziel der früheren Spielversion', summary: 'SPD mindestens 22 %, Koalitionsstabilität mindestens 35 von 100, Zustimmung der Mitglieder mindestens 40 von 100',
     conditions: [
       { measure: { kind: 'variable', variable: `poll.${player}` }, op: '>=', target: 22 },
       { measure: { kind: 'variable', variable: 'coalition.stability' }, op: '>=', target: 35 },

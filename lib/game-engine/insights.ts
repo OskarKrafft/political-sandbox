@@ -15,7 +15,8 @@ import type { ActorAct, AssignmentTask, GoalCondition, IssueId, Proposal, World 
 import type { ActionDeckId } from '../game-data/action-cards';
 import type { ActionCard } from '../types/game-state';
 import { getCardBlockReason, menuDecks } from './action-availability';
-import { evaluateGoal, goalVocabulary, measureRef, measureValue, formatMeasureValue } from './goals';
+import { describeCondition, describeTarget, evaluateGoal, goalVocabulary, isYesNo, measureRef, measureValue, formatMeasureValue, measureWords } from './goals';
+import { numbers } from '../text/model-numbers';
 import { monthsUntilElection, playerGoverns } from './Campaign';
 import { atStage, previewProcedure } from './world/legislation';
 import { forecastAgainst, forecastBaseline, type ForecastBaseline, type ForecastItem } from './world/forecast';
@@ -150,7 +151,7 @@ function bestCardFor(state: GameState, metric: string, direction: 1 | -1, cards:
 function strongestPull(world: World, metric: string, direction: 1 | -1): string | null {
   const explanation = latestExplanation(world, metric);
   const driver = explanation?.drivers.filter(entry => entry.value * direction > 0.05).sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0];
-  return driver ? `${driver.label} (${signed(driver.value)})` : null;
+  return driver ? `${driver.label} ${numbers(signed(driver.value))}` : null;
 }
 
 // ------------------------------------------------------------------
@@ -177,7 +178,7 @@ function goalInsights(state: GameState, cards: ReturnType<typeof playableCards>,
       // A rule the player wants changed: only a law gets there.
       insights.push({
         id: `goal:${goal.id}`, area: 'month', tone: 'warning', rank: 30, metric: undefined,
-        title: `„${name}“: ${option.label.replace(/^[^:]*: /, '')} steht bei ${formatMeasureValue(option, value)}, Ziel ${formatMeasureValue(option, condition.target)}.`,
+        title: `„${name}“: ${option.label.replace(/^[^:]*: /, '')} heute ${measureWords(world, option, value)}, Ziel ${describeTarget(world, condition)}.`,
         detail: 'Das ändert nur ein Gesetz. In der Gesetzeswerkstatt siehst du vor dem Einbringen, wer zustimmt und was es kostet.',
         actions: [{ kind: 'workshop', label: 'Gesetzentwurf schreiben' }],
       });
@@ -185,6 +186,15 @@ function goalInsights(state: GameState, cards: ReturnType<typeof playableCards>,
     }
     if (condition.measure.kind !== 'variable') continue;
     const id = condition.measure.variable;
+    if (isYesNo(option.unit)) {
+      // Either the case or not: no pace to measure.
+      insights.push({
+        id: `goal:${goal.id}`, area: 'month', tone: 'warning', rank: 30, metric: id,
+        title: `„${name}“ ist noch nicht erreicht.`, detail: `Ziel: ${describeCondition(world, condition)}.`,
+        actions: [{ kind: 'area', view: 'why', label: 'Warum bewegt es sich?' }],
+      });
+      continue;
+    }
     const start = world.history[id]?.[0] ?? value;
     const needed = months > 0 ? (condition.target - value) / months : null;
     const recent = recentPace(world, id);
@@ -201,19 +211,38 @@ function goalInsights(state: GameState, cards: ReturnType<typeof playableCards>,
     }
     actions.push({ kind: 'area', view: 'why', label: 'Warum bewegt es sich?' });
     const pull = strongestPull(world, id, direction === 1 ? -1 : 1);
-    // "Umfrage SPD" says itself with a percentage; an index needs its name ("Problemdruck … 0,67").
-    const measure = option.unit === '%' ? '' : option.label.replace(/^[^:]*: /, '');
-    const per = option.unit === '%' ? ' Punkte' : '';
+    // A problem's pressure and a course have no unit of their own: said in words, the numbers on tap and on the 0–100
+    // scale of the Lagebild (owner's ballot, December 3: model values in words). "Umfrage SPD" says itself with a percentage.
+    const problem = id.startsWith('problem.') ? world.issues[id.slice('problem.'.length)] : undefined;
+    const course = id.startsWith('policy.') ? world.issues[id.slice('policy.'.length)] : undefined;
+    const abstract = !!problem || !!course;
+    const target = describeTarget(world, condition);
+    const bound = condition.op === '>=' ? 'mindestens' : 'höchstens';
+    const subject = problem ? `Druck bei ${problem.problemLabel}` : course ? `Kurs bei ${course.label}` : option.unit === '%' ? '' : option.label.replace(/^[^:]*: /, '');
+    const now = abstract || option.unit === 'Index 0–100' ? `${subject} heute ${measureWords(world, option, value)}` : `${subject ? `${subject} ` : ''}${formatMeasureValue(option, value)}, Ziel ${bound} ${formatMeasureValue(option, condition.target)}`;
+    const per = option.unit === '%' || option.unit === 'Index 0–100' ? ' Punkte' : '';
+    let pace: string;
+    if (abstract && needed !== null) {
+      const who = problem ? 'der Druck' : 'der Kurs';
+      const way = problem ? (needed < 0 ? 'sinken' : 'steigen') : `weiter Richtung „${needed > 0 ? course!.highPole : course!.lowPole}“ rücken`;
+      const fast = recent !== null && recent * Math.sign(needed) >= Math.abs(needed) * 0.9;
+      const lately = recent === null ? '' : Math.abs(recent) < 0.0005 ? `; zuletzt ${problem ? 'stand er still' : 'bewegte er sich kaum'}`
+        : recent * Math.sign(needed) > 0 ? `; zuletzt tat er das ${fast ? 'schnell genug' : 'zu langsam'}`
+          : `; zuletzt ${problem ? (recent > 0 ? 'stieg er' : 'sank er') : 'rückte er in die andere Richtung'}`;
+      pace = `Dafür müsste ${who} bis zur Wahl stetig ${way}${lately} ${numbers(`nötig ${signed(needed * 100, 1)}${recent !== null ? `, zuletzt ${signed(recent * 100, 1)}` : ''} Punkte im Monat`)}.`;
+    } else {
+      pace = needed !== null ? `Bis zur Wahl braucht es ${signed(needed, digits + 1)}${per} im Monat${recent !== null ? `, zuletzt waren es ${signed(recent, digits + 1)}${per}` : ''}.` : `Es fehlen ${de(gap, digits)}.`;
+    }
+    const scale = abstract ? 100 : 1;
     insights.push({
       id: `goal:${goal.id}`, area: 'month', tone: onCourse ? 'progress' : 'warning', rank: onCourse ? 60 : 25, metric: id,
-      title: onCourse
-        ? `„${name}“ ist auf Kurs: ${measure ? `${measure} ` : ''}${formatMeasureValue(option, value)}, Ziel ${condition.op === '>=' ? 'mindestens' : 'höchstens'} ${formatMeasureValue(option, condition.target)}.`
-        : `„${name}“: ${measure ? `${measure} ` : ''}${formatMeasureValue(option, value)}, Ziel ${condition.op === '>=' ? 'mindestens' : 'höchstens'} ${formatMeasureValue(option, condition.target)} – im bisherigen Tempo reicht es nicht.`,
+      title: onCourse ? `„${name}“ ist auf Kurs: ${now}.` : `„${name}“: ${now} – im bisherigen Tempo reicht es nicht.`,
       detail: [
-        needed !== null ? `Bis zur Wahl braucht es ${signed(needed, digits + 1)}${per} im Monat${recent !== null ? `, zuletzt waren es ${signed(recent, digits + 1)}${per}` : ''}.` : `Es fehlen ${de(gap, digits)}.`,
+        abstract || option.unit === 'Index 0–100' ? `Ziel: ${target}.` : '',
+        pace,
         pull ? `Am stärksten dagegen wirkte zuletzt: ${pull}.` : '',
       ].filter(Boolean).join(' '),
-      visual: { kind: 'track', start, value, target: condition.target, unit: option.unit === '%' ? ' %' : '', digits, needed, recent },
+      visual: { kind: 'track', start: start * scale, value: value * scale, target: condition.target * scale, unit: option.unit === '%' ? ' %' : '', digits: abstract ? 0 : digits, needed: needed === null ? null : needed * scale, recent: recent === null ? null : recent * scale },
       actions,
     });
   }
@@ -363,8 +392,9 @@ function issueInsights(state: GameState, cards: ReturnType<typeof playableCards>
     const card = cards.find(entry => entry.acts.some(act => act.kind === 'communicate' && Array.isArray(act.issues) && act.issues.includes(strength.issue as IssueId)));
     insights.push({
       id: `issue:strength:${strength.issue}`, area: 'situation', tone: 'opportunity', rank: 50,
-      title: `${label} gehört zu den Themen, die Wählern am wichtigsten sind – und dort traut man ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} mehr zu als ${withArticle(world.actors[strength.rival!]?.displayName ?? strength.rival!, 'dative')}.`,
-      detail: `Kompetenz ${de(strength.own, 2)} zu ${de(strength.rivalValue, 2)}. Eine Botschaft oder ein Gesetz auf diesem Thema zahlt doppelt: Es zählt viel, und es zahlt auf dein Konto.`,
+      // The model's competence values back the words; they stay one tap away (owner's ballot, December 3).
+      title: `${label} gehört zu den Themen, die Wählern am wichtigsten sind – und dort traut man ${withArticle(world.actors[player]?.displayName ?? player, 'dative')} mehr zu als ${withArticle(world.actors[strength.rival!]?.displayName ?? strength.rival!, 'dative')} ${numbers(`Kompetenz ${de(strength.own, 2)} zu ${de(strength.rivalValue, 2)}`)}.`,
+      detail: 'Eine Botschaft oder ein Gesetz auf diesem Thema zahlt doppelt: Es zählt viel, und es zahlt auf dein Konto.',
       actions: [
         ...(card ? [{ kind: 'card' as const, card: card.card, deck: card.deck, label: `Spielen: ${card.card.name}` }] : []),
         { kind: 'intent', text: `… beim Thema ${label} einen eigenen Akzent setzen`, label: 'Den Game Master fragen' },
@@ -376,8 +406,8 @@ function issueInsights(state: GameState, cards: ReturnType<typeof playableCards>
     const label = world.issues[weakness.issue].label;
     insights.push({
       id: `issue:weakness:${weakness.issue}`, area: 'situation', tone: 'warning', rank: 45,
-      title: `${label} drängt – und dort ${verbFor(world.actors[weakness.rival!]?.displayName ?? weakness.rival!, 'liegt', 'liegen')} ${withArticle(world.actors[weakness.rival!]?.displayName ?? weakness.rival!, 'nominative')} in der Kompetenz klar vorn.`,
-      detail: `Kompetenz ${de(weakness.own, 2)} zu ${de(weakness.rivalValue, 2)}. Solange das Thema oben steht, zahlt es auf den Gegner ein; entweder du besetzt es mit einem eigenen Vorhaben, oder du lenkst die Aufmerksamkeit auf deine Stärken.`,
+      title: `${label} drängt – und dort ${verbFor(world.actors[weakness.rival!]?.displayName ?? weakness.rival!, 'liegt', 'liegen')} ${withArticle(world.actors[weakness.rival!]?.displayName ?? weakness.rival!, 'nominative')} in der Kompetenz klar vorn ${numbers(`Kompetenz ${de(weakness.own, 2)} zu ${de(weakness.rivalValue, 2)}`)}.`,
+      detail: 'Solange das Thema oben steht, zahlt es auf den Gegner ein; entweder du besetzt es mit einem eigenen Vorhaben, oder du lenkst die Aufmerksamkeit auf deine Stärken.',
       actions: [{ kind: 'intent', text: `… beim Thema ${label} Kompetenz zeigen`, label: 'Den Game Master fragen' }, { kind: 'area', view: 'situation', label: 'Lagebild ansehen' }],
     });
   }

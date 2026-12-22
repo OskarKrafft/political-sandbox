@@ -311,6 +311,18 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Fixed contradictions between screens (calendar month, objection vs. consent law, delegate counts, outlook word), dead ends (team warnings, vacant offices, idle builder talks), duplicates (Vorhaben), the month report's tone after a failure, the poll chart, the Chronik, grammar and phone overflow. Report `docs/reviews/20261216_review_screens-and-actions.md`.
 *   Then the open list's first item: Analyse as concept board 2e (Übersicht with economy, household gains from the player's bill, the room under the debt brake with the bill, the Atlas count; Wirtschaft, Haushalt, Haushalte tabs; Welt inside the Atlas; Lagebild); old area names („Lage & Akteure“, Dossiers) replaced in texts.
 ### Context Handoff
-*   **Branch**: `fix/screen-audit-2` → PR #68, merged on green CI; `feat/analyse-board` → PR.
+*   **Branch**: `fix/screen-audit-2` → PR #68, `feat/analyse-board` → PR #69, both merged on green CI.
 *   **Current State**: no change to game state or mechanics; self-play fingerprints unchanged.
 *   **Next Step**: the report's open list (goals in words, TV answer from the bill's direction, one TV door, a shorter month report).
+
+## Session 102: Goals in Words (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The second audit's next open item: goals said in words instead of model values (owner's ballot, December 3: "model values in words, numbers on tap").
+### Work Log
+*   `goals.ts`: `measureWords`, `describeTarget`, `pressureWord`, `isYesNo`; problem pressure as a change from the start or a level, a course as a direction, an index "von 100", incomes as euros more or less since the government began, yes/no goals as sentences.
+*   Used in Deine Linie, the term's balance, the briefing, findings (goal, pace, strongest pull, competence) and the KPI popover via `ModelText`; the goal editor works on the 0–100 scale with the word beside it; the goal translation prompt asks for words.
+*   Vitest 888, Playwright 10/10, phone screenshots of the briefing, Deine Linie and a finding.
+### Context Handoff
+*   **Branch**: `feat/goals-in-words` → PR, merged on green CI.
+*   **Current State**: display and input only; goals are stored in world values as before; old saves keep their stored summaries.
+*   **Next Step**: TV answer „Kurs halten“ from the player's bill (G55), then one TV door.

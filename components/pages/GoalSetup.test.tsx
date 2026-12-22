@@ -45,9 +45,18 @@ describe('goal setup', () => {
     const proposal = await screen.findByRole('region', { name: 'Übersetzung der KI' });
     expect(within(proposal).getByText('Mietdruck höchstens 0,5')).toBeInTheDocument();
     expect(translate).toHaveBeenCalledWith('Mieten müssen bezahlbar werden', expect.arrayContaining([expect.objectContaining({ ref: 'problem.housing' })]), expect.stringMatching(/^Die Spielerin führt die SPD/));
+    // The pressure is set on the Lagebild's scale from 0 to 100, with its word beside it; the world keeps a share.
+    const target = within(proposal).getByLabelText('Zielwert: Druck bei Mietbelastung und Wohnungsmangel');
+    expect(target).toHaveValue(50);
+    expect(within(proposal).getByText(/^\(spürbar; heute \d+, (?:spürbar|hoch|sehr hoch)\)$/)).toBeInTheDocument();
+    fireEvent.change(target, { target: { value: '40' } });
+    expect(within(proposal).getByText(/^\(mäßig; heute/)).toBeInTheDocument();
     fireEvent.click(within(proposal).getByRole('button', { name: 'Ziel übernehmen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Regierungsarbeit beginnen' }));
-    expect(confirm).toHaveBeenCalledWith([expect.objectContaining({ text: 'Mieten müssen bezahlbar werden', interpretation: { model: 'test-model', raw: '{"understood":true}' } })]);
+    expect(confirm).toHaveBeenCalledWith([expect.objectContaining({
+      text: 'Mieten müssen bezahlbar werden', interpretation: { model: 'test-model', raw: '{"understood":true}' },
+      conditions: [{ measure: { kind: 'variable', variable: 'problem.housing' }, op: '<=', target: 0.4 }],
+    })]);
   });
 
   it('explains when the model is not available or cannot measure the goal', async () => {
