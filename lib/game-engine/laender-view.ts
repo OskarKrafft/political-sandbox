@@ -10,6 +10,7 @@ import type { ActorId, StageRecord, Vote, World, WorldChange } from '../types/wo
 import { actorsOfKind } from './world/model';
 import { draftProposal, previewEveryStage } from './world/legislation';
 import { billTitle } from './bills';
+import { landPartyName } from './world/party-names';
 
 export type LandBloc = 'coalition' | 'mixed' | 'opposition';
 
@@ -20,8 +21,10 @@ export interface LandView {
   name: string;
   votes: number;
   government: string[];
-  /** The government's parties as the world names them ("Grüne"). */
+  /** The government's parties as the world names them ("Grüne", "CDU/CSU"). */
   names: string[];
+  /** The same parties as the Land names them: the Union is the CDU there, in Bavaria the CSU. */
+  landNames: string[];
   /** The party that leads the Land government (the first named). */
   lead: string;
   /** Made only of the federal coalition's parties, with others, or without them. */
@@ -39,7 +42,8 @@ export function landsView(world: World, record?: StageRecord | null): LandView[]
     const inside = government.filter(party => governing.includes(party)).length;
     const decided = record?.votes?.byActor[land.id];
     return {
-      id: land.id.replace(/^land\./, ''), actor: land.id, name: land.displayName, votes: land.weight, government, names: government.map(party => world.actors[party]?.displayName ?? party), lead: government[0] ?? '',
+      id: land.id.replace(/^land\./, ''), actor: land.id, name: land.displayName, votes: land.weight, government, names: government.map(party => world.actors[party]?.displayName ?? party),
+      landNames: government.map(party => landPartyName(world.actors[party]?.displayName ?? party, land.id)), lead: government[0] ?? '',
       bloc: inside === government.length && inside > 0 ? 'coalition' : inside > 0 ? 'mixed' : 'opposition',
       ...(decided ? { vote: decided.vote, reason: decided.reason } : {}),
     };

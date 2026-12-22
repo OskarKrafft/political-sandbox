@@ -1,32 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 100, December 16, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 102, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
 
 ---
-
-## Session 101: Second Audit of Screens and Actions (December 16, 2026)
-**Status**: COMPLETED
-**Goal**: Oskar: check again that everything is up to speed and every action meaningful ("put in a lot of effort"); fix what is found while he playtests.
-### Work Log
-*   Photographed every tab, sub-view, dialog and daily challenge in nine self-play states on phone and desktop; checked each finding against the engine.
-*   Fixed contradictions between screens (calendar month, objection vs. consent law, delegate counts, outlook word), dead ends (team warnings, vacant offices, idle builder talks), duplicates (Vorhaben), the month report's tone after a failure, the poll chart, the Chronik, grammar and phone overflow. Report `docs/reviews/20261216_review_screens-and-actions.md`.
-*   Then the open list's first item: Analyse as concept board 2e (Übersicht with economy, household gains from the player's bill, the room under the debt brake with the bill, the Atlas count; Wirtschaft, Haushalt, Haushalte tabs; Welt inside the Atlas; Lagebild); old area names („Lage & Akteure“, Dossiers) replaced in texts.
-### Context Handoff
-*   **Branch**: `fix/screen-audit-2` → PR #68, `feat/analyse-board` → PR #69, both merged on green CI.
-*   **Current State**: no change to game state or mechanics; self-play fingerprints unchanged.
-*   **Next Step**: the report's open list (goals in words, TV answer from the bill's direction, one TV door, a shorter month report).
-
-## Session 102: Goals in Words (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's next open item: goals said in words instead of model values (owner's ballot, December 3: "model values in words, numbers on tap").
-### Work Log
-*   `goals.ts`: `measureWords`, `describeTarget`, `pressureWord`, `isYesNo`; problem pressure as a change from the start or a level, a course as a direction, an index "von 100", incomes as euros more or less since the government began, yes/no goals as sentences.
-*   Used in Deine Linie, the term's balance, the briefing, findings (goal, pace, strongest pull, competence) and the KPI popover via `ModelText`; the goal editor works on the 0–100 scale with the word beside it; the goal translation prompt asks for words.
-*   Vitest 888, Playwright 10/10, phone screenshots of the briefing, Deine Linie and a finding.
-### Context Handoff
-*   **Branch**: `feat/goals-in-words` → PR #70, merged on green CI.
-*   **Current State**: display and input only; goals are stored in world values as before; old saves keep their stored summaries.
-*   **Next Step**: TV answer „Kurs halten“ from the player's bill (G55), then one TV door.
 
 ## Session 103: TV Answers Stand by the Own Bill (December 22, 2026)
 **Status**: COMPLETED
@@ -134,3 +110,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/election-2029` → PR, merged on green CI.
 *   **Current State**: world behaviour changed on purpose (a shorter first term); fingerprints changed; self-play and reward re-run (changelog).
 *   **Next Step**: Presse headlines in each outlet's voice without a model (and bills from situations named like option labels); a vacant party chair the party fills; four-party coalitions (G12).
+
+## Session 112: Presse Without a Model (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The second audit's next item: without the narrator every outlet printed the same sentence, often an option's label („Höhere Beiträge großer Vermögen fordern“).
+### Work Log
+*   `press-headlines.ts` (projection): the story's fact in a paper's register (what the actor does; answers name the bill; another party's bill as „Linken-Antrag „Vermögensteuer““; merged campaigns with their sides), then each outlet's voice by move and computed tone; elections, campaigns and persons straight, BILD without a verdict.
+*   „So titeln die anderen“ in the open story; bills from situations got bill names (19 titles); Land texts, the map and Struktur name the CDU, in Bavaria the CSU (`landPartyName`, `LandView.landNames`).
+*   Vitest 912; phone screenshots of months 20 and 40; found the outlets' tone reads a bill's end point and knows no party stance (G55).
+### Context Handoff
+*   **Branch**: `feat/presse-voices` → PR, merged on green CI.
+*   **Current State**: presentation and texts only; no new state; fingerprints unchanged (titles are not hashed).
+*   **Next Step**: a vacant party chair the party fills itself; four-party coalitions after an election (G12); later the outlets' tone by a bill's direction and a stance towards parties (G55, with the reward check).

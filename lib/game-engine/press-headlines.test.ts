@@ -5,7 +5,7 @@ import { applyActs } from './world/engine';
 import { GameLoop } from './GameLoop';
 import { CAMPAIGN_DILEMMAS, dilemmaFor } from '@/lib/game-data/campaign-events';
 import { getAvailableCards, HAND_LIMIT } from './action-availability';
-import { outletHeadline, outletHeadlines, storyFact, wantPhrase } from './press-headlines';
+import { billRef, outletHeadline, outletHeadlines, storyFact, wantPhrase } from './press-headlines';
 import { pressItems } from './press-screen';
 
 const TONES = { bild: 0.5, taz: -0.5, faz: 0.3, oer: 0, social: -0.3 };
@@ -77,9 +77,30 @@ describe('headlines without a model (second audit, Presse)', () => {
     const reported = outletHeadlines(world, crisis).headlines;
     expect(reported.taz).toBe('Sabotage an Bahn, Stromnetz und Seekabeln');
     expect(reported.bild).toMatch(/^SICHERHEITS-(ALARM|SCHOCK)! Sabotage/);
+    // An election result is shouted as what happened, not as BILD's cheer for the winner; papers drop the article.
     const election = story(world, { id: 'landtag-story:land.be:20:LINKE', title: 'Die Linke gewinnt Berlin', subject: 'LINKE', issue: 'labour', frame: 'achievement' });
-    expect(outletHeadlines(world, election).headlines.bild).toMatch(/^WAHL-[A-Z]+! Die Linke gewinnt Berlin$/);
-    expect(outletHeadlines(world, election).headlines.oer).toBe('Landtagswahl: Die Linke gewinnt Berlin');
+    expect(outletHeadlines(world, election).headlines.bild).toMatch(/^WAHL-(BEBEN|HAMMER)! Linke gewinnt Berlin$/);
+    expect(outletHeadlines(world, election).headlines.oer).toBe('Landtagswahl: Linke gewinnt Berlin');
+    const defended = story(world, { id: 'landtag-story:land.bw:20:GRUNE', title: 'Die Grünen verteidigen Baden-Württemberg', subject: 'GRUNE', issue: 'climate', frame: 'achievement' });
+    expect(outletHeadlines(world, defended).headlines.bild).toBe('WAHL-SIEG! Grüne verteidigen Baden-Württemberg');
+    const lost = story(world, { id: 'landtag-story:land.be:20:CDU:lost', title: 'Die CDU verliert die Regierung in Berlin', subject: 'CDU', frame: 'accountability' });
+    expect(outletHeadlines(world, lost).headlines.bild).toMatch(/^WAHL-(KLATSCHE|SCHLAPPE)! CDU verliert die Regierung in Berlin$/);
+    // A person's or a group's story is reported straight: BILD shouts without a verdict, even when it likes the story.
+    const person = story(world, { id: 'person:20:spd-brauer', title: 'Michael Brauer und Abgeordnete der SPD stimmen für „Antrag der Linken: Vermögensteuer“', subject: 'SPD', issue: 'budget_taxes', tones: { bild: 0.9 } });
+    expect(outletHeadlines(world, person).headlines.bild).toMatch(/^STEUER-(KNALL|WIRBEL|DEBATTE)! Michael Brauer und Abgeordnete der SPD stimmen für Linken-Antrag „Vermögensteuer“$/);
+  });
+
+  it('names another party\'s bill as the papers do: Linken-Antrag „Vermögensteuer“', () => {
+    expect(billRef('Antrag der Linken: Vermögensteuer')).toBe('Linken-Antrag „Vermögensteuer“');
+    expect(billRef('Antrag der Grünen: Deutschlandticket')).toBe('Grünen-Antrag „Deutschlandticket“');
+    expect(billRef('Initiative der CDU/CSU: Grenzschutz')).toBe('Unions-Initiative „Grenzschutz“');
+    expect(billRef('Antrag der AfD: Asyl- und Grenzpolitik')).toBe('AfD-Antrag „Asyl- und Grenzpolitik“');
+    expect(billRef('Antrag des BSW: Frieden')).toBe('BSW-Antrag „Frieden“');
+    expect(billRef('Antrag des Bündnisses Zukunft: Wahlrecht ab 16')).toBe('„Wahlrecht ab 16“ (Antrag des Bündnisses Zukunft)');
+    expect(billRef('Mieterschutzgesetz')).toBe('„Mieterschutzgesetz“');
+    const world = governmentState(2, 4).world!;
+    const merged = story(world, { id: 'campaign:proposal:1:gewerkschaften', title: 'Verbände zu „Antrag der Linken: Vermögensteuer“: dafür Gewerkschaften, dagegen Haus & Grund', subject: 'LINKE', issue: 'budget_taxes', frame: 'conflict' });
+    expect(storyFact(world, merged).text).toBe('Verbände streiten über Linken-Antrag „Vermögensteuer“');
   });
 
   it('writes a headline for every outlet over a year of play, none with a second topic, BILD always with its kicker (multi-round)', () => {

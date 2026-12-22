@@ -361,7 +361,7 @@ function Seats({ night, t, options }: { night: Night; t: number; options: Return
 
 function Lands() {
   const lands: LandView[] = useMemo(() => LAND_SHAPES.map(shape => ({
-    id: shape.id, actor: `land.${shape.id}`, name: shape.name, votes: 0, government: [], names: [], lead: STRONGEST_BY_LAND_2025[shape.id]?.party ?? '', bloc: 'opposition' as const,
+    id: shape.id, actor: `land.${shape.id}`, name: shape.name, votes: 0, government: [], names: [], landNames: [], lead: STRONGEST_BY_LAND_2025[shape.id]?.party ?? '', bloc: 'opposition' as const,
     ...(STRONGEST_BY_LAND_2025[shape.id] ? { result: STRONGEST_BY_LAND_2025[shape.id] } : {}),
   })), []);
   return (

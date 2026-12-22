@@ -105,6 +105,27 @@ type ActionEntry = Extract<LogEntry, { kind: 'action' }>;
 /** The papers' strip of a bill's name: „Antrag der Linken: Vermögensteuer“ → „Vermögensteuer“. */
 const billName = (title: string): string => title.replace(/^(?:Antrag|Initiative|Gesetzentwurf) (?:der|des) [^:]+: /, '');
 
+/** A party in a compound („Linken-Antrag“, „Unions-Initiative“); acronyms stand as they are („SPD-Antrag“). */
+const COMPOUNDS: Record<string, string> = { 'CDU/CSU': 'Unions', Union: 'Unions', Linken: 'Linken', Grünen: 'Grünen' };
+const BILL_TITLE = /^(Antrag|Initiative|Gesetzentwurf) (der|des) ([^:„“]+): (.+)$/;
+
+/**
+ * How the papers name another party's bill: „Antrag der Linken: Vermögensteuer“
+ * becomes Linken-Antrag „Vermögensteuer“, „Initiative der CDU/CSU: …“ a
+ * Unions-Initiative; a party without a short form keeps its genitive after the
+ * name, any other bill its plain name in quotation marks.
+ */
+export function billRef(title: string): string {
+  const match = title.match(BILL_TITLE);
+  if (!match) return `„${title}“`;
+  const [, kind, article, party, label] = match;
+  const prefix = COMPOUNDS[party] ?? (/^[A-ZÄÖÜ][A-Za-zÄÖÜäöü]*[A-ZÄÖÜ]$/.test(party) ? party : null);
+  return prefix ? `${prefix}-${kind} „${label}“` : `„${label}“ (${kind} ${article} ${party})`;
+}
+
+/** Every quoted party bill in a text, named as the papers do (a person's story quotes the bill's full title). */
+const billRefs = (text: string): string => text.replace(/„([^„“]+)“/g, (quoted, title: string) => (BILL_TITLE.test(title) ? billRef(title) : quoted));
+
 /** A move of the player or another party, told as what its actor does. */
 function actionFact(world: World, story: Narrative, entry: ActionEntry | undefined): string {
   const actor = entry?.actor ?? story.subject;
@@ -126,14 +147,14 @@ function actionFact(world: World, story: Narrative, entry: ActionEntry | undefin
   const answer = source.match(/^(initiative|opposition):(.+):([a-z-]+)$/);
   const bill = answer ? world.proposals?.find(proposal => proposal.id === answer[2])?.title ?? PARTNER_AGENDA.find(item => item.id === answer[2])?.proposal : undefined;
   if (answer && bill) {
-    const quoted = `„${billName(bill)}“`;
+    const quoted = billRef(bill);
     const said: Record<string, string> = {
       agree: `${name} ${verb(world, actor, 'trägt', 'tragen')} ${quoted} mit`,
       soften: story.frame === 'unity' ? `Koalition einigt sich auf Kompromiss bei ${quoted}` : `${name} ${verb(world, actor, 'will', 'wollen')} ${quoted} abschwächen`,
       block: `${name} ${verb(world, actor, 'blockiert', 'blockieren')} ${quoted}`,
       oppose: `${name} ${verb(world, actor, 'macht', 'machen')} Front gegen ${quoted}`,
       support: `${name} ${verb(world, actor, 'stimmt', 'stimmen')} für ${quoted}`,
-      free: `${name} ${verb(world, actor, 'gibt', 'geben')} die Abstimmung über ${quoted} frei`,
+      free: `${name} ${verb(world, actor, 'gibt', 'geben')} Abstimmung über ${quoted} frei`,
     };
     if (said[answer[3]]) return said[answer[3]];
   }
@@ -147,6 +168,11 @@ function actionFact(world: World, story: Narrative, entry: ActionEntry | undefin
 
 /** What a story says, in a neutral register (the facts every outlet starts from). */
 export function storyFact(world: World, story: Narrative, log?: Map<string, LogEntry>): StoryFact {
+  const fact = factOf(world, story, log);
+  return { ...fact, text: billRefs(fact.text) };
+}
+
+function factOf(world: World, story: Narrative, log?: Map<string, LogEntry>): StoryFact {
   const words = issueWords(world, story.issue);
   const kind = story.id.split(':')[0];
   const topic = story.frame === 'conflict' && story.subject === 'government' && kind === 'action' ? 'Koalitionsstreit' : words?.word ?? null;
@@ -172,13 +198,15 @@ export function storyFact(world: World, story: Narrative, log?: Map<string, LogE
     const merged = story.title.match(/^Verbände zu „(.+)“: (.+)$/);
     if (merged) {
       const [, bill, sides] = merged;
-      const text = !sides.includes('dagegen') ? `Verbände machen mobil für „${bill}“`
-        : !sides.includes('dafür') ? `Verbände laufen Sturm gegen „${bill}“` : `Verbände streiten über „${bill}“`;
+      const ref = billRef(bill);
+      const text = !sides.includes('dagegen') ? `Verbände machen mobil für ${ref}`
+        : !sides.includes('dafür') ? `Verbände laufen Sturm gegen ${ref}` : `Verbände streiten über ${ref}`;
       return { topic, text, sides: capitalised(sides) };
     }
     return { topic, text: story.title };
   }
-  if (kind === 'landtag-story') return { topic: 'Landtagswahl', text: story.title };
+  // Papers drop the article: „Linke gewinnt Berlin“, „Grüne verteidigen Baden-Württemberg“.
+  if (kind === 'landtag-story') return { topic: 'Landtagswahl', text: story.title.replace(/^Die Grünen /, 'Grüne ').replace(/^(?:Die|Das) /, '') };
   return { topic, text: story.title };
 }
 
@@ -235,7 +263,8 @@ const KICKERS: Record<'taz' | 'faz' | 'social', Record<Move, Record<ToneWord, st
  * („MIET-ZOFF!“), the taz with a wink, the FAZ with a sober judgement,
  * ARD/ZDF with the topic first, the networks with their reaction. Only a
  * party's own move gets a judgement; a crisis, an election result, a group's
- * campaign or a person's statement is reported straight (BILD still shouts).
+ * campaign or a person's statement is reported straight (BILD still shouts,
+ * but without a verdict).
  */
 export function outletHeadline(world: World, story: Narrative, fact: StoryFact, outlet: string, tone: number): string {
   const word = toneWord(tone);
@@ -249,9 +278,11 @@ export function outletHeadline(world: World, story: Narrative, fact: StoryFact, 
   const move = moveOf(story, fact);
   if (outlet === 'bild') {
     const stem = election ? 'WAHL' : words?.bild ?? (story.frame === 'crisis' ? 'KRISEN' : story.subject === 'government' && story.frame === 'conflict' ? 'KOALITIONS' : null);
-    const shout = election ? pick(word === 'positiv' ? ['JUBEL', 'TRIUMPH'] : word === 'kritisch' ? ['SCHOCK', 'BEBEN'] : ['KNALL', 'BEBEN'], key)
-      : story.frame === 'crisis' ? pick(['ALARM', 'SCHOCK'], key) : pick(BILD_WORDS[move][word], key);
-    const kicker = stem ? `${stem}-${shout}` : word === 'positiv' && move !== 'attack' ? 'ENDLICH' : shout;
+    // A result is shouted as what happened (a defeat, a defended Land, an upset), never as BILD's cheer for a party;
+    // a group's or a person's story gets a shout without a verdict.
+    const shout = election ? pick(story.id.endsWith(':lost') ? ['KLATSCHE', 'SCHLAPPE'] : /verteidig/.test(text) ? ['SIEG'] : ['BEBEN', 'HAMMER'], key)
+      : story.frame === 'crisis' ? pick(['ALARM', 'SCHOCK'], key) : pick(BILD_WORDS[move][straight ? 'neutral' : word], key);
+    const kicker = stem ? `${stem}-${shout}` : word === 'positiv' && move !== 'attack' && !straight ? 'ENDLICH' : shout;
     return `${kicker}! ${capitalised(text)}`;
   }
   if (outlet === 'oer') return topical;

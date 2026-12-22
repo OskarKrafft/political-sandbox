@@ -10,6 +10,7 @@ import { rebuildWorld } from './counterfactual';
 import { normaliseShares } from './elections';
 import { campaignEffects, campaigner, landElectionToday, landShares } from './laender';
 import { model } from './settings';
+import { landPartyName } from './party-names';
 
 /*
  * Land politics of their own (G38): the head of government's personal vote and
@@ -163,5 +164,14 @@ describe('Land politics of their own (G38)', () => {
     expect(world.actors['land.bw'].head!.name).not.toBe('Gottfried Reinhold');
     const rebuilt = rebuildWorld(world, SCENARIO_2025)!;
     for (const land of ['land.bw', 'land.mv', 'land.st']) expect(rebuilt.actors[land].head).toEqual(world.actors[land].head);
+    // A Land names the Union as it runs there: the CDU, in Bavaria the CSU, never „CDU/CSU“ (second audit, Presse).
+    const landTexts = [
+      ...world.log.filter(entry => entry.id.startsWith('landtag:')).flatMap(entry => (entry.kind === 'decision' ? [entry.title, entry.description] : [])),
+      ...world.narratives.filter(story => story.id.startsWith('landtag-story:')).map(story => story.title),
+    ];
+    expect(landTexts.length).toBeGreaterThan(5);
+    expect(landTexts.filter(text => text.includes('CDU/CSU'))).toEqual([]);
+    expect(landTexts.some(text => /\bCDU\b/.test(text))).toBe(true);
+    expect([landPartyName('CDU/CSU', 'land.by'), landPartyName('CDU/CSU', 'be'), landPartyName('Grüne', 'land.by')]).toEqual(['CSU', 'CDU', 'Grüne']);
   }, 120_000);
 });
