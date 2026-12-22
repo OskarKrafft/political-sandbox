@@ -10,7 +10,7 @@ import { useId, useRef, useState, useSyncExternalStore, type FormEvent, type Rea
 import { ArrowRight, Mic, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** The small uppercase label above a title or a panel ("Lage · Monat 9 von 56"). */
+/** The small uppercase label above a title or a panel ("Lage · Monat 9 von 50"). */
 export function Eyebrow({ children, tone = 'accent', className, as: Tag = 'p' }: { children: ReactNode; tone?: 'accent' | 'muted'; className?: string; as?: 'p' | 'h2' | 'h3' | 'span' }) {
   return <Tag className={cn('eyebrow', tone === 'muted' && 'text-muted-foreground', className)}>{children}</Tag>;
 }

@@ -572,7 +572,7 @@ test('negotiation preparation enforces the budget and minimum ministry count', a
 });
 
 test('a complete term preserves dilemmas and consequences, reaches the election, and the player stops there', async ({ page }, testInfo) => {
-  // 56 months in which every party and person acts and votes are cast: about two minutes on a fast machine.
+  // 50 months in which every party and person acts and votes are cast: about two minutes on a fast machine.
   test.setTimeout(240_000);
   const errors: string[] = [];
   const requests: string[] = [];
@@ -595,7 +595,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   await page.getByRole('button', { name: 'Vorschlag übernehmen: Die Koalition hält bis zur Wahl.' }).click();
   await page.getByRole('button', { name: 'Regierungsarbeit beginnen' }).click();
   await chooseLevel(page, 'Fortgeschritten');
-  // Fifty-six months: the calendar turns without animation, as it does for players who ask for reduced motion.
+  // Fifty months: the calendar turns without animation, as it does for players who ask for reduced motion.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByRole('region', { name: 'Lagevortrag' })).toContainText('Deine Ziele');
   const endMonth = async () => {
@@ -702,7 +702,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   }
   // The election is a milestone, not the end (vision Section 8): the world held it, a government is to be formed.
   const elected = await savedGame(page);
-  expect(elected.round).toEqual({ number: 56, month: 9, year: 2029 });
+  expect(elected.round).toEqual({ number: 50, month: 3, year: 2029 });
   expect(elected.campaign.result).toBeNull();
   expect(elected.world!.meta.formationPending).toBe(true);
   expect(elected.campaign.terms).toHaveLength(1);
@@ -718,7 +718,7 @@ test('a complete term preserves dilemmas and consequences, reaches the election,
   // The player stops here; the night is not told again.
   await page.getByRole('button', { name: 'Das Spiel hier beenden' }).click();
   const ended = await savedGame(page);
-  expect(ended.round).toEqual({ number: 56, month: 9, year: 2029 });
+  expect(ended.round).toEqual({ number: 50, month: 3, year: 2029 });
   expect(ended.campaign.result?.reason).toBe('election');
   expect(ended.campaign.decisions.length).toBeGreaterThan(12);
   expect(ended.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);

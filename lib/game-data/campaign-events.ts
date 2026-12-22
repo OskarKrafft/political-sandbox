@@ -184,7 +184,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'campaign-launch', title: 'Der Wahlkampf beginnt', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 48 },
+    id: 'campaign-launch', title: 'Der Wahlkampf beginnt', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 42 },
     description: 'Für die letzten Monate braucht die SPD eine glaubwürdige Botschaft. Die Entscheidung prägt das Verhältnis zum Partner.',
     choices: [
       { id: 'record', title: 'Mit der Regierungsbilanz antreten', description: 'Die eigenen Erfolge in der Koalition herausstellen.', acts: [
@@ -202,7 +202,7 @@ export const CAMPAIGN_DILEMMAS: CampaignDilemma[] = [
     ],
   },
   {
-    id: 'debate', title: 'Die letzte große Fernsehdebatte', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 53 },
+    id: 'debate', title: 'Die letzte große Fernsehdebatte', players: SPD_JUNIOR, trigger: { kind: 'calendar', round: 47 },
     description: 'Kurz vor der Wahl steht die Glaubwürdigkeit deiner Bilanz auf dem Prüfstand. Welches Signal setzt du?',
     choices: [
       { id: 'social', title: 'Mit einem sozialen Aufbruch antreten', description: 'Ein klares soziales Profil.', acts: [

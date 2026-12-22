@@ -8,15 +8,21 @@ import { evaluateGoal } from './goals';
 import { crisisDue, natoSummitDue } from '../game-data/crisis-events';
 import { allianceMotion, bundesratLeverage, findFirewallWedge, findWedge, generalDebateDue, governmentCrisis, wedgeDue } from './opposition';
 
-/** The end of the first term (the 2025 scenario's election); later terms end at the world's next election. */
-export const CAMPAIGN_END_ROUND = 56;
+/**
+ * The end of the first term: the 2025 scenario's election in March 2029 (`electionRound` in
+ * `lib/game-data/scenario-2025/index.ts`); later terms end at the world's next election. The calendar's authored
+ * rounds for the end of a term count from it.
+ */
+export const CAMPAIGN_END_ROUND = 50;
+/** Saves from before several terms know no election round: they end in round 56 (September 2029), as they were made. */
+export const LEGACY_ELECTION_ROUND = 56;
 /** Months before an election in which the parties campaign. */
 export const CAMPAIGN_MONTHS = 8;
 
 /** A government is being formed after an election: the month waits for it. */
 export const forming = (state: Pick<GameState, 'world'>): boolean => !!state.world?.meta.formationPending;
 /** The round of the next general election (the first term's end in worlds that do not know it). */
-export const nextElectionRound = (state: Pick<GameState, 'world'>): number => state.world?.meta.electionRound ?? CAMPAIGN_END_ROUND;
+export const nextElectionRound = (state: Pick<GameState, 'world'>): number => state.world?.meta.electionRound ?? LEGACY_ELECTION_ROUND;
 /** Months until the next general election. */
 export const monthsUntilElection = (state: Pick<GameState, 'world' | 'round'>): number => Math.max(0, nextElectionRound(state) - state.round.number);
 /** Whether the player's party is in the government. */
@@ -62,7 +68,7 @@ export function concludeCampaign(state: GameState): GameState {
   const world = state.world;
   const leadershipThreshold = world?.actors[world.meta.player]?.traits.leadershipThreshold ?? 20;
   // Worlds from before several terms (no world, or no elections in it) still end with their election.
-  const legacyEnd = !world?.meta.electionRound && state.round.number >= CAMPAIGN_END_ROUND;
+  const legacyEnd = !world?.meta.electionRound && state.round.number >= LEGACY_ELECTION_ROUND;
   const reason = state.memberApproval <= leadershipThreshold ? 'party_revolt' : legacyEnd ? 'election' : null;
   if (!reason) return state;
   return withResult(state, reason);
@@ -211,16 +217,15 @@ export const FIRST_OPPOSITION_ROUND = 2;
 const OPPOSITION_SITUATIONS = new Set(['party-crisis', 'debate']);
 
 /**
- * The round a calendar situation falls on in the current term: the first
- * term's rounds as authored; in later terms those of the term's first years
- * count from its election, those of its last months towards the next one.
+ * The round a calendar situation falls on in the current term: those of a
+ * term's last months count towards its election (authored against the first
+ * one, round 50; a save from before December 22, 2026 holds it in round 56),
+ * the others as authored in the first term and from the election in later ones.
  */
 export function calendarRound(world: World, authored: number): number {
+  if (authored >= CAMPAIGN_END_ROUND - CAMPAIGN_MONTHS - 4) return authored + (world.meta.electionRound ?? LEGACY_ELECTION_ROUND) - CAMPAIGN_END_ROUND;
   const elected = world.meta.elections?.at(-1)?.round;
-  if (elected === undefined) return authored;
-  return authored >= CAMPAIGN_END_ROUND - CAMPAIGN_MONTHS - 4
-    ? authored + (world.meta.electionRound ?? CAMPAIGN_END_ROUND) - CAMPAIGN_END_ROUND
-    : authored + elected - 1;
+  return elected === undefined ? authored : authored + elected - 1;
 }
 
 /**

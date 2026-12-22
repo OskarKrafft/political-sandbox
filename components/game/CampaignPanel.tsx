@@ -3,7 +3,8 @@ import { ScenePhoto, dilemmaScene } from '@/components/common/ScenePhoto';
 import type { GameState } from '@/lib/types/game-state';
 import type { World } from '@/lib/types/world';
 import { dilemmaFor } from '@/lib/game-data/campaign-events';
-import { roundDate } from '@/lib/game-engine/Campaign';
+import { nextElectionRound, roundDate } from '@/lib/game-engine/Campaign';
+import { monthLabel } from '@/lib/game-engine/world/fiscal';
 import { describeActs, forecastAlternatives, formatForecast, strongestPressure } from '@/lib/game-engine/world/forecast';
 import { formatPreview, previewActs, proceduresToday } from '@/lib/game-engine/world/legislation';
 import { lineOutlook } from '@/lib/game-engine/motions';
@@ -165,6 +166,9 @@ function ProceduresToday({ world }: { world: World }) {
   </div>;
 }
 
+/** „ im März 2029“: the month of the next election as the world holds it (Art. 39 GG); nothing without a world. */
+const electionMonth = (state: GameState): string => (state.world ? ` im ${monthLabel(state.world, nextElectionRound(state))}` : '');
+
 /** How the game works, in plain language, and the cabinet the player formed. */
 export function GameRules({ state }: { state: GameState }) {
   return <section className="rounded-2xl border border-border bg-card p-5 space-y-3 text-sm text-muted-foreground max-w-4xl" aria-label="So funktioniert das Spiel">
@@ -174,7 +178,7 @@ export function GameRules({ state }: { state: GameState }) {
     <p>Ein Gesetz gilt erst, wenn es sein Verfahren übersteht: Der Koalitionspartner stimmt im Koalitionsausschuss nach seinen Interessen, roten Linien, dem Koalitionsvertrag und seinen Erfahrungen mit dir; im Bundestag zählen die Sitze, im Bundesrat die Stimmen der Landesregierungen. Wie streng Parteien auf Haushaltsdisziplin pochen, wie viel Steuer sie mittragen, wie fest ihre roten Linien sind und wie weit der Koalitionsvertrag reicht, hängt von der Lage ab.</p>
     {state.world && <ProceduresToday world={state.world} />}
     <p>Probleme wachsen, wenn niemand handelt, und Programme wirken erst nach ihrer Umsetzungszeit. Der Koalitionspartner verfolgt eine eigene Agenda. Fällt die Koalitionsstabilität unter seine Schmerzgrenze, verlässt er die Regierung; fällt die Mitgliederzustimmung auf 20 oder weniger, entziehen dir die Mitglieder das Vertrauen. Du managst die Partei; deine Leute haben ein Eigenleben – auch der Parteivorsitz kann in einer Kampfkandidatur wechseln, das Spiel geht dann weiter.</p>
-    <p>Es gibt keinen festen Sieg. Bei der Wahl im September 2029 zieht das Spiel Bilanz über deine eigenen Ziele. Wahlergebnisse sind Werte eines Modells mit ausgewiesenen Annahmen, keine Prognose.</p>
+    <p>Es gibt keinen festen Sieg. Bei der Wahl{electionMonth(state)} zieht das Spiel Bilanz über deine eigenen Ziele. Wahlergebnisse sind Werte eines Modells mit ausgewiesenen Annahmen, keine Prognose.</p>
     <p>Dein Team ist dein Zugbudget zwischen den Karten: Jede Person in einem Amt hat einige Aufträge pro Monat – Gespräche mit denen, die über deine Entwürfe entscheiden (sie zählen bei dieser Entscheidung, und du erfährst den Preis eines Kompromisses), ein prominenter Fernsehauftritt pro Monat (wen schickst du?), Basisarbeit mit den Flügeln oder einmal im Monat ein Aufruf an die Mitglieder, Ressortarbeit. Wie gut ein Auftrag gelingt, hängt vom Profil ab; Menschen wachsen im Amt. Die Fachkenntnis der Ministerinnen und Minister bestimmt die Gestaltungskraft mit. Wer ehrgeizig ist und übergangen wird, wird unruhig; Umbesetzungen haben Folgen in den Flügeln.</p>
     {!state.world?.people && state.cabinet.length > 0 && <>
       <h3 className="font-semibold text-foreground pt-2">Dein Kabinett</h3>

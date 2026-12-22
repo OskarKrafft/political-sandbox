@@ -121,14 +121,23 @@ describe('the rules of competition (vision L7: the same machinery lets others di
     expect(holding.institutions.constitutional_court.parameters.qualifiedMajority).toBe(1);
     expect(holding.variables['court.partisan.AFD']).toBe(0);
     // Without it, the governing parties lower the majority themselves, through the coalition committee and the Bundestag.
-    const enacted = courtBills(world).find(proposal => proposal.status === 'enacted')!;
-    expect(['AFD', 'CDU']).toContain(enacted.author);
-    expect(enacted.record.find(record => record.kind === 'bundestag')!.votes!.byActor.SPD.reason).toMatch(/verlöre den Schutz durch ein unabhängiges Gericht/);
+    const enacted = courtBills(world).filter(proposal => proposal.status === 'enacted');
+    expect(enacted.length).toBeGreaterThan(0);
+    // The opposition votes no and names the court it would lose, unless its firewall against the author decides first
+    // (with the election in March 2029 both partners table a bill; the AfD's meets the SPD's firewall).
+    for (const bill of enacted) {
+      expect(['AFD', 'CDU']).toContain(bill.author);
+      const spd = bill.record.find(record => record.kind === 'bundestag')!.votes!.byActor.SPD;
+      expect(spd.vote).toBe('no');
+      expect(spd.reason).toMatch(bill.author === 'AFD' ? /keine Zusammenarbeit mit der AfD|verlöre den Schutz durch ein unabhängiges Gericht/ : /verlöre den Schutz durch ein unabhängiges Gericht/);
+    }
+    expect(enacted.some(bill => /verlöre den Schutz durch ein unabhängiges Gericht/.test(bill.record.find(record => record.kind === 'bundestag')!.votes!.byActor.SPD.reason))).toBe(true);
     expect(world.institutions.constitutional_court.parameters.qualifiedMajority).toBe(0);
     // The press reported it as a change of the rules in the author's favour, as critical as each outlet's watchdog disposition.
     expect(story).toBeDefined();
-    expect(story!.id).toBe(`rules:${enacted.id}`);
-    expect(story!.subject).toBe(enacted.author);
+    const reported = enacted.find(bill => story!.id === `rules:${bill.id}`);
+    expect(reported).toBeDefined();
+    expect(story!.subject).toBe(reported!.author);
     expect(story!.frame).toBe('accountability');
     expect(Object.values(story!.tones).every(tone => tone < 0)).toBe(true);
     const share = world.variables['court.partisan.AFD'];

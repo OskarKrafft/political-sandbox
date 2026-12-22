@@ -2,7 +2,7 @@ import type { ActionCard, ActionOutcome, CabinetAssignment, CoalitionAgreement, 
 import { subjectName, verbFor, withArticle } from './world/party-names';
 import type { TermRecord } from '../types/campaign';
 import type { Party, SPDFaction } from '../types/enums';
-import { CAMPAIGN_END_ROUND, concludeCampaign, forming, governmentBudget, nextDilemma, playerGoverns, withResult } from './Campaign';
+import { LEGACY_ELECTION_ROUND, concludeCampaign, forming, governmentBudget, nextDilemma, playerGoverns, withResult } from './Campaign';
 import { governmentBudgetActs } from '../game-data/budget-events';
 import { evaluateGoal } from './goals';
 import { formationEntry, formWithoutPlayer } from './formation';
@@ -399,7 +399,7 @@ export class GameLoop {
     const checked = concludeCampaign(state);
     if (checked.campaign.result) return checked;
     // Worlds from before several terms end with their election.
-    if (!state.world?.meta.electionRound && state.round.number >= CAMPAIGN_END_ROUND) return state;
+    if (!state.world?.meta.electionRound && state.round.number >= LEGACY_ELECTION_ROUND) return state;
     const nextMonth = state.round.month === 12 ? 1 : state.round.month + 1;
     const nextYear = state.round.month === 12 ? state.round.year + 1 : state.round.year;
     const nextRound = { number: state.round.number + 1, month: nextMonth, year: nextYear };

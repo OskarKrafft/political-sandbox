@@ -13,7 +13,7 @@ import { formatParameter } from '@/lib/game-engine/world/changes';
 import { isOppositionMotion } from '@/lib/game-engine/world/parties';
 import { changedSettings, formatSetting } from '@/lib/game-engine/world/settings';
 import { closingNight } from '@/lib/game-engine/election';
-import { calendarYear, monthLabel } from '@/lib/game-engine/world/fiscal';
+import { calendarYear, monthLabel, MONTHS } from '@/lib/game-engine/world/fiscal';
 import { ElectionNight } from '@/components/election/ElectionNight';
 import { useUiPreferences } from '@/lib/store/uiPreferences';
 import { EraEnd } from '@/components/ending/EraEnd';
@@ -108,7 +108,7 @@ export function CampaignSummary({ state, onRestart, onEra }: { state: GameState;
   const description = result.reason === 'coalition_collapse' ? 'Der Koalitionspartner hat die Regierung verlassen. Deine Regierungszeit endet vorzeitig.'
     : result.reason === 'party_revolt' ? 'Die Mitgliederzustimmung ist unter die Schmerzgrenze der Partei gefallen. Sie verlangt eine neue Führung.'
     : result.reason === 'resignation' && world ? `Du hast dein Amt im ${monthLabel(world, world.meta.round)} abgegeben, mitten in der Legislatur.`
-    : `Die Legislatur ist mit der Wahl im ${held && world ? monthLabel(world, held.round) : 'September 2029'} beendet.`;
+    : `Die Legislatur ist mit der Wahl im ${held && world ? monthLabel(world, held.round) : `${MONTHS[result.endedAt.month - 1] ?? 'September'} ${result.endedAt.year}`} beendet.`;
   const night = closingNight(state);
   const balance = goals.length ? `${reached} von ${goals.length} ${goals.length === 1 ? 'Ziel' : 'Zielen'} erreicht.` : 'Für diese Regierung waren keine eigenen Ziele erfasst.';
   return <main className="min-h-screen bg-background px-6 py-12"><div className="max-w-5xl mx-auto space-y-8">

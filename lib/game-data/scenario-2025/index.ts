@@ -45,8 +45,10 @@ export function scenario2025(player: Party = 'SPD'): ScenarioDefinition {
     seats: BUNDESTAG_SEATS_2025,
     fiscal: FISCAL_2025,
     emissions: EMISSIONS_2025,
-    // The 2029 Bundestag election in September (round 56).
-    electionRound: 56,
+    // The 2029 Bundestag election falls 46 to 48 months after the constituent session of 25 March 2025, between
+    // 26 January and 25 March 2029 (Art. 39 Abs. 1 GG; Bundeswahlleiterin): March 2029, round 50. Until December 22,
+    // 2026 the game held it in September (round 56), the old autumn rhythm the early election of 2025 ended.
+    electionRound: 50,
     // Round 0 is January 2025.
     laender: LAENDER_ELECTIONS_2025.map(land => ({ land: land.land, shares: land.shares, nextRound: (land.next.year - 2025) * 12 + land.next.month - 1, termMonths: land.termMonths })),
     segmentVotes: SEGMENT_VOTES_2025,

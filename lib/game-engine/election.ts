@@ -14,7 +14,7 @@
 
 import { PARTY_COLORS, type Party } from '../types/enums';
 import type { Actor, World } from '../types/world';
-import { calendarYear, monthLabel } from './world/fiscal';
+import { calendarYear, monthLabel, MONTHS } from './world/fiscal';
 import type { GameState } from '../types/game-state';
 import type { ElectionResult } from '../types/static-data';
 import { ELECTION_2025, PREVIOUS_ELECTION_2021, SPD_LOWEST_BEFORE_2025 } from '../game-data/election-2025';
@@ -237,7 +237,7 @@ export function closingNight(state: GameState): ElectionNight | null {
   const actors = state.world?.actors ?? Object.fromEntries(partyActors().map(actor => [actor.id, actor]));
   const player = state.world?.meta.player ?? 'SPD';
   return electionNight({
-    title: `Bundestagswahl ${result.endedAt.year}`, date: `September ${result.endedAt.year}`, shares: result.voteShares as Record<string, number>, previous, previousSeats, previousYear: 2025, names,
+    title: `Bundestagswahl ${result.endedAt.year}`, date: `${MONTHS[result.endedAt.month - 1] ?? 'September'} ${result.endedAt.year}`, shares: result.voteShares as Record<string, number>, previous, previousSeats, previousYear: 2025, names,
     player, ...(player === 'SPD' ? { lowest: Math.min(SPD_LOWEST_BEFORE_2025, previous.SPD ?? SPD_LOWEST_BEFORE_2025) } : {}), compatible: compatibleBy(actors),
   });
 }

@@ -4,6 +4,7 @@ import type { Party } from '../types/enums';
 import type { World } from '../types/world';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
 import { governmentState } from './test-helpers';
+import { CAMPAIGN_END_ROUND } from './Campaign';
 import { stepWorld } from './world/engine';
 import { rebuildWorld } from './world/counterfactual';
 import { firstStageFor } from './world/legislation';
@@ -122,7 +123,7 @@ describe('forming a government after an election (vision Sections 4.2 and 8)', (
     world = formWithoutPlayer(world);
     const second = toElection(world);
     expect(second.meta.elections).toHaveLength(2);
-    expect(second.meta.round).toBe(56 + 48);
+    expect(second.meta.round).toBe(CAMPAIGN_END_ROUND + 48);
     const polls = Object.keys(second.variables).filter(id => id.startsWith('poll.')).reduce((sum, id) => sum + second.variables[id], 0);
     expect(polls).toBeCloseTo(100, 4);
     const plan = formationPlan(second);

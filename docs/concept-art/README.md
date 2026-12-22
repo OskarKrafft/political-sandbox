@@ -1,6 +1,6 @@
 # Concept art — December 2026 (Round 5)
 
-> **This is concept art, not the game.** It shows the target picture of the interface that the owner approved on December 15, 2026. All people are fictional (AI-generated faces and invented names). Numbers, polls and texts are placeholders, not model output. Parties, Land governments, offices, procedures and dates follow the game's 2025 scenario (SPD in Schwarz-Rot, October 2025 = month 9 of 56).
+> **This is concept art, not the game.** It shows the target picture of the interface that the owner approved on December 15, 2026. All people are fictional (AI-generated faces and invented names). Numbers, polls and texts are placeholders, not model output. Parties, Land governments, offices, procedures and dates follow the game's 2025 scenario (SPD in Schwarz-Rot, October 2025 = month 9). The boards say „Monat 9 von 56“: since December 22, 2026 the game holds the 2029 election in March, as Art. 39 GG requires, and counts 50 months (technical debt, former G59).
 
 The [product vision](../product_vision.md), Section 9.4, says what these screens establish. Each board shows the desktop view on the left and the phone view on the right.
 
