@@ -38,6 +38,7 @@ import { geopoliticsMechanic } from './geopolitics';
 import { generatedMechanics, portSum } from './generated';
 import { monthLabel } from './fiscal';
 import { coalitionPair } from './formation';
+import { coalitionMemory, courtingPull } from './coalition-mood';
 
 /**
  * The assumptions rules the world grew bring with them (M4, second slice):
@@ -898,29 +899,11 @@ const coalition: MechanicDefinition = {
     // The Game Master's judgement of the line on the law that crossed it, if it judged one, holds here too.
     groups.redlines = -(actor.traits.redLinePenalty ?? 1) * crossed.reduce((sum, line) => sum + redLineFirmness(world, line, id => ctx.get(id), consentedCrossing(world, partner, line),
       judgementFor(crossingLaw(world, line)?.judgements, partner, line.label)).value, 0);
-    const halfLife = model(ctx.world).memoryHalfLife;
-    let memory = 0;
-    for (const entry of actor.memory) {
-      if (entry.from !== counterpart) continue;
-      memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife) * (actor.reactions?.[entry.kind] ?? 0);
-    }
     // Between two parties the player does not lead, the grudges run both ways: what the chancellor's party holds against its partner counts too.
-    if (!own) {
-      const senior = world.actors[counterpart];
-      for (const entry of senior?.memory ?? []) {
-        if (entry.from !== partner) continue;
-        memory += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife) * (senior.reactions?.[entry.kind] ?? 0);
-      }
-    }
+    const memory = coalitionMemory(world, partner, counterpart, own);
     groups.memory = memory;
-    // An outside option: parties outside the government that court the partner make staying less necessary (opposition as a full role, vision 4.2).
-    let courted = 0;
-    for (const entry of actor.memory) {
-      if (entry.kind !== 'cooperation' || entry.from === counterpart || (world.meta.governingParties as string[]).includes(entry.from)) continue;
-      courted += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife);
-    }
-    // Offers wear out: a party courted every month learns that talk is all the opposition has (saturating, December 2026).
-    groups.courted = -model(ctx.world).parties.courtingWeight * Math.tanh(courted);
+    // An outside option: parties outside the government that court the partner (saturating, December 2026).
+    groups.courted = courtingPull(world, partner, counterpart);
     const pollStart = ctx.get(`reference.poll.${partner}`);
     groups.poll = (actor.traits.pollSensitivity ?? 0) * (ctx.get(`poll.${partner}`) - pollStart) / pollStart;
     groups.rivalry = -(actor.traits.rivalryAversion ?? 0) * (contrast - ctx.get('reference.contrast.partner'));
