@@ -26,7 +26,7 @@ import { model } from './settings';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
 import { changeImpact, isCourtCase, judgeProposal, partyDative, refusesCooperation, sharedJudgement, type ChangeImpact, type SharedJudgement } from './legislation';
 import { partyAccusative, partyGenitive } from './parties';
-import { chairInCabinet, officeFit, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, selfFillRound, separationBars, separationStatute } from './people-core';
+import { chairInCabinet, officeFit, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, SELF_FILLED, selfFillRound, separationBars, separationStatute } from './people-core';
 import { monthLabel } from './fiscal';
 import { subjectName, verbFor, withArticle } from './party-names';
 import { seededHash } from './people-model';
@@ -668,6 +668,14 @@ export function vacancyScore(world: World, person: Person, office: Office): numb
 export function vacancyRanking(world: World, office: Office): { person: Person; score: number }[] {
   return vacancyCandidates(world, office).map(person => ({ person, score: vacancyScore(world, person, office) }))
     .sort((a, b) => b.score - a.score || a.person.id.localeCompare(b.person.id));
+}
+
+/** When and whom the party would elect itself: „der Parteitag im März 2026 selbst, wohl Torsten Becker“; null when only the manager fills it. */
+export function selfFillWords(world: World, office: Office): string | null {
+  const due = selfFillRound(world, office);
+  if (due === null) return null;
+  const next = vacancyRanking(world, office)[0]?.person;
+  return `${SELF_FILLED[office.kind]} ${due <= world.meta.round + 1 ? 'im nächsten Monat' : `im ${monthLabel(world, due)}`} selbst${next ? `, wohl ${next.name}` : ''}`;
 }
 
 /**

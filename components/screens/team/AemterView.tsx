@@ -45,6 +45,7 @@ function Tile({ tile, selected, linked, onSelect, onFill }: { tile: TeamTile; se
       <>
         <span className="block text-sm text-warning">unbesetzt</span>
         <span className="mt-1 block text-xs text-muted-foreground">{tile.title}</span>
+        {tile.selfFill && <span className="mt-1 block text-xs text-muted-foreground">Sonst wählt {tile.selfFill}.</span>}
         {office && onFill && <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-primary/50 px-2.5 py-0.5 text-xs font-semibold text-primary"><UserPlus className="h-3.5 w-3.5" aria-hidden="true" />Besetzen</span>}
       </>
     );

@@ -15,6 +15,7 @@ import {
 } from './persons';
 import { officesOf } from './people-core';
 import { personRisks } from '../team';
+import { teamTiers } from '../team-screen';
 import { situationReport } from '../situation-report';
 import { appoint, appointmentBlockReason, backContest, backingBlockReason } from './people';
 
@@ -247,6 +248,7 @@ describe('persons as actors (G29; vision pillars 5 and 6)', () => {
     // The team says when the conference decides, and whom it would elect.
     const warning = personRisks(resigned).find(risk => risk.office === 'party_chair')!;
     expect(warning.detail).toMatch(/Im Team neu besetzen – sonst wählt der Parteitag im \S+ \d{4} selbst, wohl .+\.$/);
+    expect(teamTiers(resigned).top.find(tile => tile.office?.kind === 'party_chair')!.selfFill).toMatch(/^der Parteitag im \S+ \d{4} selbst, wohl .+$/);
     const later = stepWorld(resigned);
     expect(later.people!.offices.party_chair.holder).toBeNull();
     expect(personRisks(later).find(risk => risk.office === 'party_chair')!.detail).toMatch(/wählt der Parteitag im nächsten Monat selbst/);

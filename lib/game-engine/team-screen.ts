@@ -18,7 +18,7 @@ import type { Actor, Office, Person, PersonId, Proposal, World } from '@/lib/typ
 import { wingsOf } from './world/model';
 import { model } from './world/settings';
 import { changeImpact } from './world/legislation';
-import { personGain } from './world/persons';
+import { personGain, selfFillWords } from './world/persons';
 import { officeFit, officeOf, officesOf, officeTitle, freeSlots, officeSlots } from './world/people-core';
 import { relation, relationsOf } from './world/relations';
 import { reconcileBlockReason } from './world/people';
@@ -36,6 +36,8 @@ export interface TeamTile {
   /** Assignments still free this month (office holders only). */
   free: number;
   slots: number;
+  /** A vacant party office: when and whom the party elects itself („der Parteitag im März 2026 selbst, wohl …“). */
+  selfFill?: string;
 }
 
 const LEADERSHIP: Office['kind'][] = ['party_chair', 'group_leader', 'general_secretary'];
@@ -46,7 +48,8 @@ export function teamTiers(world: World): { top: TeamTile[]; cabinet: TeamTile[];
   if (!people) return { top: [], cabinet: [], reserve: [] };
   const tile = (office: Office, tier: Tier): TeamTile => {
     const person = office.holder ? people.persons[office.holder] ?? null : null;
-    return { person, office, title: officeTitle(office), tier, free: person ? freeSlots(world, office) : 0, slots: officeSlots(world, office) };
+    const selfFill = person ? null : selfFillWords(world, office);
+    return { person, office, title: officeTitle(office), tier, free: person ? freeSlots(world, office) : 0, slots: officeSlots(world, office), ...(selfFill ? { selfFill } : {}) };
   };
   const offices = Object.values(people.offices);
   const order = (office: Office) => LEADERSHIP.indexOf(office.kind);

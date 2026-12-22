@@ -10,10 +10,10 @@
 import { blockSentence } from './reason-words';
 import type { AssignmentTask, Office, Person, PersonId, Proposal, Skill, World } from '../types/world';
 import { model } from './world/settings';
-import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SELF_FILLED, selfFillRound, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
+import { fieldMatch, freeSlots, officeFit, officeOf, officesOf, officeSlots, officeTitle, SKILL_LABELS, SKILLS, skillLevel } from './world/people-core';
 import { judgeProposal } from './world/legislation';
 import { talkPreview, talkTargets, type TalkTarget } from './world/people';
-import { baseActor, decideContest, personOptions, vacancyRanking, type ContestForecast } from './world/persons';
+import { baseActor, decideContest, personOptions, selfFillWords, type ContestForecast } from './world/persons';
 import { monthLabel } from './bills';
 
 type Tone = 'positive' | 'negative' | 'warning' | 'neutral';
@@ -204,9 +204,8 @@ export function personRisks(world: World): TeamWarning[] {
   for (const office of Object.values(people.offices)) {
     if (office.holder) continue;
     // A party office the manager leaves vacant is filled by the party itself (December 22, 2026): say when, and who it would be.
-    const due = selfFillRound(world, office);
-    const next = vacancyRanking(world, office)[0]?.person;
-    const party = due === null ? '' : ` – sonst wählt ${SELF_FILLED[office.kind]} ${due <= world.meta.round + 1 ? 'im nächsten Monat' : `im ${monthLabel(world, due)}`} selbst${next ? `, wohl ${next.name}` : ''}`;
+    const words = selfFillWords(world, office);
+    const party = words ? ` – sonst wählt ${words}` : '';
     risks.push({
       rank: RISK_ORDER.vacant, weight: VACANCY_WEIGHT[office.kind], tone: 'warning', text: `Unbesetzt: ${officeTitle(office)}`, office: office.id,
       detail: `${office.kind === 'minister' ? 'Das Ressort führen nur die Beamten; das schwächt, was deine Regierung tragen kann.' : 'Bis jemand das Amt übernimmt, bleibt seine Arbeit liegen.'} Im Team neu besetzen${party}.`,
