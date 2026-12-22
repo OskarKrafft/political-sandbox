@@ -153,6 +153,8 @@ export interface MonthVerdict {
   headline: string;
   /** The number that moved most, e.g. "Zustimmung zur Regierung +2". */
   biggest: string | null;
+  /** That number's id. */
+  mover: string | null;
 }
 
 /**
@@ -172,11 +174,12 @@ export function monthVerdict(kpis: Kpi[]): MonthVerdict {
   const biggest = top && Math.abs(top.step) >= 0.25
     ? `${top.kpi.label} ${top.kpi.delta! > 0 ? '+' : '−'}${fmt(Math.abs(top.kpi.delta!), top.kpi.digits)}${top.kpi.unit.trim() ? ` ${top.kpi.unit.trim() === '%' ? 'Punkte' : top.kpi.unit.trim()}` : ''}`
     : null;
-  if (!ups && !downs) return { tone: 'calm', headline: 'Ein ruhiger Monat.', biggest };
-  if (total >= 1.2 && !downs) return { tone: 'good', headline: 'Ein guter Monat für dich.', biggest };
-  if (total <= -1.2 && !ups) return { tone: 'bad', headline: 'Ein schwerer Monat.', biggest };
-  if (ups && downs) return { tone: 'mixed', headline: 'Ein Monat mit Licht und Schatten.', biggest };
-  return total > 0 ? { tone: 'up', headline: 'Es geht leicht aufwärts.', biggest } : { tone: 'down', headline: 'Es geht leicht abwärts.', biggest };
+  const mover = biggest ? top.kpi.id : null;
+  if (!ups && !downs) return { tone: 'calm', headline: 'Ein ruhiger Monat.', biggest, mover };
+  if (total >= 1.2 && !downs) return { tone: 'good', headline: 'Ein guter Monat für dich.', biggest, mover };
+  if (total <= -1.2 && !ups) return { tone: 'bad', headline: 'Ein schwerer Monat.', biggest, mover };
+  if (ups && downs) return { tone: 'mixed', headline: 'Ein Monat mit Licht und Schatten.', biggest, mover };
+  return total > 0 ? { tone: 'up', headline: 'Es geht leicht aufwärts.', biggest, mover } : { tone: 'down', headline: 'Es geht leicht abwärts.', biggest, mover };
 }
 
 export interface DeskCounts {

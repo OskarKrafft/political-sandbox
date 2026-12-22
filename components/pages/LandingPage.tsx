@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Party } from '@/lib/types/enums';
@@ -9,7 +9,7 @@ import type { WedgeChallenge } from '@/lib/game-engine/wedge-daily';
 import type { DailyChallenge } from '@/lib/game-engine/daily';
 import { ELECTION_2025 } from '@/lib/game-data/election-2025';
 import { OPENING_IDEAS, votesNeeded } from '@/lib/game-data/opening-ideas';
-import { prefersReducedMotion, useCountUp } from '@/lib/motion';
+import { useCountUp } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { ContinuePanel } from '@/components/saves/ContinuePanel';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
@@ -20,6 +20,7 @@ import { DailyCard } from '@/components/idea/DailyCard';
 import { WedgeCard } from '@/components/idea/WedgeCard';
 import { CollectionCard } from '@/components/landing/CollectionCard';
 import { VoteCrowd, type CrowdParty } from '@/components/landing/VoteCrowd';
+import { useWalk, WalkSlider } from '@/components/landing/WalkSlider';
 import { crowdColumns, type Side } from '@/components/landing/crowd';
 
 interface LandingPageProps {
@@ -51,8 +52,9 @@ const CHOICES: Party[] = ['SPD', 'CDU', 'GRUNE', 'LINKE', 'AFD'];
 
 /**
  * The start page (December 22, 2026, after the owner's "schreit zu sehr: made by claude" and "kreativere und
- * interaktivere Darstellungen"): the first screen plays the game's one question. An idea stands in the field, the 630
- * members run to the side they vote for, and what is missing to the majority is the way into the game. Below: the two
+ * interaktivere Darstellungen"): the first screen plays the game's one question. An idea stands in the field, the visitor
+ * calls the vote, the 630 members walk to their side, and back again by hand, and what is missing to the majority is
+ * the way into the game. Below: the two
  * dailies as calendar sheets, and the full term as a ballot paper. The page has a ground of its own (the majority's
  * gold, then ink) in both themes; the screens behind it keep theirs.
  */
@@ -94,27 +96,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onStartId
   );
 };
 
-/** The first screen: the field with an idea in it, and the Bundestag voting on it. */
+/**
+ * The first screen: the field with an idea in it, and the Bundestag voting on it. Nothing moves by itself (playtest,
+ * December 22: "ändert sich zu schnell und … lässt sich auch nicht mehr umdrehen"): the visitor calls the vote, or
+ * pushes the members there and back by hand.
+ */
 function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: WorldChange[]) => void }) {
   const t = useTranslations('LandingPage');
   const [at, setAt] = useState(0);
   /** The visitor's own words, once they type; null while a suggestion stands in the field. */
   const [own, setOwn] = useState<string | null>(null);
-  // The chamber is seated first, then the first vote is called.
-  const [called, setCalled] = useState(prefersReducedMotion);
-  useEffect(() => { const timer = window.setTimeout(() => setCalled(true), 900); return () => window.clearTimeout(timer); }, []);
+  const { walk, there, send, push, onProgress, handle } = useWalk();
 
   const idea = OPENING_IDEAS[at];
   const { tally, needed } = useMemo(() => {
     const sum = (vote: Side) => GROUPS.reduce((acc, group) => acc + (idea.votes[group.id] === vote ? group.seats : 0), 0);
-    const counted = { yes: sum('yes'), no: sum('no'), abstain: sum('abstain') };
-    return { tally: counted, needed: votesNeeded(idea, counted, MEMBERS) };
+    const sides = { yes: sum('yes'), no: sum('no'), abstain: sum('abstain') };
+    return { tally: sides, needed: votesNeeded(idea, sides, MEMBERS) };
   }, [idea]);
-  const voting = own === null && called;
+  /** Everyone stands on their side: only now the result is told. */
+  const counted = own === null && there;
   const missing = Math.max(0, needed - tally.yes);
-  const turn = (step: number) => { setCalled(true); setOwn(null); setAt(current => (current + step + OPENING_IDEAS.length) % OPENING_IDEAS.length); };
+  const turn = (step: number) => { setOwn(null); setAt(current => (current + step + OPENING_IDEAS.length) % OPENING_IDEAS.length); };
   const submit = () => {
-    if (own === null) onStartIdea(idea.text, idea.changes);
+    if (own === null && !counted) send(1);
+    else if (own === null) onStartIdea(idea.text, idea.changes);
     else if (own.trim()) onStartIdea(own.trim());
   };
   const columns = crowdColumns(tally);
@@ -127,7 +133,7 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
         <div className="flex items-stretch border-[3px] border-foreground bg-card has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-foreground">
           <button type="button" onClick={() => turn(-1)} aria-label={t('vote.previous')} className="grid w-12 shrink-0 place-items-center text-card-foreground hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none"><ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" /></button>
           <label htmlFor="idea-text" className="sr-only">{t('ideaLabel')}</label>
-          <input id="idea-text" key={own === null ? idea.id : 'own'} value={own ?? idea.label} onChange={event => setOwn(event.target.value)} autoFocus={own !== null}
+          <input id="idea-text" key={own === null ? idea.id : 'own'} value={own ?? idea.label} onChange={event => { setOwn(event.target.value); send(0); }} autoFocus={own !== null}
             onFocus={event => { if (own === null) event.target.select(); }} onBlur={() => { if (own !== null && !own.trim()) setOwn(null); }}
             autoComplete="off" enterKeyHint="go" placeholder={t('ideaPlaceholder')}
             className="start-slide h-13 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-card-foreground max-[380px]:tracking-tight max-[380px]:text-sm outline-none placeholder:font-medium placeholder:text-muted-foreground sm:h-15 sm:text-xl" />
@@ -135,26 +141,36 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
         </div>
       </form>
 
-      <figure className="mt-3 flex min-h-64 flex-1 flex-col sm:min-h-80 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mt-0">
+      <figure className="mt-3 flex min-h-[17rem] flex-1 flex-col sm:min-h-80 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mt-0">
         <div className="relative min-h-0 flex-1">
-          <VoteCrowd parties={GROUPS} votes={voting ? idea.votes : null} tally={tally} needed={needed} className="absolute inset-0 h-full w-full" />
+          <VoteCrowd parties={GROUPS} votes={idea.votes} tally={tally} needed={needed} walk={walk} onProgress={onProgress} className="absolute inset-0 h-full w-full" />
         </div>
-        <figcaption className="border-t-[5px] border-foreground pt-2">
+        <div className="border-t-[5px] border-foreground">
+          <WalkSlider handle={handle} onPush={push} onSend={send} label={t('vote.walk')} seats={t('vote.seats')} vote={t('vote.vote')} className={cn(own !== null && 'invisible')} />
+        </div>
+        <figcaption>
           <span className="sr-only">{t('vote.picture')}</span>
-          <div className={cn('grid min-h-[6.8rem] transition-opacity duration-300 sm:min-h-32', !voting && 'opacity-0')} aria-hidden={!voting} style={{ gridTemplateColumns: columns.map(share => `${share}fr`).join(' ') }}>
-            <Camp side="yes" votes={idea.votes} count={tally.yes} narrow={columns.length > 3} />
-            <span />
-            {columns.length > 3 && <><Camp side="abstain" votes={idea.votes} count={tally.abstain} narrow /><span /></>}
-            <Camp side="no" votes={idea.votes} count={tally.no} narrow={columns.length > 3} note={columns.length === 3 && tally.abstain ? t('vote.abstainFew', { count: tally.abstain }) : undefined} />
-          </div>
+          {counted ? (
+            <div className="grid min-h-[6.8rem] sm:min-h-32" style={{ gridTemplateColumns: columns.map(share => `${share}fr`).join(' ') }}>
+              <Camp side="yes" votes={idea.votes} count={tally.yes} narrow={columns.length > 3} />
+              <span />
+              {columns.length > 3 && <><Camp side="abstain" votes={idea.votes} count={tally.abstain} narrow /><span /></>}
+              <Camp side="no" votes={idea.votes} count={tally.no} narrow={columns.length > 3} note={columns.length === 3 && tally.abstain ? t('vote.abstainFew', { count: tally.abstain }) : undefined} />
+            </div>
+          ) : (
+            <p className="flex min-h-[6.8rem] flex-wrap content-start justify-center gap-x-4 gap-y-1 pt-1 text-sm font-semibold sm:min-h-32 sm:text-base">
+              {GROUPS.map(group => <Group key={group.id} group={group} />)}
+            </p>
+          )}
         </figcaption>
       </figure>
 
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:mt-9 lg:flex-col lg:items-start lg:gap-5">
-        <p className="text-xl font-extrabold leading-tight sm:text-3xl lg:text-4xl" aria-live="polite">{own !== null ? t('vote.own') : missing ? t('vote.missing', { missing }) : t('vote.carried')}</p>
-        <button type="button" onClick={submit} disabled={own !== null && !own.trim()}
+        <p className="text-xl font-extrabold leading-tight sm:text-3xl lg:text-4xl" aria-live="polite">{own !== null ? t('vote.own') : !counted ? t('vote.open') : missing ? t('vote.missing', { missing }) : t('vote.carried')}</p>
+        <button type="button" // A double tap calls the vote; it does not also walk past the result into the game.
+          onClick={event => { if (event.detail < 2) submit(); }} disabled={own !== null && !own.trim()}
           className="start-press inline-flex min-h-14 shrink-0 items-center justify-center gap-3 bg-foreground px-7 text-lg font-extrabold text-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground disabled:opacity-40">
-          {own !== null ? t('ideaSubmit') : missing ? t('vote.win') : t('vote.carry')}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+          {own !== null ? t('ideaSubmit') : !counted ? t('vote.call') : missing ? t('vote.win') : t('vote.carry')}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>
       <p className="mt-3 max-w-md text-xs leading-snug text-muted-foreground lg:self-end">{t('vote.noteShort')}</p>
@@ -162,10 +178,15 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
   );
 }
 
+/** A parliamentary group in words: its colour, its name, its seats. */
+function Group({ group, narrow }: { group: (typeof GROUPS)[number]; /** On a phone the seats are only read aloud. */ narrow?: boolean }) {
+  return <span className="inline-flex items-center gap-1 whitespace-nowrap"><span className="h-2.5 w-2.5 rounded-full" style={{ background: `var(${group.token})` }} aria-hidden="true" />{group.label} <span className={cn(narrow && 'max-sm:sr-only')}>{group.seats}</span></span>;
+}
+
 /** One side of the vote below the floor it stands on: the count, the word, and who stands there. */
 function Camp({ side, votes, count, narrow, note }: { side: Side; votes: Record<string, Side>; count: number; /** One of three camps: on a phone the seats per group step back. */ narrow?: boolean; note?: string }) {
   const t = useTranslations('LandingPage.vote');
-  const shown = useCountUp(count, 900);
+  const shown = useCountUp(count, 900, 0, 0);
   return (
     <div className="min-w-0">
       <p className="flex flex-wrap items-baseline gap-x-2 leading-none">
@@ -174,7 +195,7 @@ function Camp({ side, votes, count, narrow, note }: { side: Side; votes: Record<
       </p>
       <p className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs font-semibold sm:text-sm">
         {GROUPS.filter(group => votes[group.id] === side).map(group => (
-          <span key={group.id} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="h-2.5 w-2.5 rounded-full" style={{ background: `var(${group.token})` }} aria-hidden="true" />{group.label} <span className={cn(narrow && 'max-sm:sr-only')}>{group.seats}</span></span>
+          <Group key={group.id} group={group} narrow={narrow} />
         ))}
         {note && <span className="whitespace-nowrap font-medium">{note}</span>}
       </p>

@@ -11,14 +11,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useDetailLevel, type DetailLevel } from '@/lib/store/uiPreferences';
 import { ReportList } from './ReportList';
 import { MonthVoice } from '@/components/cockpit/MonthVoice';
-import { cockpitKpis, goodChange, monthVerdict, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
-import { useCountUp } from '@/lib/motion';
+import { cockpitKpis, monthVerdict } from '@/lib/game-engine/cockpit';
+import { monthCourse } from '@/lib/game-engine/month-course';
+import { MonthStage } from './MonthStage';
 import { cn } from '@/lib/utils';
 import type { Insight, InsightAction } from '@/lib/game-engine/insights';
 import { InsightCard } from '@/components/cockpit/Insights';
 
-const fmt = (value: number, digits: number) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const TONE: Record<KpiTone, string> = { good: 'text-success', ok: 'text-muted-foreground', warn: 'text-warning', bad: 'text-destructive' };
 const VERDICT_TONE = { good: 'text-success', up: 'text-success', bad: 'text-destructive', down: 'text-destructive', mixed: 'text-foreground', calm: 'text-foreground' } as const;
 /** Sections whose lines carry their detail even at the simple level: the player's own sphere and the actors' acts. */
 const DETAILED = ['Deine Entscheidungen', 'Gesetzgebung', 'Streit in der Koalition', 'Dein Team', 'Personen', 'Parteien'];
@@ -32,25 +31,6 @@ function ReportSection({ section, lines, level, index, note = true }: { section:
       {note && section.note && <p className="text-xs text-muted-foreground -mt-1 mb-2">{section.note}</p>}
       <ReportList lines={lines} empty={section.empty ?? undefined} showDetail={level !== 'simple' || DETAILED.includes(section.title)} />
     </section>
-  );
-}
-
-/** One key number of the month: it counts from last month's value to this month's, with its change and its reading. */
-function NumberTile({ kpi, index }: { kpi: Kpi; index: number }) {
-  const delta = kpi.delta !== null && Math.abs(kpi.delta) >= 10 ** -kpi.digits / 2 ? kpi.delta : null;
-  const shown = useCountUp(kpi.value, 1100, kpi.digits, kpi.value - (kpi.delta ?? 0));
-  return (
-    <li className="rise-in rounded-xl border border-border bg-card px-3 py-2.5" style={{ ['--i' as string]: index }}
-      aria-label={`${kpi.label}: ${fmt(kpi.value, kpi.digits)}${kpi.unit}${delta !== null ? `, ${delta > 0 ? 'plus' : 'minus'} ${fmt(Math.abs(delta), kpi.digits)}` : ', unverändert'}, ${kpi.status.word}`}>
-      <p className="truncate text-[11px] font-medium text-muted-foreground">{kpi.label}</p>
-      <p className="flex items-baseline gap-1.5">
-        <span className="font-numeric text-2xl font-semibold leading-tight">{fmt(shown, kpi.digits)}{kpi.unit}</span>
-        <span className={cn('font-numeric text-xs font-semibold', delta === null ? 'text-muted-foreground' : goodChange(kpi, delta) ? 'text-success' : 'text-destructive')}>
-          {delta === null ? '±0' : `${delta > 0 ? '▲' : '▼'}${fmt(Math.abs(delta), kpi.digits)}`}
-        </span>
-      </p>
-      <p className={cn('text-[11px] font-semibold', TONE[kpi.status.tone])}>{kpi.status.word}</p>
-    </li>
   );
 }
 
@@ -78,7 +58,6 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
     { title: 'Gesetzgebung', lines: report.laws, empty: 'Kein Entwurf hat diesen Monat eine Stufe genommen.' },
     // In opposition: the government's quarrels in one place (persona run 10).
     { title: 'Streit in der Koalition', lines: report.coalition ?? [], empty: pressedCoalition(state.world) ? 'Die Koalition hält diesen Monat still.' : null },
-    { title: 'Warum sich die Zahlen bewegt haben', lines: report.numbers, empty: 'Keine nennenswerte Bewegung bei Zustimmung, Umfrage, Parteibasis und Stabilität.' },
     { title: 'Ereignisse', lines: report.events, empty: null, world: true },
     { title: 'Dein Team', lines: report.team, empty: null },
     // Who chose the acts is said only when the Game Master did (screen audit 2: the rules' case read as an error message).
@@ -95,10 +74,11 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
   const rest = sections.filter(section => simple && section.world).map(section => ({ section, lines: section.lines.filter(line => !line.pivotal) })).filter(entry => entry.lines.length);
   const waiting = rest.reduce((sum, entry) => sum + entry.lines.length, 0);
   const all = allFor === report.round && waiting > 0;
-  // At the simple level the numbers' lines carry no drivers and only repeat the tiles above: the section steps aside.
-  const shown = sections.filter(section => (front(section).length || (section.empty && !section.lines.length))
-    && !(simple && section.title === 'Warum sich die Zahlen bewegt haben'));
+  const shown = sections.filter(section => front(section).length || (section.empty && !section.lines.length));
   const kpis = cockpitKpis(state);
+  const course = monthCourse(state, kpis)!;
+  // Why a number moved stands behind its figure (December 22: one place for a number and its reason).
+  const reasons = Object.fromEntries([...report.numbers, ...(report.coalition ?? [])].filter(line => line.metric).map(line => [line.metric!, line]));
   const verdict = monthVerdict(kpis);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -109,13 +89,12 @@ export function MonthReportDialog({ state, open, onOpenChange, next: ahead = [],
             <span className="block font-sans text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Monatsbilanz</span>{' '}{report.month}
           </DialogTitle>
           <DialogDescription className={cn('font-display text-lg font-semibold', VERDICT_TONE[verdict.tone])}>
-            {verdict.headline}{verdict.biggest && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">Am deutlichsten: {verdict.biggest}</span>}
+            {verdict.headline}{verdict.biggest && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground max-sm:hidden">Am deutlichsten: {verdict.biggest}</span>}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-6 py-2 pr-1">
-          <ul aria-label="Der Monat in Zahlen" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {kpis.map((kpi, index) => <NumberTile key={kpi.id} kpi={kpi} index={index} />)}
-          </ul>
+          <MonthStage key={report.round} kpis={kpis} course={course} reasons={reasons} partner={state.world.meta.partner ?? null}
+            openAtFirst={simple ? (verdict.mover ? [verdict.mover] : []) : kpis.filter(kpi => reasons[kpi.id]).map(kpi => kpi.id)} />
           <div className="rise-in" style={{ ['--i' as string]: kpis.length }}><MonthVoice state={state} /></div>
           {shown.map((section, index) => <ReportSection key={section.title} section={section} lines={front(section)} level={level} index={kpis.length + 1 + index} />)}
           {waiting > 0 && (

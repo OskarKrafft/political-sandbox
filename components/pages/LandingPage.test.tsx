@@ -12,6 +12,10 @@ describe('the start page', () => {
     const idea = vi.fn();
     renderWithI18n(<LandingPage onStartGame={vi.fn()} onStartIdea={idea} />);
     expect(screen.getByLabelText('Your idea')).toHaveValue('Eine Vermögensteuer einführen');
+    // Nothing is told before the visitor calls the vote.
+    expect(screen.queryByText(/votes short/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Call the vote' }));
+    expect(idea).not.toHaveBeenCalled();
     expect(screen.getByText('46 votes short.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Go and get them' }));
     expect(idea).toHaveBeenCalledWith(OPENING_IDEAS[0].text, OPENING_IDEAS[0].changes);
@@ -19,6 +23,7 @@ describe('the start page', () => {
 
   it('turns to the next idea, votes again and says when it carries', () => {
     renderWithI18n(<LandingPage onStartGame={vi.fn()} onStartIdea={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Call the vote' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next idea' }));
     expect(screen.getByLabelText('Your idea')).toHaveValue('Kohleausstieg 2030');
     expect(screen.getByText('Enough in the Bundestag.')).toBeInTheDocument();
@@ -28,6 +33,18 @@ describe('the start page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous idea' }));
     expect(screen.getByLabelText('Your idea')).toHaveValue('Sperrklausel auf 3 Prozent');
     expect(screen.getByText('195 votes short.')).toBeInTheDocument();
+  });
+
+  it('lets the visitor push the members to the vote and back to their seats', () => {
+    renderWithI18n(<LandingPage onStartGame={vi.fn()} onStartIdea={vi.fn()} />);
+    const handle = screen.getByRole('slider', { name: 'Move the members between their seats and the vote' });
+    fireEvent.change(handle, { target: { value: '600' } });
+    expect(screen.queryByText(/votes short/)).toBeNull();
+    fireEvent.change(handle, { target: { value: '1000' } });
+    expect(screen.getByText('46 votes short.')).toBeInTheDocument();
+    fireEvent.change(handle, { target: { value: '0' } });
+    expect(screen.queryByText(/votes short/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Call the vote' })).toBeInTheDocument();
   });
 
   it('takes the player\'s own words, and claims no vote on them', () => {

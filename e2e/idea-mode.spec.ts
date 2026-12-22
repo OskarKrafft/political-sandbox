@@ -10,6 +10,7 @@ test('an idea is played through the world, debriefed, and the full game continue
   // The idea is the main entrance (owner, December 3, 2026). The start page puts it to the vote: what is missing leads into the game.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jede Idee braucht eine Mehrheit.');
   await expect(page.getByLabel('Deine Idee')).toHaveValue('Eine Vermögensteuer einführen');
+  await page.getByRole('button', { name: 'Abstimmen lassen' }).click();
   await expect(page.getByText('Es fehlen 46 Stimmen.')).toBeVisible();
   await page.getByRole('button', { name: 'Hol sie dir' }).click();
   // The majority builder (December 13): the path of the bill as gates, the concessions the naysayers want.
