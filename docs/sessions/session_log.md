@@ -143,5 +143,5 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Engine (`lobby` mechanic): a campaign on a bill is the government's story only when a governing party wrote the bill; otherwise its author's. Multi-round test in `lobbying.test.ts`; calibration bound for the first three months 1.5 → 2 points (Union −1.8; real −2.5 by April 2025).
 ### Context Handoff
 *   **Branch**: `feat/presse-headlines` → PR, merged on green CI.
-*   **Current State**: one engine change (story subject), so self-play results move; see the changelog for the reward check.
+*   **Current State**: one engine change (story subject), so self-play results move: all 20 self-play terms without errors; the reward check is recorded with the next change.
 *   **Next Step**: headlines in each outlet's voice without a model; Atlas tile contrast; a vacant party chair; a late-game pass.
