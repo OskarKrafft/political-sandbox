@@ -763,6 +763,19 @@
 .start-sheet:active { transform: perspective(700px) rotateX(22deg) rotate(-1.4deg); }
 .start-holes { background: radial-gradient(circle at 10px 50%, var(--start-hole, #F4B51E) 0 3.6px, transparent 4.2px) 0 0 / 20px 100% repeat-x; }
 
+/* The decision on Lage: a figure hops as it takes its new place; a choice taken is stamped. */
+@keyframes figureHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9px) rotate(-5deg); } 75% { transform: translateY(-2px) rotate(3deg); } }
+.figure-hop { animation: figureHop 460ms ease-out; }
+@keyframes decisionStamp { 0% { opacity: 0; transform: rotate(-2deg) scale(2.4); } 55% { opacity: 1; transform: rotate(-9deg) scale(0.94); } 100% { opacity: 1; transform: rotate(-7deg) scale(1); } }
+.decision-stamp { transform: rotate(-7deg); animation: decisionStamp 380ms cubic-bezier(0.3, 0, 0.3, 1) backwards; animation-delay: 120ms; }
+/* A bill's rooms: the figures' outlines take the room's ground; the Länder's votes fill towards the line. */
+.room-stage { --color-background: color-mix(in oklab, var(--color-card) 50%, #0b0f13); }
+:root:not([data-theme="dark"]) .room-stage { --color-background: #F3F1EB; }
+@keyframes roomFill { from { width: 0; } }
+.room-fill { animation: roomFill 900ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: 150ms; }
+.decision-hand { scrollbar-width: none; }
+.decision-hand::-webkit-scrollbar { display: none; }
+
 /* Motion is decoration, never information: honour the player's system setting. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

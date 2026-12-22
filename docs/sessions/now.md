@@ -5,7 +5,7 @@ One page, always current. Every agent (Claude, Codex, ChatGPT …) reads this an
 
 ## More tangible screens (December 22, 2026, Claude)
 
-Owner on note #88: no more changing colours and fonts; more creative, interactive ways to show things, with effects, without throwing everything over; the start page above all. **Done:** the start page is a vote (rules in `design_system.md`, *The start page*; `components/landing/VoteCrowd.tsx`, `lib/game-data/opening-ideas.ts`: when a model change moves a verdict, `opening-ideas.test.ts` says which line to correct). **Next here:** the same idea on Lage, in the game's own look: the decision as something you move (the estimate and the people react before you commit), „Dein Gesetz“ as rooms you walk through (seats and Länder votes instead of check marks). The branch `feat/own-look` (three colour directions) is set aside, not for main.
+Owner on note #88: no more changing colours and fonts; more creative, interactive ways to show things, with effects, without throwing everything over; the start page above all. **Done:** the start page is a vote (rules in `design_system.md`, *The start page*; `components/landing/VoteCrowd.tsx`, `lib/game-data/opening-ideas.ts`: when a model change moves a verdict, `opening-ideas.test.ts` says which line to correct). On Lage, in the game's own look: a decision is tried before it is taken (`DecisionTable`), „Dein Gesetz“ has rooms (`BillRooms`); rules in `design_system.md`, *Things to handle on Lage*. **Next here:** the owner's reaction, then the other screens (the month report, Vorhaben's rows, Team). The branch `feat/own-look` (three colour directions) is set aside, not for main.
 
 ## Second audit: screens and actions (December 16, 2026, Claude)
 

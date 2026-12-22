@@ -138,4 +138,5 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Context Handoff
 *   **Branch**: `feat/living-start-page` → PR.
 *   **Current State**: unit tests for the page, the crowd and the votes; all ten browser tests pass locally.
-*   **Next Step**: Lage: the decision as something you move, „Dein Gesetz“ as rooms (`now.md`, *More tangible screens*).
+*   Then on `feat/tangible-lage`: decisions to try before taking them, a bill's rooms.
+*   **Next Step**: the owner's reaction, then the other screens (`now.md`, *More tangible screens*).
