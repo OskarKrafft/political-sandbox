@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { GmReading, PartyAction, WorldChange } from '../types/world';
 import { GameLoop } from './GameLoop';
 import { quickGovernment } from './quick-start';
-import { choose, debrief, debriefNarration, epilogueOf, ideaRoutes, ideaStances, monthNarration, narratedFeed, nextFork, optionBlock, startIdea, stepMonth, withNarration, withWords, type IdeaRun } from './idea';
+import { choose, debrief, debriefNarration, epilogueOf, ideaRoutes, ideaStances, introducePackage, monthNarration, narratedFeed, nextFork, optionBlock, startIdea, stepMonth, withNarration, withWords, type IdeaRun } from './idea';
+import { buildBoard, offersFor, officePackages } from './majority';
 import { recordPersons } from './world/gm-records';
 import { partyOptions } from './world/parties';
 
@@ -121,6 +122,41 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(again!.options.map(option => option.id)).toEqual(expect.arrayContaining(['amend', 'proceed']));
     expect(again!.options.every(option => option.preview !== 'Auch nach dem Gespräch ist kein Kompromiss in Sicht.')).toBe(true);
   }, 20_000);
+
+  it('after a defeat the player builds the next package in the builder, on the world as it stands (multi-round; persona run, December 22, 2026)', () => {
+    let run = autopilot(choose(startIdea(quickGovernment(42), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX), 'drafted'));
+    expect(run.fork?.kind).toBe('failed');
+    // The card: a ready route that carries today first, then the builder, then the routes that would fail today too, then stop.
+    // The idea as drafted just failed and is no option again; the fork keeps it for the builder (its "Pur" preset, who pays).
+    const routes = run.fork!.routes!;
+    const again = routes.filter(route => route.id !== 'drafted');
+    expect(routes.map(route => route.id)).toContain('drafted');
+    expect(run.fork!.options.map(option => option.id)).toEqual([
+      ...again.filter(route => route.passes).map(route => route.id), 'rebuild', ...again.filter(route => !route.passes).map(route => route.id), 'stop',
+    ]);
+    run = choose(run, 'rebuild');
+    expect(run.fork?.kind).toBe('route');
+    // The builder reuses the routes the defeat computed on this same world (the bargain search is the slow part of the tap).
+    expect(run.fork!.routes).toBe(routes);
+    expect(run.fork!.options.map(option => option.id)).toEqual(routes.map(route => route.id));
+    expect(run.decisions.at(-1)).toMatchObject({ fork: 'Gescheitert im Koalitionsausschuss', label: 'Selbst ein Paket schnüren' });
+    // The chief of staff's suggestion, as the builder sets it with one tap, judged on the world after the defeat.
+    const world = run.state.world!;
+    const offers = offersFor(world, WEALTH_TAX);
+    const preset = officePackages(run, offers).find(entry => entry.label.startsWith('Tausch:'))!;
+    const board = buildBoard(world, WEALTH_TAX, preset.share, offers, preset.offers)!;
+    expect(board.today).toBe(true);
+    run = introducePackage(run, board.changes, board.title, `Dein Paket: ${preset.label}`);
+    expect(run.fork).toBeNull();
+    expect(run.proposals).toHaveLength(2);
+    for (let guard = 0; guard < 4 && run.outcome === 'running'; guard++) {
+      run = autopilot(run);
+      if (run.fork?.kind !== 'before') break;
+      run = choose(run, 'proceed');
+    }
+    expect(run.outcome).toBe('enacted');
+    expect(debrief(run).decisions.map(decision => decision.label)).toEqual(['Wie gedacht: Vermögensteuer: Steuersatz 0 → 1 %', 'Selbst ein Paket schnüren', `Dein Paket: ${preset.label}`]);
+  }, 30_000);
 
   it('asks the narrator about a month from its facts and places her answer beside the story, never in the worlds', () => {
     let run = startIdea(quickGovernment(4), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);

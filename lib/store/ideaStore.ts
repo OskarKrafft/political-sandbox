@@ -74,6 +74,8 @@ export interface IdeaPlan {
   /** The best package the board knew today (all shares, up to three concessions; by score weighted with its chance). */
   best: { score: number; share: number; offers: string[]; chance?: number; talks?: string[] } | null;
   daily?: { number: number; seed: number; ideaId: string; title: string; icon: string };
+  /** The bill the package went in as (absent in older saves: the run's last bill). */
+  bill?: string;
 }
 
 export interface IdeaReading {
@@ -245,6 +247,13 @@ export const useIdeaStore = create<IdeaStore>()(
         const held = board.talks.map(id => talks.find(talk => talk.id === id)).filter((talk): talk is TalkCard => !!talk);
         const next = introducePackage(run, board.changes, board.title, label, held.map(talk => ({ actor: talk.actor, person: talk.person, label: `${talk.personName} spricht mit ${talk.actorName}` })));
         if (next === run) return;
+        // The day's challenge counts its first package: a new attempt after a defeat plays on in the world, the score stays.
+        const day = get().daily ? get().plan : null;
+        if (day) {
+          set({ run: next, plan: { ...day, bill: day.bill ?? run.proposals[0] }, phase: next.outcome !== 'running' ? 'debrief' : 'play' });
+          prefetchTurn(next);
+          return;
+        }
         const plan: IdeaPlan = {
           share: board.share, offers: picked.map(offer => ({ id: offer.id, partyName: offer.partyName, label: offer.label, cost: offer.cost, color: offer.color, ...(offer.group ? { group: true } : {}) })),
           lines: board.lines, conference: board.conference, from: startValues(run.state.world!, run.changes), planned: board.score.total,
@@ -252,6 +261,7 @@ export const useIdeaStore = create<IdeaStore>()(
           talks: held.map(talk => ({ id: talk.id, personName: talk.personName, actorName: talk.actorName, cost: talk.cost })),
           best: best ? { score: best.score.total, share: best.share, offers: best.offers, chance: best.chance, talks: best.talks } : null,
           ...(get().daily ? { daily: get().daily! } : {}),
+          ...(next.proposals.length ? { bill: next.proposals.at(-1)! } : {}),
         };
         set({ run: next, plan, phase: next.outcome !== 'running' ? 'debrief' : 'play' });
         prefetchTurn(next);
@@ -262,7 +272,9 @@ export const useIdeaStore = create<IdeaStore>()(
         if (!run?.fork) return;
         const wasRoute = run.fork.kind === 'route';
         const next = choose(run, optionId);
-        set({ run: next, ...(wasRoute ? { phase: 'play' as IdeaPhase } : {}), ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
+        // After a defeat the player may build the next package themselves: the run goes back to the builder.
+        const rebuild = !wasRoute && next.fork?.kind === 'route';
+        set({ run: next, ...(wasRoute ? { phase: 'play' as IdeaPhase } : {}), ...(rebuild ? { phase: 'routes' as IdeaPhase } : {}), ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
         prefetchTurn(next);
         if (next.outcome !== 'running') void narrateEnd(next);
       },

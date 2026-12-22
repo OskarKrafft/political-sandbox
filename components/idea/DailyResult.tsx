@@ -18,7 +18,9 @@ import { saveDailyResult, todayParts } from '@/lib/daily-results';
  */
 export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan }) {
   const world = run.state.world!;
-  const bill = world.proposals?.find(proposal => proposal.id === run.proposals.at(-1));
+  // The package's own bill: the day's challenge counts its first package, even when a later one went in after a defeat.
+  const bill = world.proposals?.find(proposal => proposal.id === (plan.bill ?? run.proposals.at(-1)));
+  const later = !!plan.bill && plan.bill !== run.proposals.at(-1);
   // A law Karlsruhe voided counts as nothing enacted (December 14).
   const enacted = run.outcome === 'enacted' && bill?.status === 'enacted' && !run.court?.voided;
   const share = enacted && bill ? enactedShare(plan.from, run.changes, bill.changes) : null;
@@ -60,6 +62,7 @@ export function DailyResultCard({ run, plan }: { run: IdeaRun; plan: IdeaPlan })
         <CountUp value={score.total} className={cn('font-numeric text-6xl font-black leading-none', score.total < 0 && 'text-destructive')} />
         <p className="pb-1 text-sm text-muted-foreground">Punkte{enacted && score.total < 0 ? ' · ein Pyrrhussieg: Das Gesetz hat mehr gekostet, als es von deiner Idee trägt' : ''}{plan.planned !== score.total ? ` · geplant waren ${plan.planned}` : ''}</p>
       </div>
+      {later && <p className="mt-2 text-sm text-muted-foreground">Für den Tag zählt dein erstes Paket.</p>}
       {result && (
         <p className="mt-3 text-2xl tracking-[0.2em]" aria-label={`Stationen: ${gates.map(gate => (gate === 'passed' ? 'geschafft' : gate === 'failed' ? 'gescheitert' : 'nicht erreicht')).join(', ')}`}>
           {gates.map((gate, index) => <span key={index}>{gate === 'passed' ? '🟩' : gate === 'failed' ? '🟥' : '⬜'}</span>)}

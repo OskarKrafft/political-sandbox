@@ -154,6 +154,8 @@ export interface IdeaOption {
     | { kind: 'line'; proposal: string; vote: PartyLine }
     | { kind: 'card'; card: string }
     | { kind: 'assign'; person: string; task: AssignmentTask }
+    /** Back to the majority builder in the world as it stands, after a defeat. */
+    | { kind: 'rebuild' }
     | { kind: 'stop' };
   /** Why it cannot be taken now. */
   block?: string;
@@ -166,7 +168,10 @@ export interface IdeaFork {
   title: string;
   body: string;
   options: IdeaOption[];
-  /** The routes behind the options of a route or defeat fork (computed once: the grand bargain search takes a moment). */
+  /**
+   * The routes behind a route or defeat fork (computed once: the grand bargain search takes a moment). A route fork offers
+   * each; a defeat fork keeps all of them, the idea as drafted included, for the builder its "Selbst ein Paket schnüren" opens.
+   */
   routes?: IdeaRoute[];
   /** The Game Master's reading of the player's own words at this fork. */
   words?: { summary: string; gaps: string[] };
@@ -228,9 +233,7 @@ export function startIdea(state: GameState, text: string, changes: WorldChange[]
   return run;
 }
 
-function routeFork(run: IdeaRun): IdeaFork {
-  const world = run.state.world!;
-  const routes = ideaRoutes(world, run.changes);
+function routeFork(run: IdeaRun, routes: IdeaRoute[] = ideaRoutes(run.state.world!, run.changes)): IdeaFork {
   return {
     id: `route:${run.state.round.number}`, kind: 'route', round: run.state.round.number,
     title: 'Welchen Weg nimmst du?',
@@ -349,21 +352,33 @@ export function failureSentence(world: World, bill: Proposal): string {
   return `Gescheitert ${atStage(stage)}: ${name}${others} sagt Nein${why ? ` – ${why}` : ''}.`;
 }
 
-/** After a defeat: start again with a package, smaller, or stop and look at what happened. */
+/**
+ * After a defeat: a ready route that carries today, the player's own package in
+ * the majority builder, a route that would fail today too, or stop and look at
+ * what happened (persona run, December 22, 2026: after two defeats the ready
+ * routes "felt like the same step"; the builder shows what each lever does).
+ */
 function failedFork(run: IdeaRun, bill: Proposal): IdeaFork {
   const world = run.state.world!;
   const stage = world.procedures?.[bill.procedure]?.stages[bill.record.at(-1)?.stage ?? bill.stage];
-  const routes = ideaRoutes(world, run.changes).filter(route => route.id !== 'drafted' || run.proposals.length === 0);
-  const options: IdeaOption[] = routes.map(route => ({
+  // All routes are kept on the fork for the builder (its presets, who pays); the idea as drafted is no option again.
+  const all = ideaRoutes(world, run.changes);
+  const routes = all.filter(route => route.id !== 'drafted' || run.proposals.length === 0);
+  const option = (route: IdeaRoute): IdeaOption => ({
     id: route.id, label: `Neu ansetzen: ${route.kicker}`, preview: `${route.headline}. ${route.verdict}`, details: routeDetails(route),
     action: { kind: 'introduce' as const, draft: route.draft, title: route.title },
-  }));
-  options.push({ id: 'stop', label: 'Aufhören und auswerten', preview: 'Die Auswertung zeigt, woran es lag und was es gebraucht hätte.', action: { kind: 'stop' } });
+  });
+  const options: IdeaOption[] = [
+    ...routes.filter(route => route.passes).map(option),
+    { id: 'rebuild', label: 'Selbst ein Paket schnüren', preview: 'Wie viel deiner Idee, welche Zugeständnisse an wen: Jede Station rechnet sofort neu, nach heutigem Stand.', action: { kind: 'rebuild' } },
+    ...routes.filter(route => !route.passes).map(option),
+    { id: 'stop', label: 'Aufhören und auswerten', preview: 'Die Auswertung zeigt, woran es lag und was es gebraucht hätte.', action: { kind: 'stop' } },
+  ];
   return {
     id: `failed:${bill.id}`, kind: 'failed', round: run.state.round.number,
     title: `Gescheitert ${atStage(stage)}`,
     body: `${failureSentence(world, bill) || (bill.record.at(-1)?.note ?? '')} Ein neuer Entwurf zur selben Regel ist jetzt möglich.`,
-    routes,
+    routes: all,
     options,
   };
 }
@@ -449,6 +464,10 @@ export function choose(run: IdeaRun, optionId: string): IdeaRun {
     const done = next.state.world?.people?.assignments.at(-1);
     next.feed = [...run.feed, { kind: 'step', round, text: done ? `${option.label}: ${done.outcome}` : option.label, tone: 'neutral' }];
     next.answered = next.answered.filter(id => id !== fork.id);
+  } else if (action.kind === 'rebuild') {
+    // The builder opens on the world as it stands after the defeat; its package goes in as the route (`introducePackage`).
+    // The defeat's routes were computed on this same world (the bargain search takes a moment): the builder reuses them.
+    next.fork = routeFork(run, fork.routes);
   } else if (action.kind === 'stop') {
     next.outcome = 'stopped';
   }

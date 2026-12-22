@@ -1,22 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 119) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 120) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md), [Session 120](https://github.com/OskarKrafft/political-sandbox/blob/e4aeab53c89d8eb1638ce05fc8025674154c8cfb/docs/sessions/session_log.md).
 
 ---
-
-## Session 120: Newsrooms Keep Their Distance; Old Saves Play On (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: G55: BILD covered an AfD win in a Landtag as „jubelnd“ because it shares the AfD's line on migration; edited media keep their distance to a party all others exclude.
-### Work Log
-*   `world/media-norm.ts`: `exclusion` (the other parties' seat-weighted refusal, read through the firewall assumption, from half of their seats on), `toneCeiling` (trait `gatekeeping`, assumption `media_firewall`), `coverageTone` (every story about a party); `distanceWords` in `press-screen.ts` (the press screen's sentence).
-*   Scenario: assumption `media_firewall` with three steps and sources (Hallin 1986; HORIZONT's review of the Saxony-Anhalt election, September 2026; Media Tenor 2025; CRISP 2024 on Belgium's cordon); `gatekeeping` 1 for BILD, taz, FAZ, ARD/ZDF, 0 for social media.
-*   Press screen: the sentence under a story about an excluded party and under the media climate when the player is one; `PressItem.distance`.
-*   Tests: exclusion, ceiling, sentence; multi-round: an AfD win in Mecklenburg-Vorpommern (BILD −0.2 instead of +0.71) and playing the AfD (no newsroom „wohlwollend“). Two lever tests that read a fixed quiet month now look for a month with a pull.
-*   Old saves (the owner asked whether playtesting is safe while agents merge): 14 saves of December 16 and of this morning play 14 months on with main and this branch, three on a phone through every tab, 0 errors. `lib/store/old-saves.test.ts` with two saves of December 16 as fixtures; `selfPlay({ from })`; the rule in AGENTS.md.
-### Context Handoff
-*   **Branch**: `feat/media-firewall` → PR, merged on green CI.
-*   **Current State**: every self-play run changes, none breaks (AfD over the term 27.8 instead of 31.5 %); reward test: best 22.8, first 19.1, worst 17.9, passive 12.7 (before 22.7, 18.8, 17.4, 12.6).
-*   **Next Step**: social media cheer every moderate reform (G55); Art. 67 switch (G13); the formation reads what parties remember (G13).
 
 ## Session 121: The Start Page Votes (December 22, 2026)
 **Status**: ACTIVE
@@ -142,3 +128,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/play-on-phone` → PR, merged on green CI.
 *   **Current State**: no world field, no change to the world or self-play; saved idea runs with an open brink card still play (`choose` takes „Abstimmen lassen“ as before).
 *   **Next Step**: withdrawing a doomed draft as a move of its own (G24); Art. 67 GG (G13); the formation reads what parties remember (G13).
+
+## Session 130: After a Defeat, Build the Next Package Yourself (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The quick check's last finding (Murat, finding 5): the routes after a defeat „felt like the same step“; he took an uncertain bargain „to see whether such a deal does anything“ and could only find out months later. The builder, where every gate answers at once and every concession says what it does, was out of reach after the first bill.
+### Work Log
+*   `idea.ts`: the defeat card offers `rebuild` („Selbst ein Paket schnüren“) between the routes that carry today and those that would fail too; `choose` turns it into a route fork on the world after the defeat; the defeat card keeps all routes (the idea as drafted included, no option again), and the builder reuses them (the bargain search was ~230 ms of the tap).
+*   `ideaStore.ts`: the choice opens the routes phase; `IdeaMode.tsx`: the builder starts at the top after a defeat; `MajorityBuilder.tsx`: „Neuer Anlauf“ and the defeat's reason (`failureSentence`) above the explanation.
+*   Found in review: the day's result scored the first plan against the run's last bill (already after „Neu ansetzen“). `IdeaPlan.bill` (optional) names the plan's bill; the daily keeps its first plan („Für den Tag zählt dein erstes Paket.“ in the builder and the result); „Deine Mehrheit“ shows only when the plan's bill ended the story. The two defeat screen tests pin their world (`?seed=42`; `chooseSeed` is random without it, and one world had no „Übernehmen“).
+*   Tests: idea engine (multi-round, seed 42: defeat, the card's order, rebuild, the office's bargain carries today, introduced, enacted, three decisions), the idea screen (Mehrheit step, reason, „Übernehmen“, „Einbringen“, the story keeps the defeat), E2E idea mode through the builder. Phone check on a production build: builder at the top 0.5 s after the tap, „Trägt heute – aber knapp“, enacted after 6 months, no errors.
+### Context Handoff
+*   **Branch**: `feat/rebuild-after-defeat` → PR, merged on green CI.
+*   **Current State**: no world field, no change to the world or self-play; a saved run with an open defeat card has no rebuild option and plays as before; a saved plan without `bill` scores the last bill as before.
+*   **Next Step**: Art. 67 GG (G13); the formation reads what parties remember (G13); withdrawing a doomed draft (G24).
