@@ -12,6 +12,7 @@ import { actorsOfKind, outletTone, wingsOf } from './world/model';
 import { answerCounterpart, answerLine, assignmentBlockReason, billIssue } from './world/people';
 import { freeSlots, ministryFields, officesOf } from './world/people-core';
 import { model } from './world/settings';
+import { listed } from '../text/list';
 import { toneWord, type ToneWord } from '@/lib/text/tone';
 import { ownPending } from './team-screen';
 
@@ -80,19 +81,46 @@ export interface PressItem {
   headline?: string;
 }
 
+/** A group's campaign on a bill, as the lobby mechanic titles its story ("Gewerkschaften für „…“"). */
+const CAMPAIGN_STORY = /^(.+) (für|gegen) „(.+)“$/;
+function campaignOf(story: Narrative): { name: string; side: 'für' | 'gegen'; bill: string } | null {
+  const match = story.id.startsWith('campaign:') ? story.title.match(CAMPAIGN_STORY) : null;
+  return match ? { name: match[1], side: match[2] as 'für' | 'gegen', bill: match[3] } : null;
+}
+
 /**
  * The running stories, loudest first, each with the outlet that writes it
  * most strongly and every outlet's reading. Headlines the narrator wrote for
  * the month are matched to stories about the player's side by outlet name.
+ * The groups' campaigns on one bill are one story (second audit: four
+ * campaigns on one motion filled the list), read as their attention-weighted
+ * mean, which is what they add up to for the readers.
  */
 export function pressItems(world: World, narrated: { outlet: string; text: string }[] = [], limit = 6): PressItem[] {
   const outlets = actorsOfKind(world, 'media_outlet');
   const mine = playerSubjects(world);
-  const stories = live(world).sort((a, b) => b.round - a.round || b.intensity - a.intensity || a.id.localeCompare(b.id));
-  // One story per title, issue and subject: a repeated card is one story, not two.
+  const sorted = live(world).sort((a, b) => b.round - a.round || b.intensity - a.intensity || a.id.localeCompare(b.id));
+  const campaigns = new Map<string, Narrative[]>();
+  for (const story of sorted) {
+    const campaign = campaignOf(story);
+    if (campaign) campaigns.set(`${campaign.bill}|${story.subject}`, [...(campaigns.get(`${campaign.bill}|${story.subject}`) ?? []), story]);
+  }
+  const stories = sorted.map(story => {
+    const campaign = campaignOf(story);
+    const group = campaign ? campaigns.get(`${campaign.bill}|${story.subject}`)! : [];
+    if (!campaign || group.length < 2) return story;
+    const names = (side: 'für' | 'gegen') => group.map(campaignOf).filter(entry => entry?.side === side).map(entry => entry!.name);
+    const sides = [names('für').length ? `dafür ${listed(names('für'))}` : '', names('gegen').length ? `dagegen ${listed(names('gegen'))}` : ''].filter(Boolean).join(', ');
+    const weight = group.reduce((sum, entry) => sum + entry.intensity, 0);
+    const tones = Object.fromEntries(outlets.filter(outlet => group.some(entry => entry.tones[outlet.id] !== undefined)).map(outlet => [outlet.id,
+      Math.round(group.reduce((sum, entry) => sum + entry.intensity * (entry.tones[outlet.id] ?? 0), 0) / weight * 100) / 100]));
+    return { ...story, title: `Verbände zu „${campaign.bill}“: ${sides}`, intensity: Math.min(1, weight), tones };
+  });
+  // One story per title and subject: a repeated card is one story, not two, and so is one message on several issues
+  // (second audit: „Parteitag fordert ein sichtbares Profil“ stood three times); the loudest issue carries it.
   const seen = new Set<string>();
   const unique = stories.filter(story => {
-    const key = `${story.title}|${story.issue}|${story.subject}`;
+    const key = `${story.title}|${story.subject}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

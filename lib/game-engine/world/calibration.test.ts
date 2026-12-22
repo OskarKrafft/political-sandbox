@@ -54,7 +54,10 @@ describe('the start calibrated to how groups voted in February 2025 (G14)', () =
     const world = governmentState(3, 4).world!;
     let current: World = { ...world, shocks: [], crises: [] };
     for (let month = 0; month < 3; month++) current = stepWorld(current);
-    for (const party of partyIds(world)) expect(Math.abs(current.variables[`poll.${party}`] - world.variables[`poll.${party}`])).toBeLessThan(1.5);
+    // Within two points: the Union fell from 28.5 % at the election to 26 % in Infratest dimap's April 2025 poll, so a
+    // tighter bound would forbid the real first months (it was 1.5 while campaigns on opposition motions still counted
+    // as press for the government and propped the coalition up; second audit, December 22).
+    for (const party of partyIds(world)) expect(Math.abs(current.variables[`poll.${party}`] - world.variables[`poll.${party}`])).toBeLessThan(2);
     const again = governmentState(3, 4).world!;
     expect(Object.fromEntries(Object.entries(again.variables).filter(([id]) => id.startsWith('calibration.')))).toEqual(Object.fromEntries(Object.entries(world.variables).filter(([id]) => id.startsWith('calibration.'))));
     expect(SCENARIO_2025.segmentVotes).toBe(SEGMENT_VOTES_2025);

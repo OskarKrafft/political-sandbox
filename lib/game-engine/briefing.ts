@@ -47,6 +47,7 @@ import { monthsToElection } from './world/situation';
 import { loggedPersons } from './world/gm-records';
 import { decisionsIn } from './decisions';
 import { model } from './world/settings';
+import { listed } from '../text/list';
 
 export type Tone = 'positive' | 'negative' | 'neutral' | 'warning';
 
@@ -309,9 +310,6 @@ const CAMPAIGN = /^(.+): Kampagne (für|gegen) „(.+)“$/;
 
 /** An election in a Land: it changes the Bundesrat, so it is pivotal. */
 const ELECTION = /^Landtagswahl /;
-
-/** "A, B und C". */
-const listed = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`);
 
 function eventLines(world: World, round: number): ReportLine[] {
   const lines: ReportLine[] = [];
