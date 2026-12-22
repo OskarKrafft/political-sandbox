@@ -14,7 +14,7 @@ import type { Party } from '@/lib/types/enums';
 import type { ActorAct, ActorId, ActorVote, Assignment, AssignmentTask, Intensity, InterviewAnswer, NarrativeFrame, Office, Person, PersonId, Proposal, World, WorldChange } from '@/lib/types/world';
 import { model } from './settings';
 import { applyActs, makeNarrative } from './engine';
-import { changeImpact, euHoldouts, judgeProposal, refusesCooperation, ruleRequired, scaleChanges } from './legislation';
+import { changeImpact, euHoldouts, judgeProposal, refusesCooperation, ruleRequired, scaleChanges, withReactions } from './legislation';
 import { parameterChangeText } from './changes';
 import { actorsOfKind, partyIds, wingsOf } from './model';
 import { chairInCabinet, fieldMatch, freeSlots, ministryFields, officeFit, officeOf, officesOf, officeTitle, secondOffice, SECOND_OFFICES, separationBars, separationWords } from './people-core';
@@ -122,10 +122,16 @@ export function taskOffice(world: World, personId: PersonId, task: AssignmentTas
 /**
  * The share of a bill's changes at which a decider would agree (1 = as
  * drafted), searched downwards; null if not even a small step would do or the
- * bill cannot be met halfway (switches and years only).
+ * bill cannot be met halfway (switches and years only). Each share is judged
+ * as the decider will meet the bill: with the campaigns and voices it would
+ * still draw (`withReactions`, December 22, 2026), so that a price met is a
+ * yes on the day.
  */
 export function talkPrice(world: World, proposal: Proposal, actor: ActorId, extra = 0): number | null {
-  const yes = (scale: number) => judgeProposal(world, proposal, actor, extra, scale)?.vote === 'yes';
+  const yes = (scale: number) => {
+    const scaled = scale === 1 ? proposal : { ...proposal, changes: scaleChanges(world, proposal.changes, scale) };
+    return judgeProposal(world, withReactions(world, scaled), actor, extra)?.vote === 'yes';
+  };
   if (yes(1)) return 1;
   const scalable = scaleChanges(world, proposal.changes, 0.5).some((change, index) => JSON.stringify(change) !== JSON.stringify(proposal.changes[index]));
   if (!scalable || !yes(0.05)) return null;
@@ -157,13 +163,14 @@ export interface TalkPreview {
   price: number | null;
 }
 
-/** What a talk would do before the player commits to it. */
+/** What a talk would do before the player commits to it, judged on the bill as the decider will meet it (with the reactions still to come). */
 export function talkPreview(world: World, proposal: Proposal, actor: ActorId, person: Person): TalkPreview {
   const value = talkValue(world, person, proposal, actor);
+  const met = withReactions(world, proposal);
   return {
     value,
-    before: judgeProposal(world, proposal, actor),
-    after: judgeProposal(world, proposal, actor, value * model(world).people.repeatDecay ** (proposal.talks ?? []).filter(talk => talk.actor === actor).length),
+    before: judgeProposal(world, met, actor),
+    after: judgeProposal(world, met, actor, value * model(world).people.repeatDecay ** (proposal.talks ?? []).filter(talk => talk.actor === actor).length),
     price: talkPrice(world, proposal, actor, value),
   };
 }
@@ -433,13 +440,17 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     const value = talkValue(next, person, proposal, task.actor);
     proposal.talks = [...(proposal.talks ?? []), { actor: task.actor, person: personId, round, value }];
     const actorName = next.actors[task.actor]?.displayName ?? task.actor;
-    const verdict = judgeProposal(next, proposal, task.actor);
+    // The decider answers for the bill as it will meet it, with the campaigns and voices still to come (December 22, 2026),
+    // so that "trägt mit" holds on the day. Judged on a snapshot: `next` is still being written, and previews keep the
+    // reactions they computed per world object.
+    const snapshot: World = { ...next };
+    const verdict = judgeProposal(snapshot, withReactions(snapshot, proposal), task.actor);
     if (verdict?.vote === 'yes') {
       outcome = `${actorName} trägt „${proposal.title}“ mit (${verdict.reason}).`;
       tone = 'positive';
       price = 1;
     } else {
-      const found = talkPrice(next, proposal, task.actor);
+      const found = talkPrice(snapshot, proposal, task.actor);
       if (found !== null) {
         price = found;
         outcome = `${actorName} wäre dabei mit ${describeChanges(next, scaleChanges(next, proposal.changes, found))}. Heute: ${verdict?.reason ?? 'nein'}.`;

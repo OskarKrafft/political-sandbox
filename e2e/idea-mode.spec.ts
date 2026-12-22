@@ -30,7 +30,17 @@ test('an idea is played through the world, debriefed, and the full game continue
   await expect(failed).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('img', { name: /^Abstimmung: Koalitionsausschuss/ })).toBeVisible();
   await failed.getByRole('button', { name: /^Neu ansetzen: Tauschgeschäft/ }).first().click();
-  await page.getByRole('button', { name: 'Bis zur nächsten Entscheidung' }).click();
+
+  // The autopilot plays on to the end. Where the preview, which counts the voices and campaigns the bill will draw, says a
+  // stage would still fail today, it stops before that stage; let it vote (the partner judges on the day, a month later).
+  const debrief = page.getByRole('heading', { level: 1, name: /^(Beschlossen|Gescheitert|Noch nicht entschieden)/ });
+  const stillFails = page.getByRole('group', { name: /: dein Entwurf würde heute scheitern$/ });
+  for (let step = 0; step < 6; step++) {
+    await expect(debrief.or(stillFails)).toBeVisible({ timeout: 120_000 });
+    if (await debrief.isVisible()) break;
+    await stillFails.getByRole('button', { name: /^Abstimmen lassen/ }).click();
+    await expect(stillFails).toBeHidden({ timeout: 30_000 });
+  }
 
   // The debrief, with and without the idea.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Beschlossen|Gescheitert|Noch nicht entschieden)/, { timeout: 120_000 });

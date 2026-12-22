@@ -124,13 +124,14 @@ export function motionToFile(world: World, people: PeopleState, proposals: Propo
   let best: { wing: Actor; proposal: Proposal; gain: number } | null = null;
   for (const proposal of proposals) {
     if (proposal.status !== 'pending' || proposal.author !== player || proposal.conference || proposal.createdRound >= round) continue;
-    // A compromise is in the air when a stage ahead (the coalition committee, the Bundesrat …) would refuse the bill as drafted.
+    // A compromise is in the air when a stage ahead (the coalition committee, the Bundesrat …) would refuse the bill as drafted:
+    // judged as the bill stands, with the voices raised so far (the persons speak in this very step, so nothing is anticipated).
     let atRisk: boolean | null = null;
     for (const wing of wingsOf(world, player as Party)) {
       const gain = stake(world, wing, proposal);
       if (gain < p.motionGain) continue;
       if ((world.variables[`wing.${wing.id}`] ?? 50) >= p.motionMood) {
-        atRisk ??= previewEveryStage({ ...world, proposals }, proposal).some(record => !record.passed && record.kind !== 'party_conference');
+        atRisk ??= previewEveryStage({ ...world, proposals }, proposal, undefined, { reactions: false }).some(record => !record.passed && record.kind !== 'party_conference');
         if (!atRisk) continue;
       }
       if (!best || gain > best.gain || (gain === best.gain && `${wing.id}${proposal.id}` < `${best.wing.id}${best.proposal.id}`)) best = { wing, proposal, gain };

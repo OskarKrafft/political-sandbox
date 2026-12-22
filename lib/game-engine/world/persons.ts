@@ -69,11 +69,22 @@ export function personIdeal(world: World, person: Person, issue: IssueId): numbe
   return Math.min(1, Math.max(0, base + (person.convictions?.[issue] ?? 0)));
 }
 
+/**
+ * A person's weights depend only on their wing's (or party's) salience and the
+ * world's issues, so they are kept per person while both stay the same objects
+ * (the engine replaces an actor or the issues when it changes them). Previews
+ * ask for them for every person and every draft (`anticipatedVoices`).
+ */
+const weightsMemo = new WeakMap<Person, { base: Actor | null; issues: string[]; weights: Record<string, number> }>();
 function salienceWeights(world: World, person: Person): Record<string, number> {
   const base = baseActor(world, person);
   const issues = issueIds(world);
+  const memo = weightsMemo.get(person);
+  if (memo && memo.base === base && memo.issues === issues) return memo.weights;
   const total = issues.reduce((sum, issue) => sum + (base?.preferences.salience[issue] ?? 0), 0) || 1;
-  return Object.fromEntries(issues.map(issue => [issue, (base?.preferences.salience[issue] ?? 0) / total]));
+  const weights = Object.fromEntries(issues.map(issue => [issue, (base?.preferences.salience[issue] ?? 0) / total]));
+  weightsMemo.set(person, { base, issues, weights });
+  return weights;
 }
 
 /** What a change does to a person's convictions, in decision units (as a party's policy gain in the legislation). */
@@ -229,6 +240,124 @@ function decidesNow(world: World, proposal: Proposal, person: Person): boolean {
 
 const loyaltyCost = (world: World, person: Person) => model(world).persons.loyaltyCost * Math.max(0, person.loyalty - 10);
 const standing = (person: Person) => 0.5 + person.popularity / 100;
+/** What a person's statement on a bill weighs in their party's (or wing's) judgement: more for the popular, half again for a leader. */
+const voiceWeight = (world: World, person: Person) => model(world).persons.voiceWeight * standing(person) * (person.leads ? 1.5 : 1);
+
+/**
+ * Whether a person would speak on a pending bill in the step that begins at
+ * `round`, for or against it, and how strongly they want to (G29); null when
+ * they would not. They speak on a bill that touches their convictions, once
+ * per bill: news when it goes against their own party's line or comes from
+ * another party (backing one's own party's bill is routine and no story); one
+ * voice per party and side (the most motivated speaks), not every month from
+ * the same person, and nobody speaks up for a motion of a party their own
+ * party refuses to work with (the firewall binds its members). Speaking
+ * matters most where their own party (or wing) decides the bill now. The
+ * month's options (`personOptions`) and the preview's anticipation
+ * (`anticipatedVoices`) share this rule.
+ */
+function statementMotive(world: World, person: Person, proposal: Proposal, gain: number, line: () => 'for' | 'against' | null, round: number): { stance: 'for' | 'against'; motive: number } | null {
+  const p = model(world).persons;
+  if (Math.abs(gain) < p.statementStake) return null;
+  const stance = gain > 0 ? 'for' : 'against';
+  const ownBill = proposal.author === person.party || proposal.agreedBy.includes(person.party);
+  const spoken = (proposal.voices ?? []).some(voice => voice.person === person.id || (findPerson(world, voice.person)?.party === person.party && voice.stance === stance));
+  const recent = person.lastVoice !== undefined && round - person.lastVoice < p.voiceCooldown;
+  const shunned = stance === 'for' && refusesCooperation(world, person.party, proposal.author);
+  if (spoken || recent || shunned) return null;
+  // The party's line is judged last, and only for those still in question (it is the costly part).
+  const current = line();
+  const againstLine = current !== null && current !== stance;
+  if (!againstLine && ownBill) return null;
+  return { stance, motive: statementWorth(world, person, proposal, gain, againstLine ? loyaltyCost(world, person) : 0) };
+}
+
+/** What a statement is worth to a person: their stake by their standing, less the cost of crossing their party's line, more where their side decides now. */
+const statementWorth = (world: World, person: Person, proposal: Proposal, gain: number, loyalty: number) =>
+  Math.abs(gain) * standing(person) - model(world).persons.statementStake - loyalty
+    + (decidesNow(world, proposal, person) ? model(world).persons.statementStake * 2 : 0);
+
+/**
+ * The voices a pending bill (or a draft) will draw in the coming month, as
+ * the persons' rule raises them (`ruleChoices`): the month's options of every
+ * person with the statements on this bill among them, each person taking
+ * their strongest motive, the statements admitted under the month's cap (the
+ * strongest first, one voice per party and side on a bill), with the weight
+ * each statement carries.
+ *
+ * A preview's anticipation (December 22, 2026): persons speak (phase 6)
+ * before the stages are decided (phase 8), so a preview without them judged a
+ * bill before the voices its own introduction provokes, and the advisers
+ * called a bill „heute mehrheitsfähig“ that the coalition committee rejected
+ * a month later (quick start: „Gemeinnütziger Wohnungsbau“ in seven of twelve
+ * seeds, a CSU member against it). A first version gave every party and side
+ * its most motivated voice and left the cap out; it heard five voices on the
+ * idea mode's wealth tax bargain where the month raised one. The month that
+ * decides the bill's next stage is the horizon: voices of later months join
+ * the bill's record and the next month's preview.
+ */
+export function anticipatedVoices(world: World, proposal: Proposal, round = world.meta.round + 1): NonNullable<Proposal['voices']> {
+  // A bill that already carries the month's voices (a preview of a preview) draws no more: the cap is spent.
+  if (!world.people || proposal.status !== 'pending' || (proposal.voices ?? []).some(voice => voice.round >= round)) return [];
+  const impact = changeImpact(world, proposal.changes);
+  const shared = sharedJudgement(world, proposal);
+  const lines = new Map<string, 'for' | 'against' | null>();
+  const lineOf = (party: string) => {
+    if (!lines.has(party)) lines.set(party, partyLine(world, proposal, party, shared));
+    return lines.get(party)!;
+  };
+  // The month's options without this bill's statements (a bill already in the world is judged as given here, e.g. with a talk the preview adds).
+  const onBill = (option: PersonOption) => option.action.kind === 'statement' && option.action.proposal === proposal.id;
+  const options: Record<PersonId, PersonOption[]> = {};
+  for (const [id, list] of Object.entries(monthOptions(world, round))) {
+    const rest = list.filter(option => !onBill(option));
+    if (rest.length) options[id] = rest;
+  }
+  let offered = false;
+  for (const person of allPersons(world)) {
+    if (!world.actors[person.party]) continue;
+    const gain = personGain(world, person, impact);
+    if (Math.abs(gain) < model(world).persons.statementStake) continue;
+    // Without the cost of crossing their line the statement is worth the most it can be: who has a stronger motive for
+    // something else (or none at all) does not choose it, and their party's line need not be judged for them. Exact: a
+    // statement nobody chooses changes neither the month's choices nor its cap.
+    const ceiling = statementWorth(world, person, proposal, gain, 0);
+    if (ceiling <= 0 || (options[person.id] ?? []).some(option => option.motive > ceiling)) continue;
+    const statement = statementMotive(world, person, proposal, gain, () => lineOf(person.party), round);
+    if (!statement) continue;
+    const { stance, motive } = statement;
+    options[person.id] = [...(options[person.id] ?? []), { ref: `statement:${proposal.id}:${stance}`, action: { kind: 'statement', proposal: proposal.id, stance }, label: '', motive }];
+    offered = true;
+  }
+  if (!offered) return [];
+  const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
+  return ruleChoices(world, round, options)
+    .flatMap(choice => {
+      const person = findPerson(world, choice.person);
+      return person && choice.action?.kind === 'statement' && choice.action.proposal === proposal.id ? [{ person, stance: choice.action.stance }] : [];
+    })
+    .sort((a, b) => a.person.id.localeCompare(b.person.id))
+    .map(({ person, stance }) => ({
+      person: person.id, actor: stage?.kind === 'party_conference' && person.wing && world.actors[person.wing] ? person.wing : person.party,
+      stance, weight: voiceWeight(world, person), round,
+    }));
+}
+
+/**
+ * The month's options of every person, kept per world and round: the
+ * majority builder and the bargain search anticipate the voices of many
+ * drafts in the same world, and only the drafted bill's statements differ.
+ * A world is never changed in place (a mechanic works on its own copy), so
+ * the same world object always yields the same options.
+ */
+const optionsMemo = new WeakMap<World, Map<number, Record<PersonId, PersonOption[]>>>();
+function monthOptions(world: World, round: number): Record<PersonId, PersonOption[]> {
+  let byRound = optionsMemo.get(world);
+  if (!byRound) { byRound = new Map(); optionsMemo.set(world, byRound); }
+  let options = byRound.get(round);
+  if (!options) { options = personOptions(world, round); byRound.set(round, options); }
+  return options;
+}
 
 /**
  * The actions each person has a motive for in the step that begins at
@@ -270,21 +399,9 @@ export function personOptions(world: World, round: number): Record<PersonId, Per
 
     for (const proposal of pending) {
       const gain = personGain(world, person, impacts.get(proposal.id)!);
-      // Speak on a bill that touches their convictions, once per bill — news when it goes against one's own party's line or comes
-      // from another party; backing one's own party's bill is routine and no story.
-      const stance = gain > 0 ? 'for' : 'against';
-      const currentLine = lineOf(proposal, person.party);
-      const againstLine = currentLine !== null && currentLine !== stance;
-      const ownBill = proposal.author === person.party || proposal.agreedBy.includes(person.party);
-      // One voice per party and side on a bill (the most motivated speaks), and not every month from the same person.
-      const spoken = (proposal.voices ?? []).some(voice => voice.person === person.id || (findPerson(world, voice.person)?.party === person.party && voice.stance === stance));
-      const recent = person.lastVoice !== undefined && round - person.lastVoice < p.voiceCooldown;
-      // Nobody speaks up for a motion of a party their own party refuses to work with (the firewall binds its members).
-      const shunned = stance === 'for' && refusesCooperation(world, person.party, proposal.author);
-      if (Math.abs(gain) >= p.statementStake && (againstLine || !ownBill) && !spoken && !recent && !shunned) {
-        // Speaking matters most where one's own party (or wing) decides the bill now.
-        const motive = Math.abs(gain) * standing(person) - p.statementStake - (againstLine ? loyaltyCost(world, person) : 0)
-          + (decidesNow(world, proposal, person) ? p.statementStake * 2 : 0);
+      const statement = statementMotive(world, person, proposal, gain, () => lineOf(proposal, person.party), round);
+      if (statement) {
+        const { stance, motive } = statement;
         options.push({ ref: `statement:${proposal.id}:${stance}`, action: { kind: 'statement', proposal: proposal.id, stance }, label: `${stance === 'for' ? 'Für' : 'Gegen'} „${proposal.title}“ Stellung beziehen`, motive });
       }
       // Break ranks in a Bundestag vote due now, with their followers — not from a government or party office (cabinet and
@@ -854,7 +971,7 @@ export const personsMechanic: MechanicDefinition = {
         const proposal = proposals[index];
         const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
         const actor = stage?.kind === 'party_conference' && person.wing && world.actors[person.wing] ? person.wing : person.party;
-        const weight = p.voiceWeight * standing(person) * (person.leads ? 1.5 : 1);
+        const weight = voiceWeight(world, person);
         proposals[index] = { ...proposal, voices: [...(proposal.voices ?? []), { person: person.id, actor, stance: action.stance, weight, round }] };
         const impact = changeImpact(world, proposal.changes);
         const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
