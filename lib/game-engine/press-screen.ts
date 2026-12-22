@@ -9,12 +9,11 @@
 
 import type { Actor, InterviewAnswer, IssueId, Narrative, NarrativeFrame, Person, PersonId, World } from '@/lib/types/world';
 import { actorsOfKind, outletTone, wingsOf } from './world/model';
-import { answerCounterpart, answerLine, assignmentBlockReason } from './world/people';
+import { answerCounterpart, answerLine, assignmentBlockReason, billIssue } from './world/people';
 import { freeSlots, ministryFields, officesOf } from './world/people-core';
 import { model } from './world/settings';
 import { toneWord, type ToneWord } from '@/lib/text/tone';
 import { ownPending } from './team-screen';
-import { changeImpact } from './world/legislation';
 
 /** The fictional prime-time interview and its host (owner's decision of December 15: no real people). */
 export const TV_SHOW = { name: 'Klartext', accent: 'um zehn', host: 'Nina Brückner', time: '21:45' } as const;
@@ -230,6 +229,8 @@ export function mediaStrength(world: World, person: Person): 'stark' | 'solide' 
 export interface InterviewOption {
   line: InterviewAnswer['line'];
   title: string;
+  /** One word for the line, for a tally of the answers given ("Gesetz, Brücke"). */
+  short: string;
   quote: string;
   /** What the world's actors make of this stance, in a few words. */
   hints: string[];
@@ -250,14 +251,18 @@ export interface InterviewQuestion {
 const pole = (world: World, issue: IssueId, stance: number): string =>
   stance >= 0.5 ? world.issues[issue].highPole : world.issues[issue].lowPole;
 
+/** The pole a bill moves the course toward: its direction, not where the course ends up. */
+export const billPole = (world: World, issue: IssueId, direction: 1 | -1): string =>
+  direction > 0 ? world.issues[issue].highPole : world.issues[issue].lowPole;
+
 /** The question's subject matter, in order: the party's own pending bills, the loudest running stories, the party's most salient issues. */
 function interviewIssues(world: World, count: number): { issue: IssueId; bill?: { title: string; bundesrat: boolean } ; conflict?: boolean }[] {
   const picked: { issue: IssueId; bill?: { title: string; bundesrat: boolean }; conflict?: boolean }[] = [];
   const has = (issue: IssueId) => picked.some(entry => entry.issue === issue);
   for (const proposal of ownPending(world)) {
-    const course = changeImpact(world, proposal.changes).course;
-    const issue = Object.entries(course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0]))[0]?.[0];
-    if (!issue || !world.issues[issue] || has(issue)) continue;
+    // What the bill is about: the issue it moves most (the same rule decides which bill an answer stands by).
+    const issue = billIssue(world, proposal);
+    if (!issue || has(issue)) continue;
     // "Braucht noch die Länder" only where the Länder must consent (screen audit 2: it was asked of a budget law, which they can only delay).
     const consent = !!world.procedures?.[proposal.procedure]?.stages.slice(proposal.stage).some(entry => entry.kind === 'bundesrat' && (entry.rule === 'consent' || entry.rule === 'two_thirds_votes'));
     picked.push({ issue, bill: { title: proposal.title, bundesrat: consent } });
@@ -329,15 +334,19 @@ export function interviewQuestions(world: World, personId: PersonId, count = 3):
         : `Viele Menschen sorgen sich um ${world.issues[issue].problemLabel}. Was ist Ihre Antwort`;
     const lines: InterviewAnswer['line'][] = counterpart ? ['course', 'bridge', 'sharpen'] : ['course', 'sharpen'];
     const options = lines.map(line => {
-      const { stance, frame, counterpart: other } = answerLine(world, { issue, line });
+      const { stance, frame, counterpart: other, bill: own } = answerLine(world, { issue, line });
       const { hints, score } = optionHints(world, issue, stance, frame, counterpart);
-      const title = line === 'course' ? 'Kurs halten' : line === 'bridge' ? `Brücke zu ${counterpartName}` : 'Zuspitzen';
+      // With the player's own bill on the issue, holding course is standing by the bill, in the direction it moves.
+      const title = line === 'course' ? (own ? 'Zum Gesetz stehen' : 'Kurs halten') : line === 'bridge' ? `Brücke zu ${counterpartName}` : 'Zuspitzen';
       const quote = line === 'course'
-        ? `Bei ${said} bleiben wir klar: ${pole(world, issue, stance)}.`
+        ? own
+          ? `Zu ‚${own.title}‘ stehen wir: Bei ${said} geht es damit Richtung ${billPole(world, issue, own.direction)}.`
+          : `Bei ${said} bleiben wir klar: ${pole(world, issue, stance)}.`
         : line === 'bridge'
           ? `${governing ? 'Wir regieren zusammen' : 'Wir reichen die Hand'}: Bei ${said} gibt es einen Weg, den ${other ? world.actors[other].displayName : 'alle'} und wir tragen können.`
           : `Wer bei ${said} bremst, muss es den Leuten erklären. Wir geben da nicht nach.`;
-      return { line, title, quote, hints, stance, frame, score };
+      const short = line === 'course' ? (own ? 'Gesetz' : 'Kurs') : line === 'bridge' ? 'Brücke' : 'Zuspitzen';
+      return { line, title, short, quote, hints, stance, frame, score };
     });
     return { issue, label, lead, options };
   });

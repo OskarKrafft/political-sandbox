@@ -277,6 +277,9 @@ export function reconcileBlockReason(world: World, personId: PersonId, a: Person
 export const INTERVIEW_MAX_ANSWERS = 5;
 const ANSWER_LINES: InterviewAnswer['line'][] = ['course', 'bridge', 'sharpen'];
 const LINE_WORDS: Record<InterviewAnswer['line'], string> = { course: 'Kurs gehalten', bridge: 'Brücke gebaut', sharpen: 'zugespitzt' };
+/** What an answer did, in words; holding course on the issue of the player's own bill is standing by it. */
+const lineWords = (world: World, answer: InterviewAnswer): string =>
+  answer.line === 'course' && ownBillOn(world, answer.issue) ? 'zum eigenen Gesetz gestanden' : LINE_WORDS[answer.line];
 const INTENSITIES: Intensity[] = ['low', 'medium', 'high'];
 const lowerIntensity = (level: Intensity, steps: number): Intensity => INTENSITIES[Math.max(0, INTENSITIES.indexOf(level) - steps)];
 
@@ -296,25 +299,56 @@ export function answerCounterpart(world: World, partner?: ActorId): ActorId | nu
   return world.meta.chancellorParty && world.actors[world.meta.chancellorParty] ? world.meta.chancellorParty : null;
 }
 
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+
+/** The issue a bill moves the government's course on most: what the bill is about. Ties go to the issue id. */
+export function billIssue(world: World, proposal: Proposal): string | null {
+  const course = changeImpact(world, proposal.changes).course;
+  const [issue, delta] = Object.entries(course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0]))[0] ?? [];
+  return issue && world.issues[issue] && Math.abs(delta) > 1e-9 ? issue : null;
+}
+
+/** The player's own pending bill about an issue, where it would take the government's course, and in which direction. */
+export interface BillLine { proposal: string; title: string; stance: number; direction: 1 | -1 }
+
+/**
+ * The first of the player's own pending bills that is about this issue
+ * (`billIssue`), and the course it would set: the stance the party stands by
+ * when it speaks on the issue while the bill is in the procedure.
+ */
+export function ownBillOn(world: World, issue: string): BillLine | null {
+  for (const proposal of world.proposals ?? []) {
+    if (proposal.status !== 'pending' || proposal.author !== world.meta.player || billIssue(world, proposal) !== issue) continue;
+    const delta = changeImpact(world, proposal.changes).course[issue];
+    return { proposal: proposal.id, title: proposal.title, stance: clamp01((world.variables[`policy.${issue}`] ?? 0.5) + delta), direction: delta > 0 ? 1 : -1 };
+  }
+  return null;
+}
+
 /**
  * The stance and frame of an answer (or statement) on its issue: the
  * platform; a bridge part of the way to the counterpart's ideal, told as
  * unity; or a sharpened position beyond the platform, away from the
  * counterpart, told to mobilise. Without a counterpart a bridge or a
  * sharpening falls back to the platform's stance.
+ *
+ * While the player's own bill on the issue is in the procedure, the
+ * platform is the bill: holding course means standing by it, and a bridge or
+ * a sharpening starts from it (screen audit 2: "Kurs halten" said the party's
+ * ideal, "mehr öffentliche Ausgaben", while the player's own bill cut).
  */
-export function answerLine(world: World, answer: InterviewAnswer): { stance: number; frame: NarrativeFrame; counterpart: ActorId | null } {
+export function answerLine(world: World, answer: InterviewAnswer): { stance: number; frame: NarrativeFrame; counterpart: ActorId | null; bill: BillLine | null } {
   const p = model(world).people;
-  const own = world.actors[world.meta.player].preferences.ideal[answer.issue] ?? 0.5;
+  const bill = ownBillOn(world, answer.issue);
+  const own = bill?.stance ?? world.actors[world.meta.player].preferences.ideal[answer.issue] ?? 0.5;
   const counterpart = answer.line === 'course' ? null : answerCounterpart(world, answer.partner);
   const other = counterpart ? world.actors[counterpart].preferences.ideal[answer.issue] ?? own : own;
-  const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-  if (answer.line === 'bridge') return { stance: clamp01(own + (other - own) * p.bridgeShare), frame: 'unity', counterpart };
+  if (answer.line === 'bridge') return { stance: clamp01(own + (other - own) * p.bridgeShare), frame: 'unity', counterpart, bill };
   if (answer.line === 'sharpen') {
     const away = own === other ? (own >= 0.5 ? 1 : -1) : Math.sign(own - other);
-    return { stance: clamp01(own + away * p.sharpenStep), frame: 'mobilisation', counterpart };
+    return { stance: clamp01(own + away * p.sharpenStep), frame: 'mobilisation', counterpart, bill };
   }
-  return { stance: own, frame: 'profile', counterpart: null };
+  return { stance: own, frame: 'profile', counterpart: null, bill };
 }
 
 const growSkill = (world: World, person: Person, skill: keyof Person['skills']) => {
@@ -418,7 +452,7 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
     person.popularity = Math.min(100, person.popularity + p.popularityGain * (person.skills.media / 20) * (1 - person.popularity / 100));
     outcome = task.answers
-      ? `${person.name} stellt sich im Fernsehen den Fragen zu ${[...new Set(task.answers.map(answer => next.issues[answer.issue].label))].join(', ')} (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung; ${task.answers.map(answer => LINE_WORDS[answer.line]).join(', ')}).`
+      ? `${person.name} stellt sich im Fernsehen den Fragen zu ${[...new Set(task.answers.map(answer => next.issues[answer.issue].label))].join(', ')} (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung; ${task.answers.map(answer => lineWords(world, answer)).join(', ')}).`
       : `${person.name} vertritt die Position ${withArticle(next.actors[next.meta.player]?.displayName ?? next.meta.player, 'genitive')} zu ${next.issues[task.issue].label} im Fernsehen (${level === 'high' ? 'starke' : level === 'medium' ? 'solide' : 'schwache'} Wirkung).`;
     tone = level === 'low' ? 'neutral' : 'positive';
     growSkill(next, person, 'media');
@@ -442,7 +476,7 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     tone = 'neutral';
   } else if (task.kind === 'statement') {
     const level = acts[0].kind === 'communicate' ? acts[0].intensity : 'low';
-    outcome = `${person.name} gibt eine Erklärung zu ${next.issues[task.issue].label} ab: ${LINE_WORDS[task.line]} (${level === 'high' ? 'große' : level === 'medium' ? 'solide' : 'geringe'} Reichweite).`;
+    outcome = `${person.name} gibt eine Erklärung zu ${next.issues[task.issue].label} ab: ${lineWords(world, { issue: task.issue, line: task.line })} (${level === 'high' ? 'große' : level === 'medium' ? 'solide' : 'geringe'} Reichweite).`;
     tone = level === 'low' ? 'neutral' : 'positive';
     growSkill(next, person, 'media');
     person.satisfaction = clampMood(person.satisfaction + 1);

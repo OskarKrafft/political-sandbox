@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { World } from '@/lib/types/world';
 import { governmentState } from './test-helpers';
 import { stepWorld } from './world/engine';
-import { answerCounterpart, answerLine, assign, assignmentBlockReason } from './world/people';
+import { answerCounterpart, answerLine, assign, assignmentBlockReason, billIssue } from './world/people';
+import { GameLoop } from './GameLoop';
 import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, tvSlot } from './press-screen';
 
 const chairOf = (world: World) => Object.values(world.people!.offices).find(office => office.kind === 'party_chair')!.holder!;
@@ -70,6 +71,50 @@ describe('the press screen (concept art round 5)', () => {
     // Invalid answers are refused.
     expect(assignmentBlockReason(world, chair, { kind: 'appearance', issue: 'housing', answers: [] })).toMatch(/Antworten/);
     expect(assignmentBlockReason(world, chair, { kind: 'appearance', issue: 'housing', answers: [{ issue: 'nope', line: 'course' }] })).toMatch(/Thema/);
+  });
+
+  it('stands by the player\'s own bill: on its issue every answer starts from where the bill takes the course (screen audit 2)', () => {
+    const state = new GameLoop().introduceBill(governmentState(3, 4), { changes: [{ institution: 'spending_restraint', parameter: 'cutsBn', value: 20 }] });
+    let world = state.world!;
+    const player = world.meta.player;
+    const bill = (world.proposals ?? []).find(proposal => proposal.status === 'pending' && proposal.author === player)!;
+    expect(bill).toBeTruthy();
+    expect(billIssue(world, bill)).toBe('budget_taxes');
+    // The bill cuts: the course it stands for lies below today's, while the party's ideal lies above.
+    const today = world.variables['policy.budget_taxes'];
+    const course = answerLine(world, { issue: 'budget_taxes', line: 'course' });
+    expect(course.bill).toMatchObject({ proposal: bill.id, direction: -1 });
+    expect(course.stance).toBeLessThan(today);
+    expect(world.actors[player].preferences.ideal.budget_taxes).toBeGreaterThan(today);
+    // The interview asks about the bill, and holding course means standing by it, in the direction it moves.
+    const chair = chairOf(world);
+    const question = interviewQuestions(world, chair).find(entry => entry.issue === 'budget_taxes')!;
+    expect(question.lead).toContain(bill.title);
+    const stand = question.options.find(option => option.line === 'course')!;
+    expect(stand).toMatchObject({ title: 'Zum Gesetz stehen', short: 'Gesetz', stance: course.stance });
+    expect(stand.quote).toBe(`Zu ‚${bill.title}‘ stehen wir: Bei Steuern und Haushalt geht es damit Richtung Steuersenkungen und Konsolidierung.`);
+    // A bridge and a sharpening start from the bill too: towards the partner, or away from it.
+    const other = world.actors[answerCounterpart(world)!].preferences.ideal.budget_taxes;
+    const bridge = answerLine(world, { issue: 'budget_taxes', line: 'bridge' });
+    const sharpen = answerLine(world, { issue: 'budget_taxes', line: 'sharpen' });
+    expect(Math.abs(bridge.stance - other)).toBeLessThan(Math.abs(course.stance - other));
+    expect(Math.abs(sharpen.stance - other)).toBeGreaterThan(Math.abs(course.stance - other));
+    // Other issues keep the party's platform.
+    expect(answerLine(world, { issue: 'housing', line: 'course' })).toMatchObject({ stance: world.actors[player].preferences.ideal.housing, bill: null });
+
+    // On air, the answer says what the bill announced when it was introduced (`billActs`): the party's profile on the
+    // issue stays with the bill instead of being pulled back toward the platform, and the outcome says so.
+    const profile = `profile.${player}.budget_taxes`;
+    world = assign(world, chair, { kind: 'appearance', issue: 'budget_taxes', answers: [{ issue: 'budget_taxes', line: 'course' }] });
+    expect(world.narratives.at(-1)!.stance).toBeCloseTo(course.stance, 9);
+    expect(world.variables[profile]).toBeCloseTo(course.stance, 9);
+    expect(world.people!.assignments.at(-1)!.outcome).toMatch(/zum eigenen Gesetz gestanden/);
+    // Months later the line follows the bill only while it is still in the procedure.
+    for (let month = 0; month < 4; month++) world = stepWorld(world);
+    const later = answerLine(world, { issue: 'budget_taxes', line: 'course' });
+    const pending = world.proposals?.find(proposal => proposal.id === bill.id)?.status === 'pending';
+    expect(later.bill?.proposal ?? null).toBe(pending ? bill.id : null);
+    if (!pending) expect(later.stance).toBe(world.actors[player].preferences.ideal.budget_taxes);
   });
 
   it('runs on for several months after an interview (the slot frees up again, the stories fade)', () => {

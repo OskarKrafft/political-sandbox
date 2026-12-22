@@ -323,6 +323,18 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Used in Deine Linie, the term's balance, the briefing, findings (goal, pace, strongest pull, competence) and the KPI popover via `ModelText`; the goal editor works on the 0–100 scale with the word beside it; the goal translation prompt asks for words.
 *   Vitest 888, Playwright 10/10, phone screenshots of the briefing, Deine Linie and a finding.
 ### Context Handoff
-*   **Branch**: `feat/goals-in-words` → PR, merged on green CI.
+*   **Branch**: `feat/goals-in-words` → PR #70, merged on green CI.
 *   **Current State**: display and input only; goals are stored in world values as before; old saves keep their stored summaries.
 *   **Next Step**: TV answer „Kurs halten“ from the player's bill (G55), then one TV door.
+
+## Session 103: TV Answers Stand by the Own Bill (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The second audit's next item: the TV answer „Kurs halten“ contradicted the player's own bill.
+### Work Log
+*   `ownBillOn` and `billIssue` (`world/people.ts`): on the issue of the player's pending bill, every answer and statement starts from the course the bill would set, as the bill's own announcement does (`billActs`).
+*   TV: „Zum Gesetz stehen“ with the bill's direction, bridge and sharpening from the bill, one-word tally; Presse statement hint and the month report's outcome follow.
+*   Multi-round test in `press-screen.test.ts`; Vitest 889; self-play unchanged (it gives no interviews).
+### Context Handoff
+*   **Branch**: `fix/tv-answers-own-bill` → PR, merged on green CI.
+*   **Current State**: engine change limited to answers and statements on a pending own bill's issue; no new state.
+*   **Next Step**: one TV door (the Presse slot instead of the card „Fernsehinterview geben“), then a shorter month report.

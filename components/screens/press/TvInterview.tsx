@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { adviserNote, interviewQuestions, mediaStrength, TV_SHOW } from '@/lib/game-engine/press-screen';
 import { officesOf } from '@/lib/game-engine/world/people-core';
 
-type Given = { kind: 'line'; answer: InterviewAnswer; title: string; hints: string[] } | { kind: 'own'; text: string };
+type Given = { kind: 'line'; answer: InterviewAnswer; title: string; short: string; hints: string[] } | { kind: 'own'; text: string };
 
 /**
  * The live TV interview (concept art round 5, "Klartext um zehn"): an event
@@ -91,7 +91,7 @@ export function TvInterview({ world, personId, onClose, onDone }: {
                 <p className="mt-2 font-serif text-2xl leading-snug sm:text-[2rem]">„{question.lead}, <Accent>{person.name}?</Accent>“</p>
                 <div className="mt-4 grid gap-2 md:grid-cols-3">
                   {question.options.map((option, position) => (
-                    <button key={option.line} type="button" onClick={() => answer({ kind: 'line', answer: { issue: question.issue, line: option.line }, title: option.title, hints: option.hints })}
+                    <button key={option.line} type="button" onClick={() => answer({ kind: 'line', answer: { issue: question.issue, line: option.line }, title: option.title, short: option.short, hints: option.hints })}
                       className="group flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/10">
                       <span className="font-serif text-2xl leading-none text-white/50 group-hover:text-primary">{String(position + 1).padStart(2, '0')}</span>
                       <span className="min-w-0">
@@ -160,7 +160,7 @@ export function TvInterview({ world, personId, onClose, onDone }: {
                 <dl className="mt-3 grid grid-cols-2 gap-y-1 border-t border-[#11161B]/15 pt-2 text-xs">
                   <dt className="text-[#11161B]/75">Vor der Kamera</dt><dd className="text-right font-semibold">{mediaStrength(world, person)}</dd>
                   <dt className="text-[#11161B]/75">Bisher</dt>
-                  <dd className={cn('text-right font-semibold')}>{given.length ? given.map(entry => (entry.kind === 'line' ? entry.title.split(' ')[0] : 'eigen')).join(', ') : 'noch nichts'}</dd>
+                  <dd className={cn('text-right font-semibold')}>{given.length ? given.map(entry => (entry.kind === 'line' ? entry.short : 'eigen')).join(', ') : 'noch nichts'}</dd>
                 </dl>
               </aside>
             )}
