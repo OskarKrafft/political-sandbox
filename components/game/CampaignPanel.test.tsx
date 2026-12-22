@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
-import { budgetSituation, concludeCampaign, normalizeVoteShares, roundDate, withResult } from '@/lib/game-engine/Campaign';
+import { budgetSituation, CAMPAIGN_END_ROUND, concludeCampaign, normalizeVoteShares, roundDate, withResult } from '@/lib/game-engine/Campaign';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { DilemmaPanel, GameRules, ImplementationQueue } from './CampaignPanel';
@@ -117,7 +117,7 @@ describe('campaign decisions and review', () => {
   it.each(['coalition_collapse', 'party_revolt', 'election'] as const)('shows a concrete %s ending and offers a restart', reason => {
     let state = governmentState(10);
     if (reason === 'party_revolt') state = concludeCampaign({ ...state, memberApproval: 20 });
-    if (reason === 'election') state = withResult({ ...state, round: roundDate(56), polls: { ...state.polls, SPD: 10 } }, 'election');
+    if (reason === 'election') state = withResult({ ...state, round: roundDate(CAMPAIGN_END_ROUND), polls: { ...state.polls, SPD: 10 } }, 'election');
     // A broken coalition ended the game only in saves from before several terms; such a save still shows its ending.
     if (reason === 'coalition_collapse') {
       state = { ...state, world: { ...state.world!, meta: { ...state.world!.meta, coalitionEndedBy: 'CDU' } } };
@@ -146,7 +146,7 @@ describe('campaign decisions and review', () => {
     const bills = state.world!.proposals!.filter(bill => bill.author === 'SPD');
     expect(bills.map(bill => [bill.title, bill.status])).toEqual([['Bildungschancen-Gesetz', 'enacted'], ['Steuergerechtigkeitsreform', 'failed']]);
     const others = state.world!.proposals!.filter(bill => bill.author !== 'SPD' && !isOppositionMotion(state.world!, bill));
-    const final = { ...state, round: roundDate(56) };
+    const final = { ...state, round: roundDate(CAMPAIGN_END_ROUND) };
     renderWithI18n(<CampaignSummary state={withResult(final, 'election')} onRestart={vi.fn()} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bilanz der Legislatur');
     expect(screen.getByText(/1 von 2 Zielen erreicht/)).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe('campaign decisions and review', () => {
   it('says when the campaign ran on the player\'s own model values, and which', () => {
     let state = governmentState(10);
     state.world = setModelValue(setModelValue(state.world!, 'situation.crisisFirmness', 0.4), 'situation.electionFirmness', 0.5);
-    state = withResult({ ...state, round: roundDate(56) }, 'election');
+    state = withResult({ ...state, round: roundDate(CAMPAIGN_END_ROUND) }, 'election');
     renderWithI18n(<CampaignSummary state={state} onRestart={vi.fn()} />);
     expect(screen.getByRole('note')).toHaveTextContent('Gespielt mit eigenen Modellwerten (1 Änderung)');
     expect(screen.getByRole('region', { name: 'Eigene Modellwerte' })).toHaveTextContent('Rote Linien: Faktor Krise 0,6 → 0,4');
@@ -181,7 +181,7 @@ describe('campaign decisions and review', () => {
       { kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 },
     ], { id: 'law', title: 'Gesetz' }).world;
     for (let step = 0; step < 20; step++) world = stepWorld(world);
-    renderWithI18n(<CampaignSummary state={withResult({ ...state, world, round: roundDate(56) }, 'election')} onRestart={vi.fn()} />);
+    renderWithI18n(<CampaignSummary state={withResult({ ...state, world, round: roundDate(CAMPAIGN_END_ROUND) }, 'election')} onRestart={vi.fn()} />);
     const laws = screen.getByRole('region', { name: 'Gesetzgebungsbilanz' });
     expect(laws).toHaveTextContent(/Bundesverfassungsgericht\s*Richtervorlage: Bürgergeld \/ Grundsicherung · für nichtig erklärt/);
     // Only the government's bills count here (the partner's initiatives included); the opposition's motions are listed apart.
@@ -193,7 +193,7 @@ describe('campaign decisions and review', () => {
   });
 
   it('ends after an election the world held without telling the night twice, with the law then in force and every term', () => {
-    const elected = loop.advanceRound(governmentState(55, 42));
+    const elected = loop.advanceRound(governmentState(CAMPAIGN_END_ROUND - 1, 42));
     const ended = loop.endGame(elected);
     const term = ended.campaign.terms![0];
     // A second term behind the player, in opposition (the record as the game keeps it).
@@ -209,7 +209,7 @@ describe('campaign decisions and review', () => {
     expect(screen.getByText(/Sperrklausel 5 %/)).toBeInTheDocument();
     const terms = screen.getByRole('region', { name: 'Deine Legislaturen' });
     expect(within(terms).getAllByRole('listitem')).toHaveLength(2);
-    // (This world was created in round 55, so its first term starts there.)
+    // (This world was created in round 49, so its first term starts there.)
     expect(terms).toHaveTextContent(/1\. Legislatur \(\d{4}–2029\) · CDU\/CSU und SPD, Kanzleramt CDU\/CSU · in der Regierung/);
     expect(terms).toHaveTextContent('in der Opposition');
   });

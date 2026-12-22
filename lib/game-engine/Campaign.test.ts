@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameLoop } from './GameLoop';
 import {
-  awaitingAnswer, budgetSituation, CAMPAIGN_END_ROUND, concludeCampaign, withResult,
+  awaitingAnswer, budgetSituation, calendarRound, CAMPAIGN_END_ROUND, CAMPAIGN_MONTHS, concludeCampaign, LEGACY_ELECTION_ROUND, nextElectionRound, withResult,
   ISSUE_PRESSURE_THRESHOLD, issuePressure, nextDilemma, normalizeVoteShares, roundDate,
 } from './Campaign';
 import { getAvailableCards, getCardBlockReason } from './action-availability';
@@ -24,10 +24,11 @@ const budgeted = (state: GameState): GameState => {
 describe('campaign rules', () => {
   const loop = new GameLoop();
 
-  it('holds the election in September 2029 (round 56): the term goes into the record, the month waits for a government', () => {
-    expect(roundDate(CAMPAIGN_END_ROUND)).toEqual({ number: 56, month: 9, year: 2029 });
-    const elected = loop.advanceRound(governmentState(55));
-    expect(elected.round.number).toBe(56);
+  it('holds the election in March 2029 (round 50, Art. 39 GG): the term goes into the record, the month waits for a government', () => {
+    expect(roundDate(CAMPAIGN_END_ROUND)).toEqual({ number: 50, month: 3, year: 2029 });
+    expect(governmentState(2).world!.meta.electionRound).toBe(CAMPAIGN_END_ROUND);
+    const elected = loop.advanceRound(governmentState(CAMPAIGN_END_ROUND - 1));
+    expect(elected.round.number).toBe(CAMPAIGN_END_ROUND);
     expect(elected.campaign.result).toBeNull();
     expect(elected.world!.meta.formationPending).toBe(true);
     expect(loop.advanceRound(elected)).toBe(elected);
@@ -43,7 +44,20 @@ describe('campaign rules', () => {
     // In opposition a decision may wait first (December 2026: another party's motion, a Bundesrat vote); then the months run.
     const pending = opposition.campaign.pendingDilemma;
     const answered = pending ? loop.resolveDilemma(opposition, pending.instanceId, dilemmaFor(pending, opposition.world)!.choices[0].id) : opposition;
-    expect(loop.advanceRound(answered).round.number).toBe(57);
+    expect(loop.advanceRound(answered).round.number).toBe(CAMPAIGN_END_ROUND + 1);
+  });
+
+  it('puts the campaign\'s situations before the election a world holds, also in a save that still holds it in September', () => {
+    const world = governmentState(2).world!;
+    const launch = CAMPAIGN_DILEMMAS.find(dilemma => dilemma.id === 'campaign-launch')!.trigger as { round: number };
+    // Eight months before the election (CAMPAIGN_MONTHS), as authored for round 50 …
+    expect(calendarRound(world, launch.round)).toBe(CAMPAIGN_END_ROUND - CAMPAIGN_MONTHS);
+    // … and in a save that holds it in September 2029 (round 56), still eight months before it; the term's early ones stay.
+    const old = { ...world, meta: { ...world.meta, electionRound: 56 } };
+    expect(calendarRound(old, launch.round)).toBe(56 - CAMPAIGN_MONTHS);
+    expect(calendarRound(old, 24)).toBe(24);
+    // A save from before several terms knows no election round: it ends in September 2029, as it was made.
+    expect(nextElectionRound({ world: { ...world, meta: { ...world.meta, electionRound: undefined } } })).toBe(LEGACY_ELECTION_ROUND);
   });
 
   it('requires a pending choice before passing or playing a card', () => {
@@ -190,7 +204,7 @@ describe('campaign rules', () => {
   });
 
   it("ends with a balance of the player's own goals instead of a fixed win condition", () => {
-    const state = governmentState(56);
+    const state = governmentState(CAMPAIGN_END_ROUND);
     state.world = setGoals(state.world!, [
       { text: 'SPD über 45 %', summary: '', conditions: [{ measure: { kind: 'variable', variable: 'poll.SPD' }, op: '>=', target: 45 }] },
       { text: 'Bis zur Wahl regieren', summary: '', conditions: [{ measure: { kind: 'term_completed' }, op: '>=', target: 1 }] },

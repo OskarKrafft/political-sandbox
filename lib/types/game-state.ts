@@ -68,7 +68,7 @@ export interface GameState {
 // ==========================================
 
 export interface RoundInfo {
-  number: number;  // 1-56 (February 2025 through September 2029)
+  number: number;  // round 0 is January 2025; the first term ends with the election in round 50 (March 2029)
   month: number;   // 1-12
   year: number;    // 2025-2029
 }

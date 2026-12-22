@@ -38,7 +38,8 @@ describe('campaign save compatibility with real persistence', () => {
     expect(loaded.world?.meta.round).toBe(55);
     expect(loaded.world?.variables['coalition.stability']).toBeCloseTo(60, 6);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).version).toBe(SCHEMA_VERSION);
-    // The migrated world holds its election in round 56; the term goes into the record and a government is formed next.
+    // A save from before the causal core keeps its election in round 56 (September 2029, as it was made); the term goes
+    // into the record and a government is formed next.
     useGameStore.getState().advanceRound();
     expect(useGameStore.getState().state.world?.meta.formationPending).toBe(true);
     expect(useGameStore.getState().state.campaign.terms).toHaveLength(1);

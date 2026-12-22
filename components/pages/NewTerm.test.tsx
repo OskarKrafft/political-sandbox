@@ -5,6 +5,7 @@ import { renderWithI18n } from '@/lib/test-utils';
 import type { GameState } from '@/lib/types/game-state';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { governmentState } from '@/lib/game-engine/test-helpers';
+import { CAMPAIGN_END_ROUND } from '@/lib/game-engine/Campaign';
 import { formationPlan } from '@/lib/game-engine/formation';
 import { NewTerm } from './NewTerm';
 import { openingState } from '@/lib/game-engine/government';
@@ -17,7 +18,7 @@ vi.mock('recharts', async (importOriginal) => {
 
 const loop = new GameLoop();
 /** The month after the 2029 election: the term is in the record, a government is to be formed. */
-const elected = (): GameState => loop.advanceRound(governmentState(55, 42));
+const elected = (): GameState => loop.advanceRound(governmentState(CAMPAIGN_END_ROUND - 1, 42));
 
 function throughNight() {
   fireEvent.click(screen.getByRole('button', { name: 'Zu den Zahlen' }));

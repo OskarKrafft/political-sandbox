@@ -7,6 +7,7 @@ import { dilemmaFor } from '../game-data/campaign-events';
 import { GameLoop } from './GameLoop';
 import { goalSuggestions, setGoals } from './goals';
 import { governmentState } from './test-helpers';
+import { CAMPAIGN_END_ROUND } from './Campaign';
 import { rebuildWorld } from './world/counterfactual';
 import { adviserMoves, delegate, digest, monthPlayed, stopAfter, stopBefore } from './delegation';
 
@@ -124,7 +125,7 @@ describe('delegation: the advisers play the routine, the player keeps the judgem
     expect(stopBefore({ ...state, campaign: { ...state.campaign, result: { reason: 'election' } as never } })?.reason).toBe('end');
   });
   it('does not hand back for a failed motion in opposition, where failing against the majority is the rule (several terms)', () => {
-    let state = loop.advanceRound(governmentState(55, 42));
+    let state = loop.advanceRound(governmentState(CAMPAIGN_END_ROUND - 1, 42));
     state = loop.formOpposition(state);
     state = { ...state, world: setGoals(state.world!, goalSuggestions(state.world!).slice(0, 3), state.round.number) };
     // In opposition the player meets decisions (December 2026): answer each with its first choice and let the advisers go on.

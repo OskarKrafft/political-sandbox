@@ -1,21 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 96, December 15, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 100, December 16, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
 
 ---
-
-## Session 100: Good Governing Pays Off Sooner, Lage as Board 2 (December 16, 2026)
-**Status**: COMPLETED
-**Goal**: Oskar approved the audit's next steps: slim Lage to the concept, make good governing measurably pay off in the polls while keeping it hard.
-### Work Log
-*   Self-play strategies `best`/`worst`/`passive` and `playtest/reward.playtest.ts`; found good and bad level for two years.
-*   Unity in approval (`disunity_punishment`), record from enactment, shorter memory. Best 22.5, first 19.0, worst 18.3, passive 12.2 %.
-*   Lage: team proposal, Büroleiterin behind „Eigener Zug“, short Lagevortrag, only open decisions; decision card facts in words.
-*   Vitest 873, self-play suite 21/21, Playwright 10/10.
-### Context Handoff
-*   **Branch**: `claude/project-thread-szci8w` → PR, merged on green CI.
-*   **Current State**: self-play fingerprints changed on purpose.
-*   **Next Step**: the first year's reward (month report line for record and unity); the Linke's repeated early elections in self-play.
 
 ## Session 101: Second Audit of Screens and Actions (December 16, 2026)
 **Status**: COMPLETED
@@ -136,3 +123,14 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: display and contract fixes; no world behaviour changed.
 *   **Next Step**: G59, the 2029 election in March (round 50) instead of September (round 56), with self-play and reward checks.
 
+## Session 111: The 2029 Election in March (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: G59: hold the first election when Art. 39 GG requires it (26 January to 25 March 2029), not in September.
+### Work Log
+*   `electionRound: 50` in the 2025 scenario; `LEGACY_ELECTION_ROUND` (56) for worlds without one and pre-world saves (migration in `gameStore.ts`); `calendarRound` shifts the campaign events by the world's own election round; campaign launch 42, debate 47.
+*   Texts name the month the world holds (`GameRules`, `CampaignSummary`, a legacy `closingNight`); `MONTHS` exported from `fiscal.ts`.
+*   Tests follow round 50; the cooperative simulation's budget and stability expectations explained in place.
+### Context Handoff
+*   **Branch**: `fix/election-2029` → PR, merged on green CI.
+*   **Current State**: world behaviour changed on purpose (a shorter first term); fingerprints changed; self-play and reward re-run (changelog).
+*   **Next Step**: Presse headlines in each outlet's voice without a model (and bills from situations named like option labels); a vacant party chair the party fills; four-party coalitions (G12).

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { World } from '@/lib/types/world';
 import { governmentState } from '../test-helpers';
+import { CAMPAIGN_END_ROUND } from '../Campaign';
 import { stepWorld } from './engine';
 import { electoralLaw, electionToday, EARLY_ELECTION_MONTHS, TERM_MONTHS } from './elections';
 
@@ -18,9 +19,10 @@ describe('elections in the world (vision Section 8: elections are milestones, no
   it('holds the election on its round: the polls of the day as votes, seats by the law in force, the next election four years on', () => {
     const before = governmentState(2, 42).world!;
     const world = toElection(before);
-    expect(world.meta.round).toBe(56);
+    // March 2029 (round 50): 46 to 48 months after the constituent session of 25 March 2025 (Art. 39 Abs. 1 GG).
+    expect(world.meta.round).toBe(CAMPAIGN_END_ROUND);
     const record = world.meta.elections!.at(-1)!;
-    expect(record).toMatchObject({ round: 56, totalSeats: 630, threshold: 5, early: false });
+    expect(record).toMatchObject({ round: CAMPAIGN_END_ROUND, totalSeats: 630, threshold: 5, early: false });
     expect(sum(record.shares)).toBeCloseTo(100, 6);
     expect(sum(record.seats)).toBe(630);
     // Seats are the world's state from now on; nobody under the threshold sits in the Bundestag (the SSW excepted).
@@ -28,9 +30,9 @@ describe('elections in the world (vision Section 8: elections are milestones, no
       expect(world.variables[`seats.${party}`]).toBe(seats);
       if (record.shares[party] < 5 && party !== 'SSW') expect(seats).toBe(0);
     }
-    expect(world.meta.electionRound).toBe(56 + TERM_MONTHS);
+    expect(world.meta.electionRound).toBe(CAMPAIGN_END_ROUND + TERM_MONTHS);
     expect(world.meta.formationPending).toBe(true);
-    expect(world.log.some(entry => entry.id === 'election:56' && entry.kind === 'decision' && /^Bundestagswahl: SPD [\d,]+ % \(/.test(entry.title))).toBe(true);
+    expect(world.log.some(entry => entry.id === `election:${CAMPAIGN_END_ROUND}` && entry.kind === 'decision' && /^Bundestagswahl: SPD [\d,]+ % \(/.test(entry.title))).toBe(true);
   });
 
   it('applies the electoral law then in force: a lower threshold seats a smaller party (shortcut 8: no constant)', () => {

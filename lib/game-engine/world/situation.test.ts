@@ -33,7 +33,7 @@ const plainText = (text: string) => text.replace(/\u2060/g, '');
 describe('behaviour as disposition × situation (owner\'s design rule)', () => {
   it('knows how close the election is: nothing a year before, everything in its month', () => {
     const world = base();
-    expect(monthsToElection(world)).toBe(54);
+    expect(monthsToElection(world)).toBe(48);
     expect(electionCloseness(world)).toBe(0);
     expect(electionCloseness(electionIn(world, 12))).toBe(0);
     expect(electionCloseness(electionIn(world, 6))).toBe(0.5);

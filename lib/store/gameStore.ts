@@ -15,7 +15,7 @@ import { createInitialState } from '../game-engine/GameState';
 import { GameLoop, type BillFromGameMaster } from '../game-engine/GameLoop';
 import { ACTION_DECKS, type ActionDeckId } from '../game-data/action-cards';
 import { getAvailableCards, HAND_LIMIT } from '../game-engine/action-availability';
-import { concludeCampaign, forming, roundDate } from '../game-engine/Campaign';
+import { concludeCampaign, forming, LEGACY_ELECTION_ROUND, roundDate } from '../game-engine/Campaign';
 import { setAssumption } from '../game-engine/world/engine';
 import { setModelValue } from '../game-engine/world/settings';
 import { formGovernment, openingState, withWorld } from '../game-engine/government';
@@ -127,9 +127,11 @@ export const migratePersistedState = (persistedState: unknown) => {
     campaign: { ...defaults.campaign, ...campaign },
     world: persisted.world ?? null,
   };
-  // Saves from before the causal core get a world calibrated to their current standing.
+  // Saves from before the causal core get a world calibrated to their current standing. They were made for the election
+  // in September 2029 (round 56) and keep it; new games hold it in March 2029 (Art. 39 GG, December 22, 2026).
   if (!migrated.world && migrated.coalition && !migrated.campaign.result) {
-    migrated = withWorld(migrated, migrated.coalition, migrated.agreement, chooseSeed());
+    const calibrated = withWorld(migrated, migrated.coalition, migrated.agreement, chooseSeed());
+    migrated = { ...calibrated, world: { ...calibrated.world!, meta: { ...calibrated.world!.meta, electionRound: LEGACY_ELECTION_ROUND } } };
   }
   // Saves from before player-defined goals keep the former win condition as their goal.
   if (migrated.world && !migrated.world.goals && !migrated.campaign.result) {

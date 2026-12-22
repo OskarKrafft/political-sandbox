@@ -70,7 +70,8 @@ describe('seeded campaigns', () => {
       // The game goes on to an early election three months later (Art. 68 GG), not to a game over.
       expect(end.world?.meta.elections?.at(-1)).toMatchObject({ early: true });
       expect(end.campaign.result?.reason).toBe('election');
-      expect(end.campaign.result!.endedAt.number).toBeLessThan(56);
+      // Before the regular election (March 2029, round 50).
+      expect(end.campaign.result!.endedAt.number).toBeLessThan(50);
     }
   }, 60000);
 
@@ -80,19 +81,25 @@ describe('seeded campaigns', () => {
       const cooperative = play(COOPERATE, seed);
       const passive = play(PASSIVE, seed);
       expect(cooperative.campaign.result?.reason).toBe('election');
-      expect(cooperative.coalition!.stability).toBeGreaterThan(30);
+      // The coalition holds to the election. Seed 8 shows the price of this bot's cards: stability slides from 70 to about 30 by
+      // the third year and ends at 28 with the election in March 2029 (36 with the election in September; December 22).
+      expect(cooperative.coalition!.stability).toBeGreaterThan(25);
       // The passive SPD still enacts the coalition agreement (21 own laws at seed 8, more than the cooperative 19), and since
       // the record of a term (G58, December 15) voters credit those laws too: the gap there fell from 3.1 to 1.9 points while
-      // it grew from 5.5 to 8.3 at seed 3. Since a quarrelling coalition costs approval (December 16), seed 8 shows the price of
-      // this bot's cards: it ends the term at stability 36 against the passive SPD's 60, and the gap there is 1.3 (seed 3: 8.7).
+      // it grew from 5.5 to 8.3 at seed 3. Since a quarrelling coalition costs approval (December 16), seed 8 ends the term
+      // below the passive SPD's stability; with the March election the gap is 2.9 points there (seed 3: 9.5).
       // Playing must still pay at every seed, and clearly on average.
       const gap = cooperative.campaign.result!.voteShares.SPD - passive.campaign.result!.voteShares.SPD;
       expect(gap).toBeGreaterThan(1);
       gaps.push(gap);
       expect(cooperative.campaign.decisions.length).toBeGreaterThan(12);
       expect(cooperative.campaign.decisions.some(decision => decision.dilemmaId.startsWith('initiative:'))).toBe(true);
-      // Every year a budget passed; the debt brake held at the end of the term, debt stayed plausible.
-      expect(cooperative.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2029);
+      // A budget passed every year up to the election year. The one for 2029 passed at seed 3; at seed 8 the quarrelling
+      // coalition's first draft failed in the coalition committee in July 2028 (the campaign has begun) and the second was in
+      // the Bundestag on election day in March 2029: provisional budget management, as in early 2025 (December 22).
+      expect(cooperative.world!.institutions.budget_law.parameters.enactedForYear).toBeGreaterThanOrEqual(2028);
+      expect((cooperative.world!.proposals ?? []).some(proposal => proposal.title.startsWith('Haushaltsgesetz 2029'))).toBe(true);
+      // The debt brake held at the end of the term, debt stayed plausible.
       expect(cooperative.world!.variables['debt.ratio']).toBeGreaterThan(40);
       expect(cooperative.world!.variables['debt.ratio']).toBeLessThan(60);
       // Interest groups fought over bills; household incomes moved, within plausible bounds.

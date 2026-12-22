@@ -70,7 +70,7 @@ describe('the Game Master\'s vocabulary', () => {
   });
 
   it('briefs the GM on the situation in German', () => {
-    expect(vocabulary.situation).toMatch(/1\. Legislatur · noch 52 Monate bis zur Wahl/);
+    expect(vocabulary.situation).toMatch(/1\. Legislatur · noch 46 Monate bis zur Wahl/);
     expect(vocabulary.situation).toMatch(/Die Spielerin führt die SPD; sie regiert mit CDU\/CSU und ist Juniorpartner/);
     expect(vocabulary.situation).toMatch(/SPD \d+,\d %/);
     expect(vocabulary.situation).toContain('Gestaltungskraft für Gesetzentwürfe');
