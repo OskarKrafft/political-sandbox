@@ -174,6 +174,8 @@ export const GameDashboard = () => {
   const [assignment, setAssignment] = useState<{ open: boolean; key: number; initial?: { person?: string; task?: AssignmentTask } }>({ open: false, key: 0 });
   // The cockpit's areas (design: one stage, depth one click away): the month first.
   const [view, setView] = useState<ShellView>('lage');
+  // Who is in the TV studio: the Presse slot and the team's „Fernsehinterview“ are one door (screen audit 2).
+  const [tvGuest, setTvGuest] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisView>('uebersicht');
   useEffect(() => { setScreen(`Cockpit: ${AREA_NAMES[view] ?? view}${view === 'analyse' ? ` · ${ANALYSIS.find(entry => entry.value === analysis)?.label}` : ''}`); }, [view, analysis, setScreen]);
   /** Opens an area by its older name, in the tab (and Analyse view) where it lives now. */
@@ -743,7 +745,8 @@ export const GameDashboard = () => {
               </ul>
             ) : <p className="text-sm text-muted-foreground">Noch keine Pressemitteilung, über die berichtet wurde.</p>}
           </Panel> : undefined}
-              actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }} />
+              actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }}
+              interview={tvGuest} onInterview={setTvGuest} />
           ) : (
             <PageHeader eyebrow="Presse" title={<>Was über dich <Accent>berichtet</Accent> wird</>} />
           )}
@@ -835,7 +838,8 @@ export const GameDashboard = () => {
             setAssignment(current => ({ ...current, open: false }));
             goToDecision();
           }}
-          onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill} />
+          onOpenChange={open => setAssignment(current => ({ ...current, open }))} onAssign={assignTask} onAmend={amendBill}
+          onInterview={person => { setAssignment(current => ({ ...current, open: false })); setTvGuest(person); setView('presse'); }} />
       )}
       <SavesDialog open={savesOpen} onOpenChange={setSavesOpen} inGame />
       <ResumeRecap state={state} />

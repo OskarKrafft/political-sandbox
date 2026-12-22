@@ -1,5 +1,12 @@
 # Changelog
 
+## Eine Tür ins Fernsehen (22. Dez. 2026)
+
+- **Warum:** Offener Punkt des zweiten Audits: Drei Wege führten ins Fernsehen – die Karte „Fernsehinterview geben“ (kostete den Zug des Monats und sagte immer „deine beste Bilanz“), der Teamauftrag „Auftritt in den Medien“ (ein Thema wählen, fertig) und der Sendeplatz „Klartext um zehn“ in der Presse, wo die Antworten zählen. Zwei davon teilten sich denselben Sendeplatz, ohne es zu sagen.
+- **Gebaut:** Fernsehen hat eine Tür, das Interview. Der Teamauftrag heißt „Fernsehinterview“ und führt mit „Ins Studio“ in die Presse und dort ins Interview mit dieser Person; die Fragen beantwortest du selbst, kein Thema mehr vorab. Die Karte heißt jetzt „Bilanz vorstellen“: eine Pressekonferenz vor der Hauptstadtpresse, Kanal Presse statt Fernsehen, sonst gleich (Botschaft: deine beste Bilanz, Rahmen Erfolg, mittlere Stärke). Ihre Kennung bleibt, alte Spielstände laden unverändert.
+- **Ergebnis:** Typen, Lint, Vitest, Selbstspiel, Build, Playwright grün (der Teamauftrag im Ende-zu-Ende-Test geht jetzt durchs Studio). Die Selbstspiel-Ergebnisse verschieben sich leicht, weil die Karte über die Presse statt über das Fernsehen wirkt.
+- **Entschieden (Lead):** Karte `media-tv-interview` = „Bilanz vorstellen“, `channel: 'press'` (Presse wirkt bei allen Medien gleich stark, Fernsehen stärker bei ÖRR und BILD, schwächer bei FAZ, taz und sozialen Medien; in Summe fast gleich); `AssignmentDialog` verlangt `onInterview` und bietet keinen Auftritt ohne Interview mehr an; der Game Master kann weiter Auftritte zu einem Thema als eigenen Zug geben.
+
 ## Kürzere Monatsbilanz: vorne, was den Monat verändert hat (22. Dez. 2026)
 
 - **Warum:** Offener Punkt des zweiten Audits (`docs/reviews/20261216_review_screens-and-actions.md`): Die Monatsbilanz füllte auf dem Handy oft drei Bildschirme. Sie erscheint jeden Monat; was darin steht, muss den Monat erklären, nicht die Welt nacherzählen.

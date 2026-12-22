@@ -366,16 +366,22 @@ test('quick coalition, cabinet, action effects, save reload and reset', async ({
     await page.getByRole('region', { name: 'Vorschlag deines Teams' }).getByRole('button', { name: /Aufträge vergeben/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Auftrag an dein Team' });
     await dialog.getByLabel('Person').selectOption(secretaryId);
-    await dialog.getByLabel('Auftritt in den Medien').check();
-    await dialog.getByLabel('Thema', { exact: true }).selectOption('housing');
+    await dialog.getByLabel('Fernsehinterview', { exact: true }).check();
     await expect(dialog.getByRole('region', { name: 'Vorschau des Auftrags' })).toContainText('Wirkung');
-    await dialog.getByRole('button', { name: 'Auftrag erteilen' }).click();
-    await expect(dialog.getByRole('region', { name: 'Ergebnis des Auftrags' })).toContainText('im Fernsehen');
-    await dialog.getByRole('button', { name: 'Fertig' }).click();
-    await expect(moves.getByRole('list', { name: 'Aufträge dieses Monats' })).toContainText(`${secretary}: Auftritt zu Wohnen & Mieten`);
+    // Television has one door (screen audit 2): the team's interview is the Presse slot's studio, where the player answers.
+    await dialog.getByRole('button', { name: 'Ins Studio' }).click();
+    const studio = page.getByRole('dialog', { name: `Klartext um zehn: Interview mit ${secretary}` });
+    await expect(studio).toBeVisible();
+    for (let question = 0; question < 5 && await studio.getByRole('region', { name: 'Frage' }).count(); question++) {
+      await studio.getByRole('region', { name: 'Frage' }).getByRole('button').first().click();
+    }
+    await studio.getByRole('button', { name: 'Abschließen' }).click();
+    await expect(studio).toHaveCount(0);
     const worked = await savedGame(page);
-    expect(worked.world!.people!.assignments).toEqual([expect.objectContaining({ person: secretaryId, task: { kind: 'appearance', issue: 'housing' } })]);
+    expect(worked.world!.people!.assignments).toEqual([expect.objectContaining({ person: secretaryId, task: expect.objectContaining({ kind: 'appearance', answers: expect.any(Array) }) })]);
     expect(lastInput(worked)).toMatchObject({ kind: 'assignment', person: secretaryId });
+    await page.getByRole('tab', { name: 'Lage' }).click();
+    await expect(moves.getByRole('list', { name: 'Aufträge dieses Monats' })).toContainText(`${secretary}: Interview zu`);
 
     // The team screen (concept art round 5): pick a person from the reserve, choose a role, read the consequences, reshuffle.
     await page.getByRole('tab', { name: 'Team' }).click();

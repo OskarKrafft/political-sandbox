@@ -262,9 +262,12 @@ function Appearances({ world }: { world: World }) {
  * shown is read from the world's narratives; every reaction is an
  * assignment the engine runs, or the player's own move for the Game Master.
  */
-export function PresseScreen({ world, actions, narrated = [], dateLabel, voice, mirror }: {
+export function PresseScreen({ world, actions, narrated = [], dateLabel, voice, mirror, interview: guest, onInterview }: {
   world: World;
   actions: PressActions;
+  /** Who is in the studio, when the dashboard holds it (the team's „Fernsehinterview“ comes here). */
+  interview?: PersonId | null;
+  onInterview?: (person: PersonId | null) => void;
   /** The narrator's headlines for this month, when the AI wrote them. */
   narrated?: { outlet: string; text: string }[];
   dateLabel?: string;
@@ -274,7 +277,9 @@ export function PresseScreen({ world, actions, narrated = [], dateLabel, voice, 
   mirror?: ReactNode;
 }) {
   const [view, setView] = useState<View>('schlagzeilen');
-  const [interview, setInterview] = useState<PersonId | null>(null);
+  const [own, setOwn] = useState<PersonId | null>(null);
+  const interview = onInterview ? guest ?? null : own;
+  const setInterview = onInterview ?? setOwn;
   const items = useMemo(() => pressItems(world, narrated), [world, narrated]);
   const appearances = ownAppearances(world).length;
   return (

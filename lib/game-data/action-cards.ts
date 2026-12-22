@@ -102,16 +102,18 @@ export const ACTION_DECKS: Record<ActionDeckId, ActionCard[]> = {
   ],
   media: [
     {
+      // The id stays for saved games. The card is a press conference: television has one door, the Presse slot
+      // „Klartext um zehn“, where the answers count (screen audit 2: the card and the slot were two ways onto TV).
       id: 'media-tv-interview',
-      name: 'Fernsehinterview geben',
+      name: 'Bilanz vorstellen',
       category: 'media',
-      description: 'Ein vorbereiteter Auftritt stellt dein stärkstes Ergebnis heraus — wie stark es ist, entscheidet deine Bilanz.',
-      preview: ['Botschaft: deine beste Bilanz', 'Kanal: Fernsehen'],
+      description: 'Vor der Hauptstadtpresse stellst du dein stärkstes Ergebnis heraus – wie stark es ist, entscheidet deine Bilanz.',
+      preview: ['Botschaft: deine beste Bilanz', 'Kanal: Presse'],
       execution: {
         kind: 'immediate',
         outcome: {
-          acts: [{ kind: 'communicate', issues: 'best_record', stance: 'platform', frame: 'achievement', intensity: 'medium', channel: 'tv' }],
-          event: { title: 'Auftritt im Abendprogramm', description: 'Deine Partei wirbt mit ihrer Bilanz.', type: 'opportunity' },
+          acts: [{ kind: 'communicate', issues: 'best_record', stance: 'platform', frame: 'achievement', intensity: 'medium', channel: 'press' }],
+          event: { title: 'Bilanz vor der Hauptstadtpresse', description: 'Deine Partei stellt vor, was sie erreicht hat.', type: 'opportunity' },
         },
       },
     },

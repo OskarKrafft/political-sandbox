@@ -188,10 +188,18 @@ describe('the game screen (Lagezentrum)', () => {
         fireEvent.click(within(moves).getByRole('button', { name: 'Aufträge vergeben' }));
         fireEvent.click(within(moves).getByRole('button', { name: 'Auftrag an Jonas Weidner' }));
         const dialog = screen.getByRole('dialog', { name: 'Auftrag an dein Team' });
-        fireEvent.click(within(dialog).getByLabelText('Auftritt in den Medien'));
+        fireEvent.click(within(dialog).getByLabelText('Basisarbeit'));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Auftrag erteilen' }));
-        expect(assignTask).toHaveBeenCalledWith('spd-weidner', expect.objectContaining({ kind: 'appearance' }));
+        expect(assignTask).toHaveBeenCalledWith('spd-weidner', expect.objectContaining({ kind: 'base' }));
         fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+        // Television has one door (screen audit 2): the team's interview opens the studio of the Presse slot.
+        fireEvent.click(within(moves).getByRole('button', { name: 'Auftrag an Jonas Weidner' }));
+        fireEvent.click(within(screen.getByRole('dialog', { name: 'Auftrag an dein Team' })).getByLabelText('Fernsehinterview', { exact: true }));
+        fireEvent.click(within(screen.getByRole('dialog', { name: 'Auftrag an dein Team' })).getByRole('button', { name: 'Ins Studio' }));
+        expect(screen.getByRole('dialog', { name: /^Klartext um zehn: Interview mit Jonas Weidner$/ })).toBeInTheDocument();
+        expect(screen.queryByRole('dialog', { name: 'Auftrag an dein Team' })).toBeNull();
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(screen.queryByRole('dialog', { name: /^Klartext um zehn/ })).toBeNull();
         fireEvent.mouseDown(screen.getByRole('tab', { name: 'Team' }));
         expect(screen.getByRole('region', { name: 'Team' })).toHaveTextContent('Reserve');
     });

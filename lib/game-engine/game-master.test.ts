@@ -92,7 +92,7 @@ describe('moves in the live game', () => {
     expect(bill).toMatchObject({ kindLabel: 'Gesetzentwurf', title: 'Gesetz zur Änderung: Vermögensteuer', block: null, draft: { changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 1 }] } });
     expect(resolveMove(state, { kind: 'bill', label: 'x', rationale: '', changes: [{ institution: 'wealth_tax', parameter: 'ratePct', value: 0 }] }).block).toBe('Der Entwurf ändert noch nichts an den geltenden Regeln.');
     const played = { ...state, actionPlayed: true };
-    expect(resolveMove(played, { kind: 'card', card: 'media-tv-interview', rationale: '' })).toMatchObject({ title: 'Fernsehinterview geben', block: 'Diesen Monat hast du schon eine Karte gespielt.' });
+    expect(resolveMove(played, { kind: 'card', card: 'media-tv-interview', rationale: '' })).toMatchObject({ title: 'Bilanz vorstellen', block: 'Diesen Monat hast du schon eine Karte gespielt.' });
     expect(resolveMove(state, { kind: 'card', card: 'invented', rationale: '' }).block).toBe('Diese Aktion gibt es nicht mehr.');
     expect(resolveMove(state, { kind: 'assignment', person: 'spd-dietrich', task: { kind: 'appearance', issue: 'labour' }, rationale: '' }).block).toMatch(/hat kein Amt/);
     expect(resolveMove(state, { kind: 'assignment', person: 'spd-becker', task: { kind: 'appearance', issue: 'security_defence' }, rationale: '' }))

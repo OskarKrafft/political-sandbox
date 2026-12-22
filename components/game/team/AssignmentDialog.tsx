@@ -11,6 +11,7 @@ import { model } from '@/lib/game-engine/world/settings';
 import { assignmentTitle, talkOptions, teamOnDuty } from '@/lib/game-engine/team';
 import { partyIds, wingsOf } from '@/lib/game-engine/world/model';
 import { pressedCoalition, sorestIssue } from '@/lib/game-engine/opposition';
+import { TV_SHOW } from '@/lib/game-engine/press-screen';
 import { cn } from '@/lib/utils';
 import { ToneIcon } from '../ReportList';
 import { GlossaryText } from '../GlossaryText';
@@ -19,7 +20,7 @@ type Kind = AssignmentTask['kind'];
 
 const KINDS: { kind: Kind; label: string; hint: string }[] = [
   { kind: 'talk', label: 'Gespräch über einen Entwurf', hint: 'Mit jemandem, der über einen deiner Entwürfe entscheidet: Es zählt bei dieser Entscheidung, und du erfährst den Preis.' },
-  { kind: 'appearance', label: 'Auftritt in den Medien', hint: 'Die Position deiner Partei zu einem Thema im Fernsehen vertreten.' },
+  { kind: 'appearance', label: 'Fernsehinterview', hint: `„${TV_SHOW.name} ${TV_SHOW.accent}“: ${TV_SHOW.host} fragt nach euren Themen, und deine Antworten entscheiden, wie es ankommt.` },
   { kind: 'base', label: 'Basisarbeit', hint: 'Mit einem Parteiflügel sprechen oder die Mitglieder mobilisieren.' },
   { kind: 'ministry', label: 'Ressortarbeit', hint: 'Die Umsetzung beschlossener Regeln im eigenen Ministerium beschleunigen.' },
   { kind: 'group', label: 'Gespräch mit einer anderen Fraktion', hint: 'Dem Juniorpartner der Regierung einen Ausweg anbieten – oder mit der übrigen Opposition zusammenrücken.' },
@@ -37,13 +38,15 @@ const selectClass = 'w-full rounded-md border border-input bg-background px-2.5 
  * before committing – what it is expected to do. A talk's answer comes at
  * once, with the decider's price; accepting it amends the bill.
  */
-export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign, onAmend, blocked, decision, onGoToDecision }: {
+export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign, onAmend, onInterview, blocked, decision, onGoToDecision }: {
   world: World;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initial?: { person?: string; task?: AssignmentTask };
   onAssign: (person: string, task: AssignmentTask) => void;
   onAmend: (proposal: string, actor: string, person: string, scale: number) => void;
+  /** Television has one door: the person goes into the interview „Klartext um zehn“, where the player answers for them. */
+  onInterview: (person: string) => void;
   /** Why the team cannot act at all now. */
   blocked?: string | null;
   /** The political decision that waits first (its title): the dialog points there instead of offering a form that cannot be sent. */
@@ -74,7 +77,6 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   const [proposalId, setProposalId] = useState(initial?.task?.kind === 'talk' ? initial.task.proposal : talks[0]?.proposal.id ?? '');
   const option = talks.find(entry => entry.proposal.id === proposalId) ?? talks[0];
   const [actor, setActor] = useState(initial?.task?.kind === 'talk' ? initial.task.actor : option?.targets[0]?.actor ?? '');
-  const [issue, setIssue] = useState(initial?.task?.kind === 'appearance' ? initial.task.issue : issues[0]?.id ?? '');
   const [baseTarget, setBaseTarget] = useState(initial?.task?.kind === 'base' ? initial.task.target : 'members');
   const [groupParty, setGroupParty] = useState(initial?.task?.kind === 'group' ? initial.task.party : groups[0]?.id ?? '');
   const [inquiryIssue, setInquiryIssue] = useState(initial?.task?.kind === 'inquiry' ? initial.task.issue : sorestIssue(world) ?? issues[0]?.id ?? '');
@@ -86,11 +88,12 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
   const targetActor = option?.targets.some(target => target.actor === actor) ? actor : option?.targets[0]?.actor ?? '';
   const optionId = option?.proposal.id;
   const task = useMemo((): AssignmentTask | null => (kind === 'talk' ? (optionId && targetActor ? { kind: 'talk', proposal: optionId, actor: targetActor } : null)
-    : kind === 'appearance' ? { kind: 'appearance', issue }
+    // Any issue stands in for the check: the interview's questions pick the issues.
+    : kind === 'appearance' ? (issues[0] ? { kind: 'appearance', issue: issues[0].id } : null)
     : kind === 'base' ? { kind: 'base', target: baseTarget }
     : kind === 'group' ? (groupParty ? { kind: 'group', party: groupParty } : null)
     : kind === 'inquiry' ? (inquiryIssue ? { kind: 'inquiry', issue: inquiryIssue } : null)
-    : { kind: 'ministry' }), [kind, optionId, targetActor, issue, baseTarget, groupParty, inquiryIssue]);
+    : { kind: 'ministry' }), [kind, optionId, targetActor, issues, baseTarget, groupParty, inquiryIssue]);
   const reason = blocked ?? (task && person ? assignmentBlockReason(world, personId, task) : 'Kein Entwurf, über den sich jetzt sprechen ließe.');
   const result = submitted !== null && people.assignments.length > submitted ? people.assignments.at(-1)! : null;
   const p = model(world).people;
@@ -117,7 +120,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
     if (task.kind === 'appearance') {
       const media = person.skills.media;
       const strength = media >= p.appearanceHigh ? 'starke' : media >= p.appearanceMedium ? 'solide' : 'schwache';
-      return [{ tone: 'neutral' as const, text: `${person.name} tritt ${skillLevel(media)} auf: ${strength} Wirkung; die eigene Beliebtheit wächst mit.` }];
+      return [{ tone: 'neutral' as const, text: `${person.name} tritt ${skillLevel(media)} auf: ${strength} Wirkung; die eigene Beliebtheit wächst mit. Die Fragen beantwortest du im Studio.` }];
     }
     if (task.kind === 'base') {
       const organisation = person.skills.organisation;
@@ -140,6 +143,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
 
   const submit = () => {
     if (!task || reason) return;
+    if (task.kind === 'appearance') { onInterview(personId); return; }
     setSubmitted(people.assignments.length);
     onAssign(personId, task);
   };
@@ -240,14 +244,6 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
                 </label>
               </div>
             )}
-            {kind === 'appearance' && (
-              <label className="block space-y-1.5">
-                <span className="text-sm font-medium">Thema (die wichtigsten zuerst)</span>
-                <select className={selectClass} value={issue} onChange={event => setIssue(event.target.value)} aria-label="Thema">
-                  {issues.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-                </select>
-              </label>
-            )}
             {kind === 'base' && (
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Mit wem?</span>
@@ -283,7 +279,7 @@ export function AssignmentDialog({ world, open, onOpenChange, initial, onAssign,
 
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => onOpenChange(false)}>Abbrechen</Button>
-              <Button onClick={submit} disabled={!!reason}>Auftrag erteilen</Button>
+              <Button onClick={submit} disabled={!!reason}>{kind === 'appearance' ? 'Ins Studio' : 'Auftrag erteilen'}</Button>
             </div>
           </div>
         )}

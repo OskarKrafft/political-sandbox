@@ -99,3 +99,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/month-report-shorter` → PR, merged on green CI.
 *   **Current State**: projection and display only; no game state, no mechanic; self-play fingerprints unchanged.
 *   **Next Step**: one TV door (the Presse slot instead of the card „Fernsehinterview geben“), then the daily builder's desktop layout.
+
+## Session 105: One TV Door (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The second audit's next item: three ways led onto TV (a card, a team assignment, the Presse slot).
+### Work Log
+*   The team's „Fernsehinterview“ opens the Presse slot's studio for that person (`onInterview` in `AssignmentDialog`, the studio's guest held by the dashboard, `PresseScreen` controlled); no appearance without the interview from the player's side.
+*   The card „Fernsehinterview geben“ became „Bilanz vorstellen“ (press conference, channel press; id kept for saves).
+*   Tests: the dialog sends the person into the studio; the dashboard opens the interview in Presse; e2e answers the questions in the studio.
+### Context Handoff
+*   **Branch**: `feat/one-tv-door` → PR, merged on green CI.
+*   **Current State**: one content change in the card deck (its channel), which shifts self-play results slightly; no new state.
+*   **Next Step**: the daily builder's desktop layout; bill descriptions in words in the month report's party lines.
