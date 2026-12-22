@@ -1,21 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 118) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 119) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md), [Session 119](https://github.com/OskarKrafft/political-sandbox/blob/2b5b50b780bc27eddac37aed70c10503358d56fb/docs/sessions/session_log.md).
 
 ---
-
-## Session 119: The Papers Judge a Bill by Its Direction (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: G55: a paper's tone read a bill only at its end point, so at the 2025 tax level BILD (+0.51) and the FAZ (+0.18) welcomed a wealth tax.
-### Work Log
-*   `outletAgreement` (`world/model.ts`): the end point blended with the direction of a change (`Narrative.from`), weighted by the outlet's trait `editorialLine` (BILD, taz, FAZ 0.7; ARD/ZDF, social media 0; absent in older saves = end point only). `outletTone` and the hand-computed blockade and firewall stories read it.
-*   `from` set by bill announcements (`billActs`, the AI parties' bills, now as their end point instead of the party's ideal), „Zum Gesetz stehen“ (`answerLine`, interview and statement acts, the interview's hints), the groups' campaigns, persons' voices (against: back to the course in force), the ECB's warning, the Bundesrat blockade and the firewall vote; `communicate.from` carries it through `applyActs`.
-*   Tests: the agreement's arithmetic; a wealth tax at the 2025 tax level, multi-round (announcement, interview hint, campaigns). The offers test of Session 117 now asks 1.3× instead of 1.5× (the SPD starts the year lower in mood in the majority world).
-*   Found: social media cheer every moderate reform (ideal 0.5 everywhere, no line); recorded in the changelog and G55.
-### Context Handoff
-*   **Branch**: `feat/press-direction` → PR, merged on green CI.
-*   **Current State**: every self-play run changes, none breaks; reward test: best 22.7, first 18.8, worst 17.4, passive 12.6 (before 22.1, 19.0, 18.1, 12.6).
-*   **Next Step**: an outlet's stance towards a party as such, e.g. the papers' norm towards parties behind the firewall (G55, a contested assumption with sources); Art. 67 switch (G13).
 
 ## Session 120: Newsrooms Keep Their Distance; Old Saves Play On (December 22, 2026)
 **Status**: COMPLETED
@@ -139,6 +126,19 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Builder: every offer card and talk card shows the line (success, bright, muted, warning); a chosen card says what taking it out would lose; the talk card's old local `talkEffect` is gone (talks that only bring a party closer now stay in the list).
 *   Tests: the asylum price carries the minimum wage, a second price then changes nothing, an association's offer would fail it; every Union price for the wealth tax brings the Union closer and none suffices; an invariant over 50 offer cards of twelve daily ideas; the memo equals `buildBoard` and `gateFix` reads through it; the builder's cards.
 ### Context Handoff
-*   **Branch**: `fix/offer-effects` → PR, merged on green CI.
-*   **Current State**: all findings of the December 22 persona run are answered. No world field, no change to the world or self-play.
+*   **Branch**: `fix/offer-effects` → PR 103, merged on green CI (a test that builds about 60 boards got its own time limit after 5.5 s on CI).
+*   **Current State**: all findings of the December 22 persona run are answered. No world field, no change to the world or self-play. A quick check with one persona afterwards (Murat, $0.09) found new friction in the play-through on a phone: Session 129.
 *   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).
+
+## Session 129: The Play-Through on a Phone (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: A persona quick check after PR 103 (Murat, 16 steps, 390 px, $0.09): four times he stood at the panels beneath the story after a decision and scrolled up; the fast-forward vanished under his thumb when the decision came; he let the committee vote „out of duty“ on a card whose other option, a talk, said it changed nothing.
+### Work Log
+*   Cause of the scrolling: the story scrolled its end into view (`nearest`) on every change, after the new decision had taken the focus, and won; after an answer the page shrank by the card and left the phone at the panels.
+*   `IdeaMode.tsx`: `showFork` brings a decision into view title first below the head (`scroll-mt-16`) and focuses it without a second scroll; the story's end is scrolled to the bottom of the screen only when out of view and no decision waits. The head sticks (`overflow-clip` on the card) with the month (the Stand panel goes) and the controls; the first button keeps its place; on a phone an icon pause and „Zur Entscheidung“ keep it one row (61 px). On a phone the principle panel and the narrator's repeat are left out; her model-written line carries „KI“ in the story.
+*   `nextFork`: the talk only when it moves the decider (yes, price, abstention); no card when only the vote is left. Probe over twelve daily ideas, three seeds, two routes: the card stays wherever a talk names a price or a yes; it goes over the Union's red line (wealth tax) and once for the CO₂ price.
+*   Tests: idea engine (the principle, multi-round with the defeat card first), the idea screen (focus, scroll, head, the AI mark), E2E idea mode. Phone check on a production build: head sticks, the defeat card's title below it with the focus, the newest line in view after a tap and while the story runs.
+### Context Handoff
+*   **Branch**: `fix/play-on-phone` → PR, merged on green CI.
+*   **Current State**: no world field, no change to the world or self-play; saved idea runs with an open brink card still play (`choose` takes „Abstimmen lassen“ as before).
+*   **Next Step**: withdrawing a doomed draft as a move of its own (G24); Art. 67 GG (G13); the formation reads what parties remember (G13).

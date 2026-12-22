@@ -501,7 +501,7 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
   return (
     // Calm decision card (concept art round 5, Dec 15): dark surface, a warm edge and pill instead of a yellow box,
     // serif title, numbered options, and the "Eigener Zug" as the dashed last option.
-    <div ref={card} role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in relative scroll-mt-20 space-y-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <div ref={card} role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in relative scroll-mt-16 space-y-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
       <p className="inline-block rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Deine Entscheidung</p>
       <h3 id={`fork-${fork.id}`} tabIndex={-1} className="font-serif text-[1.45rem] leading-tight focus:outline-none">{fork.title}</h3>
