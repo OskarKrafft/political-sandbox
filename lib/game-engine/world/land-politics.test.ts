@@ -128,7 +128,8 @@ describe('Land politics of their own (G38)', () => {
       const stories = march.narratives.filter(narrative => narrative.id.startsWith(`landtag-story:${land}:14:`));
       const success = stories.find(story => story.frame === 'achievement')!;
       expect(success, land).toBeDefined();
-      expect(success.title).toMatch(new RegExp(`(gewinnt|verteidigt) ${march.actors[land].displayName}$`));
+      // „Die Grünen verteidigen Baden-Württemberg“: the party with its article and the verb in its number.
+      expect(success.title).toMatch(new RegExp(`^(Die|Das) .+ (gewinnt|verteidigt|gewinnen|verteidigen) ${march.actors[land].displayName}$`));
       // Outlets disagree about whom they celebrate: the tone follows each outlet's agreement with the party.
       expect(new Set(Object.values(success.tones).map(tone => tone.toFixed(3))).size).toBeGreaterThan(1);
       const entry = march.log.find(item => item.id === `landtag:${land}:14`)!;

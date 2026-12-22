@@ -35,6 +35,7 @@ import { monthLabel } from './fiscal';
 import { officesOf } from './people-core';
 import { partyDative } from './legislation';
 import { partyAccusative } from './parties';
+import { subjectName, verbFor } from './party-names';
 
 const direct = (world: World): Getter => id => world.variables[id] ?? 0;
 const LAND_SEATS = 100;
@@ -259,14 +260,14 @@ export function electionStories(world: World, land: Actor, before: string[], sha
     const issue = Object.keys(salience).sort((a, b) => (salience[b] ?? 0) - (salience[a] ?? 0))[0] ?? null;
     const base = { issue, stance: issue ? winner.preferences.ideal[issue] ?? null : null, frame: 'achievement' as const };
     stories.push({
-      id: `landtag-story:${land.id}:${round}:${top}`, round, title: `${name(top)} ${before[0] === top ? 'verteidigt' : 'gewinnt'} ${land.displayName}`, issue, subject: top, frame: 'achievement',
+      id: `landtag-story:${land.id}:${round}:${top}`, round, title: `${subjectName(name(top))} ${before[0] === top ? verbFor(name(top), 'verteidigt', 'verteidigen') : verbFor(name(top), 'gewinnt', 'gewinnen')} ${land.displayName}`, issue, subject: top, frame: 'achievement',
       stance: base.stance, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
     });
   }
   const lost = before[0];
   if (lost && lost !== leader && world.actors[lost]) {
     stories.push({
-      id: `landtag-story:${land.id}:${round}:${lost}:lost`, round, title: `${name(lost)} verliert die Regierung in ${land.displayName}`, issue: null, subject: lost, frame: 'accountability',
+      id: `landtag-story:${land.id}:${round}:${lost}:lost`, round, title: `${subjectName(name(lost))} ${verbFor(name(lost), 'verliert', 'verlieren')} die Regierung in ${land.displayName}`, issue: null, subject: lost, frame: 'accountability',
       stance: null, channel: 'tv', intensity: weight, tones: Object.fromEntries(outlets.map(outlet => [outlet.id, -Math.min(1, 0.2 + 0.2 * (outlet.traits.candour ?? 0))])),
     });
   }
