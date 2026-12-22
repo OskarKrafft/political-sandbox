@@ -26,7 +26,7 @@ import type {
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { coalitionPair } from './formation';
-import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
+import { actorsOfKind, issueIds, outletAgreement, outletTone, wingsOf } from './model';
 import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, partyDative, policyGain, powerStake, procedureFor, refusesCooperation } from './legislation';
 import { parameterChangeText, parameterChangeWords } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
@@ -416,9 +416,16 @@ export const partiesMechanic: MechanicDefinition = {
           : `Der Antrag geht direkt in den ${procedure.stages[stage]?.label ?? 'Bundestag'}; du bestimmst, wie ${withArticle(playerName(world), 'nominative')} ${verbFor(playerName(world), 'abstimmt', 'abstimmen')}.`;
         ctx.appendLog({ id, round, kind: 'decision', actor: party.id, title: `${subjectName(party.displayName)} ${verbFor(party.displayName, 'bringt', 'bringen')} ein: ${title}`, description: `${describeBillWords(world, action)}. ${where}${why}`, tone: 'neutral' });
         const institution = world.institutions[action.institution];
+        // The bill is news about a change: the papers read where it would take the course and which way (G55). A bill
+        // that would not move the course reads as the party's own position.
+        const issue = institution?.issue ?? null;
+        const from = issue ? world.variables[`policy.${issue}`] : undefined;
+        const course = issue ? changeImpact(world, changes).course[issue] ?? 0 : 0;
+        const moves = from !== undefined && Math.abs(course) > 1e-6;
         narratives.push(story(world, {
-          id, round, title: `${party.displayName}: ${title}`, issue: institution?.issue ?? null, subject: party.id as Party, frame: 'profile',
-          stance: institution?.issue ? party.preferences.ideal[institution.issue] ?? null : null, channel: 'press', intensity: model(world).parties.campaignIntensity * 0.8,
+          id, round, title: `${party.displayName}: ${title}`, issue, subject: party.id as Party, frame: 'profile',
+          stance: moves ? Math.min(1, Math.max(0, from! + course)) : issue ? party.preferences.ideal[issue] ?? null : null,
+          ...(moves ? { from } : {}), channel: 'press', intensity: model(world).parties.campaignIntensity * 0.8,
         }));
       } else if (action.kind === 'respond') {
         respond(ctx, world, party.id, action, id, why, narratives);
@@ -524,15 +531,13 @@ export function voteConsequences(ctx: MechanicContext, world: World, proposal: P
       // A blockade is news: outlets that want the bill blame the blocker, those against it less or not at all.
       const impact = changeImpact(world, proposal.changes);
       const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-      const stance = issue ? Math.min(1, Math.max(0, (world.variables[`policy.${issue}`] ?? 0.5) + (impact.course[issue] ?? 0))) : null;
+      const from = issue ? world.variables[`policy.${issue}`] ?? 0.5 : null;
+      const stance = issue && from !== null ? Math.min(1, Math.max(0, from + (impact.course[issue] ?? 0))) : null;
       const outlets = actorsOfKind(world, 'media_outlet');
       const id = `blockade:${proposal.id}:${round}`;
       ctx.setNarratives([...ctx.world.narratives, {
-        id, round, title: `${playerName(world)} ${verbFor(playerName(world), 'blockiert', 'blockieren')} im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict', stance, channel: 'press', intensity: 0.25, sourceLogId: id,
-        tones: Object.fromEntries(outlets.map(outlet => {
-          const agreement = issue && stance !== null ? 1 - 2 * Math.abs((outlet.preferences.ideal[issue] ?? 0.5) - stance) : 0;
-          return [outlet.id, Math.max(-1, Math.min(1, -0.2 - 0.3 * agreement))];
-        })),
+        id, round, title: `${playerName(world)} ${verbFor(playerName(world), 'blockiert', 'blockieren')} im Bundesrat: ${proposal.title}`, issue, subject: player, frame: 'conflict', stance, from, channel: 'press', intensity: 0.25, sourceLogId: id,
+        tones: Object.fromEntries(outlets.map(outlet => [outlet.id, Math.max(-1, Math.min(1, -0.2 - 0.3 * outletAgreement(outlet, { issue, stance, from })))])),
       }]);
     }
     return;
@@ -625,15 +630,13 @@ function firewallScene(ctx: MechanicContext, world: World, proposal: Proposal, r
   const round = world.meta.round;
   const id = `wedge-vote:${proposal.id}:${record.stage}`;
   const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-  const stance = issue ? Math.min(1, Math.max(0, (world.variables[`policy.${issue}`] ?? 0.5) + (impact.course[issue] ?? 0))) : null;
+  const from = issue ? world.variables[`policy.${issue}`] ?? 0.5 : null;
+  const stance = issue && from !== null ? Math.min(1, Math.max(0, from + (impact.course[issue] ?? 0))) : null;
   const press = (title: string, intensity: number, tone: (agreement: number) => number) => {
     const story = `firewall:${proposal.id}:${round}`;
     ctx.setNarratives([...ctx.world.narratives, {
-      id: story, round, title, issue, subject: chancellor, frame: 'conflict', stance, channel: 'press', intensity, sourceLogId: story,
-      tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => {
-        const agreement = issue && stance !== null ? 1 - 2 * Math.abs((outlet.preferences.ideal[issue] ?? 0.5) - stance) : 0;
-        return [outlet.id, Math.max(-1, Math.min(1, tone(agreement)))];
-      })),
+      id: story, round, title, issue, subject: chancellor, frame: 'conflict', stance, from, channel: 'press', intensity, sourceLogId: story,
+      tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, Math.max(-1, Math.min(1, tone(outletAgreement(outlet, { issue, stance, from }))))])),
     }]);
   };
   if (vote === 'yes') {

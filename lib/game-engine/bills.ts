@@ -249,7 +249,9 @@ export function billActs(world: World, draft: BillDraft, intent?: { id: string; 
   const course = changeImpact(world, changes).course;
   const issue = Object.entries(course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
   if (issue && Math.abs(issue[1]) > 1e-6 && world.variables[`policy.${issue[0]}`] !== undefined) {
-    acts.push({ kind: 'communicate', issues: [issue[0]], stance: clamp(world.variables[`policy.${issue[0]}`] + issue[1]), frame: 'promise', intensity: 'medium', channel: 'press' });
+    // The announcement is news about a change: the papers read where the course would end and which way it moves (G55).
+    const from = world.variables[`policy.${issue[0]}`];
+    acts.push({ kind: 'communicate', issues: [issue[0]], stance: clamp(from + issue[1]), from, frame: 'promise', intensity: 'medium', channel: 'press' });
   }
   return acts;
 }

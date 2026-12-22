@@ -338,7 +338,7 @@ export function ownBillOn(world: World, issue: string): BillLine | null {
  * a sharpening starts from it (screen audit 2: "Kurs halten" said the party's
  * ideal, "mehr öffentliche Ausgaben", while the player's own bill cut).
  */
-export function answerLine(world: World, answer: InterviewAnswer): { stance: number; frame: NarrativeFrame; counterpart: ActorId | null; bill: BillLine | null } {
+export function answerLine(world: World, answer: InterviewAnswer): { stance: number; frame: NarrativeFrame; counterpart: ActorId | null; bill: BillLine | null; from?: number } {
   const p = model(world).people;
   const bill = ownBillOn(world, answer.issue);
   const own = bill?.stance ?? world.actors[world.meta.player].preferences.ideal[answer.issue] ?? 0.5;
@@ -349,7 +349,8 @@ export function answerLine(world: World, answer: InterviewAnswer): { stance: num
     const away = own === other ? (own >= 0.5 ? 1 : -1) : Math.sign(own - other);
     return { stance: clamp01(own + away * p.sharpenStep), frame: 'mobilisation', counterpart, bill };
   }
-  return { stance: own, frame: 'profile', counterpart: null, bill };
+  // Standing by the bill is news about its change: the press reads the way it moves, not only where it ends (G55).
+  return { stance: own, frame: 'profile', counterpart: null, bill, ...(bill ? { from: world.variables[`policy.${answer.issue}`] ?? 0.5 } : {}) };
 }
 
 const growSkill = (world: World, person: Person, skill: keyof Person['skills']) => {
@@ -384,8 +385,8 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
     if (task.answers) {
       // A live interview: every answer is its own message; the first carries the person's full weight, each later one a level less (attention fades).
       acts = task.answers.map((answer, index) => {
-        const { stance, frame } = answerLine(world, answer);
-        return { kind: 'communicate', issues: [answer.issue], stance, frame, intensity: lowerIntensity(level, index), channel: 'tv', subject: 'self' } as ActorAct;
+        const { stance, frame, from } = answerLine(world, answer);
+        return { kind: 'communicate', issues: [answer.issue], stance, ...(from !== undefined ? { from } : {}), frame, intensity: lowerIntensity(level, index), channel: 'tv', subject: 'self' } as ActorAct;
       });
       title = `${name}: Interview zu ${[...new Set(task.answers.map(answer => world.issues[answer.issue].label))].join(', ')}`;
     } else {
@@ -395,8 +396,8 @@ export function assign(world: World, personId: PersonId, task: AssignmentTask): 
   } else if (task.kind === 'statement') {
     // A statement to the press reaches less far than prime time: one level below the person's TV weight.
     const media = original.skills.media;
-    const { stance, frame } = answerLine(world, { issue: task.issue, line: task.line });
-    acts = [{ kind: 'communicate', issues: [task.issue], stance, frame, intensity: lowerIntensity(media >= p.appearanceHigh ? 'high' : media >= p.appearanceMedium ? 'medium' : 'low', 1), channel: 'press', subject: 'self' }];
+    const { stance, frame, from } = answerLine(world, { issue: task.issue, line: task.line });
+    acts = [{ kind: 'communicate', issues: [task.issue], stance, ...(from !== undefined ? { from } : {}), frame, intensity: lowerIntensity(media >= p.appearanceHigh ? 'high' : media >= p.appearanceMedium ? 'medium' : 'low', 1), channel: 'press', subject: 'self' }];
     title = `${name}: Erklärung zu ${world.issues[task.issue].label}`;
   } else if (task.kind === 'conference') {
     title = `${name}: ${task.move === 'speech' ? 'Rede auf dem Parteitag' : task.move === 'amend' ? 'Änderungsantrag auf dem Parteitag' : 'Antrag an den Parteivorstand überweisen'}`;

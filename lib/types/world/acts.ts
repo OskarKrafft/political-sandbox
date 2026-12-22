@@ -28,6 +28,13 @@ export type ActorAct =
     /** Issues the message is about; 'best_record' picks the issue where the government moved most towards the actor. */
     issues: IssueId[] | 'best_record';
     stance?: StanceSpec;
+    /**
+     * For a message about a change on one issue (a bill's announcement,
+     * standing by the bill): the course it starts from, while `stance` is
+     * where the change would end. The press reads its direction as well as
+     * its end point (`Narrative.from`).
+     */
+    from?: number;
     frame: NarrativeFrame;
     intensity: Intensity;
     channel: MediaChannel;

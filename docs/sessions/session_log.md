@@ -1,19 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 108) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 109) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
 
 ---
-
-## Session 109: Atlas Objection Count (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's Atlas item (tile contrast).
-### Work Log
-*   Contrast checked on a phone and a desktop: readable, no change.
-*   Found: an objection law showed "69/35"; the tally now counts the objection's votes (`tally.against`), red cells, the unit under the number, also in the Übersicht's Atlas card.
-### Context Handoff
-*   **Branch**: `fix/atlas-tally` (on top of `feat/presse-headlines`) → PR, merged on green CI.
-*   **Current State**: display only.
-*   **Next Step**: headlines in each outlet's voice without a model; a vacant party chair; a late-game pass.
 
 ## Session 110: Late Game on a Phone (December 22, 2026)
 **Status**: COMPLETED
@@ -125,3 +114,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/election-fear` → PR, merged on green CI.
 *   **Current State**: governing runs unchanged; a bot opposition topples Union and SPD in five of eight Greens and Linke runs after 28–40 months, the AfD in none. Reward test: best 22.1, first 19.0, worst 18.1 (before 17.2: the Union no longer breaks the coalition in two of four worst runs), passive 12.6.
 *   **Next Step**: the outlets' tone by a bill's direction (G55, with the reward check); Art. 67 switch (G13).
+
+## Session 119: The Papers Judge a Bill by Its Direction (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: G55: a paper's tone read a bill only at its end point, so at the 2025 tax level BILD (+0.51) and the FAZ (+0.18) welcomed a wealth tax.
+### Work Log
+*   `outletAgreement` (`world/model.ts`): the end point blended with the direction of a change (`Narrative.from`), weighted by the outlet's trait `editorialLine` (BILD, taz, FAZ 0.7; ARD/ZDF, social media 0; absent in older saves = end point only). `outletTone` and the hand-computed blockade and firewall stories read it.
+*   `from` set by bill announcements (`billActs`, the AI parties' bills, now as their end point instead of the party's ideal), „Zum Gesetz stehen“ (`answerLine`, interview and statement acts, the interview's hints), the groups' campaigns, persons' voices (against: back to the course in force), the ECB's warning, the Bundesrat blockade and the firewall vote; `communicate.from` carries it through `applyActs`.
+*   Tests: the agreement's arithmetic; a wealth tax at the 2025 tax level, multi-round (announcement, interview hint, campaigns). The offers test of Session 117 now asks 1.3× instead of 1.5× (the SPD starts the year lower in mood in the majority world).
+*   Found: social media cheer every moderate reform (ideal 0.5 everywhere, no line); recorded in the changelog and G55.
+### Context Handoff
+*   **Branch**: `feat/press-direction` → PR, merged on green CI.
+*   **Current State**: every self-play run changes, none breaks; reward test: best 22.7, first 18.8, worst 17.4, passive 12.6 (before 22.1, 19.0, 18.1, 12.6).
+*   **Next Step**: an outlet's stance towards a party as such, e.g. the papers' norm towards parties behind the firewall (G55, a contested assumption with sources); Art. 67 switch (G13).
+
