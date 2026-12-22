@@ -133,3 +133,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/builder-desktop` (on top of `feat/presse-gauge`) → PR, merged on green CI.
 *   **Current State**: layout and display text only; no game state, no mechanic.
 *   **Next Step**: authored headline templates for Presse without a model; Atlas tile contrast; a vacant party chair; a late-game pass.
+
+## Session 108: Presse Headlines, Campaigns by Their Author (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The Presse list on a phone: a voice pill over a squeezed headline, and four campaigns on one opposition motion filling the list.
+### Work Log
+*   Headline rows as a grid: on a phone outlet and pill on the first line, the headline below at full width.
+*   `pressItems` folds the groups' campaigns on one bill into one story (attention-weighted tones) and shows a message on several issues once; `listed` moved to `lib/text/list.ts`.
+*   Engine (`lobby` mechanic): a campaign on a bill is the government's story only when a governing party wrote the bill; otherwise its author's. Multi-round test in `lobbying.test.ts`; calibration bound for the first three months 1.5 → 2 points (Union −1.8; real −2.5 by April 2025).
+### Context Handoff
+*   **Branch**: `feat/presse-headlines` → PR, merged on green CI.
+*   **Current State**: one engine change (story subject), so self-play results move; see the changelog for the reward check.
+*   **Next Step**: headlines in each outlet's voice without a model; Atlas tile contrast; a vacant party chair; a late-game pass.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { World } from '@/lib/types/world';
 import { governmentState } from './test-helpers';
-import { stepWorld } from './world/engine';
+import { applyActs, stepWorld } from './world/engine';
 import { answerCounterpart, answerLine, assign, assignmentBlockReason, billIssue } from './world/people';
 import { GameLoop } from './GameLoop';
 import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, tvSlot } from './press-screen';
@@ -22,6 +22,30 @@ describe('the press screen (concept art round 5)', () => {
       expect(Math.abs(item.lead.tone)).toBe(Math.max(...item.readings.map(reading => Math.abs(reading.tone))));
     }
     expect(mediaClimate(world).map(outlet => outlet.id).sort()).toEqual(['bild', 'faz', 'oer', 'social', 'taz']);
+  });
+
+  it('folds the groups\' campaigns on one bill into one story, read as their attention-weighted mean (second audit)', () => {
+    const tabled = applyActs(governmentState(2, 4).world!, 'LINKE', [{ kind: 'propose', changes: [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }], title: 'Vermögensteuer der Linken' }], { id: 'linke-wealth', title: 'Vermögensteuer der Linken' }).world;
+    const world = stepWorld(tabled);
+    const campaigns = world.narratives.filter(story => story.id.startsWith('campaign:') && story.title.endsWith('„Vermögensteuer der Linken“'));
+    expect(campaigns.length).toBeGreaterThan(1);
+    const items = pressItems(world, [], 20).filter(item => item.id.startsWith('campaign:') && item.title.includes('„Vermögensteuer der Linken“'));
+    expect(items).toHaveLength(1);
+    expect(items[0].title).toMatch(/^Verbände zu „Vermögensteuer der Linken“: (dafür .+, dagegen .+|dafür .+|dagegen .+)$/);
+    expect(items[0]).toMatchObject({ subject: 'LINKE', about: 'other' });
+    const weight = campaigns.reduce((sum, story) => sum + story.intensity, 0);
+    const bild = campaigns.reduce((sum, story) => sum + story.intensity * story.tones.bild, 0) / weight;
+    expect(items[0].readings.find(reading => reading.id === 'bild')!.tone).toBeCloseTo(bild, 2);
+  });
+
+  it('shows one message on several issues once, carried by its loudest issue', () => {
+    const world = stepWorld(governmentState(2, 4).world!);
+    const round = world.meta.round;
+    const story = (issue: string, intensity: number) => ({ id: `test:${issue}`, round, title: 'Parteitag fordert ein sichtbares Profil', issue, subject: 'SPD', frame: 'profile' as const, stance: 0.6, channel: 'party' as const, intensity, tones: { bild: 0.4, taz: 0.9, faz: -0.2, oer: 0.3, social: 0.2 } });
+    const items = pressItems({ ...world, narratives: [...world.narratives, story('housing', 0.3), story('labour', 0.5), story('pensions_social', 0.4)] }, [], 20);
+    const profile = items.filter(item => item.title === 'Parteitag fordert ein sichtbares Profil');
+    expect(profile).toHaveLength(1);
+    expect(profile[0].issue).toBe('labour');
   });
 
   it('lines differ: a bridge moves towards the partner, a sharpened answer away from it', () => {

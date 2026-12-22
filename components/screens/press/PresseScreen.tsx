@@ -104,15 +104,17 @@ function Headlines({ world, items, actions }: { world: World; items: PressItem[]
           const text = item.headline ?? item.title;
           return (
             <li key={item.id}>
+              {/* A phone puts the outlet and its voice on one line and the headline below at full width (concept board 2f,
+                  phone; screen audit 2: the pill overlapped a headline squeezed between them); wider screens keep one row. */}
               <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : item.id)}
-                className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30 sm:px-5">
-                {expanded ? <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                <span className="w-24 shrink-0 pt-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{item.lead.name}</span>
-                <span className="min-w-0 flex-1">
+                className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-muted/30 sm:grid-cols-[auto_6rem_minmax(0,1fr)_auto] sm:px-5">
+                {expanded ? <ChevronDown className="col-start-1 row-start-1 mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : <ChevronRight className="col-start-1 row-start-1 mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                <span className="col-start-2 row-start-1 self-center pt-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:self-start">{item.lead.name}</span>
+                <span className="col-span-2 col-start-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-3 sm:row-start-1">
                   {!expanded && <span className="block text-sm font-medium leading-snug">{text}</span>}
                   {expanded && <span className="block text-xs text-muted-foreground">über {item.subjectName} · {item.issueLabel} · {item.frame}{item.round < world.meta.round ? ` · seit ${world.meta.round - item.round} ${world.meta.round - item.round === 1 ? 'Monat' : 'Monaten'}` : ' · diesen Monat'}</span>}
                 </span>
-                <TonePill tone={item.lead.tone}>{item.lead.voice}</TonePill>
+                <span className="col-start-3 row-start-1 justify-self-end sm:col-start-4"><TonePill tone={item.lead.tone}>{item.lead.voice}</TonePill></span>
               </button>
               {expanded && (
                 <div className="space-y-4 px-4 pb-5 sm:px-5 sm:pl-[3.25rem]">
