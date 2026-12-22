@@ -8,8 +8,9 @@
  */
 
 import type { Actor, InterviewAnswer, IssueId, Narrative, NarrativeFrame, Person, PersonId, World } from '@/lib/types/world';
-import { actorsOfKind, wingsOf } from './world/model';
+import { actorsOfKind, segmentReading, wingsOf } from './world/model';
 import { coverageTone, exclusion } from './world/media-norm';
+import { audienceOf, userVoiceOf } from './world/platforms';
 import { withArticle } from './world/party-names';
 import { answerCounterpart, answerLine, assignmentBlockReason, billIssue } from './world/people';
 import { freeSlots, ministryFields, officesOf } from './world/people-core';
@@ -62,6 +63,31 @@ export function distanceWords(world: World, party: string): string {
     : option.value <= -0.5 ? `warnen deshalb in jeder Meldung vor ${dative}` : `berichten deshalb nie wohlwollend über ${withArticle(name, 'accusative')}`;
   const open = outlets.filter(outlet => !((outlet.traits.gatekeeping ?? 0) > 0)).map(outlet => OUTLET_IN_SENTENCE[outlet.id] ?? outlet.displayName);
   return `${parties} Zeitungen und Sender ${how}${open.length ? `, anders als ${open.join(' und ')}` : ''} (Annahme „${option.label}“).`;
+}
+
+/** The least share of a platform's audience each side needs before the press screen calls its users split: a tenth. */
+const SPLIT_SHARE = 0.1;
+
+/**
+ * Who cheers and who rages about a story on a platform that speaks with its
+ * users' voice („Soziale Medien: Junge Erwachsene begeistert, Selbstständige
+ * & Mittelstand empört.“): the largest group on each side by audience
+ * (`world/platforms.ts`), each group reading the story by its own view. ''
+ * when the story has no stance, or fewer than a tenth of the users stand on
+ * one of the sides.
+ */
+export function usersSplit(world: World, story: Pick<Narrative, 'issue' | 'stance' | 'frame' | 'from' | 'toneRule'>): string {
+  if (!story.issue || story.stance === null) return '';
+  const platform = actorsOfKind(world, 'media_outlet').find(outlet => userVoiceOf(outlet) > 0);
+  if (!platform) return '';
+  const readings = audienceOf(world, platform).map(entry => ({ ...entry, tone: segmentReading(platform, entry.segment, story) }));
+  const total = readings.reduce((sum, entry) => sum + entry.weight, 0);
+  const side = (word: ToneWord) => readings.filter(entry => toneWord(entry.tone) === word).sort((a, b) => b.weight - a.weight || a.segment.id.localeCompare(b.segment.id));
+  const pro = side('positiv');
+  const contra = side('kritisch');
+  const share = (entries: typeof readings) => entries.reduce((sum, entry) => sum + entry.weight, 0) / (total || 1);
+  if (!pro.length || !contra.length || share(pro) < SPLIT_SHARE || share(contra) < SPLIT_SHARE) return '';
+  return `${platform.displayName}: ${pro[0].segment.displayName} ${outletVoice(platform.id, 1)}, ${contra[0].segment.displayName} ${outletVoice(platform.id, -1)}.`;
 }
 
 /** Stories still running (attention left). */
@@ -118,6 +144,8 @@ export interface PressItem {
   headline?: string;
   /** Why the newsrooms keep their distance to the story's party (`distanceWords`), when they do. */
   distance?: string;
+  /** Which users cheer and which rage on a platform without a newsroom (`usersSplit`), when they are split. */
+  users?: string;
 }
 
 /** A group's campaign on a bill, as the lobby mechanic titles its story ("Gewerkschaften für „…“"). */
@@ -177,8 +205,9 @@ export function pressItems(world: World, narrated: { outlet: string; text: strin
       ? narrated.find(entry => !used.has(entry.outlet) && entry.outlet.toLowerCase() === lead.name.toLowerCase()) : undefined;
     if (match) used.add(match.outlet);
     const distance = distanceWords(world, story.subject);
+    const users = usersSplit(world, story);
     return {
-      id: story.id, title: story.title, fact: fact.text, ...(fact.sides ? { sides: fact.sides } : {}), ...(distance ? { distance } : {}),
+      id: story.id, title: story.title, fact: fact.text, ...(fact.sides ? { sides: fact.sides } : {}), ...(distance ? { distance } : {}), ...(users ? { users } : {}),
       issue: story.issue, issueLabel: story.issue ? world.issues[story.issue]?.label ?? story.issue : 'Allgemein',
       subject: story.subject, subjectName: subjectName(world, story.subject), about, frame: FRAME_WORDS[story.frame], round: story.round,
       intensity: story.intensity, lead, readings, ...(match ? { headline: match.text } : {}),

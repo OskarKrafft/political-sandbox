@@ -1,32 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 110) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 112) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–113](https://github.com/OskarKrafft/political-sandbox/blob/673d3895a7232f7ed7b84c365aed9b48ff0fc57a/docs/sessions/session_log.md).
 
 ---
-
-## Session 111: The 2029 Election in March (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: G59: hold the first election when Art. 39 GG requires it (26 January to 25 March 2029), not in September.
-### Work Log
-*   `electionRound: 50` in the 2025 scenario; `LEGACY_ELECTION_ROUND` (56) for worlds without one and pre-world saves (migration in `gameStore.ts`); `calendarRound` shifts the campaign events by the world's own election round; campaign launch 42, debate 47.
-*   Texts name the month the world holds (`GameRules`, `CampaignSummary`, a legacy `closingNight`); `MONTHS` exported from `fiscal.ts`.
-*   Tests follow round 50; the cooperative simulation's budget and stability expectations explained in place.
-### Context Handoff
-*   **Branch**: `fix/election-2029` → PR, merged on green CI.
-*   **Current State**: world behaviour changed on purpose (a shorter first term); fingerprints changed; self-play and reward re-run (changelog).
-*   **Next Step**: Presse headlines in each outlet's voice without a model (and bills from situations named like option labels); a vacant party chair the party fills; four-party coalitions (G12).
-
-## Session 112: Presse Without a Model (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's next item: without the narrator every outlet printed the same sentence, often an option's label („Höhere Beiträge großer Vermögen fordern“).
-### Work Log
-*   `press-headlines.ts` (projection): the story's fact in a paper's register (what the actor does; answers name the bill; another party's bill as „Linken-Antrag „Vermögensteuer““; merged campaigns with their sides), then each outlet's voice by move and computed tone; elections, campaigns and persons straight, BILD without a verdict.
-*   „So titeln die anderen“ in the open story; bills from situations got bill names (19 titles); Land texts, the map and Struktur name the CDU, in Bavaria the CSU (`landPartyName`, `LandView.landNames`).
-*   Vitest 912; phone screenshots of months 20 and 40; found the outlets' tone reads a bill's end point and knows no party stance (G55).
-### Context Handoff
-*   **Branch**: `feat/presse-voices` → PR, merged on green CI.
-*   **Current State**: presentation and texts only; no new state; fingerprints unchanged (titles are not hashed).
-*   **Next Step**: a vacant party chair the party fills itself; four-party coalitions after an election (G12); later the outlets' tone by a bill's direction and a stance towards parties (G55, with the reward check).
 
 ## Session 113: Vacant Party Offices (December 22, 2026)
 **Status**: COMPLETED
@@ -140,3 +116,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Current State**: unit tests for the page, the crowd and the votes; all ten browser tests pass locally.
 *   Then on `feat/tangible-lage`: decisions to try before taking them, a bill's rooms.
 *   **Next Step**: the owner's reaction, then the other screens (`now.md`, *More tangible screens*).
+
+## Session 122: Social Media Speak With Their Users' Voice (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: G55: social media cheered any moderate reform (ideal 0.5 on every issue, no line), even a tax cut most of their users reject; carry what the users think, and let the player decide how far each group sees only its own side.
+### Work Log
+*   `world/platforms.ts`: `audienceOf` (segments weighted by size × the platform's share of their diet), `withUsersTone` (inside `coverageTone`, trait `userVoice`); `world/model.ts`: `segmentAgreement`, `segmentReading` (`USER_LINE` 0.7), `echoOf` (trait `echo` × assumption `social_echo`), the echo blend in `segmentExposure`; the tone code split into `agreementFrom` and `toneFrom` so a reader's view needs no copied actor.
+*   `Narrative.toneRule`: the blockade and the firewall vote declare how their tone follows agreement (same newsroom tones as before) and go through `coverageTone`; the ECB's warning too.
+*   Scenario: assumption `social_echo` with three steps and sources (Bakshy, Messing & Adamic 2015; Cinelli et al. 2021; Guess et al. 2023; Bruns 2019); social media `userVoice` 1, `echo` 1.
+*   Press screen: `usersSplit` names the largest group on each side when a tenth or more of the users stand on each (`PressItem.users`).
+*   Tests: `world/platforms.test.ts` (users' tone, audience weights, echo by setting, the blockade read the right way round, old saves, multi-round: a tax cut costs the government among the young and wins it the self-employed, more with the echo); `press-screen.test.ts` (the split line).
+### Context Handoff
+*   **Branch**: `feat/social-users` → PR, merged on green CI.
+*   **Current State**: every self-play run changes, none breaks (the coalition breaks again in two of four Linke runs); reward test: best 23.1, first 19.7, worst 18.4, passive 12.8 (before 22.8, 19.1, 17.9, 12.7); bench p50 567, p95 667 ms.
+*   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).

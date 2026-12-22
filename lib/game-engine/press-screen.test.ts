@@ -4,7 +4,8 @@ import { governmentState } from './test-helpers';
 import { applyActs, stepWorld } from './world/engine';
 import { answerCounterpart, answerLine, assign, assignmentBlockReason, billIssue } from './world/people';
 import { GameLoop } from './GameLoop';
-import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, tvSlot } from './press-screen';
+import { adviserNote, interviewQuestions, lineOfTheWeek, mediaClimate, ownAppearances, pressItems, pressTopics, tvSlot, usersSplit } from './press-screen';
+import { makeNarrative } from './world/engine';
 
 const chairOf = (world: World) => Object.values(world.people!.offices).find(office => office.kind === 'party_chair')!.holder!;
 const secretaryOf = (world: World) => Object.values(world.people!.offices).find(office => office.kind === 'general_secretary')!.holder!;
@@ -22,6 +23,26 @@ describe('the press screen (concept art round 5)', () => {
       expect(Math.abs(item.lead.tone)).toBe(Math.max(...item.readings.map(reading => Math.abs(reading.tone))));
     }
     expect(mediaClimate(world).map(outlet => outlet.id).sort()).toEqual(['bild', 'faz', 'oer', 'social', 'taz']);
+  });
+
+  it('says which users cheer and which rage when social media are split, largest group first (G55, December 22, 2026)', () => {
+    const world = governmentState(2, 4).world!;
+    const story = (issue: string, step: number) => {
+      const from = world.variables[`policy.${issue}`];
+      return makeNarrative(world, { id: `test:${issue}`, round: world.meta.round, title: 'Test', issue, subject: 'government', frame: 'achievement', stance: from + step, from, channel: 'press', intensity: 0.8 });
+    };
+    // A pension cut: the young, who pay for it, cheer; those who will need a pension most rage.
+    expect(usersSplit(world, story('pensions_social', -0.1))).toBe('Soziale Medien: Junge Erwachsene begeistert, Prekär Beschäftigte & Geringverdienende empört.');
+    // A tax rise for more spending: almost every user cheers, no split to name.
+    expect(usersSplit(world, story('budget_taxes', 0.1))).toBe('');
+    // A story without a stance, and a save from before, have none.
+    expect(usersSplit(world, { issue: null, stance: null, frame: 'accountability' })).toBe('');
+    const old = structuredClone(world);
+    delete old.actors.social.traits.userVoice;
+    expect(usersSplit(old, story('pensions_social', -0.1))).toBe('');
+    // The press screen carries it with the story.
+    const shown = pressItems({ ...world, narratives: [story('pensions_social', -0.1)] });
+    expect(shown[0].users).toBe(usersSplit(world, story('pensions_social', -0.1)));
   });
 
   it('folds the groups\' campaigns on one bill into one story, read as their attention-weighted mean (second audit)', () => {

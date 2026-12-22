@@ -326,22 +326,29 @@ export function wingActors(player: Party = 'SPD'): Actor[] {
  * exclude outside the legitimate debate (`toneCeiling`, assumption
  * `media_firewall`). Every outlet with a newsroom does; social media have
  * none, and the excluded parties reach their voters there.
+ *
+ * `userVoice` and `echo` (0–1, December 22, 2026): social media carry what
+ * their users post, not an editorial lens (`withUsersTone` in
+ * `world/platforms.ts`: the voter segments with social media in their diet,
+ * each reading a story by its own ideal), and show each group mostly its own
+ * side's reaction as far as the player's assumption `social_echo` says
+ * (`echoOf`). Their ideal of 0.5 stays only for saves from before.
  */
-interface OutletSpec { id: string; name: string; identity: string; ideal: number[]; engagement: number; skepticism: number; candour: number; editorialLine: number; gatekeeping: number }
+interface OutletSpec { id: string; name: string; identity: string; ideal: number[]; engagement: number; skepticism: number; candour: number; editorialLine: number; gatekeeping: number; userVoice?: number; echo?: number }
 
 const OUTLETS: OutletSpec[] = [
   { id: 'bild', name: 'BILD', identity: 'Boulevard: emotional, populistisch, nah am „kleinen Mann“.', ideal: [0.6, 0.8, 0.6, 0.2, 0.5, 0.35, 0.55, 0.2, 0.8, 0.5, 0.7, 0.3, 0.15], engagement: 0.8, skepticism: 0.6, candour: -0.2, editorialLine: 0.7, gatekeeping: 1 },
   { id: 'taz', name: 'taz', identity: 'Links-alternativ, ironisch, sozial- und klimapolitisch fordernd.', ideal: [0.9, 0.8, 0.9, 0.95, 0.7, 0.9, 0.8, 0.9, 0.2, 0.9, 0.85, 0.95, 0.55], engagement: 0.4, skepticism: 0.5, candour: 0.1, editorialLine: 0.7, gatekeeping: 1 },
   { id: 'faz', name: 'FAZ', identity: 'Konservativ-liberal, ordnungspolitisch, nüchtern.', ideal: [0.3, 0.4, 0.3, 0.5, 0.3, 0.2, 0.6, 0.4, 0.7, 0.6, 0.4, 0.55, 0.05], engagement: 0.2, skepticism: 0.7, candour: 0.2, editorialLine: 0.7, gatekeeping: 1 },
   { id: 'oer', name: 'ARD/ZDF', identity: 'Öffentlich-rechtlich, ausgewogen, Nachrichtenwert vor Zuspitzung.', ideal: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.3], engagement: 0.1, skepticism: 0.3, candour: 0.4, editorialLine: 0, gatekeeping: 1 },
-  { id: 'social', name: 'Soziale Medien', identity: 'Plattformlogik: Reichweite durch Zuspitzung, Konflikt und Emotion.', ideal: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], engagement: 1, skepticism: 0.5, candour: -0.1, editorialLine: 0, gatekeeping: 0 },
+  { id: 'social', name: 'Soziale Medien', identity: 'Plattformlogik: Reichweite durch Zuspitzung, Konflikt und Emotion.', ideal: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], engagement: 1, skepticism: 0.5, candour: -0.1, editorialLine: 0, gatekeeping: 0, userVoice: 1, echo: 1 },
 ];
 
 export function outletActors(): Actor[] {
   return OUTLETS.map(spec => ({
     id: spec.id, kind: 'media_outlet', displayName: spec.name, identity: spec.identity, weight: 1,
     preferences: { ideal: byIssue(spec.ideal), salience: byIssue(new Array(13).fill(1)) },
-    traits: { engagement: spec.engagement, skepticism: spec.skepticism, candour: spec.candour, editorialLine: spec.editorialLine, gatekeeping: spec.gatekeeping },
+    traits: { engagement: spec.engagement, skepticism: spec.skepticism, candour: spec.candour, editorialLine: spec.editorialLine, gatekeeping: spec.gatekeeping, ...(spec.userVoice ? { userVoice: spec.userVoice } : {}), ...(spec.echo ? { echo: spec.echo } : {}) },
     memory: [],
   }));
 }

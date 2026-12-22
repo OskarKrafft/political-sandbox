@@ -190,6 +190,19 @@ export function scenarioAssumptions(): Assumption[] {
       ],
     },
     {
+      // December 22, 2026 (G55): how far social media show each group only its own side is contested; the player decides.
+      // The value is how much of a story's tone on a platform a segment sees through its own eyes (`echoOf` in world/model.ts); the rest is the users' common mood.
+      id: 'social_echo',
+      question: 'Was sehen Nutzer sozialer Medien, wenn über Politik gestritten wird?',
+      usedBy: ['narratives', 'opinion'],
+      defaultOption: 'own_side',
+      options: [
+        { id: 'shared', label: 'Alle dasselbe Meinungsbild', value: 0, rationale: 'Die Plattform zeigt jedem dieselbe Mischung der Reaktionen: Wer anders denkt, sieht so viel Widerspruch wie alle anderen. Die Sorge vor Filterblasen und Echokammern sei stark übertrieben.', sources: ['Bruns (2019): Are Filter Bubbles Real?, Polity'] },
+        { id: 'own_side', label: 'Vor allem die eigene Seite', value: 0.7, rationale: 'Freunde und Kanäle denken meist ähnlich: Von den politischen Nachrichten, die Facebook-Nutzer von Freunden sehen, kommt nur etwa ein Viertel bis ein Drittel von der anderen Seite. Jede Gruppe sieht vor allem ihre eigene Reaktion, die eine begeistert, die andere empört; im Mittel wirkt das Netz gespalten. Die Blase entsteht aus den Netzwerken, nicht erst aus dem Algorithmus: Ein chronologischer Feed änderte die Polarisierung nicht.', sources: ['Bakshy, Messing & Adamic (2015): Exposure to ideologically diverse news and opinion on Facebook, Science 348(6239), 1130–1132 (24 % der von Freunden geteilten harten Nachrichten kommen bei Liberalen von der anderen Seite, 35 % bei Konservativen)', 'Cinelli u. a. (2021): The echo chamber effect on social media, PNAS 118(9), e2023301118', 'Guess u. a. (2023): How do social media feed algorithms affect attitudes and behavior in an election campaign?, Science 381(6656), 398–404'] },
+        { id: 'bubble', label: 'Nur die eigene Seite', value: 1, rationale: 'Jede Gruppe sieht nur, was sie ohnehin denkt; Widerspruch dringt nicht mehr durch.', sources: ['Gedankenexperiment'] },
+      ],
+    },
+    {
       // Level 5 (October 27): a contested reading of the constitution decides whether the court guards the rule for changing it.
       id: 'eternity_scope',
       question: 'Schützt die Ewigkeitsklausel (Art. 79 Abs. 3 GG) auch die Zweidrittelmehrheit für Grundgesetzänderungen?',

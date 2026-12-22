@@ -123,6 +123,7 @@ function Headlines({ world, items, actions }: { world: World; items: PressItem[]
                   <p className="font-serif text-2xl leading-snug">{text}</p>
                   {item.sides && <p className="text-sm text-muted-foreground">{item.sides}</p>}
                   {item.distance && <p className="text-xs text-muted-foreground">{item.distance}</p>}
+                  {item.users && <p className="text-xs text-muted-foreground">{item.users}</p>}
                   {others.length > 0 && (
                     <div>
                       <p className="eyebrow mb-2 text-muted-foreground">So titeln die anderen</p>
