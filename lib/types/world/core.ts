@@ -121,6 +121,15 @@ export interface Narrative {
    * (`outletAgreement`). Absent for a story about a position, and in older saves.
    */
   from?: number | null;
+  /**
+   * For a story whose subject stands against its stance (a party that blocked
+   * a bill, or refused it): how an outlet's tone towards the subject follows
+   * its agreement with the stance, `base + perAgreement × agreement`, in place
+   * of the frame's rule (`outletTone`). Lets a platform's users read such a
+   * story by their own view as well (`segmentReading`). Absent: the frame's
+   * rule, as in older saves.
+   */
+  toneRule?: { base: number; perAgreement: number };
   /** Outlet id → tone towards the subject, −1 to 1. */
   tones: Record<ActorId, number>;
   sourceLogId?: string;
