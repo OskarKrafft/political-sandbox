@@ -1,5 +1,12 @@
 # Changelog
 
+## Entscheiden und Gesetze zum Anfassen (22. Dez. 2026)
+
+- **Warum:** Oskar zu Notiz #88: „kreativere und interaktivere darstellungen wählen … mit effekten“, ohne alles umzuwerfen. Auf der Lage standen drei Textkarten nebeneinander und ein Gesetz als vier Häkchen.
+- **Gebaut:** Eine Entscheidung probierst du aus, bevor du sie triffst: Beim Wischen durch die Möglichkeiten rückt je eine Spielfigur für Zustimmung, Umfrage, Parteibasis und Koalition näher oder ab; Umrisse zeigen, wo sie bei den anderen Möglichkeiten stünden. Danach fällt ein Stempel, und was die Entscheidung auslöst, steht an derselben Stelle. „Dein Gesetz“ hat jetzt Räume: Tipp auf eine Stufe, und du siehst, wer dort entscheidet, die Partner mit ihrem Grund, 630 Abgeordnete auf dem Weg zu ihrer Seite, die Länder auf der Karte. Hinter dem Gesetz steht, wie es ausging, vor ihm, wie es heute ausginge.
+- **Nichts Neues gerechnet:** Alle Zahlen sind die Beraterprognose, das Protokoll und die Vorschau, die es schon gab. Farben und Schriften bleiben.
+- **Entschieden (Lead):** Die Karte „Was deine Entscheidung auslöst“ steht vor „Dein Gesetz“ statt danach. Keine Änderung am Datenvertrag.
+
 ## Die Startseite stimmt ab (22. Dez. 2026)
 
 - **Warum:** Oskar zur Notiz #88: nicht ständig neue Farben und Schriften, sondern „kreativere und interaktivere darstellungen … mit effekten“; vor allem die Startseite „sollte mit dem erwarteten Claude design brechen und modern kreativ sein ohne dabei die zielgruppe zu verfehlen“. Bisher: abgedunkeltes Foto, Serifentitel mit kursivem Wort, drei gleiche Karten, eine Liste mit sechs Fakten.

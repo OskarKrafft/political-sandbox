@@ -145,6 +145,14 @@ The owner: the design *"schreit zu sehr: made by claude"*; not new colours and f
 - **A ground of its own:** the majority line's gold, black, one paper white, in both themes (`.start-gold`, `.start-ink`, `.start-paper`, `.start-title` in `globals.css`). Titles in the logo's wide Archivo. This is the start page's exception; the game's screens keep their tokens.
 - **Everything the picture says is also text** (counts, groups with their seats, the verdict); the canvas is `aria-hidden`. Reduced motion shows the figures in place.
 
+### Things to handle on Lage (December 22, 2026)
+
+The owner's *"kreativere und interaktivere darstellungen … mit effekten"*, in the game's own colours and fonts. One motif carries over from the start page: a game figure (`components/common/Figure.tsx`) is one voice.
+
+- **A decision is tried before it is taken** (`components/game/DecisionTable.tsx`): the choices lie side by side, on a phone as a hand to swipe. Whichever is in front, a figure per forecast row steps towards the player or away, on one scale for all rows; outlines keep the places the other choices would give them. It is the advisers' forecast, labelled as an estimate, nothing of its own. One tap on „So entscheiden“ takes the choice; a stamp marks the card that follows, in the same place.
+- **A bill has rooms** (`components/screens/BillRooms.tsx`): each stage of „Dein Gesetz“ is a door. Behind it stand those who decide: partners with their vote and reason, the Bundestag as figures running to their side (`VoteCrowd`), the Länder on the map with the line to the majority. Behind the bill: how it went (its record). Ahead: how it would go today (`previewEveryStage`).
+- **Motion shows the change, the text says it:** numbers and names stand beside every picture; reduced motion shows the end state; the figures are hidden from assistive technology, which reads the forecast in words on each choice.
+
 ### A start that explains itself (December 16, 2026)
 
 The owner: *"es muss den Weg nicht aktiv zeigen sondern es sollte so gut sein das man es direkt versteht … Intuitiv design"* (vision 9.4). The rules for every screen from the start page to the end:

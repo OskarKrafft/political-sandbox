@@ -31,8 +31,11 @@ const shortMonth = (round: number) => SHORT_MONTHS[round % 12];
 
 type Filter = 'all' | 'own' | 'risk';
 
-/** A bill's path: each stage with its month, passed (with its record) or ahead (with today's outlook). */
-export function StageTrack({ world, proposal, preview }: { world: World; proposal: Proposal; preview: ReturnType<typeof previewProcedure> }) {
+/**
+ * A bill's path: each stage with its month, passed (with its record) or ahead (with today's outlook). With `onOpen`
+ * each stage is a door: a tap opens what happens there (`BillRooms`).
+ */
+export function StageTrack({ world, proposal, preview, open, onOpen }: { world: World; proposal: Proposal; preview: ReturnType<typeof previewProcedure>; open?: number; onOpen?: (stage: number) => void }) {
   const procedure = world.procedures?.[proposal.procedure];
   if (!procedure) return null;
   const from = firstStageFor(world, proposal.author, procedure);
@@ -41,7 +44,7 @@ export function StageTrack({ world, proposal, preview }: { world: World; proposa
   const expectedAt = (index: number) => current + procedure.stages.slice(proposal.stage + 1, index + 1).reduce((sum, stage) => sum + stage.months, 0);
   const stages = procedure.stages.map((stage, index) => ({ stage, index })).filter(({ index }) => index >= from);
   return (
-    <ol className="flex items-start overflow-x-auto pb-1" aria-label="Verfahrensstufen">
+    <ol className={cn('flex items-start overflow-x-auto pb-1', onOpen && 'pt-1.5')} aria-label="Verfahrensstufen">
       {stages.map(({ stage, index }, position) => {
         const record = proposal.record.find(entry => entry.stage === index);
         const outlook = preview.find(entry => entry.stage === index);
@@ -53,11 +56,13 @@ export function StageTrack({ world, proposal, preview }: { world: World; proposa
         return (
           <li key={`${stage.label}:${index}`} className="relative flex min-w-[76px] flex-1 flex-col items-center text-center"
             aria-label={`${stage.label}: ${record ? (record.passed ? 'passiert' : 'gescheitert') : index === proposal.stage ? 'in Beratung' : 'ausstehend'}`}>
-            {position > 0 && <span aria-hidden="true" className={cn('absolute right-1/2 top-[9px] h-px w-full', record?.passed || index <= proposal.stage ? 'bg-primary/50' : 'bg-input')} />}
-            <GateIcon state={state} className="relative z-10 bg-card" />
-            <span className="mt-1.5 w-full hyphens-auto px-0.5 text-[11.5px] font-medium leading-tight [overflow-wrap:anywhere]">{body}</span>
-            {rule && <span className="w-full hyphens-auto px-0.5 text-[10.5px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{rule}</span>}
-            <span className="text-[10.5px] text-muted-foreground">{when}</span>
+            {onOpen && <button type="button" onClick={() => onOpen(index)} aria-pressed={open === index} aria-label={`${stage.label} ansehen`}
+              className={cn('absolute inset-x-0.5 -bottom-1 -top-1.5 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-primary', open === index ? 'bg-foreground/10' : 'hover:bg-foreground/5')} />}
+            {position > 0 && <span aria-hidden="true" className={cn('pointer-events-none absolute right-1/2 top-[9px] h-px w-full', record?.passed || index <= proposal.stage ? 'bg-primary/50' : 'bg-input')} />}
+            <GateIcon state={state} className={cn('relative z-10 bg-card', onOpen && 'pointer-events-none')} />
+            <span className="pointer-events-none relative mt-1.5 w-full hyphens-auto px-0.5 text-[11.5px] font-medium leading-tight [overflow-wrap:anywhere]">{body}</span>
+            {rule && <span className="pointer-events-none relative w-full hyphens-auto px-0.5 text-[10.5px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{rule}</span>}
+            <span className="pointer-events-none relative text-[10.5px] text-muted-foreground">{when}</span>
           </li>
         );
       })}
