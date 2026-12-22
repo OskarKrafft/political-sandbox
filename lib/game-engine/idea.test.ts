@@ -20,7 +20,11 @@ function autopilot(run: IdeaRun, months = 14): IdeaRun {
   return current;
 }
 
-/** Plays the wealth tax: as drafted, let the committee vote, then the cheapest bargain to the end. */
+/**
+ * Plays the wealth tax: as drafted, let the committee vote, then the cheapest
+ * bargain, put to the vote even where the month before warns that it would
+ * fail today, to the end.
+ */
 function playWealthTax(seed = 4): IdeaRun {
   let run = startIdea(quickGovernment(seed), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);
   run = choose(run, 'drafted');
@@ -32,7 +36,9 @@ function playWealthTax(seed = 4): IdeaRun {
   const bargain = run.fork!.options.find(option => option.id.startsWith('bargain'));
   expect(bargain, 'a bargain after the defeat').toBeDefined();
   run = choose(run, bargain!.id);
-  return autopilot(run);
+  run = autopilot(run);
+  for (let guard = 0; guard < 3 && run.fork?.kind === 'before'; guard++) run = autopilot(choose(run, 'proceed'));
+  return run;
 }
 
 describe('the idea mode: one idea through the full world (vision Section 10)', () => {
