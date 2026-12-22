@@ -47,12 +47,16 @@ export function StageTrack({ world, proposal, preview }: { world: World; proposa
         const outlook = preview.find(entry => entry.stage === index);
         const state = record?.passed ? 'done' : record && !record.passed ? 'no' : index === proposal.stage ? (outlook && !outlook.passed ? 'open' : 'waiting') : 'waiting';
         const when = record ? shortMonth(record.round) : index >= proposal.stage ? shortMonth(expectedAt(index)) : '';
+        // „Bundesrat (Zustimmung)“: the body on top, its rule muted below, so four stages fit a phone (month 40: the
+        // last label ran off the card).
+        const [, body, rule] = /^(.*?)(?: \((.+)\))?$/.exec(stage.label) ?? [stage.label, stage.label];
         return (
-          <li key={`${stage.label}:${index}`} className="relative flex min-w-[84px] flex-1 flex-col items-center text-center"
+          <li key={`${stage.label}:${index}`} className="relative flex min-w-[76px] flex-1 flex-col items-center text-center"
             aria-label={`${stage.label}: ${record ? (record.passed ? 'passiert' : 'gescheitert') : index === proposal.stage ? 'in Beratung' : 'ausstehend'}`}>
             {position > 0 && <span aria-hidden="true" className={cn('absolute right-1/2 top-[9px] h-px w-full', record?.passed || index <= proposal.stage ? 'bg-primary/50' : 'bg-input')} />}
             <GateIcon state={state} className="relative z-10 bg-card" />
-            <span className="mt-1.5 w-full hyphens-auto px-0.5 text-[11.5px] font-medium leading-tight [overflow-wrap:anywhere]">{stage.label}</span>
+            <span className="mt-1.5 w-full hyphens-auto px-0.5 text-[11.5px] font-medium leading-tight [overflow-wrap:anywhere]">{body}</span>
+            {rule && <span className="w-full hyphens-auto px-0.5 text-[10.5px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{rule}</span>}
             <span className="text-[10.5px] text-muted-foreground">{when}</span>
           </li>
         );
@@ -114,6 +118,9 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
   );
 }
 
+/** Decided drafts shown before „ältere zeigen“. */
+const RECENT_DECIDED = 8;
+
 export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, party, details }: {
   state: GameState;
   /** Hands a sentence to the Game Master (the Lage tab's field reads it). */
@@ -129,6 +136,7 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
   const [side, setSide] = useState<'government' | 'party'>('government');
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
+  const [older, setOlder] = useState(false);
   if (!world) return null;
   const governs = playerGoverns(world);
   const all = (world.proposals ?? []).filter(proposal => !isOppositionMotion(world, proposal) && !isCourtCase(world, proposal));
@@ -139,6 +147,10 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
   const atRisk = (proposal: Proposal) => proposal.status === 'pending' && previewProcedure(world, proposal).some(record => !record.passed);
   const listed = [...pending, ...[...enacted, ...failedAll].sort((a, b) => decidedRound(b) - decidedRound(a))]
     .filter(proposal => (filter === 'own' ? own(proposal) : filter === 'risk' ? atRisk(proposal) : true));
+  // What is in the procedure, then the latest decisions; older ones on request (month 40: 23 decided drafts made a
+  // phone scroll past 17 failures, and the 25th draft was cut without a word).
+  const inProcedure = listed.filter(proposal => proposal.status === 'pending').length;
+  const shown = older ? listed : listed.slice(0, inProcedure + RECENT_DECIDED);
   const total = Math.max(1, all.length);
   const firstOpen = open ?? pending.find(own)?.id ?? pending[0]?.id ?? null;
   const goals = world.goals ?? [];
@@ -184,7 +196,16 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
             <section aria-label="Gesetzgebung" className="overflow-hidden rounded-2xl border border-border bg-card">
               {listed.length === 0
                 ? <p className="p-5 text-sm text-muted-foreground">{all.length ? 'Nichts in diesem Filter.' : 'Noch keine Gesetzentwürfe. Schreib rechts eine Idee auf, oder bring einen Entwurf aus der Werkstatt ein.'}</p>
-                : <ul>{listed.slice(0, 24).map(proposal => <PlanRow key={proposal.id} world={world} proposal={proposal} open={firstOpen === proposal.id} onToggle={() => setOpen(firstOpen === proposal.id ? '' : proposal.id)} onGm={onGameMaster} />)}</ul>}
+                : <ul>
+                    {shown.map(proposal => <PlanRow key={proposal.id} world={world} proposal={proposal} open={firstOpen === proposal.id} onToggle={() => setOpen(firstOpen === proposal.id ? '' : proposal.id)} onGm={onGameMaster} />)}
+                    {shown.length < listed.length && (
+                      <li className="border-t border-border">
+                        <button type="button" onClick={() => setOlder(true)} className="w-full px-5 py-3 text-left text-sm font-medium text-primary hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                          {listed.length - shown.length} ältere {listed.length - shown.length === 1 ? 'Entwurf' : 'Entwürfe'} zeigen
+                        </button>
+                      </li>
+                    )}
+                  </ul>}
             </section>
           </div>
 

@@ -78,7 +78,7 @@ function GainBars({ rows }: { rows: { id: string; label: string; euros: number }
     <ul className="space-y-1.5" aria-label="Euro im Monat je Haushalt">
       {rows.map(row => (
         <li key={row.id} className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_3.5rem] items-center gap-2 text-xs" title={`${row.label}: ${euros(row.euros)} im Monat`}>
-          <span className="truncate">{row.label}</span>
+          <span className="hyphens-auto leading-tight">{row.label}</span>
           <span className="relative h-2" aria-hidden="true">
             {mixed && <span className="absolute inset-y-0 left-1/2 w-px bg-border" />}
             <span className={cn('absolute inset-y-0 rounded-full', row.euros >= 0 ? 'bg-primary/80' : 'bg-destructive/60', !mixed ? 'left-0' : row.euros >= 0 ? 'left-1/2' : 'right-1/2')}

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { renderWithI18n } from '@/lib/test-utils';
-import { governmentState } from '@/lib/game-engine/test-helpers';
+import { governmentState, stateWithMotion } from '@/lib/game-engine/test-helpers';
+import { monthDecisions } from '@/lib/game-engine/decisions';
+import { ACTION_DECKS } from '@/lib/game-data/action-cards';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { MonthAgenda } from './MonthAgenda';
 import { ForecastChips } from './ForecastChips';
@@ -19,6 +21,27 @@ describe('the month as decisions on screen', () => {
     expect(links[0]).toHaveTextContent('Die ersten 100 Tage: Profil oder Kompromiss?');
     expect(links[0]).toHaveTextContent('offen – hält den Monat an');
     expect(links.at(-1)).toHaveAttribute('href', '#decision-move');
+  });
+
+  it('keeps a decision with a default in the list, muted, so that the lines and the count add up (multi-round)', () => {
+    const state = stateWithMotion();
+    const decisions = monthDecisions(state);
+    const { unmount } = renderWithI18n(<MonthAgenda state={state} month="Juli 2025" />);
+    let agenda = screen.getByRole('navigation', { name: 'Deine Entscheidungen' });
+    const motions = within(agenda).getAllByRole('link').find(link => link.getAttribute('href') === '#decision-motions')!;
+    expect(motions).toHaveTextContent('Standard gilt');
+    expect(motions).toHaveTextContent('Ohne Entscheidung lehnt deine Partei mit der Koalition ab.');
+    const decided = decisions.filter(decision => decision.status === 'decided').length;
+    expect(agenda).toHaveTextContent(`${decided} von ${decisions.length} entschieden`);
+    expect(within(agenda).getAllByRole('listitem')).toHaveLength(decisions.length - decided);
+    unmount();
+    // The card played, only the default is left: nothing waits any more, and the line says so.
+    const card = ACTION_DECKS.government.find(entry => entry.id === 'gov-infrastructure-compromise')!;
+    const played = new GameLoop().resolveAction({ ...state, hand: [card] }, card);
+    renderWithI18n(<MonthAgenda state={played} month="Juli 2025" />);
+    agenda = screen.getByRole('navigation', { name: 'Deine Entscheidungen' });
+    expect(agenda).toHaveTextContent('Nichts mehr offen im Juli 2025');
+    expect(within(agenda).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['#decision-motions']);
   });
 
   it('shows the trade-off of an option: its largest gain and its largest cost, not every forecast', () => {

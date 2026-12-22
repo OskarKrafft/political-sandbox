@@ -159,7 +159,7 @@ export function BudgetPanel({ world, part }: { world: World; part?: BudgetPart }
             ? <p className="text-xs text-muted-foreground mt-2">Noch hat keine umgesetzte Regel die Einkommen einer Gruppe spürbar verändert.</p>
             : <ul className="mt-2 space-y-1.5">{households.map(entry => (
             <li key={entry.id} className="grid grid-cols-[minmax(0,13rem)_1fr_7.5rem] items-center gap-3 text-xs" title={`${entry.label}: ${signed(entry.euros, ' €')} pro Monat (${signed(entry.percent, ' %')} des Nettoeinkommens von rund ${de(entry.income, 0)} €)`}>
-              <span className="truncate">{entry.label}</span>
+              <span className="hyphens-auto leading-tight">{entry.label}</span>
               {/* Gains in sage, losses in muted red; around a middle line only when some gain and some lose. */}
               <span className="relative h-2 rounded-full bg-muted overflow-hidden" aria-hidden="true">
                 <span className={cn('absolute top-0 h-full rounded-full', entry.euros >= 0 ? 'bg-primary/70' : 'bg-destructive/60', !mixedIncomes ? 'left-0' : entry.euros >= 0 ? 'left-1/2' : 'right-1/2')}

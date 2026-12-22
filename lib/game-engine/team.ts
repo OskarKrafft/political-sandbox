@@ -187,6 +187,12 @@ export function teamWarnings(world: World): TeamWarning[] {
 const RISK_ORDER = { found: 0, challenge: 0, defect: 1, resign: 2, vacant: 3, dissent: 4, leadership: 5, statement: 6 } as const;
 
 /**
+ * Which vacancy comes first: the party chair, then the parliamentary group, a ministry, the general secretary. Only two
+ * warnings show; alphabetical order had put a vacant chair (month 40 of a self-play term) behind both of the others.
+ */
+const VACANCY_WEIGHT: Record<Office['kind'], number> = { party_chair: 0, group_leader: 1, minister: 2, general_secretary: 3 };
+
+/**
  * What the player's own people have a motive to do in the coming month (by
  * the rules' estimate; with a model, the Game Master decides who acts), and
  * the offices that stand vacant.
@@ -194,11 +200,11 @@ const RISK_ORDER = { found: 0, challenge: 0, defect: 1, resign: 2, vacant: 3, di
 export function personRisks(world: World): TeamWarning[] {
   const people = world.people;
   if (!people) return [];
-  const risks: (TeamWarning & { rank: number })[] = [];
+  const risks: (TeamWarning & { rank: number; weight?: number })[] = [];
   for (const office of Object.values(people.offices)) {
     if (office.holder) continue;
     risks.push({
-      rank: RISK_ORDER.vacant, tone: 'warning', text: `Unbesetzt: ${officeTitle(office)}`, office: office.id,
+      rank: RISK_ORDER.vacant, weight: VACANCY_WEIGHT[office.kind], tone: 'warning', text: `Unbesetzt: ${officeTitle(office)}`, office: office.id,
       detail: `${office.kind === 'minister' ? 'Das Ressort führen nur die Beamten; das schwächt, was deine Regierung tragen kann.' : 'Bis jemand das Amt übernimmt, bleibt seine Arbeit liegen.'} Im Team neu besetzen.`,
     });
   }
@@ -227,7 +233,7 @@ export function personRisks(world: World): TeamWarning[] {
       risks.push({ ...base, text: `${person.name} könnte die Parteiführung öffentlich kritisieren`, detail: person.wing ? 'Der eigene Flügel ist unzufrieden und findet in ihr oder ihm eine Stimme.' : 'Übergangen und wenig loyal.' });
     }
   }
-  return risks.sort((a, b) => a.rank - b.rank || a.text.localeCompare(b.text))
+  return risks.sort((a, b) => a.rank - b.rank || (a.weight ?? 0) - (b.weight ?? 0) || a.text.localeCompare(b.text))
     .map(risk => ({ tone: risk.tone, text: risk.text, detail: risk.detail, ...(risk.person ? { person: risk.person } : {}), ...(risk.office ? { office: risk.office } : {}) }));
 }
 

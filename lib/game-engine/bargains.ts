@@ -127,8 +127,18 @@ interface Node {
 /** Every stage decided today, each as if the earlier passed (see `previewEveryStage`). */
 const allStages = (world: World, proposal: Proposal, get: Getter): StageRecord[] => previewEveryStage(world, proposal, get);
 
-const shortfall = (record: StageRecord): number =>
-  record.passed ? 0 : 1 + (record.votes && record.votes.required > 0 ? Math.max(0, Math.min(1, (record.votes.required - record.votes.yes) / record.votes.required)) : 1);
+/**
+ * The votes the search measures against. At the Bundestag's simple majority it is the votes over the no side (no + 1),
+ * the measure the cushions were calibrated with (October 14); `votes.required` names half of the votes cast plus one
+ * since December 22, the same pass or fail.
+ */
+const target = (record: StageRecord, rule: string | undefined): number =>
+  record.kind === 'bundestag' && rule === 'majority_cast' && record.votes ? record.votes.no + 1 : record.votes?.required ?? 0;
+
+const shortfall = (record: StageRecord, rule: string | undefined): number => {
+  const needed = target(record, rule);
+  return record.passed ? 0 : 1 + (record.votes && needed > 0 ? Math.max(0, Math.min(1, (needed - record.votes.yes) / needed)) : 1);
+};
 
 const keyOf = (scale: number, asks: BargainAsk[]): string =>
   [`x${scale}`, ...asks.map(ask => `${ask.change.institution}.${ask.change.parameter}=${ask.change.value}`).sort()].join('|');
@@ -275,7 +285,7 @@ function asksOf(world: World, node: Node, blocker: Blocker, idea: WorldChange[],
 /** Votes to spare at a chamber's stage (for an objection: Länder votes short of an objection). */
 function slack(record: StageRecord, rule: string | undefined): number {
   const votes = record.votes!;
-  return rule === 'objection' ? votes.required - 1 - votes.no : votes.yes - votes.required;
+  return rule === 'objection' ? votes.required - 1 - votes.no : votes.yes - target(record, rule);
 }
 
 function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: number, asks: BargainAsk[], judgements?: RedLineJudgement[], talks: { actor: ActorId; person: string }[] = []): Node | null {
@@ -314,11 +324,11 @@ function evaluate(world: World, author: ActorId, idea: WorldChange[], scale: num
     } else if ((record.kind === 'bundestag' || record.kind === 'bundesrat') && record.votes) {
       const cushion = record.kind === 'bundesrat' ? model(world).bargains.cushionBundesrat : Math.ceil(model(world).bargains.cushionBundestag * record.votes.total);
       const spare = slack(record, stages[record.stage]?.rule);
-      if (!record.passed) missing = shortfall(record);
+      if (!record.passed) missing = shortfall(record, stages[record.stage]?.rule);
       else if (spare < cushion) missing = 0.5 * (cushion - spare) / cushion;
       if (missing > 0) found = blockersAt(scope, proposal, record, impact, get);
     } else {
-      missing = shortfall(record);
+      missing = shortfall(record, stages[record.stage]?.rule);
       if (missing > 0) found = blockersAt(scope, proposal, record, impact, get);
     }
     if (missing > 0 && record.passed) tight.push(record.stage);

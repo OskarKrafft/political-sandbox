@@ -16,11 +16,12 @@ describe('a pending bill in one word (screen audit 2)', () => {
 
   it('says "knapp" only within a few votes of what the failing stage needs', () => {
     const consent = bill('consent_law');
-    // Bundestag (stage 2): 316 needed, 5 % of that is 16 votes.
-    expect(billOutlook(world, consent, record(2, 'bundestag', { yes: 305, no: 310, required: 311, total: 630 })).word).toBe('knapp');
-    // The Greens' minimum wage in July 2025: 149 of 481 votes is no majority, not a close call.
-    expect(billOutlook(world, consent, record(2, 'bundestag', { yes: 149, no: 480, required: 481, total: 630 })).word).toBe('keine Mehrheit');
-    expect(missingVotes(world, consent, record(2, 'bundestag', { yes: 149, no: 480, required: 481, total: 630 }))).toBe(332);
+    // Bundestag (stage 2), more yes than no: 308 of the 615 yes and no votes, so three members changing sides carry it.
+    expect(billOutlook(world, consent, record(2, 'bundestag', { yes: 305, no: 310, required: 308, total: 630 })).word).toBe('knapp');
+    // The Greens' minimum wage in July 2025: 149 yes against 480 no is no majority, not a close call; 166 members would
+    // have to change sides (315 of the 629 votes cast).
+    expect(billOutlook(world, consent, record(2, 'bundestag', { yes: 149, no: 480, required: 315, total: 630 })).word).toBe('keine Mehrheit');
+    expect(missingVotes(world, consent, record(2, 'bundestag', { yes: 149, no: 480, required: 315, total: 630 }))).toBe(166);
     // Bundesrat consent (stage 3): 35 of 69 needed, so up to 3 votes short is close.
     expect(billOutlook(world, consent, record(3, 'bundesrat', { yes: 32, required: 35, total: 69 })).word).toBe('knapp');
     expect(billOutlook(world, consent, record(3, 'bundesrat', { yes: 26, required: 35, total: 69 })).word).toBe('keine Mehrheit');

@@ -54,6 +54,23 @@ describe('the legislative process (vision pillar 7)', () => {
     expect(bundestag.votes!.yes).toBeGreaterThanOrEqual(328);
   });
 
+  it('needs half of the yes and no votes plus one for a simple majority: a number a vote can reach (December 22)', () => {
+    const world = base();
+    const draft = draftProposal(world, 'SPD', [adjust('minimum_wage', 'hourlyEur', 0.5)], 'Test', ['CDU'])!;
+    const bundestag = previewProcedure(world, draft).find(record => record.kind === 'bundestag')!;
+    const votes = bundestag.votes!;
+    expect(votes.required).toBe(Math.floor((votes.yes + votes.no) / 2) + 1);
+    expect(votes.required).toBeLessThanOrEqual(316);
+    expect(bundestag.passed).toBe(votes.yes > votes.no);
+    expect(plainText(bundestag.note)).toMatch(new RegExp(`^${votes.yes} Ja, ${votes.no} Nein, .*; nötig: ${votes.required} \\(mehr Ja als Nein\\)\\.`));
+    // An opposition motion that fails: what is needed is a share of the votes cast, never more than the no side holds.
+    const motion = draftProposal(world, 'LINKE', [adjust('minimum_wage', 'hourlyEur', 3)], 'Antrag', [])!;
+    const failed = previewProcedure(world, motion).find(record => record.kind === 'bundestag')!;
+    expect(failed.passed).toBe(false);
+    expect(failed.votes!.required).toBeLessThanOrEqual(failed.votes!.yes + failed.votes!.no);
+    expect(failed.votes!.required - failed.votes!.yes).toBeLessThan(failed.votes!.no);
+  });
+
   it('lets the Länder decide consent laws; coalitions that disagree abstain', () => {
     const world = base();
     // The Union's Bürgergeld reform with the SPD's consent: a consent law (administration by Länder and municipalities).

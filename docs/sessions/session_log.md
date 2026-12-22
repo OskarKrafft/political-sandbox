@@ -4,40 +4,6 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 
 ---
 
-## Session 97: A Good Term Shows in the Polls (G58), Lage as Board 2 (December 15, 2026)
-**Status**: COMPLETED
-**Goal**: Coordinator, on Oskar's line that Claude leads: slim Lage to the concept, then plan and build G58 so that a good term shows in the polls, proven with self-play.
-### Work Log
-*   Lage: the full card menu and the team list wait behind one line at every level; phone 10,608 → 7,495 px.
-*   Decomposed the opinion drivers after 48 months: problems rise in every run, attrition grew without end, laws reached opinion only through the problem level; credit went to the ministry, not the bill's author.
-*   Built the record of a term (`record.*`), credit to approval and to the bill's party and the ministry (`credit_for_results`), a fading honeymoon. Self-play over 12 terms: strongest four 21.4 % vs. weakest four 18.7 % (before 18.1 vs. 17.3). Test `world/record.test.ts`; passivity guard in `simulation.test.ts` adjusted with its reason.
-### Context Handoff
-*   **Branch**: `claude/project-thread-y5ev7m` → PR, merged on green CI.
-*   **Current State**: self-play fingerprints changed on purpose.
-*   **Next Step**: calibrate against German approval series (G58 rest).
-*   **Follow-up (same day):** „Deine Bilanz“ on screen (Analyse › Übersicht, end of term), PR after #63.
-
-## Session 98: Playtest Notes Leave the Phone (December 16, 2026)
-**Status**: COMPLETED
-**Goal**: Oskar asked whether his in-game notes are saved at once; make sure none is lost during his playtest week and that agents can read them.
-### Work Log
-*   Notes were kept only in the browser's IndexedDB. Now each note is also filed as a GitHub issue (`playtest-note`) via `app/api/feedback/notes/route.ts`; pending notes retry on load; the list shows the state; `navigator.storage.persist()` is requested.
-### Context Handoff
-*   **Branch**: `fix/playtest-notes-sync` (merged on green CI)
-*   **Current State**: works once `FEEDBACK_GITHUB_TOKEN` is set in Vercel (Production); until then notes stay local as before.
-*   **Next Step**: collect the issues during the week and answer them; keep main playable.
-
-## Session 99: A Start That Explains Itself (December 16, 2026)
-**Status**: COMPLETED
-**Goal**: Oskar: is the intro/game start up to date and aligned, and make the way from the start page to the end understood without explanation ("Intuitiv design", no tutorial).
-### Work Log
-*   Walked the opening on a phone viewport: 18 clicks to the first month, four explanation layers over it, the full game hidden below the fold.
-*   Start page as board 1 (three doors, header link, party-named start); invitation + mandate on one screen with both ways into the talks; team sworn in from the contract; first month without dialog, tour, step card, locks or interface lessons; default level „Einfach“. Vision 9.4 and design system rewritten with the owner's words.
-### Context Handoff
-*   **Branch**: `feat/guided-start` → PR, merged on green CI.
-*   **Current State**: 11 clicks from the start button to the first month; e2e and unit tests follow the new labels.
-*   **Next Step**: see `now.md`, *A start that explains itself*.
-
 ## Session 100: Good Governing Pays Off Sooner, Lage as Board 2 (December 16, 2026)
 **Status**: COMPLETED
 **Goal**: Oskar approved the audit's next steps: slim Lage to the concept, make good governing measurably pay off in the polls while keeping it hard.
@@ -156,3 +122,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/atlas-tally` (on top of `feat/presse-headlines`) → PR, merged on green CI.
 *   **Current State**: display only.
 *   **Next Step**: headlines in each outlet's voice without a model; a vacant party chair; a late-game pass.
+
+## Session 110: Late Game on a Phone (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The late-game pass of the second audit: month 40 and the second term on a 390 px phone.
+### Work Log
+*   Swept every tab of the month-40 and month-70 self-play saves (screenshots, text, overflow, console): no errors.
+*   `MonthAgenda` lists decisions with a default (muted, „Standard gilt“); `stateWithMotion` moved to `test-helpers.ts`.
+*   `legislation.ts`: a simple Bundestag majority's `required` is half of the yes and no votes plus one; `bargains.ts` keeps its calibrated no + 1 (`target`). Fingerprints identical on three runs.
+*   Vorhaben: the latest eight decisions, „ältere Entwürfe zeigen“; `StageTrack` puts a rule under its body; household names wrap; `teamWarnings` orders vacancies by weight.
+### Context Handoff
+*   **Branch**: `fix/late-game-pass` → PR, merged on green CI.
+*   **Current State**: display and contract fixes; no world behaviour changed.
+*   **Next Step**: G59, the 2029 election in March (round 50) instead of September (round 56), with self-play and reward checks.
+

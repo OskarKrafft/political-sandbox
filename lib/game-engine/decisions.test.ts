@@ -1,26 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '../types/game-state';
 import { ACTION_DECKS } from '@/lib/game-data/action-cards';
-import { dilemmaFor } from '@/lib/game-data/campaign-events';
 import { GameLoop } from './GameLoop';
-import { governmentState } from './test-helpers';
+import { governmentState, stateWithMotion } from './test-helpers';
 import { decisionsIn, monthDecisions } from './decisions';
 import { monthFacts, monthReport } from './briefing';
 import { motionView, pendingMotions } from './motions';
 
 const loop = new GameLoop();
-/** Months on, the first course taken whenever a dilemma waits, until a motion with a real choice is on the table. */
-function withMotion(): GameState {
-  let state = governmentState(2);
-  for (let month = 0; month < 8; month++) {
-    const pending = state.campaign.pendingDilemma;
-    if (pending) state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world!)!.choices[0].id);
-    if (pendingMotions(state.world!).some(proposal => !motionView(state.world!, proposal).firewall)) return state;
-    state = loop.advanceRound(state);
-  }
-  throw new Error('no motion with a choice within eight months');
-}
 
 describe('the month as decisions (vision 9.1; owner, October 27)', () => {
   it('opens with what waits this month, in the screen\'s order: a dilemma that holds the month, then the move', () => {
@@ -37,7 +24,7 @@ describe('the month as decisions (vision 9.1; owner, October 27)', () => {
   });
 
   it('says what happens without a decision on motions, and records the player\'s line, card and course for the month report (multi-round)', () => {
-    const state = withMotion();
+    const state = stateWithMotion();
     const motions = monthDecisions(state).find(decision => decision.kind === 'motions')!;
     expect(motions).toMatchObject({ status: 'default', anchor: 'decision-motions' });
     expect(motions.note).toBe('Ohne Entscheidung lehnt deine Partei mit der Koalition ab.');

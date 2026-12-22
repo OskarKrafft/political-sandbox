@@ -1,7 +1,9 @@
 import type { CoalitionAgreement, CoalitionState, GameState } from '../types/game-state';
 import { createInitialState } from './GameState';
 import { roundDate } from './Campaign';
-import { syncProjections } from './GameLoop';
+import { GameLoop, syncProjections } from './GameLoop';
+import { motionView, pendingMotions } from './motions';
+import { dilemmaFor } from '../game-data/campaign-events';
 import { startWorld } from './world/start';
 import { quickGovernment } from './quick-start';
 import { DEFAULT_MANDATE } from '../game-data/scenario-2025/negotiation';
@@ -57,3 +59,15 @@ export function housingTerm(author: string | null, count = 24): World {
   return world;
 }
 
+/** Months on from a coalition start, the first course taken whenever a dilemma waits, until an opposition motion with a real choice is on the table. */
+export function stateWithMotion(): GameState {
+  const loop = new GameLoop();
+  let state = governmentState(2);
+  for (let month = 0; month < 8; month++) {
+    const pending = state.campaign.pendingDilemma;
+    if (pending) state = loop.resolveDilemma(state, pending.instanceId, dilemmaFor(pending, state.world!)!.choices[0].id);
+    if (pendingMotions(state.world!).some(proposal => !motionView(state.world!, proposal).firewall)) return state;
+    state = loop.advanceRound(state);
+  }
+  throw new Error('no motion with a choice within eight months');
+}

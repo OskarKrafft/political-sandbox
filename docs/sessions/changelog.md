@@ -1,5 +1,19 @@
 # Changelog
 
+## Spätes Spiel auf dem Handy: Entscheidungen, die aufgehen, eine erreichbare Mehrheit, ein kürzeres „Vorhaben“ (22. Dez. 2026)
+
+- **Warum:** Ein Durchgang mit dem Spielstand von Monat 40 (SPD, Selbstspiel) und dem der zweiten Wahlperiode (Monat 70) auf einem 390 px breiten Handy. „Jetzt entscheiden“ sagte „1 von 3 entschieden“ neben einer einzigen Zeile. Ein Antrag der Grünen „scheitert … nötig: 481“ bei 480 Nein-Stimmen, eine Zahl, die keine Abstimmung erreichen kann; der Mehrheitsbaukasten sagte „Es fehlen 332 Stimmen“, wo 166 Abgeordnete, die die Seite wechseln, den Antrag tragen, und sein Balken zeigte die Linie bei 315. „Vorhaben“ listete 25 Entwürfe untereinander, 17 davon gescheitert, und schnitt den 25. ohne Hinweis ab. Die letzte Stufe „Bundesrat (Zustimmung)“ lief über den Kartenrand, Namen von Haushaltsgruppen endeten in „…“ („Familien der gesellschaftli…“), und der unbesetzte Parteivorsitz fehlte unter den zwei Warnungen im Team, weil er alphabetisch hinter Generalsekretariat und Gesundheit stand.
+- **Gebaut:**
+  - „Jetzt entscheiden“ zeigt auch Entscheidungen mit Standard: gedämpft, mit „Standard gilt“ und dem, was ohne Entscheidung geschieht. Ist nichts mehr offen, steht da „Nichts mehr offen im …“. Zeilen und Zählung gehen auf.
+  - Einfache Mehrheit im Bundestag: nötig ist die Hälfte der Ja- und Nein-Stimmen plus eins, „nötig: 315 (mehr Ja als Nein)“. Ob ein Entwurf durchkommt, ändert sich nicht (es ist dasselbe wie Ja > Nein). Die Paketsuche rechnet weiter mit ihrem kalibrierten Maß; die Fingerabdrücke des Selbstspiels bleiben gleich (geprüft an drei Läufen, zusammen 66 Monate). Ältere Spielstände behalten in ihren Protokollen die alte Zahl.
+  - „Vorhaben“: erst, was im Verfahren ist, dann die acht jüngsten Entscheidungen; „16 ältere Entwürfe zeigen“ öffnet den Rest. Handy, Monat 40: 4.730 → 3.574 px.
+  - Die Verfahrensstufen setzen die Regel unter das Gremium („Bundesrat“, darunter „Zustimmung“), vier Stufen passen auf ein Handy.
+  - Namen von Haushaltsgruppen brechen um, statt abgeschnitten zu werden (Analyse › Übersicht und Haushalte).
+  - Unbesetzte Ämter nach Gewicht: Parteivorsitz, Fraktionsvorsitz, Ministerium, Generalsekretariat.
+- **Ergebnis:** Alle Tabs beider Spielstände ohne Konsolenfehler und ohne Überbreite außer den gewollten Leisten (Kennzahlen, Unterreiter). Typen, Lint, Vitest, Build und Playwright: siehe Pull Request.
+- **Gefunden, nicht behoben:** Die Bundestagswahl 2029 liegt im Spiel im September 2029 (Runde 56). Laut Bundeswahlleiterin muss sie zwischen dem 26. Januar und dem 25. März 2029 stattfinden (Art. 39 Abs. 1 GG: 46 bis 48 Monate nach dem Zusammentritt am 25. März 2025); die erste Wahlperiode ist damit sechs Monate zu lang (G59, die nächste Änderung). Nach der Wahl 2029 regiert im Selbstspiel eine Minderheit aus SPD, Union und Grünen (300 von 630 Sitzen), weil die Regierungsbildung nur Bündnisse bis zu drei Parteien sucht (G12).
+- **Entschieden (Lead):** `votes.required` einer einfachen Mehrheit im Bundestag ist die Hälfte der Ja- und Nein-Stimmen plus eins (vorher Nein + 1); die Paketsuche (`bargains.ts`) misst weiter gegen Nein + 1. „Vorhaben“ zeigt acht Entscheidungen vor „ältere zeigen“. Reihenfolge unbesetzter Ämter.
+
 ## Atlas: Einspruchsgesetze zählen den Einspruch (22. Dez. 2026)
 
 - **Warum:** Beim Prüfen des Kontrasts im Atlas (offener Punkt des zweiten Audits; auf Handy und Desktop gut lesbar, keine Änderung nötig) fiel auf: Ein Einspruchsgesetz zeigte „69/35“, gemeint waren Stimmen ohne Einspruch gegen die 35, die es dafür braucht. Gelesen wird das als „69 von 35 nötigen“, also als Rechenfehler.
