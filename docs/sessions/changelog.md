@@ -1,5 +1,11 @@
 # Changelog
 
+## Regeln in Worten, die Zahlen auf Antippen (22. Dez. 2026)
+
+- **Warum:** Oskars Wunsch vom 3. Dezember („In Worten, Zahlen erst auf Antippen“) galt erst an einigen Stellen. Gespräche („CDU/CSU wäre dabei mit Regulierungsstärke 0,4 → 0,45 (Index 0–1)“), Anträge der anderen Parteien, Initiativen des Partners, Tauschgeschäfte, die Bilanz der Wahlperiode und die Chronik zeigten weiter Modellzahlen.
+- **Gebaut:** `parameterChangeText` (`world/changes.ts`) sagt eine Regel auf einer abstrakten Skala („Index 0–1“, „Anteil 0–1“) jetzt überall in Worten, die Zahlen auf Antippen („Regulierungsstärke etwas höher (0,4 → 0,45, Index 0–1)“); Regeln in eigener Einheit (€, %, Jahre, ja/nein) bleiben bei ihren Zahlen, die schon sprechen. Die Anfrage an den Game Master listet jede Regel in einer eigenen Zeile.
+- **Entschieden (Lead):** keine Vertragsänderung; nur Texte.
+
 ## Die Vorschau rechnet mit der Gegenwehr (22. Dez. 2026)
 
 - **Warum:** Die Berater nannten die Wohnungsbau-Karte in jedem Schnellstart „heute mehrheitsfähig“, und in sieben von zwölf lehnte der Koalitionsausschuss sie einen Monat später ab: Ein CSU-Abgeordneter stellte sich gegen das Gesetz, bevor der Ausschuss entschied, und die Vorschau hatte es ohne ihn beurteilt. Bei den Verbänden dieselbe Lücke: Ein eingebrachtes Gesetz trägt bis zum nächsten Monat keine Kampagnen. Darum kündigte der Ideen-Modus ein „trägt“ an, das die Verbände noch kippten, und die Berater schickten den Verhandler zu den Grünen (Bundesrat) statt zur Union, die im Ausschuss Nein sagen würde. Seit eine Niederlage Presse kostet, ist eine falsche Vorhersage teuer.
