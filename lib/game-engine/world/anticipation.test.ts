@@ -1,0 +1,126 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '../../types/game-state';
+import type { Proposal } from '../../types/world';
+import { GameLoop } from '../GameLoop';
+import { quickGovernment } from '../quick-start';
+import { goalSuggestions, setGoals } from '../goals';
+import { recommendations } from '../briefing';
+import { ACTION_DECKS } from '../../game-data/action-cards';
+import { coalitionChance, previewProcedure, withReactions } from './legislation';
+import { anticipatedVoices, findPerson } from './persons';
+
+/**
+ * Previews anticipate the reactions a bill draws (December 22, 2026): persons
+ * speak (phase 6) and interest groups campaign (phase 7) before a stage is
+ * decided (phase 8). The advisers called the housing card „heute
+ * mehrheitsfähig“ in every quick start, and in seven of twelve the coalition
+ * committee rejected it a month later, after a CSU member spoke against it.
+ */
+
+const loop = new GameLoop();
+const HOUSING = 'reform-housing';
+const majorityToday = (reasons: string[]) => reasons.some(reason => /heute mehrheitsfähig/.test(reason));
+
+function start(seed: number): GameState {
+  const base = quickGovernment(seed);
+  return { ...base, world: setGoals(base.world!, goalSuggestions(base.world!).slice(0, 2), base.round.number), campaign: { ...base.campaign, pendingDilemma: null } };
+}
+
+const cardById = (id: string) => Object.values(ACTION_DECKS).flat().find(card => card.id === id)!;
+
+/** Plays a card and returns the state with the bills it introduced. */
+function play(state: GameState, cardId: string): { state: GameState; bills: Proposal[] } {
+  const before = new Set((state.world!.proposals ?? []).map(proposal => proposal.id));
+  const played = loop.resolveAction(state, cardById(cardId))!;
+  return { state: played, bills: (played.world!.proposals ?? []).filter(proposal => !before.has(proposal.id) && proposal.author === played.world!.meta.player) };
+}
+
+function advance(state: GameState): GameState {
+  const next = loop.advanceRound(state);
+  return { ...next, campaign: { ...next.campaign, pendingDilemma: null } };
+}
+
+describe('previews anticipate the reactions a bill draws', () => {
+  it('the housing card: the preview names the CSU member who will speak against it, and the committee says no as foretold', () => {
+    const state = start(2);
+    const advice = recommendations(state, 6);
+    expect(advice.some(entry => entry.id === HOUSING && majorityToday(entry.reasons))).toBe(false);
+    const { state: played, bills } = play(state, HOUSING);
+    expect(bills).toHaveLength(1);
+    const world = played.world!;
+    const bill = bills[0];
+    const voices = anticipatedVoices(world, bill);
+    const huber = voices.find(voice => findPerson(world, voice.person)?.name === 'Maximilian Huber');
+    expect(huber).toMatchObject({ actor: 'CDU', stance: 'against', round: world.meta.round + 1 });
+    const [first] = previewProcedure(world, bill);
+    expect(first).toMatchObject({ kind: 'coalition', passed: false });
+    expect(first.note).toContain('Maximilian Huber');
+    // A coin toss at best: the form on the day may still save it.
+    expect(coalitionChance(world, bill)).toBeLessThan(0.5);
+    const after = advance(played).world!.proposals!.find(proposal => proposal.id === bill.id)!;
+    expect(after.status).toBe('failed');
+    expect(after.record.at(-1)?.note).toContain('Maximilian Huber');
+  });
+
+  it('one voice per party and side, the most motivated, with the weight their statement carries; nobody twice, nobody too soon', () => {
+    const { state: played, bills } = play(start(2), HOUSING);
+    const world = played.world!;
+    const bill = bills[0];
+    const voices = anticipatedVoices(world, bill);
+    expect(voices.length).toBeGreaterThan(1);
+    const sides = voices.map(voice => `${findPerson(world, voice.person)!.party}:${voice.stance}`);
+    expect(new Set(sides).size).toBe(sides.length);
+    expect(voices.every(voice => voice.weight > 0)).toBe(true);
+    const huber = voices.find(voice => findPerson(world, voice.person)?.name === 'Maximilian Huber')!;
+    // Once a CDU/CSU member has spoken against it, no second one is expected on that side.
+    const spoken = anticipatedVoices(world, { ...bill, voices: [huber] });
+    expect(spoken.some(voice => findPerson(world, voice.person)!.party === 'CDU' && voice.stance === 'against')).toBe(false);
+    // Whoever spoke last month waits (the persons' cooldown): another member may take the side, never the same.
+    // (He is a leading figure of another party, so he lives among the figures, not the player's persons.)
+    const person = findPerson(world, huber.person)!;
+    expect(world.people!.figures?.[person.id]).toBeDefined();
+    const rested = { ...world, people: { ...world.people!, figures: { ...world.people!.figures, [person.id]: { ...person, lastVoice: world.meta.round } } } };
+    expect(anticipatedVoices(rested, bill).some(voice => voice.person === huber.person)).toBe(false);
+    // Only a pending bill draws voices.
+    expect(anticipatedVoices(world, { ...bill, status: 'enacted' })).toEqual([]);
+  });
+
+  it('adds the campaigns not yet under way and the voices to come, once', () => {
+    const { state: played, bills } = play(start(2), HOUSING);
+    const world = played.world!;
+    const bill = { ...bills[0], campaigns: undefined };
+    const reacted = withReactions(world, bill);
+    expect(reacted.campaigns?.length).toBeGreaterThan(0);
+    expect(reacted.campaigns!.every(campaign => campaign.round === world.meta.round + 1)).toBe(true);
+    expect(reacted.voices?.length).toBeGreaterThan(0);
+    // Anticipating twice changes nothing: groups already campaigning and persons who spoke are not counted again.
+    const twice = withReactions(world, reacted);
+    expect(twice.campaigns).toHaveLength(reacted.campaigns!.length);
+    expect(twice.voices).toHaveLength(reacted.voices!.length);
+    expect(withReactions(world, { ...bill, status: 'failed' })).toEqual({ ...bill, status: 'failed' });
+  });
+
+  it('over four months, a card the advisers call majority-ready is rejected at its next stage only by the form on the day (multi-round)', () => {
+    let checked = 0;
+    for (const seed of [2, 3]) {
+      let state = start(seed);
+      for (let month = 0; month < 4; month++) {
+        const advice = recommendations(state, 6).find(entry => entry.kind === 'card' && majorityToday(entry.reasons));
+        if (!advice) { state = advance(state); continue; }
+        const { state: played, bills } = play(state, advice.id);
+        const foretold = new Map(bills.map(bill => [bill.id, previewProcedure(played.world!, bill)[0]]));
+        state = advance(played);
+        for (const bill of bills) {
+          const after = state.world!.proposals!.find(proposal => proposal.id === bill.id)!;
+          const decided = after.record.find(record => record.stage === bill.stage);
+          if (!decided) continue;
+          checked++;
+          expect(foretold.get(bill.id)?.passed).toBe(true);
+          if (!decided.passed) expect(Object.values(decided.votes?.byActor ?? {}).some(vote => vote.reason.includes('am Tag der Entscheidung knapp dagegen'))).toBe(true);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(3);
+  }, 60_000);
+});

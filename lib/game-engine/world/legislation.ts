@@ -20,7 +20,7 @@ import { campaignStances, distributionImpact, type DistributionEntry } from './d
 import { actorsOfKind, beyondRedLine, issueIds, memoryWeight, partyIds, wingsOf, type Getter } from './model';
 import { talkPressure } from './people-core';
 import { seededHash } from './people-model';
-import { dissentAt, personName, voicePressure } from './persons';
+import { anticipatedVoices, dissentAt, personName, voicePressure } from './persons';
 import { firmnessWords, numbers } from '@/lib/text/model-numbers';
 import { agreementBandNow, fiscalDisciplineNow, formatFactors, judgementFor, recentCrisis, redLineFirmness, taxIncreaseLimitNow, type Situational } from './situation';
 import { courtAlignment, courtCaptured, powerJudgement, touchesPower, type PowerJudgement } from './power';
@@ -942,12 +942,13 @@ export function yesChance(world: World, assessed: { score: number; crossed: bool
 
 /** The chance that every partner who still has to agree says yes in the coalition committee. */
 export function coalitionChance(world: World, proposal: Proposal, impact: ChangeImpact = changeImpact(world, proposal.changes), get: Getter = direct(world)): number {
+  const anticipated = withReactions(world, proposal);
   return world.meta.governingParties
     .filter(party => party !== proposal.author && !proposal.agreedBy.includes(party))
     .reduce((chance, party) => {
       const line = proposal.lines?.[party];
       if (line === 'yes' || line === 'no') return line === 'yes' ? chance : 0;
-      return chance * yesChance(world, coalitionAssessment(world, party, proposal.author, impact, get, pressure(world, proposal, party), proposal.judgements));
+      return chance * yesChance(world, coalitionAssessment(world, party, proposal.author, impact, get, pressure(world, anticipated, party), proposal.judgements));
     }, 1);
 }
 
@@ -1528,8 +1529,9 @@ export function previewProcedure(world: World, proposal: Proposal): StageRecord[
   const procedure = world.procedures?.[proposal.procedure];
   if (!procedure) return [];
   const records: StageRecord[] = [...proposal.record];
+  const anticipated = withReactions(world, proposal);
   for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
-    const record = decideStage(world, { ...proposal, stage, record: records });
+    const record = decideStage(world, { ...anticipated, stage, record: records });
     records.push(record);
     if (!record.passed) break;
   }
@@ -1547,8 +1549,9 @@ export function previewEveryStage(world: World, proposal: Proposal, get: Getter 
   const procedure = world.procedures?.[proposal.procedure];
   if (!procedure) return [];
   const records: StageRecord[] = [];
+  const anticipated = withReactions(world, proposal);
   for (let stage = proposal.stage; stage < procedure.stages.length; stage++) {
-    records.push(decideStage(world, { ...proposal, stage, record: [...proposal.record, ...records].map(record => ({ ...record, passed: true })) }, get));
+    records.push(decideStage(world, { ...anticipated, stage, record: [...proposal.record, ...records].map(record => ({ ...record, passed: true })) }, get));
   }
   return records;
 }
@@ -1574,6 +1577,50 @@ export function draftProposal(world: World, author: ActorId, changes: WorldChang
     status: 'pending', createdRound: round, sourceLogId: '', agreedBy: [...new Set([author, ...agreedBy])], record: [],
     ...(campaigns.length ? { campaigns } : {}),
   };
+}
+
+/**
+ * A pending bill (or a draft) with the reactions it will draw before it is
+ * decided (December 22, 2026): the interest groups' campaigns not yet under
+ * way (`campaignStances`, as the lobbying mechanic starts them) and the
+ * persons' voices (`anticipatedVoices`). Persons speak (phase 6) and groups
+ * campaign (phase 7) before the stages are decided (phase 8), so a preview of
+ * the bill as it stands judged it before the pushback its own introduction
+ * provokes. For previews only: the mechanics decide with what happened.
+ */
+export function withReactions(world: World, proposal: Proposal): Proposal {
+  if (proposal.status !== 'pending' || isCourtCase(world, proposal)) return proposal;
+  const { campaigns, voices } = reactionsTo(world, proposal);
+  if (!campaigns.length && !voices.length) return proposal;
+  return {
+    ...proposal,
+    ...(campaigns.length ? { campaigns: [...(proposal.campaigns ?? []), ...campaigns] } : {}),
+    ...(voices.length ? { voices: [...(proposal.voices ?? []), ...voices] } : {}),
+  };
+}
+
+/**
+ * The reactions themselves, kept per world and bill content: the majority
+ * builder and the bargain search preview the same package several times, and
+ * the persons' rule is the costly part of a preview. A world is never changed
+ * in place, so the same world object always yields the same reactions.
+ */
+const reactionsMemo = new WeakMap<World, Map<string, Pick<Required<Proposal>, 'campaigns' | 'voices'>>>();
+function reactionsTo(world: World, proposal: Proposal): Pick<Required<Proposal>, 'campaigns' | 'voices'> {
+  const round = world.meta.round + 1;
+  // Everything the persons' rule and the parties' lines read of a bill (the lines weigh its campaigns, talks and voices).
+  const key = JSON.stringify([proposal.changes, proposal.author, proposal.agreedBy, proposal.procedure, proposal.stage, proposal.lines ?? null, proposal.voices ?? null, proposal.campaigns ?? null, proposal.talks ?? null, proposal.judgements ?? null]);
+  let byWorld = reactionsMemo.get(world);
+  if (!byWorld) { byWorld = new Map(); reactionsMemo.set(world, byWorld); }
+  const known = byWorld.get(key);
+  if (known) return known;
+  const running = new Set((proposal.campaigns ?? []).map(campaign => campaign.actor));
+  const campaigns = world.fiscal ? campaignStances(world, changeImpact(world, proposal.changes).parameters, undefined, proposal.author)
+    .filter(entry => world.actors[entry.group] && !running.has(entry.group))
+    .map(entry => ({ actor: entry.group, stance: entry.stance, strength: entry.strength ?? world.actors[entry.group].weight, round })) : [];
+  const reactions = { campaigns, voices: anticipatedVoices(world, proposal, round) };
+  byWorld.set(key, reactions);
+  return reactions;
 }
 
 /** Months until a pending proposal would be decided, if every remaining stage passes. */

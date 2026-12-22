@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
-import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, yesChance } from './world/legislation';
+import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, withReactions, yesChance } from './world/legislation';
 import { MAX_TALKS, TALK_COST, bestBoard, buildBoard, enactedShare, offersFor, scorePackage, shareLabel, startValues, talksFor, toggleOffer } from './majority';
 import { splitNumbers, withoutNumbers } from '../text/model-numbers';
 import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
@@ -166,26 +166,31 @@ describe('the partner\'s form on the day: "knapp" is a real risk, and the board 
     const base = quickGovernment(challenge.seed).world!;
     const board = buildBoard(base, challenge.idea.changes, 1, [], [])!;
     const gate = board.gates.find(entry => entry.kind === 'coalition')!;
-    expect(gate.verdict).toBe('tight');
-    expect(gate.chance).toBeGreaterThan(0);
-    expect(gate.chance).toBeLessThan(1);
+    // Knapp: with the voices it will draw (December 22), the Union decides the CO2 price by a hair, and the form on the day can tip it either way.
+    expect(['tight', 'long']).toContain(gate.verdict);
+    expect(gate.chance).toBeGreaterThan(0.2);
+    expect(gate.chance).toBeLessThan(0.8);
     expect(board.chance).toBeCloseTo(board.gates.reduce((product, entry) => product * entry.chance, 1));
     expect(board.expected).toBe(Math.round(board.score.total * board.chance));
     const scope = withProcedure(base, procedureFor(base, board.changes)!);
     const proposal = draftProposal(scope, scope.meta.player, board.changes, board.title)!;
     expect(coalitionChance(scope, proposal)).toBeCloseTo(gate.chance);
+    // The bill as the committee will meet it: with the campaigns and voices its introduction draws.
+    const decided = withReactions(scope, proposal);
+    expect(decided.voices?.length).toBeGreaterThan(0);
+    const today = gate.verdict === 'tight';
     let yes = 0;
     let tipped = 0;
     const runs = 400;
     for (let seed = 1; seed <= runs; seed++) {
       const world = { ...scope, meta: { ...scope.meta, seed } };
       // The forecast never draws: without the day it is today's verdict.
-      expect(decideStage(world, proposal).passed).toBe(true);
-      const record = decideStage(world, proposal, undefined, { onTheDay: true });
+      expect(decideStage(world, decided).passed).toBe(today);
+      const record = decideStage(world, decided, undefined, { onTheDay: true });
       if (record.passed) yes++;
-      else {
+      if (record.passed !== today) {
         tipped++;
-        expect(Object.values(record.votes!.byActor).some(vote => vote.reason.includes('am Tag der Entscheidung knapp dagegen'))).toBe(true);
+        expect(Object.values(record.votes!.byActor).some(vote => vote.reason.includes(`am Tag der Entscheidung knapp ${today ? 'dagegen' : 'dafür'}`))).toBe(true);
       }
     }
     expect(yes / runs).toBeGreaterThan(gate.chance - 0.08);
