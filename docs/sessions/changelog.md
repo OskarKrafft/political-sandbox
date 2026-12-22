@@ -1,5 +1,11 @@
 # Changelog
 
+## Der Bundestag bewegt sich in deinem Tempo (22. Dez. 2026)
+
+- **Warum:** Oskars Notiz zur neuen Startseite: „ganz cool aber die animation ändert sich zu schnell und … lässt sich auch nicht mehr umdrehen oder? Aber gefällt mir schon besser grundsätzlich“. Die Figuren sprangen nach 0,9 Sekunden von allein vom Plenum in die Abstimmung, und es gab keinen Weg zurück.
+- **Gebaut:** Die Figuren bleiben sitzen, bis du abstimmen lässt. Der Weg dauert gut drei Sekunden statt anderthalb, und das Ergebnis steht erst da, wenn alle stehen. Ein Regler zwischen „Sitzplan“ und „Abstimmung“ schiebt die 630 Figuren von Hand hin und zurück, in jedem Tempo, auch halb. Derselbe Regler steht im Raum „Bundestag“ bei „Dein Gesetz“.
+- **Entschieden (Lead):** Ein Tipp mehr bis ins Spiel (erst „Abstimmen lassen“, dann „Hol sie dir“). Keine Änderung am Datenvertrag.
+
 ## Entscheiden und Gesetze zum Anfassen (22. Dez. 2026)
 
 - **Warum:** Oskar zu Notiz #88: „kreativere und interaktivere darstellungen wählen … mit effekten“, ohne alles umzuwerfen. Auf der Lage standen drei Textkarten nebeneinander und ein Gesetz als vier Häkchen.
