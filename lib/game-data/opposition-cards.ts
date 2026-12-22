@@ -167,6 +167,8 @@ function expectedAnswer(world: World, party: string): string[] {
     ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} sich nächsten Monat äußern, nach heutigem Stand mit Sympathie für den Antrag (zufrieden ${satisfaction} von 100, unter ${open}). Das nimmt der Koalitionspartner übel.`
     : best.action.answer === 'open'
     ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit offener Tür (zufrieden ${satisfaction} von 100, unter ${open}). Das nimmt der Koalitionspartner übel.`
+    : best.action.answer === 'rebuff' && refusesCooperation(world, party, world.meta.player)
+      ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, mit einem Nein: ${withArticle(who, 'nominative')} ${verbFor(who, 'schließt', 'schließen')} jede Zusammenarbeit mit dir aus.`
     : best.action.answer === 'rebuff'
       ? `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat antworten, nach heutigem Stand mit einem Nein (zufrieden ${satisfaction} von 100; offen erst unter ${open}).`
       : `${subjectName(who)} ${verbFor(who, 'wird', 'werden')} nächsten Monat zurückschlagen. ${satisfaction < open ? `Der Koalitionspartner ist unzufrieden (${satisfaction} von 100) und springt wohl nicht bei; das merkt sich ${withArticle(who, 'nominative')}.` : `Der Koalitionspartner (zufrieden ${satisfaction} von 100) stellt sich wohl dahinter.`}`;

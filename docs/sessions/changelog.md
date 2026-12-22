@@ -1,5 +1,12 @@
 # Changelog
 
+## Die Brandmauer gilt auch für Angebote (22. Dez. 2026)
+
+- **Warum:** In den Selbstspielen der AfD „zeigte sich die SPD offen für die AfD“, und Angebote der AfD zählten für die SPD als Ausweg aus der Koalition. Zwei Wege führten daran vorbei, dass Gesprächsangebot und Keil-Antrag die Brandmauer schon beachten: die Option „Die SPD eine Brücke bauen“ in der Regierungskrise (dazu grammatisch falsch) und „Gemeinsam mit … zustimmen“ bei Anträgen anderer Oppositionsparteien, die jede Zusammenarbeit mit dir ausschließen.
+- **Gebaut:** Ein Angebot von einer Partei, mit der der Juniorpartner nicht zusammenarbeitet (`cooperation_<Partei>`, die Annahme „Brandmauer“ gilt), ist für ihn kein Ausweg (`courtingPull`). Er antwortet ihr nie mit offener Tür, sondern weist sie zurück, egal wie unzufrieden er ist; die Meldung und die Vorschau sagen „schließt jede Zusammenarbeit mit der AfD aus“ statt „Unter 50 wäre die SPD offener“. Die Regierungskrise bietet die Brücke nur an, wo der Partner mit dir redet, und heißt jetzt „Der SPD eine Brücke bauen“. Beim Antrag einer Partei, die dich ausschließt, bleibt „Zustimmen“ ohne gemeinsamen Auftritt.
+- **Ergebnis:** Neuer Test (AfD in der Opposition): kein Ausweg durch AfD-Angebote, nur ein Nein als Antwort, keine Brücke in der Krise, „Zustimmen“ ohne gemeinsamen Auftritt; die Grünen bauen „Der SPD eine Brücke“. Selbstspiel, 20 Partien, keine Fehler, p95 ≤ 982 ms: Nur die vier AfD-Partien ändern sich. Die Union hält der SPD keine „Offenheit für die AfD“ mehr vor; in zwei Partien hält Schwarz-Rot jetzt bis zur Wahl 2029 (vorher Bruch im Monat 24), in einer bricht die Koalition einen Monat früher (35 statt 36). Alle 919 Unit-Tests grün.
+- **Entschieden (Lead):** keine neuen Felder; die Brandmauer folgt überall `refusesCooperation` (Merkmal `cooperation_<Partei>` und Annahme „Brandmauer“), wie schon beim Gesprächsangebot und beim Keil-Antrag.
+
 ## Ein neuer Koalitionsvertrag ist ein Neuanfang (22. Dez. 2026)
 
 - **Warum:** In jedem Selbstspiel in der Opposition zerbricht Schwarz-Rot nach 18 bis 26 Monaten, und in den Partien der Linken bildete sich nach jeder vorgezogenen Wahl dieselbe Koalition neu und zerbrach nach elf, zwölf Monaten wieder: vier Bundestagswahlen in fünf Jahren. Ursache: Eine neue Koalition übernahm den alten Groll zwischen den Partnern und die Avancen der Opposition in voller Höhe. Kurs, Umfragen und Profilierung zählen ab der Regierungsbildung, Groll und Avancen dagegen nicht; eine neu gebildete Koalition fiel deshalb in drei Monaten von 55 auf 31 Punkte Zufriedenheit.

@@ -3,7 +3,7 @@ import type { ActorAct, PartyLine, Proposal, World, WorldChange } from '../types
 import { subjectName, verbFor, withArticle } from '../game-engine/world/party-names';
 import { describeBill } from '../game-engine/world/parties';
 import { describeChanges } from '../game-engine/world/people';
-import { changeImpact, policyGain } from '../game-engine/world/legislation';
+import { changeImpact, policyGain, refusesCooperation } from '../game-engine/world/legislation';
 import { model } from '../game-engine/world/settings';
 import { wingsOf } from '../game-engine/world/model';
 import { calendarYear } from '../game-engine/world/fiscal';
@@ -22,6 +22,8 @@ import type { Party } from '../types/enums';
  */
 
 const name = (world: World, party: string) => world.actors[party]?.displayName ?? party;
+/** "Der SPD", "Den Grünen": a party in the dative at the start of a title. */
+const dativeTitle = (party: string) => { const text = withArticle(party, 'dative'); return text.charAt(0).toUpperCase() + text.slice(1); };
 const issueOf = (world: World, changes: WorldChange[]): string | undefined => world.institutions[changes[0]?.institution ?? '']?.issue;
 const line = (proposal: string, vote: PartyLine): ActorAct => ({ kind: 'line', proposal, vote });
 const withIssue = (issue: string | undefined) => (issue ? { issue } : {});
@@ -161,11 +163,15 @@ export function bundesratDilemma(world: World, proposal: Proposal): CampaignDile
 export function allianceDilemma(world: World, proposal: Proposal, decides: boolean): CampaignDilemma {
   const author = name(world, proposal.author);
   const issue = issueOf(world, proposal.changes);
+  // A party that refuses the player's (its firewall) appears with nobody from it: the player can still vote yes.
+  const shunned = refusesCooperation(world, proposal.author, world.meta.player);
   const choices: DilemmaChoice[] = [
-    { id: 'join', title: `Gemeinsam mit ${withArticle(author, 'dative')} zustimmen`, description: `Ein Ja und ein gemeinsamer Auftritt: Du suchst Verbündete in der Opposition – ${withArticle(author, 'nominative')} ${verbFor(author, 'merkt', 'merken')} sich das.`, acts: [
-      line(proposal.id, 'yes'),
-      { kind: 'interact', target: proposal.author, interaction: 'cooperation', size: 1, ...withIssue(issue) },
-    ] },
+    shunned
+      ? { id: 'join', title: 'Zustimmen', description: `Ein Ja ohne gemeinsamen Auftritt: ${subjectName(author)} ${verbFor(author, 'schließt', 'schließen')} jede Zusammenarbeit mit dir aus und ${verbFor(author, 'wird', 'werden')} von deinen Stimmen abrücken.`, acts: [line(proposal.id, 'yes')] }
+      : { id: 'join', title: `Gemeinsam mit ${withArticle(author, 'dative')} zustimmen`, description: `Ein Ja und ein gemeinsamer Auftritt: Du suchst Verbündete in der Opposition – ${withArticle(author, 'nominative')} ${verbFor(author, 'merkt', 'merken')} sich das.`, acts: [
+        line(proposal.id, 'yes'),
+        { kind: 'interact', target: proposal.author, interaction: 'cooperation', size: 1, ...withIssue(issue) },
+      ] },
     { id: 'reject', title: 'Ablehnen', description: 'Ein Nein: Du hältst Abstand – wer in deiner Partei den Antrag wollte, merkt es sich.', acts: [line(proposal.id, 'no')] },
     { id: 'free', title: 'Abstimmung freigeben', description: 'Jede Abgeordnete entscheidet selbst. Das schont die Flügel, wirkt aber unentschlossen.', acts: [line(proposal.id, 'free')] },
   ];
@@ -220,9 +226,10 @@ export function governmentCrisisDilemma(world: World, pending: PendingDilemma): 
       { kind: 'communicate', issues: [], frame: 'accountability', intensity: 'high', channel: 'tv', subject: 'government' },
       { kind: 'interact', target: pressed.chancellor, interaction: 'public_conflict', size: 1 },
     ] },
-    { id: 'bridge', title: `${subjectName(junior)} eine Brücke bauen`, description: `Vertrauliche Gespräche mit ${withArticle(junior, 'dative')}${juniorIssue ? ` über ${world.issues[juniorIssue]?.label ?? juniorIssue}` : ''}: Wer einen Ausweg sieht, verlässt eine Koalition leichter.`, acts: [
-      { kind: 'interact', target: pressed.junior, interaction: 'cooperation', size: 2, ...withIssue(juniorIssue) },
-    ] },
+    // Only to a partner that talks to the player at all: behind its firewall an offer opens no way out.
+    ...(refusesCooperation(world, pressed.junior, world.meta.player) ? [] : [{ id: 'bridge', title: `${dativeTitle(junior)} eine Brücke bauen`, description: `Vertrauliche Gespräche mit ${withArticle(junior, 'dative')}${juniorIssue ? ` über ${world.issues[juniorIssue]?.label ?? juniorIssue}` : ''}: Wer einen Ausweg sieht, verlässt eine Koalition leichter.`, acts: [
+      { kind: 'interact' as const, target: pressed.junior, interaction: 'cooperation' as const, size: 2 as const, ...withIssue(juniorIssue) },
+    ] }]),
     { id: 'calm', title: 'Staatstragend bleiben', description: 'Keine Häme, ein Angebot zur Sacharbeit: Das wirkt verantwortungsvoll – und stützt die Regierung.', acts: [
       { kind: 'communicate', issues: [], frame: 'unity', intensity: 'medium', channel: 'press' },
       { kind: 'interact', target: pressed.chancellor, interaction: 'cooperation', size: 1 },

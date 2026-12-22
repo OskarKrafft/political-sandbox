@@ -27,7 +27,7 @@ import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
 import { coalitionPair } from './formation';
 import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
-import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, policyGain, powerStake, procedureFor, refusesCooperation } from './legislation';
+import { changeImpact, coalitionAssessment, firstStageFor, governsLand, isCourtCase, LAND_PROCEDURES, partyDative, policyGain, powerStake, procedureFor, refusesCooperation } from './legislation';
 import { parameterChangeText, parameterChangeWords } from './changes';
 import { combine, electionCloseness, recentCrisis, type Situational } from './situation';
 import { limitOf } from './persons';
@@ -297,16 +297,19 @@ export function responseOptions(world: World, round: number, party: string): Par
     if (!offer && !motion) return [];
     const satisfaction = world.variables[`satisfaction.${party}`] ?? 50;
     const opens = satisfaction < p.respondOpenBelow;
+    // Behind its firewall the partner takes nothing from the player's party, whatever its mood (December 22, 2026: the
+    // SPD „zeigte sich offen für die AfD“).
+    const walled = refusesCooperation(world, party, player);
     const issue = offer?.issue ?? (motion ? world.institutions[(motion.changes[0] as { institution?: string })?.institution ?? '']?.issue : undefined) ?? undefined;
     const topic = issueLabel(issue);
     const what = motion ? `den Antrag „${motion.title}“` : `das Gesprächsangebot ${partyGenitive(world, player)}${topic ? ` (${topic})` : ''}`;
-    return (['open', 'rebuff'] as const).map(answer => ({
+    return (walled ? ['rebuff'] as const : ['open', 'rebuff'] as const).map(answer => ({
       ref: `respond:${motion ? 'motion' : 'offer'}:${answer}`,
       action: { kind: 'respond' as const, to: player, move: motion ? 'motion' as const : 'offer' as const, answer, ...(issue ? { issue } : {}), ...(motion ? { motion: motion.title } : {}) },
       label: answer === 'open'
         ? `Offen für ${what}; ${withArticle(name(pair.counterpart), 'nominative')} wird es übelnehmen`
         : `${motion ? `Den Antrag „${motion.title}“ ablehnen` : `Das Gesprächsangebot ${partyGenitive(world, player)} zurückweisen`} und zur Koalition stehen`,
-      motive: p.responseMotive + ((answer === 'open') === opens ? 1 : 0),
+      motive: p.responseMotive + (walled || (answer === 'open') === opens ? 1 : 0),
     }));
   }
   if (party === pair.counterpart) {
@@ -478,7 +481,9 @@ function respond(ctx: MechanicContext, world: World, party: string, action: Extr
       title: action.move === 'motion'
         ? `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'stellt', 'stellen')} sich gegen deinen Antrag`
         : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'weist', 'weisen')} dein Gesprächsangebot zurück`,
-      description: `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'steht', 'stehen')} zur Koalition (Zufriedenheit ${satisfaction} von 100). Unter ${Math.round(model(world).parties.respondOpenBelow)} wäre ${withArticle(junior, 'nominative')} offener.${why}` });
+      description: refusesCooperation(world, party, player)
+        ? `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'schließt', 'schließen')} jede Zusammenarbeit mit ${partyDative(world, player)} aus und ${verbFor(junior, 'steht', 'stehen')} zur Koalition.${why}`
+        : `${capitalise(withArticle(junior, 'nominative'))} ${verbFor(junior, 'steht', 'stehen')} zur Koalition (Zufriedenheit ${satisfaction} von 100). Unter ${Math.round(model(world).parties.respondOpenBelow)} wäre ${withArticle(junior, 'nominative')} offener.${why}` });
   } else {
     const silent = satisfaction < model(world).parties.respondOpenBelow;
     if (silent) grudge(party === pair.counterpart ? pair.partner : party, pair.counterpart, `${capitalise(withArticle(name(pair.partner), 'nominative'))} ${verbFor(name(pair.partner), 'springt', 'springen')} nicht bei`);
