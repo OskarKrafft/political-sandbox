@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Party } from '../types/enums';
 import type { World } from '../types/world';
 import { SCENARIO_2025 } from '../game-data/scenario-2025';
+import { DEFAULT_MANDATE } from '../game-data/scenario-2025/negotiation';
 import { governmentState } from './test-helpers';
 import { CAMPAIGN_END_ROUND } from './Campaign';
 import { stepWorld } from './world/engine';
@@ -10,7 +11,7 @@ import { rebuildWorld } from './world/counterfactual';
 import { firstStageFor } from './world/legislation';
 import { applyFormation } from './world/formation';
 import { createContext, runDelegation } from './negotiation';
-import { formationEntry, formationPlan, formWithoutPlayer, governmentOf, negotiationScenarioFor } from './formation';
+import { formationEntry, formationPlan, formWithoutPlayer, governmentFromTalks, governmentOf, negotiationScenarioFor, talksFor } from './formation';
 
 /** Steps to the next election and stops there. */
 const toElection = (world: World): World => {
@@ -106,6 +107,64 @@ describe('forming a government after an election (vision Sections 4.2 and 8)', (
     const session = runDelegation(ctx);
     expect(['agreed', 'failed']).toContain(session.status);
   });
+
+  it('forms a coalition of four only where no two or three make a majority, and governs a year with it (multi-round)', () => {
+    // The 2025 seats: two parties suffice, nobody explores four.
+    expect(formationPlan(governmentState(2, 42).world!).options.every(option => option.parties.length <= 3)).toBe(true);
+    // Seven parties in, as in a self-play election of March 2029: Union, SPD and Greens hold 312 of 630, four short.
+    const elected = withSeats(toElection(governmentState(2, 42).world!), { AFD: 163, CDU: 133, SPD: 111, LINKE: 81, GRUNE: 68, BSW: 40, FDP: 34 });
+    const plan = formationPlan(elected);
+    expect(plan.formateur).toBe('CDU');
+    expect(plan.options.map(option => option.parties.join('+'))).toEqual(expect.arrayContaining(['CDU+SPD+GRUNE+BSW', 'CDU+SPD+GRUNE+FDP', 'CDU+SPD+BSW+FDP']));
+    expect(plan.options).toHaveLength(3);
+    expect(plan.chosen.minority).toBeFalsy();
+    expect(plan.chosen.parties).toHaveLength(4);
+    expect(plan.player).toMatchObject({ invited: true, leads: false });
+    // Without the SPD no four make a majority either: the largest bloc that works together governs as a minority.
+    expect(plan.without.minority).toBe(true);
+
+    // Invited, the SPD talks with the Union; the two further members take their ministries by seats beforehand.
+    const talks = talksFor(elected, plan.chosen);
+    expect(talks.partner).toBe('CDU');
+    expect(talks.others).toHaveLength(2);
+    const taken = talks.others.flatMap(other => other.ministries);
+    expect(talks.others.every(other => other.ministries.length > 0)).toBe(true);
+    expect(talks.scenario.offices.some(office => taken.includes(office.ministry))).toBe(false);
+    // A delegation that insists on a ministry a further member already took insists on the first one still on the table.
+    const insisting = createContext({ scenario: talks.scenario, mandate: { ...DEFAULT_MANDATE, ministryPriority: [taken[0], ...DEFAULT_MANDATE.ministryPriority] } });
+    expect(taken).not.toContain(insisting.declaredMinistry);
+    expect(insisting.declaredMinistry).not.toBeNull();
+    const fromTalks = governmentFromTalks(elected, plan.chosen, talks, {});
+    for (const other of talks.others) for (const ministry of other.ministries) expect(fromTalks.ministryAllocation[ministry]).toBe(other.party);
+    expect(fromTalks.ministryAllocation.Kanzleramt).toBe('CDU');
+
+    const { government, agreement } = governmentOf(elected, plan.chosen);
+    const formed = applyFormation(elected, formationEntry(elected, government, agreement));
+    expect(formed.meta.governingParties).toEqual(plan.chosen.parties);
+    expect(new Set(Object.values(formed.meta.ministries))).toEqual(new Set(plan.chosen.parties));
+    let world = formed;
+    for (let month = 0; month < 12; month++) world = stepWorld(world);
+    expect(world.meta.governingParties.length === 4 || world.meta.coalitionEndedBy).toBeTruthy();
+    const polls = Object.keys(world.variables).filter(id => id.startsWith('poll.')).reduce((sum, id) => sum + world.variables[id], 0);
+    expect(polls).toBeCloseTo(100, 4);
+    const decided = (world.proposals ?? []).filter(proposal => proposal.createdRound > elected.meta.round && proposal.record.some(record => record.kind === 'coalition'));
+    expect(decided.length).toBeGreaterThan(0);
+  }, 120_000);
+
+  it('lets nobody leave the outgoing government in the election month, so no early election follows the new one', () => {
+    let world = governmentState(2, 42).world!;
+    const round = world.meta.electionRound!;
+    while (world.meta.round < round - 1) world = stepWorld(world);
+    // The coalition at its breaking point on the eve of the election.
+    world = { ...world, variables: { ...world.variables, 'coalition.stability': 1 } };
+    const elected = stepWorld(world);
+    expect(elected.meta.formationPending).toBe(true);
+    expect(elected.variables['coalition.stability']).toBeLessThan(elected.actors.CDU.traits.exitThreshold);
+    expect(elected.meta.coalitionEndedBy).toBeFalsy();
+    expect(elected.log.some(entry => entry.id === `decision:exit:${round}`)).toBe(false);
+    expect(elected.meta.electionRound).toBe(round + 48);
+    expect(formWithoutPlayer(elected).meta.electionRound).toBe(round + 48);
+  }, 60_000);
 
   it('replays across an election and a formation exactly (pillar 9)', () => {
     const elected = toElection(governmentState(2, 42).world!);

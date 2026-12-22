@@ -1,5 +1,19 @@
 # Changelog
 
+## Vierer-Koalitionen, wo zwei oder drei Parteien keine Mehrheit haben (22. Dez. 2026)
+
+- **Warum:** Die Regierungsbildung suchte nur Bündnisse aus zwei oder drei Parteien. Ziehen FDP und BSW in den Bundestag ein (im Selbstspiel 2029 in 14 von 20 Läufen), fehlen Union, SPD und Grünen oft wenige Sitze, und das Spiel ließ sie als Minderheit regieren (etwa 306 von 630 Sitzen), obwohl eine vierte Partei die Mehrheit gebracht hätte. Eine Minderheitsregierung direkt nach einer Wahl gab es im Bund nie, eine Koalition aus vier Parteien schon (Adenauers zweites Kabinett 1953: Union, FDP, DP und GB/BHE).
+- **Gebaut:**
+  - Kommt keine Mehrheit aus zwei oder drei Parteien zustande, sucht die stärkste Partei, die eine Mehrheit anführen kann, Bündnisse aus vier: ohne überflüssiges Mitglied und ohne Partei, die eine andere ausschließt. Fünf Parteien sucht sie nicht; reicht auch das nicht, regiert wie bisher der größte Block, der zusammenarbeitet, als Minderheit.
+  - Der Wahlabend zählt genauso: „Zu zweit oder zu dritt reicht es nicht, erst zu viert: Union, SPD, Grüne und BSW (352); Union, SPD, Grüne und FDP (346) …“.
+  - In den Gesprächen verhandelt der Spieler weiter mit dem stärksten Partner; alle weiteren Mitglieder erhalten vorab die Ministerien, die ihnen nach Sitzen zustehen („Die Grünen erhalten vorab nach Sitzen: …“). Bisher bekam nur eine dritte Partei ihre Ministerien vorab; eine vierte wäre leer ausgegangen.
+  - Das Mandat bietet nur Ministerien an, die noch zu vergeben sind. Bisher konnte der Spieler auf ein Ressort bestehen, das die dritte Partei schon hatte; die Gespräche scheiterten dann zwangsläufig, und die Engine ignoriert solche Ressorts jetzt auch in einem Mandat von außen. Bleiben weniger als drei, ergänzt das schwerste freie Ressort das Mandat.
+  - Führt der Spieler, ohne stärkste Kraft zu sein, sagt die Einladung das: „Die AfD ist stärkste Kraft, findet aber keine Mehrheit. Die SPD ist die stärkste Fraktion, die eine bilden kann.“ (bisher: „Die SPD ist stärkste Kraft.“)
+  - Der Knopf zum Sondieren nennt die Partner mit Artikel („Mit der CDU/CSU und den Grünen sondieren“ statt „Mit CDU/CSU und Grüne sondieren“); bei drei Partnern heißt er „Sondierungen aufnehmen“, die Parteien stehen darüber.
+  - **Gefunden und behoben:** Zerbrach die alte Koalition im Monat der Wahl, galt der Bruch für die neue Regierung: Drei Monate nach ihrer Bildung wurde neu gewählt (Selbstspiel, AfD, Seed 7). Nach einer Wahl bleibt die alte Regierung nur geschäftsführend im Amt (Art. 69 Abs. 3 GG): Niemand verlässt sie mehr, und ihr Koalitionsausschuss tagt nicht.
+- **Ergebnis:** TBD
+- **Entschieden (Lead):** Vierer-Bündnisse nur, wo kein Bündnis aus zwei oder drei Parteien zustande kommt (`MAX_PARTNERS = 4`, auch in `election.ts majorities`); ausgeschlossene Vierer-Bündnisse erscheinen nicht unter „Rechnerisch auch“; Minderheitsblöcke bleiben bei höchstens drei Parteien; `TalksSetup.others` ersetzt `third` und `thirdMinistries`; `createContext` streicht Ressorts aus dem Mandat, die nicht auf dem Tisch liegen; eine geschäftsführende Regierung (`formationPending`) bricht nicht und schlichtet nicht. Stepping stone in G13: Gespräche zu dritt und zu viert nur mit dem stärksten Partner.
+
 ## Verwaiste Parteiämter: Die Partei wählt selbst (22. Dez. 2026)
 
 - **Warum:** Im Selbstspiel trat die Parteivorsitzende Miriam Kessler in Monat 12 (oder 36) zurück, und der Vorsitz blieb bis zum Ende leer: 38 Monate in zwei von vier Partien, das Generalsekretariat 23 Monate. Nur der Spieler konnte die Ämter besetzen; wer die Warnung übersieht (wie der Bot), regiert ohne Parteispitze. So arbeiten Parteien nicht: Ein Sonderparteitag wählt binnen Wochen eine neue Spitze (die Grünen 2024 in zwei Monaten, die CDU 2018 ebenso).

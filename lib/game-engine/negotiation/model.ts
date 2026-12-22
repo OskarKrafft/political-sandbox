@@ -393,8 +393,11 @@ export interface ContextInput {
   mandate: NegotiationPrepData | null;
 }
 
-export function createContext({ scenario, mandate }: ContextInput): NegotiationContext {
+export function createContext({ scenario, mandate: given }: ContextInput): NegotiationContext {
   const { player, partner, params } = scenario;
+  // Only the ministries on the table count: in a coalition of three or four the further members took theirs by seats
+  // beforehand, and a delegation cannot insist on one of those.
+  const mandate = given ? { ...given, ministryPriority: given.ministryPriority.filter(ministry => scenario.offices.some(office => office.ministry === ministry)) } : null;
   const actor = (id: string) => {
     const found = scenario.actors.find(candidate => candidate.id === id);
     if (!found) throw new Error(`Negotiation needs actor ${id}`);

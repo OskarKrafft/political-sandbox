@@ -65,7 +65,10 @@ export interface ElectionNight {
 // The electoral law lives in the world (a rule politics can change); the 2025 opening uses the law of 2023.
 export { allocateSeats, ELECTORAL_THRESHOLD, THRESHOLD_EXEMPT } from './world/elections';
 
-/** Majorities of two or three parties, without a party in a combination that refuses to work with another in it. */
+/**
+ * Majorities of two or three parties, without a party in a combination that refuses to work with another in it; of
+ * four only where no two or three make one (as the formation explores them, `formation.ts`).
+ */
 export function majorities(seats: Record<string, number>, names: Record<string, string>, majority: number, compatible: (a: string, b: string) => boolean): Majority[] {
   const parties = Object.keys(seats).filter(party => seats[party] > 0).sort((a, b) => seats[b] - seats[a]);
   const found: Majority[] = [];
@@ -73,14 +76,19 @@ export function majorities(seats: Record<string, number>, names: Record<string, 
     const total = combo.reduce((sum, party) => sum + seats[party], 0);
     if (total < majority) return;
     if (combo.some((a, index) => combo.slice(index + 1).some(b => !compatible(a, b)))) return;
-    // A three-party majority that does not need its third party is not a coalition anyone forms.
-    if (combo.length === 3 && combo.some(party => total - seats[party] >= majority)) return;
+    // A majority of three or four that does not need one of them is not a coalition anyone forms.
+    if (combo.length >= 3 && combo.some(party => total - seats[party] >= majority)) return;
     found.push({ parties: combo, names: combo.map(party => names[party] ?? party).join(' + '), seats: total });
   };
   for (let i = 0; i < parties.length; i++) {
     for (let j = i + 1; j < parties.length; j++) {
       consider([parties[i], parties[j]]);
       for (let k = j + 1; k < parties.length; k++) consider([parties[i], parties[j], parties[k]]);
+    }
+  }
+  if (!found.length) {
+    for (let i = 0; i < parties.length; i++) for (let j = i + 1; j < parties.length; j++) for (let k = j + 1; k < parties.length; k++) {
+      for (let l = k + 1; l < parties.length; l++) consider([parties[i], parties[j], parties[k], parties[l]]);
     }
   }
   return found.sort((a, b) => a.parties.length - b.parties.length || b.seats - a.seats);
@@ -170,7 +178,8 @@ export function electionNight(input: NightInput): ElectionNight {
   if (player && player !== first && player !== second) lines.push(`${player.name}: ${sharePct(player.share)}${player.delta !== null ? ` (${points(player.delta)})` : ''}, ${player.seats} Sitze.`);
   const two = found.filter(entry => entry.parties.length === 2);
   if (two.length) lines.push(`Mehrheit zu zweit: ${two.map(entry => `${entry.names} (${entry.seats})`).join(', ')}.`);
-  else if (found.length) lines.push(`Keine Mehrheit zu zweit; zu dritt: ${found.slice(0, 2).map(entry => `${entry.names} (${entry.seats})`).join(', ')}.`);
+  else if (found[0]?.parties.length === 3) lines.push(`Keine Mehrheit zu zweit; zu dritt: ${found.slice(0, 2).map(entry => `${entry.names} (${entry.seats})`).join(', ')}.`);
+  else if (found.length) lines.push(`Keine Mehrheit zu zweit oder zu dritt; zu viert: ${found.slice(0, 2).map(entry => `${entry.names} (${entry.seats})`).join(', ')}.`);
   else lines.push('Keine Mehrheit ohne Parteien, mit denen niemand regieren will.');
 
   const aside = !player ? 'Ein langer Abend.'
@@ -304,7 +313,8 @@ export function nightStory(night: ElectionNight): NightStory {
   const seatLines: string[] = [];
   if (night.nearest) seatLines.push(`${pairWords(night.nearest, night)} kommen auf ${night.nearest.seats} Sitze, zu wenig.`);
   for (const entry of night.ruledOut.slice(0, 2)) seatLines.push(`${pairWords(entry, night)} hätten ${entry.seats}, regieren aber nicht miteinander.`);
-  if (!night.majorities.length) seatLines.push('Eine Mehrheit zu zweit oder zu dritt gibt es nicht.');
+  if (!night.majorities.length) seatLines.push('Eine Mehrheit gibt es nicht, auch nicht zu viert.');
+  else if (night.majorities[0].parties.length === 4) seatLines.push(`Zu zweit oder zu dritt reicht es nicht, erst zu viert: ${night.majorities.slice(0, 3).map(entry => `${pairWords(entry, night)} (${entry.seats})`).join('; ')}.`);
   else if (night.majorities.length === 1) seatLines.push(`Es bleibt eine Mehrheit: ${pairWords(night.majorities[0], night)}, ${night.majorities[0].seats} Sitze.`);
   else seatLines.push(`Mehrheiten gibt es ${night.majorities.length}: ${night.majorities.slice(0, 3).map(entry => `${pairWords(entry, night)} (${entry.seats})`).join(', ')}.`);
   const seatsTitle = !night.majorities.length ? 'Keine Mehrheit in Sicht.'

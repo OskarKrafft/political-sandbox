@@ -10,7 +10,7 @@ import { INITIAL_SPD_PROMISES, INITIAL_CDU_PROMISES } from '@/lib/game-data/camp
 import { peopleFor } from '@/lib/game-data/scenario-2025/people';
 import type { PersonDefinition } from '@/lib/types/world';
 import { cn } from '@/lib/utils';
-import { defaultMandateFor, OFFICES } from '@/lib/game-data/scenario-2025/negotiation';
+import { defaultMandateFor, type OfficeDefinition } from '@/lib/game-data/scenario-2025/negotiation';
 import { negotiationContext, partyColour, partyName, type NegotiationScenario } from '@/lib/game-engine/negotiation';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 import { Portrait } from '@/components/people/Portrait';
@@ -26,14 +26,12 @@ const POLICY_CLUSTERS: PolicyCluster[] = [
     'aussen_europa_verteidigung',
 ];
 
-const AVAILABLE_MINISTRIES = OFFICES;
-
 /** The ministries worth insisting on: the heavy ones and those already in the mandate. */
 /** Under the proposal: the delegation's own first four (a stable order) and the one insisted on; the full list is in the detailed mandate. */
-const QUICK_CHOICES = (proposed: Ministry[], priority: Ministry[]) => {
+const QUICK_CHOICES = (proposed: Ministry[], priority: Ministry[], offices: OfficeDefinition[]) => {
     const names = proposed.slice(0, 4);
     if (!names.includes(priority[0])) names.unshift(priority[0]);
-    return names.map(name => OFFICES.find(office => office.ministry === name)).filter((office): office is (typeof OFFICES)[number] => !!office);
+    return names.map(name => offices.find(office => office.ministry === name)).filter((office): office is OfficeDefinition => !!office);
 };
 
 /** Who talks: the delegation by the mandate (quick), or the player round by round. */
@@ -63,7 +61,15 @@ function profileWords(fields: [string, number][]): string {
 export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, people, head }: NegotiationPrepViewProps) => {
     const situation = negotiationContext(null, scenario);
     const NEGOTIATORS = (people ?? peopleFor(situation.player)).filter(person => person.real);
-    const [defaults] = useState(() => defaultMandateFor(situation.player, NEGOTIATORS));
+    // The ministries on the table: in a coalition of three or four the further members took theirs by seats beforehand.
+    const available = situation.scenario.offices;
+    const [defaults] = useState(() => {
+        const mandate = defaultMandateFor(situation.player, NEGOTIATORS);
+        const open = mandate.ministryPriority.filter(ministry => available.some(office => office.ministry === ministry));
+        // The mandate needs three ministries; where the others took some, the heaviest left on the table fill in.
+        for (const office of [...available].sort((a, b) => b.weight - a.weight)) if (open.length < 3 && !open.includes(office.ministry)) open.push(office.ministry);
+        return { ...mandate, ministryPriority: open };
+    });
 
     // State 1: Ministry Priorities (Simple Array for Ordering)
     const [ministryPriority, setMinistryPriority] = useState<Ministry[]>(defaults.ministryPriority);
@@ -184,7 +190,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                                 <div>
                                     <p id="mandate-first" className="mb-2 text-sm font-medium">Das Ressort, auf das du bestehst</p>
                                     <div role="radiogroup" aria-labelledby="mandate-first" className="flex flex-wrap gap-2">
-                                        {QUICK_CHOICES(defaults.ministryPriority, ministryPriority).map(office => {
+                                        {QUICK_CHOICES(defaults.ministryPriority, ministryPriority, available).map(office => {
                                             const chosen = ministryPriority[0] === office.ministry;
                                             return (
                                                 <button key={office.ministry} type="button" role="radio" aria-checked={chosen} onClick={() => handleInsist(office.ministry)}
@@ -194,7 +200,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                                             );
                                         })}
                                     </div>
-                                    <p className="mt-2 text-sm text-muted-foreground">{OFFICES.find(office => office.ministry === ministryPriority[0])?.description}</p>
+                                    <p className="mt-2 text-sm text-muted-foreground">{available.find(office => office.ministry === ministryPriority[0])?.description}</p>
                                 </div>
                                 <div>
                                     <p id="negotiating-line-chips" className="mb-2 text-sm font-medium">Wie hart verhandelt wird</p>
@@ -236,7 +242,7 @@ export const NegotiationPrepView = ({ onStartNegotiation, onBack, scenario, peop
                             <div className="mt-4 border-t border-dashed border-border pt-4">
                                 <p className="mb-2 text-xs font-medium text-muted-foreground">Hinzufügen</p>
                                 <div className="flex flex-wrap gap-1.5">
-                                    {AVAILABLE_MINISTRIES.filter(m => !ministryPriority.includes(m.ministry)).map(m => (
+                                    {available.filter(m => !ministryPriority.includes(m.ministry)).map(m => (
                                         <button key={m.ministry} type="button" onClick={() => handleAddMinistry(m.ministry)}
                                             className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs transition-colors hover:border-primary/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
                                             + {m.ministry}

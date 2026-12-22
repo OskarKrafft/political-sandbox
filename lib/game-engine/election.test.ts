@@ -23,6 +23,28 @@ describe('election night: seats, majorities and the evening\'s lines from the sh
     expect(majorities(seats, names, 316, () => true)[0]).toEqual({ parties: ['CDU', 'AFD'], names: 'CDU/CSU + AfD', seats: 360 });
     // With the scenario's incompatibilities (the Union rules out the Left), only the grand coalition remains.
     expect(openingNight().majorities.map(entry => entry.names)).toEqual(['CDU/CSU + SPD']);
+    // Seven parties in (self-play, March 2029): no two or three make a majority without the AfD, so four are counted.
+    const seven = { AFD: 163, CDU: 133, SPD: 111, LINKE: 81, GRUNE: 68, BSW: 40, FDP: 34 };
+    const firewalls = compatibleBy(governmentState(2, 42).world!.actors);
+    expect(majorities(seven, { ...names, BSW: 'BSW', FDP: 'FDP' }, 316, firewalls).map(entry => entry.names))
+      .toEqual(['CDU/CSU + SPD + Grüne + BSW', 'CDU/CSU + SPD + Grüne + FDP', 'CDU/CSU + SPD + BSW + FDP']);
+    // Where three suffice, four are not explored.
+    expect(majorities({ ...seven, GRUNE: 72, BSW: 36 }, { ...names, BSW: 'BSW', FDP: 'FDP' }, 316, firewalls).every(entry => entry.parties.length <= 3)).toBe(true);
+  });
+
+  it('tells a night where only four parties make a majority: three fall short, four are counted', () => {
+    const night = electionNight({
+      title: 'Bundestagswahl 2029', date: 'März 2029', player: 'SPD', compatible: compatibleBy(governmentState(2, 42).world!.actors),
+      shares: { AFD: 25.9, CDU: 21.1, SPD: 17.6, LINKE: 12.9, GRUNE: 10.8, BSW: 6.3, FDP: 5.4 },
+      seats: { AFD: 163, CDU: 133, SPD: 111, LINKE: 81, GRUNE: 68, BSW: 40, FDP: 34 },
+      names: { CDU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUNE: 'Grüne', LINKE: 'Die Linke', BSW: 'BSW', FDP: 'FDP' },
+    });
+    expect(night.majorities.every(entry => entry.parties.length === 4)).toBe(true);
+    expect(night.lines).toContain('Keine Mehrheit zu zweit oder zu dritt; zu viert: CDU/CSU + SPD + Grüne + BSW (352), CDU/CSU + SPD + Grüne + FDP (346).');
+    const story = nightStory(night);
+    expect(story.seats.title).toBe('Ohne dich geht es nicht.');
+    expect(story.seats.body).toContain('Zu zweit oder zu dritt reicht es nicht, erst zu viert: Union, SPD, Grüne und BSW (352); Union, SPD, Grüne und FDP (346); Union, SPD, BSW und FDP (318).');
+    expect(story.seats.options[0]).toMatchObject({ label: 'Union + SPD + Grüne + BSW', verdict: 'majority' });
   });
 
   it('tells the 2025 night from the official result and the changes since 2021', () => {

@@ -43,6 +43,10 @@ const seatsToday = (world: NonNullable<GameState['world']>): Record<string, numb
   .filter(([id]) => id.startsWith('seats.')).map(([id, value]) => [id.slice('seats.'.length), value]));
 
 const pct = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** "Die Grünen erhalten vorab nach Sitzen: Umwelt und Verkehr." – what a further member of the coalition takes before the talks. */
+const beforehand = (party: string, ministries: Ministry[]) => (ministries.length
+  ? `${subjectName(party)} ${verbFor(party, 'erhält', 'erhalten')} vorab nach Sitzen: ${ministries.join(', ').replace(/, ([^,]+)$/, ' und $1')}.`
+  : `${subjectName(party)} ${verbFor(party, 'geht', 'gehen')} bei den Ministerien nach Sitzen leer aus.`);
 
 /**
  * A new legislative term (vision Section 8: "Elections are milestones, not
@@ -85,6 +89,11 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
   const own = name(player);
   const ownSubject = subjectName(own);
   const ownObject = withArticle(own, 'accusative');
+  // "Mit der CDU/CSU und den Grünen sondieren"; a coalition of four is named in the panel, the button stays short on a phone.
+  const talkLabel = (entry: CoalitionOption) => {
+    const others = entry.parties.filter(party => party !== player);
+    return plan.player.leads && others.length <= 2 ? `Mit ${others.map(party => withArticle(name(party), 'dative')).join(' und ')} sondieren` : 'Sondierungen aufnehmen';
+  };
 
   // The delegation's talks replayed: the animation only reveals what was computed.
   useEffect(() => {
@@ -168,8 +177,11 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
     const leads = plan.player.leads;
     const invited = plan.player.invited;
     const title = leads ? 'Du hast den Auftrag' : invited ? `${name(formateur)} lädt ein` : 'Es geht ohne dich';
+    // The strongest party may find no majority (the firewalls): then the player leads as the strongest party that can.
+    const strongest = Object.entries(seatsToday(world)).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const above = strongest && strongest !== player ? name(strongest) : null;
     const lead = leads
-      ? `${ownSubject} ${verbFor(own, 'ist', 'sind')} stärkste Kraft. Du entscheidest, mit wem du sondierst – oder ob du in die Opposition gehst.`
+      ? `${above ? `${subjectName(above)} ${verbFor(above, 'ist', 'sind')} stärkste Kraft, ${verbFor(above, 'findet', 'finden')} aber keine Mehrheit. ` : ''}${ownSubject} ${verbFor(own, 'ist', 'sind')} ${above ? 'die stärkste Fraktion, die eine bilden kann' : 'stärkste Kraft'}. Du entscheidest, mit wem du sondierst – oder ob du in die Opposition gehst.`
       : invited
         ? chosen.minority
           ? `Eine Mehrheit gibt es nicht. ${name(formateur)} lädt zu einer Minderheitsregierung ein: ${names(chosen.parties)}, zusammen ${chosen.seats} von ${plan.totalSeats} Sitzen${short(chosen)}.`
@@ -198,7 +210,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
                     <li key={member.party} className="text-muted-foreground">{name(member.party)}: {member.joins ? 'würde mitregieren' : `zögert – ihr Kurs läge ohne ${ownObject} näher`}</li>
                   ))}
                 </ul>
-                <Button className="mt-3 w-full gap-2" onClick={() => startTalks(entry)}><Handshake className="h-4 w-4" aria-hidden="true" />{leads ? `Mit ${names(entry.parties.filter(party => party !== player))} sondieren` : 'Sondierungen aufnehmen'}</Button>
+                <Button className="mt-3 w-full gap-2" onClick={() => startTalks(entry)}><Handshake className="h-4 w-4" aria-hidden="true" />{talkLabel(entry)}</Button>
               </Panel>
             ))}
             <Panel label="In die Opposition">
@@ -221,7 +233,7 @@ export function NewTerm({ state, onOpposition, onGovern, onEnd, onReset }: {
     return frame(
       <>
         <NegotiationPrepView scenario={talks.scenario} people={Object.values(world.people?.persons ?? {})} onStartNegotiation={negotiate}
-          head={talks.third ? { kicker: 'Vor den Gesprächen', title: 'Dein Mandat für die Delegation', lead: `Gespräche mit ${withArticle(partnerName, 'dative')}. ${name(talks.third)} erhält vorab die Ministerien, die ihr nach Sitzen zustehen: ${talks.thirdMinistries.join(', ')}.` } : undefined} onBack={() => setStep('formation')} />
+          head={talks.others.length ? { kicker: 'Vor den Gesprächen', title: 'Dein Mandat für die Delegation', lead: `Gespräche mit ${withArticle(partnerName, 'dative')}. ${talks.others.map(other => beforehand(name(other.party), other.ministries)).join(' ')}` } : undefined} onBack={() => setStep('formation')} />
       </>,
     );
   }

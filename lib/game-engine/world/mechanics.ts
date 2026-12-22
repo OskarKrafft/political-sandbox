@@ -966,7 +966,10 @@ const coalition: MechanicDefinition = {
     // A government the player does not belong to manages itself: when the partner grows unhappy, the chancellor's party
     // comes towards it in the coalition committee — the same act a player has (interact: concession), never a number.
     const p = model(ctx.world).parties;
-    if (!own && satisfaction < p.conciliateBelow && stability >= (actor.traits.exitThreshold ?? 0)) {
+    // After an election the outgoing government only stays in office until the new one is formed (Art. 69 Abs. 3 GG):
+    // nobody bargains in its coalition committee or leaves it, and no early election follows the new government.
+    const caretaker = !!world.meta.formationPending;
+    if (!own && !caretaker && satisfaction < p.conciliateBelow && stability >= (actor.traits.exitThreshold ?? 0)) {
       const senior = world.actors[counterpart];
       const last = actor.memory.filter(entry => entry.from === counterpart && entry.kind === 'concession').reduce((latest, entry) => Math.max(latest, entry.round), -Infinity);
       if (senior && world.meta.round - last >= p.conciliateCooldown) {
@@ -986,7 +989,7 @@ const coalition: MechanicDefinition = {
     // Between two other parties, nobody leaves in the last months of the term: the regular election comes anyway.
     const regular = world.meta.electionRound;
     const waits = !own && regular !== undefined && regular - world.meta.round <= p.exitHorizon;
-    if (stability < (actor.traits.exitThreshold ?? 0) && !waits) {
+    if (stability < (actor.traits.exitThreshold ?? 0) && !waits && !caretaker) {
       // The government loses its majority: the vote of confidence fails and the Bundestag is dissolved (Art. 68 GG).
       const early = world.meta.round + EARLY_ELECTION_MONTHS;
       ctx.endCoalition(partner, early);

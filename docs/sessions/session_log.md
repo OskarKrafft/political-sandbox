@@ -1,21 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 103, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 104, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
 
 ---
-
-## Session 104: A Shorter Month Report (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's next item: the month report often filled three phone screens.
-### Work Log
-*   `ReportLine.pivotal` (`briefing.ts`): shocks, Landtag elections, toned events, persons' acts with a tone or on the player's bill, parties' answers to the player's move, goals reached or lost.
-*   `MonthReportDialog`: at „Einfach“ the world's sections show only pivotal lines; the rest sits right below behind „Alles aus dem Monat · N weitere Punkte“ (a disclosure button); no numbers section; one finding ahead. Campaigns on one bill fold into one line; a card names the bill it introduced in its own line (`decisions.ts`).
-*   The delegation digest lists the month's pivotal events first.
-*   Phone: 3,306 → 2,136 px at „Einfach“; Vitest 893, Playwright 10/10. This log trimmed to the latest eight sessions (AGENTS.md: older ones in git history).
-### Context Handoff
-*   **Branch**: `feat/month-report-shorter` → PR, merged on green CI.
-*   **Current State**: projection and display only; no game state, no mechanic; self-play fingerprints unchanged.
-*   **Next Step**: one TV door (the Presse slot instead of the card „Fernsehinterview geben“), then the daily builder's desktop layout.
 
 ## Session 105: One TV Door (December 22, 2026)
 **Status**: COMPLETED
@@ -122,3 +109,17 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/vacant-offices` → PR, merged on green CI.
 *   **Current State**: engine change; fingerprints change only in games with a vacancy.
 *   **Next Step**: four-party coalitions only where no two or three parties make a majority (G12: the 2029 self-play elections often seat FDP and BSW, and Union, SPD and Greens then lack a majority).
+
+## Session 114: Coalitions of Four (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: coalitions of four after an election (gap register G13): with FDP and BSW in the Bundestag the formation left Union, SPD and Greens as a minority, though a fourth party would have made a majority.
+### Work Log
+*   `formation.ts` and `election.ts majorities`: four-party majorities (none superfluous, no firewall) only where no two or three make one; never five; minority blocs stay at three or fewer.
+*   `talksFor`: every further member takes its ministries by seats before the talks (`TalksSetup.others`); `createContext` drops mandate ministries that are not on the table; the mandate view offers only those (and fills to three with the heaviest left).
+*   Found and fixed: a coalition that broke in the election month scheduled an early election three months after the new government; a caretaker government (`formationPending`) no longer breaks or bargains.
+*   Election night words for four („Zu zweit oder zu dritt reicht es nicht, erst zu viert: …“); the invitation names the strongest party when the player leads without being it; the talks button names the partners with articles.
+*   Tests: formation of four (plan, talks, a year in office), the night, the mandate view, the caretaker month; self-play and reward TBD.
+### Context Handoff
+*   **Branch**: `feat/four-party-coalitions` → PR, merged on green CI.
+*   **Current State**: engine change; fingerprints change in games with a formation of three or four after an election.
+*   **Next Step**: in every opposition run the AI coalition of Union and SPD breaks after 18–26 months (a passive opposition: still sliding, no break in 30 months), and the Linke runs re-elect almost yearly: check the AI coalition's resilience and the opposition's wedge strength.
