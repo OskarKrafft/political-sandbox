@@ -26,7 +26,7 @@ describe('the situation assessment', () => {
     // Nothing in the world changes by reading it.
     expect(JSON.stringify(state)).toBe(before);
     const poll = found.find(entry => entry.id.startsWith('goal:') && entry.metric === 'poll.SPD')!;
-    expect(poll.title).toMatch(/^„Die SPD wird bei der Wahl 2029 deutlich stärker“: 1\d,\d %, Ziel mindestens 21 %/);
+    expect(poll.title).toMatch(/^„Die SPD wird bei der Wahl 2029 deutlich stärker“: 1\d(,\d)? %, Ziel mindestens 21 %/);
     expect(poll.detail).toMatch(/Bis zur Wahl braucht es \+0,\d+ Punkte im Monat, zuletzt waren es [+−]0,\d+ Punkte\./);
     expect(poll.visual).toMatchObject({ kind: 'track', target: 21 });
     const card = poll.actions.find(action => action.kind === 'card');
@@ -81,8 +81,9 @@ describe('the situation assessment', () => {
   }, 60_000);
 
   it('names, for a key number, what pulled it last month and the card that would lift it most', () => {
+    // Four months: in the third nothing pulled the SPD's poll by more than 0.05 points, so there was nothing to name.
     let state = governmentState(2, 42);
-    for (let index = 0; index < 3; index++) state = month(state);
+    for (let index = 0; index < 4; index++) state = month(state);
     const before = JSON.stringify(state);
     const lever = leverFor(state, 'poll.SPD')!;
     expect(JSON.stringify(state)).toBe(before);

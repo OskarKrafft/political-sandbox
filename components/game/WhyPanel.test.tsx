@@ -37,8 +37,9 @@ describe('Why panel', () => {
   });
 
   it('ends in what moves the selected number now, and the moves lead into the game', () => {
+    // Four months: in the third nothing pulled the SPD's poll by more than 0.05 points, so there was nothing to name.
     let state = governmentState(2, 42);
-    for (let month = 0; month < 3; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    for (let month = 0; month < 4; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
     const onAction = vi.fn();
     renderWithI18n(<WhyPanel world={state.world!} findings={[]} lever={metric => leverFor(state, metric)} onAction={onAction} />);
     const region = screen.getByRole('region', { name: 'Was diese Zahl jetzt bewegt' });

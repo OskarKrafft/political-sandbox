@@ -1057,11 +1057,14 @@ const lobbying: MechanicDefinition = {
           description: `${group.identity} Sie werben bei ${Object.entries(group.affinity ?? {}).filter(([, tie]) => (tie ?? 0) >= 0.5).map(([party]) => world.actors[party]?.displayName ?? party).join(', ') || 'den Parteien'} um Unterstützung.`,
           tone: 'neutral',
         });
-        // The government's position on the bill's main issue is what the campaign argues about.
+        // The course the bill would set on its main issue is what the campaign argues about. A bill of a governing party
+        // is the government's story; a motion from the opposition is its author's (second audit: unions campaigning for
+        // the Linke's wealth tax read as good press for the coalition that opposed it).
         const position = issue ? clamp(ctx.get(`policy.${issue}`) + (impact.course[issue] ?? 0)) : null;
         const base = { issue, stance: position, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const };
+        const subject = (world.meta.governingParties as string[]).includes(proposal.author) ? 'government' : proposal.author;
         narratives.push({
-          id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, subject: 'government', channel: 'press',
+          id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, subject, channel: 'press',
           intensity: model(ctx.world).lobby.intensity + model(ctx.world).lobby.intensityPerStrength * group.weight, sourceLogId: id, ...base,
           tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
         });
