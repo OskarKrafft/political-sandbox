@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, ChevronDown, Dices, Landmark, Megaphone, MessagesSquare, Plus, Scale, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
@@ -21,7 +21,7 @@ import { MAX_TALKS, SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalabl
  * Phone first: the board, the two controls, and a sticky bar with the
  * verdict, the score and the one button.
  */
-export function MajorityBuilder({ run }: { run: IdeaRun }) {
+export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands beside the package: who gains and pays, how the idea was read. */ side?: ReactNode }) {
   const introduceBoard = useIdeaStore(store => store.introduceBoard);
   const daily = useIdeaStore(store => store.daily);
   const world = run.state.world!;
@@ -62,108 +62,115 @@ export function MajorityBuilder({ run }: { run: IdeaRun }) {
   const introduce = () => introduceBoard(board, offers, bestBoard(world, idea, offers, talks), talks);
 
   return (
-    <div className="space-y-6 pb-32">
-      <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{daily ? `Mehrheit des Tages · Nr. ${daily.number}` : 'Finde deine Mehrheit'}</p>
-        <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{daily ? <><span aria-hidden="true">{daily.icon} </span>{daily.title}</> : run.text}</h1>
-        <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
-      </header>
+    // On a desktop the track stands beside the levers and stays in view, so every lever's effect on the gates shows at
+    // once (screen audit 2: the right column stood empty and the levers began below the fold). On a phone: one column.
+    <div className="pb-32 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="space-y-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+        <header className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{daily ? `Mehrheit des Tages · Nr. ${daily.number}` : 'Finde deine Mehrheit'}</p>
+          <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{daily ? <><span aria-hidden="true">{daily.icon} </span>{daily.title}</> : run.text}</h1>
+          <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
+        </header>
 
-      <Track board={board} />
+        <Track board={board} />
+      </div>
 
-      {canScale && (
-        <section aria-labelledby="share-title" className="space-y-2">
-          <h2 id="share-title" className="flex items-center gap-2 font-display text-lg font-bold"><Scale className="h-5 w-5 text-primary" aria-hidden="true" />Wie viel deiner Idee?</h2>
-          <div role="radiogroup" aria-labelledby="share-title" className="grid grid-cols-4 gap-1.5 rounded-2xl bg-muted p-1.5">
-            {SHARES.map(value => (
-              <button key={value} type="button" role="radio" aria-checked={share === value} onClick={() => setShare(value)}
-                className={cn('rounded-xl py-2.5 font-numeric text-base font-bold transition-all focus-visible:outline-2 focus-visible:outline-primary',
-                  share === value ? 'bg-card text-foreground shadow-md' : 'text-muted-foreground hover:text-foreground')}>
-                {Math.round(value * 100)} %
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-muted-foreground"><GlossaryText text={shareLabel(world, idea, share)} /></p>
-        </section>
-      )}
-
-      <section aria-labelledby="offers-title" className="space-y-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="offers-title" className="flex items-center gap-2 font-display text-lg font-bold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Was bietest du an?</h2>
-          <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
-        </div>
-        {partyOffers.length ? (
-          <>
-            <p className="text-sm text-muted-foreground">Was die Parteien wollen, die noch Nein sagen – aus ihren eigenen Zielen. Jedes Zugeständnis kostet Punkte.</p>
-            <ul className="space-y-2.5">
-              {partyOffers.map(offer => (
-                <li key={offer.id}>
-                  <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
-                </li>
+      <div className="mt-6 space-y-6 lg:mt-0">
+        {canScale && (
+          <section aria-labelledby="share-title" className="space-y-2">
+            <h2 id="share-title" className="flex items-center gap-2 font-display text-lg font-bold"><Scale className="h-5 w-5 text-primary" aria-hidden="true" />Wie viel deiner Idee?</h2>
+            <div role="radiogroup" aria-labelledby="share-title" className="grid grid-cols-4 gap-1.5 rounded-2xl bg-muted p-1.5">
+              {SHARES.map(value => (
+                <button key={value} type="button" role="radio" aria-checked={share === value} onClick={() => setShare(value)}
+                  className={cn('rounded-xl py-2.5 font-numeric text-base font-bold transition-all focus-visible:outline-2 focus-visible:outline-primary',
+                    share === value ? 'bg-card text-foreground shadow-md' : 'text-muted-foreground hover:text-foreground')}>
+                  {Math.round(value * 100)} %
+                </button>
               ))}
-            </ul>
-          </>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Niemand verlangt heute etwas: Wer Nein sagt, will nichts, was du geben könntest – oder alle sind schon dafür.</p>
+            </div>
+            <p className="text-sm text-muted-foreground"><GlossaryText text={shareLabel(world, idea, share)} /></p>
+          </section>
         )}
-      </section>
 
-      {(board.campaigns.length > 0 || groupOffers.length > 0) && (
-        <section aria-labelledby="groups-title" className="space-y-3">
-          <h2 id="groups-title" className="flex items-center gap-2 font-display text-lg font-bold"><Megaphone className="h-5 w-5 text-primary" aria-hidden="true" />Wer macht mobil?</h2>
-          <p className="text-sm text-muted-foreground">Verbände kämpfen für oder gegen dein Paket und ziehen die Parteien mit, die ihnen nahestehen. Ein Angebot kann eine Kampagne verhindern – es steht dann im Gesetz.</p>
-          {board.campaigns.length > 0 && <CampaignList campaigns={board.campaigns} />}
-          {groupOffers.length > 0 && (
-            <ul className="space-y-2.5">
-              {groupOffers.map(offer => (
-                <li key={offer.id}>
-                  <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {talks.length > 0 && (
-        <section aria-labelledby="talks-title" className="space-y-3">
+        <section aria-labelledby="offers-title" className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="talks-title" className="flex items-center gap-2 font-display text-lg font-bold"><MessagesSquare className="h-5 w-5 text-primary" aria-hidden="true" />Wen schickst du ins Gespräch?</h2>
-            <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
+            <h2 id="offers-title" className="flex items-center gap-2 font-display text-lg font-bold"><Users className="h-5 w-5 text-primary" aria-hidden="true" />Was bietest du an?</h2>
+            <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosen.length} von {limit}</span>
           </div>
-          <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit denen, die entscheiden. Ein gutes Gespräch kann eine Zitterpartie sicher machen – aber es kostet Zeit und Vertrauen.</p>
-          {usefulTalks.length > 0 ? (
-            <ul className="space-y-2.5">{usefulTalks.map(talkItem)}</ul>
+          {partyOffers.length ? (
+            <>
+              <p className="text-sm text-muted-foreground">Was die Parteien wollen, die noch Nein sagen – aus ihren eigenen Zielen. Jedes Zugeständnis kostet Punkte.</p>
+              <ul className="space-y-2.5">
+                {partyOffers.map(offer => (
+                  <li key={offer.id}>
+                    <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
-            <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Mit diesem Paket würde heute kein Gespräch an einer Station etwas ändern.</p>
-          )}
-          {idleTalks.length > 0 && (
-            <details className="group rounded-2xl border border-border px-3 py-2">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
-                <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-                {idleTalks.length === 1 ? 'Ein weiteres Gespräch ändert' : `${idleTalks.length} weitere Gespräche ändern`} heute nichts
-              </summary>
-              <ul className="mt-2 space-y-2.5">{idleTalks.map(talkItem)}</ul>
-            </details>
+            <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Niemand verlangt heute etwas: Wer Nein sagt, will nichts, was du geben könntest – oder alle sind schon dafür.</p>
           )}
         </section>
-      )}
 
-      {presets.length > 0 && (
-        <section aria-labelledby="presets-title" className="space-y-2">
-          <h2 id="presets-title" className="text-sm font-semibold text-muted-foreground">Vorschläge deiner Büroleiterin</h2>
-          <div className="flex flex-wrap gap-2">
-            {presets.map(preset => (
-              <button key={preset.id} type="button" onClick={() => { setShare(preset.share); setChosen(preset.offers); }}
-                className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-primary">
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+        {(board.campaigns.length > 0 || groupOffers.length > 0) && (
+          <section aria-labelledby="groups-title" className="space-y-3">
+            <h2 id="groups-title" className="flex items-center gap-2 font-display text-lg font-bold"><Megaphone className="h-5 w-5 text-primary" aria-hidden="true" />Wer macht mobil?</h2>
+            <p className="text-sm text-muted-foreground">Verbände kämpfen für oder gegen dein Paket und ziehen die Parteien mit, die ihnen nahestehen. Ein Angebot kann eine Kampagne verhindern – es steht dann im Gesetz.</p>
+            {board.campaigns.length > 0 && <CampaignList campaigns={board.campaigns} />}
+            {groupOffers.length > 0 && (
+              <ul className="space-y-2.5">
+                {groupOffers.map(offer => (
+                  <li key={offer.id}>
+                    <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
-      <ScoreDetails board={board} />
+        {talks.length > 0 && (
+          <section aria-labelledby="talks-title" className="space-y-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="talks-title" className="flex items-center gap-2 font-display text-lg font-bold"><MessagesSquare className="h-5 w-5 text-primary" aria-hidden="true" />Wen schickst du ins Gespräch?</h2>
+              <span className="shrink-0 whitespace-nowrap font-numeric text-sm text-muted-foreground">{chosenTalks.length} von {MAX_TALKS}</span>
+            </div>
+            <p className="text-sm text-muted-foreground">Vor der Abstimmung redet dein Team mit denen, die entscheiden. Ein gutes Gespräch kann eine Zitterpartie sicher machen – aber es kostet Zeit und Vertrauen.</p>
+            {usefulTalks.length > 0 ? (
+              <ul className="space-y-2.5">{usefulTalks.map(talkItem)}</ul>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Mit diesem Paket würde heute kein Gespräch an einer Station etwas ändern.</p>
+            )}
+            {idleTalks.length > 0 && (
+              <details className="group rounded-2xl border border-border px-3 py-2">
+                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
+                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                  {idleTalks.length === 1 ? 'Ein weiteres Gespräch ändert' : `${idleTalks.length} weitere Gespräche ändern`} heute nichts
+                </summary>
+                <ul className="mt-2 space-y-2.5">{idleTalks.map(talkItem)}</ul>
+              </details>
+            )}
+          </section>
+        )}
+
+        {presets.length > 0 && (
+          <section aria-labelledby="presets-title" className="space-y-2">
+            <h2 id="presets-title" className="text-sm font-semibold text-muted-foreground">Vorschläge deiner Büroleiterin</h2>
+            <div className="flex flex-wrap gap-2">
+              {presets.map(preset => (
+                <button key={preset.id} type="button" onClick={() => { setShare(preset.share); setChosen(preset.offers); }}
+                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-primary">
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <ScoreDetails board={board} />
+        {side}
+      </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[860px] items-center gap-3">
