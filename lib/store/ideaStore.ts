@@ -94,6 +94,14 @@ interface IdeaStore {
   reading: IdeaReading | null;
   /** What the game is waiting for ("Ihre Büroleiterin liest Ihre Idee …"), or null. */
   busy: string | null;
+  /**
+   * The words being read, from the idea field or the start page, while the
+   * office reads them: the field shows them and holds still (persona run,
+   * December 22, 2026: from the start page the field stayed empty, an example
+   * tapped meanwhile was ignored, and the builder opened on the other idea).
+   * Not saved.
+   */
+  pending: string | null;
   /** A message when the idea could not be turned into a bill. */
   problem: string | null;
   /**
@@ -138,7 +146,7 @@ interface IdeaStore {
   showDebrief: () => void;
 }
 
-const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
+const INITIAL = { open: false, phase: 'idea' as IdeaPhase, run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null };
 
 /** Whether two runs are the same play (a narration may have arrived in between, which changes no world). */
 const sameRun = (a: IdeaRun | null, b: IdeaRun | null) => !!a && !!b && a.text === b.text && a.startRound === b.startRound && a.state.round.number === b.state.round.number && a.answered.length === b.answered.length;
@@ -186,7 +194,7 @@ export const useIdeaStore = create<IdeaStore>()(
         if (!words || get().busy) return;
         // A new idea starts on the idea screen: an earlier run's debrief must not show while this one is read
         // (persona run 5: from the start page, an example opened the old „Abgebrochen“ debrief).
-        set({ ...INITIAL, open: true, busy: 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …' });
+        set({ ...INITIAL, open: true, pending: words, busy: 'Die Regierung wird gebildet, und deine Büroleiterin liest deine Idee …' });
         // Let the busy state paint before the world is built.
         await new Promise(resolve => setTimeout(resolve, 20));
         let state: GameState = quickGovernment(chooseSeed());
@@ -201,11 +209,11 @@ export const useIdeaStore = create<IdeaStore>()(
         const changes: WorldChange[] = preset && (answer.source === 'local' || !read.length) ? preset : read;
         if (!changes.length) {
           // The world has no rule for it: the rule smith can draft one (with a model), the run then starts on it.
-          set({ busy: null, reading, problem: noBill(answer.reading), unruled: { state, text: words, intent, gap: (answer.reading.gaps ?? []).join(' ') || answer.reading.summary } });
+          set({ busy: null, pending: null, reading, problem: noBill(answer.reading), unruled: { state, text: words, intent, gap: (answer.reading.gaps ?? []).join(' ') || answer.reading.summary } });
           return;
         }
         const run = startIdea(state, words, changes, intent);
-        set({ run, reading, phase: 'routes', busy: null, paused: false, narrations: {}, narrating: null, epilogue: null });
+        set({ run, reading, phase: 'routes', busy: null, pending: null, paused: false, narrations: {}, narrating: null, epilogue: null });
       },
 
       growIdea: (draft, provenance) => {

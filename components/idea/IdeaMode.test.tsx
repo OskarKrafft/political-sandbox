@@ -16,7 +16,7 @@ describe('the idea mode on screen', () => {
     // No model is configured: the keyword search reads, the rules decide, and the example's own rule stands in.
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method === 'GET' ? respond(200, { available: false }) : respond(503, { error: 'no_model' }))));
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null });
+    useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -34,6 +34,13 @@ describe('the idea mode on screen', () => {
     expect(path).toHaveTextContent('Koalitionsausschuss');
     expect(screen.getAllByText('Vermögensteuer: Steuersatz 0 → 1 %').length).toBeGreaterThan(0);
     expect(screen.getByText('Scheitert im Koalitionsausschuss')).toBeInTheDocument();
+    // The gate where it fails names what carries it through: over the Union's red line no smaller share and no single
+    // offer, only the chief of staff's bargain; one tap sets it, and back to the idea as drafted.
+    expect(path).toHaveTextContent(/Was hilft: Der Vorschlag deiner Büroleiterin: Tausch:/);
+    fireEvent.click(within(path).getByRole('button', { name: 'Übernehmen' }));
+    expect(screen.getByRole('radio', { name: '50 %' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pur' }));
     const union = screen.getAllByRole('button', { name: /Preis der CDU\/CSU/ });
     expect(union.length).toBeGreaterThan(0);
     // Half the idea with the chief of staff's bargain carries today; back to the idea as drafted.
@@ -52,8 +59,40 @@ describe('the idea mode on screen', () => {
     expect(within(fork).getByRole('button', { name: 'Büroleiterin fragen' })).toBeDisabled();
     expect(screen.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toHaveTextContent('SPD in den Umfragen');
 
+    // The player's own move at the decision: the words stay in the field while she reads, the reading shows right there,
+    // and once she has answered, what she made of it takes the focus (persona run Dec 22: "nothing happened").
+    const own = within(fork).getByLabelText('Oder in eigenen Worten');
+    fireEvent.change(own, { target: { value: 'Ich gehe mit der Idee in eine Talkshow.' } });
+    fireEvent.submit(own.closest('form')!);
+    expect(own).toHaveValue('Ich gehe mit der Idee in eine Talkshow.');
+    expect(own).toHaveAttribute('readonly');
+    expect(within(fork).getByRole('button', { name: /Sie liest/ })).toBeDisabled();
+    expect(within(fork).getByRole('status')).toHaveTextContent('Deine Büroleiterin liest deine Antwort');
+    await waitFor(() => expect(own).toHaveValue(''));
+    expect(own).not.toHaveAttribute('readonly');
+    await waitFor(() => expect(document.activeElement).toSatisfy((element: Element) => fork.contains(element) && (element.hasAttribute('data-new-way') || element.hasAttribute('data-words-summary'))));
+
     fireEvent.click(screen.getByRole('button', { name: 'Startseite' }));
     expect(onLeave).toHaveBeenCalled();
+  }, 30_000);
+
+  it('shows the idea being read, from the start page too, holds the field and the examples still meanwhile, and lets the player take another', async () => {
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    // As the start page does it: the idea goes straight to the office (persona run, December 22, 2026: the field stood
+    // empty, an example tapped meanwhile was ignored, and the builder opened on the other idea).
+    let reading: Promise<void> = Promise.resolve();
+    act(() => { reading = useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
+    const field = screen.getByLabelText('Ich möchte …');
+    expect(field).toHaveValue('Ich möchte die Vermögensteuer wieder einführen.');
+    expect(field).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Mindestlohn auf 15 Euro' })).toBeDisabled();
+    await act(async () => { await reading; });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ich möchte die Vermögensteuer wieder einführen.' }, { timeout: 15_000 })).toBeInTheDocument();
+    // Another idea without leaving: back to an empty field.
+    fireEvent.click(screen.getByRole('button', { name: 'Andere Idee' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Was soll die SPD durchsetzen?');
+    expect(screen.getByLabelText('Ich möchte …')).toHaveValue('');
+    expect(screen.getByLabelText('Ich möchte …')).not.toHaveAttribute('readonly');
   }, 30_000);
 
   it('lets the Game Master narrate a month: the chief of staff\'s line and the papers\' headlines, marked as AI and fiction', async () => {

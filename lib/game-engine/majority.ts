@@ -29,6 +29,7 @@
  */
 
 import type { ActorId, StageRecord, World, WorldChange } from '../types/world';
+import type { IdeaRoute, IdeaRun } from './idea';
 import { PARTY_COLORS } from '../types/enums';
 import { bargainCost, findBargains, judgePackage, priceMenu, type BargainAsk, type PackageJudgement } from './bargains';
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
@@ -495,6 +496,88 @@ export function shareLabel(world: World, idea: WorldChange[], share: Share): str
     .join(', ');
 }
 
+/** A package the chief of staff suggests: a route of the idea mode as the builder's share and offers. */
+export interface OfficePackage { id: string; label: string; share: Share; offers: string[] }
+
+/** The chief of staff's routes as presets of the builder: share and concessions, matched to the offers. */
+export function officePackages(run: IdeaRun, offers: Offer[]): OfficePackage[] {
+  const routes: IdeaRoute[] = run.fork?.routes ?? [];
+  const ideaKeys = new Set(run.changes.map(change => `${change.institution}.${change.parameter}`));
+  return routes.map(route => {
+    const prices = route.draft.changes.filter(change => !ideaKeys.has(`${change.institution}.${change.parameter}`));
+    const matched = prices.map(change => offers.find(offer => offer.ask.change.institution === change.institution && offer.ask.change.parameter === change.parameter && Math.abs(offer.ask.change.value - change.value) < 1e-6)?.id).filter((id): id is string => !!id);
+    const share: Share = route.id === 'halfway' || route.headline.startsWith('Deine Idee zur Hälfte') ? 0.5 : 1;
+    const topics = matched.map(id => offers.find(offer => offer.id === id)!.label.split(':')[0]);
+    const label = route.id === 'drafted' ? 'Pur' : route.id === 'halfway' ? 'Halber Schritt' : `Tausch: ${topics.length > 2 ? `${topics.slice(0, 2).join(', ')} +${topics.length - 2}` : topics.join(', ')}${share < 1 ? ' (halbe Idee)' : ''}`;
+    return { id: route.id, label, share, offers: matched };
+  }).filter((preset, index, all) => (preset.id === 'drafted' || preset.id === 'halfway' || preset.offers.length > 0) && all.findIndex(other => other.label === preset.label) === index);
+}
+
+/** A package's levers as the player sets them: the share of the idea, the offers, the talks. */
+export interface Levers { share: Share; offers: string[]; talks: string[] }
+
+/** What carries a package through the gate where it fails (`gateFix`), with the levers that do it. */
+export type GateFix = { levers: Levers; score: number } & (
+  | { kind: 'share' }
+  | { kind: 'offer'; offer: Offer }
+  | { kind: 'talk'; talk: TalkCard }
+  | { kind: 'preset'; label: string }
+);
+
+/**
+ * What carries the package through the first gate where it fails for certain:
+ * one lever more (a smaller share of the idea, one offer, one talk) or, when
+ * no single lever does, one of the office's packages. Of those that pass that
+ * gate, the one that leaves the most points; a later gate then shows its own.
+ * Null when nothing within reach passes it (persona run, December 22, 2026:
+ * the gate's remedy named a lever several screens further down, and for a red
+ * line „weniger deiner Idee“ never helped: any wealth tax crosses it).
+ */
+export function gateFix(world: World, idea: WorldChange[], board: Board, current: Levers, offers: Offer[], talks: TalkCard[] = [], presets: OfficePackage[] = []): GateFix | null {
+  const failing = board.failsAt;
+  if (!failing) return null;
+  /** The package's score if these levers carry it through the failing gate, else null. */
+  const through = (levers: Levers): number | null => {
+    const next = buildBoard(world, idea, levers.share, offers, levers.offers, talks, levers.talks);
+    const gate = next?.gates.find(entry => entry.stage === failing.stage);
+    return next && gate && gate.verdict !== 'fail' && next.talks.length >= levers.talks.length ? next.score.total : null;
+  };
+  const fixes: GateFix[] = [];
+  // The largest smaller share that passes: less of the idea costs points, so the first one found is the best.
+  if (scalable(world, idea)) {
+    for (const share of SHARES.filter(value => value < current.share)) {
+      const levers = { ...current, share };
+      const score = through(levers);
+      if (score !== null) { fixes.push({ kind: 'share', levers, score }); break; }
+    }
+  }
+  const limit = maxOffers(world);
+  for (const offer of offers) {
+    if (current.offers.includes(offer.id)) continue;
+    const chosen = toggleOffer(offers, current.offers, offer.id, limit);
+    // No room for another offer: the player would have to drop one first.
+    if (!chosen.includes(offer.id) || chosen.length <= current.offers.length) continue;
+    const levers = { ...current, offers: chosen };
+    const score = through(levers);
+    if (score !== null) fixes.push({ kind: 'offer', offer, levers, score });
+  }
+  if (current.talks.length < MAX_TALKS) {
+    for (const talk of talks) {
+      if (current.talks.includes(talk.id)) continue;
+      const levers = { ...current, talks: [...current.talks, talk.id] };
+      const score = through(levers);
+      if (score !== null) fixes.push({ kind: 'talk', talk, levers, score });
+    }
+  }
+  const best = (list: GateFix[]) => list.reduce<GateFix | null>((top, fix) => (!top || fix.score > top.score ? fix : top), null);
+  return best(fixes) ?? best(presets.flatMap(preset => {
+    const levers = { share: preset.share, offers: preset.offers, talks: current.talks };
+    const same = levers.share === current.share && levers.offers.length === current.offers.length && levers.offers.every(id => current.offers.includes(id));
+    const score = same ? null : through(levers);
+    return score === null ? [] : [{ kind: 'preset' as const, label: preset.label, levers, score }];
+  }));
+}
+
 /** Whether the share control means anything for this idea (switches and years cannot be met halfway). */
 export const scalable = (world: World, idea: WorldChange[]): boolean =>
   JSON.stringify(scaleChanges(world, idea, 0.5)) !== JSON.stringify(idea);
@@ -534,10 +617,24 @@ export function enactedShare(from: Record<string, number>, idea: WorldChange[], 
  * The best package the board knows today: every share, every set of up to
  * three concessions (two on the same rule excluded), the highest score
  * weighted by its chance (a sure 75 beats a coin toss for 100); on a tie the
- * surer one. Bounded (the menu has a few offers per party); the debrief
- * compares the player's package with it.
+ * surer one. Bounded (the menu has a few offers per party); the daily's
+ * result compares the player's package with it.
  */
 export function bestBoard(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = []): Board | null {
+  const steps = bestBoardSteps(world, idea, offers, talks);
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value;
+  }
+}
+
+/**
+ * The same search in steps, one share and set of concessions at a time, so a
+ * screen can spread it over idle moments: the wealth tax takes some three
+ * seconds of boards, which froze a phone on "Einbringen" (persona run,
+ * December 22, 2026). The order of the boards and the result are bestBoard's.
+ */
+export function* bestBoardSteps(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = []): Generator<void, Board | null, void> {
   const shares: Share[] = scalable(world, idea) ? [...SHARES] : [1];
   const sets: string[][] = [[]];
   for (const offer of offers) {
@@ -555,10 +652,13 @@ export function bestBoard(world: World, idea: WorldChange[], offers: Offer[], ta
   }
   let best: Board | null = null;
   for (const share of shares) {
-    for (const set of sets) for (const talkSet of talkSets) {
-      const board = buildBoard(world, idea, share, offers, set, talks, talkSet);
-      if (board && talkSet.length > board.talks.length) continue;
-      if (board && board.chance > 0 && (!best || board.expected > best.expected || (board.expected === best.expected && (board.chance > best.chance || (board.chance === best.chance && board.secure && !best.secure))))) best = board;
+    for (const set of sets) {
+      for (const talkSet of talkSets) {
+        const board = buildBoard(world, idea, share, offers, set, talks, talkSet);
+        if (board && talkSet.length > board.talks.length) continue;
+        if (board && board.chance > 0 && (!best || board.expected > best.expected || (board.expected === best.expected && (board.chance > best.chance || (board.chance === best.chance && board.secure && !best.secure))))) best = board;
+      }
+      yield;
     }
   }
   return best;

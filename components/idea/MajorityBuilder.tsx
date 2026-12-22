@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, ChevronDown, Dices, Landmark, Megaphone, MessagesSquare, Plus, Scale, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { withoutNumbers } from '@/lib/text/model-numbers';
 import { useIdeaStore } from '@/lib/store/ideaStore';
-import { optionBlock, type IdeaRoute, type IdeaRun } from '@/lib/game-engine/idea';
+import { optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { MAX_TALKS, SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoardSteps, buildBoard, gateFix, maxOffers, offersFor, officePackages, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -23,6 +23,7 @@ import { MAX_TALKS, SHARES, bestBoard, buildBoard, maxOffers, offersFor, scalabl
  */
 export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands beside the package: who gains and pays, how the idea was read. */ side?: ReactNode }) {
   const introduceBoard = useIdeaStore(store => store.introduceBoard);
+  const reset = useIdeaStore(store => store.reset);
   const daily = useIdeaStore(store => store.daily);
   const world = run.state.world!;
   const idea = run.changes;
@@ -51,7 +52,40 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
         onToggle={() => setChosenTalks(current => (current.includes(talk.id) ? current.filter(id => id !== talk.id) : current.length >= MAX_TALKS ? current : [...current, talk.id]))} />
     </li>
   );
-  const presets = useMemo(() => presetsOf(run, offers), [run, offers]);
+  const presets = useMemo(() => officePackages(run, offers), [run, offers]);
+  // Where the package fails, what carries it through: the lever stands at the gate, one tap sets it (persona run,
+  // December 22, 2026: the remedy named a lever several screens further down, and players tapped the gate itself).
+  const fix = useMemo(() => (board?.failsAt ? gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, presets) : null),
+    [world, idea, board, share, chosen, chosenTalks, offers, talks, presets]);
+  const applyFix = (levers: Levers) => { setShare(levers.share); setChosen(levers.offers); setChosenTalks(levers.talks); };
+  // Only the daily's result compares with the best package. Its search (seconds of boards for the wealth tax) runs in
+  // small slices while the player builds, so "Einbringen" no longer freezes a phone (persona run, December 22).
+  const search = useRef<{ steps: Generator<void, Board | null, void>; done: boolean; value: Board | null } | null>(null);
+  useEffect(() => {
+    if (!daily) { search.current = null; return; }
+    const entry = { steps: bestBoardSteps(world, idea, offers, talks), done: false, value: null as Board | null };
+    search.current = entry;
+    let timer: ReturnType<typeof setTimeout>;
+    const slice = () => {
+      const until = performance.now() + 12;
+      while (performance.now() < until) {
+        const next = entry.steps.next();
+        if (next.done) { entry.done = true; entry.value = next.value; return; }
+      }
+      timer = setTimeout(slice, 0);
+    };
+    timer = setTimeout(slice, 0);
+    return () => clearTimeout(timer);
+  }, [daily, world, idea, offers, talks]);
+  const finishBest = (): Board | null => {
+    const entry = search.current;
+    if (!entry) return null;
+    while (!entry.done) {
+      const next = entry.steps.next();
+      if (next.done) { entry.done = true; entry.value = next.value; }
+    }
+    return entry.value;
+  };
   const partyOffers = offers.filter(offer => !offer.group);
   const groupOffers = offers.filter(offer => offer.group);
   const fork = run.fork;
@@ -59,7 +93,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
 
   if (!board) return <p className="text-sm text-muted-foreground">Für diese Idee findet die Welt kein Verfahren.</p>;
 
-  const introduce = () => introduceBoard(board, offers, bestBoard(world, idea, offers, talks), talks);
+  const introduce = () => introduceBoard(board, offers, daily ? finishBest() : null, talks);
 
   return (
     // On a desktop the track stands beside the levers and stays in view, so every lever's effect on the gates shows at
@@ -69,10 +103,12 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
         <header className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{daily ? `Mehrheit des Tages · Nr. ${daily.number}` : 'Finde deine Mehrheit'}</p>
           <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{daily ? <><span aria-hidden="true">{daily.icon} </span>{daily.title}</> : run.text}</h1>
+          {/* Another idea without leaving: the start page's idea is read at once, the player's own may be another. */}
+          {!daily && <button type="button" onClick={reset} className="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary">Andere Idee</button>}
           <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
         </header>
 
-        <Track board={board} />
+        <Track board={board} fix={fix} onFix={applyFix} />
       </div>
 
       <div className="mt-6 space-y-6 lg:mt-0">
@@ -202,7 +238,7 @@ function Verdict({ board }: { board: Board }) {
 }
 
 /** The procedure as a track of gates, top to bottom; each gate decides today. */
-function Track({ board }: { board: Board }) {
+function Track({ board, fix, onFix }: { board: Board; fix: GateFix | null; onFix: (levers: Levers) => void }) {
   return (
     <section aria-label={`Der Weg: ${board.procedure}, rund ${board.months} Monate`} className="relative rounded-[28px] border border-border bg-card p-4 sm:p-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -211,7 +247,7 @@ function Track({ board }: { board: Board }) {
       </div>
       <ol className="relative space-y-3">
         <span aria-hidden="true" className="absolute bottom-6 left-[19px] top-6 w-0.5 rounded-full bg-border" />
-        {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} />)}
+        {board.gates.map(gate => <GateRow key={gate.stage} gate={gate} fix={gate.stage === board.failsAt?.stage ? fix : undefined} onFix={onFix} />)}
         <li className="relative flex items-center gap-3 pl-0">
           <span className={cn('relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors duration-500', board.chance >= 1 ? 'border-success bg-success text-success-foreground' : board.chance > 0 ? 'border-warning bg-card text-warning' : 'border-border bg-muted text-muted-foreground')} aria-hidden="true">
             <Landmark className="h-5 w-5" />
@@ -230,7 +266,7 @@ const VERDICT_STYLE: Record<Gate['verdict'], string> = {
   fail: 'border-destructive bg-destructive text-destructive-foreground',
 };
 
-function GateRow({ gate }: { gate: Gate }) {
+function GateRow({ gate, fix, onFix }: { gate: Gate; /** What carries the package through, when this is the gate where it fails (null: nothing within reach). */ fix?: GateFix | null; onFix: (levers: Levers) => void }) {
   const [open, setOpen] = useState(false);
   const odds = gate.chance > 0 && gate.chance < 1;
   const Icon = gate.verdict === 'fail' ? X : odds ? Dices : gate.verdict === 'tight' ? AlertTriangle : Check;
@@ -257,7 +293,9 @@ function GateRow({ gate }: { gate: Gate }) {
           : gate.verdict === 'fail' && gate.blocker ? (
             <div className="mt-1.5 space-y-1">
               <p className="text-sm font-medium text-destructive"><GlossaryText text={gate.blocker} /></p>
-              {gate.remedy && <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>{gate.remedy}</p>}
+              {fix ? <FixLine fix={fix} gate={gate} onFix={onFix} />
+                : fix === null ? <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>Kein einzelner Hebel trägt es heute. Kombiniere Angebote – oder bring es ein: Nach einer Niederlage zeigt dir deine Büroleiterin neue Wege.</p>
+                : gate.remedy && <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>{gate.remedy}</p>}
             </div>
           )
           : gate.kind === 'court' ? <p className={cn('mt-1.5 text-xs font-medium', gate.verdict === 'tight' ? 'text-warning' : 'text-muted-foreground')}><GlossaryText text={gate.note} /></p>
@@ -271,6 +309,21 @@ function GateRow({ gate }: { gate: Gate }) {
         )}
       </div>
     </li>
+  );
+}
+
+/** What carries the package through the gate where it fails, and one tap that sets it. */
+function FixLine({ fix, gate, onFix }: { fix: GateFix; gate: Gate; onFix: (levers: Levers) => void }) {
+  const share = `${Math.round(fix.levers.share * 100)} %`;
+  const [text, action] = fix.kind === 'share' ? [`Mit ${share} deiner Idee geht es ${gate.phrase} durch.`, `${share} nehmen`]
+    : fix.kind === 'offer' ? [`${fix.offer.head} – ${withoutNumbers(fix.offer.label)} (−${fix.offer.cost} Punkte).`, 'Anbieten']
+    : fix.kind === 'talk' ? [`${fix.talk.personName} spricht vorher mit ${withArticle(fix.talk.actorName, 'dative')}.`, 'Gespräch einplanen']
+    : [`Der Vorschlag deiner Büroleiterin: ${fix.label}.`, 'Übernehmen'];
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <p className="min-w-0 flex-1 basis-52 text-xs text-muted-foreground"><span className="font-semibold text-foreground/85">Was hilft: </span>{text}</p>
+      <Button type="button" size="sm" variant="outline" className="h-9 shrink-0 border-primary/60 text-sm font-semibold" onClick={() => onFix(fix.levers)}>{action}</Button>
+    </div>
   );
 }
 
@@ -443,18 +496,4 @@ function ScoreDetails({ board }: { board: Board }) {
       <p className="mt-2 text-xs text-muted-foreground">Gezählt wird, was am Ende Gesetz wird: Scheitert der Entwurf unterwegs, gibt es keine Punkte. Ein Zugeständnis kostet 5 Punkte, mehr, wenn es deiner Partei wehtut oder neue Schulden macht; ein Gespräch 3. Die Punkte ändern nichts an der Welt.</p>
     </details>
   );
-}
-
-/** The chief of staff's routes as presets of the builder: share and concessions, matched to the offers. */
-function presetsOf(run: IdeaRun, offers: Offer[]): { id: string; label: string; share: Share; offers: string[] }[] {
-  const routes: IdeaRoute[] = run.fork?.routes ?? [];
-  const ideaKeys = new Set(run.changes.map(change => `${change.institution}.${change.parameter}`));
-  return routes.map(route => {
-    const prices = route.draft.changes.filter(change => !ideaKeys.has(`${change.institution}.${change.parameter}`));
-    const matched = prices.map(change => offers.find(offer => offer.ask.change.institution === change.institution && offer.ask.change.parameter === change.parameter && Math.abs(offer.ask.change.value - change.value) < 1e-6)?.id).filter((id): id is string => !!id);
-    const share: Share = route.id === 'halfway' || route.headline.startsWith('Deine Idee zur Hälfte') ? 0.5 : 1;
-    const topics = matched.map(id => offers.find(offer => offer.id === id)!.label.split(':')[0]);
-    const label = route.id === 'drafted' ? 'Pur' : route.id === 'halfway' ? 'Halber Schritt' : `Tausch: ${topics.length > 2 ? `${topics.slice(0, 2).join(', ')} +${topics.length - 2}` : topics.join(', ')}${share < 1 ? ' (halbe Idee)' : ''}`;
-    return { id: route.id, label, share, offers: matched };
-  }).filter((preset, index, all) => (preset.id === 'drafted' || preset.id === 'halfway' || preset.offers.length > 0) && all.findIndex(other => other.label === preset.label) === index);
 }
