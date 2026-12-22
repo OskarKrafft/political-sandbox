@@ -19,12 +19,14 @@ export function useWalk() {
   const send = useCallback((to: number) => { byHand.current = false; setWalk({ to, byHand: false }); }, []);
   /** They follow the hand. */
   const push = useCallback((to: number) => { byHand.current = true; setWalk({ to, byHand: true }); }, []);
+  /** They are there at once, the handle with them (a second tap while they walk: no one waits for the walk). */
+  const arrive = useCallback((to: number) => { byHand.current = false; setWalk({ to, byHand: true }); }, []);
   const onProgress = useCallback((progress: number) => {
     setThere(progress === 1);
     // A handle under the finger is never pulled back by a frame that is on its way.
     if (handle.current && !byHand.current) handle.current.value = String(Math.round(progress * STEPS));
   }, []);
-  return { walk, there, send, push, onProgress, handle };
+  return { walk, there, send, push, arrive, onProgress, handle };
 }
 
 /**

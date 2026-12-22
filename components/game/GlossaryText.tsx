@@ -51,20 +51,24 @@ function withNumbers(parts: TextPart[], open: boolean, renderText: (text: string
     const next = parts[index + 1];
     const glue = next?.kind === 'text' ? (next.text.match(/^[.,;:!?)]+/)?.[0] ?? '') : '';
     shown = glue.length;
-    nodes.push(<span key={`n${index}`} className="whitespace-nowrap"><Numbers text={part.text} open={open} />{glue}</span>);
+    nodes.push(<Numbers key={`n${index}`} text={part.text} open={open} glue={glue} />);
   });
   return nodes;
 }
 
 /** A model's numbers behind a small tap target: words first, numbers when asked. The label is a question, not
- * a number: a "123" pill read as a broken value (persona run 5, December 4). */
-function Numbers({ text, open: initiallyOpen }: { text: string; open: boolean }) {
+ * a number: a "123" pill read as a broken value (persona run 5, December 4). Folded, the target and the punctuation
+ * after it keep one line; opened, the numbers wrap like any text (persona run, December 22: an opened red line ran
+ * off a phone's screen and pushed the page sideways). */
+function Numbers({ text, open: initiallyOpen, glue }: { text: string; open: boolean; glue: string }) {
   const [open, setOpen] = useState(initiallyOpen);
-  if (open) return <span className="text-muted-foreground"> ({text})</span>;
+  if (open) return <span className="text-muted-foreground [overflow-wrap:anywhere]"> ({text}){glue}</span>;
   return (
-    <button type="button" onClick={() => setOpen(true)} aria-label={`Zahlen zeigen: ${text}`} title="Zahlen zeigen" className="ml-1 inline-flex items-center rounded-full border border-border px-1.5 text-[0.7em] leading-4 text-muted-foreground align-middle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
-      wie viel?
-    </button>
+    <span className="whitespace-nowrap">
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Zahlen zeigen: ${text}`} title="Zahlen zeigen" className="ml-1 inline-flex items-center rounded-full border border-border px-1.5 text-[0.7em] leading-4 text-muted-foreground align-middle hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+        wie viel?
+      </button>{glue}
+    </span>
   );
 }
 
