@@ -484,10 +484,14 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
   };
 }
 
-/** The idea's rule at a share, in words, for the share control ("Vermögensteuer: 0,5 %"). */
+/**
+ * The idea's rule at a share, in words with the numbers on tap, for the share control
+ * ("Personalstandards in der Pflege: Verbindlichkeit viel höher (0,3 → 0,8, Index 0–1)"; second audit: the control
+ * named model values while the offers beside it spoke in words).
+ */
 export function shareLabel(world: World, idea: WorldChange[], share: Share): string {
   return scaleChanges(world, idea, share)
-    .flatMap(change => (change.kind === 'set_parameter' ? [describeBill(world, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value })] : []))
+    .flatMap(change => (change.kind === 'set_parameter' ? [describeBillWords(world, { kind: 'bill', institution: change.institution, parameter: change.parameter, value: change.value })] : []))
     .join(', ');
 }
 

@@ -40,7 +40,7 @@ import { recordGate, TALK_COST, MAX_TALKS, type Gate } from './majority';
 import { teamOffices } from './team';
 import { officeTitle } from './world/people-core';
 import { talkValue } from './world/people';
-import { formatParameter, parameterChangeWords } from './world/changes';
+import { formatParameter, levelWord, parameterChangeWords } from './world/changes';
 import { withoutNumbers } from '../text/model-numbers';
 
 /** A rule the opposition could table, with the values it could ask for. */
@@ -209,7 +209,8 @@ export function buildWedge(world: World, rule: Pick<WedgeRule, 'institution' | '
 
 /**
  * A value as a chip: "18,8 €/h", or in words on an index scale ("deutlich
- * höher"), against the rule's value today.
+ * höher" against the rule's value today; today's own value as a level,
+ * "mittel": second audit, the card read "heute 0,4 (Index 0–1)").
  */
 export function valueChip(world: World, rule: Pick<WedgeRule, 'institution' | 'parameter'>, value: number): string {
   const institution = world.institutions[rule.institution];
@@ -217,7 +218,7 @@ export function valueChip(world: World, rule: Pick<WedgeRule, 'institution' | 'p
   if (!institution || !definition) return String(value);
   if (definition.unit === '0/1') return value >= 0.5 ? 'ja' : 'nein';
   if (/\d\s*[–-]\s*\d/.test(definition.unit)) {
-    if (Math.abs(value - institution.parameters[rule.parameter]) < 1e-9) return `${formatParameter(value, definition.unit)} (${definition.unit})`;
+    if (Math.abs(value - institution.parameters[rule.parameter]) < 1e-9) return levelWord((value - definition.min) / ((definition.max - definition.min) || 1));
     return withoutNumbers(parameterChangeWords('', definition.unit, institution.parameters[rule.parameter], value, definition.min, definition.max)).trim();
   }
   return `${formatParameter(value, definition.unit)}${definition.unit && definition.unit !== 'Jahr' ? ` ${definition.unit}` : ''}`;

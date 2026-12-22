@@ -4,7 +4,8 @@ import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
 import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, yesChance } from './world/legislation';
-import { MAX_TALKS, TALK_COST, bestBoard, buildBoard, enactedShare, offersFor, scorePackage, startValues, talksFor, toggleOffer } from './majority';
+import { MAX_TALKS, TALK_COST, bestBoard, buildBoard, enactedShare, offersFor, scorePackage, shareLabel, startValues, talksFor, toggleOffer } from './majority';
+import { splitNumbers, withoutNumbers } from '../text/model-numbers';
 import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
 import { DAILY_IDEAS } from '../game-data/daily-challenges';
 import { checkInvariants } from './world/engine';
@@ -40,6 +41,17 @@ describe('the majority builder: the player assembles the package, every gate ans
     // Gates after the first failure are marked as not reached.
     const first = pure.gates.findIndex(gate => gate.verdict === 'fail');
     if (first >= 0) expect(pure.gates.slice(first + 1).every(gate => !gate.reached)).toBe(true);
+  });
+
+  it('the share control says the rule in words, the numbers on tap (second audit: it showed "0,3 → 0,8 (Index 0–1)")', () => {
+    const care = DAILY_IDEAS.find(idea => idea.id === 'care')!.changes;
+    for (const share of [1, 0.75, 0.5, 0.25] as const) {
+      const label = shareLabel(world, care, share);
+      expect(withoutNumbers(label)).toMatch(/^Personalstandards in der Pflege: \S+ (etwas|deutlich|viel) höher$/);
+      expect(splitNumbers(label).filter(part => part.kind === 'numbers').map(part => part.text).join()).toMatch(/→ .*Index 0–1/);
+    }
+    // A real amount is said the same way: no arrow outside the numbers.
+    expect(withoutNumbers(shareLabel(world, MINIMUM_WAGE, 1))).not.toContain('→');
   });
 
   it('a concession can carry the idea, and the score adds up what it cost', () => {

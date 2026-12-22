@@ -173,14 +173,14 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_30px_-18px_rgb(8_15_28/0.45)] backdrop-blur-lg">
-        <div className="mx-auto flex w-full max-w-[860px] items-center gap-3">
+        <div className="mx-auto flex w-full max-w-[860px] lg:max-w-[1152px] items-center gap-3">
           <div className="min-w-0 flex-1" aria-live="polite">
             <Verdict board={board} />
             <p className="font-numeric text-sm text-muted-foreground"><span className="text-lg font-black text-foreground">{signed(board.chance > 0 ? board.score.total : 0)}</span> Punkte, wenn es so Gesetz wird{board.chance > 0 && board.chance < 1 ? ` · im Schnitt ${signed(board.expected)}` : ''}</p>
           </div>
           <Button size="lg" className="h-12 shrink-0 px-6 text-base" disabled={!!block} onClick={introduce}>Einbringen</Button>
         </div>
-        {block && <p className="mx-auto mt-1 max-w-[860px] text-xs text-warning">{block}</p>}
+        {block && <p className="mx-auto mt-1 max-w-[860px] lg:max-w-[1152px] text-xs text-warning">{block}</p>}
       </div>
     </div>
   );
