@@ -89,6 +89,24 @@ describe('campaign decisions and review', () => {
     expect(screen.getByRole('region', { name: 'In Umsetzung' })).toHaveTextContent('Startchancen- und Bildungsprogramm');
   });
 
+  // Persona run, December 22: a greyed „Spielen" without a word after the month's card read as broken, and a wedge card
+  // said „Liegt im Gesetzgebungsverfahren" about the player's earlier motion without naming it.
+  it('says when a card opens again once the month\'s card is played', () => {
+    const base = governmentState(4);
+    const reform = ACTION_DECKS.government.find(card => card.id === 'reform-fair-tax')!;
+    const played = loop.resolveAction({ ...base, hand: [reform] }, reform);
+    expect(played.actionPlayed).toBe(true);
+    renderWithI18n(<ActionMenu state={played} onPlay={vi.fn()} />);
+    // A reform in its procedure says so in its own label; other cards name the bill (Campaign.test.ts).
+    expect(screen.getByRole('listitem', { name: 'Aktion: Steuergerechtigkeitsreform' })).toHaveTextContent('Im Verfahren');
+    const waiting = screen.getAllByRole('button', { name: /: nächsten Monat wieder$/ });
+    expect(waiting.length).toBeGreaterThan(0);
+    for (const button of waiting) {
+      expect(button).toBeDisabled();
+      expect(button).toHaveTextContent('Nächsten Monat');
+    }
+  });
+
   it('presents the annual budget with amounts from the world\'s projection and the procedures of each bill', () => {
     const state = governmentState(5);
     const pending = budgetSituation(state)!;

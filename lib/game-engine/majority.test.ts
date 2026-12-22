@@ -4,7 +4,7 @@ import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
 import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, withReactions, yesChance } from './world/legislation';
-import { MAX_TALKS, TALK_COST, bestBoard, buildBoard, enactedShare, offersFor, scorePackage, shareLabel, startValues, talksFor, toggleOffer } from './majority';
+import { MAX_TALKS, TALK_COST, bestBoard, buildBoard, enactedShare, gateFix, offersFor, officePackages, scorePackage, shareLabel, startValues, talksFor, toggleOffer } from './majority';
 import { splitNumbers, withoutNumbers } from '../text/model-numbers';
 import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
 import { DAILY_IDEAS } from '../game-data/daily-challenges';
@@ -260,5 +260,46 @@ describe('talks in the builder: the team works the deciders before the vote (Dec
     const second = play();
     expect(second.run.state.world!.log.length).toBe(first.run.state.world!.log.length);
     expect(second.record.map(record => record.passed)).toEqual(first.record.map(record => record.passed));
+  });
+});
+
+describe('what carries a package through the gate where it fails (persona run, December 22, 2026)', () => {
+  const state = quickGovernment(42);
+  const world = state.world!;
+  const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
+  const throughGate = (idea: WorldChange[], fix: NonNullable<ReturnType<typeof gateFix>>, stage: number) => {
+    const board = buildBoard(world, idea, fix.levers.share, offersFor(world, idea), fix.levers.offers, talksFor(world, idea), fix.levers.talks)!;
+    return { board, gate: board.gates.find(gate => gate.stage === stage)! };
+  };
+
+  it('names the one lever that leaves the most points, and taking it carries the package through that gate', () => {
+    const offers = offersFor(world, MINIMUM_WAGE);
+    const talks = talksFor(world, MINIMUM_WAGE);
+    const pure = buildBoard(world, MINIMUM_WAGE, 1, offers, [], talks, [])!;
+    expect(pure.failsAt?.kind).toBe('coalition');
+    const fix = gateFix(world, MINIMUM_WAGE, pure, { share: 1, offers: [], talks: [] }, offers, talks)!;
+    expect(fix.kind).toBe('offer');
+    const { board, gate } = throughGate(MINIMUM_WAGE, fix, pure.failsAt!.stage);
+    expect(gate.verdict).not.toBe('fail');
+    expect(board.score.total).toBe(fix.score);
+    // Every other single lever that carries the gate leaves no more points.
+    for (const offer of offers.filter(entry => fix.kind === 'offer' && entry.id !== fix.offer.id)) {
+      const other = buildBoard(world, MINIMUM_WAGE, 1, offers, [offer.id], talks, [])!;
+      if (other.gates.find(entry => entry.stage === pure.failsAt!.stage)?.verdict !== 'fail') expect(other.score.total).toBeLessThanOrEqual(fix.score);
+    }
+    // A package that passes needs nothing.
+    expect(gateFix(world, MINIMUM_WAGE, board, fix.levers, offers, talks)).toBeNull();
+  });
+
+  it('a red line: no smaller share and no single offer carries it; the office\'s package does, and without one nothing is promised', () => {
+    const offers = offersFor(world, WEALTH_TAX);
+    const talks = talksFor(world, WEALTH_TAX);
+    const pure = buildBoard(world, WEALTH_TAX, 1, offers, [], talks, [])!;
+    expect(pure.failsAt?.kind).toBe('coalition');
+    expect(gateFix(world, WEALTH_TAX, pure, { share: 1, offers: [], talks: [] }, offers, talks)).toBeNull();
+    const packages = officePackages(startIdea(state, 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX), offers);
+    const fix = gateFix(world, WEALTH_TAX, pure, { share: 1, offers: [], talks: [] }, offers, talks, packages)!;
+    expect(fix).toMatchObject({ kind: 'preset', label: expect.stringMatching(/^Tausch:/) });
+    expect(throughGate(WEALTH_TAX, fix, pure.failsAt!.stage).gate.verdict).not.toBe('fail');
   });
 });

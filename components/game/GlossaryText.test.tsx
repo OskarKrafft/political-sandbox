@@ -25,6 +25,9 @@ describe('political terms explained in context', () => {
     expect(container).not.toHaveTextContent('0,85');
     fireEvent.click(screen.getByRole('button', { name: /Zahlen zeigen/ }));
     expect(container).toHaveTextContent('wackelt (Festigkeit 0,85: Lücke ×0,85).');
+    // Opened, the numbers wrap like any text: on a phone a long line ran off the screen (persona run, December 22).
+    const opened = screen.getByText(/Festigkeit 0,85/);
+    expect(opened.closest('.whitespace-nowrap')).toBeNull();
   });
 
   it('keeps the full stop after a number on the tap target\'s line, also in short lines without the glossary', () => {

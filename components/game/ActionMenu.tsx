@@ -104,8 +104,10 @@ function ActionRow({ entry, state, onPlay }: { entry: MenuEntry; state: GameStat
       </div>
       {!done && (
         <div className="flex shrink-0 gap-2 sm:flex-col sm:items-stretch">
-          <Button size="sm" className="gap-1.5" disabled={!!blocked} onClick={() => onPlay(card)} aria-label={`${card.name} spielen`}>
-            <Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen
+          {/* Once the month's card is played, the button says when it opens again (persona run, December 22: a greyed
+              „Spielen“ without a word read as broken). */}
+          <Button size="sm" className="gap-1.5" disabled={!!blocked} onClick={() => onPlay(card)} aria-label={entry.waiting ? `${card.name}: nächsten Monat wieder` : `${card.name} spielen`}>
+            {entry.waiting ? 'Nächsten Monat' : <><Play className="w-3.5 h-3.5" aria-hidden="true" />Spielen</>}
           </Button>
           {!blocked && !forecast && card.execution.kind === 'immediate' && world && (
             <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setForecast(formatForecast(forecastAlternatives(world, world.meta.player, [acts])[0]))} aria-label={`Prognose für ${card.name}`}>

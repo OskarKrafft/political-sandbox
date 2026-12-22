@@ -27,7 +27,9 @@ export function getCardBlockReason(state: GameState, card: ActionCard): string |
   }
   const played = state.discardedActionIds.includes(card.id);
   const bill = cardBill(state, card);
-  if (bill?.status === 'pending') return `Liegt im Gesetzgebungsverfahren: ${stageLabel(state.world!, bill)}.`;
+  // The bill by name: the card may show another motion by now (persona run, December 22: a wedge card on education read
+  // „Liegt im Gesetzgebungsverfahren“ while the player's earlier wedge motion on the minimum wage was the one in the Bundestag).
+  if (bill?.status === 'pending') return `„${bill.title}“ liegt noch im Gesetzgebungsverfahren: ${stageLabel(state.world!, bill)}.`;
   if (card.once && played) {
     if (!bill) return 'Diese Reform ist bereits umgesetzt.';
     if (bill.status === 'enacted') return 'Bereits beschlossen.';

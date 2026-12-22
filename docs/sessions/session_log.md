@@ -1,20 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 116) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 117) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md).
 
 ---
-
-## Session 117: Offers Count by the Majority Behind Them (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: Every active opposition toppled Union and SPD within 18–26 months by offers to the SPD, though SPD, Greens and Linke hold 270 of 630 seats.
-### Work Log
-*   `alternativeFor` (the smallest majority of the partner, the courting party and parties compatible with both, without the senior: in this Bundestag, else by today's polls, else the largest camp) and `offerCredibility` (1 / `courtingPolls` 0.65 / `courtingFloor` 0.35) in `world/coalition-mood.ts`; `courtingPull` scales by the offers' weighted credibility.
-*   Told where the player decides: the offer card's fact, the forecast after the move, the team's talk with the junior partner's group, the break chain's „Andere Mehrheit“ line with the stronger lever.
-*   Tests: 2025 Bundestag (none, 270 of 316), a majority now (320), by polls only; a year of offers costs the SPD's mood over 1.5 times as much with a majority behind them. Self-play (20 runs, 0 errors, p95 ≤ 867 ms): governing and AfD runs unchanged; the Greens' first break 21–24 months instead of 18–20; the Linke's advisers turn from offers to motions and debates (breaks at 22–24 months, two of four runs earlier than before). Reward test unchanged in order (see changelog).
-### Context Handoff
-*   **Branch**: `feat/credible-offers` → PR, merged on green CI.
-*   **Current State**: opposition runs change (later breaks for the Greens, other levers for the Linke); the government still falls in every active opposition run, a finding for G13.
-*   **Next Step**: G13: the partner's fear of an early election (seats by the polls against its result) in its exit decision, and a switch of coalition by a constructive vote of no confidence where a majority stands (Art. 67 GG).
 
 ## Session 118: A Partner Weighs What a Break Costs It (December 22, 2026)
 **Status**: COMPLETED
@@ -137,3 +125,19 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/preview-coming-month` → PR, merged on green CI.
 *   **Current State**: previews judge as the coming month will; a second attempt after a defeat is foretold right in 70 of 71 cases. Reward test unchanged (end of term: best 22.4, first 20.6, worst 17.5, passive 11.8; month 12: 23.8, 22.7, 21.4, 15.9). Self-play 20/20 without errors; four runs take another path once an adviser's move changes, none tips (SPD seed 42 varied ends at 21.7 instead of 27.2, SPD seed 7 first at 16.1 instead of 19.9, after the election); p95 at most 1,005 ms.
 *   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13); the bargain search could measure its margins with the reactions a package draws (today only its records do).
+
+## Session 127: What the Persona Players Stumbled Over (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: Six AI personas played main (PR 101) on a phone; fix what made an action look as if nothing happened or do something else than shown.
+### Work Log
+*   Persona run: quick check (Murat, $0.06), full run (six personas, $0.63); digest `docs/playtesting/personas/2026-12-22/digest.md`.
+*   Idea mode: the words being read stand read-only in the field (`ideaStore.pending`, not saved; the start page's „Hol sie dir“ had read the wealth tax under an empty-looking field for four of four players); „Andere Idee“ in the builder; the own words at a decision stay in the field while she reads, the status stands there, and her answer takes the focus.
+*   Builder: `gateFix` (`majority.ts`) names the one lever that carries the failing gate (share, offer, talk, else the chief of staff's package via `officePackages`, moved from the builder) with a button that sets it; only the daily searches the best package, in slices (`bestBoardSteps`; „Einbringen“ took 3.5 s of boards for the wealth tax).
+*   Start page: the first tap on „Abstimmen lassen“ calls the vote („Abstimmung läuft …“). Opened „wie viel?“ numbers wrap.
+*   Party conference: phone order motion → vote and move → speakers; the player's move joins the speakers list (`Speaker.yours`, `ConferenceView.responder`); conference and TV studio make the page behind inert (`components/shell/useEventScreen.ts`).
+*   Cards: „Nächsten Monat“ on a card once the month's card is played; a pending bill's reason names it.
+*   Phone check (production build, 390 px; seeded save with a pending motion): found that the conference's moves and Presse's statements took taps and did nothing while a decision of the month waited (the studio dropped a whole interview); the dashboard now hands both the team's block reason (conference: „Zur Entscheidung“).
+### Context Handoff
+*   **Branch**: `fix/persona-findings` → PR, merged on green CI.
+*   **Current State**: the four recurring findings of the run are fixed, each with a test; open from the run: an offer's effect is hard to read before it is chosen (Lena, Gisela).
+*   **Next Step**: a quick persona check of the fixes (one persona, ~$0.06); then Art. 67 GG (G13) and the formation's memory (G13).

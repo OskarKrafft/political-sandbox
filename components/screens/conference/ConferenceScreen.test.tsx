@@ -35,4 +35,49 @@ describe('the party conference (concept art round 5, "Parteitag")', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /An den Game Master/ }));
     expect(onOwnMove).toHaveBeenCalledWith(expect.stringContaining('Sitz im Vorstand'));
   });
+
+  // Persona run, December 22: players waited in front of the speakers list, tapped a teasing "Änderungsantrag?" and the
+  // tabs behind the event; none of it answered.
+  it('puts the move before the speakers on a phone, keeps the page behind it out of reach and lists the player\'s move', () => {
+    const world = withMotion();
+    const behind = document.createElement('div');
+    behind.innerHTML = '<button type="button">Lage</button>';
+    document.body.appendChild(behind);
+    const { unmount } = renderWithI18n(<ConferenceScreen world={world} onClose={vi.fn()} onAssign={vi.fn()} onOwnMove={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: /Parteitag/ });
+    expect(behind).toHaveAttribute('inert');
+    expect(dialog.closest('[inert]')).toBeNull();
+    const vote = within(dialog).getByRole('region', { name: 'Abstimmung' });
+    const speakers = within(dialog).getByRole('region', { name: 'Redeliste' });
+    expect(vote.compareDocumentPosition(speakers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(vote).toHaveTextContent('abgestimmt wird am Monatsende');
+    expect(speakers).not.toHaveTextContent('?');
+    unmount();
+    expect(behind).not.toHaveAttribute('inert');
+    behind.remove();
+
+    const answered = structuredClone(world);
+    const chair = answered.people!.offices.party_chair.holder!;
+    answered.people!.motion!.response = { move: 'speech', person: chair };
+    renderWithI18n(<ConferenceScreen world={answered} onClose={vi.fn()} onAssign={vi.fn()} onOwnMove={vi.fn()} />);
+    const list = within(screen.getByRole('region', { name: 'Redeliste' })).getAllByRole('listitem');
+    expect(list[1]).toHaveTextContent(answered.people!.persons[chair].name);
+    expect(list[1]).toHaveTextContent('deine Rede');
+    expect(screen.getByRole('region', { name: 'Abstimmung' })).toHaveTextContent(`Selbst ans Pult: entschieden. ${answered.people!.persons[chair].name} steht auf der Redeliste.`);
+  });
+
+  it('says why the moves wait while a decision of the month is open, and leads there', () => {
+    const world = withMotion();
+    const onAssign = vi.fn();
+    const onDecision = vi.fn();
+    renderWithI18n(<ConferenceScreen world={world} onClose={vi.fn()} onAssign={onAssign} onOwnMove={vi.fn()} blocked="Erst entscheidest du: „Streit um die Rente“ – die Karte steht oben im Monat." onDecision={onDecision} />);
+    const vote = screen.getByRole('region', { name: 'Abstimmung' });
+    const speech = within(vote).getByRole('button', { name: /Selbst ans Pult/ });
+    expect(speech).toBeDisabled();
+    fireEvent.click(speech);
+    expect(onAssign).not.toHaveBeenCalled();
+    expect(vote).toHaveTextContent('Erst entscheidest du');
+    fireEvent.click(within(vote).getByRole('button', { name: 'Zur Entscheidung' }));
+    expect(onDecision).toHaveBeenCalled();
+  });
 });

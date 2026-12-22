@@ -106,7 +106,7 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
   const [at, setAt] = useState(0);
   /** The visitor's own words, once they type; null while a suggestion stands in the field. */
   const [own, setOwn] = useState<string | null>(null);
-  const { walk, there, send, push, onProgress, handle } = useWalk();
+  const { walk, there, send, push, arrive, onProgress, handle } = useWalk();
 
   const idea = OPENING_IDEAS[at];
   const { tally, needed } = useMemo(() => {
@@ -116,10 +116,13 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
   }, [idea]);
   /** Everyone stands on their side: only now the result is told. */
   const counted = own === null && there;
+  /** The vote is called and the members are on their way (3 s): the button says so at once, and a second tap brings
+   * them there (persona run, December 22, 2026: three of six tapped twice, the first tap seemed to do nothing). */
+  const walking = own === null && !there && walk.to === 1 && !walk.byHand;
   const missing = Math.max(0, needed - tally.yes);
   const turn = (step: number) => { setOwn(null); setAt(current => (current + step + OPENING_IDEAS.length) % OPENING_IDEAS.length); };
   const submit = () => {
-    if (own === null && !counted) send(1);
+    if (own === null && !counted) { if (walking) arrive(1); else send(1); }
     else if (own === null) onStartIdea(idea.text, idea.changes);
     else if (own.trim()) onStartIdea(own.trim());
   };
@@ -170,7 +173,7 @@ function VoteStage({ onStartIdea }: { onStartIdea: (text?: string, preset?: Worl
         <button type="button" // A double tap calls the vote; it does not also walk past the result into the game.
           onClick={event => { if (event.detail < 2) submit(); }} disabled={own !== null && !own.trim()}
           className="start-press inline-flex min-h-14 shrink-0 items-center justify-center gap-3 bg-foreground px-7 text-lg font-extrabold text-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground disabled:opacity-40">
-          {own !== null ? t('ideaSubmit') : !counted ? t('vote.call') : missing ? t('vote.win') : t('vote.carry')}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+          {own !== null ? t('ideaSubmit') : walking ? t('vote.calling') : !counted ? t('vote.call') : missing ? t('vote.win') : t('vote.carry')}<ArrowRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>
       <p className="mt-3 max-w-md text-xs leading-snug text-muted-foreground lg:self-end">{t('vote.noteShort')}</p>

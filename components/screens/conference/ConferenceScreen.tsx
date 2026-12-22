@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Gavel, Sparkles } from 'lucide-react';
 import type { AssignmentTask, PersonId, World } from '@/lib/types/world';
 import { Portrait } from '@/components/people/Portrait';
 import { Accent } from '@/components/shell/primitives';
+import { useEventScreen } from '@/components/shell/useEventScreen';
 import { cn } from '@/lib/utils';
 import { conferenceView, type ConferenceView } from '@/lib/game-engine/conference-screen';
 import { genitiveWing, wingIsPlural, type MotionForecast } from '@/lib/game-engine/world/conference';
@@ -57,29 +58,31 @@ function WingRows({ forecast }: { forecast: MotionForecast }) {
  * an assignment the engine runs, with the forecast after it) and an own move
  * for the Game Master. The vote itself happens when the month ends.
  */
-export function ConferenceScreen({ world, onClose, onAssign, onOwnMove }: {
+export function ConferenceScreen({ world, onClose, onAssign, onOwnMove, blocked = null, onDecision }: {
   world: World; onClose: () => void;
   onAssign: (personId: PersonId, task: AssignmentTask) => void;
   onOwnMove: (text: string) => void;
+  /** Why the team takes no assignment now (a decision of the month waits): the moves say so instead of ignoring a tap. */
+  blocked?: string | null;
+  /** Leads to the decision that waits. */
+  onDecision?: () => void;
 }) {
   const view = conferenceView(world);
-  useEffect(() => {
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = overflow; window.removeEventListener('keydown', onKey); };
-  }, [onClose]);
   if (!view) return null;
-  return createPortal(<ConferenceBody view={view} onClose={onClose} onAssign={onAssign} onOwnMove={onOwnMove} />, document.body);
+  return createPortal(<ConferenceBody view={view} onClose={onClose} onAssign={onAssign} onOwnMove={onOwnMove} blocked={blocked} onDecision={onDecision} />, document.body);
 }
 
-function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: ConferenceView; onClose: () => void; onAssign: (personId: PersonId, task: AssignmentTask) => void; onOwnMove: (text: string) => void }) {
+function ConferenceBody({ view, onClose, onAssign, onOwnMove, blocked, onDecision }: {
+  view: ConferenceView; onClose: () => void; onAssign: (personId: PersonId, task: AssignmentTask) => void; onOwnMove: (text: string) => void;
+  blocked: string | null; onDecision?: () => void;
+}) {
   const { forecast, standing, motion, wing, proposal } = view;
   const answered = motion.response;
   const billTitle = proposal?.title ?? 'der Entwurf';
+  const dialog = useRef<HTMLDivElement>(null);
+  useEventScreen(dialog, onClose);
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Parteitag: ${motion.title}`} className="fixed inset-0 z-50 overflow-y-auto bg-[#0b0f13] text-white">
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label={`Parteitag: ${motion.title}`} className="fixed inset-0 z-50 overflow-y-auto bg-[#0b0f13] text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/events/parteitag.jpg" alt="" className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-45" />
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-gradient-to-r from-[#0b0f13]/90 via-[#0b0f13]/55 to-[#0b0f13]/80" />
@@ -94,35 +97,17 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
           </button>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_34rem]">
-          <div className="space-y-6">
-            <div>
-              <p className="eyebrow text-primary">Antrag {genitiveWing(wing.displayName)}</p>
-              <h1 className="mt-2 font-serif text-4xl leading-[1.05] sm:text-6xl">„{billTitle}“. <Accent>Keine Abstriche?</Accent></h1>
-              <p className="mt-4 max-w-xl text-white/80">
-                {/(Kreis|Lager|flügel)/.test(wing.displayName) ? 'Der ' : 'Die '}{wing.displayName} {wingIsPlural(wing.displayName) ? 'wollen' : 'will'}, dass die Partei keiner Abschwächung von „{billTitle}“ zustimmt. Wird der Antrag angenommen, kannst du dem Entwurf keine Änderung mehr zugestehen, auch wenn der Koalitionspartner oder die Länder einen Preis verlangen.
-              </p>
-            </div>
-            {view.speakers.length > 0 && (
-              <section aria-label="Redeliste" className="max-w-xl rounded-2xl border border-white/10 bg-[#11161B]/90 p-4 backdrop-blur">
-                <div className="flex items-baseline justify-between"><p className="eyebrow text-white/70">Redeliste</p><p className="text-xs text-white/55">3 Minuten je Rede</p></div>
-                <ol className="mt-2 divide-y divide-white/10">
-                  {view.speakers.map((speaker, index) => (
-                    <li key={speaker.person.id} className="flex items-center gap-3 py-2.5">
-                      <span className="w-4 font-serif text-lg text-white/50">{index + 1}</span>
-                      <Portrait person={speaker.person} size="sm" />
-                      <p className="min-w-0 flex-1 text-sm"><span className="font-semibold">{speaker.person.name}</span><span className="text-white/60"> · {speaker.role}</span></p>
-                      <span className={cn('shrink-0 text-xs', speaker.atLectern ? 'font-bold uppercase tracking-[0.12em]' : 'text-white/60')}>
-                        {speaker.atLectern && <span className="mr-1 text-[#DB8086]">●</span>}{speaker.note}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
+        {/* Phone order is the reading order: the motion, then the vote and your move, then the speakers (persona run Dec 22:
+            the speakers list filled the first screen and looked live, so players waited for a debate that runs at month end). */}
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_34rem] lg:grid-rows-[auto_1fr]">
+          <div className="lg:col-start-1 lg:row-start-1">
+            <p className="eyebrow text-primary">Antrag {genitiveWing(wing.displayName)}</p>
+            <h1 className="mt-2 font-serif text-4xl leading-[1.05] sm:text-6xl">„{billTitle}“. <Accent>Keine Abstriche?</Accent></h1>
+            <p className="mt-4 max-w-xl text-white/80">
+              {/(Kreis|Lager|flügel)/.test(wing.displayName) ? 'Der ' : 'Die '}{wing.displayName} {wingIsPlural(wing.displayName) ? 'wollen' : 'will'}, dass die Partei keiner Abschwächung von „{billTitle}“ zustimmt. Wird der Antrag angenommen, kannst du dem Entwurf keine Änderung mehr zugestehen, auch wenn der Koalitionspartner oder die Länder einen Preis verlangen.
+            </p>
           </div>
-
-          <section aria-label="Abstimmung" className="space-y-5 rounded-2xl border border-white/10 bg-[#11161B]/92 p-5 backdrop-blur sm:p-6">
+          <section aria-label="Abstimmung" className="space-y-5 rounded-2xl border border-white/10 bg-[#11161B]/92 p-5 backdrop-blur sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <div>
               <p className="eyebrow text-white/60">Wenn jetzt abgestimmt würde</p>
               <p className="mt-1 font-serif text-3xl">Der Antrag ist <Accent>{standing.word}</Accent> {standing.ahead ? 'vorn' : 'dahinter'}</p>
@@ -142,16 +127,23 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
               {view.swingNote && <p className="mt-2 text-sm text-white/75">{view.swingNote}</p>}
             </div>
             <div>
-              <p className="eyebrow mb-2 text-white/60">Dein Zug</p>
+              <p className="eyebrow mb-2 text-white/60">Dein Zug · abgestimmt wird am Monatsende</p>
               {answered ? (
                 <p className="rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">
                   <Gavel className="mr-1.5 inline h-4 w-4 text-primary" aria-hidden="true" />
-                  {view.moves.find(entry => entry.move === answered.move)?.title}: entschieden. Der Parteitag stimmt ab, wenn der Monat endet.
+                  {view.moves.find(entry => entry.move === answered.move)?.title}: entschieden.{view.responder ? ` ${view.responder.name} steht auf der Redeliste.` : ''}
                 </p>
               ) : (
                 <div className="space-y-2">
+                  {/* Phone check, December 22: while a decision of the month waited, the moves looked open and a tap did nothing. */}
+                  {blocked && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">
+                      <span className="min-w-0 flex-1">{blocked}</span>
+                      {onDecision && <button type="button" onClick={onDecision} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Zur Entscheidung</button>}
+                    </div>
+                  )}
                   {view.moves.map((entry, index) => (
-                    <button key={entry.move} type="button" disabled={!!entry.blocked} onClick={() => entry.person && onAssign(entry.person.id, { kind: 'conference', move: entry.move })}
+                    <button key={entry.move} type="button" disabled={!!entry.blocked || !!blocked} onClick={() => entry.person && onAssign(entry.person.id, { kind: 'conference', move: entry.move })}
                       className="flex w-full gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50">
                       <span className="font-serif text-2xl leading-none text-white/50">{String(index + 1).padStart(2, '0')}</span>
                       <span className="min-w-0">
@@ -168,6 +160,23 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
               )}
             </div>
           </section>
+          {view.speakers.length > 0 && (
+            <section aria-label="Redeliste" className="max-w-xl rounded-2xl border border-white/10 bg-[#11161B]/90 p-4 backdrop-blur lg:col-start-1 lg:row-start-2 lg:self-start">
+              <div className="flex items-baseline justify-between"><p className="eyebrow text-white/70">Redeliste</p><p className="text-xs text-white/55">3 Minuten je Rede</p></div>
+              <ol className="mt-2 divide-y divide-white/10">
+                {view.speakers.map((speaker, index) => (
+                  <li key={speaker.person.id} className="flex items-center gap-3 py-2.5">
+                    <span className="w-4 font-serif text-lg text-white/50">{index + 1}</span>
+                    <Portrait person={speaker.person} size="sm" />
+                    <p className="min-w-0 flex-1 text-sm"><span className="font-semibold">{speaker.person.name}</span><span className="text-white/60"> · {speaker.role}</span></p>
+                    <span className={cn('shrink-0 text-xs', speaker.atLectern ? 'font-bold uppercase tracking-[0.12em]' : speaker.yours ? 'font-semibold text-primary' : 'text-white/60')}>
+                      {speaker.atLectern && <span className="mr-1 text-[#DB8086]">●</span>}{speaker.note}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
         <p className="mt-4 text-right text-[10px] uppercase tracking-[0.16em] text-white/60">Fiktive Personen · Prognose aus dem Modell</p>
       </div>

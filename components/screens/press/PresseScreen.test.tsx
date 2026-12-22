@@ -53,4 +53,23 @@ describe('the press screen (concept art round 5, "Was über dich berichtet wird"
     expect(onOwnMove).toHaveBeenCalledWith(expect.stringContaining('„Wir laden alle an einen Tisch.“'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  // Phone check, December 22: while a decision of the month waited, a statement did nothing and the studio took a whole
+  // interview and dropped it. Now both say why they wait.
+  it('says why statements and the studio wait while a decision of the month is open', () => {
+    const world = stepWorld(governmentState(2, 4).world!);
+    const onAssign = vi.fn();
+    const blocked = 'Erst entscheidest du: „Streit um die Rente“ – die Karte steht oben im Monat.';
+    renderWithI18n(<PresseScreen world={world} actions={{ onAssign, onOwnMove: vi.fn(), blocked }} />);
+    const requests = screen.getByRole('region', { name: 'Anfragen' });
+    expect(within(requests).getByRole('button', { name: 'Zusagen' })).toBeDisabled();
+    expect(requests).toHaveTextContent(blocked);
+    const stories = screen.getByRole('region', { name: 'Schlagzeilen' });
+    const statement = within(stories).queryByRole('button', { name: /^01\s*Statement/ });
+    if (statement) {
+      expect(statement).toBeDisabled();
+      expect(statement).toHaveTextContent('Erst entscheidest du');
+    }
+    expect(onAssign).not.toHaveBeenCalled();
+  });
 });

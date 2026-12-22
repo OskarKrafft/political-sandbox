@@ -745,7 +745,7 @@ export const GameDashboard = () => {
               </ul>
             ) : <p className="text-sm text-muted-foreground">Noch keine Pressemitteilung, über die berichtet wurde.</p>}
           </Panel> : undefined}
-              actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }) }}
+              actions={{ onAssign: assignTask, onOwnMove: text => act({ kind: 'intent', text, label: 'Eigener Zug' }), blocked: teamBlocked }}
               interview={tvGuest} onInterview={setTvGuest} />
           ) : (
             <PageHeader eyebrow="Presse" title={<>Was über dich <Accent>berichtet</Accent> wird</>} />
@@ -828,7 +828,8 @@ export const GameDashboard = () => {
       <MonthReportDialog state={state} open={reportOpen} onOpenChange={setReportOpen} next={findings} onAction={act} />
       {world && <DelegationDialog key={delegation.key} state={state} open={delegation.open} onOpenChange={open => setDelegation(current => ({ ...current, open }))} onRun={runAdvisers} onReport={() => setReportOpen(true)} />}
       {conferenceOpen && world?.people?.motion && (
-        <ConferenceScreen world={world} onClose={() => setConferenceOpen(false)} onAssign={assignTask}
+        <ConferenceScreen world={world} onClose={() => setConferenceOpen(false)} onAssign={assignTask} blocked={teamBlocked}
+          onDecision={() => { setConferenceOpen(false); goToDecision(); }}
           onOwnMove={text => { setConferenceOpen(false); act({ kind: 'intent', text, label: 'Eigener Zug' }); }} />
       )}
       {world?.people && (

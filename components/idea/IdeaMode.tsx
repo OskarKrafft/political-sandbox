@@ -77,11 +77,15 @@ export function IdeaMode({ onLeave, onContinue }: { onLeave: () => void; onConti
 function IdeaInput() {
   const submit = useIdeaStore(store => store.submitIdea);
   const busy = useIdeaStore(store => store.busy);
+  const pending = useIdeaStore(store => store.pending);
   const problem = useIdeaStore(store => store.problem);
   const reading = useIdeaStore(store => store.reading);
   const unruled = useIdeaStore(store => store.unruled);
   const growIdea = useIdeaStore(store => store.growIdea);
-  const [text, setText] = useState('');
+  // The field shows the words being read (from the start page too) and holds still meanwhile; after a reading that
+  // found no rule it keeps them, until the player writes their own (persona run, December 22, 2026).
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = pending ?? typed ?? reading?.text ?? '';
   const [preset, setPreset] = useState<WorldChange[] | undefined>(undefined);
   const withModel = gameMasterAvailable();
   const examples = EXAMPLES.filter(example => withModel || !example.needsModel);
@@ -97,16 +101,18 @@ function IdeaInput() {
               id="idea-text"
               value={text}
               rows={3}
-              onChange={event => { setText(event.target.value); setPreset(undefined); }}
+              readOnly={!!busy}
+              aria-busy={!!busy}
+              onChange={event => { setTyped(event.target.value); setPreset(undefined); }}
               onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) { event.preventDefault(); void submit(text, preset); } }}
               placeholder="zum Beispiel: eine Vermögensteuer einführen"
-              className="w-full max-w-3xl resize-none rounded-2xl border-2 border-foreground/80 bg-card px-5 py-4 text-xl leading-snug text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-2xl"
+              className="w-full max-w-3xl resize-none rounded-2xl border-2 border-foreground/80 bg-card px-5 py-4 text-xl leading-snug text-foreground placeholder:text-muted-foreground read-only:border-border read-only:text-foreground/75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-2xl"
             />
             <div className="flex max-w-3xl flex-wrap gap-2" aria-label="Beispiele">
               {examples.map(example => (
-                <button key={example.label} type="button" onClick={() => { setText(example.text); setPreset(example.changes.length ? example.changes : undefined); }}
+                <button key={example.label} type="button" disabled={!!busy} onClick={() => { setTyped(example.text); setPreset(example.changes.length ? example.changes : undefined); }}
                   title={example.needsModel ? 'Diese Regel kennt die Welt noch nicht: Die KI entwirft sie.' : undefined}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary">
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border">
                   {example.needsModel && <Hammer className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}{example.label}
                 </button>
               ))}
@@ -317,7 +323,8 @@ function PlayPhase({ run }: { run: IdeaRun }) {
         </div>
         <ol className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {groupPress(feed).map((entry, index) => (Array.isArray(entry) ? <PressItem key={index} items={entry} /> : <FeedItem key={index} item={entry} />))}
-          {busy && <li role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</li>}
+          {/* At a decision the reading shows in the decision's own field, where the player looks (persona run Dec 22). */}
+          {busy && !run.fork && <li role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{busy}</li>}
           {run.fork && <li><ForkCard run={run} fork={run.fork} /></li>}
           <li ref={listEnd} aria-hidden="true" />
         </ol>
@@ -445,24 +452,38 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
   const answerInWords = useIdeaStore(store => store.answerInWords);
   const busy = useIdeaStore(store => store.busy);
   const [words, setWords] = useState('');
+  // The words being read stay in the field until the answer is there (persona run Dec 22: the field emptied at once,
+  // the button greyed out and the reading showed far above, so "nothing happened").
+  const [asked, setAsked] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
+  const card = useRef<HTMLDivElement | null>(null);
   useEffect(() => { heading.current?.focus(); }, [fork.id]);
+  const ask = (text: string) => {
+    if (!text || busy) return;
+    setAsked(text);
+    void answerInWords(text).finally(() => {
+      setAsked(null);
+      setWords('');
+      // The new ways stand just above the field: the first one takes the focus, or what she understood if none.
+      requestAnimationFrame(() => card.current?.querySelector<HTMLElement>('[data-new-way]:not(:disabled), [data-words-summary]')?.focus());
+    });
+  };
   return (
     // Calm decision card (concept art round 5, Dec 15): dark surface, a warm edge and pill instead of a yellow box,
     // serif title, numbered options, and the "Eigener Zug" as the dashed last option.
-    <div role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in relative space-y-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <div ref={card} role="group" aria-labelledby={`fork-${fork.id}`} className="animate-fade-in relative space-y-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning/70" />
       <p className="inline-block rounded-md border border-warning/40 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-warning">Deine Entscheidung</p>
       <h3 id={`fork-${fork.id}`} ref={heading} tabIndex={-1} className="font-serif text-[1.45rem] leading-tight focus:outline-none">{fork.title}</h3>
       <p className="text-[15px] leading-relaxed text-muted-foreground"><GlossaryText text={fork.body} /></p>
       {fork.words && (
-        <p className="rounded-xl border border-border bg-background/50 p-3 text-sm"><Sparkles className="mr-1 inline h-3.5 w-3.5 text-primary" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Dafür kennt diese Welt noch keine Regel; das Spiel rechnet mit dem Nächstliegenden.</span>}</p>
+        <p data-words-summary tabIndex={-1} className="rounded-xl border border-border bg-background/50 p-3 text-sm focus:outline-none"><Sparkles className="mr-1 inline h-3.5 w-3.5 text-primary" aria-hidden="true" />{fork.words.summary}{fork.words.gaps.length > 0 && <span className="block text-muted-foreground">Dafür kennt diese Welt noch keine Regel; das Spiel rechnet mit dem Nächstliegenden.</span>}</p>
       )}
       <div className="grid gap-2">
         {fork.options.map((option, index) => {
           const block = optionBlock(run, option) ?? option.block ?? null;
           return (
-            <button key={option.id} type="button" disabled={!!block || !!busy} onClick={() => chooseOption(option.id)}
+            <button key={option.id} type="button" disabled={!!block || !!busy} onClick={() => chooseOption(option.id)} data-new-way={option.id.startsWith('gm:') ? '' : undefined}
               className="group grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl border border-border bg-background/50 px-4 py-3 text-left transition-colors hover:border-primary/70 hover:bg-background focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
               <span className="mt-0.5 font-numeric text-xs text-muted-foreground group-hover:text-primary" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
               <span className="min-w-0 space-y-1">
@@ -477,17 +498,20 @@ function ForkCard({ run, fork }: { run: IdeaRun; fork: IdeaFork }) {
           );
         })}
       </div>
-      <form className="space-y-2 rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] p-3" onSubmit={event => { event.preventDefault(); void answerInWords(words); setWords(''); }}>
+      <form className="space-y-2 rounded-xl border-[1.3px] border-dashed border-primary/45 bg-primary/[0.045] p-3" onSubmit={event => { event.preventDefault(); ask(words.trim()); }}>
         <p aria-hidden="true">
           <span className="flex items-center gap-2 text-[13px] font-semibold text-foreground"><Sparkles className="h-3.5 w-3.5 text-primary" />Eigener Zug</span>
           <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">Sag in deinen Worten, was du tust. Deine Büroleiterin übersetzt es ins Spiel.</span>
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <label htmlFor={`words-${fork.id}`} className="sr-only">Oder in eigenen Worten</label>
-          <input id={`words-${fork.id}`} value={words} onChange={event => setWords(event.target.value)} placeholder="„Ich gehe mit der Idee in eine Talkshow“ …"
-            className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary" />
-          <Button type="submit" size="sm" variant="secondary" className="gap-1.5" disabled={!words.trim() || !!busy}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Büroleiterin fragen</Button>
+          <input id={`words-${fork.id}`} value={asked ?? words} onChange={event => setWords(event.target.value)} readOnly={asked !== null} aria-busy={asked !== null} placeholder="„Ich gehe mit der Idee in eine Talkshow“ …"
+            className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground read-only:text-foreground/75 focus-visible:outline-2 focus-visible:outline-primary" />
+          <Button type="submit" size="sm" variant="secondary" className="gap-1.5" disabled={!words.trim() || !!busy}>
+            {asked !== null ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}{asked !== null ? 'Sie liest …' : 'Büroleiterin fragen'}
+          </Button>
         </div>
+        {asked !== null && busy && <p role="status" className="flex items-center gap-2 text-[12px] text-muted-foreground">{busy}</p>}
       </form>
     </div>
   );

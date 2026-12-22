@@ -273,7 +273,8 @@ describe('the game screen (Lagezentrum)', () => {
         expect(screen.queryByRole('tab', { name: /Party Affairs|Parteiinternes/ })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Für den nächsten Monat ansehen' }));
         fireEvent.mouseDown(screen.getByRole('tab', { name: /Party Affairs|Parteiinternes/ }));
-        expect(screen.getByRole('button', { name: `${ACTION_DECKS.party[0].name} spielen` })).toBeDisabled();
+        // The month's card is played: the others say when they open again.
+        expect(screen.getByRole('button', { name: `${ACTION_DECKS.party[0].name}: nächsten Monat wieder` })).toBeDisabled();
         expect(screen.queryByText('Diesen Monat hast du schon eine Karte gespielt.')).toBeNull();
         expect(screen.getByRole('button', { name: 'Gesetzentwurf schreiben' })).toBeEnabled();
     });

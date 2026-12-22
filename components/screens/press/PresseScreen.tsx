@@ -15,6 +15,8 @@ import { TvInterview } from './TvInterview';
 export interface PressActions {
   onAssign: (personId: PersonId, task: AssignmentTask) => void;
   onOwnMove: (text: string) => void;
+  /** Why the team takes no assignment now (a decision of the month waits): statements and the studio say so instead of ignoring a tap. */
+  blocked?: string | null;
 }
 
 type View = 'schlagzeilen' | 'auftritte' | 'spiegel';
@@ -64,8 +66,9 @@ function ResponseChoices({ world, item, actions, onDismiss }: { world: World; it
   }
   const issue = item.issue;
   const { voice, expert } = responders(world, issue);
+  const waiting = actions.blocked ?? null;
   const statement = (responder: Responder | null, line: InterviewAnswer['line']) => {
-    if (!responder || responder.blocked) return;
+    if (!responder || responder.blocked || waiting) return;
     actions.onAssign(responder.person.id, { kind: 'statement', issue, line });
   };
   const course = answerLine(world, { issue, line: 'course' });
@@ -75,14 +78,14 @@ function ResponseChoices({ world, item, actions, onDismiss }: { world: World; it
     : `Kurs erklären: ${course.stance >= 0.5 ? world.issues[issue].highPole : world.issues[issue].lowPole}.`;
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      <NumberedChoice index={1} disabled={!voice || !!voice.blocked}
+      <NumberedChoice index={1} disabled={!voice || !!voice.blocked || !!waiting}
         title={voice ? `Statement: ${voice.person.name}` : 'Statement'}
-        hint={voice?.blocked ?? courseHint}
+        hint={waiting ?? voice?.blocked ?? courseHint}
         detail={voice && !voice.blocked ? `${voice.role} · Presse, eine Stufe unter dem Fernsehen` : undefined}
         onClick={() => statement(voice, 'course')} />
-      <NumberedChoice index={2} disabled={!expert || !!expert.blocked}
+      <NumberedChoice index={2} disabled={!expert || !!expert.blocked || !!waiting}
         title={expert ? `${expert.person.name} antworten lassen` : 'Fachlich antworten'}
-        hint={expert?.blocked ?? 'Fachlich und ruhig, mit einer Brücke zum Partner. Weniger Fallhöhe für dich.'}
+        hint={waiting ?? expert?.blocked ?? 'Fachlich und ruhig, mit einer Brücke zum Partner. Weniger Fallhöhe für dich.'}
         detail={expert && !expert.blocked ? expert.role : undefined}
         onClick={() => statement(expert, 'bridge')} />
       <NumberedChoice index={3} title="Nicht reagieren" hint="Die Debatte läuft ohne dich weiter." onClick={onDismiss} />
@@ -157,7 +160,7 @@ function Headlines({ world, items, actions }: { world: World; items: PressItem[]
   );
 }
 
-function TvRequest({ world, onStart, onOwnMove }: { world: World; onStart: (person: PersonId) => void; onOwnMove: (text: string) => void }) {
+function TvRequest({ world, onStart, onOwnMove, blocked }: { world: World; onStart: (person: PersonId) => void; onOwnMove: (text: string) => void; blocked: string | null }) {
   const slot = tvSlot(world);
   const [declined, setDeclined] = useState(false);
   return (
@@ -182,13 +185,13 @@ function TvRequest({ world, onStart, onOwnMove }: { world: World; onStart: (pers
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           {slot.chair && (
-            <button type="button" disabled={!!slot.chairBlocked} title={slot.chairBlocked ?? undefined} onClick={() => onStart(slot.chair!.id)}
+            <button type="button" disabled={!!slot.chairBlocked || !!blocked} title={slot.chairBlocked ?? undefined} onClick={() => onStart(slot.chair!.id)}
               className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold hover:border-primary/50 disabled:opacity-50">
               Zusagen
             </button>
           )}
           {slot.best && (
-            <button type="button" onClick={() => onStart(slot.best!.id)} className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold hover:border-primary/50">
+            <button type="button" disabled={!!blocked} onClick={() => onStart(slot.best!.id)} className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold hover:border-primary/50 disabled:opacity-50">
               {slot.best.name.split(' ').at(-1)} schicken
             </button>
           )}
@@ -199,6 +202,8 @@ function TvRequest({ world, onStart, onOwnMove }: { world: World; onStart: (pers
           </button>
         </div>
       )}
+      {/* Phone check, December 22: while a decision of the month waited, the studio took the whole interview and dropped it. */}
+      {!slot.usedBy && !declined && blocked && <p className="mt-2 text-xs text-warning">{blocked}</p>}
       {!slot.usedBy && !declined && slot.chair && (
         <p className="mt-2 text-xs text-muted-foreground">
           Zusagen: {slot.chair.name} ({mediaStrength(world, slot.chair)} vor der Kamera){slot.chairBlocked ? ` – ${slot.chairBlocked}` : ''}
@@ -336,14 +341,14 @@ export function PresseScreen({ world, actions, narrated = [], dateLabel, voice, 
           {view === 'spiegel' && mirror}
         </div>
         <aside className="space-y-4">
-          <TvRequest world={world} onStart={setInterview} onOwnMove={actions.onOwnMove} />
+          <TvRequest world={world} onStart={setInterview} onOwnMove={actions.onOwnMove} blocked={actions.blocked ?? null} />
           <Climate world={world} />
           <LineOfTheWeek world={world} />
           <GmMove title="Eigenen Auftritt planen" hint="Ein Gastbeitrag, ein Besuch auf der Baustelle, ein Hintergrundgespräch: Der Game Master setzt es um und spielt die Reaktionen aus."
             onSubmit={text => actions.onOwnMove(`Auftritt: ${text}`)} />
         </aside>
       </div>
-      {interview && world.people?.persons[interview] && (
+      {interview && !actions.blocked && world.people?.persons[interview] && (
         <TvInterview world={world} personId={interview} onClose={() => setInterview(null)}
           onDone={(answers, own) => {
             if (answers.length) actions.onAssign(interview, { kind: 'appearance', issue: answers[0].issue, answers });
