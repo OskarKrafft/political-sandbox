@@ -1,20 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 117) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 118) are in git history: [Sessions 76–103](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md), [Sessions 104–114](https://github.com/OskarKrafft/political-sandbox/blob/0ce15b5c5f3714bff665be735d83ab1e4e2e8e41/docs/sessions/session_log.md), [Sessions 115–116](https://github.com/OskarKrafft/political-sandbox/blob/d75a2406d03468ad10284b6faca836a5fc69b0a1/docs/sessions/session_log.md), [Session 117](https://github.com/OskarKrafft/political-sandbox/blob/42328b302d1af962da570fc75213d19ef33e299b/docs/sessions/session_log.md), [Session 118](https://github.com/OskarKrafft/political-sandbox/blob/8892200e8c67b7756f180e1ca48f9d08c193901d/docs/sessions/session_log.md).
 
 ---
-
-## Session 118: A Partner Weighs What a Break Costs It (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: G13: the junior partner left at its usual line though the early election would cost it a fifth of its seats; every active opposition toppled Union and SPD within two years.
-### Work Log
-*   `exitLine` (`world/coalition-mood.ts`): the partner's `exitThreshold`, lowered by `parties.electionFear` (1.5) per relative loss of its seat share by today's polls (`electionToday`), at most to `parties.exitFloor` (0.5); a gain leaves it. The coalition mechanic (conciliation and exit), the break chain (`BreakChain.line`), the cockpit, the briefing, the insights, the team's talk, the crisis situation and the world panel read it; `exitFearWords` says why from two points on; the exit's log entry says when the partner leaves anyway.
-*   Tests: the line at the result, a fifth fewer seats, a wipeout (half), above the result (unchanged); a strained coalition holds six months with a weak SPD and breaks at once with an SPD at its result; the Union as a governing player's partner; the panel's sentence.
-*   Found: polls without a share for other parties put the BSW at 5.2 % at the start (it would enter an early election); recorded in G13.
-### Context Handoff
-*   **Branch**: `feat/election-fear` → PR, merged on green CI.
-*   **Current State**: governing runs unchanged; a bot opposition topples Union and SPD in five of eight Greens and Linke runs after 28–40 months, the AfD in none. Reward test: best 22.1, first 19.0, worst 18.1 (before 17.2: the Union no longer breaks the coalition in two of four worst runs), passive 12.6.
-*   **Next Step**: the outlets' tone by a bill's direction (G55, with the reward check); Art. 67 switch (G13).
 
 ## Session 119: The Papers Judge a Bill by Its Direction (December 22, 2026)
 **Status**: COMPLETED
@@ -141,3 +129,16 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/persona-findings` → PR, merged on green CI.
 *   **Current State**: the four recurring findings of the run are fixed, each with a test; open from the run: an offer's effect is hard to read before it is chosen (Lena, Gisela).
 *   **Next Step**: a quick persona check of the fixes (one persona, ~$0.06); then Art. 67 GG (G13) and the formation's memory (G13).
+
+## Session 128: Every Concession Says What It Does (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The persona run's last open finding (Lena, Murat, Gisela): the builder's offer cards said what a concession costs, not what it brings; players tapped to find out.
+### Work Log
+*   `leverEffect` (`majority.ts`): the package without a lever against the package with it, in one line and a kind (`carries`, `opens`, `closer`, `weaker`, `none`, `hurts`); a decider that moves without turning reads from `PackageJudgement.blockers[].margin` (new: the search's blocker margins on the judgement; `Board.blockers` optional). A count at a gate that passes either way counts from a tenth of the votes it needs.
+*   `boardMemo`: each package built once per builder (cards, `gateFix`, the next tap); `gateFix` takes it.
+*   Builder: every offer card and talk card shows the line (success, bright, muted, warning); a chosen card says what taking it out would lose; the talk card's old local `talkEffect` is gone (talks that only bring a party closer now stay in the list).
+*   Tests: the asylum price carries the minimum wage, a second price then changes nothing, an association's offer would fail it; every Union price for the wealth tax brings the Union closer and none suffices; an invariant over 50 offer cards of twelve daily ideas; the memo equals `buildBoard` and `gateFix` reads through it; the builder's cards.
+### Context Handoff
+*   **Branch**: `fix/offer-effects` → PR, merged on green CI.
+*   **Current State**: all findings of the December 22 persona run are answered. No world field, no change to the world or self-play.
+*   **Next Step**: a change of government without an election where a majority stands (Art. 67 GG, G13); the formation reads what parties remember (G13).
