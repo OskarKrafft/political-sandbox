@@ -262,7 +262,9 @@ export const useIdeaStore = create<IdeaStore>()(
         if (!run?.fork) return;
         const wasRoute = run.fork.kind === 'route';
         const next = choose(run, optionId);
-        set({ run: next, ...(wasRoute ? { phase: 'play' as IdeaPhase } : {}), ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
+        // After a defeat the player may build the next package themselves: the run goes back to the builder.
+        const rebuild = !wasRoute && next.fork?.kind === 'route';
+        set({ run: next, ...(wasRoute ? { phase: 'play' as IdeaPhase } : {}), ...(rebuild ? { phase: 'routes' as IdeaPhase } : {}), ...(next.outcome !== 'running' ? { phase: 'debrief' as IdeaPhase } : {}) });
         prefetchTurn(next);
         if (next.outcome !== 'running') void narrateEnd(next);
       },

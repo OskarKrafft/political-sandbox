@@ -140,6 +140,32 @@ describe('the idea mode on screen', () => {
     expect(within(line).getByTitle('Von der KI geschrieben (gpt-test)')).toHaveTextContent('von der KI geschrieben');
   }, 30_000);
 
+  it('after a defeat the builder opens again on the world as it stands, says why the last draft failed, and its package plays on (persona run Dec 22)', async () => {
+    await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
+    act(() => useIdeaStore.getState().chooseOption('drafted'));
+    useIdeaStore.setState({ paused: true });
+    await act(async () => { await useIdeaStore.getState().advance(); });
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const fork = screen.getByRole('group', { name: 'Gescheitert im Koalitionsausschuss' });
+    fireEvent.click(within(fork).getByRole('button', { name: /^Selbst ein Paket schnüren/ }));
+
+    // Back in the builder: the steps say Mehrheit, its head says why the last draft failed.
+    expect(screen.getByRole('list', { name: 'Ablauf' }).querySelector('[aria-current="step"]')).toHaveTextContent('Mehrheit');
+    const head = (await screen.findByText('Neuer Anlauf')).closest('header')!;
+    expect(head).toHaveTextContent(/Gescheitert im Koalitionsausschuss: CDU\/CSU sagt Nein, denn „Keine Wiedereinführung der Vermögensteuer“ ist für sie eine rote Linie\./);
+    const path = screen.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ });
+    fireEvent.click(within(path).getByRole('button', { name: 'Übernehmen' }));
+    expect(screen.getByText(/^Trägt heute/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Einbringen' }));
+
+    // The story goes on with the second draft, the first one's defeat still in it.
+    const story = screen.getByRole('region', { name: 'Was geschieht' });
+    expect(story).toHaveTextContent('Gescheitert im Koalitionsausschuss: „Gesetz zur Änderung: Vermögensteuer“.');
+    expect(story).toHaveTextContent(/Die SPD bringt „Gesetz zur Änderung: Vermögensteuer, [^“]+“ ein: Vermögensteuer: Steuersatz 0 → 0,5 %/);
+    expect(useIdeaStore.getState().run!.proposals).toHaveLength(2);
+    expect(useIdeaStore.getState().run!.decisions.map(decision => decision.label)).toEqual([expect.stringMatching(/^Wie gedacht/), 'Selbst ein Paket schnüren', expect.stringMatching(/^Dein Paket: 50 % deiner Idee – /)]);
+  }, 30_000);
+
   it('plays an idea the world has no rule for: the rule smith drafts it, the player takes it in, the routes follow (M4)', async () => {
     const result = parseRuleDraft({
       possible: true, label: 'Tempolimit auf Autobahnen', description: 'Höchstgeschwindigkeit auf Bundesautobahnen.', legalLevel: 'statute', procedure: 'procedure:federal_law',

@@ -7,7 +7,7 @@ import { GlossaryText } from '@/components/game/GlossaryText';
 import { cn } from '@/lib/utils';
 import { withoutNumbers } from '@/lib/text/model-numbers';
 import { useIdeaStore } from '@/lib/store/ideaStore';
-import { optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
+import { failureSentence, optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
 import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, gateFix, leverEffect, maxOffers, offersFor, officePackages, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
@@ -27,6 +27,9 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const daily = useIdeaStore(store => store.daily);
   const world = run.state.world!;
   const idea = run.changes;
+  // Back after a defeat (December 22, 2026): the builder says why the last draft failed, on the world as it stands now.
+  const lastBill = run.proposals.length ? world.proposals?.find(proposal => proposal.id === run.proposals.at(-1)) : undefined;
+  const lastFailure = lastBill?.status === 'failed' ? failureSentence(world, lastBill) : '';
   const offers = useMemo(() => offersFor(world, idea), [world, idea]);
   const canScale = useMemo(() => scalable(world, idea), [world, idea]);
   const limit = maxOffers(world);
@@ -114,10 +117,11 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
     <div className="pb-32 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="space-y-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
         <header className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{daily ? `Mehrheit des Tages · Nr. ${daily.number}` : 'Finde deine Mehrheit'}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{daily ? `Mehrheit des Tages · Nr. ${daily.number}` : lastFailure ? 'Neuer Anlauf' : 'Finde deine Mehrheit'}</p>
           <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{daily ? <><span aria-hidden="true">{daily.icon} </span>{daily.title}</> : run.text}</h1>
           {/* Another idea without leaving: the start page's idea is read at once, the player's own may be another. */}
           {!daily && <button type="button" onClick={reset} className="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary">Andere Idee</button>}
+          {lastFailure && <p className="rounded-xl border border-warning/40 bg-signal-surface px-3 py-2 text-sm"><GlossaryText text={lastFailure} /></p>}
           <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
         </header>
 

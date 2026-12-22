@@ -200,6 +200,8 @@ function RoutesPhase({ run }: { run: IdeaRun }) {
   const world = run.state.world!;
   const routes = useMemo(() => run.fork?.routes ?? ideaRoutes(world, run.changes), [run.fork, world, run.changes]);
   const drafted = routes.find(route => route.id === 'drafted');
+  // Back in the builder after a defeat, the page starts at its top: the gates first (the story had left it far down).
+  useEffect(() => { if (run.proposals.length) window.scrollTo?.({ top: 0 }); }, [run.proposals.length]);
   const payers = [...(drafted?.preview.distribution ?? [])].filter(entry => Math.abs(entry.euros) >= 0.5).sort((a, b) => a.euros - b.euros).slice(0, 8);
   const widest = Math.max(1, ...payers.map(entry => Math.abs(entry.euros)));
   return (

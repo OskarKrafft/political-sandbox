@@ -24,12 +24,20 @@ test('an idea is played through the world, debriefed, and the full game continue
   await page.getByRole('button', { name: 'Einbringen' }).click();
   await expect(page.getByRole('region', { name: 'Was geschieht' }).getByRole('heading', { level: 2 })).toHaveText(/^Was geschieht · \S+ 20\d\d$/);
 
-  // The defeat: the votes as cards, then a new start with the bargain.
+  // The defeat: the votes as cards, then a new start: a ready route, or the player's own package in the builder.
   const failed = page.getByRole('group', { name: 'Gescheitert im Koalitionsausschuss' });
   await expect(failed).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('group', { name: /: dein Entwurf würde heute scheitern$/ })).toHaveCount(0);
   await expect(page.getByRole('img', { name: /^Abstimmung: Koalitionsausschuss/ })).toBeVisible();
-  await failed.getByRole('button', { name: /^Neu ansetzen: Tauschgeschäft/ }).first().click();
+  await expect(failed.getByRole('button', { name: /^Neu ansetzen: Tauschgeschäft/ }).first()).toBeVisible();
+  await failed.getByRole('button', { name: /^Selbst ein Paket schnüren/ }).click();
+
+  // Back in the builder, on the world after the defeat: it says why the draft failed, and the gate names what carries it.
+  await expect(page.getByText('Neuer Anlauf')).toBeVisible();
+  await expect(page.getByText(/^Gescheitert im Koalitionsausschuss: CDU\/CSU sagt Nein/)).toBeVisible();
+  await page.getByRole('region', { name: /^Der Weg: Zustimmungsgesetz/ }).getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.getByText(/^Trägt heute/)).toBeVisible();
+  await page.getByRole('button', { name: 'Einbringen' }).click();
 
   // The autopilot plays on to the end. Where the preview, which counts the voices and campaigns the bill will draw, says a
   // stage would still fail today, it stops before that stage; let it vote (the partner judges on the day, a month later).
@@ -45,7 +53,7 @@ test('an idea is played through the world, debriefed, and the full game continue
   // The debrief, with and without the idea.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Beschlossen|Gescheitert|Noch nicht entschieden)/, { timeout: 120_000 });
   await expect(page.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toContainText('SPD in den Umfragen');
-  await expect(page.getByRole('region', { name: 'Deine Entscheidungen' })).toContainText('Neu ansetzen: Tauschgeschäft');
+  await expect(page.getByRole('region', { name: 'Deine Entscheidungen' })).toContainText('Selbst ein Paket schnüren');
   // The next idea is one tap away, and the result can be shared.
   await expect(page.getByRole('region', { name: 'Noch eine Idee?' }).getByRole('button', { name: 'Mindestlohn auf 15 Euro' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ergebnis teilen' })).toBeVisible();
