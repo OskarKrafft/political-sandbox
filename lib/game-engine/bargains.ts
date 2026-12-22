@@ -435,8 +435,11 @@ export interface PackageJudgement {
   chance: number;
   /** Who has a say on the package and is worth a talk (the coalition partner, parties whose votes are needed, wings at a conference). */
   targets: TalkTarget[];
-  /** Whose votes are missing, where (the parties a price could win). */
-  blockers: { party: ActorId; at: BargainAsk['at'] }[];
+  /**
+   * Whose votes are missing, where (the parties a price could win), and how far each is from a yes with the cushion a
+   * deal needs (≤ 0; closer to 0 is closer): a price that moves a party without turning it shows here first.
+   */
+  blockers: { party: ActorId; at: BargainAsk['at']; margin: number }[];
   /** The interest groups' campaigns the package draws (for or against), as the lobbying mechanic starts them when it is introduced. */
   campaigns: { actor: ActorId; stance: 'for' | 'against'; strength: number }[];
   cost: BargainCost;
@@ -459,7 +462,7 @@ export function judgePackage(world: World, idea: WorldChange[], scale: number, a
     changes: node.changes, title: billTitle(world, node.changes), records: node.records, today: node.today, secure: node.passes, tight: node.tight,
     chances, chance: chances.reduce((product, chance) => product * chance, 1),
     targets: talkTargets(node.scope, node.proposal),
-    blockers: node.blockers.map(blocker => ({ party: blocker.party, at: blocker.at })), cost: node.cost,
+    blockers: node.blockers.map(blocker => ({ party: blocker.party, at: blocker.at, margin: blocker.margin })), cost: node.cost,
     campaigns: (node.proposal.campaigns ?? []).map(campaign => ({ actor: campaign.actor, stance: campaign.stance, strength: campaign.strength })),
     procedure: (() => {
       const procedure = node.scope.procedures![node.proposal.procedure];

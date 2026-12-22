@@ -35,7 +35,8 @@ import { bargainCost, findBargains, judgePackage, priceMenu, type BargainAsk, ty
 import { describeBill, describeBillWords, partyGenitive } from './world/parties';
 import { changeImpact, constitutionalRisk, courtOutlook, scaleChanges } from './world/legislation';
 import { RULES_OF_COMPETITION, campaignStances, channelImpact, groupStake } from './world/distribution';
-import { withArticle } from './world/party-names';
+import { subjectName, verbFor, withArticle } from './world/party-names';
+import { percent } from './daily';
 import { model } from './world/settings';
 import { teamOffices } from './team';
 import { officeTitle } from './world/people-core';
@@ -157,6 +158,8 @@ export interface Board {
   conference: number;
   /** The interest groups that campaign for or against the package (their pull is already in the gates). */
   campaigns: CampaignView[];
+  /** Whose votes are missing and how far each is from a yes (`PackageJudgement.blockers`); absent on boards saved before December 22, 2026. */
+  blockers?: PackageJudgement['blockers'];
 }
 
 export interface ScoreLine { label: string; points: number }
@@ -482,7 +485,154 @@ export function buildBoard(world: World, idea: WorldChange[], share: Share, offe
     months: judged.procedure.stages.reduce((sum, stage) => sum + stage.months, 0),
     score, lines, conference: judged.cost.conference,
     campaigns: campaignsOf(world, judged.campaigns),
+    blockers: judged.blockers,
   };
+}
+
+/** Builds a package's board from its levers. */
+export type BoardOf = (share: Share, chosen: string[], chosenTalks?: string[]) => Board | null;
+
+/** Boards kept per builder; past this many the oldest goes (a phone keeps a few hundred at most). */
+const MEMO_BOARDS = 400;
+
+/**
+ * Boards by their levers, each built once: the builder judges the same
+ * packages again and again (every card's effect, the lever at the failing
+ * gate, then the player's tap on one of them, whose board is already known).
+ * Keyed by the levers in their order, as `toggleOffer` keeps them.
+ */
+export function boardMemo(world: World, idea: WorldChange[], offers: Offer[], talks: TalkCard[] = []): BoardOf {
+  const known = new Map<string, Board | null>();
+  return (share, chosen, chosenTalks = []) => {
+    const key = `${share}|${chosen.join(',')}|${chosenTalks.join(',')}`;
+    if (known.has(key)) return known.get(key)!;
+    const board = buildBoard(world, idea, share, offers, chosen, talks, chosenTalks);
+    known.set(key, board);
+    if (known.size > MEMO_BOARDS) known.delete(known.keys().next().value!);
+    return board;
+  };
+}
+
+/** What one lever does to a package (an offer, a talk): the line its card shows before it is chosen. */
+export interface LeverEffect {
+  /**
+   * carries: with it the package passes today (without it, it failed or was a gamble);
+   * opens: it gets through the gate where the package failed, and a later gate or the day decides;
+   * closer: a count, a chance or the decider moves the package's way, and no verdict of the package turns;
+   * weaker: a count or a later gate falls, and the package's verdict holds;
+   * none: nothing moves at any gate;
+   * hurts: the package's verdict turns against it.
+   */
+  kind: 'carries' | 'opens' | 'closer' | 'weaker' | 'none' | 'hurts';
+  /** In words, the counts as the gates show them ("Bundesrat: 29 → 33 Ja, nötig 35"). */
+  text: string;
+}
+
+/** A lever that moves nothing at any gate (persona run, December 22, 2026: „welche nur Punkte kosten“). */
+export const NO_EFFECT = 'Ändert heute an keiner Station etwas';
+
+/** A package's standing as one number: fails (0), a gamble (between 1 and 2 by its chance), passes only just (2.5), passes with a cushion (3). */
+const standing = (board: Board): number => (board.chance <= 0 ? 0 : board.chance < 1 ? 1 + board.chance : board.secure ? 3 : 2.5);
+
+const GATE_RANK: Record<Gate['verdict'], number> = { fail: 0, long: 1, tight: 2, pass: 3 };
+const VERDICT_WORD: Record<Gate['verdict'], string> = { pass: 'sicher', tight: 'knapp', long: 'Wagnis', fail: 'Nein' };
+const chanceWord = (gate: Gate) => (gate.chance >= 1 ? (gate.verdict === 'tight' ? 'knapp' : 'sicher') : gate.chance <= 0 ? 'Nein' : `${percent(gate.chance)} %`);
+
+/**
+ * How one gate moved from one package to the other, in the gate's own terms;
+ * null if it did not. A count that moves where the gate passes either way
+ * counts from a tenth of the votes it needs (one more no among 85 is no news).
+ */
+function gateMove(was: Gate, now: Gate): { up: boolean; text: string } | null {
+  const rank = GATE_RANK[now.verdict] - GATE_RANK[was.verdict];
+  if (now.kind !== 'coalition' && now.kind !== 'court' && now.total > 0) {
+    // What decides the gate: where the Länder can only object, their no votes; at "more yes than no", yes against no; else the yes votes.
+    const objection = now.rule === 'Kein Einspruch der Länder';
+    const simple = now.rule === 'Mehr Ja als Nein';
+    const delta = objection ? was.no - now.no : simple ? now.yes - now.no - (was.yes - was.no) : now.yes - was.yes;
+    const failing = now.verdict === 'fail' || was.verdict === 'fail';
+    if (rank === 0 && (delta === 0 || (!failing && Math.abs(delta) < Math.max(2, 0.1 * now.required)))) return null;
+    const counts = objection ? `${was.no} → ${now.no} Nein, Einspruch ab ${now.required}`
+      : simple && now.yes === was.yes ? `${was.no} → ${now.no} Nein`
+      : `${was.yes} → ${now.yes} Ja${now.verdict === 'fail' ? `, nötig ${now.required}` : ''}`;
+    return { up: (delta || rank) > 0, text: `${now.label}: ${counts}` };
+  }
+  if (Math.abs(now.chance - was.chance) > 0.005) return { up: now.chance > was.chance, text: `${now.label}: ${chanceWord(was)} → ${chanceWord(now)}` };
+  if (rank !== 0) return { up: rank > 0, text: `${now.label}: ${VERDICT_WORD[was.verdict]} → ${VERDICT_WORD[now.verdict]}` };
+  return null;
+}
+
+/** How far a decider came towards a yes, in words: the share of its distance a lever closed. */
+function closerWord(was: number, now: number): string {
+  const closed = (now - was) / Math.max(1e-9, -was);
+  return closed >= 0.5 ? 'deutlich näher' : closed < 0.15 ? 'ein Stück näher' : 'näher';
+}
+
+/**
+ * What a lever adds to a package, in one line: the package without it against
+ * the package with it (for a lever already chosen, what taking it out would
+ * lose). In order: whether it carries the package, gets it through the gate
+ * where it failed, or fails it sooner; else what moves at the failing gate
+ * (a count, a chance, the decider it is meant for coming closer to a yes, so
+ * that it may carry together with another); else what moves at a later gate
+ * (persona run, December 22, 2026: three of six players could not tell which
+ * concession was enough, which opened the way and which only cost points; the
+ * talk cards said it, the offers did not). A lens on two boards; nothing is
+ * judged here.
+ */
+export function leverEffect(without: Board, withIt: Board, decider?: { party: ActorId; name: string; group?: boolean }): LeverEffect {
+  const before = standing(without);
+  const after = standing(withIt);
+  const failed = without.failsAt;
+  if (after > before + 1e-9) {
+    if (withIt.chance >= 1) return { kind: 'carries', text: withIt.secure ? 'Damit trägt es – mit Puffer' : 'Damit trägt es – knapp' };
+    if (!failed) return { kind: 'closer', text: `Chance: ${percent(without.chance)} → ${percent(withIt.chance)} %` };
+    // The gate where it failed may itself become the gamble, or pass and leave the gamble to a later one.
+    const there = withIt.gates.find(gate => gate.stage === failed.stage);
+    return there && there.chance < 1
+      ? { kind: 'opens', text: `Zitterpartie ${failed.phrase}: ${percent(withIt.chance)} % Chance` }
+      : { kind: 'opens', text: `Geht ${failed.phrase} durch – dann ${percent(withIt.chance)} % Chance` };
+  }
+  if (after < before - 1e-9) {
+    if (withIt.failsAt) return { kind: 'hurts', text: `Dann scheitert es ${withIt.failsAt.phrase}` };
+    if (withIt.chance < 1) return { kind: 'hurts', text: `Dann nur noch ${percent(withIt.chance)} % Chance` };
+    const tightened = withIt.gates.find(gate => gate.verdict === 'tight' && without.gates.find(was => was.stage === gate.stage)?.verdict === 'pass');
+    return { kind: 'hurts', text: tightened ? `Dann wird es knapp ${tightened.phrase}` : 'Dann wird es knapp' };
+  }
+  // Both fail: further on, or sooner.
+  if (failed && withIt.failsAt && withIt.failsAt.stage !== failed.stage) {
+    return withIt.failsAt.stage > failed.stage
+      ? { kind: 'opens', text: `Geht ${failed.phrase} durch – dann hakt es ${withIt.failsAt.phrase}` }
+      : { kind: 'hurts', text: `Dann scheitert es schon ${withIt.failsAt.phrase}` };
+  }
+  // No verdict of the package turns. What moved at each gate, and the decider the lever is meant for.
+  const moves = withIt.gates.flatMap(gate => {
+    const was = without.gates.find(entry => entry.stage === gate.stage);
+    const move = was ? gateMove(was, gate) : null;
+    return move ? [{ stage: gate.stage, ...move }] : [];
+  });
+  // The decider a price is meant for may move without turning (a price that may carry together with another), or away.
+  const wasBlocker = decider && !decider.group ? without.blockers?.find(entry => entry.party === decider.party) : undefined;
+  const nowBlocker = decider && !decider.group ? withIt.blockers?.find(entry => entry.party === decider.party) : undefined;
+  const shift = wasBlocker && nowBlocker && Math.abs(nowBlocker.margin - wasBlocker.margin) > 1e-6 ? nowBlocker.margin - wasBlocker.margin : 0;
+  const who = decider ? `${subjectName(decider.name)} ${verbFor(decider.name, 'rückt', 'rücken')}` : '';
+  const nearer = shift > 0 ? { atFailing: wasBlocker!.at === failed?.kind, text: `${who} ${closerWord(wasBlocker!.margin, nowBlocker!.margin)} – allein reicht es nicht` } : null;
+  const farther = shift < 0 ? { atFailing: wasBlocker!.at === failed?.kind, text: `${who} weiter weg` } : null;
+  const up = moves.find(move => move.up && move.stage === failed?.stage) ?? (nearer?.atFailing ? null : moves.find(move => move.up));
+  const effect: LeverEffect = up ? { kind: 'closer', text: up.text }
+    : nearer ? { kind: 'closer', text: nearer.text }
+    : moves.find(move => move.up) ? { kind: 'closer', text: moves.find(move => move.up)!.text }
+    : farther?.atFailing ? { kind: 'weaker', text: farther.text }
+    : moves.length ? { kind: 'weaker', text: moves[0].text }
+    : farther ? { kind: 'weaker', text: farther.text }
+    : { kind: 'none', text: NO_EFFECT };
+  // An interest group bought quiet: its campaign is gone, whether or not a vote moves today.
+  const silenced = !!decider?.group && without.campaigns.some(entry => entry.id === decider.party && entry.stance === 'against')
+    && !withIt.campaigns.some(entry => entry.id === decider.party && entry.stance === 'against');
+  if (silenced && (effect.kind === 'none' || effect.kind === 'weaker')) {
+    return { kind: effect.kind, text: `Hält ${groupAccusative(decider!.name)} still${effect.kind === 'none' ? ' – an den Stationen ändert das heute nichts' : ` · ${effect.text}`}` };
+  }
+  return effect;
 }
 
 /**
@@ -533,12 +683,12 @@ export type GateFix = { levers: Levers; score: number } & (
  * the gate's remedy named a lever several screens further down, and for a red
  * line „weniger deiner Idee“ never helped: any wealth tax crosses it).
  */
-export function gateFix(world: World, idea: WorldChange[], board: Board, current: Levers, offers: Offer[], talks: TalkCard[] = [], presets: OfficePackage[] = []): GateFix | null {
+export function gateFix(world: World, idea: WorldChange[], board: Board, current: Levers, offers: Offer[], talks: TalkCard[] = [], presets: OfficePackage[] = [], boardOf: BoardOf = (share, chosen, chosenTalks = []) => buildBoard(world, idea, share, offers, chosen, talks, chosenTalks)): GateFix | null {
   const failing = board.failsAt;
   if (!failing) return null;
   /** The package's score if these levers carry it through the failing gate, else null. */
   const through = (levers: Levers): number | null => {
-    const next = buildBoard(world, idea, levers.share, offers, levers.offers, talks, levers.talks);
+    const next = boardOf(levers.share, levers.offers, levers.talks);
     const gate = next?.gates.find(entry => entry.stage === failing.stage);
     return next && gate && gate.verdict !== 'fail' && next.talks.length >= levers.talks.length ? next.score.total : null;
   };
