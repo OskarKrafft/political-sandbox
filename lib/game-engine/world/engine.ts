@@ -21,9 +21,10 @@ import { applyChange, parameterChangeText, parameterChangeWords } from './change
 import { changeImpact, firstStageFor, procedureFor, scaleChanges, type ChangeImpact } from './legislation';
 import { calendarMonth, calendarYear, evaluateBudget, monthsToNextBudgetYear, programmeBudget, projectBudget, worldAssumptions } from './fiscal';
 import {
-  actorsOfKind, approvalGroups, definitionFor, issueIds, outletTone, partyIds, partyUtilityGroups, perceivedStance,
+  actorsOfKind, approvalGroups, definitionFor, issueIds, partyIds, partyUtilityGroups, perceivedStance,
   segmentExposure, segmentSalience, sumValues, wingsOf, type Getter,
 } from './model';
+import { coverageTone } from './media-norm';
 import { seedState } from './rng';
 import { createPeople } from './people-model';
 import { normaliseShares } from './elections';
@@ -695,7 +696,7 @@ function courtsJunior(world: World, actor: string, target: string): boolean {
 }
 
 export function makeNarrative(world: World, base: Omit<Narrative, 'tones'>): Narrative {
-  const tones = Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)]));
+  const tones = Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, coverageTone(world, outlet, base)]));
   return { ...base, tones };
 }
 

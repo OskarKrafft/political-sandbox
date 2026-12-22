@@ -12,7 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { MediaSimulationOutput } from '@/lib/types/ai-contracts';
 import { useGameStore } from '@/lib/store/gameStore';
-import { outletTone } from '@/lib/game-engine/world/model';
+import { coverageTone } from '@/lib/game-engine/world/media-norm';
 
 interface PressReleaseModuleProps {
     onClose: () => void;
@@ -57,8 +57,10 @@ export const PressReleaseModule = ({ onClose, onComplete, initialText = '' }: Pr
                 return data;
             };
             const reading = await ask<Pick<MediaSimulationOutput, 'analyst' | 'interpretation'>>({ step: 'interpret' });
-            const actors = useGameStore.getState().state.world?.actors ?? {};
-            const toneOf = (id: string) => (actors[id] && reading.interpretation ? Math.round(outletTone(actors[id], reading.interpretation) * 100) / 100 : 0);
+            // The tone each paper's story gets in the world: its reading of the release, and its distance to a party all others exclude.
+            const world = useGameStore.getState().state.world;
+            const toneOf = (id: string) => (world?.actors[id] && reading.interpretation
+              ? Math.round(coverageTone(world, world.actors[id], { ...reading.interpretation, subject: world.meta.player }) * 100) / 100 : 0);
             const papers = await ask<Pick<MediaSimulationOutput, 'bild' | 'taz' | 'faz'>>({ step: 'papers', tones: { bild: toneOf('bild'), taz: toneOf('taz'), faz: toneOf('faz') } });
             setResults({ ...papers, ...reading });
         } catch (error) {

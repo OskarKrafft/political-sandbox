@@ -7,6 +7,7 @@ import { goalSuggestions, setGoals } from './goals';
 import { assess, insights, issueStandings, leverFor } from './insights';
 import { withoutNumbers } from '../text/model-numbers';
 import { exitLine } from './world/coalition-mood';
+import { latestExplanation } from './world/explain';
 
 /*
  * The situation assessment (owner, October 28: "the analysis is actually
@@ -84,9 +85,9 @@ describe('the situation assessment', () => {
   }, 60_000);
 
   it('names, for a key number, what pulled it last month and the card that would lift it most', () => {
-    // Four months: in the third nothing pulled the SPD's poll by more than 0.05 points, so there was nothing to name.
-    let state = governmentState(2, 42);
-    for (let index = 0; index < 4; index++) state = month(state);
+    // A month in which something pulled the SPD's poll by more than 0.05 points: a quiet month has nothing to name, and which months are quiet moves with the model.
+    let state = month(month(governmentState(2, 42)));
+    while (state.world!.meta.round < 12 && !latestExplanation(state.world!, 'poll.SPD')?.drivers.some(driver => Math.abs(driver.value) > 0.05)) state = month(state);
     const before = JSON.stringify(state);
     const lever = leverFor(state, 'poll.SPD')!;
     expect(JSON.stringify(state)).toBe(before);

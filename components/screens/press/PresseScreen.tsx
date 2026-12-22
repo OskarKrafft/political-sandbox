@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, Radio, Sparkles, Tv } from 'lucide-react';
 import type { AssignmentTask, InterviewAnswer, PersonId, World } from '@/lib/types/world';
 import { cn } from '@/lib/utils';
 import {
-  billPole, lineOfTheWeek, mediaClimate, mediaStrength, ownAppearances, pressItems, pressTopics, responders, TV_SHOW, tvSlot,
+  billPole, distanceWords, lineOfTheWeek, mediaClimate, mediaStrength, ownAppearances, pressItems, pressTopics, responders, TV_SHOW, tvSlot,
   type OutletClimate, type PressItem, type Responder,
 } from '@/lib/game-engine/press-screen';
 import { answerLine } from '@/lib/game-engine/world/people';
@@ -122,6 +122,7 @@ function Headlines({ world, items, actions }: { world: World; items: PressItem[]
                 <div className="space-y-4 px-4 pb-5 sm:px-5 sm:pl-[3.25rem]">
                   <p className="font-serif text-2xl leading-snug">{text}</p>
                   {item.sides && <p className="text-sm text-muted-foreground">{item.sides}</p>}
+                  {item.distance && <p className="text-xs text-muted-foreground">{item.distance}</p>}
                   {others.length > 0 && (
                     <div>
                       <p className="eyebrow mb-2 text-muted-foreground">So titeln die anderen</p>
@@ -236,6 +237,8 @@ function ClimateRow({ outlet }: { outlet: OutletClimate }) {
 
 function Climate({ world }: { world: World }) {
   const climate = mediaClimate(world);
+  // Why every newsroom reads the player's party critically, when all other parties keep it out (G55).
+  const distance = distanceWords(world, world.meta.player);
   return (
     <Panel label="Medienklima">
       <PanelTitle right={<span className="text-xs text-muted-foreground">← kritisch · wohlwollend →</span>}>Medienklima</PanelTitle>
@@ -243,6 +246,7 @@ function Climate({ world }: { world: World }) {
         {climate.map(outlet => <ClimateRow key={outlet.id} outlet={outlet} />)}
       </ul>
       <p className="mt-2 text-xs text-muted-foreground">Gewichtet nach Aufmerksamkeit, über alle laufenden Geschichten über {(world.meta.governingParties as string[]).includes(world.meta.player) ? 'deine Partei und die Regierung' : 'deine Partei'}.</p>
+      {distance && <p className="mt-1 text-xs text-muted-foreground">{distance}</p>}
     </Panel>
   );
 }

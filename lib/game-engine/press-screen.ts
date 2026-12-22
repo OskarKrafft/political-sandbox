@@ -8,7 +8,9 @@
  */
 
 import type { Actor, InterviewAnswer, IssueId, Narrative, NarrativeFrame, Person, PersonId, World } from '@/lib/types/world';
-import { actorsOfKind, outletTone, wingsOf } from './world/model';
+import { actorsOfKind, wingsOf } from './world/model';
+import { coverageTone, exclusion } from './world/media-norm';
+import { withArticle } from './world/party-names';
 import { answerCounterpart, answerLine, assignmentBlockReason, billIssue } from './world/people';
 import { freeSlots, ministryFields, officesOf } from './world/people-core';
 import { model } from './world/settings';
@@ -34,6 +36,33 @@ const VOICES: Record<string, Record<ToneWord, string>> = {
   social: { kritisch: 'empört', neutral: 'gespalten', positiv: 'begeistert' },
 };
 export const outletVoice = (outlet: string, tone: number): string => VOICES[outlet]?.[toneWord(tone)] ?? toneWord(tone);
+
+/** An outlet as the subject or object of a sentence („die sozialen Medien“), else its name. */
+const OUTLET_IN_SENTENCE: Record<string, string> = { social: 'die sozialen Medien' };
+
+/**
+ * Why the newsrooms keep their distance to this party, in a sentence for the
+ * press screen („Alle anderen Parteien schließen eine Zusammenarbeit mit der
+ * AfD aus. …“), or '' where they do not: the party is not excluded, the
+ * assumption `media_firewall` treats it like any party, or no outlet keeps
+ * the boundary (`toneCeiling` in `world/media-norm.ts`).
+ */
+export function distanceWords(world: World, party: string): string {
+  const excluded = exclusion(world, party);
+  const assumption = world.assumptions?.media_firewall;
+  const option = assumption?.options.find(candidate => candidate.id === assumption.current) ?? assumption?.options.find(candidate => candidate.id === assumption.defaultOption);
+  const outlets = actorsOfKind(world, 'media_outlet');
+  if (!excluded || !option || option.value >= 1 || !outlets.some(outlet => (outlet.traits.gatekeeping ?? 0) > 0)) return '';
+  const name = world.actors[party]?.displayName ?? party;
+  const dative = withArticle(name, 'dative');
+  const to = /^der /.test(dative) ? dative.replace(/^der /, 'zur ') : /^dem /.test(dative) ? dative.replace(/^dem /, 'zum ') : `zu ${dative}`;
+  // A firewall that bends in parliament (assumption „Hält die Brandmauer?“) leaves the parties' distance, and the papers', incomplete.
+  const parties = excluded >= 0.99 ? `Alle anderen Parteien schließen eine Zusammenarbeit mit ${dative} aus.` : `Die anderen Parteien halten Abstand ${to}, wenn auch nicht ganz.`;
+  const how = excluded < 0.99 ? `berichten deshalb zurückhaltender über ${withArticle(name, 'accusative')} als über andere Parteien`
+    : option.value <= -0.5 ? `warnen deshalb in jeder Meldung vor ${dative}` : `berichten deshalb nie wohlwollend über ${withArticle(name, 'accusative')}`;
+  const open = outlets.filter(outlet => !((outlet.traits.gatekeeping ?? 0) > 0)).map(outlet => OUTLET_IN_SENTENCE[outlet.id] ?? outlet.displayName);
+  return `${parties} Zeitungen und Sender ${how}${open.length ? `, anders als ${open.join(' und ')}` : ''} (Annahme „${option.label}“).`;
+}
 
 /** Stories still running (attention left). */
 const LIVE = 0.02;
@@ -87,6 +116,8 @@ export interface PressItem {
   readings: PressReading[];
   /** A headline the narrator wrote for this outlet this month, when there is one. */
   headline?: string;
+  /** Why the newsrooms keep their distance to the story's party (`distanceWords`), when they do. */
+  distance?: string;
 }
 
 /** A group's campaign on a bill, as the lobby mechanic titles its story ("Gewerkschaften für „…“"). */
@@ -145,8 +176,9 @@ export function pressItems(world: World, narrated: { outlet: string; text: strin
     const match = about === 'player' && story.round === world.meta.round
       ? narrated.find(entry => !used.has(entry.outlet) && entry.outlet.toLowerCase() === lead.name.toLowerCase()) : undefined;
     if (match) used.add(match.outlet);
+    const distance = distanceWords(world, story.subject);
     return {
-      id: story.id, title: story.title, fact: fact.text, ...(fact.sides ? { sides: fact.sides } : {}),
+      id: story.id, title: story.title, fact: fact.text, ...(fact.sides ? { sides: fact.sides } : {}), ...(distance ? { distance } : {}),
       issue: story.issue, issueLabel: story.issue ? world.issues[story.issue]?.label ?? story.issue : 'Allgemein',
       subject: story.subject, subjectName: subjectName(world, story.subject), about, frame: FRAME_WORDS[story.frame], round: story.round,
       intensity: story.intensity, lead, readings, ...(match ? { headline: match.text } : {}),
@@ -323,7 +355,7 @@ function interviewIssues(world: World, count: number): { issue: IssueId; bill?: 
 }
 
 function optionHints(world: World, issue: IssueId, stance: number, frame: NarrativeFrame, counterpart: string | null, from?: number): { hints: string[]; score: number } {
-  const readings = actorsOfKind(world, 'media_outlet').map(outlet => ({ name: outlet.displayName, tone: outletTone(outlet, { issue, stance, frame, from }) }))
+  const readings = actorsOfKind(world, 'media_outlet').map(outlet => ({ name: outlet.displayName, tone: coverageTone(world, outlet, { issue, stance, frame, from, subject: world.meta.player }) }))
     .sort((a, b) => b.tone - a.tone || a.name.localeCompare(b.name));
   const hints: string[] = [];
   const best = readings[0];

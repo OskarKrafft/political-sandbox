@@ -23,7 +23,8 @@ import type {
 } from '@/lib/types/world';
 import type { MechanicContext, MechanicDefinition } from './context';
 import { model } from './settings';
-import { actorsOfKind, issueIds, outletTone, wingsOf } from './model';
+import { actorsOfKind, issueIds, wingsOf } from './model';
+import { coverageTone } from './media-norm';
 import { changeImpact, isCourtCase, judgeProposal, partyDative, refusesCooperation, sharedJudgement, type ChangeImpact, type SharedJudgement } from './legislation';
 import { partyAccusative, partyGenitive } from './parties';
 import { chairInCabinet, officeFit, officeOf, officesOf, officesTitle, officeTitle, SECOND_OFFICES, SELF_FILLED, selfFillRound, separationBars, separationStatute } from './people-core';
@@ -559,7 +560,7 @@ export function dissentAt(proposal: Proposal): Proposal['dissent'] {
 }
 
 function story(world: World, base: Omit<Narrative, 'tones'>): Narrative {
-  return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, outletTone(outlet, base)])) };
+  return { ...base, tones: Object.fromEntries(actorsOfKind(world, 'media_outlet').map(outlet => [outlet.id, coverageTone(world, outlet, base)])) };
 }
 
 /** Moves a person between the player's party and the figures when they change party. */

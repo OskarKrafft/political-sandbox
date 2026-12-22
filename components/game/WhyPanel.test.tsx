@@ -4,6 +4,8 @@ import { renderWithI18n } from '@/lib/test-utils';
 import { GameLoop } from '@/lib/game-engine/GameLoop';
 import { governmentState } from '@/lib/game-engine/test-helpers';
 import { leverFor } from '@/lib/game-engine/insights';
+import { latestExplanation } from '@/lib/game-engine/world/explain';
+import type { GameState } from '@/lib/types/game-state';
 import { WhyPanel } from './WhyPanel';
 
 const loop = new GameLoop();
@@ -37,9 +39,10 @@ describe('Why panel', () => {
   });
 
   it('ends in what moves the selected number now, and the moves lead into the game', () => {
-    // Four months: in the third nothing pulled the SPD's poll by more than 0.05 points, so there was nothing to name.
-    let state = governmentState(2, 42);
-    for (let month = 0; month < 4; month++) state = loop.advanceRound({ ...state, campaign: { ...state.campaign, pendingDilemma: null } });
+    // A month in which something pulled the SPD's poll by more than 0.05 points: a quiet month has nothing to name, and which months are quiet moves with the model.
+    const month = (current: GameState): GameState => loop.advanceRound({ ...current, campaign: { ...current.campaign, pendingDilemma: null } });
+    let state = month(month(governmentState(2, 42)));
+    while (state.world!.meta.round < 12 && !latestExplanation(state.world!, 'poll.SPD')?.drivers.some(driver => Math.abs(driver.value) > 0.05)) state = month(state);
     const onAction = vi.fn();
     renderWithI18n(<WhyPanel world={state.world!} findings={[]} lever={metric => leverFor(state, metric)} onAction={onAction} />);
     const region = screen.getByRole('region', { name: 'Was diese Zahl jetzt bewegt' });
