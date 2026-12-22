@@ -278,19 +278,27 @@ const statementWorth = (world: World, person: Person, proposal: Proposal, gain: 
     + (decidesNow(world, proposal, person) ? model(world).persons.statementStake * 2 : 0);
 
 /**
- * The voices a pending bill (or a draft) will draw, as the persons' rule
- * raises them: for each party and side, the most motivated person who would
- * speak (`statementMotive`), with the weight their statement carries. A
- * preview's anticipation (December 22, 2026): persons speak (phase 6) before
- * the stages are decided (phase 8), so a preview without them judged a bill
- * before the voices its own introduction provokes, and the advisers called a
- * bill „heute mehrheitsfähig“ that the coalition committee rejected a month
- * later (quick start: „Gemeinnütziger Wohnungsbau“ in seven of twelve seeds,
- * a CSU member against it). The month's cap on statements is left out: a bill
- * being decided is what persons speak on first.
+ * The voices a pending bill (or a draft) will draw in the coming month, as
+ * the persons' rule raises them (`ruleChoices`): the month's options of every
+ * person with the statements on this bill among them, each person taking
+ * their strongest motive, the statements admitted under the month's cap (the
+ * strongest first, one voice per party and side on a bill), with the weight
+ * each statement carries.
+ *
+ * A preview's anticipation (December 22, 2026): persons speak (phase 6)
+ * before the stages are decided (phase 8), so a preview without them judged a
+ * bill before the voices its own introduction provokes, and the advisers
+ * called a bill „heute mehrheitsfähig“ that the coalition committee rejected
+ * a month later (quick start: „Gemeinnütziger Wohnungsbau“ in seven of twelve
+ * seeds, a CSU member against it). A first version gave every party and side
+ * its most motivated voice and left the cap out; it heard five voices on the
+ * idea mode's wealth tax bargain where the month raised one. The month that
+ * decides the bill's next stage is the horizon: voices of later months join
+ * the bill's record and the next month's preview.
  */
 export function anticipatedVoices(world: World, proposal: Proposal, round = world.meta.round + 1): NonNullable<Proposal['voices']> {
-  if (!world.people || proposal.status !== 'pending') return [];
+  // A bill that already carries the month's voices (a preview of a preview) draws no more: the cap is spent.
+  if (!world.people || proposal.status !== 'pending' || (proposal.voices ?? []).some(voice => voice.round >= round)) return [];
   const impact = changeImpact(world, proposal.changes);
   const shared = sharedJudgement(world, proposal);
   const lines = new Map<string, 'for' | 'against' | null>();
@@ -298,28 +306,47 @@ export function anticipatedVoices(world: World, proposal: Proposal, round = worl
     if (!lines.has(party)) lines.set(party, partyLine(world, proposal, party, shared));
     return lines.get(party)!;
   };
-  const best = new Map<string, { person: Person; stance: 'for' | 'against'; motive: number }>();
-  // Persons come in the order of their ids, so on a tie the first keeps the side.
+  // The month's options without this bill's statements (a bill already in the world is judged as given here, e.g. with a talk the preview adds).
+  const onBill = (option: PersonOption) => option.action.kind === 'statement' && option.action.proposal === proposal.id;
+  const options: Record<PersonId, PersonOption[]> = {};
+  for (const [id, list] of Object.entries(monthOptions(world, round))) {
+    const rest = list.filter(option => !onBill(option));
+    if (rest.length) options[id] = rest;
+  }
   for (const person of allPersons(world)) {
     if (!world.actors[person.party]) continue;
-    const gain = personGain(world, person, impact);
-    if (Math.abs(gain) < model(world).persons.statementStake) continue;
-    const key = `${person.party}|${gain > 0 ? 'for' : 'against'}`;
-    const current = best.get(key);
-    // Without the cost of crossing their line the statement is worth the most it can be: who cannot outbid the side's voice so far is not judged further.
-    const ceiling = statementWorth(world, person, proposal, gain, 0);
-    if (ceiling <= 0 || (current && current.motive >= ceiling)) continue;
-    const statement = statementMotive(world, person, proposal, gain, () => lineOf(person.party), round);
-    if (!statement || statement.motive <= 0) continue;
-    if (!current || statement.motive > current.motive) best.set(key, { person, ...statement });
+    const statement = statementMotive(world, person, proposal, personGain(world, person, impact), () => lineOf(person.party), round);
+    if (!statement) continue;
+    const { stance, motive } = statement;
+    options[person.id] = [...(options[person.id] ?? []), { ref: `statement:${proposal.id}:${stance}`, action: { kind: 'statement', proposal: proposal.id, stance }, label: '', motive }];
   }
   const stage = world.procedures?.[proposal.procedure]?.stages[proposal.stage];
-  return [...best.values()]
+  return ruleChoices(world, round, options)
+    .flatMap(choice => {
+      const person = findPerson(world, choice.person);
+      return person && choice.action?.kind === 'statement' && choice.action.proposal === proposal.id ? [{ person, stance: choice.action.stance }] : [];
+    })
     .sort((a, b) => a.person.id.localeCompare(b.person.id))
     .map(({ person, stance }) => ({
       person: person.id, actor: stage?.kind === 'party_conference' && person.wing && world.actors[person.wing] ? person.wing : person.party,
       stance, weight: voiceWeight(world, person), round,
     }));
+}
+
+/**
+ * The month's options of every person, kept per world and round: the
+ * majority builder and the bargain search anticipate the voices of many
+ * drafts in the same world, and only the drafted bill's statements differ.
+ * A world is never changed in place (a mechanic works on its own copy), so
+ * the same world object always yields the same options.
+ */
+const optionsMemo = new WeakMap<World, Map<number, Record<PersonId, PersonOption[]>>>();
+function monthOptions(world: World, round: number): Record<PersonId, PersonOption[]> {
+  let byRound = optionsMemo.get(world);
+  if (!byRound) { byRound = new Map(); optionsMemo.set(world, byRound); }
+  let options = byRound.get(round);
+  if (!options) { options = personOptions(world, round); byRound.set(round, options); }
+  return options;
 }
 
 /**
