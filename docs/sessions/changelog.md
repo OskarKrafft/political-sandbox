@@ -1,5 +1,13 @@
 # Changelog
 
+## Vorhaben zum Anfassen (22. Dez. 2026)
+
+- **Warum:** Oskars Richtung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite, Lage und Monatsbilanz. Vorhaben zeigte einen dreifarbigen Balken: wie viele Gesetze es gibt, aber nicht, wo sie stehen und woran sie scheitern.
+- **Gebaut:** Jedes Gesetz der Wahlperiode liegt als Blatt mit der Farbe seiner Partei an der Station, die es erreicht hat, von der Koalition bis „In Kraft“. Was abgelehnt wurde, liegt unter der Linie, dort, wo es scheiterte. Tippst du ein Blatt an, zeigt ein Umriss, wie weit es heute käme, und seine Zeile öffnet sich mit den Räumen, die es schon bei „Dein Gesetz“ gab. Der Filter lässt die anderen Blätter zurücktreten. Ein Regler geht durch die Monate zurück bis zum Start; darunter steht, was damals geschah.
+- **Berichtigt:** Bei beschlossenen und gescheiterten Gesetzen stellt sich das Spiel keine Abstimmung mehr vor, die es nie gab („So weit kam der Entwurf nicht“). Nach einem Vermittlungsverfahren zeigt der Raum die letzte Abstimmung statt der ersten.
+- **Nichts Neues gerechnet:** Die Orte kommen aus dem Protokoll der Gesetze, die Aussicht aus der Vorschau, die es schon gab.
+- **Entschieden (Lead):** neue Projektion `bill-course.ts` (nicht im Spielzustand); „Die Länder heute“ geht auf Vorhaben im Raum des Bundesrats auf. Keine Änderung am Datenvertrag.
+
 ## Die Monatsbilanz zum Anfassen (22. Dez. 2026)
 
 - **Warum:** Oskars Richtung für die Darstellung („kreativere und interaktivere darstellungen … mit effekten“), nach Startseite und Lage. Die Bilanz zeigte fünf Kacheln mit Zahlen; warum sie sich bewegt hatten, stand weiter unten und auf „Einfach“ gar nicht.

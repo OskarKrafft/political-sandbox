@@ -32,14 +32,17 @@ const WORD: Record<Side, string> = { yes: 'Ja', abstain: 'Enthaltung', no: 'Nein
 
 export function BillRooms({ world, proposal, preview }: { world: World; proposal: Proposal; preview: ReturnType<typeof previewProcedure> }) {
   const [open, setOpen] = useState<number | null>(null);
-  const today = useMemo(() => previewEveryStage(world, proposal), [world, proposal]);
+  // A decided bill has only its record: no vote is imagined for a law in force or a draft that failed.
+  const today = useMemo(() => (proposal.status === 'pending' ? previewEveryStage(world, proposal) : []), [world, proposal]);
   const at = open ?? proposal.stage;
-  const past = proposal.record.find(entry => entry.stage === at);
+  // The last word counts: after a mediation the Bundesrat has voted twice.
+  const past = proposal.record.filter(entry => entry.stage === at).at(-1);
   const record = past ?? today.find(entry => entry.stage === at);
   const stage = world.procedures?.[proposal.procedure]?.stages[at];
   return (
     <div>
       <StageTrack world={world} proposal={proposal} preview={preview} open={at} onOpen={setOpen} />
+      {stage && !record && <p className="mt-3 rounded-xl bg-background/60 p-4 text-sm text-muted-foreground">{stage.label}: So weit kam der Entwurf nicht.</p>}
       {stage && record && (
         <div key={at} role="region" aria-label={stage.label} className="tab-in mt-3 rounded-xl bg-background/60 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">

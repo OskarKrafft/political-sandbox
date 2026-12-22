@@ -39,3 +39,35 @@ describe('Vorhaben late in a term (month-40 pass, December 22)', () => {
     expect(within(bundesrat).getByText(/^(Einspruch|Zustimmung)$/)).toBeDefined();
   });
 });
+
+describe('the board of the bills (December 22)', () => {
+  const sheet = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[data-bill="${id}"]`)!;
+
+  it('opens a sheet\'s row, also one the list had put away', () => {
+    const { container } = renderWithI18n(<PlansScreen state={lateTerm()} onGameMaster={vi.fn()} onWorkshop={vi.fn()} />);
+    expect(container.querySelectorAll('[data-bill]')).toHaveLength(13);
+    const list = screen.getByRole('region', { name: 'Gesetzgebung' });
+    expect(within(list).queryByText('Alter Entwurf 10')).toBeNull();
+    fireEvent.click(sheet(container, 'old-9'));
+    expect(within(list).getByRole('button', { name: /Alter Entwurf 10/, expanded: true })).toBeDefined();
+  });
+
+  it('takes the bills back through the months by hand, and forward again', () => {
+    const state = lateTerm();
+    const later = { ...state, world: { ...state.world, meta: { ...state.world.meta, startRound: 1, round: 6 } } };
+    const { container } = renderWithI18n(<PlansScreen state={later} onGameMaster={vi.fn()} onWorkshop={vi.fn()} />);
+    const lawful = () => sheet(container, 'old-0').style.left;
+    const today = lawful();
+    const handle = screen.getByRole('slider', { name: 'Gesetze zurück durch die Monate' });
+    fireEvent.change(handle, { target: { value: handle.getAttribute('min') } });
+    expect(lawful()).not.toBe(today);
+    fireEvent.click(screen.getByRole('button', { name: 'Heute' }));
+    expect(lawful()).toBe(today);
+  });
+
+  it('lets the bills outside the filter step back', () => {
+    const { container } = renderWithI18n(<PlansScreen state={lateTerm()} onGameMaster={vi.fn()} onWorkshop={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Gefährdet' }));
+    expect(sheet(container, 'old-0').className).toContain('opacity-25');
+  });
+});

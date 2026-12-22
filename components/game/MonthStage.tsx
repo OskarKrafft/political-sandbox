@@ -15,6 +15,7 @@ import { goodChange, type Kpi, type KpiTone } from '@/lib/game-engine/cockpit';
 import type { MonthCourse } from '@/lib/game-engine/month-course';
 import { PARTY_COLORS } from '@/lib/types/enums';
 import { Figure } from '@/components/common/Figure';
+import { MonthHandle } from '@/components/common/MonthHandle';
 import { prefersReducedMotion } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { GlossaryText } from './GlossaryText';
@@ -43,7 +44,6 @@ export function MonthStage({ kpis, course, reasons, partner, openAtFirst }: {
   const last = course.months;
   const name = (back: number) => (back === last ? 'Zum Start' : `Ende ${course.label(back)}`);
   const move = (to: number) => { setStepped(true); setAgo(to); };
-  const end = (to: number, text: string) => <button type="button" onClick={() => move(to)} className="min-h-11 text-xs font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary">{text}</button>;
   return (
     <section aria-label="Wo du stehst" className="rounded-xl bg-background/60 px-3 pb-2 pt-3 sm:px-4">
       <ul aria-label="Der Monat in Zahlen" >
@@ -54,17 +54,9 @@ export function MonthStage({ kpis, course, reasons, partner, openAtFirst }: {
       </ul>
       {last >= 2 && (
         <div className="mt-2 border-t border-border/60">
-          <div className="flex items-center gap-3">
-            {end(last, 'Start')}
-            <input type="range" min={-last} max={0} step={1} value={-ago} onChange={event => move(-Number(event.target.value))}
-              aria-label="Zurück durch die Monate" aria-valuetext={name(ago)} className="walk-slider min-w-0 flex-1" />
-            {end(0, 'Heute')}
-          </div>
-          {/* Two lines are kept free, so that the handle stays under the finger. */}
-          <p className="min-h-10 text-xs leading-relaxed text-muted-foreground" aria-live="polite">
-            <span className={cn('font-semibold', !now && 'text-foreground')}>{name(ago)}</span>
-            {!now && ago < last && <>: {decided.length ? decided.slice(0, 2).join(' · ') : 'nichts entschieden'}{decided.length > 2 && ` · ${decided.length - 2} weitere`}</>}
-          </p>
+          <MonthHandle ago={ago} last={last} onMove={move} label="Zurück durch die Monate" name={name(ago)}>
+            {!now && ago < last ? <>{decided.length ? decided.slice(0, 2).join(' · ') : 'nichts entschieden'}{decided.length > 2 && ` · ${decided.length - 2} weitere`}</> : undefined}
+          </MonthHandle>
         </div>
       )}
     </section>
