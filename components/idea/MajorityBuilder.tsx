@@ -10,7 +10,7 @@ import { useIdeaStore } from '@/lib/store/ideaStore';
 import { optionBlock, type IdeaRun } from '@/lib/game-engine/idea';
 import { percent } from '@/lib/game-engine/daily';
 import { withArticle } from '@/lib/game-engine/world/party-names';
-import { MAX_TALKS, SHARES, bestBoardSteps, buildBoard, gateFix, maxOffers, offersFor, officePackages, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
+import { MAX_TALKS, SHARES, bestBoardSteps, boardMemo, gateFix, leverEffect, maxOffers, offersFor, officePackages, scalable, shareLabel, talksFor, toggleOffer, type Board, type CampaignView, type Gate, type GateFix, type LeverEffect, type Levers, type Offer, type Share, type TalkCard } from '@/lib/game-engine/majority';
 
 /**
  * The majority builder (December 13, 2026): the routes phase as a puzzle the
@@ -34,16 +34,29 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const [chosen, setChosen] = useState<string[]>([]);
   const talks = useMemo(() => talksFor(world, idea), [world, idea]);
   const [chosenTalks, setChosenTalks] = useState<string[]>([]);
-  const board = useMemo(() => buildBoard(world, idea, share, offers, chosen, talks, chosenTalks), [world, idea, share, offers, chosen, talks, chosenTalks]);
-  // What each talk would change at the gates, against the package without it.
+  // Every board is built once: each card's effect, the lever at the failing gate and the player's next tap judge the same packages.
+  const boardOf = useMemo(() => boardMemo(world, idea, offers, talks), [world, idea, offers, talks]);
+  const board = useMemo(() => boardOf(share, chosen, chosenTalks), [boardOf, share, chosen, chosenTalks]);
+  // What each talk would change, against the package without it.
   const talkEffects = useMemo(() => Object.fromEntries(talks.map(talk => {
     const without = chosenTalks.filter(id => id !== talk.id);
-    const before = buildBoard(world, idea, share, offers, chosen, talks, without);
-    const after = buildBoard(world, idea, share, offers, chosen, talks, [...without, talk.id].slice(-MAX_TALKS));
-    return [talk.id, before && after ? talkEffect(before, after) : null];
-  })), [world, idea, share, offers, chosen, talks, chosenTalks]);
+    const before = boardOf(share, chosen, without);
+    const after = chosenTalks.includes(talk.id) ? board : boardOf(share, chosen, [...without, talk.id].slice(-MAX_TALKS));
+    return [talk.id, before && after ? leverEffect(before, after, { party: talk.actor, name: talk.actorName }) : null];
+  })), [boardOf, board, share, chosen, talks, chosenTalks]);
+  // What each concession would do before it is chosen, and what a chosen one carries (persona run, December 22, 2026:
+  // players could not tell which concession was enough, which opened the way and which only cost points).
+  const offerEffects = useMemo(() => Object.fromEntries(offers.map(offer => {
+    const selected = chosen.includes(offer.id);
+    const other = selected ? chosen.filter(id => id !== offer.id) : toggleOffer(offers, chosen, offer.id, limit);
+    // No room for another offer: its card waits, greyed, until the player drops one.
+    if (!board || (!selected && !other.includes(offer.id))) return [offer.id, null];
+    const next = boardOf(share, other, chosenTalks);
+    const decider = { party: offer.party, name: offer.partyName, group: offer.group };
+    return [offer.id, next ? (selected ? leverEffect(next, board, decider) : leverEffect(board, next, decider)) : null];
+  })), [boardOf, board, offers, chosen, share, chosenTalks, limit]);
   // A talk that moves no gate stays out of the way (unless chosen); it comes back as soon as the package makes it count.
-  const idleTalk = (id: string) => !chosenTalks.includes(id) && talkEffects[id] === IDLE_TALK;
+  const idleTalk = (id: string) => !chosenTalks.includes(id) && talkEffects[id]?.kind === 'none';
   const usefulTalks = talks.filter(talk => !idleTalk(talk.id));
   const idleTalks = talks.filter(talk => idleTalk(talk.id));
   const talkItem = (talk: TalkCard) => (
@@ -55,8 +68,8 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
   const presets = useMemo(() => officePackages(run, offers), [run, offers]);
   // Where the package fails, what carries it through: the lever stands at the gate, one tap sets it (persona run,
   // December 22, 2026: the remedy named a lever several screens further down, and players tapped the gate itself).
-  const fix = useMemo(() => (board?.failsAt ? gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, presets) : null),
-    [world, idea, board, share, chosen, chosenTalks, offers, talks, presets]);
+  const fix = useMemo(() => (board?.failsAt ? gateFix(world, idea, board, { share, offers: chosen, talks: chosenTalks }, offers, talks, presets, boardOf) : null),
+    [world, idea, board, share, chosen, chosenTalks, offers, talks, presets, boardOf]);
   const applyFix = (levers: Levers) => { setShare(levers.share); setChosen(levers.offers); setChosenTalks(levers.talks); };
   // Only the daily's result compares with the best package. Its search (seconds of boards for the wealth tax) runs in
   // small slices while the player builds, so "Einbringen" no longer freezes a phone (persona run, December 22).
@@ -139,7 +152,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
               <ul className="space-y-2.5">
                 {partyOffers.map(offer => (
                   <li key={offer.id}>
-                    <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
+                    <OfferCard offer={offer} effect={offerEffects[offer.id]} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
                   </li>
                 ))}
               </ul>
@@ -158,7 +171,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
               <ul className="space-y-2.5">
                 {groupOffers.map(offer => (
                   <li key={offer.id}>
-                    <OfferCard offer={offer} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
+                    <OfferCard offer={offer} effect={offerEffects[offer.id]} selected={chosen.includes(offer.id)} full={chosen.length >= limit} onToggle={() => setChosen(current => toggleOffer(offers, current, offer.id, limit))} />
                   </li>
                 ))}
               </ul>
@@ -411,7 +424,12 @@ function LandTiles({ gate }: { gate: Gate }) {
   );
 }
 
-function OfferCard({ offer, selected, full, onToggle }: { offer: Offer; selected: boolean; full: boolean; onToggle: () => void }) {
+/** The tone of a lever's effect: what carries or opens in the success colour, a step closer bright, nothing or a loss muted, a turn against the package as a warning. */
+const EFFECT_TONE: Record<LeverEffect['kind'], string> = {
+  carries: 'text-success', opens: 'text-success', closer: 'text-foreground', weaker: 'text-muted-foreground', none: 'text-muted-foreground', hurts: 'text-warning',
+};
+
+function OfferCard({ offer, effect, selected, full, onToggle }: { offer: Offer; /** What it does to the package, as the gates answer today. */ effect?: LeverEffect | null; selected: boolean; full: boolean; onToggle: () => void }) {
   return (
     <button type="button" aria-pressed={selected} onClick={onToggle} disabled={!selected && full}
       className={cn('lift group relative flex w-full items-stretch gap-3 overflow-hidden rounded-2xl border-2 bg-card p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50',
@@ -421,7 +439,8 @@ function OfferCard({ offer, selected, full, onToggle }: { offer: Offer; selected
       <span className="min-w-0 flex-1">
         <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{offer.head}</span>
         <span className="mt-0.5 block text-sm font-semibold leading-snug" title={offer.label.replace(/[\u2060]/g, '')}>{withoutNumbers(offer.label)}</span>
-        <span className="mt-1 block text-xs text-muted-foreground"><span className="font-numeric font-bold text-destructive">−{offer.cost} Punkte</span> · {offer.costWord}</span>
+        {effect && <span data-effect={effect.kind} className={cn('mt-1 block text-xs font-semibold', EFFECT_TONE[effect.kind])}>{effect.text}</span>}
+        <span className="mt-0.5 block text-xs text-muted-foreground"><span className="font-numeric font-bold text-destructive">−{offer.cost} Punkte</span> · {offer.costWord}</span>
       </span>
       <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full border-2 transition-all', selected ? 'border-transparent text-white' : 'border-border text-muted-foreground group-hover:border-foreground/40')}
         style={selected ? { background: offer.color } : undefined}>
@@ -445,25 +464,7 @@ function CampaignList({ campaigns }: { campaigns: CampaignView[] }) {
   );
 }
 
-/** What a talk changes at the gates, in one line: the first gate whose chance or count moves, or that nothing moves today. */
-function talkEffect(before: Board, after: Board): string {
-  for (const gate of after.gates) {
-    const was = before.gates.find(entry => entry.stage === gate.stage);
-    if (!was) continue;
-    if (Math.abs(was.chance - gate.chance) > 0.005) return `${gate.label}: ${chanceWord(was)} → ${chanceWord(gate)}`;
-    if (gate.kind !== 'coalition' && gate.total > 0 && was.yes !== gate.yes) return `${gate.label}: ${was.yes} → ${gate.yes} Ja`;
-    if (was.verdict !== gate.verdict) return `${gate.label}: ${VERDICT_WORD[was.verdict]} → ${VERDICT_WORD[gate.verdict]}`;
-  }
-  return IDLE_TALK;
-}
-
-const IDLE_TALK = 'Ändert heute an keiner Station etwas';
-
-const VERDICT_WORD: Record<Gate['verdict'], string> = { pass: 'sicher', tight: 'knapp', long: 'Wagnis', fail: 'Nein' };
-const chanceWord = (gate: Gate) => (gate.chance >= 1 ? (gate.verdict === 'tight' ? 'knapp' : 'sicher') : gate.chance <= 0 ? 'Nein' : `${percent(gate.chance)} %`);
-
-function TalkCardButton({ talk, effect, selected, full, onToggle }: { talk: TalkCard; effect: string | null | undefined; selected: boolean; full: boolean; onToggle: () => void }) {
-  const idle = effect === IDLE_TALK;
+function TalkCardButton({ talk, effect, selected, full, onToggle }: { talk: TalkCard; effect: LeverEffect | null | undefined; selected: boolean; full: boolean; onToggle: () => void }) {
   return (
     <button type="button" aria-pressed={selected} onClick={onToggle} disabled={!selected && full}
       className={cn('lift group relative flex w-full items-stretch gap-3 overflow-hidden rounded-2xl border-2 bg-card p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50',
@@ -473,7 +474,7 @@ function TalkCardButton({ talk, effect, selected, full, onToggle }: { talk: Talk
       <span className="min-w-0 flex-1">
         <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Gespräch mit {withArticle(talk.actorName, 'dative')}</span>
         <span className="mt-0.5 block text-sm font-semibold leading-snug">{talk.personName} <span className="font-normal text-muted-foreground">· {talk.office}</span></span>
-        {effect && <span className={cn('mt-1 block text-xs font-semibold', idle ? 'text-muted-foreground' : 'text-success')}>{effect}</span>}
+        {effect && <span data-effect={effect.kind} className={cn('mt-1 block text-xs font-semibold', EFFECT_TONE[effect.kind])}>{effect.text}</span>}
         <span className="mt-0.5 block text-xs text-muted-foreground"><span className="font-numeric font-bold text-destructive">−{talk.cost} Punkte</span> · {talk.why}</span>
       </span>
       <span aria-hidden="true" className={cn('flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full border-2 transition-all', selected ? 'border-transparent text-white' : 'border-border text-muted-foreground group-hover:border-foreground/40')}

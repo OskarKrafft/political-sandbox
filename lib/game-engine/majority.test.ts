@@ -4,7 +4,7 @@ import type { WorldChange } from '../types/world';
 import { quickGovernment } from './quick-start';
 import { choose, introducePackage, nextFork, startIdea, stepMonth, type IdeaRun } from './idea';
 import { coalitionChance, dayForm, decideStage, draftProposal, previewActs, procedureFor, withProcedure, withReactions, yesChance } from './world/legislation';
-import { MAX_TALKS, TALK_COST, bestBoard, buildBoard, enactedShare, gateFix, offersFor, officePackages, scorePackage, shareLabel, startValues, talksFor, toggleOffer } from './majority';
+import { MAX_TALKS, NO_EFFECT, TALK_COST, bestBoard, boardMemo, buildBoard, enactedShare, gateFix, leverEffect, maxOffers, offersFor, officePackages, scorePackage, shareLabel, startValues, talksFor, toggleOffer, type Board } from './majority';
 import { splitNumbers, withoutNumbers } from '../text/model-numbers';
 import { dailyChallenge, dailyNumber, gateMarks, percent, shareText, streakOf } from './daily';
 import { DAILY_IDEAS } from '../game-data/daily-challenges';
@@ -301,5 +301,103 @@ describe('what carries a package through the gate where it fails (persona run, D
     const fix = gateFix(world, WEALTH_TAX, pure, { share: 1, offers: [], talks: [] }, offers, talks, packages)!;
     expect(fix).toMatchObject({ kind: 'preset', label: expect.stringMatching(/^Tausch:/) });
     expect(throughGate(WEALTH_TAX, fix, pure.failsAt!.stage).gate.verdict).not.toBe('fail');
+  });
+});
+
+describe('what a concession does, on its card before it is chosen (persona run, December 22, 2026)', () => {
+  const world = quickGovernment(42).world!;
+  const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
+  const standing = (board: Board) => (board.chance <= 0 ? 0 : board.chance < 1 ? 1 + board.chance : board.secure ? 3 : 2.5);
+  // No gate turns or changes its odds, and where a gate fails its count stands (a vote more or less where it passes anyway is no news).
+  const sameGates = (a: Board, b: Board) => a.gates.every(gate => {
+    const other = b.gates.find(entry => entry.stage === gate.stage)!;
+    const failing = gate.verdict === 'fail' || other.verdict === 'fail';
+    return other.verdict === gate.verdict && Math.abs(other.chance - gate.chance) < 0.005 && (!failing || (other.yes === gate.yes && other.no === gate.no));
+  });
+
+  it('a price that carries says so, and a price the package no longer needs says that nothing moves', () => {
+    const offers = offersFor(world, MINIMUM_WAGE);
+    const boardOf = boardMemo(world, MINIMUM_WAGE, offers);
+    const pure = boardOf(1, [])!;
+    expect(pure.failsAt?.kind).toBe('coalition');
+    const asylum = offers.find(offer => offer.id === 'CDU|migration_policy.strictness')!;
+    const withIt = boardOf(1, [asylum.id])!;
+    const effect = leverEffect(pure, withIt, { party: asylum.party, name: asylum.partyName });
+    expect(effect).toEqual({ kind: 'carries', text: 'Damit trägt es – mit Puffer' });
+    expect(withIt.chance).toBe(1);
+    // Chosen, the same price reads the same from the other side: what taking it out would lose.
+    expect(leverEffect(boardOf(1, [])!, withIt, { party: asylum.party, name: asylum.partyName })).toEqual(effect);
+    // With the partner won, a second price of the same party moves nothing: it would only cost points.
+    const defence = offers.find(offer => offer.id.startsWith('CDU|') && offer.id !== asylum.id && !offer.group)!;
+    const both = boardOf(1, toggleOffer(offers, [asylum.id], defence.id, maxOffers(world)))!;
+    expect(leverEffect(withIt, both, { party: defence.party, name: defence.partyName })).toEqual({ kind: 'none', text: NO_EFFECT });
+    expect(sameGates(withIt, both)).toBe(true);
+  });
+
+  it('a red line: every price of the partner brings it closer and none is enough alone; a price at a gate already passed moves nothing', () => {
+    const offers = offersFor(world, WEALTH_TAX);
+    const boardOf = boardMemo(world, WEALTH_TAX, offers);
+    const pure = boardOf(1, [])!;
+    expect(pure.failsAt?.kind).toBe('coalition');
+    const partner = pure.blockers!.find(entry => entry.at === 'coalition')!;
+    const prices = offers.filter(offer => offer.party === partner.party);
+    expect(prices.length).toBeGreaterThan(1);
+    for (const offer of prices) {
+      const withIt = boardOf(1, [offer.id])!;
+      const effect = leverEffect(pure, withIt, { party: offer.party, name: offer.partyName });
+      expect(effect.kind, offer.id).toBe('closer');
+      expect(effect.text).toMatch(/^Die CDU\/CSU rückt (deutlich |ein Stück )?näher – allein reicht es nicht$/);
+      expect(withIt.failsAt?.stage).toBe(pure.failsAt!.stage);
+      expect(withIt.blockers!.find(entry => entry.party === offer.party)!.margin).toBeGreaterThan(partner.margin);
+    }
+    const others = offers.filter(offer => !offer.group && offer.party !== partner.party);
+    for (const offer of others) {
+      const withIt = boardOf(1, [offer.id])!;
+      if (sameGates(pure, withIt)) expect(leverEffect(pure, withIt, { party: offer.party, name: offer.partyName })).toEqual({ kind: 'none', text: NO_EFFECT });
+    }
+    // An offer to an interest group buys its quiet, and says so when no vote moves.
+    for (const offer of offers.filter(entry => entry.group)) {
+      const effect = leverEffect(pure, boardOf(1, [offer.id])!, { party: offer.party, name: offer.partyName, group: true });
+      expect(effect.text, offer.id).toMatch(/^Hält .+ still/);
+    }
+  });
+
+  it('every card tells the truth about the two boards, for every daily idea and every offer', () => {
+    let cards = 0;
+    for (let number = 1; number <= 12; number++) {
+      const challenge = dailyChallenge(number);
+      const base = quickGovernment(challenge.seed).world!;
+      const idea = challenge.idea.changes;
+      const offers = offersFor(base, idea);
+      const boardOf = boardMemo(base, idea, offers);
+      const pure = boardOf(1, [])!;
+      for (const offer of offers) {
+        const withIt = boardOf(1, [offer.id])!;
+        const { kind } = leverEffect(pure, withIt, { party: offer.party, name: offer.partyName, group: offer.group });
+        cards++;
+        const label = `${challenge.idea.id}: ${offer.id}`;
+        if (kind === 'carries') expect(withIt.chance, label).toBe(1);
+        if (kind === 'carries' || kind === 'opens') expect(standing(withIt) > standing(pure) || (withIt.failsAt?.stage ?? Infinity) > (pure.failsAt?.stage ?? Infinity), label).toBe(true);
+        if (kind === 'hurts') expect(standing(withIt) < standing(pure) || (withIt.failsAt?.stage ?? Infinity) < (pure.failsAt?.stage ?? Infinity), label).toBe(true);
+        if (kind === 'closer' || kind === 'weaker' || kind === 'none') expect(withIt.failsAt?.stage, label).toBe(pure.failsAt?.stage);
+        // Closer within a gamble may raise its chance; otherwise the package's verdict holds.
+        if (kind === 'closer') expect(standing(withIt) === standing(pure) || (pure.chance > 0 && withIt.chance > pure.chance && withIt.chance < 1), label).toBe(true);
+        if (kind === 'weaker' || kind === 'none') expect(standing(withIt), label).toBe(standing(pure));
+        if (kind === 'none') expect(sameGates(pure, withIt), label).toBe(true);
+      }
+    }
+    expect(cards).toBeGreaterThan(30);
+  });
+
+  it('a board is built once per set of levers, the same as built by hand, and the lever at the failing gate reads through it', () => {
+    const offers = offersFor(world, MINIMUM_WAGE);
+    const talks = talksFor(world, MINIMUM_WAGE);
+    const boardOf = boardMemo(world, MINIMUM_WAGE, offers, talks);
+    const first = boardOf(1, [offers[0].id]);
+    expect(boardOf(1, [offers[0].id])).toBe(first);
+    expect(first).toEqual(buildBoard(world, MINIMUM_WAGE, 1, offers, [offers[0].id], talks, []));
+    const pure = boardOf(1, [])!;
+    const levers = { share: 1 as const, offers: [], talks: [] };
+    expect(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks, [], boardOf)).toEqual(gateFix(world, MINIMUM_WAGE, pure, levers, offers, talks));
   });
 });
