@@ -26,10 +26,13 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(chain).toHaveTextContent('SPD zufrieden');
     expect(chain).toHaveTextContent('Unter 45 kommt die CDU/CSU der SPD im Koalitionsausschuss entgegen.');
     expect(chain).toHaveTextContent(/Unter \d+ steigt die SPD aus: Die Regierung verliert ihre Mehrheit, es gibt Neuwahlen\./);
+    // Where the offers lead (December 22): SPD, Greens and Left have no majority, so offers count little.
+    expect(chain).toHaveTextContent('Andere Mehrheit: keine (SPD, Grüne, Linke und SSW: 270 von 316 nötigen Sitzen). Angebote verunsichern die SPD deshalb nur wenig; stärker wirken Anträge, gegen die sie stimmen muss.');
     const moves = within(panel).getByRole('list', { name: 'Deine Oppositionszüge' });
     expect(within(moves).getAllByRole('button')).toHaveLength(3);
     const offer = within(moves).getByRole('button', { name: 'Spielen: Gesprächsangebot an die SPD' });
     expect(offer).toHaveTextContent('Hebel: Angebote der Opposition');
+    expect(offer).toHaveTextContent('Andere Mehrheit: keine (270 von 316 Sitzen)');
     fireEvent.click(offer);
     expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ id: 'opposition-offer' }));
   });
@@ -81,6 +84,17 @@ describe('the opposition\'s moves at the top of the month\'s move (persona run 1
     expect(list).toHaveTextContent(/Abstimmung (Ende dieses Monats|im \w+ \d{4}): heute abgelehnt/);
     expect(list).toHaveTextContent('Die SPD will den Antrag. Stimmt die SPD trotzdem mit der CDU/CSU dagegen (Koalitionszwang), merkt sie sich das');
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).toHaveTextContent('Andere Mehrheit: keine');
+  });
+
+  it('says after an offer once where it leads: no other majority, so it counts little (December 22)', () => {
+    const base = opposition();
+    const played = new GameLoop().resolveAction(base, findCard('opposition-offer', base.world)!);
+    renderWithI18n(<OppositionMoves state={played} onPlay={vi.fn()} />);
+    const list = screen.getByRole('list', { name: 'Was dein Zug auslöst' });
+    expect(list).toHaveTextContent('Die SPD sieht kaum einen Ausweg. Eine andere Mehrheit gibt es nicht: SPD, Grüne, Linke und SSW kämen auf 270 von 316 nötigen Sitzen, auch nach heutigen Umfragen reicht es nicht. Das Angebot verunsichert die SPD deshalb nur wenig.');
+    // The break chain below does not repeat it.
+    expect(screen.getByRole('region', { name: 'Druck auf die Koalition' })).not.toHaveTextContent('Andere Mehrheit: keine');
   });
 
   it('puts the advisers\' forecast on the moves before they are played (December 7)', async () => {

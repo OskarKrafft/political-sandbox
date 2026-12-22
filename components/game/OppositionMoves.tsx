@@ -9,6 +9,7 @@ import { getCardBlockReason } from '@/lib/game-engine/action-availability';
 import { breakChain, type BreakChain } from '@/lib/game-engine/opposition';
 import { wedgeMenu } from '@/lib/game-engine/wedge';
 import { verbFor, withArticle } from '@/lib/game-engine/world/party-names';
+import { alternativeNames } from '@/lib/game-engine/world/coalition-mood';
 import { cn } from '@/lib/utils';
 import { adviceFor } from '@/lib/advisers-client';
 import { ForecastChips } from './ForecastChips';
@@ -74,7 +75,8 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
           <p className="text-sm text-muted-foreground">Dein Zug für diesen Monat ist gespielt. Was er bewirkt, zeigt die Monatsbilanz unter „Streit in der Koalition“; im nächsten Monat stehen dir diese Züge wieder offen.</p>
         </div>
       )}
-      {chain && state.actionPlayed && <ChainView world={world} chain={chain} />}
+      {/* After an offer its forecast already names the majority behind it: said once. */}
+      {chain && state.actionPlayed && <ChainView world={world} chain={chain} majority={played !== 'opposition-offer'} />}
       {cards.length > 0 && !state.actionPlayed && pending && <p className="text-sm text-muted-foreground">Erst die Entscheidung oben, dann dein Zug.</p>}
       {cards.length > 0 && !state.actionPlayed && (
         <ul className="grid gap-2.5" aria-label="Deine Oppositionszüge">
@@ -110,7 +112,7 @@ export function OppositionMoves({ state, onPlay, onWedge }: { state: GameState; 
   );
 }
 
-function ChainView({ world, chain }: { world: NonNullable<GameState['world']>; chain: BreakChain }) {
+function ChainView({ world, chain, majority = true }: { world: NonNullable<GameState['world']>; chain: BreakChain; majority?: boolean }) {
   const name = (party: string) => world.actors[party]?.displayName ?? party;
   const junior = name(chain.junior);
   const chancellor = name(chain.chancellor);
@@ -122,6 +124,16 @@ function ChainView({ world, chain }: { world: NonNullable<GameState['world']>; c
           : chain.nearest ? `noch kaum etwas; am ehesten ${chain.nearest.label}. Dort setzt dein Druck an`
           : `noch nichts – ${verbFor(junior, 'sie ist', 'sie sind')} mit der Koalition im Reinen`}.
       </li>
+      {majority && chain.alternative && (
+        <li>
+          <span className="text-muted-foreground">Andere Mehrheit: </span>
+          {chain.alternative.when === 'now'
+            ? `${alternativeNames(world, chain.alternative)} hätten schon jetzt eine (${chain.alternative.seats} Sitze, nötig ${chain.alternative.majority}). Deine Angebote sind ein echter Ausweg.`
+            : chain.alternative.when === 'polls'
+              ? `erst nach einer Neuwahl (${alternativeNames(world, chain.alternative)}: ${chain.alternative.seats} Sitze nach heutigen Umfragen, nötig ${chain.alternative.majority}). Deine Angebote wirken zum Teil.`
+              : `keine (${alternativeNames(world, chain.alternative)}: ${chain.alternative.seats} von ${chain.alternative.majority} nötigen Sitzen). Angebote verunsichern ${withArticle(junior, 'accusative')} deshalb nur wenig; stärker wirken Anträge, gegen die ${verbFor(junior, 'sie stimmen muss', 'sie stimmen müssen')}.`}
+        </li>
+      )}
       <li>
         <Gauge label={`${junior} zufrieden`} value={chain.satisfaction} mark={chain.conciliateBelow}
           note={`Unter ${Math.round(chain.conciliateBelow)} kommt ${withArticle(chancellor, 'nominative')} ${withArticle(junior, 'dative')} im Koalitionsausschuss entgegen.`} />

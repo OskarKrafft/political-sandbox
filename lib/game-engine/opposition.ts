@@ -33,6 +33,7 @@ import { model } from './world/settings';
 import { issueIds, wingsOf } from './world/model';
 import { calendarMonth, calendarYear } from './world/fiscal';
 import { parameterChangeText } from './world/changes';
+import { alternativeFor, type Alternative } from './world/coalition-mood';
 
 /** Months between two wedge situations. */
 export const WEDGE_COOLDOWN = 6;
@@ -370,6 +371,8 @@ export interface BreakChain {
   pressing: { id: string; label: string }[];
   /** When nothing presses yet: the group that pulls the mood down most, however slightly (quick check 13: „noch nichts“ read flat). */
   nearest: { id: string; label: string } | null;
+  /** The majority behind the player's offers to the junior partner (December 22, 2026); null behind its firewall. */
+  alternative: Alternative | null;
 }
 
 /**
@@ -399,5 +402,6 @@ export function breakChain(world: World): BreakChain | null {
     junior: pressed.junior, chancellor: pressed.chancellor, satisfaction, conciliateBelow: p.conciliateBelow,
     stability, exit: world.actors[pressed.junior]?.traits.exitThreshold ?? 20,
     monthsLeft, closed: monthsLeft !== null && monthsLeft <= p.exitHorizon, exitHorizon: p.exitHorizon, pressing, nearest,
+    alternative: refusesCooperation(world, pressed.junior, world.meta.player) ? null : alternativeFor(world, pressed.junior, world.meta.player, pressed.chancellor),
   };
 }

@@ -13,7 +13,7 @@
  */
 
 import { PARTY_COLORS, type Party } from '../types/enums';
-import type { Actor, World } from '../types/world';
+import type { World } from '../types/world';
 import { calendarYear, monthLabel, MONTHS } from './world/fiscal';
 import type { GameState } from '../types/game-state';
 import type { ElectionResult } from '../types/static-data';
@@ -21,6 +21,7 @@ import { ELECTION_2025, PREVIOUS_ELECTION_2021, SPD_LOWEST_BEFORE_2025 } from '.
 import { LAND_SHAPES } from '../game-data/geo/laender';
 import { partyActors } from '../game-data/scenario-2025/parties';
 import { allocateSeats, ELECTORAL_THRESHOLD, THRESHOLD_EXEMPT } from './world/elections';
+import { compatibleBy } from './world/coalition-mood';
 
 export interface NightParty {
   id: string;
@@ -94,11 +95,8 @@ export function majorities(seats: Record<string, number>, names: Record<string, 
   return found.sort((a, b) => a.parties.length - b.parties.length || b.seats - a.seats);
 }
 
-/** Two parties govern together only if neither refuses to (traits `coalition_<party>`, else the firewall `cooperation_<party>`; 0 = never). */
-export function compatibleBy(actors: Record<string, Pick<Actor, 'traits'>>): (a: string, b: string) => boolean {
-  const willing = (party: string, other: string) => (actors[party]?.traits[`coalition_${other}`] ?? actors[party]?.traits[`cooperation_${other}`] ?? 1) > 0;
-  return (a, b) => willing(a, b) && willing(b, a);
-}
+/** Two parties govern together only if neither refuses to (the world's rule, `world/coalition-mood.ts`). */
+export { compatibleBy } from './world/coalition-mood';
 
 const de = (value: number, digits = 1) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const sharePct = (value: number) => `${de(value, value < 5 && value >= 4.9 ? 2 : 1)} %`;

@@ -482,6 +482,8 @@ const LABELS: Record<string, [SettingGroup, string]> = {
   'parties.actsPerMonth': ['parties_agency', 'Eigene Schritte der Parteien pro Monat (Grundwert; die Lage verschiebt ihn)'],
   'parties.partnerTension': ['parties_agency', 'Mehr Schritte, wenn der Koalitionspartner unzufrieden ist (×)'],
   'parties.courtingWeight': ['coalition', 'Koalitionspartner: wie sehr Angebote der Opposition ihn verunsichern (Ausweg)'],
+  'parties.courtingFloor': ['coalition', 'Anteil davon, wenn es keine andere Mehrheit gibt, weder im Bundestag noch nach Umfragen'],
+  'parties.courtingPolls': ['coalition', 'Anteil davon, wenn es eine andere Mehrheit erst nach einer Neuwahl gäbe'],
   'parties.disciplineStake': ['coalition', 'Regierungspartei nimmt es ab diesem Gewinn übel, gegen einen Oppositionsantrag stimmen zu müssen (Koalitionszwang)'],
   'parties.conciliateBelow': ['coalition', 'Regierung ohne Sie: Die Kanzlerpartei kommt dem Partner unter dieser Zufriedenheit entgegen'],
   'parties.conciliateCooldown': ['coalition', 'Regierung ohne Sie: Monate zwischen zwei Zugeständnissen der Kanzlerpartei'],
