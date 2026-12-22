@@ -7,7 +7,7 @@ import {
 } from './game-master';
 
 const VOCABULARY: GmVocabulary = {
-  situation: 'Mai 2025 · Monat 5 von 56',
+  situation: 'Mai 2025 · Monat 5 von 50',
   rules: [
     { ref: 'rule:wealth_tax.ratePct', label: 'Vermögensteuer: Steuersatz', unit: '%', min: 0, max: 3, current: 0, issue: 'Steuern', procedure: 'Zustimmungsgesetz' },
     { ref: 'rule:minimum_wage.levelEur', label: 'Mindestlohn: Höhe', unit: '€/h', min: 10, max: 20, current: 12.82, issue: 'Arbeit', procedure: 'Einspruchsgesetz' },
@@ -176,7 +176,7 @@ describe('the Game Master interpreter contract', () => {
   it('gives the model the intent, the situation and every reference with its range and status', () => {
     const prompt = gmInterpretUserPrompt('Ich möchte eine Vermögensteuer', VOCABULARY);
     expect(prompt).toContain('Ich möchte eine Vermögensteuer');
-    expect(prompt).toContain('Mai 2025 · Monat 5 von 56');
+    expect(prompt).toContain('Mai 2025 · Monat 5 von 50');
     expect(prompt).toContain('rule:wealth_tax.ratePct | Vermögensteuer: Steuersatz | % | 0–3 | aktuell 0 | Steuern | Zustimmungsgesetz');
     expect(prompt).toContain('card:party-summit | Parteigipfel | Partei | Die Flügel einbinden | gesperrt: Ab Runde 9 wieder verfügbar.');
     expect(prompt).toContain('person:talent-1 | Mira Talent | ohne Amt | 0');

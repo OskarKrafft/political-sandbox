@@ -70,7 +70,8 @@ describe('seeded campaigns', () => {
       // The game goes on to an early election three months later (Art. 68 GG), not to a game over.
       expect(end.world?.meta.elections?.at(-1)).toMatchObject({ early: true });
       expect(end.campaign.result?.reason).toBe('election');
-      expect(end.campaign.result!.endedAt.number).toBeLessThan(56);
+      // Before the regular election (March 2029, round 50).
+      expect(end.campaign.result!.endedAt.number).toBeLessThan(50);
     }
   }, 60000);
 
