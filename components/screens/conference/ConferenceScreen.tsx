@@ -58,17 +58,24 @@ function WingRows({ forecast }: { forecast: MotionForecast }) {
  * an assignment the engine runs, with the forecast after it) and an own move
  * for the Game Master. The vote itself happens when the month ends.
  */
-export function ConferenceScreen({ world, onClose, onAssign, onOwnMove }: {
+export function ConferenceScreen({ world, onClose, onAssign, onOwnMove, blocked = null, onDecision }: {
   world: World; onClose: () => void;
   onAssign: (personId: PersonId, task: AssignmentTask) => void;
   onOwnMove: (text: string) => void;
+  /** Why the team takes no assignment now (a decision of the month waits): the moves say so instead of ignoring a tap. */
+  blocked?: string | null;
+  /** Leads to the decision that waits. */
+  onDecision?: () => void;
 }) {
   const view = conferenceView(world);
   if (!view) return null;
-  return createPortal(<ConferenceBody view={view} onClose={onClose} onAssign={onAssign} onOwnMove={onOwnMove} />, document.body);
+  return createPortal(<ConferenceBody view={view} onClose={onClose} onAssign={onAssign} onOwnMove={onOwnMove} blocked={blocked} onDecision={onDecision} />, document.body);
 }
 
-function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: ConferenceView; onClose: () => void; onAssign: (personId: PersonId, task: AssignmentTask) => void; onOwnMove: (text: string) => void }) {
+function ConferenceBody({ view, onClose, onAssign, onOwnMove, blocked, onDecision }: {
+  view: ConferenceView; onClose: () => void; onAssign: (personId: PersonId, task: AssignmentTask) => void; onOwnMove: (text: string) => void;
+  blocked: string | null; onDecision?: () => void;
+}) {
   const { forecast, standing, motion, wing, proposal } = view;
   const answered = motion.response;
   const billTitle = proposal?.title ?? 'der Entwurf';
@@ -128,8 +135,15 @@ function ConferenceBody({ view, onClose, onAssign, onOwnMove }: { view: Conferen
                 </p>
               ) : (
                 <div className="space-y-2">
+                  {/* Phone check, December 22: while a decision of the month waited, the moves looked open and a tap did nothing. */}
+                  {blocked && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/50 bg-warning/10 p-3 text-sm">
+                      <span className="min-w-0 flex-1">{blocked}</span>
+                      {onDecision && <button type="button" onClick={onDecision} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Zur Entscheidung</button>}
+                    </div>
+                  )}
                   {view.moves.map((entry, index) => (
-                    <button key={entry.move} type="button" disabled={!!entry.blocked} onClick={() => entry.person && onAssign(entry.person.id, { kind: 'conference', move: entry.move })}
+                    <button key={entry.move} type="button" disabled={!!entry.blocked || !!blocked} onClick={() => entry.person && onAssign(entry.person.id, { kind: 'conference', move: entry.move })}
                       className="flex w-full gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50">
                       <span className="font-serif text-2xl leading-none text-white/50">{String(index + 1).padStart(2, '0')}</span>
                       <span className="min-w-0">

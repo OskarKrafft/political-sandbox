@@ -65,4 +65,19 @@ describe('the party conference (concept art round 5, "Parteitag")', () => {
     expect(list[1]).toHaveTextContent('deine Rede');
     expect(screen.getByRole('region', { name: 'Abstimmung' })).toHaveTextContent(`Selbst ans Pult: entschieden. ${answered.people!.persons[chair].name} steht auf der Redeliste.`);
   });
+
+  it('says why the moves wait while a decision of the month is open, and leads there', () => {
+    const world = withMotion();
+    const onAssign = vi.fn();
+    const onDecision = vi.fn();
+    renderWithI18n(<ConferenceScreen world={world} onClose={vi.fn()} onAssign={onAssign} onOwnMove={vi.fn()} blocked="Erst entscheidest du: „Streit um die Rente“ – die Karte steht oben im Monat." onDecision={onDecision} />);
+    const vote = screen.getByRole('region', { name: 'Abstimmung' });
+    const speech = within(vote).getByRole('button', { name: /Selbst ans Pult/ });
+    expect(speech).toBeDisabled();
+    fireEvent.click(speech);
+    expect(onAssign).not.toHaveBeenCalled();
+    expect(vote).toHaveTextContent('Erst entscheidest du');
+    fireEvent.click(within(vote).getByRole('button', { name: 'Zur Entscheidung' }));
+    expect(onDecision).toHaveBeenCalled();
+  });
 });
