@@ -118,7 +118,7 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Work Log
 *   Cause: the coalition mechanic counted the partners' grudges and the opposition's offers at their full level after a formation, while course, poll and rivalry count from the formation; a new coalition fell from 55 to 31 satisfaction in three months.
 *   `MemoryEntry.settled` (set by every formation on what the governing parties remember); `world/coalition-mood.ts` (`coalitionMemory`, `courtingPull`, shared with the mechanic) counts only unsettled acts. A round as the marker was not enough: the election month's campaign and the player's moves after the formation carry the same round.
-*   Multi-round test (old accounts ignored, new quarrel and offer count, replay); self-play and reward TBD.
+*   Multi-round test (old accounts ignored, new quarrel and offer count, also in the formation's month; replay). Self-play: 20 runs, 0 errors, p95 ≤ 939 ms; the four Linke runs hold 10 instead of 13 elections in 60 months, a re-formed coalition lasts 11–15 instead of 7–9 months. Reward unchanged (22.1 / 19.0 / 17.2 / 12.6).
 ### Context Handoff
 *   **Branch**: `fix/coalition-fresh-start` → PR, merged on green CI.
 *   **Current State**: engine change; fingerprints change in games with a formation after an election.
