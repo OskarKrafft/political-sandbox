@@ -4,11 +4,14 @@ import { renderWithI18n } from '@/lib/test-utils';
 import { resetGameMasterAvailability } from '@/lib/game-master-client';
 import { useIdeaStore } from '@/lib/store/ideaStore';
 import { quickGovernment } from '@/lib/game-engine/quick-start';
+import { buildBoard, offersFor, officePackages } from '@/lib/game-engine/majority';
 import { ruleCatalog } from '@/lib/game-engine/world/extensions';
 import { parseRuleDraft } from '@/lib/modules/rule-smith';
 import { IdeaMode } from './IdeaMode';
 
 const respond = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+// A new idea's world takes its seed from the address (`chooseSeed`), as `?seed=` does in the browser; without one it is random.
+const pinSeed = (seed: number) => window.history.replaceState(null, '', `?seed=${seed}`);
 
 describe('the idea mode on screen', () => {
   beforeEach(() => {
@@ -18,7 +21,10 @@ describe('the idea mode on screen', () => {
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
     useIdeaStore.setState({ open: true, phase: 'idea', run: null, reading: null, busy: null, pending: null, problem: null, unruled: null, paused: false, narrations: {}, narrating: null, epilogue: null, plan: null, daily: null });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/');
+  });
 
   it('turns an example into routes, plays the chosen one to a fork and shows the decision with its options', async () => {
     const onLeave = vi.fn();
@@ -141,6 +147,7 @@ describe('the idea mode on screen', () => {
   }, 30_000);
 
   it('after a defeat the builder opens again on the world as it stands, says why the last draft failed, and its package plays on (persona run Dec 22)', async () => {
+    pinSeed(42);
     await act(async () => { await useIdeaStore.getState().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }]); });
     act(() => useIdeaStore.getState().chooseOption('drafted'));
     useIdeaStore.setState({ paused: true });
@@ -165,6 +172,48 @@ describe('the idea mode on screen', () => {
     expect(useIdeaStore.getState().run!.proposals).toHaveLength(2);
     expect(useIdeaStore.getState().run!.decisions.map(decision => decision.label)).toEqual([expect.stringMatching(/^Wie gedacht/), 'Selbst ein Paket schnüren', expect.stringMatching(/^Dein Paket: 50 % deiner Idee – /)]);
   }, 30_000);
+
+  it('counts the first package for the day\'s challenge, also when a new attempt after its defeat is enacted', async () => {
+    const wealthTax = [{ kind: 'set_parameter' as const, institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
+    const store = () => useIdeaStore.getState();
+    pinSeed(42);
+    await act(async () => { await store().submitIdea('Ich möchte die Vermögensteuer wieder einführen.', wealthTax); });
+    // As in the day's challenge (its idea stands in): the pure idea goes in from the builder and fails at the Union's red line.
+    useIdeaStore.setState({ daily: { number: 1, seed: 42, ideaId: 'wealth-tax', title: 'Vermögensteuer', icon: '💶' } });
+    let world = store().run!.state.world!;
+    let offers = offersFor(world, wealthTax);
+    act(() => store().introduceBoard(buildBoard(world, wealthTax, 1, offers, [])!, offers, null));
+    const first = store().run!.proposals[0];
+    expect(store().plan).toMatchObject({ bill: first, daily: { number: 1 } });
+    await act(async () => { await store().advance(); });
+    expect(store().run!.fork?.kind).toBe('failed');
+    act(() => store().chooseOption('rebuild'));
+    useIdeaStore.setState({ paused: true });
+    const builder = renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    expect(screen.getByText('Mehrheit des Tages · Nr. 1').closest('header')).toHaveTextContent(/Gescheitert im Koalitionsausschuss: .+ Für den Tag zählt dein erstes Paket\./);
+    builder.unmount();
+
+    // The office's bargain carries the second attempt; the day's score stays with the first package.
+    world = store().run!.state.world!;
+    offers = offersFor(world, wealthTax);
+    const preset = officePackages(store().run!, offers).find(entry => entry.label.startsWith('Tausch:'))!;
+    act(() => store().introduceBoard(buildBoard(world, wealthTax, preset.share, offers, preset.offers)!, offers, null));
+    expect(store().run!.proposals).toHaveLength(2);
+    expect(store().plan!.bill).toBe(first);
+    for (let guard = 0; guard < 16 && store().run!.outcome === 'running'; guard++) {
+      const fork = store().run!.fork;
+      if (fork?.kind === 'before') act(() => store().chooseOption('proceed'));
+      else if (fork) break;
+      else await act(async () => { await store().advance(); });
+    }
+    expect(store().run!.outcome).toBe('enacted');
+    renderWithI18n(<IdeaMode onLeave={vi.fn()} onContinue={vi.fn()} />);
+    const score = screen.getByRole('region', { name: 'Deine Punkte' });
+    expect(score).toHaveTextContent('Mehrheit des Tages · Nr. 1');
+    expect(score).toHaveTextContent('Für den Tag zählt dein erstes Paket.');
+    expect(within(score).getByLabelText(/^Stationen: gescheitert, nicht erreicht/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Ergebnis' })).toHaveTextContent('Beschlossen');
+  }, 40_000);
 
   it('plays an idea the world has no rule for: the rule smith drafts it, the player takes it in, the routes follow (M4)', async () => {
     const result = parseRuleDraft({

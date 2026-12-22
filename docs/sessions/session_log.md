@@ -135,8 +135,9 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 ### Work Log
 *   `idea.ts`: the defeat card offers `rebuild` („Selbst ein Paket schnüren“) between the routes that carry today and those that would fail too; `choose` turns it into a route fork on the world after the defeat; the defeat card keeps all routes (the idea as drafted included, no option again), and the builder reuses them (the bargain search was ~230 ms of the tap).
 *   `ideaStore.ts`: the choice opens the routes phase; `IdeaMode.tsx`: the builder starts at the top after a defeat; `MajorityBuilder.tsx`: „Neuer Anlauf“ and the defeat's reason (`failureSentence`) above the explanation.
+*   Found in review: the day's result scored the first plan against the run's last bill (already after „Neu ansetzen“). `IdeaPlan.bill` (optional) names the plan's bill; the daily keeps its first plan („Für den Tag zählt dein erstes Paket.“ in the builder and the result); „Deine Mehrheit“ shows only when the plan's bill ended the story. The two defeat screen tests pin their world (`?seed=42`; `chooseSeed` is random without it, and one world had no „Übernehmen“).
 *   Tests: idea engine (multi-round, seed 42: defeat, the card's order, rebuild, the office's bargain carries today, introduced, enacted, three decisions), the idea screen (Mehrheit step, reason, „Übernehmen“, „Einbringen“, the story keeps the defeat), E2E idea mode through the builder. Phone check on a production build: builder at the top 0.5 s after the tap, „Trägt heute – aber knapp“, enacted after 6 months, no errors.
 ### Context Handoff
 *   **Branch**: `feat/rebuild-after-defeat` → PR, merged on green CI.
-*   **Current State**: no world field, no change to the world or self-play; a saved run with an open defeat card has no rebuild option and plays as before.
+*   **Current State**: no world field, no change to the world or self-play; a saved run with an open defeat card has no rebuild option and plays as before; a saved plan without `bill` scores the last bill as before.
 *   **Next Step**: Art. 67 GG (G13); the formation reads what parties remember (G13); withdrawing a doomed draft (G24).

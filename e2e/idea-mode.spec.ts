@@ -54,6 +54,8 @@ test('an idea is played through the world, debriefed, and the full game continue
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Beschlossen|Gescheitert|Noch nicht entschieden)/, { timeout: 120_000 });
   await expect(page.getByRole('region', { name: 'Mit deiner Idee und ohne' })).toContainText('SPD in den Umfragen');
   await expect(page.getByRole('region', { name: 'Deine Entscheidungen' })).toContainText('Selbst ein Paket schnüren');
+  // The score is the package the player built in the second attempt, the bill the story ended with.
+  await expect(page.getByRole('region', { name: 'Deine Punkte' })).toContainText('Deine Mehrheit');
   // The next idea is one tap away, and the result can be shared.
   await expect(page.getByRole('region', { name: 'Noch eine Idee?' }).getByRole('button', { name: 'Mindestlohn auf 15 Euro' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ergebnis teilen' })).toBeVisible();

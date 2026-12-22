@@ -121,7 +121,7 @@ export function MajorityBuilder({ run, side }: { run: IdeaRun; /** What stands b
           <h1 className="font-display text-3xl font-black leading-[1.05] sm:text-4xl">{daily ? <><span aria-hidden="true">{daily.icon} </span>{daily.title}</> : run.text}</h1>
           {/* Another idea without leaving: the start page's idea is read at once, the player's own may be another. */}
           {!daily && <button type="button" onClick={reset} className="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary">Andere Idee</button>}
-          {lastFailure && <p className="rounded-xl border border-warning/40 bg-signal-surface px-3 py-2 text-sm"><GlossaryText text={lastFailure} /></p>}
+          {lastFailure && <p className="rounded-xl border border-warning/40 bg-signal-surface px-3 py-2 text-sm"><GlossaryText text={daily ? `${lastFailure} Für den Tag zählt dein erstes Paket.` : lastFailure} /></p>}
           <p className="text-sm text-muted-foreground">Schnür ein Paket, das durch alle Stationen kommt – mit so viel von deiner Idee und so wenig Zugeständnissen wie möglich. Jede Station rechnet sofort neu, nach heutigem Stand.</p>
         </header>
 

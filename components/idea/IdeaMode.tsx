@@ -592,7 +592,8 @@ function DebriefPhase({ run, onContinue }: { run: IdeaRun; onContinue: (state: G
           </ul>
         )}
       </section>
-      {plan && !plan.daily && <DailyResultCard run={run} plan={plan} />}
+      {/* Your majority's score, when your package is the bill the story ended with (not after a route of the office). */}
+      {plan && !plan.daily && (!plan.bill || plan.bill === run.proposals.at(-1)) && <DailyResultCard run={run} plan={plan} />}
       <Narrator text={epilogue.text} by={epilogue.by} className="max-w-3xl" />
       <div className="flex flex-wrap gap-3">
         <Button size="lg" onClick={() => onContinue(run.state)}>In dieser Welt weiterregieren</Button>
