@@ -10,7 +10,7 @@
  * world yet; the bar counts the bills the government has brought in.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, FilePen } from 'lucide-react';
 import type { GameState } from '@/lib/types/game-state';
 import type { Proposal, World } from '@/lib/types/world';
@@ -22,8 +22,11 @@ import { billOutlook } from '@/lib/game-engine/bill-outlook';
 import { describeCondition, evaluateGoal } from '@/lib/game-engine/goals';
 import { GlossaryText, ModelText } from '@/components/game/GlossaryText';
 import { BillDetail } from '@/components/game/LegislationPanel';
+import { BillBoard } from './BillBoard';
+import { BillRooms } from './BillRooms';
 import { Accent, GateIcon, GmMove, PageHeader, Panel, Segmented } from '@/components/shell/primitives';
 import { Button } from '@/components/ui/button';
+import { prefersReducedMotion } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 const SHORT_MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
@@ -85,7 +88,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
   const where = proposal.status === 'pending' ? stage?.label ?? ''
     : proposal.status === 'failed' ? (lastRecord ? `im ${procedure?.stages[lastRecord.stage]?.label ?? 'Verfahren'}` : '') : 'beschlossen';
   return (
-    <li className={cn('border-t border-border first:border-t-0', open && 'bg-foreground/[0.02]')}>
+    <li data-plan={proposal.id} className={cn('scroll-mt-20 border-t border-border first:border-t-0', open && 'bg-foreground/[0.02]')}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5">
         <ChevronDown className={cn('h-4 w-4 shrink-0 text-dim transition-transform', !open && '-rotate-90')} aria-hidden="true" />
         <span className="min-w-0 flex-1">
@@ -104,7 +107,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
       </button>
       {open && (
         <div className="space-y-3 px-4 pb-4 sm:pl-12 sm:pr-5">
-          <StageTrack world={world} proposal={proposal} preview={preview} />
+          <BillRooms key={proposal.id} world={world} proposal={proposal} preview={preview} />
           {proposal.status === 'pending' && (
             <div className="flex flex-wrap items-center gap-3">
               <p className={cn('min-w-0 flex-1 text-xs', failed ? 'text-warning' : 'text-muted-foreground')}>
@@ -116,7 +119,7 @@ function PlanRow({ world, proposal, open, onToggle, onGm }: { world: World; prop
             </div>
           )}
           {/* Everything else about the bill opens here, not in a second list below (screen audit 2). */}
-          <BillDetail world={world} proposal={proposal} preview={preview} />
+          <BillDetail world={world} proposal={proposal} />
         </div>
       )}
     </li>
@@ -142,22 +145,30 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
   const [older, setOlder] = useState(false);
+  const list = useRef<HTMLElement>(null);
   if (!world) return null;
   const governs = playerGoverns(world);
   const all = (world.proposals ?? []).filter(proposal => !isOppositionMotion(world, proposal) && !isCourtCase(world, proposal));
   const own = (proposal: Proposal) => proposal.author === world.meta.player;
   const pending = all.filter(proposal => proposal.status === 'pending');
-  const enacted = all.filter(proposal => proposal.status === 'enacted');
-  const failedAll = all.filter(proposal => proposal.status === 'failed');
+  const decided = all.filter(proposal => proposal.status !== 'pending');
   const atRisk = (proposal: Proposal) => proposal.status === 'pending' && previewProcedure(world, proposal).some(record => !record.passed);
-  const listed = [...pending, ...[...enacted, ...failedAll].sort((a, b) => decidedRound(b) - decidedRound(a))]
+  const listed = [...pending, ...[...decided].sort((a, b) => decidedRound(b) - decidedRound(a))]
     .filter(proposal => (filter === 'own' ? own(proposal) : filter === 'risk' ? atRisk(proposal) : true));
+  const lit = new Set(listed.map(proposal => proposal.id));
   // What is in the procedure, then the latest decisions; older ones on request (month 40: 23 decided drafts made a
   // phone scroll past 17 failures, and the 25th draft was cut without a word).
   const inProcedure = listed.filter(proposal => proposal.status === 'pending').length;
   const shown = older ? listed : listed.slice(0, inProcedure + RECENT_DECIDED);
-  const total = Math.max(1, all.length);
   const firstOpen = open ?? pending.find(own)?.id ?? pending[0]?.id ?? null;
+  // A sheet taken up on the board opens its row, whatever the list was showing.
+  const take = (id: string) => {
+    setOpen(id);
+    if (shown.some(proposal => proposal.id === id)) return;
+    setFilter('all');
+    setOlder(true);
+  };
+  const show = () => list.current?.querySelector(`[data-plan="${CSS.escape(firstOpen ?? '')}"]`)?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   const goals = world.goals ?? [];
   const playerName = world.actors[world.meta.player]?.displayName ?? world.meta.player;
   const partnerName = world.meta.partner ? world.actors[world.meta.partner]?.displayName ?? world.meta.partner : null;
@@ -185,20 +196,10 @@ export function PlansScreen({ state, onGameMaster, onWorkshop, workshopBlocked, 
                   ))}
                 </span>
               }>
-              <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
-                <span className="bg-primary" style={{ width: `${(enacted.length / total) * 100}%` }} />
-                <span className="bg-primary/45" style={{ width: `${(pending.length / total) * 100}%` }} />
-                <span className="bg-destructive/50" style={{ width: `${(failedAll.length / total) * 100}%` }} />
-                <span className="flex-1 bg-foreground/10" />
-              </div>
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span><b className="text-foreground">{enacted.length}</b> in Kraft</span>
-                <span><b className="text-foreground">{pending.length}</b> im Verfahren</span>
-                <span><b className="text-foreground">{failedAll.length}</b> gescheitert</span>
-              </p>
+              <BillBoard world={world} bills={all} lit={lit} selected={firstOpen || null} onSelect={take} onShow={show} />
             </Panel>
 
-            <section aria-label="Gesetzgebung" className="overflow-hidden rounded-2xl border border-border bg-card">
+            <section ref={list} aria-label="Gesetzgebung" className="overflow-hidden rounded-2xl border border-border bg-card">
               {listed.length === 0
                 ? <p className="p-5 text-sm text-muted-foreground">{all.length ? 'Nichts in diesem Filter.' : 'Noch keine Gesetzentwürfe. Schreib rechts eine Idee auf, oder bring einen Entwurf aus der Werkstatt ein.'}</p>
                 : <ul>

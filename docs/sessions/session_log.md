@@ -91,7 +91,8 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   Then on `feat/tangible-lage`: decisions to try before taking them, a bill's rooms.
 *   Then on `fix/calmer-start-vote`, after the owner's note: the crowd moves at the visitor's pace, there and back by hand.
 *   Then on `feat/tangible-month-report`: the month report's numbers as figures on tracks, reasons behind a tap, a handle back through the months.
-*   **Next Step**: the owner's reaction, then the other screens (`now.md`, *More tangible screens*).
+*   Then on `feat/tangible-plans`: the bills as sheets at their stations on Vorhaben, with the same handle.
+*   **Next Step**: the owner's reaction, then Team (`now.md`, *More tangible screens*).
 
 ## Session 122: Social Media Speak With Their Users' Voice (December 22, 2026)
 **Status**: COMPLETED
