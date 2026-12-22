@@ -113,6 +113,14 @@ export interface Narrative {
   channel: MediaChannel;
   /** Current attention, 0–1; decays every month. */
   intensity: number;
+  /**
+   * For a story about a change (a bill's announcement, a campaign or a voice
+   * on it, the ECB's warning against it): the course on `issue` it moves away
+   * from, while `stance` is where it would end. An outlet with an editorial
+   * line judges such a story by its direction as well as by its end point
+   * (`outletAgreement`). Absent for a story about a position, and in older saves.
+   */
+  from?: number | null;
   /** Outlet id → tone towards the subject, −1 to 1. */
   tones: Record<ActorId, number>;
   sourceLogId?: string;

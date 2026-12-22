@@ -322,8 +322,8 @@ function interviewIssues(world: World, count: number): { issue: IssueId; bill?: 
   return picked;
 }
 
-function optionHints(world: World, issue: IssueId, stance: number, frame: NarrativeFrame, counterpart: string | null): { hints: string[]; score: number } {
-  const readings = actorsOfKind(world, 'media_outlet').map(outlet => ({ name: outlet.displayName, tone: outletTone(outlet, { issue, stance, frame }) }))
+function optionHints(world: World, issue: IssueId, stance: number, frame: NarrativeFrame, counterpart: string | null, from?: number): { hints: string[]; score: number } {
+  const readings = actorsOfKind(world, 'media_outlet').map(outlet => ({ name: outlet.displayName, tone: outletTone(outlet, { issue, stance, frame, from }) }))
     .sort((a, b) => b.tone - a.tone || a.name.localeCompare(b.name));
   const hints: string[] = [];
   const best = readings[0];
@@ -373,8 +373,8 @@ export function interviewQuestions(world: World, personId: PersonId, count = 3):
         : `Viele Menschen sorgen sich um ${world.issues[issue].problemLabel}. Was ist Ihre Antwort`;
     const lines: InterviewAnswer['line'][] = counterpart ? ['course', 'bridge', 'sharpen'] : ['course', 'sharpen'];
     const options = lines.map(line => {
-      const { stance, frame, counterpart: other, bill: own } = answerLine(world, { issue, line });
-      const { hints, score } = optionHints(world, issue, stance, frame, counterpart);
+      const { stance, frame, counterpart: other, bill: own, from } = answerLine(world, { issue, line });
+      const { hints, score } = optionHints(world, issue, stance, frame, counterpart, from);
       // With the player's own bill on the issue, holding course is standing by the bill, in the direction it moves.
       const title = line === 'course' ? (own ? 'Zum Gesetz stehen' : 'Kurs halten') : line === 'bridge' ? `Brücke zu ${counterpartName}` : 'Zuspitzen';
       const quote = line === 'course'

@@ -720,6 +720,8 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
       const weight = model(next).profileShift[act.intensity];
       const subject = act.subject === 'government' ? 'government' : actor;
       const narrativeIssues = issues.length ? issues : [null];
+      // A message about a change on one issue starts from a course; the press reads its direction too (G55).
+      const from = typeof act.from === 'number' && narrativeIssues.length === 1 ? act.from : undefined;
       for (const issue of narrativeIssues) {
         const stance = issue ? resolveStance(next, actor, issue, act.stance) : null;
         if (issue && stance !== null && subject === actor) {
@@ -735,6 +737,7 @@ export function applyActs(world: World, actor: Party, acts: ActorAct[], source: 
           .reduce((sum, narrative) => sum + narrative.intensity, 0);
         next.narratives.push(makeNarrative(next, {
           id: `${logId}:${issue ?? 'general'}`, round, title: source.title, issue, subject, frame: act.frame, stance,
+          ...(from !== undefined && issue && stance !== null ? { from } : {}),
           channel: act.channel, intensity: model(next).intensity[act.intensity] / Math.sqrt(narrativeIssues.length) / (1 + model(next).saturation * running),
           sourceLogId: logId,
         }));

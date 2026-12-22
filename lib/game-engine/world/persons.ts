@@ -857,11 +857,16 @@ export const personsMechanic: MechanicDefinition = {
         proposals[index] = { ...proposal, voices: [...(proposal.voices ?? []), { person: person.id, actor, stance: action.stance, weight, round }] };
         const impact = changeImpact(world, proposal.changes);
         const issue = Object.entries(impact.course).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0] ?? null;
-        const position = issue ? Math.min(1, Math.max(0, (world.variables[`policy.${issue}`] ?? 0.5) + (action.stance === 'for' ? impact.course[issue] : 0))) : null;
+        // A voice for the bill argues for the course it would set, a voice against it for the course as it is: the papers
+        // read the direction each argues for as well as where it ends (G55).
+        const policy = issue ? world.variables[`policy.${issue}`] ?? 0.5 : null;
+        const end = issue && policy !== null ? Math.min(1, Math.max(0, policy + impact.course[issue])) : null;
+        const position = action.stance === 'for' ? end : policy;
+        const from = action.stance === 'for' ? policy : end;
         const currentLine = partyLine(world, proposal, person.party);
         const againstLine = currentLine !== null && currentLine !== action.stance;
         const title = `${person.name} ${action.stance === 'for' ? 'wirbt für' : 'stellt sich gegen'} „${proposal.title}“`;
-        narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue, subject: person.party as Party, frame: againstLine ? 'conflict' : 'mobilisation', stance: position, channel: 'press', intensity: intensity(p.statementIntensity) }));
+        narratives.push(story(world, { id: `person:${round}:${person.id}`, round, title, issue, subject: person.party as Party, frame: againstLine ? 'conflict' : 'mobilisation', stance: position, from, channel: 'press', intensity: intensity(p.statementIntensity) }));
         person.lastVoice = round;
         person.history.push({ round, text: title, tone: 'neutral' });
         log(title, `${partyName}${againstLine ? ': gegen die Linie der eigenen Partei' : ''}.${why}`, person.party === player && againstLine ? 'negative' : 'neutral');

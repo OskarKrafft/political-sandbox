@@ -220,7 +220,8 @@ const monetaryPolicy: MechanicDefinition = {
         tone: 'negative',
       });
       const course = changeImpact(world, proposal.changes).course.money ?? 0;
-      const base = { issue: world.issues.money ? 'money' : null, stance: world.issues.money ? clamp(ctx.get('policy.money') + course) : null, frame: 'conflict' as const };
+      const from = world.issues.money ? ctx.get('policy.money') : null;
+      const base = { issue: world.issues.money ? 'money' : null, stance: from !== null ? clamp(from + course) : null, from, frame: 'conflict' as const };
       warnings.push({
         id, round, title: `EZB warnt vor „${proposal.title}“`, subject: 'government', channel: 'press', intensity: 0.35, sourceLogId: id, ...base,
         tones: Object.fromEntries(outlets.map(outlet => [outlet.id, outletTone(outlet, base)])),
@@ -1051,8 +1052,10 @@ const lobbying: MechanicDefinition = {
         // The course the bill would set on its main issue is what the campaign argues about. A bill of a governing party
         // is the government's story; a motion from the opposition is its author's (second audit: unions campaigning for
         // the Linke's wealth tax read as good press for the coalition that opposed it).
-        const position = issue ? clamp(ctx.get(`policy.${issue}`) + (impact.course[issue] ?? 0)) : null;
-        const base = { issue, stance: position, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const };
+        // The papers read the bill's direction as well as where it would end (G55).
+        const from = issue ? ctx.get(`policy.${issue}`) : null;
+        const position = from !== null ? clamp(from + (impact.course[issue!] ?? 0)) : null;
+        const base = { issue, stance: position, from, frame: stance === 'for' ? 'mobilisation' as const : 'conflict' as const };
         const subject = (world.meta.governingParties as string[]).includes(proposal.author) ? 'government' : proposal.author;
         narratives.push({
           id, round, title: `${group.displayName} ${stance === 'for' ? 'für' : 'gegen'} „${proposal.title}“`, subject, channel: 'press',

@@ -83,11 +83,33 @@ const coverage = (outlet: Actor, frame: NarrativeFrame): number =>
 
 const channelWeight = (channel: MediaChannel, outlet: string): number => CHANNEL_WEIGHTS[channel][outlet] ?? 1;
 
+/**
+ * How far an outlet agrees with a story's stance, −1 to 1. By where it ends:
+ * 1 at the outlet's ideal, −1 half the scale away. A story about a change
+ * (`from`) is also judged by its direction, +1 for a step straight toward the
+ * outlet's ideal, −1 for a step straight away from it; an outlet's editorial
+ * line (`traits.editorialLine`, 0–1) is the weight of the direction. A paper
+ * with a line welcomes a step its way even when the step ends far from its
+ * ideal, and criticises a step the other way even when it ends close by
+ * (G55, December 22, 2026: at the low tax level of 2025, BILD and the FAZ
+ * welcomed a wealth tax because its end point lay near their ideals). A
+ * broadcaster bound to balance has no line and judges only the end point.
+ */
+export function outletAgreement(outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'from'>): number {
+  if (!narrative.issue || narrative.stance === null) return 0;
+  const ideal = outlet.preferences.ideal[narrative.issue] ?? 0.5;
+  const end = 1 - 2 * Math.abs(ideal - narrative.stance);
+  const from = narrative.from;
+  const line = clamp(outlet.traits.editorialLine ?? 0, 0, 1);
+  const step = typeof from === 'number' ? Math.abs(narrative.stance - from) : 0;
+  if (!line || step < 1e-6) return end;
+  const direction = (Math.abs(ideal - from!) - Math.abs(ideal - narrative.stance)) / step;
+  return line * direction + (1 - line) * end;
+}
+
 /** How an outlet covers a story, −1 (hostile) to 1 (favourable) towards its subject. */
-export function outletTone(outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame'>): number {
-  const agreement = narrative.issue && narrative.stance !== null
-    ? 1 - 2 * Math.abs((outlet.preferences.ideal[narrative.issue] ?? 0.5) - narrative.stance)
-    : 0;
+export function outletTone(outlet: Actor, narrative: Pick<Narrative, 'issue' | 'stance' | 'frame' | 'from'>): number {
+  const agreement = outletAgreement(outlet, narrative);
   const engagement = outlet.traits.engagement ?? 0;
   switch (narrative.frame) {
     case 'profile':
