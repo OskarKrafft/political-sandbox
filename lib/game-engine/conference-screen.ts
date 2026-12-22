@@ -9,7 +9,11 @@ import { amendmentMover, motionForecast, wingIsPlural, type MotionForecast } fro
 import { assignmentBlockReason } from './world/people';
 import { officesOf } from './world/people-core';
 
-export interface Speaker { person: Person; wing: string | null; role: string; note: string; atLectern?: boolean }
+export interface Speaker {
+  person: Person; wing: string | null; role: string; note: string; atLectern?: boolean;
+  /** Speaks for the player's move. */
+  yours?: boolean;
+}
 
 export interface ConferenceMoveView {
   move: ConferenceMove;
@@ -26,6 +30,8 @@ export interface ConferenceView {
   wing: Actor;
   proposal: Proposal | null;
   mover: Person | null;
+  /** Who carries out the player's answer, once there is one. */
+  responder: Person | null;
   forecast: MotionForecast;
   /** "knapp dahinter", "klar vorn" … */
   standing: { word: string; ahead: boolean; missing: number };
@@ -72,10 +78,21 @@ export function conferenceView(world: World): ConferenceView | null {
     make('amend', amender, `Änderungsantrag: „Ziel ja, Weg offen“`, `${amender?.name ?? 'Jemand aus einem anderen Flügel'} bringt ihn ein. Die Antragsteller bekommen ihr Ziel, du behältst Spielraum.`),
     make('refer', referrer ?? null, 'An den Parteivorstand überweisen', 'Heute Ruhe. Die Antragsteller sind verärgert, die Presse schreibt vom Kneifen.'),
   ];
-  // The speakers: the mover at the lectern, then who would amend, then the counter-speech from the wing least for it.
+  // The speakers: the mover at the lectern, then who asked to speak from another wing, then the counter-speech from the wing least for it.
+  // The player's answer takes its place on the list (persona run Dec 22: a teasing "Änderungsantrag?" looked tappable, and the
+  // list never showed a move).
+  const response = motion.response;
+  const responder = response ? people.persons[response.person] ?? null : null;
   const speakers: Speaker[] = [];
-  if (mover) speakers.push({ person: mover, wing: mover.wing ?? null, role: roleOf(world, mover), note: 'am Pult', atLectern: true });
-  if (amender && amender.id !== mover?.id) speakers.push({ person: amender, wing: amender.wing ?? null, role: roleOf(world, amender), note: 'Änderungsantrag?' });
+  const speaker = (person: Person, note: string, extra: Partial<Speaker> = {}): Speaker => ({ person, wing: person.wing ?? null, role: roleOf(world, person), note, ...extra });
+  if (mover) speakers.push(speaker(mover, 'am Pult', { atLectern: true }));
+  if (amender && amender.id !== mover?.id) speakers.push(speaker(amender, 'Wortmeldung'));
+  if (responder && response) {
+    const note = response.move === 'speech' ? 'deine Rede' : response.move === 'amend' ? 'dein Änderungsantrag' : 'Überweisung';
+    const listed = speakers.findIndex(entry => entry.person.id === responder.id);
+    if (listed >= 0) speakers[listed] = { ...speakers[listed], note: listed === 0 ? speakers[listed].note : note, yours: true };
+    else speakers.splice(mover ? 1 : 0, 0, speaker(responder, note, { yours: true }));
+  }
   const against = [...forecast.wings].sort((a, b) => a.lean - b.lean)[0]?.wing;
   const counter = against ? Object.values(people.persons).filter(person => !person.left && person.wing === against.id && !speakers.some(entry => entry.person.id === person.id))
     .sort((a, b) => b.popularity - a.popularity || a.id.localeCompare(b.id))[0] : null;
@@ -84,5 +101,5 @@ export function conferenceView(world: World): ConferenceView | null {
   const swingNote = swing && swing.open > 0
     ? `${wingIsPlural(swing.wing.displayName) ? 'Die ' : ''}${swing.wing.displayName} ${wingIsPlural(swing.wing.displayName) ? 'entscheiden' : 'entscheidet'}: ${swing.open} Delegierte sind noch offen, ${swing.lean >= 0.6 ? 'mit Sympathie für den Antrag' : swing.lean <= 0.4 ? 'eher bei der Führung' : 'hin- und hergerissen zwischen Ziel und Spielraum'}.`
     : null;
-  return { motion, wing, proposal, mover, forecast, standing: standing(forecast), speakers, moves, swingNote };
+  return { motion, wing, proposal, mover, responder, forecast, standing: standing(forecast), speakers, moves, swingNote };
 }

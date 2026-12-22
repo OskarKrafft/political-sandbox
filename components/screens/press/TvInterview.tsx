@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import type { InterviewAnswer, PersonId, World } from '@/lib/types/world';
 import { Portrait } from '@/components/people/Portrait';
 import { Accent } from '@/components/shell/primitives';
+import { useEventScreen } from '@/components/shell/useEventScreen';
 import { cn } from '@/lib/utils';
 import { adviserNote, interviewQuestions, mediaStrength, TV_SHOW } from '@/lib/game-engine/press-screen';
 import { officesOf } from '@/lib/game-engine/world/people-core';
@@ -34,16 +35,8 @@ export function TvInterview({ world, personId, onClose, onDone }: {
   const roles = officesOf(world.people!, personId).map(office => office.kind === 'minister' ? `Ministerium ${office.label}` : office.label);
   const note = question ? adviserNote(world, personId, question) : null;
 
-  useEffect(() => {
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = overflow; };
-  }, []);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialog = useRef<HTMLDivElement>(null);
+  useEventScreen(dialog, onClose);
 
   const answer = (entry: Given) => { setGiven(current => [...current, entry]); setWriting(false); setText(''); };
   const finish = () => onDone(
@@ -53,7 +46,7 @@ export function TvInterview({ world, personId, onClose, onDone }: {
 
   // A portal: the tab's entry animation sets a transform, which would pin a fixed layer to the tab instead of the window.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`${TV_SHOW.name} ${TV_SHOW.accent}: Interview mit ${person.name}`}
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label={`${TV_SHOW.name} ${TV_SHOW.accent}: Interview mit ${person.name}`}
       className="fixed inset-0 z-50 overflow-y-auto bg-[#0b0f13] text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/events/tv-studio.jpg" alt="" className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-70" />
