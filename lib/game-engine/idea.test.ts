@@ -8,6 +8,7 @@ import { recordPersons } from './world/gm-records';
 import { partyOptions } from './world/parties';
 
 const WEALTH_TAX: WorldChange[] = [{ kind: 'set_parameter', institution: 'wealth_tax', parameter: 'ratePct', value: 1 }];
+const MINIMUM_WAGE: WorldChange[] = [{ kind: 'set_parameter', institution: 'minimum_wage', parameter: 'hourlyEur', value: 15 }];
 
 /** The autopilot as the screen runs it: months until a fork or the end. */
 function autopilot(run: IdeaRun, months = 14): IdeaRun {
@@ -21,16 +22,13 @@ function autopilot(run: IdeaRun, months = 14): IdeaRun {
 }
 
 /**
- * Plays the wealth tax: as drafted, let the committee vote, then the cheapest
- * bargain, put to the vote even where the month before warns that it would
- * fail today, to the end.
+ * Plays the wealth tax: as drafted (over the Union's red line nothing is asked
+ * before the committee votes), then the cheapest bargain, put to the vote even
+ * where the month before warns that it would fail today, to the end.
  */
 function playWealthTax(seed = 4): IdeaRun {
   let run = startIdea(quickGovernment(seed), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);
   run = choose(run, 'drafted');
-  run = autopilot(run);
-  expect(run.fork?.kind).toBe('before');
-  run = choose(run, 'proceed');
   run = autopilot(run);
   expect(run.fork?.kind).toBe('failed');
   const bargain = run.fork!.options.find(option => option.id.startsWith('bargain'));
@@ -93,7 +91,7 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(result.effects.map(effect => effect.label)).toEqual(['SPD in den Umfragen', 'Zufriedenheit der CDU/CSU', 'Stabilität der Koalition']);
     expect(result.lead).toBe('„Gesetz zur Änderung: Vermögensteuer und weiterer Regeln“ ist Gesetz – 5 Regeln ändern sich.');
     expect(result.changes[0]).toMatch(/^Vermögensteuer: Steuersatz 0 → 0,5 %/);
-    expect(result.decisions.map(decision => decision.label)[1]).toBe('Abstimmen lassen');
+    expect(result.decisions.map(decision => decision.label)[1]).toMatch(/^Neu ansetzen: Tauschgeschäft/);
   });
 
   it('is deterministic: the same seed and choices tell the same story', () => {
@@ -103,13 +101,31 @@ describe('the idea mode: one idea through the full world (vision Section 10)', (
     expect(second.history).toEqual(first.history);
   }, 20_000);
 
+  it('asks only where there is something to weigh against the vote (persona run, December 22, 2026: "let it vote" was clicked out of duty)', () => {
+    // Over the Union's red line no talk moves it, and there is nothing to amend: no card asks before the committee votes.
+    // The vote stands in the story, and the defeat's card follows with the ways on.
+    const wealth = autopilot(choose(startIdea(quickGovernment(42), 'Vermögensteuer', WEALTH_TAX), 'drafted'));
+    expect(wealth.fork?.kind).toBe('failed');
+    expect(wealth.decisions.map(decision => decision.label)).not.toContain('Abstimmen lassen');
+    expect(wealth.feed.filter(item => item.kind === 'vote').at(-1)).toMatchObject({ body: expect.stringMatching(/^Koalitionsausschuss/), passed: false });
+    expect(wealth.fork!.options.map(option => option.id)).toEqual(expect.arrayContaining(['halfway', 'stop']));
+    // The minimum wage as drafted: after a talk the Union names its price, so the card asks, and the talk says what it buys.
+    const wage = autopilot(choose(startIdea(quickGovernment(42), 'Mindestlohn', MINIMUM_WAGE), 'drafted'));
+    expect(wage.fork?.kind).toBe('before');
+    expect(wage.fork!.options.map(option => option.id)).toEqual(['talk', 'proceed']);
+    expect(wage.fork!.options[0].preview).toMatch(/^Danach ginge CDU\/CSU mit, wenn du auf \d+ % abschwächst\.$/);
+    // Taking the talk brings the price as its own option at the same decision; the vote stays the alternative.
+    const talked = choose(wage, 'talk');
+    const again = nextFork(talked);
+    expect(again?.kind).toBe('before');
+    expect(again!.options.map(option => option.id)).toEqual(expect.arrayContaining(['amend', 'proceed']));
+    expect(again!.options.every(option => option.preview !== 'Auch nach dem Gespräch ist kein Kompromiss in Sicht.')).toBe(true);
+  }, 20_000);
+
   it('asks the narrator about a month from its facts and places her answer beside the story, never in the worlds', () => {
     let run = startIdea(quickGovernment(4), 'Ich möchte die Vermögensteuer wieder einführen.', WEALTH_TAX);
     expect(monthNarration(run)).toBeNull();
     run = choose(run, 'drafted');
-    run = autopilot(run);
-    expect(run.fork?.kind).toBe('before');
-    run = choose(run, 'proceed');
     run = autopilot(run);
     expect(run.fork?.kind).toBe('failed');
     // The reason in one sentence (persona run 3): where, who, why.
