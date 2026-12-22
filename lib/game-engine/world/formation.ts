@@ -76,6 +76,11 @@ export function applyFormation(world: World, entry: FormationEntry): World {
   meta.agreement = entry.agreement?.policyPriorities ?? {};
   meta.coalitionEndedBy = null;
   delete meta.formationPending;
+  // A new agreement settles the old accounts: what the governing parties remember up to now (each other's acts, the
+  // offers from outside) no longer weighs on the coalition's mood; they still remember it (December 22, 2026: a
+  // coalition re-formed after the election its quarrel caused used to inherit the quarrel in full and broke again within
+  // months).
+  for (const party of partners) for (const remembered of next.actors[party]?.memory ?? []) remembered.settled = true;
   // A government of other parties, or other partners, starts its time in office; the same coalition carries on.
   if (changed || meta.governmentSince === undefined) meta.governmentSince = meta.round;
 

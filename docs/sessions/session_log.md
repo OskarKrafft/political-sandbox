@@ -1,20 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 104, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 105, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
 
 ---
-
-## Session 105: One TV Door (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: The second audit's next item: three ways led onto TV (a card, a team assignment, the Presse slot).
-### Work Log
-*   The team's „Fernsehinterview“ opens the Presse slot's studio for that person (`onInterview` in `AssignmentDialog`, the studio's guest held by the dashboard, `PresseScreen` controlled); no appearance without the interview from the player's side.
-*   The card „Fernsehinterview geben“ became „Bilanz vorstellen“ (press conference, channel press; id kept for saves).
-*   Tests: the dialog sends the person into the studio; the dashboard opens the interview in Presse; e2e answers the questions in the studio.
-### Context Handoff
-*   **Branch**: `feat/one-tv-door` → PR, merged on green CI.
-*   **Current State**: one content change in the card deck (its channel), which shifts self-play results slightly; no new state.
-*   **Next Step**: the daily builder's desktop layout; bill descriptions in words in the month report's party lines.
 
 ## Session 106: Presse Gauge, Motions in Words (December 22, 2026)
 **Status**: COMPLETED
@@ -123,3 +111,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `feat/four-party-coalitions` → PR, merged on green CI.
 *   **Current State**: engine change; fingerprints change in games with a formation of three or four after an election.
 *   **Next Step**: in every opposition run the AI coalition of Union and SPD breaks after 18–26 months (a passive opposition: still sliding, no break in 30 months), and the Linke runs re-elect almost yearly: check the AI coalition's resilience and the opposition's wedge strength.
+
+## Session 115: A New Agreement Is a Fresh Start (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The Linke self-play runs re-elected almost yearly: a coalition re-formed after an early election broke again within 11–12 months.
+### Work Log
+*   Cause: the coalition mechanic counted the partners' grudges and the opposition's offers at their full level after a formation, while course, poll and rivalry count from the formation; a new coalition fell from 55 to 31 satisfaction in three months.
+*   `MemoryEntry.settled` (set by every formation on what the governing parties remember); `world/coalition-mood.ts` (`coalitionMemory`, `courtingPull`, shared with the mechanic) counts only unsettled acts. A round as the marker was not enough: the election month's campaign and the player's moves after the formation carry the same round.
+*   Multi-round test (old accounts ignored, new quarrel and offer count, replay); self-play and reward TBD.
+### Context Handoff
+*   **Branch**: `fix/coalition-fresh-start` → PR, merged on green CI.
+*   **Current State**: engine change; fingerprints change in games with a formation after an election.
+*   **Next Step**: G13: a partner leaves at its threshold whatever an early election costs it in seats (every bot opposition topples Union and SPD after 18–26 months); a balance question for later. Otherwise: the outlets' tone by a bill's direction (G55, with the reward check).

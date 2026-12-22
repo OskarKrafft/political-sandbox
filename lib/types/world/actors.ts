@@ -39,6 +39,12 @@ export interface MemoryEntry {
   size: 1 | 2 | 3;
   issue?: IssueId;
   note: string;
+  /**
+   * Settled by a coalition agreement: every `formation` marks what the governing parties remember at that moment, also
+   * when the same parties form again. The coalition's mood (the partners' grudges, the offers from outside) counts only
+   * unsettled acts, as its course and poll count from the formation; the parties still remember the rest. Absent: counts.
+   */
+  settled?: boolean;
 }
 
 export interface IssuePreferences {

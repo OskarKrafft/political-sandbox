@@ -2,9 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Party } from '../types/enums';
 import type { World } from '../types/world';
-import { SCENARIO_2025 } from '../game-data/scenario-2025';
+import { SCENARIO_2025, scenarioId2025 } from '../game-data/scenario-2025';
+import { SCENARIOS } from '../game-data/scenarios';
 import { DEFAULT_MANDATE } from '../game-data/scenario-2025/negotiation';
 import { governmentState } from './test-helpers';
+import { createInitialState } from './GameState';
+import { openingState } from './government';
 import { CAMPAIGN_END_ROUND } from './Campaign';
 import { stepWorld } from './world/engine';
 import { rebuildWorld } from './world/counterfactual';
@@ -164,6 +167,54 @@ describe('forming a government after an election (vision Sections 4.2 and 8)', (
     expect(elected.log.some(entry => entry.id === `decision:exit:${round}`)).toBe(false);
     expect(elected.meta.electionRound).toBe(round + 48);
     expect(formWithoutPlayer(elected).meta.electionRound).toBe(round + 48);
+  }, 60_000);
+
+  it('starts a coalition where its agreement puts it: a new agreement settles the old accounts, new grudges and offers count (multi-round)', () => {
+    const opened = openingState(createInitialState(), 'LINKE', 42).world!;
+    const round = opened.meta.round;
+    // Old accounts from before the formation (in the election month itself, so they carry the formation's round): a
+    // quarrel both ways and the Left's offers to the SPD.
+    const before = round;
+    const burdened = structuredClone(opened);
+    burdened.actors.SPD.memory.push(
+      { id: 'old:conflict:1', round: before, from: 'CDU', kind: 'public_conflict', size: 2, note: 'Streit vor der Wahl' },
+      { id: 'old:conflict:2', round: before, from: 'CDU', kind: 'public_conflict', size: 2, note: 'Streit vor der Wahl' },
+      { id: 'old:offer:1', round: before, from: 'LINKE', kind: 'cooperation', size: 2, note: 'Angebot der Linken' },
+      { id: 'old:offer:2', round: before, from: 'LINKE', kind: 'cooperation', size: 2, note: 'Angebot der Linken' },
+    );
+    burdened.actors.CDU.memory.push({ id: 'old:conflict:3', round: before, from: 'SPD', kind: 'public_conflict', size: 2, note: 'Streit vor der Wahl' });
+    const fresh = formWithoutPlayer(opened);
+    let plain = fresh;
+    let formed = formWithoutPlayer(burdened);
+    expect(formed.meta.governingParties).toEqual(['CDU', 'SPD']);
+    const start = formed.variables['satisfaction.SPD'];
+    expect(start).toBe(plain.variables['satisfaction.SPD']);
+    for (let month = 0; month < 3; month++) {
+      plain = stepWorld(plain);
+      formed = stepWorld(formed);
+    }
+    // The old accounts no longer pull the new coalition down (they did: the SPD fell from 55 to 31 of 100 in three months) …
+    expect(formed.actors.SPD.memory.filter(entry => entry.id.startsWith('old:')).every(entry => entry.settled)).toBe(true);
+    expect(formed.actors.CDU.memory.find(entry => entry.id === 'old:conflict:3')?.settled).toBe(true);
+    // (The parties still remember, and act on it elsewhere: a fraction of a point apart.)
+    expect(Math.abs(formed.variables['satisfaction.SPD'] - plain.variables['satisfaction.SPD'])).toBeLessThan(1);
+    expect(Math.abs(formed.variables['coalition.stability'] - plain.variables['coalition.stability'])).toBeLessThan(1);
+    // … while a quarrel and an offer after the agreement do, also in the formation's own month (the player moves after
+    // the formation within it), and a pull from the Left still unsettles the partner.
+    const sameMonth = structuredClone(fresh);
+    sameMonth.actors.SPD.memory.push({ id: 'new:offer:0', round, from: 'LINKE', kind: 'cooperation', size: 3, note: 'Angebot gleich nach der Bildung' });
+    expect(stepWorld(sameMonth).variables['satisfaction.SPD']).toBeLessThan(stepWorld(fresh).variables['satisfaction.SPD'] - 1);
+    const quarrel = structuredClone(formed);
+    quarrel.actors.SPD.memory.push({ id: 'new:conflict', round: quarrel.meta.round, from: 'CDU', kind: 'public_conflict', size: 3, note: 'Neuer Streit' });
+    expect(stepWorld(quarrel).variables['satisfaction.SPD']).toBeLessThan(stepWorld(formed).variables['satisfaction.SPD'] - 2);
+    const courted = structuredClone(formed);
+    courted.actors.SPD.memory.push({ id: 'new:offer', round: courted.meta.round, from: 'LINKE', kind: 'cooperation', size: 3, note: 'Neues Angebot' });
+    expect(stepWorld(courted).variables['satisfaction.SPD']).toBeLessThan(stepWorld(formed).variables['satisfaction.SPD'] - 1);
+    // Replay rebuilds the same coalition from the logged formation (the injected old accounts are no logged input, so the plain world).
+    const rebuilt = rebuildWorld(plain, SCENARIOS[scenarioId2025('LINKE')])!;
+    expect(rebuilt.actors.SPD.memory).toEqual(plain.actors.SPD.memory);
+    expect(rebuilt.actors.CDU.memory).toEqual(plain.actors.CDU.memory);
+    expect(rebuilt.variables['satisfaction.SPD']).toBeCloseTo(plain.variables['satisfaction.SPD'], 10);
   }, 60_000);
 
   it('replays across an election and a formation exactly (pillar 9)', () => {
