@@ -55,7 +55,7 @@ export function EraEnd({ state, onDetails, onRestart, atLegacy = false }: { stat
       <header className="border-b border-border bg-card/90 backdrop-blur-lg">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-8 lg:px-12">
           <div className="flex min-w-0 items-center gap-3">
-            <Mark className="h-6 w-9" />
+            <Mark className="h-5 w-9 text-foreground" />
             <span className="truncate rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground">Deine Ära · {era.partyName} {era.from}–{era.to}</span>
           </div>
           <ThemeSwitch />
