@@ -1,19 +1,8 @@
 # Session Log
 
-Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 105, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
+Latest handoffs between sessions and agents. Only recent sessions are kept here (AGENTS.md, Section 5). Earlier sessions (up to Session 106, December 22, 2026) are in git history: [the log as of December 22, 2026](https://github.com/OskarKrafft/political-sandbox/blob/80938dc7052da90d177804bff3403a5711551eeb/docs/sessions/session_log.md).
 
 ---
-
-## Session 106: Presse Gauge, Motions in Words (December 22, 2026)
-**Status**: COMPLETED
-**Goal**: Two phone findings of the second audit: the media climate looked like sliders; other parties' motions showed model values in the month report.
-### Work Log
-*   `ClimateRow`: a diverging bar from the neutral middle (red critical, sage favourable), the stories' range as a thin whisker, no handle.
-*   Party motions' log description via `describeBillWords` (numbers on tap); „Deine Auftritte“ points to „Klartext um zehn“, not „the right side“.
-### Context Handoff
-*   **Branch**: `feat/presse-gauge` (on top of `feat/one-tv-door`) → PR, merged on green CI.
-*   **Current State**: display and log text only; no game state, no mechanic.
-*   **Next Step**: the daily builder's desktop layout; authored headline templates for Presse without a model.
 
 ## Session 107: Daily Challenges on a Desktop (December 22, 2026)
 **Status**: COMPLETED
@@ -123,3 +112,15 @@ Latest handoffs between sessions and agents. Only recent sessions are kept here 
 *   **Branch**: `fix/coalition-fresh-start` → PR, merged on green CI.
 *   **Current State**: engine change; fingerprints change in games with a formation after an election.
 *   **Next Step**: G13: a partner leaves at its threshold whatever an early election costs it in seats (every bot opposition topples Union and SPD after 18–26 months); a balance question for later. Otherwise: the outlets' tone by a bill's direction (G55, with the reward check).
+
+## Session 116: The Firewall Holds for Offers Too (December 22, 2026)
+**Status**: COMPLETED
+**Goal**: The AfD self-play runs showed „Die SPD zeigt sich offen für die AfD“ and counted AfD offers as the SPD's way out of the coalition.
+### Work Log
+*   Two paths bypassed the firewall the offer card and the wedge already respect: the government crisis's bridge (also ungrammatical: „Die SPD eine Brücke bauen“) and the joint yes on another opposition party's motion when that party refuses the player.
+*   `courtingPull` ignores offers from parties the partner refuses (`refusesCooperation`); `responseOptions` gives such a party only a rebuff, with an honest message and forecast; the crisis offers the bridge only where the partner talks to the player („Der SPD eine Brücke bauen“); the alliance's join becomes a plain yes.
+*   Test in `opposition.test.ts` (AfD block). Self-play: 20 runs, 0 errors, p95 ≤ 982 ms; only the AfD runs change (no grudge over „Offenheit für die AfD“ any more; Schwarz-Rot now holds to 2029 in two of four, where it broke in month 24).
+### Context Handoff
+*   **Branch**: `fix/firewall-offers` (stacked on `fix/coalition-fresh-start`, PR 83) → PR, merged on green CI.
+*   **Current State**: AfD runs change; the other parties' runs only where a refusing party is involved.
+*   **Next Step**: credible outside options: an offer unsettles the junior partner only where an alternative majority is possible (today every active opposition topples Union and SPD after 18–26 months although SPD, Greens and Linke hold 269 of 630 seats); with it, the partner's fear of an early election (G13).

@@ -9,7 +9,8 @@ import { coalitionPair } from './world/formation';
 import { stepWorld, checkInvariants } from './world/engine';
 import { cockpitKpis, goodChange, monthVerdict } from './cockpit';
 import { behindFirewall, breakChain, findFirewallWedge, findWedge, governmentCrisis, pressedCoalition, sorestIssue } from './opposition';
-import { firewallDilemma, wedgeDilemma } from '../game-data/opposition-events';
+import { allianceDilemma, firewallDilemma, governmentCrisisDilemma, wedgeDilemma } from '../game-data/opposition-events';
+import { courtingPull } from './world/coalition-mood';
 import { actionMenu } from './action-availability';
 import { previewActs } from './world/legislation';
 import { assignmentBlockReason } from './world/people';
@@ -303,6 +304,37 @@ describe('the AfD in opposition: behind every firewall (December 2026)', () => {
     expect(scene && 'title' in scene ? scene.title : '').toMatch(/Brandmauer hält: Die CDU\/CSU stimmt gegen die eigene Forderung/);
     expect(after.narratives.some(story => story.id.startsWith(`firewall:${motion.id}:`) && story.subject === 'CDU' && story.frame === 'conflict')).toBe(true);
     checkInvariants(after);
+  });
+
+  it('nobody takes its offer, whatever their mood: no way out for the SPD, no open door, no bridge, no joint appearance (December 22)', () => {
+    const world = afd().world!;
+    const round = world.meta.round;
+    // Self-play found the SPD „zeigte sich offen für die AfD“ and counted its offers as a way out of the coalition.
+    const offered = structuredClone(world);
+    offered.variables['satisfaction.SPD'] = 30;
+    offered.actors.SPD.memory.push({ id: 'afd:offer', round, from: 'AFD', kind: 'cooperation', size: 2, note: 'Angebot der AfD' });
+    expect(courtingPull(offered, 'SPD', 'CDU')).toBeCloseTo(0, 10);
+    const options = responseOptions(offered, round + 1, 'SPD');
+    expect(options.map(option => option.ref)).toEqual(['respond:offer:rebuff']);
+    expect(options[0].motive).toBeGreaterThan(0);
+    // The Left's offer, the same in size, is a way out.
+    const courted = structuredClone(offered);
+    courted.actors.SPD.memory.push({ id: 'linke:offer', round, from: 'LINKE', kind: 'cooperation', size: 2, note: 'Angebot der Linken' });
+    expect(courtingPull(courted, 'SPD', 'CDU')).toBeLessThan(-0.3);
+    // A government crisis offers the AfD no bridge to the SPD; the Greens build one, in the dative.
+    const crisis = (state: GameState) => governmentCrisisDilemma(state.world!, { instanceId: 'crisis-test', dilemmaId: `government-crisis:${round}`, round, params: { stability: 22, exit: 20 } })!;
+    expect(crisis(afd()).choices.map(choice => choice.id)).toEqual(['elections', 'calm']);
+    expect(crisis(opposition()).choices.find(choice => choice.id === 'bridge')?.title).toBe('Der SPD eine Brücke bauen');
+    // Another party's motion: the AfD may vote yes, but the Left appears with nobody from it.
+    const institution = Object.values(world.institutions).find(candidate => Object.keys(candidate.parameterDefinitions ?? {}).length)!;
+    const parameter = Object.keys(institution.parameterDefinitions)[0];
+    const motion = { id: 'linke-motion', author: 'LINKE', title: 'Antrag der Linken', status: 'pending', changes: [{ kind: 'set_parameter', institution: institution.id, parameter, value: institution.parameterDefinitions[parameter].max }] } as unknown as Parameters<typeof allianceDilemma>[1];
+    const join = allianceDilemma(world, motion, true).choices.find(choice => choice.id === 'join')!;
+    expect(join.title).toBe('Zustimmen');
+    expect(join.acts.some(act => act.kind === 'interact')).toBe(false);
+    const greens = allianceDilemma(opposition().world!, motion, true).choices.find(choice => choice.id === 'join')!;
+    expect(greens.title).toBe('Gemeinsam mit der Linken zustimmen');
+    expect(greens.acts.some(act => act.kind === 'interact')).toBe(true);
   });
 
   it('meets as many situations as any other opposition in two years', () => {

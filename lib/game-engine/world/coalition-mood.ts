@@ -10,6 +10,7 @@
 import type { World } from '@/lib/types/world';
 import { memoryWeight } from './model';
 import { model } from './settings';
+import { refusesCooperation } from './legislation';
 
 /**
  * What the partner remembers of the counterpart's acts (concessions, snubs, discipline) and, between two parties the
@@ -37,12 +38,14 @@ export function coalitionMemory(world: World, partner: string, counterpart: stri
 /**
  * An outside option: parties outside the government that court the partner make staying less necessary (opposition as
  * a full role). Offers wear out: a party courted every month learns that talk is all the opposition has (saturating).
+ * An offer from a party the partner refuses to work with (its firewall) opens no way out.
  */
 export function courtingPull(world: World, partner: string, counterpart: string): number {
   const halfLife = model(world).memoryHalfLife;
   let courted = 0;
   for (const entry of world.actors[partner]?.memory ?? []) {
     if (entry.kind !== 'cooperation' || entry.settled || entry.from === counterpart || (world.meta.governingParties as string[]).includes(entry.from)) continue;
+    if (refusesCooperation(world, partner, entry.from)) continue;
     courted += 0.25 * entry.size * memoryWeight(world.meta.round - entry.round, halfLife);
   }
   return -model(world).parties.courtingWeight * Math.tanh(courted);
